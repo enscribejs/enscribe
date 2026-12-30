@@ -306,8 +306,9 @@ enscribeTag { tagname: 'table', positional: ['md'], isOpaqueContent: true, conte
 - `content` is the rows as the author typed them. It is what the serializer
   behind `enscribe lift` / `lower` writes back (`<table md>` + rows +
   `</table>`); nothing after the gate parses it again.
-- `_parsedCells` is the cells, read **once** by the Markdown library
-  (`remark-gfm`). It is the carrier the data-format opt-in already uses
+- `_parsedCells` is the cells: the Markdown library (`remark-gfm`) cuts them,
+  and each cell's words are read **once**, by the one cell reader (below). It
+  is the carrier the data-format opt-in already uses
   (§3.5.5): the shared walkers descend it, and the HTML handler and the JATS
   emitter render from it. `headers` is the header row (`null` when the table
   has none) and `rows` the body rows. Both are rows of cells of one shape,
@@ -317,7 +318,7 @@ enscribeTag { tagname: 'table', positional: ['md'], isOpaqueContent: true, conte
 
 How each spelling gets there:
 
-- **Bare.** `remark-gfm` read the cells at parse. It does not keep the table's
+- **Bare.** `remark-gfm` cut the cells at parse. It does not keep the table's
   text, so the Enscribe from-markdown extension keeps it on the mdast `table`
   node as `source` (`parser/from-markdown.js`), the way `remark-math` keeps
   `value`. The gate's rule copies it into `content`. A `table` node that
@@ -331,8 +332,8 @@ How each spelling gets there:
   same function as the bare table's. The gate does not run itself again on the
   cells: it normalizes them with its own in-module walk.
 
-So pipe rows have **one reader**, the Markdown library, and what a row means
-does not depend on the spelling:
+So pipe rows are cut by **one library**, the Markdown library, and what a row
+means does not depend on the spelling:
 
 - In a row every `|` is a column boundary unless it is escaped (`\|`). That
   includes a tag's own pipe: in a cell a tag is written `<b>x</b>`, as its
@@ -344,16 +345,22 @@ does not depend on the spelling:
   is `|`), and a record of where they stand in the file (`contentPlaces`, made by
   `placesOfWords`, the one function for where a cell's words stand;
   `recursive-content-spec.md`, "What is not placed"). The
-  one cell reader (§3.5.5) reads them, and what it reads takes the place of what
-  the library read in place (`lib/markdown-cells.js`). For a bare table the
+  one cell reader (§3.5.5) reads them, and what it reads takes the place of the
+  words the library kept there (`lib/markdown-cells.js`). For a bare table the
   reading does this right after every tag's words are read (step 1.1,
   `enscribeMarkdownCells`), so each step after it (the rebase of a `src`, the
   gate, its checks) sees a cell as it sees a paragraph. For a `<table md>`, whose
   rows the gate reads, the gate does it with the reader the pipeline hands it
   (`readCellWords`). A tag in a cell reads as the same words read in a paragraph,
-  in the document's strict mode, and a message about them names their line. The
-  library still reads a cell in place first; the code that exists only for that
-  goes in a branch of its own (`markdown-cell-in-place`).
+  in the document's strict mode, and a message about them names their line.
+- **The library does not read a cell's words in place** (`markdown-cell-in-place`,
+  the second branch of `design-table-form-1.md`). Enscribe registers GFM's table
+  with one change (`parser/index.js`, `tableKeepingWords`): where the table marks
+  a cell's words as text to read, it marks them as words kept as typed, the kind
+  Markdown gives a link's address. So no tag stands in a cell before step 1.1,
+  and the one cell reader is the only reading of a cell's words. Nothing in the
+  parse takes the table's escape off a tag's words, and no step before step 1.1
+  meets a tag in a cell.
 - A tagged table must be a GFM table: a header row and a delimiter row.
 - Cells always read inline markup, header cells included. `+parse-text`, `-parse-text`,
   `parse-columns` and `<config parse-data-tables>` are accepted on

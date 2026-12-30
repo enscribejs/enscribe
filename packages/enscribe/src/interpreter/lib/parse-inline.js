@@ -20,7 +20,7 @@ import { languageParser } from './content-model.js';
 import { buildStrictOffProcessor } from './strict-mode.js';
 import { innerReader, tagWordsOptions } from './tag-words.js';
 import remarkRecursiveContent from '../../parser/recursive-content.js';
-import { enscribeNormalizeToCanonical, contentAttributesOf } from '../plugins/normalize-to-canonical.js';
+import { enscribeNormalizeToCanonical } from '../plugins/normalize-to-canonical.js';
 import { unwrapSingleParagraph } from '../../core/paragraph-unwrap.js';
 import { placeIn, withoutPlaces } from '../../core/content-places.js';
 import { readMarkdownCells } from './markdown-cells.js';
@@ -100,5 +100,5 @@ export function makeCellWordsReader() {
 /** The reader of a table's cells, as the rendering makes it: the step's one statement, and the rendering's gate. */
 export function makeCellReader() {
   // The cell's own gate reads a `<table md>`'s rows (a note in a data table's cell, its value over lines, may hold one).
-  return cellReaderOf(tagWordsOptions(), { processor: innerReader(), contentAttributesOf, readCellWords: makeCellWordsReader() });
+  return cellReaderOf(tagWordsOptions(), { processor: innerReader(), readCellWords: makeCellWordsReader() });
 }

@@ -331,6 +331,12 @@ and the date. The commit log is the record of every change.
 - A dataset can be kept in a file: `<dataset #harvest src=harvest.csv />`.
 - `enscribe build` of a website takes `--site-url <address>`, where the site is published, and `--one-file <slug>`,
   which writes that page a second time as one file whose links lead to the published site.
+- A website's one-file copy of a page (`--one-file`) shows the site's footer and the text written after the page's item
+  in the menu, as the built page does. Before, it showed neither.
+- In a website's one-file copy of a page that includes another file, a reference to a figure on another page shows its
+  number. Before, it showed `??xref`.
+- In the editor on a live website or on a built page, a link to a place the page has just been given stays on that page.
+  Before, it went to another page that held a place of that name when the site was opened.
 - `<a … +download>` makes the browser save the linked file instead of opening it.
 - `enscribe build` reads a document written in HTML with Enscribe's tags (an `.html` file whose root is
   `<emd-article>` or `<emd-book>`) into the same tree as the same document written in `.emd`. In a browser,

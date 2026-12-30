@@ -191,9 +191,9 @@ build would write at one place stop the build before it writes anything, naming 
 reply 75 rules for two files at one place, #1092). Such places meet where a page's name is made from a title: a page
 written in the menu named `about` and a page's file `about.emd` (rename the file, or the page in the menu); two books
 written in files beside each other whose chapters share a title (give one chapter another title, or keep the book in a
-folder of its own); or where two names give one place (`intro.emd` and `intro.html`, a page written in HTML). A file
-the build copies beside a page at a place where it writes a page (an old built page left beside its source) stops it
-too. A book's chapter takes no name of its cover's (`index`, or `thesis` for a book written in `thesis.emd`): it moves to
+folder of its own); or where two names give one place (`intro.emd` and `intro.html`, a page written in HTML). A file a
+page names that would stand where the build writes a page stops it too (`website.md`, "Two files at one place stop the
+build"). A book's chapter takes no name of its cover's (`index`, or `thesis` for a book written in `thesis.emd`): it moves to
 the next free name, as `render-quality.md`, `RQ-BOOK-M8`, says for `index`.
 
 **A file is one page.** A menu that names one file twice stops the build, naming the file: a file is one page, at one

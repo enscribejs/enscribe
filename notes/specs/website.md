@@ -286,7 +286,8 @@ the output, is said, as before.
 
 **Two files at one place stop the build** (#1092; Ariel, reply 75). Before anything is written, each place in the
 list is compared with the places the build writes itself: each page, a book's chapter pages, the page shown for a
-page that is not found, each one-file copy, the source published beside an editable page (`enscribe-source.json`),
+page that is not found, each one-file copy, the source published beside an editable page (`enscribe-source.json`, or
+one named after a page built from its own file),
 the engine's and the editor's files, the files of the `assets/` folder, and in a live folder its page (`index.html`)
 and its files of Enscribe. Two different files at one place stop the build before it writes anything, with a message
 that names both: `default.css (named by home.emd) and the live page's style sheet would both be written at

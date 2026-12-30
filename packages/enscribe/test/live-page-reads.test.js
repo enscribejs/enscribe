@@ -21,7 +21,7 @@ const CSV = 'minute,temperature\n0,82\n5,71\n';
 
 // A jsdom page at BASE; fetch serves `files` by the URL's path under BASE and records each request; the console's
 // warnings and errors are kept, in order.
-function installDom(files, query = '') {
+function installDom(files, query = '', { hold = [] } = {}) {
   const vc = new VirtualConsole();
   vc.on('jsdomError', (err) => { if (!/Not implemented/.test(err && err.message)) throw err; });
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="root"></div></body></html>', { url: BASE + query, virtualConsole: vc });
@@ -33,10 +33,16 @@ function installDom(files, query = '') {
   Object.defineProperty(global, 'history', { value: dom.window.history, configurable: true, writable: true });
   const requests = [];
   const said = [];
+  const scrolls = [];
+  dom.window.scrollTo = (...at) => scrolls.push(at.join(','));
+  // A file named in `hold` is answered only once the test releases it.
+  const waiting = new Map();
+  const release = (key) => { waiting.get(key)?.(); waiting.delete(key); };
   global.fetch = async (url) => {
     const u = new URL(String(url), dom.window.location.href);
     const key = u.href.startsWith(BASE) ? decodeURIComponent(u.href.slice(BASE.length).replace(/[?#].*$/, '')) : u.href;
     requests.push(key);
+    if (hold.includes(key)) await new Promise((go) => waiting.set(key, go));
     if (Object.prototype.hasOwnProperty.call(files, key)) {
       return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => files[key] };
     }
@@ -55,7 +61,7 @@ function installDom(files, query = '') {
     console.error = orig.error;
     console.info = orig.info;
   };
-  return { dom, requests, said, restore };
+  return { dom, requests, said, scrolls, release, restore };
 }
 
 const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
@@ -166,6 +172,83 @@ export async function run() {
       const page = () => root.querySelector('[data-edit-pane="preview"]') ?? content(root);   // the page, beside the editor's source
       assert.match(text(page()), /About the site\..*The new words of home\./, `the about page shows the edit:\n${text(page()).slice(0, 400)}`);
       assert.doesNotMatch(text(page()), /The old words of home/, 'and not the old words');
+    } finally { restore(); }
+  });
+
+  kase("a page's assembly warning is said once (the load reads its parts and says nothing)", async () => {
+    const SITE = {
+      'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n</nav>\n',
+      'home.emd': 'The home page.\n\n<include src=missing.emd />\n',
+    };
+    const { said, restore } = installDom(SITE);
+    try {
+      await mountLiveShell(document.getElementById('root'), 'site.emd');
+      await tick();
+      const about = said.filter((m) => /missing\.emd/.test(m));
+      assert.equal(about.length, 1, `the warning about missing.emd is said once:\n${said.join('\n')}`);
+    } finally { restore(); }
+  });
+
+  kase("#1095 — an edit of a page's own file shows on another page whose file it is", async () => {
+    const SITE = {
+      'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="home.emd" | Again>\n</nav>\n',
+      'home.emd': 'The old words of home.\n',
+    };
+    const mounts = [];
+    const editor = { mount(el, { value, onChange }) { const h = { el, value, onChange, destroy() {} }; el.textContent = value; mounts.push(h); return h; } };
+    const { dom, restore } = installDom(SITE, '?edit');
+    try {
+      const root = document.getElementById('root');
+      await mountLiveShell(root, 'site.emd', { edit: true, editorFactory: () => editor, editDebounceMs: 5 });
+      await tick();
+      mounts.at(-1).onChange('The new words of home.\n');
+      await tick(60);
+      popTo(dom, '?page=again&edit');
+      await tick(60);
+      const page = () => root.querySelector('[data-edit-pane="preview"]') ?? content(root);
+      assert.match(text(page()), /The new words of home\./, `the other page of the same file shows the edit:\n${text(page()).slice(0, 300)}`);
+    } finally { restore(); }
+  });
+
+  kase("a footer named from the site's top reads the files it names from its own folder (#1076)", async () => {
+    const SITE = {
+      'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<footer src="/parts/footer.emd" />\n\n<nav>\n<item src="home.emd" +homepage | Home>\n</nav>\n',
+      'home.emd': 'The home page.\n',
+      'parts/footer.emd': 'The footer of the site.\n\n<include src="credits.emd" />\n',
+      'parts/credits.emd': 'Photographs by the plover society.\n',
+    };
+    const { restore } = installDom(SITE);
+    try {
+      const root = document.getElementById('root');
+      await mountLiveShell(root, 'site.emd');
+      await tick();
+      const footer = root.querySelector('footer, .enscribe-site-footer');
+      assert.match(text(footer), /Photographs by the plover society\./, `the footer holds the included words:\n${text(footer)}`);
+    } finally { restore(); }
+  });
+
+  kase('a read the reader has left, once its file comes, shows nothing and moves nothing', async () => {
+    const SITE = {
+      'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="alpha.emd" | Alpha>\n</nav>\n',
+      'home.emd': 'The home page.\n',
+      'alpha.emd': 'Alpha cites <cite @k1>.\n\n<data>\n<library src=refs.bib />\n</data>\n',
+      'refs.bib': BIB,
+    };
+    const { dom, scrolls, release, restore } = installDom(SITE, '', { hold: ['refs.bib'] });
+    try {
+      const root = document.getElementById('root');
+      await mountLiveShell(root, 'site.emd');
+      await tick();
+      popTo(dom, '?page=alpha');   // alpha's read waits for refs.bib
+      await tick();
+      popTo(dom, '?page=home');    // the reader goes back before it comes
+      await tick();
+      const before = scrolls.length;
+      release('refs.bib');
+      await tick(60);
+      assert.match(text(content(root)), /The home page\./, 'the home page stays shown');
+      assert.doesNotMatch(text(content(root)), /Alpha cites/, "alpha's late read shows nothing");
+      assert.equal(scrolls.length, before, `nothing scrolls when the late read ends (${scrolls.slice(before).join(' | ')})`);
     } finally { restore(); }
   });
 

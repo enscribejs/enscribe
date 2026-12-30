@@ -40,6 +40,7 @@ import { slugifyPage, titleName, uniqueId } from '../lib/slugs.js';
 import { extractDocumentTitle } from '../index.js';
 import { ENSCRIBE_DOC_TYPE, ENSCRIBE_NAV_MODEL } from '../../core/file-data-keys.js';
 import { partNotRead } from '../../core/paths.js';
+import { placesInFile } from '../../core/content-places.js';
 
 /** The filename stem of a `src` (drop directory + extension): `resources/a.emd` → `a`. */
 function srcStem(src) {
@@ -143,6 +144,13 @@ const isEntry = (n) => isEnscribeTag(n, 'item') || isEnscribeTag(n, 'nav-group')
 function walkEntries(content, assignSlug, file) {
   const entries = [];
   const nodes = content ?? [];
+  const taken = new Set();   // the menu's text given to a page: taken out of the menu's tree, below
+  // The menu's text is its page's, read by its page's run alone (website.md, "One reading of a page"; #1082): each
+  // piece is taken out of the menu's tree, so the menu's own run does not run it, and the main file's name is written
+  // into its places, so a message about it names the main file at its line (#974; master-document.md, "Each place says
+  // its file"). A run file with no name (a test's) leaves the places as they are.
+  const mainName = file?.path ? `/${String(file.path).split('/').pop()}` : null;
+  const give = (node) => { taken.add(node); return mainName ? placesInFile([node], mainName)[0] : node; };
   let i = 0;
   while (i < nodes.length) {
     const node = nodes[i];
@@ -162,14 +170,9 @@ function walkEntries(content, assignSlug, file) {
         const body = [];
         i += 1;
         while (i < nodes.length && !isEntry(nodes[i])) {
-          // #440: capture a RAW snapshot. This runs at stage 2.4, before numbering (7-8) and
-          // xref-resolution (9) — but those later stages mutate the master tree's nodes IN PLACE, and a
-          // bare reference would carry their master-scope numbers/resolved cross-references into the destination page
-          // (a figure inside the body would be numbered in the master's scope, and a <xref> to it baked to
-          // that stale number). Deep-cloning here hands the destination unnumbered, unresolved nodes, so
-          // the page's own runSync numbers + resolves them in the destination scope (the article marker-7
-          // path and the #433 book path both re-number this body).
-          body.push(structuredClone(nodes[i]));
+          // #440: the page's run numbers and resolves this text in its own scope. It is taken out of the menu's tree at
+          // stage 2.4, before numbering (7-8) and xref-resolution (9), so no stage of the menu's run reaches it.
+          body.push(give(nodes[i]));
           i += 1;
         }
         // A page is a part of the website (#1050, #1072; master-document.md, "A part is a file of the project", "A part's
@@ -184,14 +187,9 @@ function walkEntries(content, assignSlug, file) {
         const body = [];
         i += 1;
         while (i < nodes.length && !isEntry(nodes[i])) {
-          // #440: capture a RAW snapshot. This runs at stage 2.4, before numbering (7-8) and
-          // xref-resolution (9) — but those later stages mutate the master tree's nodes IN PLACE, and a
-          // bare reference would carry their master-scope numbers/resolved cross-references into the destination page
-          // (a figure inside the body would be numbered in the master's scope, and a <xref> to it baked to
-          // that stale number). Deep-cloning here hands the destination unnumbered, unresolved nodes, so
-          // the page's own runSync numbers + resolves them in the destination scope (the article marker-7
-          // path and the #433 book path both re-number this body).
-          body.push(structuredClone(nodes[i]));
+          // #440: the page's run numbers and resolves this text in its own scope. It is taken out of the menu's tree at
+          // stage 2.4, before numbering (7-8) and xref-resolution (9), so no stage of the menu's run reaches it.
+          body.push(give(nodes[i]));
           i += 1;
         }
         entries.push({ kind: 'page', title, slug: assignSlug(title, null), body });
@@ -226,6 +224,10 @@ function walkEntries(content, assignSlug, file) {
       // (Inline-page bodies are consumed above; anything reaching here is not part of a page.)
       i += 1;
     }
+  }
+  if (taken.size > 0) {
+    const kept = nodes.filter((node) => !taken.has(node));
+    nodes.splice(0, nodes.length, ...kept);
   }
   return entries;
 }
@@ -284,7 +286,6 @@ export function enscribeWebsiteStructuring() {
       );
     }
     file.data[ENSCRIBE_NAV_MODEL] = { entries };
-    // S1 builds the model only — the <nav>/<footer> tree is left in place; S2 consumes
-    // the model to render chrome + per-page bodies and decides the tree's fate there.
+    // S1 builds the model: the <nav>'s entries stay in the tree, the menu's text has gone to its pages (walkEntries).
   };
 }

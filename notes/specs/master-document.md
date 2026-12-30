@@ -228,8 +228,8 @@ recommendation on the file-name design"): `<item src="sub/page">` and `<item src
 both name `sub/page.emd`, which reads `part.emd` as `sub/part.emd`; a folder's `index.emd` reads
 from that folder. A page that wants a file at the site's top writes `/part.emd`. So one file reads
 from one folder, built and live: the live build gives the live page the same folder (`pageReading`,
-below). Where a build places the files a page names is not settled by this (#1089), nor which other
-files of its folder travel with it (#1088).
+below). Where a build places the files a page names is not settled by this (#1089). No other file of its folder
+travels with it: a page holds the files it names (`website.md`, "What a website's outputs hold"; #1088).
 
 **What keeping the name as written leaves.** A file a document names both from `/` and from a folder
 (`/ch.emd` and `ch.emd` in an article) has two names. A loop through both names is caught at its

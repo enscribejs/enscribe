@@ -122,8 +122,9 @@ tables' data, its included files — but shows a picture by its name, so the pic
 build copies each file the page shows beside it, at its one name, and says what it copied; a file the page links to is
 not copied, and the run names it; each file the document names that is not there is named once (§What travels with a
 document). A file outside the document's folder is named and not copied (it would land outside the page's folder). A
-website's build copies each file a page shows to the same name beside the page's place in the site, and the site's
-icon to its name at the site's top. A website's build places a page by its menu, not by its folder (`birds/heron/` is
+website's build copies each file a page shows or links to, to the same name beside the page's place in the site, and
+the site's icon to its name at the site's top; it copies no other file of a page's folder (`website.md`, "What a
+website's outputs hold"). A website's build places a page by its menu, not by its folder (`birds/heron/` is
 built at `heron/`), so a name from `/` that a page shows or links to is written from the page's place in the built
 site, and its file is copied from the site's folder to the same name at the built site's top: `/img/logo.png` in a
 page built at `heron/` is `../img/logo.png`, and the logo is copied to `img/logo.png`. A file whose place would stand
@@ -313,8 +314,8 @@ named for the file it reads, at its path in the site's folder (a page given as a
 `index.emd`, one given by a bare name from the file the site holds, `sub/page.emd`; #1069). So each line names the
 file it is about. The menu's run does not read a page written in the site's main file, nor text written
 after an item: that text is its page's, and its page's run says its messages once, each naming the site's
-main file and its line (#974, #1082; `website.md`, "One reading of a page"), on the built site too. A message
-made by a step that runs before the menu's step is still said by both runs (#1104).
+main file and its line (#974, #1082; `website.md`, "One reading of a page"), on the built site too. The menu's
+run takes that text out before its first step that reads words, so no step of it says a message about it (#1104).
 The live-shell **router/edit-loop** paths (chapter routers, the
 debounced editor re-render) are deliberately not yet wired: a per-keystroke re-render would
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out
@@ -494,7 +495,9 @@ editing (§"One control: View, Edit, Side by side"). An edit is in memory only (
   still need a hard reload.
 - **The live folder holds what the page reads.** `build --live` copies the document's files into the
   folder, each to its one name (§What travels with a document), so the served page finds every file it
-  reads, shows or links to.
+  reads, shows or links to. A website's live folder holds its pages and the files they name, and the site's footer
+  and icon (`website.md`, "What a website's outputs hold"). A page that names a file that is not there is said, and the
+  live page shows that file missing; the build goes on, as the built site's does.
 
 ## Mode: Single-file  *(built: a document and the files it names, carried; editable when the document is one file)*
 
@@ -715,14 +718,14 @@ The names of a website's pages, in its main file, follow a rule of their own (a 
 | A live folder (`build --live`) | copied, each to the place its name addresses | copied | copied |
 | A one-file page (`build --single-file`) | carried inside the page | carried | not carried; the run names each |
 | A page built into another folder (`render -o`, `build -o`) | baked into the page | copied beside it | not copied; the run names each |
-| A website | each page's own folder, as `website.md` and §Mode: Live state | | |
+| A website | as `website.md`, "What a website's outputs hold", states: the files each page names, and the site's own | | |
 
 **A picture in PDF** (#907; ruled 2026-12-23, replies 69 and 70). A browser does not show a PDF as a picture in a page, as
 it shows an SVG or a PNG (the browser the tests use shows a broken picture: measured, design-real-paper-faults-3). So a picture whose file is
 a PDF (`<fig src=contour.pdf>`: a name, its `#…` or `?…` tail left out, ending `.pdf` in any case, that the list below
 reads as a file) is shown from an SVG made of the PDF's first page, named for it: `contour.pdf.svg`. It cannot clash with
 an author's own `contour.svg`, and its name says which file it was made from. A file of that name beside the PDF is that
-SVG, the build's own, made again at each build; a copy of a folder leaves it out (`pageDirAssets`). The rule has one place:
+SVG, the build's own, made again at each build. The rule has one place:
 the figure's handler names the SVG in the page (`<img src="contour.pdf.svg">`) and the PDF beside it
 (`data-enscribe-pdf="contour.pdf"`), and the list of the files the page shows holds both (the page writer's list, its
 `pdfs`), so
@@ -731,9 +734,9 @@ export: LaTeX's `\includegraphics{contour.pdf}` is the author's own picture, whi
 - **Where a page is built**, the build makes the SVG where it places the files the page shows, each row of the table above,
   in place of copying the PDF: beside a page built into another folder, in a live folder, in each website page's folder; a
   one-file page carries it. The PDF is the file each surface's checks read: one that is not there, or outside the
-  document's folder (or the site's), is said as any file the page shows is, and no SVG is made of it. A website's page
-  takes its own folder whole, as it always has, so a PDF beside it travels too; a live website's page has the SVG of each
-  PDF its own list shows. A build writes only into its own output (condition 1 of reply 70): a page built in the
+  document's folder (or the site's), is said as any file the page shows is, and no SVG is made of it. A website's page,
+  built or live, has the SVG of each PDF its own list shows; the PDF itself is published only where a page links to it
+  (`website.md`, "What a website's outputs hold"). A build writes only into its own output (condition 1 of reply 70): a page built in the
   document's own folder has its SVG made beside it, which is that build's output. Poppler's `pdftocairo` makes it
   (`-svg`, the first page, to standard output), and the build writes it as it writes any file, so a write that fails stops
   the build as a copy's does. A page written to standard output, or as a fragment, takes no files with it: the run says

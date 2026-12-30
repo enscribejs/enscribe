@@ -126,8 +126,8 @@ meaningful authored form is the opt-out — `<section -listed | …>`,
 and is therefore redundant; a bare known boolean sets nothing and is warned about (`shorthand-syntax.md`,
 "Boolean argument naming"), and a bare unknown name stays
 unrecognized, so a typo never becomes a phantom boolean. A sign is a spelling of its element, so
-it reads a bare known boolean as the named tag does: a heading's `<## listed | … ##>` is
-`<sub-section +listed | …>` ([#554](https://github.com/enscribejs/enscribe/issues/554)).
+it reads its words as the named tag does: a heading's `<## -listed | … ##>` is `<sub-section -listed | …>`, and a bare
+`listed` sets nothing in either ([#554](https://github.com/enscribejs/enscribe/issues/554)).
 
 ## eHTML form
 

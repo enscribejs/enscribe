@@ -20,6 +20,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
+import { isOrderedList, isListKindWord } from '@enscribejs/enscribe/core/list-kind';
 import { pagePlaceOf } from '@enscribejs/enscribe/interpreter/handlers/a';
 import { toMarkdown } from 'mdast-util-to-markdown';
 import { gfmToMarkdown } from 'mdast-util-gfm';
@@ -113,8 +114,8 @@ export function readmeWords({ homeSource, pages, siteUrl }) {
     // A list: the `<list>` tag holding `<li>` tags, in every spelling (lists.md, "One shape"; #484), written as
     // GitHub's list, each item's blocks as they stand. An item of more than one paragraph is spread.
     if (n.type === 'enscribeTag' && n.tagname === 'list') {
-      const ordered = n.booleans?.ordered === true;
-      bare({ ...n, booleans: {} }, ordered ? ['start'] : []);
+      const ordered = isOrderedList(n);
+      bare({ ...n, positional: (n.positional ?? []).filter((word) => !isListKindWord(word)) }, ordered ? ['start'] : []);
       return [{
         type: 'list', ordered, start: ordered ? Number(n.kwargs?.start ?? 1) : null, spread: false,
         children: (n.content ?? []).filter((li) => li.tagname === 'li').map((li) => {

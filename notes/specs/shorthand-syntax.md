@@ -224,9 +224,12 @@ below). The settings panel writes a flag with its sign (`settings.md`).
 **A positional word's named spelling.** A vocabulary entry's `positional` item names the setting its word gives
 (`name`), and the word is that setting's short spelling: `<table csv>` is `<table format=csv>`, and `<list ordered>` is
 `<list type=ordered>`. The gate reads the named spelling as the word, by one rule for every tag. `lift` writes the
-word. A word of such an item is not an on/off setting: `<list +ordered>` sets nothing, and one warning says to write
-`<list ordered>` or `<list type=ordered>`. A word written already wins over the named spelling, and the item's
-`default` word is not kept (`<list unordered>` is `<list>`).
+word. A value the item does not list is read as the word too, so the word's own check says so: `<table format=xml>` is
+said as `<table xml>` is. A word of such an item is not an on/off setting, signed or with `=true|false`: `<list
++ordered>` and `<list ordered=true>` set nothing, and one warning says to write `<list ordered>` or `<list type=ordered>`;
+`<list -ordered>`'s says to write `<list>`, the item's `default`. A word written already wins over the named spelling,
+and the item's `default` word is not kept (`<list unordered>` is `<list>`). A shorthand has no entry of its own, so its
+words are its own: `<csv format=tsv>` is not read as `<table csv tsv>`.
 
 The **default is chosen independently of the name** (naming ≠ default). A positively-named boolean may default *on* — `listed`, `numbered` on a `<section>` (opt out with `-listed`/`-numbered`) — or *off* — `numbered` on a `<proof>`, `open` on `<details>` (opt in with `+numbered`/`+open`). The name records the axis; the vocabulary entry's `default` records the resting value. In the archival eHTML, a boolean attribute records the value only when it **deviates from that default**: a deviating `true` is the bare presence form (`<details open>`), a deviating `false` is the transparent valued form (`<section listed="false">`) — so what the author types corresponds to what the eHTML carries.
 

@@ -66,7 +66,9 @@ written (a marker as its sign, `<li | …>` as typed), as a tag that cannot stan
 - Explicit `</list>` close.
 - Ordered vs unordered is the element: `<list>` → `ul`; `<list ordered>` → `ol`. The list's kind is a named value,
   `type` (`unordered`, the default, or `ordered`), and `ordered` is its positional spelling, as `csv` is for
-  `<table csv>` (`shorthand-syntax.md`, "A positional word's named spelling").
+  `<table csv>` (`shorthand-syntax.md`, "A positional word's named spelling"). Any other word names no kind: the list
+  is bulleted, and the run says so; a letter or numeral HTML's `type` gives an `<ol>` (`a`, `A`, `i`, `I`, `1`) is the
+  marker's style in Enscribe, and the message names the `marker=` to write (`<list type=a>`: `marker=lower-alpha`).
 - `marker=` sets CSS `list-style-type`, passed straight through (decimal, lower-roman,
   upper-alpha, disc, …); its values are on the list's page in the vocabulary (`list.md`). `start=N` and the flag
   `reversed` on ordered lists. Unknown marker → default + flag.

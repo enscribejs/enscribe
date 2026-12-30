@@ -66,7 +66,7 @@ import { detectStrictMode, buildEnscribePipeline, liftToCanonicalMdast, readLink
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { opensWithTag } from '@enscribejs/enscribe/core/tag';
 import { discover } from '@enscribejs/enscribe/core/walkers/discover';
-import { isOrderedList } from '@enscribejs/enscribe/core/list-kind';
+import { isOrderedList, isListKindWord } from '@enscribejs/enscribe/core/list-kind';
 // The Markdown half of writing text is the Markdown writer's own escape function (the engine
 // of remark-stringify). See writeText.
 import { toMarkdown } from 'mdast-util-to-markdown';
@@ -801,7 +801,7 @@ function idiomHolds(node) {
   const ordered = isOrderedList(node);
   const { start, ...otherSettings } = node.kwargs ?? {};
   const otherFlags = Object.entries(node.booleans ?? {}).filter(([, on]) => on !== false);
-  const otherWords = (node.positional ?? []).filter((word) => word !== 'ordered');
+  const otherWords = (node.positional ?? []).filter((word) => !isListKindWord(word));
   return !node.id && !(node.classes?.length) && !otherWords.length && !Object.keys(otherSettings).length
     && !otherFlags.length && (start == null || (ordered && /^\d+$/.test(String(start))))
     && (node.content ?? []).every((item) => !genericAttrs(item));

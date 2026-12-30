@@ -89,7 +89,7 @@ import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { rowLengthFlags } from '../lib/table-rows.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { listKindWords } from '../../core/list-kind.js';
+import { listKindWords, isListKindWord } from '../../core/list-kind.js';
 import { placeIn } from '../../core/content-places.js';
 
 // F1/F14: "is this node a <config>?" derives from the vocab `category`, not a hand-coded
@@ -1695,6 +1695,20 @@ export function hostFormatWord(node) {
   return null;
 }
 
+// A list's word is its kind (list.md, `type`): `ordered`, or none for a bulleted list. Any other word names no kind, and
+// the run says so (design-flags-one-way-4.md, section 3). A letter or numeral HTML's `type` gives an `<ol>` is the
+// marker's style in Enscribe, `marker=` (lists.md), and the message names it.
+const HTML_LIST_TYPES = { a: 'lower-alpha', A: 'upper-alpha', i: 'lower-roman', I: 'upper-roman', 1: 'decimal' };
+function validateListKind(node, file) {
+  if (typeof file?.message !== 'function') return;
+  for (const word of node.positional ?? []) {
+    if (typeof word !== 'string' || isListKindWord(word)) continue;
+    const marker = Object.hasOwn(HTML_LIST_TYPES, word) ? `; for the marker's style, write \`marker=${HTML_LIST_TYPES[word]}\`` : '';
+    file.message(`\`<list>\`: \`${word}\` is not a kind of list (\`type\`): a list is \`ordered\`, or bulleted with no word${marker}.`,
+      node, 'normalize-to-canonical:list-kind');
+  }
+}
+
 // #817 (idioms.md, "What the run says where a form is not read"): a `\label{…}` in a formula's words is LaTeX's, and
 // Enscribe does not read it: in Enscribe a label goes on the tag. The formula is drawn as before; the tip names the
 // label and the form to write, with the formula's own tag (a math sign takes no label), once in a file with the
@@ -1789,14 +1803,19 @@ function booleanHome(tagname) {
 const elementAsWritten = (tagname) => (isSigilTagname(tagname) ? SIGIL_TO_TAGNAME[tagname] : tagname);
 
 /**
- * Is `name` one of `tagname`'s on/off settings, as written? The one answer, which the gate, the reader of a document
- * written in HTML and the writer ask: a `<config>`'s flags are its `boolean()` settings (CONFIG_KWARGS), an element's
- * its vocabulary entry's `booleans:` (shorthand-syntax.md, "Boolean argument naming").
+ * The vocabulary entry's attributes of a tag as written (elementAsWritten), the one lookup the gate's reading of a tag's
+ * flags and words asks: a shorthand (`<csv>`, `<appendix>`) has none, so its words stay its own.
+ */
+const attributesAsWritten = (tagname) => VOCABULARY?.[elementAsWritten(tagname)]?.enscribe_attributes;
+
+/**
+ * Is `name` one of `tagname`'s on/off settings, as written? The one answer, which the gate, the settings panel's rewrite
+ * and the reader of a document written in HTML ask: a `<config>`'s flags are its `boolean()` settings (CONFIG_KWARGS),
+ * an element's its vocabulary entry's `booleans:` (shorthand-syntax.md, "Boolean argument naming").
  */
 export function isKnownBoolean(tagname, name) {
-  const element = elementAsWritten(tagname);
-  if (booleanHome(element) === 'config') return isBooleanConfigKwarg(name);
-  return Boolean(VOCABULARY?.[element]?.enscribe_attributes?.booleans?.[name]);
+  if (booleanHome(elementAsWritten(tagname)) === 'config') return isBooleanConfigKwarg(name);
+  return Boolean(attributesAsWritten(tagname)?.booleans?.[name]);
 }
 
 /**
@@ -1861,15 +1880,18 @@ export function languageOf(node) {
 }
 
 /**
- * The format word of a tag as written, as the gate reads it: after its bare flags are made flags
- * (promoteNodeBareBooleans), the first of its words that is left (hostFormatWord). For a reader of the tag before the
- * gate (the walk of the source's parts): `<table numbered md>`'s format word is `md`.
+ * The format word of a tag as written, as the gate reads it: after the bare names of its flags are set aside and its
+ * words' named spellings read as words (promoteNodeBareBooleans, readPositionalNames), the first of its words that is
+ * left (hostFormatWord). For a reader of the tag before the gate (the walk of the source's parts): `<table numbered md>`'s
+ * format word is `md`, and so is `<table format=md>`'s.
  *
  * @param {object} node - an enscribeTag as written
  * @returns {string|null}
  */
 export function writtenFormatWord(node) {
-  return hostFormatWord({ ...node, positional: (node.positional ?? []).filter((word) => !isBareFlag(node, word)) });
+  const read = { ...node, kwargs: { ...node.kwargs }, positional: (node.positional ?? []).filter((word) => !isBareFlag(node, word)) };
+  readPositionalNames(read);
+  return hostFormatWord(read);
 }
 
 /**
@@ -1877,7 +1899,7 @@ export function writtenFormatWord(node) {
  * written; undefined for none.
  */
 function positionalItemListing(tagname, word) {
-  const items = VOCABULARY[canonicalTagname(elementAsWritten(tagname))]?.enscribe_attributes?.positional ?? [];
+  const items = attributesAsWritten(tagname)?.positional ?? [];
   return items.find((item) => Array.isArray(item?.values) && item.values.includes(word));
 }
 
@@ -1885,14 +1907,16 @@ function positionalItemListing(tagname, word) {
  * A positional word's named spelling is the word (shorthand-syntax.md, "A positional word's named spelling"), by one rule
  * for every tag whose vocabulary entry lists the item's `values`: `<table format=csv>` is `<table csv>`, `<list
  * type=ordered>` is `<list ordered>`. The word goes at the item's place among the tag's words, unless a word of the
- * item is written already, which wins. The item's `default` is not kept: `<list unordered>` is `<list>`.
+ * item is written already, which wins. A value the item does not list goes too, so that the check of the word says so
+ * (`<table format=xml>` is `<table xml>`). The item's `default` is not kept: `<list unordered>` is `<list>`. A shorthand
+ * has no entry (attributesAsWritten): its words are its own (`<csv format=tsv>` is no `<table csv tsv>`).
  */
 function readPositionalNames(node) {
-  const items = VOCABULARY[canonicalTagname(elementAsWritten(node.tagname))]?.enscribe_attributes?.positional ?? [];
+  const items = attributesAsWritten(node.tagname)?.positional ?? [];
   items.forEach((item, at) => {
     if (!item?.name || !Array.isArray(item.values)) return;
     const value = node.kwargs?.[item.name];
-    if (typeof value === 'string' && item.values.includes(value)) {
+    if (typeof value === 'string' && value !== '') {
       delete node.kwargs[item.name];
       const words = [...(node.positional ?? [])];
       if (!words.some((word) => item.values.includes(word))) words.splice(Math.min(at, words.length), 0, value);
@@ -1921,14 +1945,24 @@ function promoteNodeBareBooleans(node, file) {
     if (!Object.hasOwn(node.booleans, name)) node.booleans[name] = value === true || value === 'true';
     delete node.kwargs[name];
   }
-  for (const [name, on] of Object.entries(node.booleans ?? {})) {
+  // A value of one of the tag's words written as a flag, signed or with `=true|false` (`<list +ordered>`, `<list
+  // ordered=true>`), is not one.
+  const asFlags = [
+    ...Object.entries(node.booleans ?? {}).map(([name, on]) => ({ name, on, home: 'booleans', written: `${on ? '+' : '-'}${name}` })),
+    ...Object.entries(node.kwargs ?? {}).filter(([, value]) => value === 'true' || value === 'false')
+      .map(([name, value]) => ({ name, on: value === 'true', home: 'kwargs', written: `${name}=${value}` })),
+  ];
+  for (const { name, on, home, written } of asFlags) {
     if (isKnownBoolean(node.tagname, name)) continue;
     const item = positionalItemListing(node.tagname, name);
     if (!item) continue;
-    file?.message?.(
-      `\`<${node.tagname} ${on ? '+' : '-'}${name}>\`: \`${name}\` is a value of \`${item.name}\`, not an on/off setting; write \`<${node.tagname} ${name}>\` or \`<${node.tagname} ${item.name}=${name}>\`.`,
+    const tag = node.tagname;
+    const instead = on ? `\`<${tag} ${name}>\` or \`<${tag} ${item.name}=${name}>\``
+      : item.default != null ? `\`<${tag}>\` or \`<${tag} ${item.name}=${item.default}>\``
+        : `\`${item.name}=\` with another of its values`;
+    file?.message?.(`\`<${tag} ${written}>\`: \`${name}\` is a value of \`${item.name}\`, not an on/off setting; write ${instead}.`,
       node, 'normalize-to-canonical:value-as-flag');
-    delete node.booleans[name];
+    delete node[home][name];
   }
   readPositionalNames(node);
   const positional = node.positional;
@@ -1998,13 +2032,11 @@ function valuesOnOneLine(node, file) {
   }
 }
 
-/** Merged predicate: any node the gate must visit — for bare-boolean promotion
- *  (an enscribeTag carrying positionals), a value holding a line break, and/or a
- *  normalization rule. */
-// A `<config>` that holds only signed flags carries no positionals; it is visited because the gate has a rule for it
-// (isNormalizable: the configuration rule, liftConfigKwargs), and the visit moves its flags first (#977).
+/** Merged predicate: any node the gate must visit — to read its flags and words (an enscribeTag carrying words, flags
+ *  or settings: promoteNodeBareBooleans), a value holding a line break, and/or a normalization rule. */
 function needsGateVisit(node) {
-  return (isEnscribeTag(node) && ((node.positional?.length ?? 0) > 0 || node.booleans != null || Object.keys(node.kwargs ?? {}).length > 0))
+  return (isEnscribeTag(node) && ((node.positional?.length ?? 0) > 0 || Object.keys(node.booleans ?? {}).length > 0
+    || Object.keys(node.kwargs ?? {}).length > 0))
     || (isAuthoredTag(node) && hasLineBreakInValue(node))
     || isNormalizable(node);
 }
@@ -2052,6 +2084,8 @@ export function enscribeNormalizeToCanonical(options = {}) {
         ...FORMAT_WORD_HOSTS.map((host) => [host, (node) => validateHostAcceptSet(node, file)]),
         // #832: a figure's width and align, checked in the same walk (a figure has no format word).
         ['fig', (node) => validatePicturePlace(node, file)],
+        // A list's word is its kind; any other word is said.
+        ['list', (node) => validateListKind(node, file)],
       ]);
       // #817: a label typed inside the mathematics is not a label; the tip says so, in the same walk.
       for (const math of ['display-math', 'inline-math']) {

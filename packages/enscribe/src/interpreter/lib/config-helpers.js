@@ -33,8 +33,8 @@ export function resolveConfigEnum(treeChildren, config, key, allowed, bookDefaul
  * `readBoolKwarg` uses for its config tier and `configFlag` used for book-nav, so config
  * booleans now coerce one way everywhere.
  *
- * Canonical forms are byte-stable: a bare `<config X>` stores 'true' (#219) → true;
- * `=true` → 'true' → true; `=false` → 'false' → false. Any other word (`=yes`) never
+ * Canonical forms are byte-stable: `+X` and `=true` → 'true' → true; `-X` and `=false` → 'false' → false (config
+ * discovery gives a flag as that string; a bare `<config X>` sets nothing). Any other word (`=yes`) never
  * reaches here: config discovery warns and leaves it out of the map (#529), so the
  * default applies, as the warning says. NOT for tri-state resolvers like number-sections,
  * which read the map with a default of their own.

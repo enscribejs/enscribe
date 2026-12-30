@@ -235,8 +235,8 @@ export function isConfigKwarg(key) {
 }
 
 /**
- * Predicate: is `key` a BOOLEAN <config> kwarg (so a bare `<config key>` means `key=true`,
- * #219)? Derived from the one allowlist Map — boolean-ness lives WITH the key (F11), so it
+ * Predicate: is `key` a BOOLEAN <config> kwarg (so `<config +key>` and `key=true` set it, and a bare `<config key>`
+ * sets nothing and is said: shorthand-syntax.md, "Boolean argument naming")? Derived from the one allowlist Map — boolean-ness lives WITH the key (F11), so it
  * cannot drift from the accepted set. The VALUED kwargs (`toc-depth`, `theme`, …) return
  * false: a bare valued kwarg is meaningless and stays unrecognized, never a spurious flag.
  */

@@ -5,6 +5,16 @@
 // (shorthand-syntax.md, "A positional word's named spelling"; Ariel, reply 141 to session 29). The gate keeps it as the
 // list's word: `<list ordered>` and `<list type=ordered>` are one node, and `unordered`, the default, is not kept.
 
+import { VOCABULARY } from '@enscribejs/ehtml';
+
+/** The list's kinds, as its vocabulary entry lists them (`list.md`, `positional`: `type`'s `values`). */
+const KINDS = VOCABULARY.list.enscribe_attributes.positional.find((item) => item.name === 'type').values;
+
+/** Whether `word`, one of a list's words, is its kind (`ordered`, or `unordered`, which the gate does not keep). */
+export function isListKindWord(word) {
+  return KINDS.includes(word);
+}
+
 /**
  * Whether a list is ordered: its word says so.
  * @param {object} node - a `<list>` enscribeTag, after the gate

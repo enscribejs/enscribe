@@ -139,7 +139,12 @@ out by the rule of every page, `page-columns.md`. For a book it means:
   pixels. The square draws nothing and moves
   nothing. `compact`'s arrow, about 18.7 px across, takes a click up to 12 px either side of its middle,
   and the default theme's round 2rem arrow takes one in the square's corners too, where its circle does
-  not reach (#1051). (Open fault: a note marked in a quotation stands off its margin, #971.)
+  not reach (#1051). At rest an arrow's chevron is drawn in the muted text colour
+  (`--enscribe-text-muted`) and nothing dims it, so it stands at 3:1 or more against the page, as WCAG 2.2
+  asks of what shows a control (1.4.11, Non-text Contrast); the dark check holds that token to 3:1 in every
+  theme. Pointed at or focused, it takes the link colour. An opacity would dim the chevron where the
+  contrast check cannot see it, so no rule dims an arrow so (#1106). (Open fault: a note marked in a
+  quotation stands off its margin, #971.)
 
 Below 61.5em (984 pixels at the browser's default text size) the chapter arrows stand at the chapter's foot.
 This holds on **every** book surface — single-scroll (`--single-page`), separate-pages, live, and website book pages: all four read the sides

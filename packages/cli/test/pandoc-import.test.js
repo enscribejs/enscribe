@@ -879,7 +879,7 @@ export function run_tests() {
     const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' }));
     const numbers = [...html.matchAll(/<equation-number>([^<]*)<\/equation-number>/g)].map((m) => m[1]);
     assert.deepEqual(numbers, ['(1)', '(2)', '(3)', '(4)'], `four numbers, as LaTeX numbers the displays (rows aside): ${JSON.stringify(numbers)}`);
-    assert.ok(!/color:#cc0000|katex-error/.test(html), 'and nothing the mathematics engine cannot read');
+    assert.ok(!/color:var\(--enscribe-error\)|katex-error/.test(html), 'and nothing the mathematics engine cannot read');
     console.log('PASS: pandoc-import — LaTeX displays: numbered by environment, the label the id, \\nonumber, \\tag, several labels, rows, multline as gather');
   }
 

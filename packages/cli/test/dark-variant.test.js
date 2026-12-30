@@ -21,6 +21,7 @@ import { run } from '../src/cli.js';
 import { buildStaticWebsite } from '../src/static-website.js';
 import { buildSingleFile } from '../src/build-live.js';
 import { findChromium, detectDriver, openBrowser } from './delivery-browser.mjs';
+import { contrastRatio } from '../../../scripts/lib/theme-token-roles.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(__dirname, 'fixtures', 'sample.emd');
@@ -28,6 +29,15 @@ const WEBSITE_MINI = resolve(__dirname, 'fixtures', 'website-mini');
 
 // The `<html …>` opening tag of a page — the sole place #398's variant hook is stamped.
 const htmlTag = (page) => page.match(/<html[^>]*>/)[0];
+
+// A computed colour (`rgb(…)`) as it is seen through an opacity over a ground, written as the dark check's contrast
+// measure reads a colour (#1106): its own contrastRatio, so the test and the gate measure alike.
+const channels = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+const hexOf = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+const seenThrough = (ink, opacity, ground) => {
+  const [a, b] = [channels(ink), channels(ground)];
+  return hexOf(a.map((v, i) => v * opacity + b[i] * (1 - opacity)));
+};
 
 function sink() {
   const chunks = [];
@@ -480,9 +490,24 @@ export async function run_tests() {
           }));
           if (!seen.parts.some((x) => x.what === 'enscribe-chapter-arrow')) faults.push(`${theme}: the chapter page has no arrows to look at`);
           for (const x of seen.parts) if (x.bg !== seen.page) faults.push(`${theme}: ${x.what} has the background ${x.bg} on a page of ${seen.page}`);
+          // A resting arrow's chevron stands at 3:1 or more against the page, in dark and in light mode, as the dark
+          // check asks of what shows a control (book-navigation.md, "The columns"): what the reader sees is its colour
+          // through the arrow's opacity, over the page.
+          for (const mode of ['dark', 'light']) {
+            await pg.eval((m) => document.documentElement.setAttribute('data-theme-variant', m), mode);
+            await pg.eval(() => new Promise((done) => setTimeout(done, 400)));   // past the arrow's own colour transition
+            const rest = await pg.eval(() => ({
+              page: getComputedStyle(document.body).backgroundColor,
+              arrows: [...document.querySelectorAll('.enscribe-chapter-arrow')].map((el) => ({ ink: getComputedStyle(el).color, opacity: Number(getComputedStyle(el).opacity) })),
+            }));
+            for (const a of rest.arrows) {
+              const ratio = contrastRatio(seenThrough(a.ink, a.opacity, rest.page), hexOf(channels(rest.page)));
+              if (ratio < 3) faults.push(`${theme}, ${mode}: a resting arrow's chevron (${a.ink} at opacity ${a.opacity}) stands at ${ratio.toFixed(2)}:1 against the page ${rest.page}`);
+            }
+          }
         }
-        assert.deepEqual(faults, [], `#1106: in dark mode the chrome takes the page's background:\n  ${faults.join('\n  ')}`);
-        console.log("PASS: #1106 — in dark mode, in each of the four themes, a book's chapter arrows and its back-to-top button take the page's background");
+        assert.deepEqual(faults, [], `#1106: the chrome takes the page's background, and a resting chevron can be seen:\n  ${faults.join('\n  ')}`);
+        console.log("PASS: #1106 — in dark mode, in each of the four themes, a book's chapter arrows and its back-to-top button take the page's background, and a resting arrow's chevron stands at 3:1 or more against the page in dark and light mode");
       }
     } finally {
       if (browser) await browser.close();

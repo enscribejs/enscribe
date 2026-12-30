@@ -534,6 +534,8 @@ and the date. The commit log is the record of every change.
   the formula's TeX as words.
 - An inline formula opened alone on its line with a setting and never closed, `<inline-math .k>`, is flagged where it
   opens. Before, it showed an empty formula, with no message.
+- A formula with a mistake, or a command the formula does not know, is drawn in the theme's error colour, so it is easy
+  to read in dark mode and follows the theme. Before, it was always the same dark red, hard to read on a dark page.
 - A note's number sits against the word before it when one space or a line break stands between them: "every
   prime.¹". Before, the page showed a space before the number ("every prime. ¹"), as did the JATS export. Two spaces
   still show one. Citations and cross-references keep their space.
@@ -574,6 +576,8 @@ and the date. The commit log is the record of every change.
   covered the text and its notes.
 - In dark mode and in every theme, a book's arrows to the next and the previous chapter and its button back to the top
   have the page's background. Before, they stood white on a dark page, and on the cream page of the `tufte` theme.
+  Beside a book's text, an arrow at rest shows its chevron in the theme's muted text colour, easy to see in light and
+  dark mode. Before, the whole arrow was half faded, and its chevron hard to see against the page.
   Everything Enscribe draws around a page takes the theme's colours the same way: the focus ring of an arrow follows
   the link colour, the editor's message of an error is in the theme's error colour (lighter on a dark page, where the
   old red was hard to read), and the hover preview of a reference has the page's background, words and border in

@@ -39,6 +39,7 @@
 
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
+import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { ENSCRIBE_STRICT_MODE } from '../../core/file-data-keys.js';
 import { INLINE_TAGNAMES } from '../lib/content-model.js';
 import { getContentHandler } from '../../core/dsl-registry.js';
@@ -58,6 +59,9 @@ import { placeAt, placeIn } from '../../core/content-places.js';
 export default function remarkRecoverUnclosedTags(readers = {}) {
   const recover = recoveryOf(readers);
   return function transform(tree, file) {
+    // A tree its reader has recovered (the page reader, assembly, a box, the colours) is not recovered again: the run
+    // is handed it placed, or put together, and its file's text is not the text it was read from.
+    if (tree?.data?.enscribeRecovered) return;
     recover(tree, file?.value === undefined ? undefined : String(file.value), file?.data?.[ENSCRIBE_STRICT_MODE]);
   };
 }
@@ -82,6 +86,8 @@ export function recoveryOf({ processor, processorSigil, processorCanonical } = {
       mode === 'sigil' && processorSigil ? processorSigil :
       processor;
     recoverUnclosed(tree, active, text);
+    // The tree is recovered once, by the reader that read it; the run's own step then leaves it (above).
+    if (tree?.type === 'root') tree.data = { ...tree.data, enscribeRecovered: true };
   };
 }
 
@@ -332,7 +338,7 @@ export function readAgainFromBlock(tree, processor, source) {
   if (!tree || tree.type !== 'root' || !Array.isArray(tree.children) || typeof source !== 'string') return;
   // The characters micromark read: it does not count a byte order mark at the start, and so neither do the tree's places.
   const text = source.charCodeAt(0) === 0xfeff ? source.slice(1) : source;
-  /** @type {Map<number, { length: number, error: object }>} each flag the reading has been told of, by its place */
+  /** @type {Map<number, { length: number, error?: object, words?: string }>} each opener the reading has been told of */
   const told = new Map();
   const skipped = new Set();
   // Every flag first, then one reading from the block that holds the first of them, told all their places; again only
@@ -345,7 +351,7 @@ export function readAgainFromBlock(tree, processor, source) {
     const read = freshReader(processor, byPlace(new Map(here.map(([at, flag]) => [at - start.offset, flag.length]))))
       .parse(text.slice(start.offset));
     placeIn(read.children, lineRecord(text, start));
-    putFlagsBack(read, new Map(here.map(([at, flag]) => [at - start.offset, flag.error])));
+    putFlagsBack(read, new Map(here.map(([at, flag]) => [at - start.offset, flag])));
     tree.children.splice(first, tree.children.length - first, ...read.children);
   }
 }
@@ -373,8 +379,9 @@ function flagsToRead(tree, text, told, skipped) {
       }
       found.push({ at, length: opener.length, error, block: index });
     }
+    for (const left of htmlLeftOpen(block, text, told)) found.push({ ...left, block: index });
   });
-  return found;
+  return found.sort((a, b) => a.at - b.at);
 }
 
 /**
@@ -464,10 +471,112 @@ function lineRecord(text, start) {
 }
 
 /** Each place the reading marked as a flag's gets its flag, which stands where the error found it. */
-function putFlagsBack(tree, errors) {
+function putFlagsBack(tree, openers) {
   visit(tree, 'enscribeFlaggedOpener', (node, index, parent) => {
-    // The reading was told exactly the places of these errors, so each marked place has its error.
-    parent.children.splice(index, 1, marker(errors.get(node.at)));
+    // The reading was told exactly the places of these openers, so each marked place has its opener: a flag where an
+    // error found it, or an HTML opener's characters as words that carry their warning.
+    const opener = openers.get(node.at);
+    parent.children.splice(index, 1, opener.error ? marker(opener.error) : leftOpenWords(opener, node.position));
     return index + 1;
   });
+}
+
+// ─── An HTML opener left open (#1063) ────────────────────────────────────────────────────────────
+
+// The HTML openers of the table in shorthand-syntax.md ("An opener whose closer never comes"), each as it stands on its
+// one line, and the words of its warning. A comment's closer is looked for to the end of its paragraph, as Markdown's
+// reader looks for it; each of the others' on its own line (`closer`; for a quoted value, its quote).
+const HTML_OPENERS = [
+  { opener: /<!--/y, closer: null, words: 'opens an HTML comment with no closing `-->` in its paragraph' },
+  { opener: /<!\[CDATA\[/y, closer: ']]>', words: 'opens a CDATA section with no closing `]]>` on its line' },
+  { opener: /<![A-Za-z]+/y, closer: '>', words: 'opens a declaration with no closing `>` on its line' },
+  { opener: /<\?/y, closer: '?>', words: 'opens a processing instruction with no closing `?>` on its line' },
+  // A tag's name and settings up to the quote that opens a value.
+  { opener: /<[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[A-Za-z_:][\w.:-]*(?:[ \t]*=[ \t]*(?:[^\s"'=<>`]+|"[^"\r\n]*"|'[^'\r\n]*'))?)*[ \t]+[A-Za-z_:][\w.:-]*[ \t]*=[ \t]*["']/y, closer: 'quote', words: 'opens an HTML tag whose quoted value has no closing quote on its line' },
+];
+
+/**
+ * The HTML openers left open in `block` (shorthand-syntax.md, "An HTML opener left open"), not yet told. Markdown's
+ * reader (micromark's `htmlText`) makes an opener it closes raw HTML, so one that stands in a text node's words was not
+ * closed in its paragraph: a comment so is left open; any other is left open where its closer is not on its line, in
+ * the text, not only in the node's words. Raw HTML in a line whose closer came only on a later line is left open too,
+ * where its closer is looked for on its own line. A backslash before the `<` makes it no opener.
+ * @param {object} block - a top-level block of a tree read from `text`
+ * @param {string} text
+ * @param {Map<number, object>} told
+ * @returns {Array<{ at: number, length: number, typed: string, words: string }>}
+ */
+function htmlLeftOpen(block, text, told) {
+  const found = [];
+  const add = (kind, at, typed) => { if (!told.has(at) && !/[\r\n]/.test(typed)) found.push({ at, length: typed.length, typed, words: `${typed} — ${kind.words}` }); };
+  visit(block, (node, index, parent) => {
+    const from = node.position?.start?.offset;
+    if (typeof from !== 'number') return undefined;
+    if (node.type === 'text') {
+      const to = node.position.end.offset;
+      for (let k = text.indexOf('<', from); k !== -1 && k < to; k = text.indexOf('<', k + 1)) {
+        let backslashes = 0;
+        while (text[k - backslashes - 1] === '\\') backslashes++;
+        if (backslashes % 2) continue;
+        const kind = kindAt(text, k);
+        if (kind && (kind.closer === null || !closerOnItsLine(text, k, kind))) add(kind, k, kind.typed);
+      }
+    } else if (node.type === 'html' && parent && !FLOW_PARENTS.has(parent.type)) {
+      const kind = kindAt(text, from);
+      if (kind && kind.closer !== null && !closerOnItsLine(text, from, kind)) add(kind, from, kind.typed);
+    }
+    return undefined;
+  });
+  return found;
+}
+
+/** The kind of HTML opener at index `k` of `text`, with its characters as typed. */
+function kindAt(text, k) {
+  for (const kind of HTML_OPENERS) {
+    kind.opener.lastIndex = k;
+    const m = kind.opener.exec(text);
+    if (m) return { ...kind, typed: m[0] };
+  }
+  return null;
+}
+
+/** Whether the opener at `k` finds its closer on its own line of `text`. */
+function closerOnItsLine(text, k, kind) {
+  const after = k + kind.typed.length;
+  const lineEnd = text.slice(after).search(/[\r\n]/);
+  const line = text.slice(after, lineEnd === -1 ? text.length : after + lineEnd);
+  return line.includes(kind.closer === 'quote' ? kind.typed[kind.typed.length - 1] : kind.closer);
+}
+
+/**
+ * An HTML opener left open, put back as words of the page that carry their warning: the characters as typed, coloured
+ * as Markdown that Enscribe shows as typed is (source-constructs.md, `shown-as-typed`). The gate says the warning, from
+ * the words where they stand (`sayLeftOpen`).
+ */
+function leftOpenWords(opener, position) {
+  return {
+    type: 'text', value: opener.typed, position,
+    data: { enscribeLeftOpen: opener.words },
+    ...(position ? { constructs: [{ kind: 'shown-as-typed', start: position.start, end: position.end }] } : {}),
+  };
+}
+
+/**
+ * Say each HTML opener left open, once, at its words (rule `enscribe:html-left-open`): through a tag's words too.
+ * @param {object} tree - the gate's tree
+ * @param {import('vfile').VFile} file
+ */
+export function sayLeftOpen(tree, file) {
+  if (typeof file?.message !== 'function') return;
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'text' && node.data?.enscribeLeftOpen && !node.data.enscribeLeftOpenSaid) {
+      node.data.enscribeLeftOpenSaid = true;
+      file.message(node.data.enscribeLeftOpen, node, 'enscribe:html-left-open');
+    }
+    for (const child of node.children ?? []) walk(child);
+    if (Array.isArray(node.content)) for (const child of node.content) walk(child);
+    descendCarried(node, (carried) => carried.forEach(walk));   // a caption's parts, a table's cells
+  };
+  walk(tree);
 }

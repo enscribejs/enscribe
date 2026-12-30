@@ -84,6 +84,7 @@ import { readMarkdownCells } from '../lib/markdown-cells.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { tipText, sayTipOnce } from '../../core/markdown-forms.js';
 import { sayMarkdownTips } from '../lib/markdown-finder.js';
+import { sayLeftOpen } from './recover-unclosed-tags.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
 import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts, isMetadataLine, enclosesItsBody } from '../lib/section-kinds.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
@@ -2077,6 +2078,8 @@ export function enscribeNormalizeToCanonical(options = {}) {
       discover(tree, hostValidators);
       // #817: the tips for the Markdown forms no register reads, from the author's words as the gate leaves them.
       sayMarkdownTips(tree, file);
+      // An HTML opener left open, shown as typed: its warning, from its words where the gate leaves them (#1063).
+      sayLeftOpen(tree, file);
     } finally {
       _bookContextFlag.isBook = false;
     }

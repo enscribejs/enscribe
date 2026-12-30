@@ -1990,7 +1990,7 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   })(canonical, false);
   // The lists of references the page shows (the render's run): the first's request for every work.
   let shown = 0;
-  let everyWork = false; // whether the list the export writes asks for every work of the libraries (`type=full`)
+  let everyWork = false; // whether the list the export writes asks for every work of the libraries (`references-from=library`)
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
     if (x.type === 'enscribeTag' && x.tagname === '__bibliography') {
@@ -2137,8 +2137,9 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   }
   const tree = { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks };
   // A document that cites works and places no list: the page shows none (reply 39-87), so the format's tool is asked to
-  // add none, with Pandoc's own field (interchange.md, "The list of references").
-  if (rendered.data?.worksInNoList?.length) tree.meta['suppress-bibliography'] = { t: 'MetaBool', c: true };
+  // add none, with Pandoc's own field (interchange.md, "The list of references"). A list narrowed to a place is a list
+  // the page shows (`shown`), though no list of the whole document is written (`worksInNoList`, which JATS reads).
+  if (shown === 0 && rendered.data?.worksInNoList?.length) tree.meta['suppress-bibliography'] = { t: 'MetaBool', c: true };
   if (renamed) renameLabels(tree, renamed);
   // The document as the rule's root: its metadata's values and its blocks, each a block of its own.
   educateTree({ t: 'Pandoc', meta: tree.meta, blocks: tree.blocks }, pandocTypography(doc.literal));

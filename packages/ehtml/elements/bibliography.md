@@ -36,19 +36,28 @@ enscribe_attributes:
         sorted. "alpha" is alphabetical by author surname (default for
         author-year styles); "citation-order" is the order in which entries are
         first cited (default for numbered styles).
+    references-from:
+      maps_to: data-references-from
+      default: anywhere
+      notes: |
+        Where the list's works come from (interpreter.md §3.12, "What a list
+        holds"; design-list-scope-1.md, reply 39-100). "anywhere", the default:
+        every work the document cites, wherever the list stands. "@label", a
+        label written on a section, a chapter, a part or a titled list: the
+        works cited inside it, numbered from 1 in that list. "@label" naming a
+        library (<library #label>): every work of that library. "library":
+        every work of every library, cited or not, the cited ones first; the
+        list carries data-bibliography-type="full". A label that names nothing,
+        or something else, is said, and the list shows no work. The page
+        writes the value as written, where it is not the default.
     type:
       maps_to: data-bibliography-type
-      values: [cited-only, full, hybrid]
+      values: [cited-only, full]
       default: cited-only
       notes: |
-        Which works the list holds. "cited-only", the default, holds the works
-        cited where the list stands: in the document, or in the chapter a
-        chapter's list stands in. "full" holds every work of the document's
-        libraries, cited or not, and the list carries
-        data-bibliography-type="full". "hybrid" is future — not yet implemented:
-        planned as the cited works and a separate "Further Reading" section.
-        Until then a list that asks for it, or for a type there is none of,
-        shows the cited works, and the run says so.
+        The older spelling of references-from. "full" is
+        references-from=library, and "cited-only" the default, anywhere; the
+        gate writes it as references-from.
   booleans:
     numbered:
       maps_to: numbered
@@ -112,7 +121,7 @@ related_plugins:
 
 # `<bibliography>`
 
-The list of references. It holds the formatted entries of the works the document cites, or of every work it names when asked (`type=full`). The author writes it where the list stands, and the bibliography assembly plugin fills it.
+The list of references. It holds the formatted entries of the works the document cites, or of every work of its libraries, or of a place's works, as its `references-from` names. The author writes it where the list stands, and the bibliography assembly plugin fills it.
 
 ## Semantic intent
 
@@ -188,20 +197,34 @@ stays at the end, in the back matter (#521).
 **Every work, cited or not.**
 
 ```
-<bibliography type=full />
+<bibliography references-from=library />
 
 <data>
   <library src="reading-list.bib" />
 </data>
 ```
 
-A list holds the works the document cites. `type=full` asks for every work of the
-document's libraries instead, as LaTeX's `\nocite{*}` does: for a reading list, or a
-list of one's own publications. Such a list needs no citation in the text.
+A list holds every work the document cites. `references-from=library` asks for every work of the document's libraries
+instead, as LaTeX's `\nocite{*}` does: for a reading list, or a list of one's own publications. Such a list needs no
+citation in the text. `type=full` is its older spelling.
 
-A document may hold several `<bibliography>`: each shows a list where it is written, holding the works cited in the
-part it stands in (a chapter, or the whole document), and the same work in two lists has an id in each (#989). *Where
-reference data comes from* is the job of `<library>` (inline or `src`), never `<bibliography>`.
+**The works of one place.**
+
+```
+<chapter #ch:field | Field work>
+
+Otters fish at night <cite @otter2020>.
+
+<bibliography references-from=@ch:field />
+```
+
+`references-from=@ch:field` names the place by the label its author wrote: the list holds the works cited inside it,
+its sections included, numbered from 1 in that list, wherever the list stands. A library is named the same way,
+`references-from=@special-list` for `<library #special-list>`: every work of that library.
+
+A document may hold several `<bibliography>`: each shows a list where it is written, holding what its `references-from`
+names, and the same work in two lists has an id in each (#989). *Where reference data comes from* is the job of
+`<library>` (inline or `src`), never `<bibliography>`.
 
 ## No list written
 
@@ -212,18 +235,14 @@ example, empty, and the run says so (`bibliography:in-a-box`). A list written in
 holds no block, and the run says so (`bibliography:in-a-cell`, #1090). The JATS export writes the works cited in a `<ref-list>`
 in `<back>` all the same, since JATS links each citation to its entry (interpreter.md, section 3.12).
 
-In a book whose chapters hold lists of their own, as in LaTeX with `refsection`, Enscribe still adds a list to each
-other chapter that cites, and the run says so, until the book's part of the design is built (interpreter.md, section
-3.12). The book's own list is the author's to write: in the master, after the last chapter file (reply 29-112).
+A book is no different: a chapter that cites works and writes no list gets none. Each list stands where it is written
+(a list with no title the main file writes after a chapter file stands at the end of that chapter), and a titled list at
+the book's own level is a part of its own (interpreter.md, section 3.12).
 
-In a book of one file, a list after which the book shows nothing more but its appendices is the book's list, holding
-every work, when no chapter holds another list (reply 29-112).
-
-> **Status — `style`, `sort`, and `type=hybrid` are not yet implemented.** The
-> interpreter reads `type=full` and no other of these settings; a list renders in the
-> document's citation style and that style's order. What the sections below say of
-> `style`, `sort` and `hybrid` is the *planned* behavior. Implementation is tracked
-> separately.
+> **Status — `style` and `sort` are not yet implemented.** The interpreter reads
+> `references-from` (and `type`, its older spelling) and no other of these settings; a list
+> renders in the document's citation style and that style's order. What the sections below
+> say of `style` and `sort` is the *planned* behavior. Implementation is tracked separately.
 
 ## Sorting and filtering
 
@@ -234,11 +253,11 @@ every work, when no chapter holds another list (reply 29-112).
 - `year` — by publication year (chronological).
 - `none` — preserve registration order.
 
-`type` controls which entries appear:
+`references-from` controls which entries appear:
 
-- `cited-only` (default) — the works cited where the list stands: in the document, or, for a chapter's list, in that chapter.
-- `full` — every work of the document's libraries, cited or not.
-- `hybrid` — planned: the cited works plus a separate "Further Reading" sub-section.
+- `anywhere` (default) — every work the document cites, wherever the list stands.
+- `@label` — the works cited in the section, chapter or part with that label; or every work of the library with it.
+- `library` — every work of the document's libraries, cited or not (`type=full`, its older spelling).
 
 ## Style and rendering
 
@@ -257,7 +276,8 @@ The `style` kwarg on `<bibliography>` overrides for the bibliography rendering s
 |-----------|------|
 | `<bibliography>` | `<ref-list>` |
 | `<bib-entry>` (children of `<bibliography>`) | `<ref>` (children of `<ref-list>`) |
-| `type=full` | the `<ref-list>` holds a `<ref>` for every work; JATS has no word for the request itself |
+| `references-from=library` | the `<ref-list>` holds a `<ref>` for every work; JATS has no word for the request itself |
+| `references-from=@label` | a list of a place's works is the page's alone: JATS writes its one document-wide `<ref-list>` |
 | `sort`, `style` kwargs | (future — not yet read or emitted) |
 
 The mapping is direct.

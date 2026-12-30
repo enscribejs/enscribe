@@ -1231,10 +1231,8 @@ references is rendered where it is written (in the back matter when written afte
 - **`RQ-BIB-S1`** — `.csl-bib-body` renders at small size; `.csl-entry`
   renders with a hanging indent and inter-entry spacing.
 
-**Out of spec.** Per-chapter (chapter-scoped) bibliographies in books (the
-per-chapter lists of a multi-file book are `master-document.md` §Citations; this
-standard has no predicate for them yet); CSL-driven multi-key citation ordering
-nuances.
+**Out of spec.** Lists narrowed to a place (`references-from=@label`; interpreter.md §3.12, "What a list holds"):
+this standard has no predicate for them yet; CSL-driven multi-key citation ordering nuances.
 
 ---
 

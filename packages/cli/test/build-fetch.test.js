@@ -136,8 +136,8 @@ test('build of a book fetches the master\'s library, on one page and cut into pa
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
   writeFileSync(join(dir, 'one.emd'), '<meta type=book-part title="One" />\n\nCites <cite @ash2001>.\n');
   writeFileSync(join(dir, 'two.emd'), '<meta type=book-part title="Two" />\n\nCites <cite @birch2002>.\n');
-  // The book writes its list: Enscribe adds none (reply 39-87).
-  writeFileSync(join(dir, 'book.emd'), `<meta type=book title=Trees />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n\n<bibliography />\n\n<data>\n<library src="${server.base}/refs.bib" />\n</data>\n`);
+  // The book writes its list, titled, so that it is a part of its own: Enscribe adds none (reply 39-87; reply 39-100).
+  writeFileSync(join(dir, 'book.emd'), `<meta type=book title=Trees />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n\n<bibliography | References>\n\n<data>\n<library src="${server.base}/refs.bib" />\n</data>\n`);
   const single = await cli(['build', join(dir, 'book.emd'), '--single-page', '-o', join(dir, 'book.html')]);
   assert.equal(single.code, 0, single.err);
   const html = readFileSync(join(dir, 'book.html'), 'utf8');
@@ -478,6 +478,35 @@ test('a one-file page whose fetch fails says so once, and carries nothing for it
     assert.equal(said.length, 1, `${name}: said once, with the reader's reason:\n${warned.join('\n')}`);
   }
   assert.deepEqual(Object.keys(carriedOf(readFileSync(join(dir, 'one.html'), 'utf8'))), [], 'nothing is carried for an address it could not fetch');
+});
+
+test('a website\'s live folder holds the fetched text, fetched once for the site, which every page reads first (#1066)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  website(dir, server.base);
+  server.hits.clear();
+  const r = await cli(['build', join(dir, 'index.emd'), '--live', '-o', join(dir, 'live')]);
+  assert.equal(r.code, 0, r.err);
+  const shell = readFileSync(join(dir, 'live', 'index.html'), 'utf8');
+  const block = /<script type="application\/json" id="enscribe-held">([\s\S]*?)<\/script>/.exec(shell);
+  assert.ok(block, `the folder's page has a block of held files:\n${shell.slice(0, 300)}`);
+  const held = Object.fromEntries(Object.entries(JSON.parse(block[1])).map(([name, f]) => [name, Buffer.from(f.b64, 'base64').toString('utf8')]));
+  assert.equal(held[`${server.base}/refs.bib`], BIB, 'it holds the library its pages fetched, under the address they name');
+  assert.equal(server.hits.get('/refs.bib'), 1, 'one fetch for the two pages');
+  assert.equal(fetchedNotes(r.err).length, 1, `one note for the address, for the whole site:\n${r.err}`);
+});
+
+test('a website\'s live folder holds what a page written in the menu, and the menu\'s text after an item, fetch (#1066, review)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title|Trees online>\n</meta>\n\n<nav>\n<item src="ash" +homepage | Ash>\n\n'
+    + `The ash page, from the menu.\n\n<table csv src="${server.base}/rows.csv" />\n\n`
+    + `<item | Notes>\n\nNotes cite <cite @ash2001>.\n\n<data>\n<library src="${server.base}/refs.bib" />\n</data>\n</nav>\n`);
+  writeFileSync(join(dir, 'ash.emd'), '<meta type=article slug=ash>\n<title|Ash>\n</meta>\n\nThe ash page.\n');
+  const r = await cliHeard(['build', join(dir, 'index.emd'), '--live', '-o', join(dir, 'live')]);
+  assert.equal(r.code, 0, r.said);
+  const block = /<script type="application\/json" id="enscribe-held">([\s\S]*?)<\/script>/.exec(readFileSync(join(dir, 'live', 'index.html'), 'utf8'));
+  const held = block ? Object.keys(JSON.parse(block[1])) : [];
+  assert.ok(held.includes(`${server.base}/refs.bib`), `the library a page written in the menu names is held (${held.join(', ')})`);
+  assert.match(r.said, new RegExp(`ash\\.emd names ${server.base.replace(/[.]/g, '\\.')}/rows\\.csv: .*the folder does not hold it`), `the table the menu's text after the item names, which no server has, is said once with the page that reads it:\n${r.said}`);
 });
 
 test('a website\'s one-file copy carries the fetched text too, fetched once for the site and the copy', async () => {

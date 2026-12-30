@@ -16,10 +16,11 @@
 // `notes/specs/delivery-modes.md`.
 
 import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
+import { VFile } from 'vfile';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, assembleRecordingReads, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf } from '@enscribejs/enscribe';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
+import { buildEnscribePipeline, assembleRecordingReads, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf, flattenNavPages } from '@enscribejs/enscribe';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { pathFromTheTop } from '@enscribejs/enscribe/core/paths';
@@ -132,7 +133,9 @@ const DELIVERY_VALUES = new Set(['siblings', 'cdn', 'inlined']);
 function filesAssemblyReads(proc, source, dir, projectDir = dir, selfSrc = '') {
   const { read, named } = assembleRecordingReads({
     source, selfSrc,
-    parse: (s) => proc.parse(s),
+    // Each file recovered with its own text as it is read, as the page's reading does: a tag left open hides no part
+    // from this record (shorthand-syntax.md, "A tag that a blank line ends").
+    parse: (s) => { const tree = proc.parse(s); proc.data('enscribeRecoverText')(tree, s); return tree; },
     readFile: (name) => readFileAt(dir, name, projectDir),   // a web address, read in the master's folder (#625)
     here: fromTheProjectTop(projectDir, dir),   // the include chain compares paths from the project's top (#1060)
   });
@@ -169,7 +172,10 @@ function collectWebsitePageSrcs(navModel, onRefused = () => {}) {
 export function discoverWebsitePages(masterSource) {
   const proc = buildEnscribePipeline({});
   const file = { data: {} };
-  proc.runSync(proc.parse(masterSource), file);
+  // Recovered with its own text as it is read: a tag or an HTML block left open hides no page from the menu.
+  const tree = proc.parse(masterSource);
+  proc.data('enscribeRecoverText')(tree, masterSource);
+  proc.runSync(tree, file);
   return collectWebsitePageSrcs(file.data[ENSCRIBE_NAV_MODEL]);
 }
 
@@ -182,9 +188,11 @@ export function discoverWebsitePages(masterSource) {
 // relative to the master's folder, or from `/`. The same page says whether it holds a diagram (`diagrams`), whose
 // library no delivery puts inside (#715). `file` is the run's file, whose record says what the run missed.
 // `projectDir`: the project's folder, the site's for a website's page (#625).
-function documentFiles(masterPath, given = null, projectDir = dirname(masterPath), trailing = undefined) {
+function documentFiles(masterPath, given = null, projectDir = dirname(masterPath), trailing = undefined, value = undefined) {
   // `trailing`: a website's page is read with the menu's text after its item, which a one-file copy shows (#824).
-  const file = renderArticleFile({ value: readFileSync(masterPath, 'utf8'), path: masterPath, ...(given ? { data: { [ENSCRIBE_LOADED_SOURCES]: given } } : {}), ...(trailing ? { trailing } : {}) },
+  // `value`: a page written in the site's menu is read from no file of its own: its text is all `trailing`, named from
+  // the main file (`masterPath`).
+  const file = renderArticleFile({ value: value ?? readFileSync(masterPath, 'utf8'), path: masterPath, ...(given ? { data: { [ENSCRIBE_LOADED_SOURCES]: given } } : {}), ...(trailing ? { trailing } : {}) },
     { assetsDir: dirname(masterPath), projectDir });
   const record = file.data[ENSCRIBE_FILES_READ] instanceof Map ? [...file.data[ENSCRIBE_FILES_READ]] : [];
   const documents = record.filter(([, r]) => r.document).map(([name]) => name);
@@ -232,7 +240,7 @@ const linkNotThere = (master, name) => `${master} links to ${name}: ${FILE_NOT_F
  *   folder needs no network. The document `.emd` content is copied flat in every mode (it is fetched).
  * @param {object|null} [opts.given] - the files the command fetched, by address (#944): a read made here is given them
  * @param {object|null} [opts.read] - the read the command made already (readLiveDocument), which the folder is written
- *   from (#1050)
+ *   from: an article's or a book's run; a website's pages' and footer's reads, and what they fetched, which it holds
  * @returns {{ outDir: string, master: string, children: string[], assets: string[], delivery: string, held: string[],
  *   fromTheWeb: string[] }} `held`: the addresses of the texts the page holds; `fromTheWeb`: what the page fetches from
  *   the web when it is opened
@@ -266,7 +274,8 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   //    ONE structuring pass here (#316/1-E): parse the master ONCE for the website decision. A website needs
   //    the structuring runSync (its pages live in the nav model on file.data); a book/article's children
   //    are the files its assembly reads (#633), from the read the command made already (`read`,
-  //    readLiveDocument, which parses the master once more to tell a website: #1050).
+  //    readLiveDocument, #1050). For a website that read is each page's and the footer's (#1066), which the
+  //    pages and the footer below take rather than reading them again.
   const masterSource = readFileSync(masterPath, 'utf8');
   copyInto(masterPath, masterName);
   const proc = buildEnscribePipeline({});
@@ -275,10 +284,17 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   let children;
   const files = [];     // #626: every file of a book or an article the folder holds, by its one name
   const missing = [];   // and every one it names that is not there
-  let diagrams = null;  // whether it draws a diagram; null for a website, whose pages are not rendered here
+  let diagrams = null;  // whether it draws a diagram; for a website, whether a page does, from the read (null without it)
   const held = {};      // the texts the command fetched, by address, which the page holds (#1050)
   const fromTheWeb = [];  // what the page fetches from the web when it is opened (#1050)
   if (isWebsite) {
+    // What the site's pages and footer fetched from the web (readLiveDocument, #1066): held in the page, under its address,
+    // which every page's reader reads before it fetches; one the command could not fetch is said once, and the page
+    // fetches it when it is opened.
+    for (const [name, got] of read?.fetched ?? []) held[name] = fetchedFile(name, got.content);
+    for (const [name, got] of read?.unfetched ?? []) console.warn(`${got.by ?? masterName} names ${name}: ${got.error}; the folder does not hold it, and the page fetches it when it is opened`);
+    fromTheWeb.push(...(read?.unfetched ?? []).map(([name]) => name), ...(read?.web ?? []));
+    diagrams = read?.diagrams ?? null;   // whether a page draws a diagram, from the read; unknown without it
     // The site's footer (master-document.md, the footer's line; #1052): its file, held where the live page fetches it, at
     // its name from the live folder's top, as the main file names it. Read off the main file before its run changes it.
     // One that is not there, or stands outside the site's folder, is said; the live page then shows the footer's marker.
@@ -300,7 +316,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
         // read in the footer's folder, held in its folder in the live folder.
         const folder = footerFolderOf(footerSrc);
         let footerDoc = null;
-        try { footerDoc = documentFiles(from, null, masterDir); } catch (err) {
+        try { footerDoc = read?.footer ?? documentFiles(from, null, masterDir); } catch (err) {
           console.warn(`${masterName}: the footer ${footerSrc} could not be read for the files it names (${err.message}): the live folder holds only the footer`);
         }
         for (const name of footerDoc ? [...footerDoc.read, ...footerDoc.shown, ...footerDoc.linked] : []) {
@@ -426,7 +442,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       // name is a web address"): a library or a table's data, a picture, a linked file, named from `/` or from outside the
       // page's folder, as an article's live folder holds them. One the folder would hold outside itself is said and not
       // held; one that is not there (or a folder), the live page shows missing.
-      const pageDoc = documentFiles(pageSourcePath, null, masterDir);
+      const pageDoc = read?.pages?.get(pageSourcePath) ?? documentFiles(pageSourcePath, null, masterDir);   // the read the command made
       for (const name of [...pageDoc.read, ...pageDoc.shown, ...pageDoc.linked]) {
         if (isWebAddress(name) || pageDoc.pdfs.has(name)) continue;
         const from = fileAt(resolved.pageDir, name, masterDir);
@@ -486,15 +502,48 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
  * The read a live folder's build makes before it writes (#1050; delivery-modes.md, "What a page carries"): the
  * document's run and the files it names (documentFiles), with the files the command fetched given, so that
  * `readFetching` can fetch what the run missed; the folder is then written from it (`read`). A read writes nothing. A
- * website's live copy reads no page, so it fetches nothing: its run is none.
+ * website's live copy reads each of its pages and its footer so (#1066), as the built site reads them: their runs
+ * (`files`), and what they fetched from the web, once for the whole site, which the folder holds.
  * @param {string} master
  * @param {object|null} given
- * @returns {{ file: import('vfile').VFile|null }}
+ * @returns {{ file: import('vfile').VFile|null, files?: import('vfile').VFile[], fetched: Array, unfetched: Array, web: string[] }}
  */
 export function readLiveDocument(master, given = null) {
   const masterPath = resolve(master);
-  if (classifyDocType(buildEnscribePipeline({}).parse(readFileSync(masterPath, 'utf8'))).type === 'website') return { file: null };
-  return documentFiles(masterPath, given);
+  const masterSource = readFileSync(masterPath, 'utf8');
+  const proc = buildEnscribePipeline({});
+  const tree = proc.parse(masterSource);
+  if (classifyDocType(tree).type !== 'website') return documentFiles(masterPath, given);
+  const masterDir = dirname(masterPath);
+  // The site's pages, read for the menu as the built site reads it (ENSCRIBE_SITE_MENU): a page written in the menu
+  // and the menu's text after a page's item are given to their pages, their places naming the main file (#974).
+  const menu = new VFile({ path: masterPath, value: masterSource, data: { [ENSCRIBE_SITE_MENU]: true } });
+  proc.runSync(proc.parse(masterSource), menu);
+  const docs = [];
+  const pages = new Map();   // a page's file → its read, which the folder's build takes rather than reading it again
+  // Each page is read once here, as the folder's build will hold it; one it will not hold (not there, outside the site's
+  // folder, named by a web address) it says, and this read leaves. One that cannot be read is read by the folder's
+  // build again, which says why (as it always has): this read only learns what to hold.
+  const tryRead = (...args) => { try { const doc = documentFiles(...args); docs.push(doc); return doc; } catch { return null; } };
+  for (const page of flattenNavPages(menu.data[ENSCRIBE_NAV_MODEL]?.entries ?? [])) {
+    if (page.src == null) { tryRead(masterPath, given, masterDir, page.body, ''); continue; }   // written in the menu
+    if (page.refused || landsOutside(page.src)) continue;
+    const resolved = resolvePageSource(masterDir, page.src);
+    if (!resolved) continue;
+    const doc = tryRead(resolved.sourcePath, given, masterDir, page.body?.length ? page.body : undefined);
+    if (doc) pages.set(resolved.sourcePath, doc);
+  }
+  const footerSrc = siteFooterSource(tree.children);
+  const footerPath = footerSrc && !notAFooterFile(footerSrc) && placeOf(footerSrc) !== null ? fileAt(masterDir, footerSrc, masterDir) : null;
+  const footer = footerPath !== null && isFileOn(footerPath) ? tryRead(footerPath, given, masterDir) : null;
+  const once = (pairs) => [...new Map(pairs).entries()];   // one entry for an address several pages name
+  // A file it could not fetch, with the file that names it, to be said once.
+  const unfetched = once(docs.flatMap((doc) => doc.unfetched.map(([name, got]) => [name, { ...got, by: relative(masterDir, doc.file.path).split(sep).join('/') }])));
+  return {
+    file: null, files: docs.map((doc) => doc.file), pages, footer,
+    fetched: once(docs.flatMap((doc) => doc.fetched)), unfetched,
+    web: [...new Set(docs.flatMap((doc) => doc.web))], diagrams: docs.some((doc) => doc.diagrams),
+  };
 }
 
 /**

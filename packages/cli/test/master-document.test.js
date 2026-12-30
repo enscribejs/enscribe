@@ -401,13 +401,13 @@ export function run_tests() {
   }
 
   // ── #190: per-chapter bibliography (split_bib) ──────────────────────────────
-  // A <bibliography> at a chapter's end lists ONLY that chapter's cited references
+  // A <bibliography> named to its chapter (references-from=@ch:…) lists ONLY that chapter's cited references
   // (drawn from the one merged registry, so a reference cited in two chapters appears in
-  // each); a book-level <bibliography> lists the references the book cites (#155). Default + JATS stay document-wide
+  // each); a <bibliography> with no setting lists the references the book cites (#155). Default + JATS stay document-wide
   // (asserted by the byte-identical existing goldens). master-document.md §Citations.
   {
     const { html: book, warnings } = renderBibBook();
-    const bibs = [...book.matchAll(/<bibliography>[\s\S]*?<\/bibliography>/g)].map((m) => m[0]);
+    const bibs = [...book.matchAll(/<bibliography(?=[\s>])[^>]*>[\s\S]*?<\/bibliography>/g)].map((m) => m[0]);
     // The works a list holds, by each entry's key: a work's id is `ref-KEY` in the first list that holds it and
     // `ref-KEY-2` in a later one (#989), so the key is read from `data-csl-entry-id`, which every copy keeps.
     const keysOf = (b) => [...b.matchAll(/data-csl-entry-id="([^"]+)"/g)].map((m) => m[1]);
@@ -678,5 +678,29 @@ export function run_tests() {
     assert.ok(/<(em|i)>kept as written/.test(plainHtml), 'with no strict mode the part reads its Markdown, as before');
     rmSync(dir, { recursive: true, force: true });
     console.log("PASS: a strict mode given to the pipeline reaches the parts put together (readPage's strictMode)");
+  }
+
+  // Where the designs meet (reply 39-100: "If the table data or references list is in a file"): the library is a file in
+  // a folder of its own, a chapter is kept in a folder of its own, and a list names that chapter by the label its tag
+  // carries in the main file (interpreter.md §3.12, "What a list holds"). Written for this test.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-list-scope-'));
+    try {
+      mkdirSync(join(dir, 'refs'));
+      mkdirSync(join(dir, 'chapters'));
+      writeFileSync(join(dir, 'refs', 'works.bib'), '@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n@book{heron2021, author = {Hale, Bo}, title = {Herons by Day}, publisher = {Marsh Press}, year = {2021}}\n');
+      writeFileSync(join(dir, 'chapters', 'one.emd'), '<meta type=book-part title="Otters" />\n\nOtters fish at night <cite @otter2020>.\n');
+      writeFileSync(join(dir, 'book.emd'), '<meta type=book title=Rivers />\n\n<chapter #ch:one src=chapters/one.emd />\n\n<chapter | Herons>\n\nHerons fish by day <cite @heron2021>.\n\n<bibliography references-from=@ch:one />\n\n<data>\n<library src=refs/works.bib />\n</data>\n');
+      const said = [];
+      const code = run(['build', join(dir, 'book.emd'), '--single-page', '-o', join(dir, 'book.html')], { stdout: { write: (t) => said.push(t) }, stderr: { write: (t) => said.push(t) } });
+      assert.equal(code, 0, said.join(''));
+      const page = readFileSync(join(dir, 'book.html'), 'utf8');
+      const list = (page.match(/<bibliography[\s>][\s\S]*?<\/bibliography>/) ?? [''])[0];
+      assert.ok(list.includes('Otters at Night') && !list.includes('Herons by Day'), `the list holds the chapter's work alone: ${list.slice(0, 300)}`);
+      assert.ok(!/\?\?cite/.test(page), 'every citation is found in the library in its folder');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    console.log('PASS: a list names a chapter kept in a folder by its label, and lists its works from a library in another folder');
   }
 }

@@ -1853,7 +1853,7 @@ export function run_tests() {
     console.log('PASS: pandoc-import — a decider that answers none of its rows is reported with a loss mark, naming it, and takes none of them; a raw block answered wrongly starts no appendices; a tie and a wrong answer are both marked');
   }
 
-  // A request for every work (`nocite: "@*"`, `\nocite{*}`) is `<bibliography type=full>`; one that names
+  // A request for every work (`nocite: "@*"`, `\nocite{*}`) is `<bibliography references-from=library>`; one that names
   // works has no form, and the run says so (notes/specs/interchange.md, "What the list holds"; #155).
   {
     const CITES = (...keys) => keys.map((id) => ({ t: 'Cite', c: [[{ citationId: id, citationPrefix: [], citationSuffix: [], citationMode: { t: 'AuthorInText' }, citationNoteNum: 1, citationHash: 0 }], [S(`@${id}`)]] }));
@@ -1865,7 +1865,7 @@ export function run_tests() {
     const run = (nocite, blocks, table = 'quarto') => {
       const said = [];
       const tree = convertPandoc({ meta: { ...BIB, ...(nocite ? { nocite } : {}) }, blocks }, { table, onDropped: (m) => said.push(m) });
-      return { said, lists: tagged(tree, 'bibliography').map((n) => [n.id ?? null, n.kwargs.type ?? null]), emd: writeImported(tree, new VFile({ path: 'refs.emd' }), null) };
+      return { said, lists: tagged(tree, 'bibliography').map((n) => [n.id ?? null, n.kwargs['references-from'] ?? null]), emd: writeImported(tree, new VFile({ path: 'refs.emd' }), null) };
     };
     // Markdown gives the request as a line; with several works, as a paragraph; LaTeX, as a list of requests.
     const all = { t: 'MetaInlines', c: CITES('*') };
@@ -1874,11 +1874,11 @@ export function run_tests() {
     for (const [what, request] of Object.entries({ all, both, latex })) {
       const placed = run(request, [TEXT, H('references', 'References'), REFS]);
       // The heading over the block titles the list (div-refs-titled): numbered, as the heading has no `.unnumbered`.
-      assert.deepEqual([placed.lists, placed.said], [[['references', 'full']], []], `${what}: the list the document places asks for every work: ${JSON.stringify(placed)}`);
-      assert.ok(/<bibliography #references type=full \+numbered \| References>/.test(placed.emd), placed.emd);
+      assert.deepEqual([placed.lists, placed.said], [[['references', 'library']], []], `${what}: the list the document places asks for every work: ${JSON.stringify(placed)}`);
+      assert.ok(/<bibliography #references references-from=library \+numbered \| References>/.test(placed.emd), placed.emd);
       const none = run(request, [TEXT]);
-      assert.deepEqual([none.lists, none.said], [[[null, 'full']], []], `${what}: with no list placed, one is written`);
-      assert.ok(/otter2020>\.?\n\n<bibliography type=full \/>\n\n<data>/.test(none.emd), `at the end, before the library:\n${none.emd}`);
+      assert.deepEqual([none.lists, none.said], [[[null, 'library']], []], `${what}: with no list placed, one is written`);
+      assert.ok(/otter2020>\.?\n\n<bibliography references-from=library \/>\n\n<data>/.test(none.emd), `at the end, before the library:\n${none.emd}`);
     }
     // With no bibliography there is nothing to list, and the page would add no list: none is written.
     const bare = [];
@@ -1888,7 +1888,7 @@ export function run_tests() {
     assert.deepEqual([named.lists, named.said], [[['references', null]], [NAMED]], `works asked for by name: said, and the list as it was: ${JSON.stringify(named)}`);
     const plain = run(null, [TEXT, H('references', 'References'), REFS]);
     assert.deepEqual([plain.lists, plain.said], [[['references', null]], []], 'no request: the list of the works cited, with nothing said');
-    console.log('PASS: pandoc-import (#155) — a request for every work is `<bibliography type=full>`, wherever the list stands; one that names works is said');
+    console.log('PASS: pandoc-import (#155) — a request for every work is `<bibliography references-from=library>`, wherever the list stands; one that names works is said');
   }
 
   // The list of references (notes/specs/interchange.md, "The table of Pandoc's tree", "The list of references"):

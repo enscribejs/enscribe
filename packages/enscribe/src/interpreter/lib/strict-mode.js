@@ -128,16 +128,21 @@ export function detectStrictMode(tree, option) {
  * `dataBag` (a VFile's `.data`, or a website page's data seed) is stamped with the resolved mode when
  * strict, so resolveStrictMode records it without reparsing. Omit it to just get `{ mode, parse }` and seed the
  * render's data bag yourself. Every multi-file document is put together through it, by the command and in the
- * browser, and every page of a built website is read through it (readPage).
+ * browser, and every page of a built website is read through it (readPage). Its `parse` recovers each file it reads
+ * with that file's own text (#1100).
  *
  * @returns {{ mode: string, parse: (source: string) => import('mdast').Root }}
  */
 export function resolveAssemblyStrict(proc, masterTree, option, dataBag) {
   const mode = detectStrictMode(masterTree, option);
-  if (mode === 'off') return { mode, parse: (s) => proc.parse(s) };
-  const off = buildStrictOffProcessor(mode);
+  // Each file is recovered with its own text as it is read, before it is put together with the others
+  // (shorthand-syntax.md, "A tag that a blank line ends"; the pipeline keeps the one recovery, `enscribeRecoverText`).
+  // A pipeline keeps it once its plugins have run: a book's pipeline may not have read anything yet.
+  const recover = proc.freeze().data('enscribeRecoverText');
+  const read = (reader) => (s) => { const tree = reader.parse(s); recover(tree, s, mode); return tree; };
+  if (mode === 'off') return { mode, parse: read(proc) };
   if (dataBag) dataBag[ENSCRIBE_STRICT_ASSEMBLED] = mode;
-  return { mode, parse: (s) => off.parse(s) };
+  return { mode, parse: read(buildStrictOffProcessor(mode)) };
 }
 
 /**
@@ -192,6 +197,9 @@ export function resolveStrictMode({ sigilProcessor, canonicalProcessor, option }
     // faithfulness guard (#451) remains the backstop against a master-only reparse dropping children.
     if (reparsedTree && isFaithfulReparse(reparsedTree, source)) {
       tree.children = reparsedTree.children;
+      // The run read the text again itself, so its own recovery step recovers this reading: a recovery its reader made
+      // of the first reading no longer holds (shorthand-syntax.md, "A tag that a blank line ends").
+      if (tree.data) delete tree.data.enscribeRecovered;
     }
     if (file) {
       file.data ??= {};

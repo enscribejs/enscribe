@@ -326,7 +326,8 @@ from there; none keeps a list of its own, and nothing parses a file only to find
 - **A book written in one file opens live** as one of several files does (#783): every chapter is
   written in the main file, so none has a file of its own to edit. A document of one file is read as
   it is, not through assembly, live and built alike (`readPage`, which every command and a live website's
-  pages read through; `renderLoaded` and `loadAndAssembleMaster` on a live article or book), so a placement
+  pages read through, and a live article or book; the library's `renderAsync` and `renderMasterAsync` by their own
+  reading), so a placement
   marker it holds (`<endnotes />`) stands where the author put it
   and is not replaced by the placeholder assembly leaves for one in a master. Its one-file page opens
   read-only, and the run says so (`delivery-modes.md`, "Editable when the document is one file").

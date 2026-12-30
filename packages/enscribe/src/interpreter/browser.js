@@ -20,7 +20,6 @@
 
 import {
   buildEnscribePipeline,
-  assembleMasterDocument,
   assembleRecordingReads,
   isIncludeEntry,
   hasMasterSrcEntries,
@@ -572,7 +571,7 @@ export async function renderAsync(source, options = {}) {
   return (await readDocument(source, options)).html;
 }
 
-/** renderAsync, and the files it read and how it read them: what an editor opened on the page renders from. */
+/** renderAsync, and the files it read (the library's public render; the live mounts read through readPage). */
 async function readDocument(source, options) {
   const { loadSource, data = {}, ...pipelineOptions } = options;
   const proc = getPipeline(pipelineOptions);
@@ -668,7 +667,7 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
     if (!parses.has(s)) parses.set(s, read(s));
     return structuredClone(parses.get(s));
   };
-  // A document of one file is read as it is, not through assembly, as the render reads it (renderLoaded): a placement
+  // A document of one file is read as it is, not through assembly, as the one reading reads it (readPage): a placement
   // marker it holds stands where the author put it (master-document.md, "A book written in one file opens live"; #783).
   const several = hasMasterSrcEntries(plain);
   const assemble = (readFile = (src) => readPreloadedChild(loaded, src), warn = () => {}) => (several
@@ -722,7 +721,7 @@ export async function renderMasterAsync(source, options = {}) {
   return (await readMaster(source, options)).html;
 }
 
-/** renderMasterAsync, and the files it read (as readDocument). */
+/** renderMasterAsync, and the files it read (as readDocument; the library's public render). */
 async function readMaster(source, options) {
   // #630: `masterName` — the master's own file name — heads the include chain exactly as the command
   // line's `basename(path)` does, so a cycle through the master is caught at the same step live and
@@ -851,22 +850,31 @@ export async function mountLiveBook(target, source, options = {}) {
     throw new Error(`mountLiveBook: target not found: ${String(target)}`);
   }
   const proc = getPipeline(pipelineOptions);
-  const masterTree = proc.parse(source);   // parsed once: the first pass's master
   // A book written in one file opens as one of several files does (#783): each chapter knows the file it is written in,
   // and one written in the main file has none to edit. #633: the files are the ones assembly reads.
   const here = hereOfPage(site);
-  const { numbered, file: loadedFile, load } = await loadAndAssembleMaster(proc, source, loadSource, masterName, masterTree, here);
+  const links = linksOfCopy(site, files);
+  const loaded = {};
+  const load = loadSource ?? fetchReader();
+  // The book read once, by the one reading (readPage; website.md, "One reading of a page"), its chapters with it, what
+  // the read lacks fetched first: the global pass runs over the whole book, numbering every target and resolving every
+  // cross-reference before any chapter compiles. What the run starts from is given before it: a copy's links to its site
+  // (#1081), and the menu's text, in its last chapter (the design's question 2).
+  const { numbered, file: loadedFile } = await readFetching({
+    loaded, load,
+    read: (reader) => readPage(source, {
+      name: masterName, here, reader, pipelineFor: () => proc, strictMode: pipelineOptions.strictMode,
+      data: { ...links.data(), [ENSCRIBE_LOADED_SOURCES]: loaded }, ...(site?.trailing ? { trailing: site.trailing } : {}),
+    }),
+    done: (run) => ({ numbered: run.tree, file: run.file }),
+  });
   // The messages of the run that loads the book, once; a chapter opened later prints nothing more (#973, #402).
   routeMessagesToConsole(loadedFile);
-  const links = linksOfCopy(site, files);
-  Object.assign(loadedFile.data, links.data);
-  // (loadAndAssembleMaster ran the global pass once, over the whole book, reading every file it names before any
-  // chapter compiles: it numbers every target and resolves every cross-reference without rendering.)
   const book = liveBook({
     region: root, proc, source, masterName, numbered, file: loadedFile,
-    loaded: loadedFile.data[ENSCRIBE_LOADED_SOURCES] || {}, load, here,
+    loaded, load, here,
     control: standaloneControl({ editor, editorFactory, edit }),
-    debounceMs: editDebounceMs, fileData: () => links.data, finish: links.finish,
+    debounceMs: editDebounceMs, fileData: links.data, finish: links.finish, trailing: site?.trailing,
   });
   sayCutNamesOnce(loadedFile);
   // #221: inject the active book-nav CSS once (no-op at defaults — a default book adds none).
@@ -891,6 +899,10 @@ function debounce(fn, ms) {
   wrapped.cancel = () => { if (timer != null) { clearTimeout(timer); timer = null; } };
   return wrapped;
 }
+
+/** A reader of the files in hand, which fetches nothing: a built page's editor, Phase 1 of a live website, a draw that
+ *  needs nothing fetched (readPage's reader). */
+const filesInHand = (loaded) => ({ readFile: (name) => readPreloadedChild(loaded, name), ran: () => {} });
 
 /** The names of the files a run put together (its record of assembly's reads, #626), as assembly wrote them. */
 const partsRead = (file) => [...(file?.data?.[ENSCRIBE_FILES_READ] ?? [])].filter(([, read]) => read?.document).map(([name]) => name);
@@ -1183,7 +1195,7 @@ function liveBook({
   let ctx = { proc, file };
   const views = new Map();        // COVER_STEM | a chapter's stem → its reading view, until a source changes
   const viewOf = (stem) => {
-    if (!views.has(stem)) views.set(stem, finish(stem === COVER_STEM ? renderLiveCoverView(model, ctx) : renderLiveChapterView(model, model.stemToIndex.get(stem), ctx)));
+    if (!views.has(stem)) views.set(stem, finish(stem === COVER_STEM ? renderLiveCoverView(model, ctx) : renderLiveChapterView(model, model.stemToIndex.get(stem), ctx), ctx.file?.data?.[ENSCRIBE_PLACES]));   // by the book's own run's places (#920)
     return views.get(stem);
   };
 
@@ -1195,7 +1207,7 @@ function liveBook({
   let failed = null;              // why the last build failed; the model before it stays
   // The files the book is put together from, as reading reads them (#620): through the reader of the read that builds
   // it, which records a file named since the last pause and not fetched yet (readFetching, #629).
-  const inHand = { readFile: (src) => readPreloadedChild(loaded, src), ran: () => {} };
+  const inHand = filesInHand(loaded);
   let reader = inHand;
   /** The book built again from its sources, by this reader; kept only by `keep`. */
   const build = (by) => {
@@ -1352,16 +1364,35 @@ export async function mountLiveArticle(target, source, options = {}) {
   }
   const links = linksOfCopy(site, files);
   const here = hereOfPage(site);
-  const { html, loaded, load } = await readMaster(source, { ...pipelineOptions, masterName, loadSource, data: links.data, here });
+  const proc = getPipeline(pipelineOptions);
+  const loaded = {};
+  const load = loadSource ?? fetchReader();
+  // The article read once, by the one reading (readPage; website.md, "One reading of a page"), from what `reader` has,
+  // with what its run starts from given before the run: a copy's links to its site (#1081), and the menu's text after
+  // the page's item (the design's question 2). Its links are written by its run's own places (#920).
+  const readOne = (text, reader) => readPage(text, {
+    name: masterName, here, reader, pipelineFor: () => proc, strictMode: pipelineOptions.strictMode,
+    data: { ...links.data(), [ENSCRIBE_LOADED_SOURCES]: loaded }, ...(site?.trailing ? { trailing: site.trailing } : {}),
+  });
+  const written = (run) => links.finish(String(run.proc.stringify(run.tree, run.file)), run.file.data[ENSCRIBE_PLACES]);
+  // Read when the page opens, what the read lacks fetched first (readFetching); the run's messages are said once, after
+  // the page is written, for writing it says some (a link to a place no page holds, a list's marker).
+  const html = await readFetching({
+    loaded, load, read: (reader) => readOne(source, reader),
+    done: (run) => { const page = written(run); routeMessagesToConsole(run.file); return page; },
+  });
   // #462: swap AND activate — read mode formerly assigned innerHTML and returned, leaving
   // every injected script (hover previews, mermaid) dead.
-  swapLiveContent(root, links.finish(html));
+  swapLiveContent(root, html);
 
   const control = standaloneControl({ editor, editorFactory, edit });
   // The article stands: the place its address names is there now (#734).
   if (!control) { goToAddress(); return root; }
-  const proc = getPipeline(pipelineOptions);
-  const render = (edited, reader) => links.finish(renderLoaded({ proc, source: edited, masterName, loaded, data: links.data, reader, said: site ? showRunLook : undefined, here }));
+  const render = (edited, reader = filesInHand(loaded)) => {
+    const run = readOne(edited, reader);
+    if (site) showRunLook(run.file);
+    return written(run);
+  };
   const changes = pageChanges(() => source);
   const shown = control.show({
     region: root, changes,
@@ -1486,71 +1517,13 @@ function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf, look
     // the page stands, for the addresses of the files it shows and links to (#625).
     data: (slug) => ({ ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: linkFrom(slug), [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),
       [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)), [ENSCRIBE_SITE_LOOK]: look, [ENSCRIBE_PAGE_PLACE]: placeOf(slug) }),
-    // The rendered page's own places are what Phase 1 learned of it here: these paths keep only its HTML (#920).
-    // `own`: the places a run that is no page holds (the site's footer, #1062), which stay where they are.
+    // `own`: the places the rendered run holds, its own (#920): a page's read through the one reading, and the site's
+    // footer, a run that is no page (#1062), whose places stay where they are. Without them, what Phase 1 learned of it.
     finish: (html, slug, own) => rewriteCrossPageHrefs(html, null, {
       ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places, slug) }, own),
       hrefFor: (owner, anchor) => `?page=${pageOfOwner(owner)}${chapterQueryOfOwner(owner)}#${anchor}`,
     }),
   };
-}
-
-/**
- * A document in several files, put together from files in hand. A file that could not be had was said when it was
- * fetched.
- * @returns {{ tree: object, data: object }} the tree, and what its run file must hold: the strict mode it was read in
- */
-function assembleLoaded(proc, source, loaded, masterName, here, masterTree = proc.parse(source), reader = null) {
-  const data = {};
-  const { mode, parse } = resolveAssemblyStrict(proc, masterTree, undefined, data);
-  let own = mode === 'off' ? masterTree : null;   // the parse in hand serves as the master's, once
-  const tree = assembleMasterDocument({
-    source,
-    parse: (text) => { if (own && text === source) { const given = own; own = null; return given; } return parse(text); },
-    resolve: (rel) => rel,
-    readFile: reader ? reader.readFile : (src) => readPreloadedChild(loaded, src),   // #629: an editor's draw records what it lacks
-    warn: () => {},
-    selfSrc: masterName,   // #630
-    here,   // #1060
-  });
-  return { tree, data };
-}
-
-/**
- * The reading render of an article, from its source and the files in hand: a standalone one, or a page of a website.
- * One that names files of its own (a `<section src>`, an `<include>`) is put together first; a single file is rendered
- * as it is, NOT through the assembler, so the deferred placement marker `<toc>` survives (the assembler leaves a
- * placeholder in its place; `<endnotes>` and `<bibliography>` it passes through, #998). #426: an example of such a name in a code listing is literal text, and makes no document multi-file.
- *
- * @param {object} o
- * @param {object[]} [o.trailing] - content a website's main file ends the page with
- * @param {object} [o.data] - what the run file starts with: on a website, the site's numbers and links
- */
-function renderLoaded({ proc, source, masterName, loaded, trailing, data = {}, reader = null, path, said, here = null }) {
-  const parsed = proc.parse(source);
-  const several = hasMasterSrcEntries(parsed);
-  const { tree, data: strict } = several ? assembleLoaded(proc, source, loaded, masterName, here, parsed, reader) : { tree: parsed, data: {} };
-  if (trailing) tree.children.push(...structuredClone(trailing));
-  // A single file's strict mode reads it again, from the run file's own text (#36): only where that is all of the page.
-  // A fresh run file each render: the numbering registry must not carry over.
-  const value = several || trailing ? '' : source;
-  return renderTree(proc, tree, { ...data, ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded }, value, reader, { path, said });
-}
-
-/**
- * A tree's render, in a fresh run file; `reader` (readFetching's) is told what the run asked for and did not have.
- * `path` is the name of the file the run reads, which its messages name; `said` is given the run file once the page is
- * made, so that a reading draw can print the messages of its run (a live website, #995).
- */
-function renderTree(proc, tree, data, value = '', reader = null, { path, said } = {}) {
-  const file = new VFile({ value, data, ...(path ? { path } : {}) });
-  try {
-    const numbered = proc.runSync(tree, file);
-    reader?.ran(file);
-    return String(proc.stringify(numbered, file));
-  } finally {
-    said?.(file);
-  }
 }
 
 /**
@@ -1607,13 +1580,22 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   const changes = pageChanges(textsIn(loaded), { tab: readersChange(page.mark), gone });
   if (kept) changes.texts.set(file, kept.text);
   const shown = { control, region, changes, undrawn: !!kept && kept.html === undefined, debounceMs: 250 };   // the files a page shows stand beside it
-  const finish = (html) => links.finish(html, page.slug);
+  const finish = (html, own) => links.finish(html, page.slug, own);
   if (page.chapter == null) {
     // Opening the editor changes nothing of the page, so its own light or dark is not shown until the reader picks one.
+    // Each draw reads the page by the one reading (readPage; website.md, "One reading of a page"), from the files the page
+    // was published with and the menu's text after its item, and writes its links by its run's own places (#920).
     await showSiteArticle({
       ...shown, file, proc, siteVariant: page.look.variant, showOwnVariant: false,
-      // What draws the diagrams comes after the words (#717), as a chapter's view has it.
-      render: (edited) => { const html = finish(renderLoaded({ ...book, source: edited, data: links.data(page.slug), said: showRunLook })); return html + diagramScripts(html); },
+      render: (edited) => {
+        const run = readPage(edited, {
+          name: book.masterName, here: book.here, reader: filesInHand(loaded), pipelineFor: () => proc,
+          data: { ...links.data(page.slug), [ENSCRIBE_LOADED_SOURCES]: loaded }, ...(book.trailing ? { trailing: book.trailing } : {}),
+        });
+        showRunLook(run.file);
+        const html = finish(String(run.proc.stringify(run.tree, run.file)), run.file.data[ENSCRIBE_PLACES]);
+        return html + diagramScripts(html);   // what draws the diagrams comes after the words (#717), as a chapter's view has it
+      },
     });
   } else {
     await liveBook({
@@ -1700,7 +1682,7 @@ function builtSiteLinks(references, pageAddress, look, place = {}) {
     seedRegistry: seedOf(targets), idToOwner: new Map([...targets].map(([id, t]) => [id, t.owner])), places, linkedPlaces, pageOf: (slug) => references.pages[slug], look,
     placeOf: () => place,
   });
-  return { data: site.data, finish: (html, slug) => routesToAddresses(site.finish(html, slug), pageAddress) };
+  return { data: site.data, finish: (html, slug, own) => routesToAddresses(site.finish(html, slug, own), pageAddress) };
 }
 
 /**
@@ -1711,14 +1693,15 @@ function builtSiteLinks(references, pageAddress, look, place = {}) {
  * routes stay its own. A live folder's page carries nothing, and stands at the live folder's top.
  * @param {object|null} site - the site a copy of one of its pages carries
  * @param {object|null} [files] - the files the page carries, by name
- * @returns {{data: object, finish: (html: string) => string}}
+ * @returns {{data: () => object, finish: (html: string, own?: object) => string}} `data`: a fresh start for each run (a
+ *   read-through registry is not shared between runs, compose-site.js); `own`: the run's own places (#920)
  */
 function linksOfCopy(site, files = null) {
   const carried = files ? { carried: files } : {};
-  if (!site) return { data: { [ENSCRIBE_PAGE_PLACE]: carried }, finish: (html) => html };
+  if (!site) return { data: () => ({ [ENSCRIBE_PAGE_PLACE]: carried }), finish: (html) => html };
   const place = { ...carried, here: publishedAt(site, site.slug), top: site.base };
   const links = builtSiteLinks(site.references, (slug, stem) => (slug === site.slug ? null : publishedAt(site, slug, stem)), site.look, place);
-  return { data: links.data(site.slug), finish: (html) => links.finish(html, site.slug) };
+  return { data: () => links.data(site.slug), finish: (html, own) => links.finish(html, site.slug, own) };
 }
 
 // #626: the reader of a one-file page — a carried file by its one name, as text; a URL from the web;
@@ -2005,8 +1988,6 @@ export async function mountLiveWebsite(target, source, options = {}) {
       ...(pd.inline ? { body: pd.body } : { trailing: pd.isBook ? pd.bookTrailing : pd.trailing }),
     });
   };
-  // A reader of the files in hand, which fetches nothing: Phase 1's, as the built site's Phase 1 asks for no fetch.
-  const filesInHand = (loaded) => ({ readFile: (name) => readPreloadedChild(loaded, name), ran: () => {} });
 
   // PHASE 1 — number each page NATIVELY (article as an article; a book as a book, chapters intact), harvest,
   // and MERGE one site cross-reference registry + the read-through seed: the SAME browser-pure composition core the
@@ -2066,7 +2047,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       const footerRun = await readFetching({
         loaded: footerLoaded, load: (child) => fetchSourceText(child, footerUrl),
         read: (reader) => readPage(fsrc, {
-          name: footerSrc.split('/').pop(), here: footerFolderOf(footerSrc), path: footerSrc, reader, pipelineFor: () => proc,
+          name: footerSrc.split('/').pop(), here: footerFolderOf(footerSrc).replace(/\/$/, ''), path: footerSrc, reader, pipelineFor: () => proc,
           data: { ...links.data('the footer'), [ENSCRIBE_PAGE_PLACE]: { here: footerFolderOf(footerSrc) }, [ENSCRIBE_LOADED_SOURCES]: footerLoaded },
         }),
         done: (run) => run,
@@ -2156,7 +2137,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // alike. Each read shows the page's look in the head (showRunLook) and keeps it with the page, for a draw from the cache.
     const draw = (source, reader) => {
       const run = readOnePage(pd, { source, reader: withEdits(reader, pageFolder(src)), path, data: { ...links.data(pd.slug), [ENSCRIBE_LOADED_SOURCES]: loaded } });
-      const html = links.finish(String(run.proc.stringify(run.tree, run.file)), pd.slug);
+      const html = links.finish(String(run.proc.stringify(run.tree, run.file)), pd.slug, run.file.data[ENSCRIBE_PLACES]);   // by its run's own places (#920)
       if (!reader.lacks?.()) pd.reads = partsRead(run.file);   // what it put together, which its status asks of (#1095)
       const tokens = lookTokensCss(pageLook(run.file.data[ENSCRIBE_SITE_LOOK], run.file.data[ENSCRIBE_CONFIG]));
       showTokens(tokens);
@@ -2239,7 +2220,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
           region: contentRegion, proc, source: pd.source, masterName: pageMasterName(src),
           numbered, file, loaded, load: pageReader(src), here: pageFolder(src), changes: changesFor(pd.slug, textsIn(loaded), pageFolder(src), { reads: () => pd.reads ?? [] }),
           control, debounceMs,
-          pageSlug: pd.slug, fileData, trailing: pd.bookTrailing, finish: (html) => links.finish(html, pd.slug),
+          pageSlug: pd.slug, fileData, trailing: pd.bookTrailing, finish: (html, own) => links.finish(html, pd.slug, own),
         });
         if (firstShown) sayCutNamesOnce(file);
         // #420: the conditional book-nav CSS, as the standalone mount injects it. Idempotent-update: navigating between
@@ -2406,9 +2387,65 @@ export async function mountLiveDocument(target, source, options = {}) {
     // master-<config> affordance the per-chapter loop doesn't offer — a follow-on (#468), not this wiring.
     if (!editable) injectFloatingShellActions();
   }
-  return type === 'book' ? mountLiveBook(target, source, { ...mountOptions, ...carried })
+  const mounted = await (type === 'book' ? mountLiveBook(target, source, { ...mountOptions, ...carried })
     : type === 'website' ? mountLiveWebsite(target, source, { ...mountOptions, pages })
-    : mountLiveArticle(target, source, { ...mountOptions, ...carried, pristineHtml });
+    : mountLiveArticle(target, source, { ...mountOptions, ...carried, pristineHtml }));
+  // A one-file copy of a website's page shows the site's footer under the page, as the built page does (the design's
+  // question 2, reply 70).
+  if (site?.footer && type !== 'website') await showCopyFooter(mounted, site, files, proc);
+  return mounted;
+}
+
+/**
+ * The site's footer in a one-file copy of one of its pages (delivery-modes.md, "A page of a website, as one file"): read
+ * as a page with no menu text, by the one reading (readPage; website.md, "One reading of a page"), from the files the copy
+ * carries, each under its name from the site's top (`/footer.emd`, `/credits.emd`), as the copy's build carries them; and
+ * drawn under the page, where the built page has it. A footer that cannot be read shows the footer's marker, said once.
+ * @param {Element} root - the page's element
+ * @param {object} site - the site the copy carries: its `footer` is the footer's file as the site's main file names it
+ * @param {object} files - the files the copy carries
+ * @param {object} proc - the copy's pipeline
+ */
+async function showCopyFooter(root, site, files, proc) {
+  // The footer's styles are the site's (the built page's shell holds them).
+  injectWebsiteNavStyles();
+  // A footer named by what names no file of the site is not read, by the one answer, as on the built site (#1050, #1072).
+  const notRead = notAFooterFile(site.footer);
+  if (notRead) {
+    console.warn(`enscribe: <footer src="${site.footer}">: ${notRead}`);
+    root.insertAdjacentHTML('afterend', FOOTER_ERROR_HTML);
+    return;
+  }
+  const folder = footerFolderOf(site.footer).replace(/\/$/, '');   // its folder from the site's top
+  // A file the footer names, by the name the copy carries it under: from the site's top; a web address as it is.
+  const fromTheSite = (name, here) => (isWebAddress(name) ? name : `/${pathFromTheTop(name, here)}`);
+  const read = carriedFilesReader(files ?? {});
+  const links = linksOfCopy(site, files);
+  // Where the footer stands on the published site, which its page writer writes its names from, as the built page's footer
+  // is written (`here`, its folder; `top`, the site's), with the files the copy carries read by the footer's own names.
+  const carried = new Proxy({}, { get: (_, name) => (typeof name === 'string' ? files?.[fromTheSite(name, folder)] : undefined) });
+  const place = { carried, here: new URL(footerFolderOf(site.footer), site.base).href, top: site.base };
+  let html;
+  try {
+    const text = await read(fromTheSite(site.footer, ''));
+    const footerLoaded = {};
+    const run = await readFetching({
+      loaded: footerLoaded, load: (name) => read(fromTheSite(name, folder)),
+      read: (reader) => readPage(text, {
+        name: site.footer.split('/').pop(), here: folder, path: site.footer, reader, pipelineFor: () => proc,
+        data: { ...links.data(), [ENSCRIBE_PAGE_PLACE]: place, [ENSCRIBE_LOADED_SOURCES]: footerLoaded },
+      }),
+      done: (got) => got,
+    });
+    const footer = siteFooter(links.finish(String(run.proc.stringify(run.tree, run.file)), run.file.data[ENSCRIBE_PLACES]));
+    if (footer.said) run.file.message(footer.said);
+    routeMessagesToConsole(run.file);
+    html = footer.html;
+  } catch (err) {
+    console.warn(`enscribe: the site's footer (${site.footer}) could not be read: ${readFailureReason(err)}`);
+    html = FOOTER_ERROR_HTML;
+  }
+  root.insertAdjacentHTML('afterend', html);
 }
 
 /**

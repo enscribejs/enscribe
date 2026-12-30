@@ -299,8 +299,9 @@ messages to the browser console in the same one-line shape
 (`lib/diagnostics-format.js`), a document of several files as one of a single file: each run is given a
 run file of its own (a `VFile`), so the messages on it are the ones the run made (#973). (A minipage's box
 is read in a run whose file is thrown away on purpose: its marks show on the page, #427.) A live page
-prints the messages of the run that loads it, once: an article's, a split one's included (`readMaster`),
-and a book's reading of its whole text (`mountLiveBook`). What drawing a book's chapter says (an unknown
+prints the messages of the run that loads it, once: an article's, a split one's included, after the page is
+written (writing it says some: a link to a place no page holds), and a book's reading of its whole text
+(`mountLiveBook`); each is read by the one reading (`website.md`, "One reading of a page"). What drawing a book's chapter says (an unknown
 tag, the tip on an HTML tag) waits, with the routers, for #402. A live website prints the messages of
 the runs that load it, once each (#995). The site reads its menu and its footer as it loads, so the
 messages of those runs print then. A page's messages print the first time the page is drawn to be read, from
@@ -558,7 +559,13 @@ instead of fetch) and forecloses the server.
   pages name no shared picture (`website.md`, "Page head metadata": no default address, #727). The copy carries what the site holds of the page: the site's references (each page's place and each
   target's, as the editor on a built page reads them) and its look (its theme, its light or dark, its text width and
   `wide`), which the copy shows as the page does: the site's light or dark, and the page's own theme, text width and
-  `wide`, else the site's. A downloaded copy has
+  `wide`, else the site's. It carries the menu's text after the page's item, and the site's footer with the files the
+  footer reads and shows (each under its name from the site's top), and shows both as the built page does: the
+  menu's text at the page's end, the footer under the page, with the site's styles for it; the footer's pictures and
+  links are written from its own folder on the published site, as the built page writes them. The run says it holds
+  the footer, in a line of its own ("It holds the site's footer too: /footer.emd, /credits.emd."). It reads the page
+  through the one reading (`website.md`, "One reading of a page"), with the site's links given before the run, fresh
+  for each read (#1081). A downloaded copy has
   no site around it, so in it a link written by a page's name (`<a design>`) and a reference to another page lead to
   that page on the published site, and a link to a file beside the page leads to that file there; the run names no
   such file. Everything else is as in any one-file page, and the run says what it wrote in the same words. The docs

@@ -496,7 +496,7 @@ export async function run() {
           assert.match(html, chain, `article ${edit ? 'editor' : 'read mode'}, back through ${back}: caught at the first return`);
           assert.equal((html.match(/Notes lead\./g) || []).length, 1, `article ${edit ? 'editor' : 'read mode'}, back through ${back}: the text appears once`);
           if (!edit) continue;
-          // An edit draws the article again from the files in hand (renderLoaded), comparing files as the first draw did.
+          // An edit draws the article again from the files in hand (readPage), comparing files as the first draw did.
           state.onChange(`${state.value}\nTyped words.\n`);
           dom.window.document.querySelector('button[data-enscribe-mode="view"]').click();
           await tick();

@@ -968,7 +968,12 @@ export function run_tests() {
       assert.match(said('diagram-live', one, '--live'), EXCEPT, '#715: nor must a live folder');
       assert.match(said('diagram-included', included, '--single-file'), EXCEPT, '#715: a diagram in a file the document names counts');
       assert.match(said('diagram-listing', listing, '--single-file'), /It needs no network\./, '#715: a listing that shows a diagram\'s source draws nothing, so nothing is excepted');
-      assert.match(said('diagram-site', site, '--live'), /needs no network, except to draw a diagram if a page has one/, '#715: a website\'s pages are not rendered by the build, which says what it knows');
+      // A website's live build reads its pages (#1066), so it knows whether one draws a diagram.
+      assert.match(said('diagram-site', site, '--live'), EXCEPT, '#715: a website\'s live folder whose page draws a diagram says so');
+      const plainSite = { ...site, 'home.emd': '<section | A>\n\nWords.\n' };
+      const plain = said('plain-site', plainSite, '--live');
+      assert.match(plain, /needs no network/, '#715: a website\'s live folder whose pages draw none says it needs no network');
+      assert.doesNotMatch(plain, /except to draw/, '#715: and names no exception');
       console.log('PASS: #715 — an inlined page says it needs no network, except to draw its diagrams where it has one');
 
       // --single-file --assets cdn (the default) → references the pinned jsDelivr package.

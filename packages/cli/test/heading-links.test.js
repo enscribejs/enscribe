@@ -215,7 +215,7 @@ export async function run_tests() {
     run('build', join(dir, 'riversite/index.emd'), '--live', '-o', join(dir, 'out/riversite-live'));
     const name = encodeURIComponent('αρχή');
     for (const [what, address] of [['a chapter\'s page', `/rivers/${name}.html`], ['a live book', `/rivers-live/index.html?chapter=${name}`],
-      ['a website\'s page', `/riversite/${name}/index.html`], ['a live website', `/riversite-live/index.html?page=${name}`]]) {
+      ['a website\'s page', '/riversite/arxi/index.html'], ['a live website', `/riversite-live/index.html?page=${name}`]]) {
       const p = await browser.page(false); await p.setViewport({ width: 1000, height: 700 });
       await p.goto(`${at}${address}`);
       let shown = false;

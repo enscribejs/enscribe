@@ -35,6 +35,7 @@ import { placeOf } from './lib/folder-names.js';
 import { fileAt, requireFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { buildLiveFolder, buildSingleFile, readLiveDocument, withPictures, copyShellAssets, singleFileWords, liveFolderWords, notThere } from './build-live.js';
 import { buildStaticWebsite, EDITOR_FILES } from './static-website.js';
+import { checkPlaces, filesOfTheAssetsFolder, ENSCRIBE_FILE_WORDS } from './lib/output-files.js';
 import { pdfSayings, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
@@ -1173,7 +1174,9 @@ function oneFileCopies(opts, { references, sourceOf, look, trailingOf, footer },
     if (!page) throw new CliError(`--one-file ${slug}: the site has no page of that name`);
     const source = sourceOf.get(slug);
     if (!source) throw new CliError(`--one-file ${slug}: that page is written in the site's main file, so it has no source of its own`);
-    const path = `${page.address}${slug}.html`;
+    // Beside the page, named after it (delivery-modes.md, "A page of a website, as one file"): `<slug>.html` beside a
+    // folder's page, `<name>.one-file.html` beside a page built from its own file at `<name>.html` (reply 80).
+    const path = page.file === 'index.html' ? `${page.folder}${slug}.html` : `${page.folder}${page.file.replace(/\.html$/, '')}.one-file.html`;
     if (pages.has(path)) throw new CliError(`--one-file ${slug}: the site has a page at ${path} already`);
     const res = buildSingleFile({
       // A name from `/` in the page is read in the site's folder (#625).
@@ -1258,13 +1261,13 @@ function doBuild(opts, diag) {
         return { ...built, held, given };
       });
       return thenOrNow(readFetching(readSite, { filesOf: (r) => r.held.files }), (built) => withQuiet(opts.quiet, () => {
-        const { pages, files, editable, assets, siteAssets, warnings, site, held, given } = built;
+        const { pages, files, editable, assets, own, siteAssets, warnings, site, held, given } = built;
         // The builder gives each page's run the page's path on the computer (joined to masterDir), so a file a page
         // reads from `/` is named from the site's folder spelled the same way (#1061; delivery-modes.md, "A message
         // names its own file"): one file a page reads from `/` and another from its folder has one name.
         held.replay(diag, masterDir);
         for (const w of warnings) console.warn(`enscribe build (website): ${w}`);
-        const result = (copies) => ({ mode: 'website', pages, files, editable, assets, siteAssets, copies });
+        const result = (copies) => ({ mode: 'website', pages, files, editable, assets, own, siteAssets, copies });
         // A copy carries each picture it shows by a web address (#1050): fetched once for every copy; each copy's shell
         // is written again with its own (withPictures), and no copy is made again. Each address is noted once, on the
         // first copy whose page shows it; each picture not carried is said once.
@@ -1404,8 +1407,8 @@ function makeAssetPackage(rewrite) {
   return { byName: new Map(), bySrc: new Map(), rewrite };
 }
 
-// The page shows no list of references, so the JATS file holds one in <back> (interpreter.md, "JATS"; reply 39-91).
-const JATS_LIST_ADDED = 'The page shows no list of references, so the JATS file holds one in <back>: JATS links each citation to its entry.';
+// The page shows no list of every work cited, so the JATS file holds one in <back> (interpreter.md, "JATS"; reply 39-91).
+const JATS_LIST_ADDED = 'The page shows no list of every work cited, so the JATS file holds one in <back>: JATS links each citation to its entry.';
 
 function doExportJats(opts, diag) {
   // #944, #611: the read runs again with the files a fetch gave, when the document names a file on the web.
@@ -1712,20 +1715,26 @@ export function run(argv, io = {}) {
           // writes nothing), says each address it fetched, and then writes the folder with those files given.
           const read = (given) => withQuiet(opts.quiet, () => readLiveDocument(opts.input, given));
           const write = (readResult) => {
-            const notes = readResult.file?.messages.filter((m) => m.source === 'read' && m.ruleId === 'fetched') ?? [];
-            if (notes.length) {
-              const noted = new VFile({ path: readResult.file.path });
-              noted.messages.push(...notes);
-              const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
-              diag.report(noted);
-              diag.summary();
+            // A website's read is its pages' and its footer's runs (#1066); the note of each address is on the first run that
+            // read it (readFetching's note), so each is said once for the whole site.
+            const runs = readResult.files ?? (readResult.file ? [readResult.file] : []);
+            const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
+            let noted = 0;
+            for (const run of runs) {
+              const notes = run.messages.filter((m) => m.source === 'read' && m.ruleId === 'fetched');
+              if (!notes.length) continue;
+              const said = new VFile({ path: run.path });
+              said.messages.push(...notes);
+              diag.report(said);
+              noted += 1;
             }
+            if (noted) diag.summary();
             const res = withQuiet(opts.quiet, () =>
-              buildLiveFolder({ master: opts.input, outDir: opts.output, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery, read: readResult.file ? readResult : null }));
+              buildLiveFolder({ master: opts.input, outDir: opts.output, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery, read: readResult.file || readResult.files ? readResult : null }));
             if (!opts.quiet) out.write(`${liveFolderWords(opts.output, res)}\n`);
             return 0;
           };
-          const readResult = readFetching(read, { filesOf: (r) => (r.file ? [r.file] : []) });
+          const readResult = readFetching(read, { filesOf: (r) => r.files ?? (r.file ? [r.file] : []) });
           if (typeof readResult?.then === 'function') return readResult.then(write).catch((e) => sayStopped(e, err, env));
           return write(readResult);
         }
@@ -1750,12 +1759,21 @@ export function run(argv, io = {}) {
           }
           // Website (#278): a dir-per-page static site — many files, so -o is required. Each page's
           // output path nests (a page → <slug>/index.html, a book-page's chapters deeper), so mkdir
-          // each parent. An editable site's engine lands at the dist root; co-located page assets travel with the
-          // page; a central author assets/ (if present) copies once to the root.
+          // each parent. An editable site's engine lands at the dist root; the files a page shows and links to travel
+          // with the page, and no other file of its folder (#1088); a central author assets/ (if present) copies once to
+          // the root.
           if (result.mode === 'website') {
             if (!opts.output) {
               throw new CliError('a website build writes many pages — give an output directory with -o <dir>');
             }
+            // Two different files at one place stop the build before it writes anything (website.md, "Two files at one place
+            // stop the build"; #1092): the files of the one list (the files the pages show and link to, the footer's, the
+            // icon, the assets/ folder's), and the places the build writes itself (each page, the editors' files, the
+            // one-file copies).
+            const own = new Map(result.own);
+            for (const path of result.copies.keys()) own.set(path, `the one-file copy ${path}`);
+            if (result.editable) for (const name of Object.values(EDITOR_FILES)) own.set(name, ENSCRIBE_FILE_WORDS[name]);
+            checkPlaces([...result.assets, ...filesOfTheAssetsFolder(result.siteAssets)], own, dirname(resolve(opts.input)));
             for (const [rel, text] of [...result.pages, ...result.files, ...[...result.copies].map(([path, copy]) => [path, copy.html])]) {
               const dest = join(opts.output, rel);
               mkdirGuarded(dirname(dest));

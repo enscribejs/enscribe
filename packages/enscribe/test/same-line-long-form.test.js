@@ -88,13 +88,13 @@ export function run() {
     console.log('PASS: same-line tag at line start with trailing content → one paragraph');
   }
 
-  // ── Bare opener still falls back to the empty short form ────────────────────
+  // ── A bare opener with no closer: left open (#1096) ─────────────────────────
   {
-    // No same-line `</b>`, so the long-form tokenizer rejects and the named-tag
-    // tokenizer claims `<b>` as an empty short-form tag (unchanged behavior).
+    // No `</b>` after it, and nothing else to show: its words never came, so it shows the flag every opener left open
+    // shows, and the words after it read (shorthand-syntax.md, "An opener with no closer").
     const html = render('x <b> y');
-    assert.ok(html.includes('<b></b>'), 'bare <b> renders as an empty tag');
-    console.log('PASS: bare <b> (no same-line close) → empty short-form fallback');
+    assert.ok(!html.includes('<b></b>') && html.includes('??tag: b — long-form tag has no closing tag??'), `bare <b> is left open — ${html}`);
+    console.log('PASS: bare <b> (no closer) → left open: its flag, the words after it (#1096)');
   }
 
   // ── Decision B: Enscribe's vocabulary wins over remark's HTML block ─────────
@@ -113,13 +113,14 @@ export function run() {
   // ── Same-name nesting limitation (decision C): first close wins ─────────────
   {
     // `<b>a<b>b</b>c</b>`: the first `</b>` closes the OUTER tag, so the
-    // captured content is `a<b>b`. Re-parsing that leaves the inner `<b>` as an
-    // empty tag (no same-line close of its own). This is the documented
-    // limitation — pinned here so a future same-name-nesting fix is findable.
+    // captured content is `a<b>b`. Re-parsing that leaves the inner `<b>` with no
+    // closer of its own: it is left open, flagged with its warning (#1096), where
+    // it was an empty tag. This is the documented limitation — pinned here so a
+    // future same-name-nesting fix is findable.
     const html = render('<b>a<b>b</b>c</b>');
     assert.ok(
-      html.includes('<b></b>'),
-      'same-name nesting: inner <b> is empty (first </b> closed the outer)',
+      html.includes('??tag: b — long-form tag has no closing tag??'),
+      `same-name nesting: the inner <b> is left open (first </b> closed the outer) — ${html}`,
     );
     console.log('PASS: same-name nesting first-close-wins limitation (documented)');
   }

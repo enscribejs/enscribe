@@ -84,7 +84,8 @@ export async function run() {
     ['in a table\'s cell a | ends the cell, so no tag', '| a | b |\n|---|---|\n| <b | bold> | y |', []],
     ['in a table\'s cell \\| is the bar', '| a | b |\n|---|---|\n| <b \\| bold> | y |', ['<b \\|', '>']],
     ['a backtick in an opening is a word of it', '<fig caption=`x` | y>', ['<fig caption=`x` |', '>']],
-    ['a comment begun at the start of a line and not closed yet holds the rest', '<!-- still typing\n<b | x>', []],
+    // An HTML block left open is refused, so the rest reads (shorthand-syntax.md, "An HTML opener left open"; reply 74).
+    ['a comment begun at the start of a line and never closed is words, and the rest reads', '<!-- still typing\n<b | x>', ['<b |', '>']],
     // A heading sign's title, read by the rule of a tag's words to the sign's own closer (#796): the rows of
     // slice-report-heading-title-1.md, section 2.2, as session 39 wrote them (its titles-final.emd).
     ['#796: # The $\\alpha$ test', '# The $\\alpha$ test', []],

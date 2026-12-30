@@ -128,12 +128,12 @@ export async function run_tests() {
 
     for (const name of ['bar', 'sidebar']) {
       const home = `/${name}/out/`;
-      const guide = `${home}guide/`;
+      const guide = `${home}guide.html`;
       /** The pictures of the guide page. */
       const look = async () => {
         const shots = { 'the bar': await picture(BAR) };
         if (name === 'sidebar') shots['the sidebar'] = await picture(SIDEBAR);
-        const link = await p.eval(() => { const b = document.querySelector('.content a[href$="design/"]')?.getBoundingClientRect(); return b && { x: Math.floor(b.left), y: Math.floor(b.top), width: Math.ceil(b.width), height: Math.ceil(b.height) }; });
+        const link = await p.eval(() => { const b = document.querySelector('.content a[href$="design.html"]')?.getBoundingClientRect(); return b && { x: Math.floor(b.left), y: Math.floor(b.top), width: Math.ceil(b.width), height: Math.ceil(b.height) }; });
         assert.ok(link, `${name}: the guide page's text links to Design`);
         shots['the link in the text'] = await picture(link);
         const menu = await openMenu();
@@ -147,11 +147,11 @@ export async function run_tests() {
       const before = await look();
       // The reader opens Design, then Theming, then Aside from the group's menu, each from the bar, goes home by the
       // brand, and comes back by Guide.
-      await follow('header a[href$="design/"]', `${home}design/`);
-      await follow('header a[href$="theming/"]', `${home}theming/`);
-      await follow('header a[href$="aside/"]', `${home}reference/aside/`);
+      await follow('header a[href$="design.html"]', `${home}design.html`);
+      await follow('header a[href$="theming.html"]', `${home}theming.html`);
+      await follow('header a[href$="aside.html"]', `${home}aside.html`);
       await follow('header a.enscribe-site-brand', home);
-      await follow('header a[href$="guide/"]', guide);
+      await follow('header a[href$="guide.html"]', guide);
       const after = await look();
       if (before['the link in the text'].equals(after['the link in the text'])) faults.push(`the website with ${name === 'bar' ? 'a bar' : 'a sidebar'}: the link in the text to Design looks the same after the reader has opened Design; it should take the visited colour`);
       for (const part of Object.keys(before).filter((k) => k !== 'the link in the text')) {
@@ -160,7 +160,7 @@ export async function run_tests() {
     }
 
     // A book's arrows: to the next chapter and back.
-    const chapter = (n) => `/book/out/a-book/the-${n}-chapter.html`;
+    const chapter = (n) => `/book/out/the-${n}-chapter.html`;
     const ARROWS = { x: 0, y: HEIGHT / 2 - 30, width: WIDTH, height: 60 };
     await p.goto(`${base}${chapter('second')}`);
     await arrived(chapter('second'));

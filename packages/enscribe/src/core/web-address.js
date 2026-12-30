@@ -33,6 +33,16 @@ export function fileRole(tagname, attribute) {
   return VOCABULARY[tagname]?.enscribe_attributes?.kwargs?.[attribute]?.file ?? null;
 }
 
+/**
+ * What the vocabulary says a tag's positional at `n` is: `address` or `word` (its `kind`), or null.
+ * @param {string} tagname
+ * @param {number} n
+ * @returns {'address'|'word'|null}
+ */
+export function positionalKind(tagname, n) {
+  return VOCABULARY[tagname]?.enscribe_attributes?.positional?.[n]?.kind ?? null;
+}
+
 const ANSWERS = { part: 'refused', used: 'fetched', shown: 'kept', linked: 'kept' };
 
 /**

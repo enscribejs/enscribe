@@ -1759,6 +1759,10 @@ const QUARTO_CALLOUT_ROWS = QUARTO_OWN_ROWS.filter((r) => r.selectors?.to?.name 
 const OWN_CLASS = Object.fromEntries(STATEMENT_OWN_ROWS.filter((r) => isStatementRow(r) && r.variant === undefined && r.selectors.from.classes.length === 1)
   .map((r) => [r.selectors.to.name, r.selectors.from.classes[0]]));
 
+// The image's title, classes and unread attributes still need a loss report when its description is kept.
+const extraPictureAttributes = (img, keepsAlt) => Boolean(img.c[2][1]) || classesOf(img).length > 0
+  || kvs(img).some(([k]) => k !== 'width' && !(keepsAlt && k === 'fig-alt'));
+
 const CASES = {
   // The Quarto table (quarto.yaml): a citation of labels is a reference.
   xref: allLabels,
@@ -1918,9 +1922,10 @@ const CASES = {
   'table-short-caption': (n) => n.c[1][0] != null,
   'table-foot': (n) => tableParts(n).footRows.length > 0,
   // Figures and images.
+  'figure-alt': (n) => imageKv(figurePicture(n), 'fig-alt') !== null,
   'figure-image-attributes': (n) => {
     const img = figurePicture(n);
-    return hasClassesOrKvs(n.c[0]) || Boolean(img && (classesOf(img).length > 0 || kvs(img).some(([k]) => k !== 'width') || img.c[2][1]));
+    return hasClassesOrKvs(n.c[0]) || Boolean(img && extraPictureAttributes(img, meetsRowFrom('figure-alt', n)));
   },
   'figure-panels': (n) => figureImages(n).length > 1,
   // #748: a figure whose picture's width is none, said by a row of its own: a line that says a picture's width was not
@@ -1949,7 +1954,7 @@ const CASES = {
   // The Quarto table's picture alone in its paragraph (#187, C1): `figure-bare` where it meets that row's `from` (a
   // figure's label), else `quarto-image-alone` (the row of Pandoc's tree for a picture alone, overridden there).
   'quarto-image-alone figure-bare': (n, at) => (!imageAlone(n, at) ? null : meetsRowFrom('figure-bare', n) ? 'figure-bare' : 'quarto-image-alone'),
-  'image-attributes': (n) => Boolean(n.c[2][1]) || classesOf(n).length > 0 || kvs(n).some(([k]) => k !== 'width'),
+  'image-attributes': (n, at) => extraPictureAttributes(n, meetsRowFrom('quarto-image-alone', n) && imageAlone(n, at)),
   // #748: an image whose width is none, alone or in running text, said by a row of its own, as image-attributes says its
   // other attributes: a line that says a picture's width was not kept serves the author better than one about attributes.
   'image-width-unread': (n) => widthUnread(n),
@@ -2454,6 +2459,8 @@ const VALUE_OF = {
   environment: (n) => displayEnvironment(n)?.word ?? null,
   // An image's `width`; a figure's is its picture's (none for a figure of several pictures, each its own: #743).
   width: (n) => importedWidth(imageKv(n.t === 'Figure' ? figurePicture(n) : n.t === 'Image' ? n : null, 'width')),
+  // A figure's description for screen readers is written on its image (#693).
+  alt: (n) => imageKv(n.t === 'Figure' ? figurePicture(n) : n, 'fig-alt'),
   // Whether the sections are numbered: the entry's own value, or R Markdown's output format's (outputNumbering).
   'number-sections': (n) => (n.t !== 'Meta' ? null : n.key === 'number-sections' ? metaScalar(n.value) : outputNumbering(n.value)),
 };
@@ -2481,7 +2488,8 @@ function attributesFor(n, taken, element) {
       // and its fields), as a selector reads it.
       const v = a.op === '=' ? a.value : VALUE_OF[a.name] ? VALUE_OF[a.name](n) ?? null
         : n.t === 'Meta' ? (n.key === a.name ? metaScalar(n.value) : null) : pandocView(n).attrs.get(a.name) ?? null;
-      if (v !== null && v !== '') out[a.name] = v;
+      // An explicit empty alt suppresses the fallback to the caption.
+      if (v !== null && (v !== '' || a.name === 'alt')) out[a.name] = v;
     }
   }
   // A node's id is the id of the element it becomes, whatever row decides; the table's labels rename it once the
@@ -2931,14 +2939,14 @@ const BUILDERS = {
     }
     if (n.t === 'Image') {
       lookForPicture(n.c[2][0]);
-      const alt = line(wordsOf(n.c[1]));
+      const alt = attrs.alt ?? line(wordsOf(n.c[1]));
       const opts = placed('fig', { ...attrs, src: namedPicture(heldPath(n.c[2][0]) ?? pathFor(n.c[2][0])), ...(alt ? { alt } : {}) });
       return Object.assign({ ...makeTag('fig', [], opts), selfClosing: true }, { [STANDS_ALONE]: true });
     }
     const image = figurePicture(n);
     if (image) lookForPicture(image.c[2][0]);
     const caption = mapBlocks(n.c[1][1] ?? [], { ...FLOW, container: 'figure' });
-    const alt = image ? line(wordsOf(image.c[1])) : '';
+    const alt = attrs.alt ?? (image ? line(wordsOf(image.c[1])) : '');
     const opts = placed('fig', { ...attrs, ...(image ? { src: namedPicture(heldPath(image.c[2][0]) ?? pathFor(image.c[2][0])) } : {}), ...(alt ? { alt } : {}) });
     // The short form holds one paragraph; any other caption is the long form's, as the parser makes it.
     const short = caption.length === 1 && caption[0].type === 'paragraph';

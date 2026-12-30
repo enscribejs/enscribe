@@ -40,7 +40,7 @@
     "check:shipped-imports": "node scripts/check-shipped-imports.mjs",
     "check:routing": "node scripts/check-routing-invariant.mjs",
     "theme-tokens:gen": "node scripts/gen-theme-tokens.mjs",
-    "check:theme-tokens": "node scripts/gen-theme-tokens.mjs --check",
+    "check:theme-tokens": "node scripts/lib/shipped-stylesheets.test.mjs && node scripts/gen-theme-tokens.mjs --check",
     "comparison:gen": "node scripts/gen-comparison.mjs",
     "check:comparison": "node scripts/gen-comparison.test.mjs && node scripts/gen-comparison.mjs --check",
     "dark:gen": "node scripts/gen-dark-variants.mjs",

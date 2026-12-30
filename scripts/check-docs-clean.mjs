@@ -66,7 +66,7 @@ export const ANONYMOUS_PAGE = '(input)';
 // its built page's path (`….html`).
 // { page → { kind → { count, why } } }. Ideal: empty. Each present entry is a documented choice.
 const ALLOWLIST = {
-  'usage/authoring-guide/tags-across-lines.html': {
+  'authoring-guide/tags-across-lines.html': {
     '<tag-error> mark': {
       // The count is the number of <tag-error> elements on the built "Tags across lines" page:
       // one for each example there that is flagged on purpose. Today two: "Some text <b | that
@@ -82,7 +82,7 @@ const ALLOWLIST = {
         'a tag that holds words comes to hold paragraphs.',
     },
   },
-  'authoring_guide/tags-across-lines.emd': {
+  'authoring-guide/tags-across-lines.emd': {
     'enscribe:tag-error': {
       // The stream's side of the first mark above (#512): the page draws the tag that is never closed, and says it.
       count: 1,
@@ -93,7 +93,7 @@ const ALLOWLIST = {
         'own warnings stay in the box (#958, the minipage line), so the stream has one.',
     },
   },
-  'authoring_guide/citations.emd': {
+  'authoring-guide/citations.emd': {
     'cite-resolution': {
       count: 1,
       why: 'The chapter "Citations" (documentation.md rule 7) cites the unknown key hale1951 outside a frame, on purpose, to show its ??cite: …?? mark beside a citation that finds its work.',

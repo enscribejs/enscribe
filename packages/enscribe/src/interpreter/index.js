@@ -116,7 +116,7 @@ import { enscribeParser } from '../parser/index.js';
 // Relative path import: @enscribejs/enscribe/parser does not re-export this module via
 // its package exports field; we access it directly within the workspace.
 import remarkRecursiveContent from '../parser/recursive-content.js';
-import remarkRecoverUnclosedTags, { recoverUnclosed } from './plugins/recover-unclosed-tags.js';
+import remarkRecoverUnclosedTags, { recoverUnclosed, recoveryOf } from './plugins/recover-unclosed-tags.js';
 import { FLOW_TAGNAMES, INLINE_TAGNAMES, languageParser } from './lib/content-model.js';
 import { paragraphHandler } from './handlers/paragraph.js';
 import { toHast, defaultHandlers } from 'mdast-util-to-hast';
@@ -139,7 +139,7 @@ import { enscribeDocTypeResolve } from './plugins/doc-type.js';
 import { enscribeConfigDiscovery } from './plugins/config-discovery.js';
 import { enscribeArticleStructuring } from './plugins/article-structuring.js';
 import { enscribeBookStructuring } from './plugins/book-structuring.js';
-import { enscribeWebsiteStructuring } from './plugins/website-structuring.js';
+import { enscribeWebsiteStructuring, enscribeSiteMenuText } from './plugins/website-structuring.js';
 import { enscribeSectionNesting } from './plugins/section-nesting.js';
 import { enscribeHeadingLevels } from './plugins/heading-levels.js';
 // #21: opt-in Enscribe inline markup in data-format table cells. Runs in the
@@ -270,7 +270,7 @@ export { readLinkTarget, contentAttributesOf, languageOf, wordsInField } from '.
 export { leadingChildOf } from './plugins/normalize-to-canonical.js';   // the child a body may open with (an exhibit's <caption>); the writer asks it too
 export { libraryErrorText } from './handlers/cite.js';   // the one sentence for a library that cannot be loaded: `enscribe import --emd` says it too   // #483: the tags that sit in a line of text, the parser handed them, and the tags that keep their one paragraph
 export { enscribeDocTypeResolve } from './plugins/doc-type.js';
-export { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, enscribeConfigDiscovery, enscribeArticleStructuring, enscribeBookStructuring, enscribeWebsiteStructuring, enscribeSectionNesting, enscribeNotes, enscribeNotePlacement, enscribeLibraryLoad, buildCitationIndex, enscribeNumbering, fillNumbering, numberSections, enscribeXrefResolution, enscribeCiteResolution, enscribeBibliography, enscribeTagHandler, createEnscribeTagHandler, parseCsv, csvField, parseTsv, isMarkdownTableFormat, formatScopedNumber };
+export { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, enscribeConfigDiscovery, enscribeArticleStructuring, enscribeBookStructuring, enscribeWebsiteStructuring, enscribeSiteMenuText, enscribeSectionNesting, enscribeNotes, enscribeNotePlacement, enscribeLibraryLoad, buildCitationIndex, enscribeNumbering, fillNumbering, numberSections, enscribeXrefResolution, enscribeCiteResolution, enscribeBibliography, enscribeTagHandler, createEnscribeTagHandler, parseCsv, csvField, parseTsv, isMarkdownTableFormat, formatScopedNumber };
 
 // ─── KaTeX CSS ────────────────────────────────────────────────────────────────
 
@@ -700,7 +700,11 @@ export function enscribeReading(options = {}) {
   // enscribeParser()), so recovered blocks parse identically to top-level flow;
   // it runs BEFORE recursive-content so the recovered tags get their own content parsed normally.
   const recoveryProcessor = unified().use(remarkParse).use(languageParser());
-  this.use(remarkRecoverUnclosedTags, { processor: recoveryProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor });
+  const recoveryReaders = { processor: recoveryProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor };
+  this.use(remarkRecoverUnclosedTags, recoveryReaders);
+  // Kept with the pipeline: every other reader of a text recovers what it reads with it, right after reading it and
+  // before placing it or putting it together with other files (shorthand-syntax.md, "A tag that a blank line ends").
+  this.data('enscribeRecoverText', recoveryOf(recoveryReaders));
 
   // 1. Parse pipe-content strings into mdast children. In sigil/canonical mode the
   //    inner processor is the matching registers-off one (the register(s) stay off
@@ -771,6 +775,9 @@ export function enscribeRendering(options = {}) {
   // to article). The gate's book-context detection and the structuring plugins read the
   // resolved value rather than re-reading <meta type> ad-hoc (Slice A).
   this.use(enscribeDocTypeResolve);
+  // When a website's main file is read for its menu, its menu's text is its pages', and leaves the tree here, before the
+  // gate reads a word of it (#1104; website.md, "One reading of a page").
+  this.use(enscribeSiteMenuText);
   // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
   // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
   this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, readCellWords: makeCellWordsReader() });
@@ -982,6 +989,9 @@ export function enscribeRendering(options = {}) {
         // drawn only (`warnedAs`), so its warning is lost with that file (#958, the minipage line).
         // The box's words, read as a document, stand where they stand in the file (#524).
         const body = proc.parse(bodySource);
+        // Recovered with its own words, before it is placed in the file (shorthand-syntax.md, "A tag that a blank line
+        // ends"): its run has no text of its own to read again.
+        proc.data('enscribeRecoverText')(body, bodySource);
         if (node.contentPlaces) placeIn(body.children, node.contentPlaces);
         const resolved = proc.runSync(body, childFile);
         node.minipageResolved = projectMinipageBody(resolved);
@@ -1498,6 +1508,9 @@ export function readSourceConstructs(source, options = {}, processor = buildRead
   const read = (text, places, run) => {
     const file = new VFile({ value: text });
     const tree = (run === 'rows' ? processor.data('enscribeInnerReader') : processor).parse(file);
+    // A box's words and a `<table md>`'s rows are recovered with their own words before they are placed, as the
+    // render's box is; the run then leaves them recovered.
+    processor.data('enscribeRecoverText')(tree, text);
     placeIn(tree.children, places);
     const done = processor.runSync(tree, file);
     kinds.set(done, file.data[ENSCRIBE_DOC_TYPE]);

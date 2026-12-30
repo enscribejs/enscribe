@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict';
 import { unlikePairs } from '../../../docs-gen/check-example-pairs.mjs';
 
-const PAGE = 'authoring_guide/sample.emd';
+const PAGE = 'authoring-guide/sample.emd';
 
 export function run_tests() {
   // A pair that differs fails, naming the page and the name.
@@ -31,7 +31,7 @@ export function run_tests() {
     ].join('\n');
     const found = unlikePairs(PAGE, page);
     assert.equal(found.length, 1, 'one pair differs');
-    assert.match(found[0], /authoring_guide\/sample\.emd/, 'the message names the page');
+    assert.match(found[0], /authoring-guide\/sample\.emd/, 'the message names the page');
     assert.match(found[0], /tb-file/, 'the message names the example');
     console.log('PASS: example pairs — a source block and its box that differ fail, naming the page and the example');
   }

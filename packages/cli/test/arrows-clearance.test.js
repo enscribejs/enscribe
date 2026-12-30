@@ -143,7 +143,7 @@ export async function run_tests() {
       ['static website book page', join(dir, 'web/guide/first-chapter.html')],
       ['standalone book page', join(dir, 'book/counting-elephants.html')],
       ['standalone book page with chapter-nav=false', join(dir, 'norail-book/the-second-chapter.html')],
-      ['static website book page with chapter-nav=false', join(dir, 'norail-site/a-book/the-second-chapter.html')],
+      ['static website book page with chapter-nav=false', join(dir, 'norail-site/the-second-chapter.html')],
       ['standalone book page in compact', join(dir, 'compact-book/the-second-chapter.html')],
     ];
 

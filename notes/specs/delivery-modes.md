@@ -72,7 +72,9 @@ is published, no page has a button, and a visitor is sent nothing for an editor.
 With it:
 
 - **The source is published beside the page**, with every file the page reads (its included files, its libraries,
-  its tables' data), in one file, `enscribe-source.json`; a book has one for all its chapters. A book written wholly
+  its tables' data), in one file: `enscribe-source.json` beside a folder's page (`guide/index.html`), and
+  `<name>.enscribe-source.json` beside a page built from its own file (`guide/intro.html`), as several such pages can
+  share a folder (`spec-internal-links.md`, "Output URLs"); a book has one for all its chapters. A book written wholly
   in its main file has no chapter to edit, so its source is not published. The site has one
   more, `enscribe-references.json`: the numbers, titles and addresses of everything its pages can refer to. The
   source is then public, what the page does not show included, such as comments; the build says so. The engine, the
@@ -122,12 +124,14 @@ tables' data, its included files — but shows a picture by its name, so the pic
 build copies each file the page shows beside it, at its one name, and says what it copied; a file the page links to is
 not copied, and the run names it; each file the document names that is not there is named once (§What travels with a
 document). A file outside the document's folder is named and not copied (it would land outside the page's folder). A
-website's build copies each file a page shows to the same name beside the page's place in the site, and the site's
-icon to its name at the site's top. A website's build places a page by its menu, not by its folder (`birds/heron/` is
-built at `heron/`), so a name from `/` that a page shows or links to is written from the page's place in the built
-site, and its file is copied from the site's folder to the same name at the built site's top: `/img/logo.png` in a
-page built at `heron/` is `../img/logo.png`, and the logo is copied to `img/logo.png`. A file whose place would stand
-outside the built site (a page shows `../../pics/a.png` from one folder deep) is named, with its page, and not copied.
+website's build places a page where its file stands in the site's folder (`birds/heron/index.emd` at `birds/heron/`;
+`spec-internal-links.md`, "Output URLs"), so it copies each file a page shows or links to to its own place in the built
+site, the place it has in the site's folder, and the site's icon to its name at the site's top; it copies no other file
+of a page's folder (`website.md`, "What a website's outputs hold"). A name written without `/` is written as the author
+wrote it. A name from `/` that a page shows or links to is written from the page's place in the built site, and its
+file is copied from the site's folder to the same name from the built site's top: `/img/logo.png` in a page built at
+`birds/heron/` is `../../img/logo.png`, and the logo is copied to `img/logo.png`. A file whose place would stand outside
+the built site (a page at the site's top shows `../pics/a.png`) is named, with its page, and not copied.
 A picture in PDF is not made there, and an icon there is not shown. A build writes only into its own output (#910).
 Whether a name lands outside a folder is read as every build places a file: the name read as a web address in the
 folder (§What travels with a document), so `./../a.png` and `img/../../a.png` climb out as `../a.png` does, and
@@ -156,10 +160,15 @@ default, the fragment is the opt-in). The frame is the minimal document shell
 carrying its own font/KaTeX assets per `--embed`/`--no-embed`, so the shell never double-loads
 them. The option surface:
 - `--fragment` — the bare eHTML fragment (no doctype/head/stylesheet), for embedding into a
-  host page or pipeline; the pre-#395 default, demoted to an explicit choice.
+  host page or pipeline; the pre-#395 default, demoted to an explicit choice. The CSS the
+  fragment carries (a hover preview's, margin notes', a contents list's, strict mode's flags)
+  reads `default.css`'s tokens with no fallback (theming, "The token reference"; #1106), so
+  the host page supplies them, as it supplies the stylesheet: it loads `default.css`
+  (`--emit-css`) or a stylesheet that defines them.
 - `--css <path-or-url>` — link the given stylesheet from `<head>` **instead of** inlining the
   default one (replace, not add: an author theming a document set wants one sheet, not N
   inlined copies). Incompatible with `--fragment` (no `<head>` to link from — the CLI errors).
+  The stylesheet given supplies the tokens the page's own CSS reads, as `default.css` does.
 - `--emit-css` — print the default stylesheet and exit, making the referenced sheet obtainable
   (the W3 gap); pairs with `--css` as the customize-from-default workflow.
 - The document stylesheet is inlined under BOTH embed modes (`--no-embed` governs the heavy
@@ -313,8 +322,8 @@ named for the file it reads, at its path in the site's folder (a page given as a
 `index.emd`, one given by a bare name from the file the site holds, `sub/page.emd`; #1069). So each line names the
 file it is about. The menu's run does not read a page written in the site's main file, nor text written
 after an item: that text is its page's, and its page's run says its messages once, each naming the site's
-main file and its line (#974, #1082; `website.md`, "One reading of a page"), on the built site too. A message
-made by a step that runs before the menu's step is still said by both runs (#1104).
+main file and its line (#974, #1082; `website.md`, "One reading of a page"), on the built site too. The menu's
+run takes that text out before its first step that reads words, so no step of it says a message about it (#1104).
 The live-shell **router/edit-loop** paths (chapter routers, the
 debounced editor re-render) are deliberately not yet wired: a per-keystroke re-render would
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out
@@ -494,7 +503,9 @@ editing (§"One control: View, Edit, Side by side"). An edit is in memory only (
   still need a hard reload.
 - **The live folder holds what the page reads.** `build --live` copies the document's files into the
   folder, each to its one name (§What travels with a document), so the served page finds every file it
-  reads, shows or links to.
+  reads, shows or links to. A website's live folder holds its pages and the files they name, and the site's footer
+  and icon (`website.md`, "What a website's outputs hold"). A page that names a file that is not there is said, and the
+  live page shows that file missing; the build goes on, as the built site's does.
 
 ## Mode: Single-file  *(built: a document and the files it names, carried; editable when the document is one file)*
 
@@ -553,7 +564,9 @@ instead of fetch) and forecloses the server.
   its `<config +quiet>`.
 - **A page of a website, as one file (#824).** A website's build can make a one-file copy of one of its pages, from the
   same source as the page and each time the site is built, so the two cannot drift apart: `enscribe build <site.emd>
-  --site-url <address> --one-file <slug>` writes it beside the page, named after it (`<slug>.html`). The build command
+  --site-url <address> --one-file <slug>` writes it beside the page, named after it: `<slug>.html` beside a folder's
+  page (`try-it/try-it.html`), and `<name>.one-file.html` beside a page built from its own file at `<name>.html`, whose
+  own name `<slug>.html` could be (reply 80). The build command
   says where the site is published (`--site-url`: the folder its home page stands in), and every address the build
   writes uses it, the shared picture of the pages' link previews too; without it a copy cannot be made, and the
   pages name no shared picture (`website.md`, "Page head metadata": no default address, #727). The copy carries what the site holds of the page: the site's references (each page's place and each
@@ -715,14 +728,14 @@ The names of a website's pages, in its main file, follow a rule of their own (a 
 | A live folder (`build --live`) | copied, each to the place its name addresses | copied | copied |
 | A one-file page (`build --single-file`) | carried inside the page | carried | not carried; the run names each |
 | A page built into another folder (`render -o`, `build -o`) | baked into the page | copied beside it | not copied; the run names each |
-| A website | each page's own folder, as `website.md` and §Mode: Live state | | |
+| A website | as `website.md`, "What a website's outputs hold", states: the files each page names, and the site's own | | |
 
 **A picture in PDF** (#907; ruled 2026-12-23, replies 69 and 70). A browser does not show a PDF as a picture in a page, as
 it shows an SVG or a PNG (the browser the tests use shows a broken picture: measured, design-real-paper-faults-3). So a picture whose file is
 a PDF (`<fig src=contour.pdf>`: a name, its `#…` or `?…` tail left out, ending `.pdf` in any case, that the list below
 reads as a file) is shown from an SVG made of the PDF's first page, named for it: `contour.pdf.svg`. It cannot clash with
 an author's own `contour.svg`, and its name says which file it was made from. A file of that name beside the PDF is that
-SVG, the build's own, made again at each build; a copy of a folder leaves it out (`pageDirAssets`). The rule has one place:
+SVG, the build's own, made again at each build. The rule has one place:
 the figure's handler names the SVG in the page (`<img src="contour.pdf.svg">`) and the PDF beside it
 (`data-enscribe-pdf="contour.pdf"`), and the list of the files the page shows holds both (the page writer's list, its
 `pdfs`), so
@@ -731,9 +744,9 @@ export: LaTeX's `\includegraphics{contour.pdf}` is the author's own picture, whi
 - **Where a page is built**, the build makes the SVG where it places the files the page shows, each row of the table above,
   in place of copying the PDF: beside a page built into another folder, in a live folder, in each website page's folder; a
   one-file page carries it. The PDF is the file each surface's checks read: one that is not there, or outside the
-  document's folder (or the site's), is said as any file the page shows is, and no SVG is made of it. A website's page
-  takes its own folder whole, as it always has, so a PDF beside it travels too; a live website's page has the SVG of each
-  PDF its own list shows. A build writes only into its own output (condition 1 of reply 70): a page built in the
+  document's folder (or the site's), is said as any file the page shows is, and no SVG is made of it. A website's page,
+  built or live, has the SVG of each PDF its own list shows; the PDF itself is published only where a page links to it
+  (`website.md`, "What a website's outputs hold"). A build writes only into its own output (condition 1 of reply 70): a page built in the
   document's own folder has its SVG made beside it, which is that build's output. Poppler's `pdftocairo` makes it
   (`-svg`, the first page, to standard output), and the build writes it as it writes any file, so a write that fails stops
   the build as a copy's does. A page written to standard output, or as a fragment, takes no files with it: the run says
@@ -847,9 +860,12 @@ is read once, as before. Design: `design-build-fetch-1.md`, accepted in reply 27
   other site lets a page read it. A file the command could not fetch is said once, in the reader's words, and the page
   fetches it when it is opened. A live folder holds no picture: the reader's browser loads each picture the page shows
   by a web address. Its words with Enscribe inside (`--assets inlined`) name each file the page needs the network
-  for, as a one-file page's do. Not yet: the live copy of a website, whose build reads no page and so fetches
-  nothing (its pages fetch the address when they are opened, where the other site allows it), and `import` and
-  `import-jats`, whose page fetches nothing yet (import and export are on hold, 2026-12-23).
+  for, as a one-file page's do. **The live copy of a website holds them too (#1066):** its build reads each of the
+  site's pages and its footer first, as the built site reads them (the one reading, `website.md`, "One reading of a
+  page"), fetching what their runs missed once for the whole site, and its `index.html` holds each fetched text in
+  the block of held files. Every page's reader, and the footer's, reads a name from that block before it fetches
+  one. Not yet: `import` and `import-jats`, whose page fetches nothing yet (import and export are on hold,
+  2026-12-23).
 - **The run says it reached out.** For each address it fetched, the run says so once, as a note, not a warning:
   "fetched from the web: https://…" (`read:fetched`, a message with no `fatal`). So an author can see that a build
   used the network. It is a note on every channel: the terminal prints it as `info`, and the page's own list shows
@@ -881,8 +897,9 @@ will fetch a file named by a web address when it is opened, because the build co
 was not the file (#1050), needs the network for it, and the line names each: "It needs the network for the 1 file it
 names on the web and does not hold: https://…".
 The build knows it from the one render that lists the files a document names (§"What travels with a
-document"), by the marker every diagram carries in the page (`collectDslNames`), not from the source. It
-renders none of a website's pages, so for a website it says "except to draw a diagram if a page has one".
+document"), by the marker every diagram carries in the page (`collectDslNames`), not from the source. For a
+website it knows it from the reading of each page and of the footer, which its live build makes to learn what
+to hold (#1066): a site says the exception when one of them draws a diagram.
 
 | Value | Who admits it | Shape |
 |---|---|---|

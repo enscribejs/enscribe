@@ -64,11 +64,12 @@ import { VFile } from 'vfile';
 export { defineElements } from '../elements/library.js';
 import { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES } from '../core/file-data-keys.js';
-import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop } from '../core/paths.js';
+import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
+import { isPlainClick } from './assets/plain-click.js';
 import { injectBookNavStyles, bindBackToTop } from './assets/book-nav-asset.js';
 import {
   injectWebsiteNavStyles, buildWebsiteTopBar, buildWebsiteSidebar, composeWebsiteShell,
@@ -296,7 +297,9 @@ function standaloneControl({ editor = null, editorFactory, edit = !!editor }) {
 function readMasterConfig(proc, source) {
   try {
     const file = new VFile({ data: {} });   // a run file of its own (delivery-modes.md, "Live surfaces"; #973)
-    proc.runSync(proc.parse(source), file);
+    const tree = proc.parse(source);
+    proc.data('enscribeRecoverText')(tree, source);   // recovered with its own text as it is read
+    proc.runSync(tree, file);
     return file.data[ENSCRIBE_CONFIG] || null;
   } catch { return null; }
 }
@@ -660,6 +663,8 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
   // pass changes its tree in place), as the book editor's rebuilder does. The master the caller parsed
   // for its gate is the master's kept parse, unless the document is strict (#460).
   const plain = masterTree ?? proc.parse(source);
+  // Recovered with its own text before anything looks for the parts it puts together (#1091).
+  proc.freeze().data('enscribeRecoverText')(plain, source);
   const strict = {};
   const { mode, parse: read } = resolveAssemblyStrict(proc, plain, undefined, strict);
   const parses = new Map(mode === 'off' ? [[source, plain]] : []);
@@ -734,6 +739,8 @@ async function readMaster(source, options) {
   // is literal text, never an entry, so a page that TEACHES `<include src>` renders as the
   // plain article it is. The parsed master is the first pass's master (no second parse).
   const masterTree = proc.parse(source);
+  // Recovered with its own text before anything looks for the parts it puts together (#1091).
+  proc.data('enscribeRecoverText')(masterTree, source);
   if (!hasMasterSrcEntries(masterTree)) return readDocument(source, { ...pipelineOptions, loadSource, data });
   const { numbered, file, loaded, load } = await loadAndAssembleMaster(proc, source, loadSource, masterName, masterTree, here);
   Object.assign(file.data, data);
@@ -788,7 +795,7 @@ function bindRouteNav(root, route, onNav) {
   if (typeof window === 'undefined' || !root || typeof root.addEventListener !== 'function') return;
   root.addEventListener('click', (ev) => {
     const a = ev.target && ev.target.closest && ev.target.closest('a[href^="?"]');
-    if (!a) return;
+    if (!a || !isPlainClick(ev)) return;   // a click with a key held is the browser's (#1110)
     ev.preventDefault();
     const here = (typeof location !== 'undefined' && location.href) || 'http://localhost/';
     const link = new URL(a.getAttribute('href'), here);
@@ -1554,7 +1561,7 @@ function showSiteArticle({ control, region, proc, file, changes, undrawn, render
  * @param {{main: string, files: Record<string, string>, trailing?: object[], chapters?: Array}} o.source - the page's
  *   main file's name and every file it reads, by its one name; what the site's main file adds to the page; a book's
  *   chapters' addresses (assignSlugStems)
- * @param {{pages: Record<string, {title, address, isDerived}>, targets: Record<string, {owner, number, title, type}>}} o.references
+ * @param {{pages: Record<string, {title, address, folder, isDerived}>, targets: Record<string, {owner, number, title, type}>}} o.references
  * @param {'view'|'edit'|'side'} o.mode - the reader's state; in View, to draw a change that was not drawn
  * @param {{text: string, html?: string}|null} [o.kept] - the change the page was opened with (readersChange), drawn or not
  * @param {boolean} [o.gone] - it had one, and was published anew
@@ -1565,10 +1572,10 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   const proc = getPipeline({ documentFontsCss: 'skip', katexCss: 'skip', dslMode: 'skip' });   // the page's head has the first two
   // The page stands where it was built: a name from `/` is written from there to the site's top (#625).
   const links = builtSiteLinks(references, (slug, stem) => {
-    if (slug === page.slug && page.chapter != null) return `${stem ?? 'index'}.html`;   // within this book
     const to = references.pages[slug];
-    return to ? `${page.up}${to.address}${stem ? `${stem}.html` : ''}` || './' : null;
-  }, page.look, { top: page.up });
+    if (slug === page.slug && page.chapter != null) return stem ? `${stem}.html` : coverFileOf(to);   // within this book
+    return to ? `${page.up}${builtAddress(to, stem)}` || './' : null;
+  }, page.look, { top: page.up, ...(page.here ? { here: page.here } : {}) });   // a home page kept in a folder writes its names from the top to it
   const loaded = Object.fromEntries(Object.entries(source.files).map(([name, file]) => [name, typeof file === 'string' ? { content: file } : file]));
   const region = document.querySelector('.enscribe-site .content');
   const control = createModeControl({ corner: document.querySelector('.enscribe-shell-actions'), editorFactory, up: page.up, mode });
@@ -1659,11 +1666,26 @@ function markUnbuiltPdfPictures(region) {
   }
 }
 
-/** Where a page of a site is published, for a one-file copy of one of its pages (#824): its folder, or a book's chapter. */
+/** Where a page of a site is published, for a one-file copy of one of its pages (#824): its address, or a book's chapter. */
 const publishedAt = (site, slug, stem = null) => {
   const page = site.references.pages[slug];
-  return page ? new URL(`${page.address}${stem ? `${stem}.html` : ''}`, site.base).href : null;
+  return page ? new URL(builtAddress(page, stem), site.base).href : null;
 };
+
+/**
+ * Where a built site's page, or one of its book's chapter pages, stands, from the site's top (spec-internal-links.md,
+ * "Output URLs — a page stands where its file stands"): the page at its address (`guide/`, `notes/intro.html`, '' for
+ * the home page), a chapter page in the page's folder. `to`: the page, as the site's references give it.
+ */
+function builtAddress(to, stem = null) {
+  return stem ? `${addressOfPath(to.folder)}${stem}.html` : to.address;
+}
+
+/** A book's cover, from one of its chapter pages beside it: its file, `index.html` or, for a book written in a file of its
+ *  own, that file's (`thesis.html`), as a web address. */
+function coverFileOf(to) {
+  return addressOfPath(to.file);
+}
 
 /**
  * What a page of a built site refers to in the others, from the site's references (`enscribe-references.json`: each
@@ -1699,7 +1721,10 @@ function builtSiteLinks(references, pageAddress, look, place = {}) {
 function linksOfCopy(site, files = null) {
   const carried = files ? { carried: files } : {};
   if (!site) return { data: () => ({ [ENSCRIBE_PAGE_PLACE]: carried }), finish: (html) => html };
-  const place = { ...carried, here: publishedAt(site, site.slug), top: site.base };
+  // The copy's names are written from the folder its page's files stand in on the published site: the page's own, or for a
+  // home page kept in a folder of its own, that folder (`here`; spec-internal-links.md, "Output URLs").
+  const at = site.references.pages[site.slug];
+  const place = { ...carried, here: new URL(addressOfPath(at.here ?? at.folder), site.base).href, top: site.base };
   const links = builtSiteLinks(site.references, (slug, stem) => (slug === site.slug ? null : publishedAt(site, slug, stem)), site.look, place);
   return { data: () => links.data(site.slug), finish: (html, own) => links.finish(html, site.slug, own) };
 }
@@ -1803,7 +1828,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // the site is read-only.
   // `masterName` (the site master's own name, from the shell) heads no include chain here: each page
   // is assembled from its own page master, named by pageMasterName (#630).
-  const { editor = null, editorFactory, edit = !!editor, editDebounceMs, masterName: siteMasterName, pages = null, ...pipelineOptions } = options;
+  // `held`: the texts a website's live folder holds, by the address the pages name (#1066): every page's reader, and the
+  // footer's, reads them before it fetches.
+  const { editor = null, editorFactory, edit = !!editor, editDebounceMs, masterName: siteMasterName, pages = null, held = null, ...pipelineOptions } = options;
   // Where each page's include chain begins and what it compares names from, as the site's build has them (`enscribe-pages`,
   // #1060; emitLiveShell, pageReading): its main file's name (#630), and the folder its names are read in, from the
   // site's top. A live folder built without them gives what the page's `src` names (pageFileName).
@@ -1823,6 +1850,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // Read the brand (<meta> title + icon) and the site-wide <footer src> off the master BEFORE
   // runSync mutates it.
   const masterTree = proc.parse(source);
+  // Recovered with its own text as it is read: a tag or an HTML block left open hides no page from the menu.
+  proc.data('enscribeRecoverText')(masterTree, source);
   const masterChildren = masterTree.children ?? [];
   const metaNode = masterChildren.find((n) => isEnscribeTag(n, 'meta'));
   const footerSrc = siteFooterSource(masterChildren);   // the site's footer, its file (site-footer.js; #1052)
@@ -1869,7 +1898,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // file is named in its editor (#629).
   const pageReader = (pageSrc) => {
     const masterUrl = baseUrl ? new URL(pagePath(pageSrc), baseUrl) : undefined;
-    return (childSrc) => fetchSourceText(childSrc, masterUrl);
+    const fetched = (childSrc) => fetchSourceText(childSrc, masterUrl);
+    return held ? carriedFilesReader(held, fetched) : fetched;   // what the folder holds first (#1066)
   };
   // #405 (always-renders at website scale): each page settles INDEPENDENTLY — one bad page
   // must never take down the whole mount. A failed fetch/parse records {p, error}; the model
@@ -1893,6 +1923,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const masterPath = pagePath(p.src);
     const src = await fetchSourceText(masterPath, baseUrl);
     const srcTree = proc.parse(src);   // #426: one parse — the kind of page, and the structural gate
+    // Recovered with its own text before the gate asks for its parts: a tag left open hides none (#1091).
+    proc.data('enscribeRecoverText')(srcTree, src);
     const isBook = classifyDocType(srcTree).type === 'book';
     // A book page's chapter children are fetched up front; we cache the LOADED child sources (not an
     // assembled tree) and re-assemble a FRESH tree per use — runSync mutates the tree in place, and the
@@ -1995,7 +2027,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // from the files fetched for it at load.
   const { idToOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
     pages: pageData.filter((pd) => !pd.isError),
-    destPrefixOf: () => '',                    // the live owner→URL is the owner KEY (?page=slug), not a path prefix
+    pageAt: () => ({ folder: '', file: 'index.html' }),   // the live owner→URL is the owner KEY (?page=slug), not a path
     read: (pd) => {
       const loaded = loadedBySrc.get(pd.resolved.sourcePath) ?? {};
       return readOnePage(pd, {
@@ -2045,7 +2077,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       const footerUrl = baseUrl ? new URL(fromTheTop(footerSrc) ? footerSrc.slice(1) : footerSrc, baseUrl) : undefined;
       const footerLoaded = {};
       const footerRun = await readFetching({
-        loaded: footerLoaded, load: (child) => fetchSourceText(child, footerUrl),
+        loaded: footerLoaded, load: held ? carriedFilesReader(held, (child) => fetchSourceText(child, footerUrl)) : (child) => fetchSourceText(child, footerUrl),
         read: (reader) => readPage(fsrc, {
           name: footerSrc.split('/').pop(), here: footerFolderOf(footerSrc).replace(/\/$/, ''), path: footerSrc, reader, pipelineFor: () => proc,
           data: { ...links.data('the footer'), [ENSCRIBE_PAGE_PLACE]: { here: footerFolderOf(footerSrc) }, [ENSCRIBE_LOADED_SOURCES]: footerLoaded },
@@ -2388,7 +2420,7 @@ export async function mountLiveDocument(target, source, options = {}) {
     if (!editable) injectFloatingShellActions();
   }
   const mounted = await (type === 'book' ? mountLiveBook(target, source, { ...mountOptions, ...carried })
-    : type === 'website' ? mountLiveWebsite(target, source, { ...mountOptions, pages })
+    : type === 'website' ? mountLiveWebsite(target, source, { ...mountOptions, pages, held })
     : mountLiveArticle(target, source, { ...mountOptions, ...carried, pristineHtml }));
   // A one-file copy of a website's page shows the site's footer under the page, as the built page does (the design's
   // question 2, reply 70).

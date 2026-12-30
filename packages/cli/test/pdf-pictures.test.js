@@ -144,7 +144,8 @@ export async function run_tests() {
       const svgs = listing(join(root, 'out')).filter((f) => f.endsWith('contour.pdf.svg'));
       assert.equal(svgs.length, 1, `one SVG: ${listing(join(root, 'out')).join(', ')}`);
       assert.ok(isSvgOfTheBox(readFileSync(join(root, 'out', svgs[0]), 'utf8')), 'an SVG of the PDF\'s page');
-      // A website's page takes its own folder whole (pageDirAssets), so the PDF beside it travels as any of its files does.
+      // The page shows the SVG of the PDF beside it; the PDF itself is not published, as no page links to it (#1088).
+      assert.ok(!listing(join(root, 'out')).some((f) => /contour\.pdf$/.test(f)), `the PDF is not published: ${listing(join(root, 'out')).join(', ')}`);
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 

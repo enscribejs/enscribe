@@ -398,9 +398,12 @@ paper.emd
   after the first is not written: the export writes one list, a known problem (#989); in
   LaTeX a second list stops the export with one line, since Pandoc's metadata holds one
   `biblio-title`. **A list that
-  asks for every work** (`type=full`) is written with the format's own request for that:
-  the entry `nocite: "@*"` of the metadata, which Quarto reads, and from which Pandoc's
-  LaTeX writer writes `\nocite{*}`. It comes back as the same setting.
+  asks for every work** (`references-from=library`; `type=full`, its older spelling) is written with the format's own
+  request for that: the entry `nocite: "@*"` of the metadata, which Quarto reads, and from which Pandoc's
+  LaTeX writer writes `\nocite{*}`. It comes back as the same setting. The request is the one of the first list of the
+  whole document, the list JATS writes (interpreter.md, "JATS"). **A list narrowed to a place or a library**
+  (`references-from=@label`) has no form in Pandoc, Quarto or LaTeX's template: the format fills its block with every
+  work cited, so the export writes it as the list's block and the run says so (`bibliography-place`).
 - **LaTeX's own forms** (step 2b). Where LaTeX has a form for what a construct is and
   Pandoc's tree has no node for it, LaTeX's table writes the form as raw LaTeX, which
   Pandoc's writer writes as it stands: the row names the raw node (`RawInline[format=latex]`),
@@ -1705,7 +1708,7 @@ are kept.
   - **What the list holds.** The page lists the works the document cites, as Pandoc,
     Quarto and LaTeX do, so the import says nothing of it. **A request for every work**
     (`nocite: "@*"`, LaTeX's `\nocite{*}`) is Enscribe's own setting, `<bibliography
-    type=full>` (ruled 2026-12-16; `meta-nocite-all`): every list the document places
+    references-from=library>` (ruled 2026-12-16, its spelling of reply 39-100; `meta-nocite-all`): every list the document places
     carries it, and where it places none, a list is written where the page would add
     one, at the end (none in a document with no library). A request that names works (`nocite: "@a, @b"`) has no form in
     Enscribe: the run says so, and such a work is in the list only when the text cites
@@ -2072,6 +2075,12 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   `cite-markup` and `cite-mixed` said of that run). `;` and a space stand between the
   runs, as typed (`[@fig-a; @smith2020]` is "Figure 1; (Smith 2020)"). Nothing else is
   lost: Quarto itself prints the references and drops the works without a word.
+- **A picture's description for screen readers** (`fig-alt`) supplies the figure's `alt`, leaving
+  the caption unchanged. A captioned figure takes it from its picture (`figure-alt`). A
+  picture alone, with or without a label, reads it directly (`figure-bare`, `quarto-image-alone`).
+  An empty description stays empty. Without the attribute the picture's words supply the
+  description as before. A picture in running text still becomes a link and reports the lost
+  attribute. R Markdown inherits these rows.
 - **A picture with a figure's label and no caption** (`![](a.png){#fig-a}`) is a numbered
   figure, as Quarto numbers it by its label (#187): one row (`figure-bare`), a picture
   alone in its paragraph whose id starts `fig-`, taking the paragraph in as the row of
@@ -2080,8 +2089,8 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   a paragraph. A picture with another id, or none, is that row's: a figure not numbered,
   as Quarto leaves it. The two cases would tie ("Cases decided together"), and the row of
   Pandoc's tree keeps its own case there; so the Quarto table overrides `image-alone` with a
-  row of its own of the same `from` and variant (`quarto-image-alone`, which says what
-  `image-alone` says), and one decider decides it and `figure-bare` together. A table with a
+  row of its own of the same `from` and variant (`quarto-image-alone`, which adds the
+  picture's `fig-alt` to what `image-alone` reads), and one decider decides it and `figure-bare` together. A table with a
   label and no caption (`: {#tbl-a}`) is already a numbered table: Pandoc gives it its id.
 - **A figure or a table whose id is not its kind's label** (`![A heron.](a.png){#heron}`,
   `: Counts. {#counts}`) is not numbered, as Quarto numbers a figure or a table only by its

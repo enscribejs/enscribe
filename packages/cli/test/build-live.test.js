@@ -208,7 +208,7 @@ export function run_tests() {
     // A `<fig src=elephant.jpg>` in a page renders `<img src="elephant.jpg">`; the live shell resolves
     // that against its `/live/` location, i.e. FLAT under outDir. Before this, build --live copied the
     // master + sources + shell assets but NOT the co-located images, so every example figure 404'd. The
-    // fix copies each page-directory's non-source files (pageDirAssets, shared with the static build)
+    // fix holds each picture a page shows (the one list, lib/output-files.js; no other file of its folder, #1088)
     // PER-FOLDER under the page's dir (#352). Fixture: a page-directory page with a co-located image + a
     // book page whose chapter has one.
     const siteDir = mkdtempSync(join(tmpdir(), 'enscribe-live-figassets-'));
@@ -228,8 +228,7 @@ export function run_tests() {
         '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src="ch.emd" | Ch>');
       writeFileSync(join(siteDir, 'book', 'ch.emd'), '<section | Ch>\n\n<fig src=plot.png | A plot.>');
       writeFileSync(join(siteDir, 'book', 'plot.png'), Buffer.from('\x89PNG\r\n\x1a\n-book-plot', 'binary'));
-      // a non-image co-located file is carried too; a sibling .emd that is NOT a source is left to the
-      // source-copy path (we only assert images here)
+      // only what a page names is held (we assert the images here; output-files.test.js, a file named by nothing)
 
       buildLiveFolder({ master: join(siteDir, 'site.emd'), outDir: out });
 

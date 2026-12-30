@@ -54,17 +54,13 @@ export async function run_tests() {
   }
   console.log('PASS: static-website — no page links to a live copy the build does not make');
 
-  // ── nav-path output shape: home at root; pages at <navPath>/index.html; a GROUPED page nests ──
+  // ── output shape: a page stands where its file stands (spec-internal-links.md, "Output URLs"); home at root ──
   {
     assert.ok(pages.has('index.html'), 'the home page maps to the dist-root index.html');
-    assert.ok(!pages.has('home/index.html'), 'home does NOT also emit home/index.html (it maps to root)');
-    assert.ok(pages.has('about/index.html'), 'a top-level article → about/index.html');
-    assert.ok(pages.has('resources/deep-page/index.html'),
-      'a page under the "Resources" nav-group lands at resources/deep-page/index.html (group slug + page slug)');
-    assert.ok(!pages.has('deep/index.html'), 'the grouped page is NOT flat at the top level (deep/index.html)');
-    // NB: nav-path is recursive in the emitter (group-in-group → deeper paths), but the PARSER's
-    // same-name nesting limitation means a <nav-group> inside a <nav-group> does not nest today, so
-    // only single-level groups are currently expressible. Single level is what the real docs site uses.
+    assert.ok(!pages.has('home/index.html'), 'home does NOT also emit home/index.html (the home page is the dist root)');
+    assert.ok(pages.has('about.html'), 'a page written in about.emd → about.html');
+    assert.ok(pages.has('deep.html'), 'a page under the "Resources" nav-group stands where its file stands: deep.html');
+    assert.ok(!pages.has('resources/deep-page/index.html'), 'the group makes no folder');
     assert.ok(pages.has('guide/index.html'), 'a book page → guide/index.html (book index)');
     const guideChapters = [...pages.keys()].filter((k) => k.startsWith('guide/') && k !== 'guide/index.html');
     assert.ok(guideChapters.length >= 2, `a book page emits its chapters nested under guide/ (got ${guideChapters.length})`);
@@ -72,7 +68,7 @@ export async function run_tests() {
     // pages on purpose); a render failure or any other warning is a real problem.
     assert.ok(warnings.every((w) => /DERIVED slug/i.test(w)),
       `only derived-slug link warnings expected, no render failures (got: ${warnings.join(' | ') || 'none'})`);
-    console.log('PASS: static-website — nav-path output (home→root, grouped page → <group>/<slug>/index.html, book nested)');
+    console.log('PASS: static-website — a page stands where its file stands (home→root, a grouped page at its file, book nested)');
   }
 
   // ── #393/W12: per-page head metadata — favicon links, site-name-suffixed <title>, meta description,
@@ -80,7 +76,7 @@ export async function run_tests() {
   //    suffixes it and its favicon links go depth-relative. ──
   {
     const home = pages.get('index.html');
-    const about = pages.get('about/index.html');
+    const about = pages.get('about.html');
     const homeHead = home.slice(0, home.indexOf('</head>'));
     const aboutHead = about.slice(0, about.indexOf('</head>'));
     assert.ok(/<title>Mini Site<\/title>/.test(homeHead), 'W12: home <title> is the bare site name (not "Home — …")');
@@ -111,7 +107,7 @@ export async function run_tests() {
       + '<frame title="A frame\'s title" | A frame\'s words.>\n\n'
       + 'This page reports the first season of measurements.\n');
     const { pages: p3 } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '/* css */' });
-    const seasonHead = p3.get('season/index.html').slice(0, p3.get('season/index.html').indexOf('</head>'));
+    const seasonHead = p3.get('season.html').slice(0, p3.get('season.html').indexOf('</head>'));
     for (const name of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
       assert.ok(seasonHead.includes(`<meta ${name} content="This page reports the first season of measurements.">`),
         `a page's description (${name}) is its first paragraph of prose, not a paragraph of an exhibit: ${(seasonHead.match(new RegExp(`<meta ${name}[^>]*>`)) ?? ['none'])[0]}`);
@@ -141,18 +137,18 @@ export async function run_tests() {
     assert.ok(!/href="\?page=/.test(home), 'no ?page= chrome router links (a static site has no router)');
     assert.ok(!/href="[^"]*\/index\.html"/.test(home), 'no <navPath>/index.html link targets — pretty trailing-slash URLs');
     assert.ok(!/href="\/(?!\/)/.test(home), 'no absolute-path chrome links (href="/…")');
-    // From home (dist root, depth 0): a top-level page → `about/`; a GROUPED page → `resources/deep-page/`;
-    // the book → `guide/`; the brand / home → `./`. Trailing slash, relative.
-    assert.ok(home.includes('href="about/"'), 'home → a top-level page is `about/` (trailing slash, relative)');
-    assert.ok(home.includes('href="resources/deep-page/"'), 'home → the grouped page is `resources/deep-page/` (nav-path URL)');
+    // From home (dist root, depth 0): a page's file → `about.html`; a GROUPED page's file → `deep.html` (the group makes
+    // no folder); the book's folder → `guide/`; the brand / home → `./`. Relative.
+    assert.ok(home.includes('href="about.html"'), 'home → a page written in its own file is `about.html` (relative)');
+    assert.ok(home.includes('href="deep.html"'), 'home → the grouped page is `deep.html`, where its file stands');
     assert.ok(home.includes('href="guide/"'), 'home → the book is `guide/`');
     assert.ok(home.includes('href="./"'), 'home → home (self) is `./`');
 
-    // From the DEPTH-2 grouped page (resources/deep-page/index.html): two `../` back to root, then the target.
-    const deep = pages.get('resources/deep-page/index.html');
-    assert.ok(deep.includes('href="../../"'), 'the depth-2 grouped page links home as `../../` (two segments up)');
-    assert.ok(deep.includes('href="../../about/"'), 'the depth-2 page links a top-level page as `../../about/`');
-    assert.ok(deep.includes('href="../../guide/"'), 'the depth-2 page links the book as `../../guide/`');
+    // From the book's cover (guide/index.html, depth 1): one `../` back to root, then the target.
+    const cover = pages.get('guide/index.html');
+    assert.ok(cover.includes('href="../"'), 'the depth-1 book page links home as `../`');
+    assert.ok(cover.includes('href="../about.html"'), 'the depth-1 page links a page at the top as `../about.html`');
+    assert.ok(cover.includes('href="../deep.html"'), 'the depth-1 page links the grouped page as `../deep.html`');
 
     // a book chapter page also carries the top bar, relativized for ITS depth (guide/ = depth 1)
     const guideHome = pages.get('guide/index.html');
@@ -195,10 +191,9 @@ export async function run_tests() {
     console.log('PASS: static-website — shell frames book/article (top nav in body, #295 gone), pretty depth-relative URLs, no /index.html / absolute / ?page=');
   }
 
-  // ── #1010: a group whose title gives no slug (no letter and no digit of any script, or no title) adds no folder (website.md,
-  //    "URL schemes and the parity contract"): its page stands where a page outside any group stands, and every link to
-  //    it and from it counts the folders it stands in, the README's links too. A group titled Shore beside it keeps its
-  //    folder.
+  // ── #939 (#1010 before it): a group of the menu makes no folder, whatever its title (website.md, "URL schemes and the
+  //    parity contract"): each page stands where its file stands, and every link to it and from it counts the folders it
+  //    stands in, the README's links too.
   {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-group-1010-'));
     mkdirSync(join(dir, 'heron'));
@@ -211,20 +206,20 @@ export async function run_tests() {
     writeFileSync(join(dir, 'tern.emd'), '<meta type=article slug=tern>\n<title | Tern>\n</meta>\n\nTern words.\n');
     const masterSource = readFileSync(join(dir, 'index.emd'), 'utf8');
     const { pages: built } = buildStaticWebsite({ masterSource, masterDir: dir, defaultCss: '' });
-    assert.deepEqual([...built.keys()].sort(), ['heron/index.html', 'index.html', 'shore/gull/index.html', 'tern/index.html'],
-      'the page under the group titled "—" stands at heron/, and the page under the untitled group at tern/');
+    assert.deepEqual([...built.keys()].sort(), ['gull.html', 'heron/index.html', 'index.html', 'tern.html'],
+      'each page stands where its file stands, under a group titled "—", a group titled Shore or an untitled group');
     const home = built.get('index.html');
     const heron = built.get('heron/index.html');
     assert.ok(home.includes('href="heron/"'), 'home links the page as heron/');
     assert.ok(!/href="\/(?!\/)/.test(home + heron), 'no link starts at the server\'s root');
     assert.ok(heron.includes('href="../"') && !heron.includes('href="../../"'), 'the page links home as ../, one folder up');
-    assert.ok(heron.includes('href="../shore/gull/"'), 'and the other group\'s page as ../shore/gull/');
-    assert.ok(built.get('shore/gull/index.html').includes('href="../../heron/"'), 'a page two folders down links it as ../../heron/');
+    assert.ok(heron.includes('href="../gull.html"'), 'and the page of the group Shore as ../gull.html');
+    assert.ok(built.get('gull.html').includes('href="heron/"'), 'a page at the top links it as heron/');
     assert.ok(!/href="[^"]*[^:]\/\//.test(home + heron), 'no link holds an empty folder (//)');
-    const paths = Object.fromEntries(pageAddresses({ masterSource, masterDir: dir }).map((p) => [p.slug, p.path]));
-    assert.equal(paths.heron, 'heron', 'the README links the page where it stands');
-    assert.equal(paths.tern, 'tern', 'and the page under the untitled group');
-    console.log('PASS: static-website (#1010) — a group whose title gives no slug adds no folder; the links count the folders a page stands in');
+    const addresses = Object.fromEntries(pageAddresses({ masterSource, masterDir: dir }).map((p) => [p.slug, p.address]));
+    assert.equal(addresses.heron, 'heron/', 'the README links the page where it stands');
+    assert.equal(addresses.gull, 'gull.html', 'and the page of the group Shore where its file stands');
+    console.log('PASS: static-website (#939) — a group of the menu makes no folder; the links count the folders a page stands in');
   }
 
   // ── #588: a slug keeps the letters and digits of every script (website.md, "What a slug keeps"; Ariel, 2026-12-11: "Do
@@ -239,18 +234,19 @@ export async function run_tests() {
     writeFileSync(join(dir, 'kakou.emd'), '<meta type=article>\n<title | 河口>\n</meta>\n\nThe mouth.\n');
     const masterSource = readFileSync(join(dir, 'index.emd'), 'utf8');
     const { pages: built } = buildStaticWebsite({ masterSource, masterDir: dir, defaultCss: '' });
-    assert.deepEqual([...built.keys()].sort(), ['index.html', 'ελληνικά/αρχή/index.html', '河口/index.html'].sort(),
-      'the Greek group is a folder in its own letters, and each page is named from its title');
+    assert.deepEqual([...built.keys()].sort(), ['arxi.html', 'index.html', 'kakou.html'],
+      'each page stands where its file stands (#939); the Greek group makes no folder');
     const home = built.get('index.html');
-    assert.ok(home.includes('href="ελληνικά/αρχή/">the source</a>'), 'a link written with the Greek name leads to the page');
-    assert.ok(home.includes('href="河口/">the mouth</a>'), 'and one written in Chinese characters');
-    assert.ok(built.get('河口/index.html').includes('href="../ελληνικά/αρχή/"'), 'the other page links it, one folder up');
-    console.log('PASS: static-website (#588) — a group\'s folder and a page\'s name keep the letters of every script, and a link written with such a name leads to the page');
+    assert.ok(home.includes('href="arxi.html">the source</a>'), 'a link written with the Greek name leads to the page');
+    assert.ok(home.includes('href="kakou.html">the mouth</a>'), 'and one written in Chinese characters');
+    assert.ok(built.get('kakou.html').includes('href="arxi.html"'), 'the other page links it');
+    console.log('PASS: static-website (#588) — a page\'s name keeps the letters of every script, and a link written with such a name leads to the page');
   }
 
   // ── #1054: a name made from a long title keeps at most 80 characters and 200 bytes, cut at a word's end (website.md, "How
-  //    long a name made from a title may be"; reply 39-81). A page named from its title and a group's folder are cut,
-  //    and the run says each, once, with the name it wrote; a <meta slug> the author gives is not cut.
+  //    long a name made from a title may be"; reply 39-81). A page's name made from its title is cut, and the run says
+  //    each, once, with the name it wrote; a <meta slug> the author gives is not cut. A page written in a file stands at
+  //    its file (#939); one written in the menu at its name.
   {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-long-1054-'));
     const LONG = Array(55).fill('river').join(' ');
@@ -263,15 +259,15 @@ export async function run_tests() {
     writeFileSync(join(dir, 'pinned.emd'), `<meta type=article slug=${PINNED}>\n<title | Pinned>\n</meta>\n\nWords.\n`);
     const masterSource = readFileSync(join(dir, 'index.emd'), 'utf8');
     const { pages: built, warnings } = buildStaticWebsite({ masterSource, masterDir: dir, defaultCss: '' });
-    assert.deepEqual([...built.keys()].sort(), ['index.html', `${CUT}/${CUT}/index.html`, `${PINNED}/index.html`, `${CUT}-2/index.html`].sort(),
-      'the group\'s folder and the pages\' names are cut, the second alike with -2; the pinned slug is whole');
+    assert.deepEqual([...built.keys()].sort(), ['index.html', 'long.html', 'pinned.html', `${CUT}-2.html`].sort(),
+      'the pages written in a file stand at their files; the page written in the menu at its name, cut, alike with -2');
     const said = warnings.filter((w) => /is too long for a name/.test(w));
-    assert.equal(said.length, 3, `the run says each name it cut, once: ${JSON.stringify(warnings)}`);
+    assert.equal(said.length, 2, `the run says each name it cut, once: ${JSON.stringify(warnings)}`);
     assert.ok(said.some((w) => w.includes(`"${CUT}"`)) && said.some((w) => w.includes(`"${CUT}-2"`)), 'with the name it wrote');
     // A page written in the menu has no file and no <meta slug>: the run names it by its label, and asks for a shorter one.
     const inline = said.find((w) => w.includes(`"${CUT}-2"`));
     assert.ok(/menu/.test(inline) && /shorter label/.test(inline) && !/<meta slug>/.test(inline), `the inline page's advice: ${inline}`);
-    console.log('PASS: static-website (#1054) — a page\'s name and a group\'s folder made from a long title are cut, and said; a pinned slug is not');
+    console.log('PASS: static-website (#1054) — a page\'s name made from a long title is cut, and said; a pinned slug is not');
   }
 
   // ── #298: a page that holds external-DSL diagrams loads each used DSL's LIVE runtime from its pinned CDN
@@ -289,7 +285,7 @@ export async function run_tests() {
     );
     assert.ok(chapterKey, 'the book chapter carrying the mermaid diagram was emitted');
     const chapter = pages.get(chapterKey);
-    const about = pages.get('about/index.html');
+    const about = pages.get('about.html');
     const home = pages.get('index.html');                 // a DIAGRAM-FREE page
 
     // The diagram SOURCE survives verbatim in the body — its mode-independent <pre data-enscribe-dsl>
@@ -334,7 +330,7 @@ export async function run_tests() {
     const p717 = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' }).pages;
     for (const [dsl, tag] of Object.entries(RUNTIME)) {
       assert.equal(countOf(p717.get('index.html'), tag), 1, `a page with both kinds of diagram loads the ${dsl} library once`);
-      assert.equal(countOf(p717.get('shown/index.html'), tag), 0, `#717: a page that only shows a diagram's markup as text does not fetch the ${dsl} library`);
+      assert.equal(countOf(p717.get('shown.html'), tag), 0, `#717: a page that only shows a diagram's markup as text does not fetch the ${dsl} library`);
     }
 
     // NOT inlined: the page LINKS the library (src=…) and carries no inline copy. The largest inline
@@ -350,18 +346,18 @@ export async function run_tests() {
   // ── <a {slug}> internal links (#289): resolve to the target's depth-relative path + auto-label ──
   {
     const home = pages.get('index.html');
-    // `<a about | the about page>` → about/ (depth 0), keeping the authored label.
-    assert.ok(home.includes('href="about/">the about page</a>'),
+    // `<a about | the about page>` → about.html (depth 0), keeping the authored label.
+    assert.ok(home.includes('href="about.html">the about page</a>'),
       '<a {slug} | label> resolves to the target path with the authored label');
     // `<a guide>` (no pipe) → guide/, auto-labelled with the TARGET page's title ("Guide").
     assert.ok(home.includes('href="guide/">Guide</a>'),
       '<a {slug}> with no label auto-fills the target page title');
     assert.ok(!home.includes('data-page-slug'), 'no unresolved <a data-page-slug> markers survive');
 
-    // From the DEPTH-1 about page: `<a deep-page | …>` → ../resources/deep-page/ (correct depth).
-    const about = pages.get('about/index.html');
-    assert.ok(about.includes('href="../resources/deep-page/">the deep page</a>'),
-      'a depth-1 page resolves <a {slug}> with the right ../ depth');
+    // From the about page (about.html, depth 0): `<a deep-page | …>` → deep.html, where its file stands.
+    const about = pages.get('about.html');
+    assert.ok(about.includes('href="deep.html">the deep page</a>'),
+      'a page resolves <a {slug}> to the target where its file stands');
 
     // Derived-slug warnings: linking to the un-pinned `guide` and `deep-page` warns; linking to the
     // EXPLICIT-<meta slug>=about page does not. Exactly two derived-slug warnings (not three).
@@ -386,9 +382,11 @@ export async function run_tests() {
       writeFileSync(join(d, 'index.emd'), master('<item src="a" +homepage | Home>\n<item src="b" | B>'));
       writeFileSync(join(d, 'a.emd'), art('Home'));
       writeFileSync(join(d, 'b.emd'), art('First Page', ' slug=alpha'));
-      const { pages: p } = build(d);
-      assert.ok(p.has('alpha/index.html'), 'an explicit <meta slug=alpha> wins over the title (alpha/, not first-page/)');
-      assert.ok(!p.has('first-page/index.html'), 'the title-derived slug is NOT used when <meta slug> is explicit');
+      const { pages: p, site } = build(d);
+      // A slug is a page's name, for links; the page stands where its file stands (#939).
+      assert.equal(site.references.pages.alpha?.address, 'b.html', 'an explicit <meta slug=alpha> wins over the title (alpha, not first-page), and its page stands at its file');
+      assert.ok(!('first-page' in site.references.pages), 'the title-derived slug is NOT used when <meta slug> is explicit');
+      assert.ok(p.has('b.html'));
     }
 
     // a non-conforming explicit slug is NORMALIZED through slugifyPage (not truncated): `slug=Foo_Bar`
@@ -401,12 +399,12 @@ export async function run_tests() {
       writeFileSync(join(d, 'a.emd'), '<meta type=article>\n<title|Home>\n</meta>\n\nSee <a foo-bar | the under page>.');
       writeFileSync(join(d, 'b.emd'), art('B', ' slug=Foo'));
       writeFileSync(join(d, 'c.emd'), art('C', ' slug=Foo_Bar'));
-      const { pages: p, warnings: w } = build(d);
-      assert.ok(p.has('foo/index.html'), 'slug=Foo normalizes to identity "foo" (page at foo/)');
-      assert.ok(p.has('foo-bar/index.html'), 'slug=Foo_Bar normalizes to "foo-bar" (NOT truncated to "foo"; no false collision)');
+      const { pages: p, warnings: w, site } = build(d);
+      assert.equal(site.references.pages.foo?.address, 'b.html', 'slug=Foo normalizes to identity "foo" (its page at its file)');
+      assert.equal(site.references.pages['foo-bar']?.address, 'c.html', 'slug=Foo_Bar normalizes to "foo-bar" (NOT truncated to "foo"; no false collision)');
       assert.ok(w.some((m) => /<meta slug="Foo_Bar"> was normalized to "foo-bar"/.test(m)), 'a normalized slug warns the author of the real identity');
-      assert.ok(/href="foo-bar\/">the under page<\/a>/.test(p.get('index.html')),
-        '<a foo-bar> from home resolves to the normalized identity');
+      assert.ok(/href="c\.html">the under page<\/a>/.test(p.get('index.html')),
+        '<a foo-bar> from home resolves to the normalized identity, its page where its file stands');
     }
 
     // tier 2 (#300): no <meta slug>, but a <meta title> DIFFERING from the menu label → the slug comes
@@ -417,9 +415,9 @@ export async function run_tests() {
       writeFileSync(join(d, 'index.emd'), master('<item src="a" +homepage | Home>\n<item src="b" | Menu Label>'));
       writeFileSync(join(d, 'a.emd'), art('Home'));
       writeFileSync(join(d, 'b.emd'), art('Doc Title')); // <meta title="Doc Title">; nav label "Menu Label"
-      const { pages: p } = build(d);
-      assert.ok(p.has('doc-title/index.html'), 'tier 2: the slug is the <meta title> ("doc-title"), not the menu label');
-      assert.ok(!p.has('menu-label/index.html'), 'the nav menu label is NOT the slug when a <meta title> exists');
+      const { site } = build(d);
+      assert.ok('doc-title' in site.references.pages, 'tier 2: the slug is the <meta title> ("doc-title"), not the menu label');
+      assert.ok(!('menu-label' in site.references.pages), 'the nav menu label is NOT the slug when a <meta title> exists');
     }
 
     // derived (tier 2/3) collision → uniquify + warn (#300 always-render): two pages whose titles
@@ -430,9 +428,9 @@ export async function run_tests() {
       writeFileSync(join(d, 'a.emd'), art('Home'));
       writeFileSync(join(d, 'b.emd'), art('Same Title'));
       writeFileSync(join(d, 'c.emd'), art('Same Title'));
-      const { pages: p, warnings: w } = build(d);
-      assert.ok(p.has('same-title/index.html') && p.has('same-title-2/index.html'),
-        'a derived collision uniquifies (same-title, same-title-2)');
+      const { pages: p, warnings: w, site } = build(d);
+      assert.ok('same-title' in site.references.pages && 'same-title-2' in site.references.pages && p.has('b.html') && p.has('c.html'),
+        'a derived collision uniquifies (same-title, same-title-2); each page stands at its file');
       assert.ok(w.some((m) => /duplicate page slug "same-title"/.test(m)), 'the derived collision warns');
     }
 
@@ -481,7 +479,7 @@ export async function run_tests() {
       let result;
       assert.doesNotThrow(() => { result = build(d); });
       const home = result.pages.get('index.html');
-      assert.match(home, /<a href="target\/">the <i>bold<\/i> target<\/a>/,
+      assert.match(home, /<a href="b\.html">the <i>bold<\/i> target<\/a>/,
         'a nested-element label resolves the href and preserves the label (structural, not regex-captured)');
       assert.ok(!home.includes('data-page-slug'),
         'a label that itself contains a page link leaves NO unresolved marker (the old regex stopped at the inner </a>)');
@@ -584,7 +582,7 @@ export async function run_tests() {
     '<meta type=article>\n<title|Home>\n</meta>\n\n<figure #fig:sub src=img/sub.png | In a subdirectory>\n\n<figure #fig:gone src=missing.png | Renamed away>\n');
   writeFileSync(join(d, 'a', 'img', 'sub.png'), 'png-bytes');
   const { warnings, assets } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
-  assert.ok(assets.some((x) => x.to === 'img/sub.png'), 'a referenced SUBDIRECTORY asset ships at its referenced dest path (the +homepage page emits at the root, so img/sub.png IS the depth-correct dest; the co-location scan alone could never ship a subdir file)');
+  assert.ok(assets.some((x) => x.to === 'a/img/sub.png'), 'a referenced SUBDIRECTORY asset ships at its own place (the home page stands at the root, and its files in its folder: a/img/sub.png, which the page names from the root; #939)');
   assert.ok(warnings.some((w) => w.includes('missing.png')), 'a referenced-but-absent asset is a visible build warning');
   console.log('PASS: #408 — referenced-vs-shipped audit (subdir ships; missing warns)');
 }
@@ -651,7 +649,9 @@ export async function run_tests() {
   writeFileSync(join(d, 'a.emd'), '<meta type=article>\n<title|Home>\n</meta>\n\nbody');
   writeFileSync(join(d, 'c.emd'), '<meta type=article>\n<title|Real>\n</meta>\n\nbody');
   const { pages, warnings } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
-  assert.ok(pages.has('index.html') && pages.has('real/index.html'), 'the two healthy pages render');
+  assert.ok(pages.has('index.html') && pages.has('c.html'), 'the two healthy pages render');
+  // A page whose file is not there stands where its name points (spec-internal-links.md, "Output URLs"): `ghost` names a
+  // folder's page, ghost/.
   assert.ok(pages.has('ghost/index.html'), 'the failed page ships a page AT ITS OWN ADDRESS');
   assert.ok(pages.get('ghost/index.html').includes('enscribe-website-pageerror'), 'the stub is the shared failed-page view');
   assert.ok(pages.get('index.html').includes('href="ghost/"'), 'the chrome still links the page — and now lands on a real, explicable landing');
@@ -692,7 +692,7 @@ export async function run_tests() {
   writeFileSync(join(dir, 'a.emd'), '<section #sec:a1 | Alpha>\n\n| Well | Depth |\n|---|---|\n| North | <math #eq:acell \\| z=3> |\n');
   writeFileSync(join(dir, 'b.emd'), '<section #sec:b1 | Beta>\n\nSee <xref @eq:acell>.\n');
   const { pages: p4 } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '/* css */' });
-  const link = /<a href="([^"]*#eq:acell)" class="([^"]+)"[^>]*>([^<]*)<\/a>/.exec(p4.get('beta/index.html') ?? '');
+  const link = /<a href="([^"]*#eq:acell)" class="([^"]+)"[^>]*>([^<]*)<\/a>/.exec(p4.get('b.html') ?? '');
   assert.deepEqual(link && [link[2], link[3]], ['xref', '1'], `the reference on the Beta page resolves to the formula's number: ${link?.[0]}`);
   console.log('PASS: #999 — a reference from another page to a formula labelled in a table cell finds it (the site registry merges what each page\'s registry found in its cells)');
 }
@@ -709,8 +709,8 @@ export async function run_tests() {
   writeFileSync(join(d, 'art.emd'), '<meta type=article>\n<title|Art>\n</meta>\n<config strict-mode=sigil />\n<include src="inc.emd" />\n');
   writeFileSync(join(d, 'inc.emd'), 'Included *web-literal* text on a website page.\n');
   const { pages } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
-  const artHtml = pages.get('art/index.html');
-  assert.ok(artHtml, '#460: the strict multi-file article page emits at art/index.html');
+  const artHtml = pages.get('art.html');
+  assert.ok(artHtml, '#460: the strict multi-file article page emits at art.html');
   assert.ok(artHtml.includes('*web-literal*') && !/<(em|i)>web-literal/.test(artHtml),
     '#460: website — the include child *…* passes through literal (register reached the include on the website surface)');
   assert.ok(artHtml.includes('md-flag'), '#460: website — the strict lint fires in the assembled article page');

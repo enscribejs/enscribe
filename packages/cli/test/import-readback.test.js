@@ -87,7 +87,7 @@ const withoutCode = (html) => html.replace(/<script\b[\s\S]*?<\/script>/g, '').r
 
 // A real paper's markers ("The real papers"): a word of two to six capitals, then Q, R, L or J, then a digit, in every
 // form whose words the author's own output shows. A marker stands on the page when the page's text holds it as a whole
-// word, or a link's title does; not a picture's alt text, which the import fills from the caption.
+// word, or a link's title does. Only ALT markers are read in the pictures' descriptions (#693).
 const MARKER = /\b[A-Z]{2,6}[QRLJ]\d\b/g;
 /** Whether a text holds a marker as a whole word (`CAPQ1` is not in `TCAPQ1`). */
 export const holdsWord = (text, marker) => new RegExp(`(?<![A-Za-z0-9])${marker}(?![A-Za-z0-9])`).test(text);
@@ -95,7 +95,9 @@ export const holdsWord = (text, marker) => new RegExp(`(?<![A-Za-z0-9])${marker}
 export function markersGone(text, html) {
   const page = withoutCode(html);
   const seen = [page.replace(/<[^>]*>/g, ' '), ...[...page.matchAll(/<a\b[^>]*\btitle="([^"]*)"/g)].map((m) => m[1])].join('\n');
-  return [...new Set(text.match(MARKER) ?? [])].filter((m) => !holdsWord(seen, m));
+  // Count descriptions separately so that a picture's fallback text cannot hide a lost caption.
+  const descriptions = [...page.matchAll(/<img\b[^>]*\balt="([^"]*)"/g)].map((m) => m[1]).join('\n');
+  return [...new Set(text.match(MARKER) ?? [])].filter((m) => !holdsWord(m.startsWith('ALT') ? descriptions : seen, m));
 }
 /**
  * A real paper's whole text: its file, each file it pastes in (an included file and a child document, as its stored tree
@@ -365,11 +367,11 @@ export function run_tests() {
     }
   }
   // What the review of real-papers-guard found ("The real papers"): a marker matches as a whole word, in the page's text or
-  // a link's title, not in a picture's alt text or a script; a paper's markers include those of each file it pastes in,
+  // a link's title, an ALT marker only in a picture's description; a paper's markers include those of each file it pastes in,
   // and of each file of its Quarto project merged into it (#943); only the seven papers may have registry entries.
   {
-    const gone = markersGone('CAPQ1 TITLQ1 ALTQ1 SCRQ1 KEPTQ1', '<p>TCAPQ1 KEPTQ1</p><a title="TITLQ1">x</a><img alt="ALTQ1"><script>SCRQ1</script>');
-    assert.deepEqual(gone, ['CAPQ1', 'ALTQ1', 'SCRQ1'], `import read-back: a marker is read as a whole word, in the text or a link's title only: ${JSON.stringify(gone)}`);
+    const gone = markersGone('CAPQ1 TITLQ1 ALTQ1 SCRQ1 KEPTQ1', '<p>TCAPQ1 KEPTQ1</p><a title="TITLQ1">x</a><img alt="CAPQ1 ALTQ1"><script>SCRQ1</script>');
+    assert.deepEqual(gone, ['CAPQ1', 'SCRQ1'], `import read-back: only the ALT marker is counted in a picture's description: ${JSON.stringify(gone)}`);
     for (const [doc, marker] of [['quarto/report.qmd', 'INCQ2'], ['rmarkdown/report.Rmd', 'CHILDR3'], ['latex/report.tex', 'INPR2'], ['quarto-project/paper.qmd', 'TIPQ1']]) {
       const path = join(REPO_ROOT, 'packages/cli/test/fixtures/import-readback/real-papers', doc);
       assert.ok(paperText(path).includes(marker), `import read-back: ${doc}'s markers include ${marker}, of a file it pastes in or of its project`);

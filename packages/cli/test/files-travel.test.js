@@ -356,10 +356,11 @@ export async function run_tests() {
     assert.equal(built.code, 0, built.said);
     assert.doesNotMatch(built.said, /not found|outside|will 404/, `the website build finds every name from /:\n${built.said}`);
     assert.ok(existsSync(join(root, 'out', 'img', 'logo.png')), 'the built site holds the logo at its name from the top');
-    const heron = readFileSync(join(root, 'out', 'heron', 'index.html'), 'utf8');
+    // The page stands where its file stands, two folders down (#939).
+    const heron = readFileSync(join(root, 'out', 'birds', 'heron', 'index.html'), 'utf8');
     assert.ok(heron.includes('Shared words.'), 'the page two folders deep reads the include from the site\'s folder');
-    assert.ok(heron.includes('src="../img/logo.png"'), `and writes the logo from its place in the built site:\n${heron.match(/<img[^>]*>/)?.[0]}`);
-    assert.ok(heron.includes('href="../"'), 'and its link to the top');
+    assert.ok(heron.includes('src="../../img/logo.png"'), `and writes the logo from its place in the built site:\n${heron.match(/<img[^>]*>/)?.[0]}`);
+    assert.ok(heron.includes('href="../../"'), 'and its link to the top');
     assert.ok(readFileSync(join(root, 'out', 'index.html'), 'utf8').includes('src="img/logo.png"'), 'the home page writes the logo from the top');
     const live = enscribe(site, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(root, 'live')]);
     assert.equal(live.code, 0, live.said);
@@ -434,7 +435,7 @@ export async function run_tests() {
     });
     const site = enscribe(join(root, 'site'), ['build', 'index.emd', '-o', join(root, 'site-out'), '--site-url', 'https://example.org/site/', '--one-file', 'heron']);
     assert.equal(site.code, 0, site.said);
-    const heron = readFileSync(join(root, 'site-out', 'heron', 'index.html'), 'utf8');
+    const heron = readFileSync(join(root, 'site-out', 'birds', 'heron', 'index.html'), 'utf8');
     const heronMain = heron.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
     assert.equal(count(heronMain, 'Heron lead.'), 1,
       'a website\'s page two folders deep, back through /birds/heron/index.emd: its text appears once');
@@ -442,12 +443,12 @@ export async function run_tests() {
     assert.ok(heronMain.includes('Heron colon words.') && heronMain.includes('Top colon words.'), 'the page\'s fig%3Adata.emd and the site\'s /fig%3Adata.emd are two files');
     assert.ok(site.said.includes('cycle detected — the splice is skipped: index.emd → part.emd → /birds/heron/index.emd'), `the run names the loop:\n${site.said}`);
     // Its one-file copy reads what it carries, from the page's folder in the site, which the build writes in it.
-    const copyHtml = readFileSync(join(root, 'site-out', 'heron', 'heron.html'), 'utf8');
+    const copyHtml = readFileSync(join(root, 'site-out', 'birds', 'heron', 'heron.html'), 'utf8');
     const copy = readOneFilePage(copyHtml);
     const copySite = JSON.parse(new JSDOM(copyHtml).window.document.getElementById('enscribe-site').textContent);
     const copyMaster = JSON.parse(copyHtml.match(/opts\.masterName = ("[^"]*");/)[1]);
     const { root: copied } = await withPage(() => null, (el) => mountLiveDocument(el, copy.source, { masterName: copyMaster, files: copy.files, site: copySite }),
-      'https://example.org/site/heron/heron.html');
+      'https://example.org/site/birds/heron/heron.html');
     assert.ok(page(copied).includes('Heron x words.') && page(copied).includes('Top x words.'), 'the copy keeps x.emd and /x.emd apart');
     assert.equal(count(page(copied), 'Heron lead.'), 1, `the copy: the page's text appears once:\n${page(copied)}`);
     assert.ok(copied.innerHTML.includes('include cycle: index.emd → part.emd → /birds/heron/index.emd'), `the copy names the loop as the site does:\n${page(copied)}`);
@@ -538,16 +539,17 @@ export async function run_tests() {
     const built = enscribe(site, ['build', 'index.emd', '-o', join(root, 'out'), '--site-url', SITE, '--one-file', 'heron']);
     assert.equal(built.code, 0, built.said);
     assert.doesNotMatch(built.said, /not found|outside|will 404/, `the website build finds every name from /:\n${built.said}`);
-    // The page is built at heron/, one folder below the top: each name from / is written from there.
-    const heron = readFileSync(join(root, 'out', 'heron', 'index.html'), 'utf8');
+    // The page is built at birds/heron/, where its file stands, two folders below the top (#939): each name from / is
+    // written from there.
+    const heron = readFileSync(join(root, 'out', 'birds', 'heron', 'index.html'), 'utf8');
     const srcs = [...heron.matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(srcs.sort(), ['../img/box.png', '../img/logo.png', '../img/mark.png'],
+    assert.deepEqual(srcs.sort(), ['../../img/box.png', '../../img/logo.png', '../../img/mark.png'],
       `a picture declared in the page's <data>, in an included file's <data>, and one in a box are written from the page's place:\n${srcs.join('\n')}`);
-    assert.equal(count(heron, 'href="../notes.txt"'), 2, `a link in its short form, outside a box and in it, is written from the page's place:\n${heron.match(/<a [^>]*notes[^>]*>/g)}`);
+    assert.equal(count(heron, 'href="../../notes.txt"'), 2, `a link in its short form, outside a box and in it, is written from the page's place:\n${heron.match(/<a [^>]*notes[^>]*>/g)}`);
     assert.match(heron, /<td>82<\/td>/, 'a box reads a table\'s data named from / from the site\'s folder');
     for (const f of ['img/logo.png', 'img/mark.png', 'img/box.png']) assert.ok(existsSync(join(root, 'out', f)), `the built site holds ${f} at its name from the top`);
     // The one-file copy of the page carries the pictures it shows, and leads to the site for what it links to.
-    const copy = readFileSync(join(root, 'out', 'heron', 'heron.html'), 'utf8');
+    const copy = readFileSync(join(root, 'out', 'birds', 'heron', 'heron.html'), 'utf8');
     const { source, files } = readOneFilePage(copy);
     assert.deepEqual(Object.keys(files ?? {}).filter((n) => n.endsWith('.png')).sort(), ['/img/box.png', '/img/logo.png', '/img/mark.png'], 'the copy carries each picture by the name the page writes');
     const siteOf = JSON.parse(new JSDOM(copy).window.document.getElementById('enscribe-site').textContent);
@@ -566,6 +568,31 @@ export async function run_tests() {
     assert.deepEqual(Object.keys(article.files ?? {}), ['/img/plot.png'], 'the one-file page carries the picture by its name');
     const shown = await withPage(() => null, (el) => mountLiveDocument(el, article.source, { masterName: 'a.emd', files: article.files }));
     assert.ok(shown.root.querySelector('img').getAttribute('src').startsWith('data:image/png;base64,'), 'and shows it from its bytes');
+  });
+
+  kase("a one-file copy of a page built from its own file, and of a home page kept in a folder, links each file it names where the published site holds it (#939, review)", async () => {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    const SITE = 'https://example.org/s/';
+    writeTree(root, {
+      'site/index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="field/intro.emd" | Intro>\n</nav>\n',
+      'site/home/index.emd': '<meta type=article>\n<title | Home>\n</meta>\n\nSee <a notes.pdf | the home notes>.\n',
+      'site/home/notes.pdf': '%PDF-1.4\n',
+      'site/field/intro.emd': '<meta type=article>\n<title | Intro>\n</meta>\n\nSee <a notes.txt | the notes>.\n',
+      'site/field/notes.txt': 'notes\n',
+    });
+    const built = enscribe(join(root, 'site'), ['build', 'index.emd', '-o', join(root, 'out'), '--site-url', SITE, '--one-file', 'intro', '--one-file', 'home']);
+    assert.equal(built.code, 0, built.said);
+    // The link with these words in a copy, as the copy draws it.
+    const linkIn = async (path, words) => {
+      const html = readFileSync(join(root, 'out', path), 'utf8');
+      const { source, files } = readOneFilePage(html);
+      const site = JSON.parse(new JSDOM(html).window.document.getElementById('enscribe-site').textContent);
+      const masterName = JSON.parse(html.match(/opts\.masterName = ("[^"]*");/)[1]);
+      const drawn = await withPage(() => null, (el) => mountLiveDocument(el, source, { masterName, files, site }));
+      return [...drawn.root.querySelectorAll('a')].find((a) => a.textContent.trim() === words)?.getAttribute('href');
+    };
+    assert.equal(await linkIn('field/intro.one-file.html', 'the notes'), `${SITE}field/notes.txt`, 'the copy of a page built from its own file');
+    assert.equal(await linkIn('home.html', 'the home notes'), `${SITE}home/notes.pdf`, 'the copy of the home page kept in a folder');
   });
 
   kase('a name that addresses no file on this computer is not found; a link to the folder itself is a folder (#625)', async () => {
@@ -603,10 +630,10 @@ export async function run_tests() {
     assert.equal(built.code, 0, built.said);
     assert.doesNotMatch(built.said, /not found|will 404/, `the website build finds every file:\n${built.said}`);
     assert.ok(existsSync(join(root, 'out', 'my pic.png')), 'the site holds the home page\'s picture at the name a browser asks for');
-    assert.ok(existsSync(join(root, 'out', 'b', 'my heron.png')), 'and the bird page\'s, beside that page');
+    assert.ok(existsSync(join(root, 'out', 'birds', 'my heron.png')), 'and the bird page\'s, beside that page');
     assert.ok(readFileSync(join(root, 'out', 'index.html'), 'utf8').includes('Included words.'), 'the home page holds the included words');
-    assert.ok(readFileSync(join(root, 'out', 'b', 'index.html'), 'utf8').includes('Spaced words.'), 'the bird page holds the section\'s words');
-    const edited = JSON.parse(readFileSync(join(root, 'out', 'b', 'enscribe-source.json'), 'utf8'));
+    assert.ok(readFileSync(join(root, 'out', 'birds', 'index.html'), 'utf8').includes('Spaced words.'), 'the bird page holds the section\'s words');
+    const edited = JSON.parse(readFileSync(join(root, 'out', 'birds', 'enscribe-source.json'), 'utf8'));
     assert.equal(edited.files['my%20file.emd'], 'Spaced words.\n', `the page's editor is given the section's file:\n${JSON.stringify(edited).slice(0, 400)}`);
     const live = enscribe(site, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(root, 'live')]);
     assert.equal(live.code, 0, live.said);

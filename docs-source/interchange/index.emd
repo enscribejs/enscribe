@@ -53,7 +53,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-aside> | maps; of its 2 cases, 1 degrades | maps; of its 7 cases, 1 degrades | maps; of its 7 cases, 1 degrades; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-note> | maps; **not working yet** in some cases (a known problem) | maps | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-a> | maps; **not working yet** in some cases (a known problem) | maps | maps; **not working yet** in some cases (a known problem) | not measured yet |
-| <xref @sec:sh-bibliography> | maps | maps with a choice | degrades | not measured yet |
+| <xref @sec:sh-bibliography> | maps | maps with a choice; of its 3 cases, 1 degrades | degrades | not measured yet |
 | <xref @sec:sh-blockquote> | maps; of its 3 cases, 1 degrades; **not working yet** in some cases (a known problem) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/480" \| #480>) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/480" \| #480>) | not measured yet |
 | <xref @sec:sh-cite> | maps | maps; of its 8 cases, 1 degrades | maps; of its 8 cases, 5 degrade; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-doi> | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
@@ -241,7 +241,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | Enscribe | JATS | Not working yet | After a round trip |
 |---|---|---|---|
 | `bibliography` | `ref-list` |  | `bibliography` (degrades) |
-| `bibliography[type=full]` | `ref-list` |  | `bibliography[type=full]` (degrades) |
+| `bibliography[references-from=library]` | `ref-list` |  | `bibliography[references-from=library]` (degrades) |
 | `bib-entry` | `ref` | <a href="https://github.com/enscribejs/enscribe/issues/544" \| #544> | `library` (degrades) |
 </table>
 
@@ -254,6 +254,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `blockquote[type=epigraph]` |  | `disp-quote` |  | The `type` of a block quotation is not written: an epigraph is written as `<disp-quote>`, not as `<epigraph>`. | `blockquote` (degrades) |
 | `quote[cite]` |  | `disp-quote` | a known problem | The `cite` of a quotation is not written: JATS's `<disp-quote>` has no source address. (a limit of JATS) | `blockquote` (degrades); **not working yet (a known problem)** |
 | `cite` | a key that is not in the library | `italic[specific-use=cite-error]` |  | A citation that does not resolve is written as its error marker, in italics. | its words only (degrades) |
+| `bibliography[references-from^=@]` |  | `ref-list` |  | A list of one place's or one library's works (`references-from=@…`) is the page's alone; the JATS file holds one list of every work cited. | `bibliography` (degrades) |
 | `xref` | to an id that does not exist | `italic[specific-use=xref-error]` |  | A reference that does not resolve is written as its error marker, in italics. | its words only (degrades) |
 </table>
 
@@ -705,7 +706,7 @@ One row for each construct both sides have. A cell says what the plain case does
 |---|---|---|---|
 | `ref-list` |  | `bibliography` |  |
 | `ref-list` | with a title | `bibliography-title` |  |
-| `ref-list` | holding a work no citation names | `bibliography[type=full]` |  |
+| `ref-list` | holding a work no citation names | `bibliography[references-from=library]` |  |
 | `ref` |  | `library` |  |
 | `fn` | that no `<xref>` points at | `note` | a known problem |
 | `app` |  | `book-part` | a known problem |
@@ -758,7 +759,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `affiliation` | `<aff>` inside the author's `<contrib>` | `affiliation` |
 | `math` | TeX, in `<tex-math>` | `inline-math`, `display-math`, `math`, `display-math[environment=align]`, `display-math[environment=cases]`, `display-math[environment=eqnarray]`, `display-math[environment=matrix]` |
 | `margin-notes` | an inline `<boxed-text content-type="marginnote">` where the note stands | `note[position=margin]` |
-| `citation-form` | a structured `<element-citation>` | `bibliography`, `bibliography[type=full]`, `bib-entry` |
+| `citation-form` | a structured `<element-citation>` | `bibliography`, `bibliography[references-from=library]`, `bib-entry` |
 | `diagram` | the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine | `diagram`, `diagram[engine=abc]` |
 </table>
 
@@ -826,7 +827,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-u> | maps | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-note> | maps | maps; of its 6 cases, 3 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-a> | maps; of its 7 cases, 5 degrade | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 3 degrade | not measured yet |
-| <xref @sec:sh-bibliography> | maps; of its 5 cases, 2 degrade | maps | maps | not measured yet |
+| <xref @sec:sh-bibliography> | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 1 degrades | maps; of its 5 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-blockquote> | maps | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-cite> | maps; of its 5 cases, 2 degrade | maps | maps; of its 4 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-q> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -967,7 +968,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `cite[style=narrative]` | of one work, which the render writes narrative | `Cite[mode=AuthorInText]` |  | `cite` (maps) |
 | `cite[style=suppress-author]` |  | `Cite[mode=SuppressAuthor]` |  | `cite` (maps) |
 | `bibliography` |  | `Div[id=refs]` |  | `bibliography` (maps) |
-| `bibliography[type=full]` |  | `Div[id=refs]` |  | `bibliography[type=full]` (maps) |
+| `bibliography[references-from=library]` |  | `Div[id=refs]` |  | `bibliography[references-from=library]` (maps) |
 | `bibliography[numbered]` |  | `Header` |  | `bibliography[numbered]` (maps) |
 | `bibliography[listed=false]` |  | `Header.unlisted` |  | `bibliography[listed=false]` (maps) |
 | `bib-entry` |  | `Meta[key=bibliography]` | <a href="https://github.com/enscribejs/enscribe/issues/544" \| #544> | `library` (degrades) |
@@ -986,6 +987,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `xref` |  | `Link[target]` | A cross-reference is written as a link holding the words Enscribe prints for it; the format does not keep it up to date. (a limit of Pandoc's tree) | `a` (degrades) |
 | `xref[type]` |  | `Link[target]` | The `type` of a reference is not written. (a limit of Pandoc's tree) | `a` (degrades) |
 | `xref` | to an id that does not exist | `Emph` | A cross-reference to an id that does not exist is written as the mark the page shows, in italics. (a limit of Pandoc's tree) | `i` (degrades) |
+| `bibliography[references-from^=@]` |  | `Div[id=refs]` | A list of one place's or one library's works (`references-from=@…`) is written as the format's list of every work cited. (a limit of Enscribe) | `bibliography` (degrades) |
 </table>
 
 <b | Not brought over (does not translate)>
@@ -1324,7 +1326,7 @@ In a Markdown file, or a file of another format than LaTeX, LaTeX written in the
 | `Meta[key=reference-section-title]` |  | `bibliography-title` |
 | `Meta[key=bibliography]` |  | `library[src]` |
 | `Meta[key=references]` | records of works, each with its fields | `library[format=csl-json]` |
-| `Meta[key=nocite]` | asking for every work (`@*`) | `bibliography[type=full]` |
+| `Meta[key=nocite]` | asking for every work (`@*`) | `bibliography[references-from=library]` |
 </table>
 
 <b | Comes across changed (degrades)>
@@ -1352,7 +1354,7 @@ In a Markdown file, or a file of another format than LaTeX, LaTeX written in the
 | `Meta[key=references]` | — | `references` that are not records of works, each with its fields, are not imported. (a limit of Enscribe) | once per run, in one line |
 | `Meta[key=suppress-bibliography]` | — | `suppress-bibliography` is not kept as a setting: Pandoc shows no list of references, and the import writes no `<bibliography />`, so the page shows none either. (a limit of Enscribe) | once per run, in one line |
 | `Meta[key=csl]` | — | A citation style given as a CSL file is not imported; to keep it, write the file's path in Enscribe's `<config citation-style>`. (a limit of Enscribe) | once per run, in one line |
-| `Meta[key=nocite]` | — | `nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`). (a limit of Enscribe) | once per run, in one line |
+| `Meta[key=nocite]` | — | `nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`). (a limit of Enscribe) | once per run, in one line |
 </table>
 
 <### Body ###>
@@ -1522,7 +1524,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-var> | maps | degrades | degrades | not measured yet |
 | <xref @sec:sh-note> | maps | maps; of its 6 cases, 3 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-a> | maps; of its 7 cases, 5 degrade | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 3 degrade | not measured yet |
-| <xref @sec:sh-bibliography> | maps; of its 10 cases, 5 degrade | maps; of its 6 cases, 3 degrade | maps; of its 6 cases, 2 degrade | not measured yet |
+| <xref @sec:sh-bibliography> | maps; of its 10 cases, 5 degrade | maps; of its 7 cases, 4 degrade | maps; of its 7 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-blockquote> | maps | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-cite> | maps; of its 5 cases, 2 degrade | maps | maps; of its 4 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-q> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -1597,7 +1599,7 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | Enscribe | LaTeX | After a round trip |
 |---|---|---|
 | `cite` | `Cite` | `cite` (maps) |
-| `bibliography[type=full]` | `Meta[key=bibliography]` | `bibliography[type=full]` (maps) |
+| `bibliography[references-from=library]` | `Meta[key=bibliography]` | `bibliography[references-from=library]` (maps) |
 </table>
 
 <b | Comes across changed (degrades)>
@@ -1606,6 +1608,7 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | Enscribe | Case | LaTeX | What is lost | After a round trip |
 |---|---|---|---|---|
 | `bibliography` |  | `Meta[key=bibliography]` | biblatex prints the list of references under a heading of its own, "References", where the page shows the list with none. (a limit of the outside reader) | `bibliography` (maps) |
+| `bibliography[references-from^=@]` |  | `Meta[key=bibliography]` | A list of one place's or one library's works (`references-from=@…`) is written as the format's list of every work cited. (a limit of Enscribe) | `bibliography` (degrades) |
 | `bibliography` | standing before an appendix, as the page sets it | `Meta[key=bibliography]` | biblatex prints the list of references at the end of the document, after the appendices, where the page shows it before them. (a limit of LaTeX) | `bibliography` (degrades) |
 | `bibliography[id]` |  | `Meta[key=bibliography]` | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | `bibliography` (degrades) |
 | `xref` | to a target LaTeX does not number as the render does (one the render does not number, a figure with no caption, a box) | `RawInline[format=latex]` | A cross-reference to a target LaTeX does not number as the page does is written as the words Enscribe prints for it, linked to the target (`\hyperref`) unless it links nothing: LaTeX does not keep them up to date. (a limit of LaTeX) | `a` (degrades) |
@@ -1861,7 +1864,7 @@ A few of LaTeX's forms that Pandoc misreads are read by Enscribe first, and come
 
 <## Choices ##>
 
-The choice <`citation-style`> (for <`cite`>, <`bibliography[type=full]`>) follows the document's <`citation-style`>: the document's value picks what Enscribe writes. Where the document sets none, the render's default value picks it.
+The choice <`citation-style`> (for <`cite`>, <`bibliography[references-from=library]`>) follows the document's <`citation-style`>: the document's value picks what Enscribe writes. Where the document sets none, the render's default value picks it.
 
 <table md>
 | The document's `citation-style` | What Enscribe writes |
@@ -1958,12 +1961,12 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-aside> | maps; of its 10 cases, 5 degrade | maps; of its 2 cases, 1 degrades | degrades | not measured yet |
 | <xref @sec:sh-note> | maps | maps; of its 6 cases, 3 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-a> | maps; of its 7 cases, 5 degrade | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 3 degrade | not measured yet |
-| <xref @sec:sh-bibliography> | maps; of its 5 cases, 2 degrade | maps | maps | not measured yet |
+| <xref @sec:sh-bibliography> | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 1 degrades | maps; of its 5 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-blockquote> | maps | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-cite> | maps; of its 5 cases, 2 degrade | maps | maps; of its 4 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-q> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-xref> | maps | maps; of its 6 cases, 3 degrade | degrades | not measured yet |
-| <xref @sec:sh-fig> | maps; of its 12 cases, 4 degrade | maps; of its 8 cases, 4 degrade and 1 is lost | maps; of its 8 cases, 4 degrade and 1 is lost | not measured yet |
+| <xref @sec:sh-fig> | maps; of its 13 cases, 4 degrade | maps; of its 8 cases, 4 degrade and 1 is lost | maps; of its 8 cases, 4 degrade and 1 is lost | not measured yet |
 | <xref @sec:sh-table> | maps; of its 14 cases, 10 degrade | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 1 degrades and 1 is lost | not measured yet |
 | <xref @sec:sh-corollary> | maps; of its 2 cases, 1 degrades | maps; of its 4 cases, 2 degrade | maps; of its 4 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-definition> | maps; of its 2 cases, 1 degrades | maps; of its 4 cases, 2 degrade | maps; of its 4 cases, 2 degrade | not measured yet |
@@ -2041,7 +2044,7 @@ Where several of Quarto's prefixes give one of Enscribe's (<`fig:`>, <`box:`>), 
 | `xref` | to a statement Quarto numbers (a theorem, lemma, corollary, proposition, definition or example the page numbers) | `Cite` | `xref` (degrades) |
 | `xref` | to any other element Quarto numbers as the page does (a numbered equation, figure or table with its label, a section where the document numbers its sections) | `Cite` | `xref` (degrades) |
 | `bibliography` |  | `Div[id=refs]` | `bibliography` (maps) |
-| `bibliography[type=full]` |  | `Div[id=refs]` | `bibliography[type=full]` (maps) |
+| `bibliography[references-from=library]` |  | `Div[id=refs]` | `bibliography[references-from=library]` (maps) |
 </table>
 
 <b | Comes across changed (degrades)>
@@ -2050,6 +2053,7 @@ Where several of Quarto's prefixes give one of Enscribe's (<`fig:`>, <`box:`>), 
 | Enscribe | Case | Quarto | What is lost | After a round trip |
 |---|---|---|---|---|
 | `xref` | to an id that does not exist | `Emph` | A cross-reference to an id that does not exist is written as the mark the page shows, in italics. (a limit of Quarto) | `i` (degrades) |
+| `bibliography[references-from^=@]` |  | `Div[id=refs]` | A list of one place's or one library's works (`references-from=@…`) is written as the format's list of every work cited. (a limit of Enscribe) | `bibliography` (degrades) |
 </table>
 
 <### Exhibit ###>
@@ -2202,8 +2206,9 @@ LaTeX written in the document (an environment, a command in a sentence, or a blo
 |---|---|---|
 | `Pandoc` |  | `config[xref-prefix-fig=Figure][xref-prefix-tab=Table][xref-prefix-eqn=Equation][xref-prefix-sec=Section][xref-prefix-thm=Theorem][xref-prefix-lem=Lemma][xref-prefix-cor=Corollary][xref-prefix-prop=Proposition][xref-prefix-def=Definition][xref-prefix-ex=Example][xref-prefix-prf=Proof][xref-prefix-rem=Remark][xref-prefix-box=Box]` |
 | `Math[type=DisplayMath]` | followed by a label, `{#eq-…}`, with only spaces between | `display-math[id]` |
-| `Image` | alone in a paragraph or a tight block | `fig[numbered=false][width]` |
-| `Image[id^=fig-]` | alone in a paragraph or a tight block, with a figure's label and no caption | `fig[width]` |
+| `Figure` | whose picture has a `fig-alt` description | `fig[alt]` |
+| `Image` | alone in a paragraph or a tight block | `fig[numbered=false][width][alt]` |
+| `Image[id^=fig-]` | alone in a paragraph or a tight block, with a figure's label and no caption | `fig[width][alt]` |
 | `Figure` | with an id that is not a figure's label | `fig[numbered=false][width][id]` |
 | `Table` | with an id that is not a table's label | `table[numbered=false][parse-columns][caption]` |
 | `Div[id^=fig-]` | framing a figure, as Quarto reads a block labelled `fig-` | `fig[id]` |
@@ -2313,7 +2318,6 @@ These hold for R Markdown too, which the import reads as it reads Quarto.
 <li> Enscribe's export writes a book written in one file as one long Quarto document, not a Quarto book project with a file for each chapter, and it does not export a book written as chapter files. Meanwhile, split the exported file into chapter files and list them in a <`_quarto.yml`> yourself.
 <li> Enscribe's import joins a Quarto document split into several files into one Enscribe file, and does not keep the split; Enscribe's export refuses a document of several files and writes nothing. Meanwhile, keep a document you need to export in one file.
 <li> Exported to Quarto, a document's request for a table of contents is left out, though Quarto has the same setting.
-<li> A Quarto figure's text for screen readers, written with <`fig-alt`>, is not read on import, and the picture gets the caption's words instead.
 <li> Enscribe does not keep HTML written inside a Quarto or R Markdown document, such as a table or a line break, though Pandoc passes each tag over as written: each tag comes in as a red error mark. Meanwhile, write the table as a Markdown table, and the line break as a new paragraph, before the import.
 <li> Enscribe's import keeps a Mermaid diagram from a Quarto or R Markdown document as a box of its code, though Enscribe can draw it, and references to it show an error mark. Meanwhile, put the code in Enscribe's <`<diagram mermaid | …>`>, which draws it.
 <li> Quarto's own program turns <`date: today`> into the day's date, and the import keeps the word "today", which the page prints. Meanwhile, replace "today" in the Enscribe file's <`<meta>`> with the date.

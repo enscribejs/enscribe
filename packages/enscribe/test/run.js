@@ -83,6 +83,8 @@ import { run as runRegistryDsl } from './dsl/registry.test.js';
 import { run as runCdnVersions } from './cdn-versions.test.js';
 import { run as runBundleLoad } from './bundle-load.test.js';
 import { run as runRawHtmlComments } from './raw-html-comments.test.js';
+import { run as runUnclosedHtml } from './unclosed-html.test.js';
+import { run as runOpenerWithoutCloser } from './opener-without-closer.test.js';
 import { run as runSameLineLongForm } from './same-line-long-form.test.js';
 import { run as runPipeShortcut } from './pipe-shortcut.test.js';
 import { run as runTagEnds } from './tag-ends.test.js';
@@ -112,6 +114,7 @@ import { run as runLibraryBadEntry } from './library-bad-entry.test.js';
 import { run as runBibliographyCitedWorks } from './bibliography-cited-works.test.js';
 import { run as runBibliographyInPlace } from './bibliography-in-place.test.js';
 import { run as runBibliographyTitled } from './bibliography-titled.test.js';
+import { run as runBibliographyScope } from './bibliography-scope.test.js';
 import { run as runReferenceLists } from './reference-lists.test.js';
 import { run as runChapterNav } from './lib/chapter-nav.test.js';
 import { run as runCoverReadingOrder } from './cover-reading-order.test.js';
@@ -133,6 +136,7 @@ import { run as runIncludeLoops } from './include-loops.test.js';
 import { run as runNamesWhereTheyStand } from './names-where-they-stand.test.js';
 import { run as runAssemblyReads } from './assembly-reads.test.js';
 import { run as runReadPage } from './read-page.test.js';
+import { run as runReadAgainPerText } from './read-again-per-text.test.js';
 import { run as runMessageFile } from './message-file.test.js';
 import { run as runLiveReads } from './live-reads.test.js';
 import { run as runLivePageReads } from './live-page-reads.test.js';
@@ -304,6 +308,8 @@ const suites = [
   ['cdn-versions',                 runCdnVersions],
   ['bundle-load',                  runBundleLoad],
   ['raw-html-comments',            runRawHtmlComments],
+  ['unclosed-html',                runUnclosedHtml],
+  ['opener-without-closer',        runOpenerWithoutCloser],
   ['same-line-long-form',          runSameLineLongForm],
   ['pipe-shortcut',                runPipeShortcut],         // #799: a ^{…} / _{…} in pipe content is read with the words around it
   ['tag-ends',                     runTagEnds],              // #482: where a tag ends (a slash form with a space or a tab)
@@ -333,6 +339,7 @@ const suites = [
   ['bibliography-cited-works',     runBibliographyCitedWorks],
   ['bibliography-in-place',        runBibliographyInPlace],
   ['bibliography-titled',          runBibliographyTitled],
+  ['bibliography-scope',           runBibliographyScope],
   ['reference-lists',              runReferenceLists],
   ['strict-mode',                  runStrictMode],
   ['caret-footnote-sigil',         runCaretFootnoteSigil],
@@ -351,6 +358,7 @@ const suites = [
   ['names-where-they-stand',   runNamesWhereTheyStand],   // #968, #979, #972: a name is read from the folder of its file
   ['assembly-reads',           runAssemblyReads],
   ['read-page',                runReadPage],      // one reading of a page, one loop (website.md, "One reading of a page")
+  ['read-again-per-text',      runReadAgainPerText],   // each text read again where it is read (shorthand-syntax.md)
   ['message-file',             runMessageFile],
   ['live-reads',               runLiveReads],
   ['live-page-reads',          runLivePageReads],   // a live website reads each page by the one reading, when shown

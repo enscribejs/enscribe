@@ -23,6 +23,7 @@ import { makeTag, isEnscribeTag } from '../../core/tag.js';
 import { APPARATUS_TAGS } from './apparatus-allowlists.js';
 import { tagnamesInCategory } from './vocab-categories.js';
 import { isFrameable } from '../../core/frameable-elements.js';
+import { isTitledList } from './section-kinds.js';
 
 export const BACK_MATTER_TAGS = new Set(['bibliography', 'note-list']);
 
@@ -30,18 +31,20 @@ export const BACK_MATTER_TAGS = new Set(['bibliography', 'note-list']);
 export const isComment = (node) => node?.type === 'html' && /^\s*<!--/.test(node.value ?? '');
 
 /**
- * The title of the part that holds a book's list (#994): "References". A list has no heading of its own (reply 39-85),
- * and the setting `bibliography-heading` that named these words is gone (GONE_CONFIG_KEYS). LIFESPAN: until
- * list-title-titled, where the part takes the list's own title (design-list-title-2.md, point 5).
- *
- * @param {Map|null|undefined} _config - the run's settings, which no longer name these words
+ * Whether a node ends a part at a book's own level (interpreter.md, "Body absorption", "Book placement"): a list of
+ * notes, or a titled list of references the main file writes, which opens a part of its own (#994). A list with no title
+ * is a block the part before it holds (reply 39-90), and a list written in a part's own file (`_srcFile`, assemble.js)
+ * stands in that part. Book structuring's grouping asks it, and also whether a part of the book's one file is open
+ * before the list (groupParts: there the list is that part's text); the assembler's splice of a website's words asks it
+ * alone (spliceBookInterstitial).
  */
-export const listHeadingWords = (_config) => 'References';
+export const endsABookPart = (node) => isEnscribeTag(node) && BACK_MATTER_TAGS.has(node.tagname)
+  && (node.tagname !== 'bibliography' || (isTitledList(node) && node._srcFile == null));
 
 /**
  * A part of the type `bibliography`: the part that holds a book's list of references at the book's level, and the words
- * written after it (#994; interpreter.md, "Book placement"). It is the book's list's own, so where a list's part is asked
- * (bibliography.js) it counts as no part, and where a book's chapters are asked (book-scaffold.js) as no chapter.
+ * written after it (#994; interpreter.md, "Book placement"). It is the book's list's own, so where a book's chapters are
+ * asked (book-scaffold.js) it counts as no chapter; a label on the list that opens it names it (bibliography.js).
  */
 export const isReferencesPart = (node) => isEnscribeTag(node, 'book-part') && node.kwargs?.type === 'bibliography';
 
@@ -49,8 +52,7 @@ export const isReferencesPart = (node) => isEnscribeTag(node, 'book-part') && no
  * Visit every list of references (`<bibliography>`) in `nodes`, in document order, not inside a box (a figure, an
  * aside, a minipage): what stands in a box is an example, as its headings are (#521). `visit(parent, index, path)` gets
  * the array that holds the list, its place there, and the nodes it stands inside, outermost first. The one walk that
- * finds lists: enscribeBibliography fills what it finds, and book structuring asks it whether a book's parts hold a
- * list (interpreter.md, "The list that closes a book"), so the two cannot disagree.
+ * finds the lists enscribeBibliography fills.
  *
  * @param {Array} nodes
  * @param {(parent: Array, index: number, path: object[]) => void} visit
@@ -73,14 +75,13 @@ export function eachList(nodes, visit, path = []) {
  * Whether the page shows something after `siblings[index]`, before a node at which `endsAt` says the sequence ends for
  * this question (the back matter's start) or its end. What the page never shows does not count: a comment, an
  * apparatus tag (APPARATUS_TAGS: <meta>, <config>, <data>, <library>) and back matter itself (another list, a list of
- * notes). An article's list asks it (listStandsInBody, below), and so does the list that closes a book of one file
- * (book-structuring.js, reply 29-112, (b)).
+ * notes). An article's list asks it (listStandsInBody, below).
  *
  * @param {Array} siblings - a sequence of nodes
  * @param {number} index - the place of the node asked about
  * @param {(node: object) => boolean} [endsAt] - whether the sequence ends, for this question, at a node
  */
-export function showsSomethingAfter(siblings, index, endsAt = () => false) {
+function showsSomethingAfter(siblings, index, endsAt = () => false) {
   for (const node of siblings.slice(index + 1)) {
     if (endsAt(node)) return false;
     if (isComment(node) || (node?.type === 'text' && !String(node.value ?? '').trim())) continue;

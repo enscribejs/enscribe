@@ -465,6 +465,8 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
   const parseMemo = (src) => {
     if (!parse) {
       const master = proc.parse(masterSource);
+      // Recovered with its own text before it is put together with the chapters (#1091).
+      proc.data('enscribeRecoverText')(master, masterSource);
       const resolved = resolveAssemblyStrict(proc, master, undefined, strict);
       parse = resolved.parse;
       if (resolved.mode === 'off') parseCache.set(masterSource, master);

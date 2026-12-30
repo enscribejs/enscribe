@@ -96,7 +96,8 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    "what does the text mean?"; assembly always runs first and structuring never knows the seams.
 
    Assembly triggers on parsed structure, never on raw text: a document enters the assembly path
-   only when its parse carries an actual src-bearing entry — a structural `<… src>` or an
+   only when its parse, recovered (a tag left open gives back the entries it took; `shorthand-syntax.md`,
+   "A tag that a blank line ends"), carries an actual src-bearing entry — a structural `<… src>` or an
    `<include src>` — so a src-form inside a code fence or inline-code span is verbatim content and
    never triggers it. This is what lets a page *document* the transclusion syntax (a fenced
    `<include src=…>` example) without the page itself being assembled.
@@ -164,16 +165,25 @@ file writes its one name: a picture's, a table's data, a library's, a dataset's,
 in that file (#968). The tree keeps the name as the author wrote it, and a name's place says the
 file it stands in (`recursive-content-spec.md`, "A place says its file"; #619). Each reader of a
 name joins it to that file's folder when it reads it, with one function (`nameAsRead`,
-`core/content-places.js`): the picture's handler, the readers of tables' data and of libraries, the
-data store, and the JATS export. Nothing rewrites the name before then. A name written in the main
+`core/content-places.js`): the picture's handler, the link's handler, the readers of tables' data
+and of libraries, the data store, and the JATS export. Nothing rewrites the name before then. A name written in the main
 file's own folder is read there already and is kept as written. So a name in a caption, a box, a
 Markdown table's rows or a cell of a table written in HTML is read from its file's folder like any
 other, and a message or a tip quotes the name as written, in the file the message names (#972). A
 name the data store holds is read from the file of its declaration: a `<fig src="@id" />` takes the
 stored name and the place it stands in. A name with no place (a cell of a data table, CSV, TSV,
 JSON or YAML: `recursive-content-spec.md`, "What is not placed") is read from the main file's folder
-(#1087). A link's `href` is written as it stands, so a link to a file is read from the main file's
-folder too (#1086).
+(#1087). A link's `href` is read so when it names a file (#1086): `<a notes.pdf | the notes>` in
+`ch/one.emd` links to `ch/notes.pdf`. An `href` that names a page of a website (`<a design>`, by
+`pagePlaceOf` in `interpreter/lib/places.js`), a place (`href=#x`) or a web address names no file and
+is kept as written; a file from `/` is kept as written too (`joinPath`). A link may name a folder,
+which a picture never does: read so, it keeps its `/` (`<a sub/>` is `ch/sub/`), and the main file's
+own folder, where the page stands, is `./` (`<a href=../>` in `ch/one.emd`). One function reads a
+link's `href` so (`hrefAsRead`, `interpreter/handlers/a.js`): the link's handler and the JATS export
+ask it. A link with no words shows its address as the author typed it. A link to a page the build
+writes (`<a two.html>`) is a name like any other, read from its file's folder; a chapter links to
+another with `<xref>`. Which build carries a file a page links to is `delivery-modes.md`'s ("What
+travels with a document").
 
 **A name from `/`.** A name that starts with one `/` names a file from the project's top folder: the
 folder of an article, of a book's main file, or of a website's main file (#625; Ariel, 25 December
@@ -228,8 +238,8 @@ recommendation on the file-name design"): `<item src="sub/page">` and `<item src
 both name `sub/page.emd`, which reads `part.emd` as `sub/part.emd`; a folder's `index.emd` reads
 from that folder. A page that wants a file at the site's top writes `/part.emd`. So one file reads
 from one folder, built and live: the live build gives the live page the same folder (`pageReading`,
-below). Where a build places the files a page names is not settled by this (#1089), nor which other
-files of its folder travel with it (#1088).
+below). Where a build places the files a page names is not settled by this (#1089). No other file of its folder
+travels with it: a page holds the files it names (`website.md`, "What a website's outputs hold"; #1088).
 
 **What keeping the name as written leaves.** A file a document names both from `/` and from a folder
 (`/ch.emd` and `ch.emd` in an article) has two names. A loop through both names is caught at its
@@ -744,9 +754,9 @@ An asset may be embedded or external — `<fig #fig:scatter png>{base64}</fig>` 
 
 All `<library>` sources — the master's and any per-chapter ones — merge into a **single citation registry**, so any chapter can cite any reference and cross-references resolve project-wide.
 
-Bibliography *display* can be per-chapter: a `<bibliography>` at a chapter's end lists the references that chapter cites (bookdown's `split_bib` behavior), drawn from the merged registry; a `<bibliography>` at book level lists the references the book cites. One rule serves both, and an article's list: **a list holds what is cited where it stands.** A work that is in a library and cited nowhere is in no list, as in LaTeX and Quarto, unless the list asks for every work (`<bibliography type=full>`). A chapter's own `<library>` is colocation of its sources, not an isolated registry — so a chapter citing a master-library reference still renders.
+Bibliography *display* names its works, not its place (interpreter.md §3.12, "What a list holds"; design-list-scope-1.md, accepted in reply 39-100): a `<bibliography>` holds every work the book cites wherever it is written, a chapter's own file included, and one that names a place holds the works cited there, drawn from the merged registry: `<bibliography references-from=@ch:one />` lists what the chapter labelled `ch:one` cites (bookdown's `split_bib`, by name). A chapter kept in its own file is named by the label on its tag in the main file, `<chapter #ch:one src=one.emd />`. A work that is in a library and cited nowhere is listed only by a list that asks for every work (`references-from=library`).
 
-A reference cited in more than one chapter appears in **each** of those chapters' bibliographies — listed wherever it is cited, from the one registry (not duplicated as a registry entry). "At a chapter's end" means authored **inside that chapter's own content**: a `<bibliography>` at the document's top level (a master-level marker, after the chapters) is the book-level bibliography and renders in back-matter; placing per-chapter and book-level markers together is allowed (the per-chapter ones list their own cited refs, the book-level one those of the whole book). Where a list stands in the assembled document decides what it lists, not which tag pulled its file in: a `<bibliography>` in any file the master names, by any route (a chapter or section tag, an `<include>`) and at any depth, stands where that file is spliced: inside a chapter it is that chapter's list, exactly as if typed in the chapter's own file, and outside every chapter (before the first, or after the back matter begins) it stands at book level and is the book's list. Position decides in a one-file book too (#628): a list written in a chapter is that chapter's (interpreter.md, "Book placement"). A chapter written as `<chapter src=… />` is a part closed at the end of its file (reply 29-110, (d)), so a list the master writes after it is the book's, standing where it is written: between two chapters, or at the end. A list typed after the last chapter and the same list included there therefore differ — the typed one is the book's, the included one the last chapter's. Once a chapter holds a list, every other chapter that cites gets a list of its own at its end, and the works cited outside every chapter a list at the book's end, unless the master writes the book's list (reply 29-112; interpreter.md, "Placement"). Per-chapter bibliographies are an HTML *display* concern — the JATS/BITS export carries one document-wide `<ref-list>`, the first list outside every chapter, and none where every list stands in a chapter, so a work that only a chapter's list holds is not in it, a known problem (per-chapter export is a later refinement).
+A reference cited in more than one chapter appears in **each** list that names one of those chapters, numbered in each from 1, as each list numbers its place's works — listed wherever it is cited, from the one registry (not duplicated as a registry entry). Where a list stands decides where it shows, never what it lists: a `<bibliography>` in any file the master names, by any route (a chapter or section tag, an `<include>`) and at any depth, stands where that file is spliced, exactly as if typed there, and a list the main file writes after a chapter file stands at the end of that chapter, as the main file's other words there do (interpreter.md, "Book placement"). So a list typed after the last chapter and the same list included there are one list. A titled list at the book's own level is a part of its own. The JATS/BITS export carries one document-wide `<ref-list>`: the first list of every work cited, or, where none is written, the works the run keeps for it (`worksInNoList`); a list narrowed to a chapter is an HTML *display* concern, not in it (per-chapter export is a later refinement).
 
 When the same `@key` is defined in more than one merged source, the last definition wins and a visible diagnostic flags the collision — the same policy as a within-file duplicate, now spanning files. The citation style is the master's: a child's `<config>` is document-wide apparatus that only the master declares, so one `citation-style` governs the whole registry. A per-chapter `<library src>` is resolved relative to the chapter file that declares it (not the master), so a chapter in a subdirectory loads its own `.bib` correctly.
 

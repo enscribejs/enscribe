@@ -153,13 +153,13 @@ export function run() {
 
   // #620, Ariel's ruling (a): a reference list stands where its file is spliced. In any file the master
   // names, by any route (a section tag, an include) and at any depth, a `<bibliography>` inside a chapter
-  // is that chapter's list — as if typed in the chapter's own file (master-document.md §Citations).
+  // stands in that chapter — as if typed in the chapter's own file (master-document.md §Citations). What it holds is
+  // named on it (references-from): here every work the book cites, the default (reply 39-100).
   {
     const LIB = '<data>\n<library bibtex |\n@book{h1, title={Herons}, year=2001}\n@book{h2, title={Egrets}, year=2002}\n@book{h3, title={Storks}, year=2003}\n>\n</data>\n';
     const bookOf = (files) => render({ 'book.emd': `<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n\n<include src=between.emd />\n\n<chapter src=ch/two.emd />\n\n${LIB}`, ...files }, 'book.emd');
-    // Chapter Two cites and holds no list: beside chapter One's list it gets one of its own at its end (reply 29-112,
-    // rule 2), so no list stands at the book's level, and "no book-level list" says that chapter One's list stayed in
-    // its chapter.
+    // Chapter Two cites and holds no list: it gets none (reply 39-100 takes out rule 2), and "no book-level list" says
+    // that chapter One's list stayed in its chapter.
     const base = {
       'between.emd': 'Between cites <cite @h2>.\n',
       'ch/two.emd': '<meta title="Two" />\n\nTwo cites <cite @h3>.\n',
@@ -173,24 +173,24 @@ export function run() {
     const chapterOne = (html) => html.slice(html.indexOf('<h2>One</h2>'), html.indexOf('<h2>Two</h2>'));
     for (const [label, html] of [['typed in the chapter file', typed], ['included into the chapter file', viaInclude], ['in a section file', viaSection]]) {
       const one = chapterOne(html);
-      assert.match(one, /<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?<\/bibliography>/, `${label}: chapter One holds its own list`);
-      assert.ok(!/csl-entry-id="h3"/.test(one), `${label}: chapter One's list does not hold chapter Two's reference`);
+      assert.match(one, /<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?<\/bibliography>/, `${label}: the list stands in chapter One`);
+      assert.ok(/csl-entry-id="h3"/.test(one), `${label}: and holds every work the book cites, chapter Two's too`);
       assert.ok(!/<book-back>[\s\S]*<bibliography>/.test(html), `${label}: no book-level list at the end`);
-      assert.match(html.slice(html.indexOf('<h2>Two</h2>')), /^[^]*?<bibliography>[^]*?csl-entry-id="h3"[^]*?<\/bibliography>/, `${label}: chapter Two holds a list of its own`);
+      assert.ok(!/<bibliography>/.test(html.slice(html.indexOf('<h2>Two</h2>'))), `${label}: chapter Two holds no list: none is added`);
     }
     // a list in a file the MASTER includes between two chapters stands inside the chapter before it
     const between = bookOf({ ...base, 'between.emd': 'Between cites <cite @h2>.\n\n<bibliography />\n', 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n' });
-    assert.match(chapterOne(between), /<bibliography>[\s\S]*?csl-entry-id="h2"[\s\S]*?<\/bibliography>/, 'an included list between chapters is the chapter-before\'s list');
+    assert.match(chapterOne(between), /<bibliography>[\s\S]*?csl-entry-id="h2"[\s\S]*?<\/bibliography>/, 'an included list between chapters stands in the chapter before it');
     assert.ok(!/<book-back>[\s\S]*<bibliography>/.test(between), 'and not the book\'s');
-    // a list in a file the master includes BEFORE the first chapter stands at book level: the book's list, where it is
-    // written, in the front, in a part of its own (#994; reply 29-121, (b), which replaces #620's rule that sent it to the
-    // back), with the words after it
+    // a list in a file the master includes BEFORE the first chapter stands where it is written, with the book's opening
+    // words, in the front: a list with no title makes no part of its own (reply 39-90)
     const front = render({
       'book.emd': `<meta type=book title="B" />\n\nLead cites <cite @h3>.\n\n<include src=front.emd />\n\n<chapter src=ch/one.emd />\n\n${LIB}`,
       'front.emd': 'Front words.\n\n<bibliography />\n',
       'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n',
     }, 'book.emd');
-    assert.match(front, /<book-front>[\s\S]*?<book-part book-part-type="bibliography"[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?csl-entry-id="h3"[\s\S]*?<\/book-front>/, 'a list standing before the first chapter is the book\'s list, in the front, in its part');
+    assert.match(front, /<book-front>[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?csl-entry-id="h3"[\s\S]*?<\/book-front>/, 'a list standing before the first chapter stands in the front, holding every work');
+    assert.ok(!/book-part-type="bibliography"/.test(front), 'with no part of its own');
     assert.ok(!/<book-back>/.test(front), 'and nothing is left in the back');
     // an article: a section file's list is the article's list, and it stands where it is written, between that section
     // and the next (#521; ruled by Ariel, 2026-12-24: "if they choose it, that's where it goes")

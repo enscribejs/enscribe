@@ -783,7 +783,7 @@ styling), and the external DSLs (§9, which share the figure counter).
   reader's dark setting (`prefers-color-scheme: dark`) when the root does not say
   `data-theme-variant="light"`. Those are the two scopes of the generated dark
   blocks; a filter is not a colour token, so the dark generator does not carry it,
-  and the rule restates the two scopes as `hover-preview.css` does. One colour
+  and the rule restates the two scopes. One colour
   inverted is one colour, so a mark drawn so comes out exact; a picture in several
   colours is not marked, since its colours would be inverted too. Unmarked
   pictures are drawn as they are, in light and in dark.
@@ -792,8 +792,9 @@ styling), and the external DSLs (§9, which share the figure counter).
   share of the box the figure stands in, which is the reading column. The picture takes it, not its
   caption, which keeps the column's width, as in LaTeX (`\includegraphics[width=…]`)
   and Quarto (`{width=50%}`). `figure[data-width] > img` takes
-  `width: var(--enscribe-picture-width, auto)`, so a width the handler did not write
-  leaves the picture its own size. `max-width: 100%` stays, so a length is never wider
+  `width: var(--enscribe-picture-width)`, and the same rule says `auto`; the width the
+  handler writes in the picture's style wins over it, so a width it did not write leaves
+  the picture its own size. `max-width: 100%` stays, so a length is never wider
   than the column and a phone's narrower column shrinks a share with it; nothing is
   drawn outside the column (`RQ-DOC-S6`). `align` places the picture in the column,
   with no text flowing beside it (that is wrapping, LaTeX's `wrapfigure`, which is not
@@ -1231,10 +1232,8 @@ references is rendered where it is written (in the back matter when written afte
 - **`RQ-BIB-S1`** — `.csl-bib-body` renders at small size; `.csl-entry`
   renders with a hanging indent and inter-entry spacing.
 
-**Out of spec.** Per-chapter (chapter-scoped) bibliographies in books (the
-per-chapter lists of a multi-file book are `master-document.md` §Citations; this
-standard has no predicate for them yet); CSL-driven multi-key citation ordering
-nuances.
+**Out of spec.** Lists narrowed to a place (`references-from=@label`; interpreter.md §3.12, "What a list holds"):
+this standard has no predicate for them yet; CSL-driven multi-key citation ordering nuances.
 
 ---
 
@@ -1331,7 +1330,9 @@ cross-references, and edited-volume (per-chapter) authorship.
   chapters from their type, so a titled chapter's address never depends on its untitled siblings and
   an id names its chapter before a type can take that name. `index` is the cover's page and never a
   chapter's: a chapter whose name comes out as `index` (from a title, an id or a type) alone moves,
-  last, to the next free name (`index-2.html` when that is free), so no other chapter's name moves.
+  last, to the next free name (`index-2.html` when that is free), so no other chapter's name moves. A
+  website's book written in a file of its own has its cover at that file's name (`thesis.html`;
+  `spec-internal-links.md`, "Output URLs"), which a chapter likewise never takes (`thesis-2.html`).
   A chapter's and a section's address on its page is the one rule of `toc-and-numbering.md`, "A heading's
   address", on the separate pages and the single scroll alike. Each
   page carries the same `RQ-BOOK-M7` chrome, but the chapter rail links to each

@@ -20,6 +20,10 @@ enscribe_attributes:
       notes: |
         The URL or fragment identifier the anchor points to. Required
         for hyperlinks; optional for anchors used as link targets.
+        A relative address names a file, read from the folder of the file
+        the link is written in, as a picture's `src` is: in a chapter
+        `ch/one.emd`, `notes.pdf` is `ch/notes.pdf`. A page's name, a place,
+        a web address and a name from `/` are not read so.
     target:
       maps_to: target
       values: [_self, _blank, _parent, _top]

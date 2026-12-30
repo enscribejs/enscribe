@@ -50,12 +50,14 @@ import { run_tests as runFreshEngineTests } from './fresh-engine.test.js';
 import { run_tests as runBuildLiveTests } from './build-live.test.js';
 import { run_tests as runDeliveryModesTests } from './delivery-modes.test.js';
 import { run_tests as runStaticWebsiteTests } from './static-website.test.js';
+import { run_tests as runPageAddressTests } from './page-address.test.js';
 import { run_tests as runPlaceLinkTests } from './place-links.test.js';
 import { run_tests as runHeadingAddressWebsiteTests } from './heading-address-website.test.js';
 import { run_tests as runLiveChapterTopTests } from './live-chapter-top.test.js';
 import { run_tests as runWebsiteXrefTests } from './website-xref.test.js';
 import { run_tests as runLiveFolderReadsTests } from './live-folder-reads.test.js';
 import { run_tests as runFilesTravelTests } from './files-travel.test.js';
+import { run_tests as runOutputFilesTests } from './output-files.test.js';
 import { run_tests as runStaticPageFilesTests } from './static-page-files.test.js';
 import { run_tests as runNotFoundTests } from './not-found.test.js';
 import { run_tests as runWebsiteAssetLinksTests } from './website-asset-links.test.js';
@@ -153,6 +155,7 @@ try {
   runQuietTests(); // #738: no package Enscribe loads asks for Node's own punycode; a quiet render prints nothing
   await runDeliveryModesTests(); // #369: delivery-modes regression matrix + offline render/editor (async: Tier 2 browser)
   await runStaticWebsiteTests(); // #246/#278: enscribe build (static website — dir-per-page)
+  await runPageAddressTests(); // #939, #1089: a built page stands where its file stands in the site's folder
   await runPlaceLinkTests(); // a link to a place on a website and in a book cut into pages (reply 16)
   await runHeadingAddressWebsiteTests(); // #915: with the signs off, a link from another page of a website keeps the heading's address
   await runLiveChapterTopTests(); // #774: a page a link opens starts at its top, live as built; Back and Forward keep the place (Tier 2)
@@ -163,6 +166,7 @@ try {
   await runWebsiteXrefTests(); // #320: static ≡ live website parity (real mountLiveWebsite, all 4 directions)
   await runLiveFolderReadsTests(); // #633: a live folder holds every file its live page reads
   await runFilesTravelTests(); // #626: what travels with a document — the live folder, the one-file page, the run's words
+  await runOutputFilesTests(); // #1088, #1092, #1093, #1104: what a website's outputs hold — the files its pages name, and the site's own
   await runStaticPageFilesTests(); // #626: a page built into another folder takes the files it shows
   await runNotFoundTests(); // #919, #930: a thing that is not there, files and folders alike
   await runDiagnosticsTests(); // #402/#415: the reporting seam (three channels; Tier 2 browser recap)

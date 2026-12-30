@@ -956,9 +956,29 @@
                     },
                     {
                       "type": "element",
-                      "tagName": "title-block",
+                      "tagName": "tag-error",
                       "properties": {},
-                      "children": []
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "??tag: meta — long-form tag has no closing tag??",
+                          "data": {
+                            "verbatim": true
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 26,
+                          "column": 57,
+                          "offset": 1031
+                        },
+                        "end": {
+                          "line": 26,
+                          "column": 63,
+                          "offset": 1037
+                        }
+                      }
                     },
                     {
                       "type": "text",
@@ -994,9 +1014,29 @@
                     },
                     {
                       "type": "element",
-                      "tagName": "title-block",
+                      "tagName": "tag-error",
                       "properties": {},
-                      "children": []
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "??tag: meta — long-form tag has no closing tag??",
+                          "data": {
+                            "verbatim": true
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 27,
+                          "column": 60,
+                          "offset": 1110
+                        },
+                        "end": {
+                          "line": 27,
+                          "column": 66,
+                          "offset": 1116
+                        }
+                      }
                     },
                     {
                       "type": "text",

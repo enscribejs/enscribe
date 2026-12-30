@@ -6,7 +6,7 @@
 
 <config toc-location=right toc=true />
 
-<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-chapter-setting #472, rough-one-page-book-sidebar #925, rough-live-website-missing-file #941, rough-margin-note-in-quotation #971, rough-note-in-note #1020, rough-include-in-box #627, rough-closing-tag-in-code #984, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
+<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-chapter-setting #472, rough-one-page-book-sidebar #925, rough-margin-note-in-quotation #971, rough-note-in-note #1020, rough-include-in-box #627, rough-closing-tag-in-code #984, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
 
 A few combinations that most documents never use do not work well yet. This page lists the ones we know of, grouped by what you are writing. Each line says what you write, what you see, and how to avoid the problem when there is a way. Nobody is working on these now. When one is fixed, its line comes off this page.
 
@@ -17,7 +17,6 @@ For what works today, see <a what-works | What works today>. For what changes wh
 <list>
 <li> <a #rough-chapter-setting />You put a <`<config>`> tag, which holds a document's settings, in a chapter that is kept in a file of its own. At the top of the chapter file, or under one of its headings, Enscribe ignores the tag and gives no warning. Inside a quotation, a box or a <`<section>`> tag of that file, its settings apply to the whole book. Inside a box, the warning even says that Enscribe ignores the tag. To avoid this, write every setting in the book's main file, the file with <`<meta type=book>`>: a chapter cannot have settings of its own.
 <li> <a #rough-one-page-book-sidebar />You build a book as one page, with <`enscribe build --single-page`>, and the book's <`<config>`> has <`toc`> and <`toc-location=right`> or <`toc-location=left`>. The page gets a contents sidebar, and Enscribe gives no warning. Built as one page for each chapter, the same book gets a warning, and its contents list goes on the cover. To avoid this, leave <`toc-location`> out of a book's <`<config>`>: a book has no contents sidebar, because its list of chapters does that job.
-<li> <a #rough-live-website-missing-file />You build the live folder of a website, a folder that shows the website in a browser and lets you edit it, with <`enscribe build --live`>. One of its pages names a file that does not exist yet: a chapter of a book, or a file to include. The build stops with an error, <`could not read …: file not found`>, and leaves the folder half made. The ordinary build of the same website warns about the missing file and goes on. To avoid this, create the missing file, even an empty one, or remove the line that names it, then build again.
 </list>
 
 <# Notes #>

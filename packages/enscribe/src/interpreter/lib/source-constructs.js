@@ -15,12 +15,12 @@
 // file, and walks it. An example of Enscribe it takes as the page has it (`example`), and places each part in the file.
 // It reads nothing else, and names no tag: whether a tag is known, it asks `isKnownTag` (known-tags.js).
 
-import { VOCABULARY } from '@enscribejs/ehtml';
 import { getContentHandler, HANDLER_WORDS, wordsOfLanguage } from '../../core/dsl-registry.js';
 import { HOST_FORMAT_WORDS } from './host-accept-sets.js';
 import { canonicalTagname, isBareFlag, writtenFormatWord, contentAttributesOf, languageOf } from '../plugins/normalize-to-canonical.js';
 import { isKnownTag } from './known-tags.js';
 import { placeAt, endAt } from '../../core/content-places.js';
+import { positionalKind } from '../../core/web-address.js';
 
 /**
  * What a tag's words are, and the run that reads them if they are the author's own writing read by a run of its own:
@@ -79,12 +79,10 @@ export function sourceConstructs(tree, { read, example, fenceLanguage, isBook = 
   }
 
   function positional(node, part) {
-    const name = canonicalTagname(node.tagname);
-    const entry = VOCABULARY[name];
     // A bare word that names one of the tag's flags sets nothing, and the page says so: a warning, by the gate's own
     // rule on the tag as written (shorthand-syntax.md, "Boolean argument naming").
     if (isBareFlag(node, node.positional?.[part.n])) return 'warning';
-    return entry?.enscribe_attributes?.positional?.[part.n]?.kind === 'address' ? 'address' : 'format-word';
+    return positionalKind(canonicalTagname(node.tagname), part.n) === 'address' ? 'address' : 'format-word';
   }
 
   /** What the author wrote in a tag whose words a run of its own reads (a box, a `<table md>`), read, placed, walked. */

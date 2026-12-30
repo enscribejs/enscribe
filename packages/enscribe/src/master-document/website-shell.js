@@ -51,7 +51,7 @@ export const WEBSITE_SHELL_CSS = `
 /* Static website shell (#295): each page's content fragment sits below the sticky top nav. */
 .enscribe-site .content { padding-top: var(--enscribe-space-6); }
 .enscribe-site .content .enscribe-layout--columns {
-  --enscribe-box-top: calc(var(--enscribe-site-nav-height, 0px) + var(--enscribe-space-4));
+  --enscribe-box-top: calc(var(--enscribe-site-nav-height) + var(--enscribe-space-4));
   --enscribe-box-bottom: var(--enscribe-space-4);
 }`;
 

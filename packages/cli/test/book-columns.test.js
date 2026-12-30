@@ -172,7 +172,7 @@ export async function run_tests() {
         for (const [page, stem] of Object.entries(PAGES)) {
           const urls = {
             'own pages': pathToFileURL(join(book, 'own', `${stem ?? 'index'}.html`)).href,
-            'website': pathToFileURL(join(book, 'site', 'out', 'a-book', `${stem ?? 'index'}.html`)).href,
+            'website': pathToFileURL(join(book, 'site', 'out', stem ? `${stem}.html` : 'book.html')).href,
             'live folder': `http://127.0.0.1:${port}/${rel}/live/${stem ? `?chapter=${stem}` : ''}`,
           };
           // One page holds the whole book: its column is looked at once, with the chapter with sections.
@@ -241,7 +241,7 @@ export async function run_tests() {
         await p.setViewport({ width, height: 900 });
         const three = SIDEBAR_ROOM(width) >= switchAt;
         for (const [surface, url, live] of [
-          ['a website with a sidebar', pathToFileURL(join(books[name], 'sidebar-site', 'out', 'a-book', 'the-second-chapter.html')).href, false],
+          ['a website with a sidebar', pathToFileURL(join(books[name], 'sidebar-site', 'out', 'the-second-chapter.html')).href, false],
           ['the live copy of a website with a sidebar', `http://127.0.0.1:${port}/${rel}/sidebar-site/live/?page=a-book&chapter=the-second-chapter`, true],
         ]) {
           await p.goto(url);

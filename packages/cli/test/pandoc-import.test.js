@@ -291,13 +291,49 @@ export function run_tests() {
     const captionless = run([table, { t: 'Para', c: [S('See'), SP, { t: 'Cite', c: [[cit('tbl-a')], [S('@tbl-a')]] }, S('.')] }]);
     assert.ok(/See Table 1\./.test(captionless.text), `a table with a label and no caption is numbered, as Quarto prints it (measured, 1.11.9): ${captionless.text.slice(captionless.text.indexOf('See'), captionless.text.indexOf('See') + 20)}`);
     // The Quarto table's picture alone overrides the row of Pandoc's tree, so that the two are decided together: it
-    // says what that row says, which this holds (the review: nothing else keeps the copy in step).
+    // adds the screen reader description to what that row says (#693).
     const ours = INTERCHANGE.quarto.import.find((r) => r.id === 'quarto-image-alone');
     const theirs = INTERCHANGE.pandoc.import.find((r) => r.id === 'image-alone');
-    for (const field of ['from', 'variant', 'example', 'disposition', 'to']) {
+    assert.equal(ours.to, theirs.to + '[alt]');
+    assert.equal(ours.example.replace(' fig-alt="A brown cup."', ''), theirs.example);
+    for (const field of ['from', 'variant', 'disposition']) {
       assert.deepStrictEqual(ours[field], theirs[field], `quarto-image-alone says what image-alone says: its ${field}`);
     }
     console.log('PASS: pandoc-import — Quarto: a picture with a figure\'s label and no caption is a numbered figure; in running text a link; a table with a label and no caption numbered (#187)');
+  }
+
+  // A Quarto figure's description for screen readers is independent of its visible caption (#693).
+  {
+    const image = (attrs, id = '', words = []) => ({ t: 'Image', c: [[id, [], attrs], words, ['cup.png', '']] });
+    const alone = (img) => ({ t: 'Para', c: [img] });
+    const figure = (attrs) => ({
+      t: 'Figure', c: [A('fig-cup'), [null, [{ t: 'Plain', c: [S('Caption')] }]],
+        [{ t: 'Plain', c: [image(attrs, '', [S('Caption')])] }]],
+    });
+    const alt = [['fig-alt', 'A brown cup.']];
+    const read = (blocks, table = 'quarto') => {
+      const said = [];
+      const tree = convertPandoc({ meta: {}, blocks }, { table, onDropped: (m) => said.push(m) });
+      return { tree, said, descriptions: tagged(tree, 'fig').map((f) => f.kwargs.alt) };
+    };
+    const { tree, said, descriptions } = read([
+      figure([...alt, ['width', '40%']]), alone(image(alt, 'fig-b')), alone(image(alt)),
+    ]);
+    assert.deepEqual(descriptions, ['A brown cup.', 'A brown cup.', 'A brown cup.']);
+    assert.deepEqual(said, []);
+    const path = join(FIXTURES, 'quarto-alt.emd');
+    const page = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: FIXTURES }));
+    const source = writeImported(structuredClone(tree), new VFile({ path }), null);
+    assert.match(page, /<img [^>]*alt="A brown cup\."/);
+    assert.match(page, /<figcaption>.*Caption<\/figcaption>/);
+    assert.deepEqual(brokenLaws(tree, path, undefined, page, source), [], 'the page and the saved file agree');
+    assert.deepEqual(read([figure([])]).descriptions, ['Caption']);
+    assert.deepEqual(read([figure([['fig-alt', '']])]).descriptions, ['']);
+    assert.deepEqual(read([figure(alt)], 'rmarkdown').descriptions, ['A brown cup.']);
+    assert.deepEqual(read([figure(alt)], 'pandoc').descriptions, ['Caption']);
+    assert.equal(read([figure(alt)], 'pandoc').said.length, 1);
+    assert.equal(read([figure([...alt, ['height', '4cm']])]).said.length, 1);
+    assert.equal(read([alone(image([...alt, ['height', '4cm']]))]).said.length, 1);
   }
 
   // ── A figure or a table whose id is not its kind's label (#187; found on #638): Quarto numbers a figure or a table
@@ -1853,7 +1889,7 @@ export function run_tests() {
     console.log('PASS: pandoc-import — a decider that answers none of its rows is reported with a loss mark, naming it, and takes none of them; a raw block answered wrongly starts no appendices; a tie and a wrong answer are both marked');
   }
 
-  // A request for every work (`nocite: "@*"`, `\nocite{*}`) is `<bibliography type=full>`; one that names
+  // A request for every work (`nocite: "@*"`, `\nocite{*}`) is `<bibliography references-from=library>`; one that names
   // works has no form, and the run says so (notes/specs/interchange.md, "What the list holds"; #155).
   {
     const CITES = (...keys) => keys.map((id) => ({ t: 'Cite', c: [[{ citationId: id, citationPrefix: [], citationSuffix: [], citationMode: { t: 'AuthorInText' }, citationNoteNum: 1, citationHash: 0 }], [S(`@${id}`)]] }));
@@ -1865,7 +1901,7 @@ export function run_tests() {
     const run = (nocite, blocks, table = 'quarto') => {
       const said = [];
       const tree = convertPandoc({ meta: { ...BIB, ...(nocite ? { nocite } : {}) }, blocks }, { table, onDropped: (m) => said.push(m) });
-      return { said, lists: tagged(tree, 'bibliography').map((n) => [n.id ?? null, n.kwargs.type ?? null]), emd: writeImported(tree, new VFile({ path: 'refs.emd' }), null) };
+      return { said, lists: tagged(tree, 'bibliography').map((n) => [n.id ?? null, n.kwargs['references-from'] ?? null]), emd: writeImported(tree, new VFile({ path: 'refs.emd' }), null) };
     };
     // Markdown gives the request as a line; with several works, as a paragraph; LaTeX, as a list of requests.
     const all = { t: 'MetaInlines', c: CITES('*') };
@@ -1874,11 +1910,11 @@ export function run_tests() {
     for (const [what, request] of Object.entries({ all, both, latex })) {
       const placed = run(request, [TEXT, H('references', 'References'), REFS]);
       // The heading over the block titles the list (div-refs-titled): numbered, as the heading has no `.unnumbered`.
-      assert.deepEqual([placed.lists, placed.said], [[['references', 'full']], []], `${what}: the list the document places asks for every work: ${JSON.stringify(placed)}`);
-      assert.ok(/<bibliography #references type=full \+numbered \| References>/.test(placed.emd), placed.emd);
+      assert.deepEqual([placed.lists, placed.said], [[['references', 'library']], []], `${what}: the list the document places asks for every work: ${JSON.stringify(placed)}`);
+      assert.ok(/<bibliography #references references-from=library \+numbered \| References>/.test(placed.emd), placed.emd);
       const none = run(request, [TEXT]);
-      assert.deepEqual([none.lists, none.said], [[[null, 'full']], []], `${what}: with no list placed, one is written`);
-      assert.ok(/otter2020>\.?\n\n<bibliography type=full \/>\n\n<data>/.test(none.emd), `at the end, before the library:\n${none.emd}`);
+      assert.deepEqual([none.lists, none.said], [[[null, 'library']], []], `${what}: with no list placed, one is written`);
+      assert.ok(/otter2020>\.?\n\n<bibliography references-from=library \/>\n\n<data>/.test(none.emd), `at the end, before the library:\n${none.emd}`);
     }
     // With no bibliography there is nothing to list, and the page would add no list: none is written.
     const bare = [];
@@ -1888,7 +1924,7 @@ export function run_tests() {
     assert.deepEqual([named.lists, named.said], [[['references', null]], [NAMED]], `works asked for by name: said, and the list as it was: ${JSON.stringify(named)}`);
     const plain = run(null, [TEXT, H('references', 'References'), REFS]);
     assert.deepEqual([plain.lists, plain.said], [[['references', null]], []], 'no request: the list of the works cited, with nothing said');
-    console.log('PASS: pandoc-import (#155) — a request for every work is `<bibliography type=full>`, wherever the list stands; one that names works is said');
+    console.log('PASS: pandoc-import (#155) — a request for every work is `<bibliography references-from=library>`, wherever the list stands; one that names works is said');
   }
 
   // The list of references (notes/specs/interchange.md, "The table of Pandoc's tree", "The list of references"):

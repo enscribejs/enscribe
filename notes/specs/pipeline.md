@@ -318,7 +318,9 @@ including the mixed-content (escape-errors) path.
 
 A sequence of mdast-transform plugins runs in order: document-type resolution
 (`enscribeDocTypeResolve`, #200 — resolves the document class and stamps `<meta
-type>` so the structural plugins can branch on it), then the normalization pass,
+type>` so the structural plugins can branch on it), then, when a website's main file is read for its menu, the
+taking out of the menu's text (`enscribeSiteMenuText`, #1104; `website.md`, "One reading of a page"), then the
+normalization pass,
 then configuration discovery, then the structural plugins (website structuring, book structuring,
 article structuring, section nesting, and list structuring), then the minipage
 guard (#115; a no-op except on a sealed minipage sub-run), then the semantic
@@ -341,8 +343,8 @@ backward-compat alias of the same plugin.)
 
 **When:** Early in Stage 3 — `enscribeDocTypeResolve` (#200) runs first, immediately
 after `remarkRecursiveContent`: it resolves the document class and stamps `<meta
-type>` on the tree so the structural plugins below can branch on it; this
-normalization gate runs next. By this point both the outer `remarkParse` run and
+type>` on the tree so the structural plugins below can branch on it; when a website's main file is read for its
+menu, `enscribeSiteMenuText` then takes the menu's text out (#1104); this normalization gate runs next. By this point both the outer `remarkParse` run and
 the inner one (inside `remarkRecursiveContent`) have completed, so every
 delegated-parser node and every pipe-content subtree is present on both surfaces.
 
@@ -829,13 +831,11 @@ resolved), `enscribeApplyNumbers` (step 4.6.5; `entry.number` must be set).
 #### 4.10 enscribeBibliography
 
 **What it does:** Renders the list of the works the document cites (every work of its
-libraries for an authored `<bibliography type=full>`) via citation-js, where the author wrote `<bibliography>`: each
-marker is replaced in place, every one of them, each holding the works cited in the part it stands in
-(interpreter.md, "Placement"). A list has a heading only when its author gives it a title (a titled list, a section of
+libraries for `<bibliography references-from=library>`, the works cited in a labelled place for
+`references-from=@label`) via citation-js, where the author wrote `<bibliography>`: each marker is replaced in place,
+every one of them (interpreter.md, "What a list holds"). A list has a heading only when its author gives it a title (a titled list, a section of
 its own). Where no list is written, none is added and the run
-warns. In a book whose parts keep lists of their own, each other part that cites still gets its own list at its end, and
-the works cited outside every part a list at the book's end (reply 29-112), until the book's part of
-design-list-title-2.md.
+warns, in a book as in an article.
 
 **Dependency:** `enscribeCiteResolution` (needs `citations.order` to be
 populated with the first-cited key list).

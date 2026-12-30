@@ -1,18 +1,18 @@
 {
   "generatedFrom": "test/coverage/build-coverage.mjs (live VOCABULARY + sigil map + spec-data.mjs)",
   "totals": {
-    "cells": 416,
+    "cells": 418,
     "fixtures": 113,
     "annexed": 20
   },
   "byStatus": {
-    "gap": 323,
-    "pass": 79,
+    "gap": 324,
+    "pass": 80,
     "deferred": 12,
     "needs-review": 2
   },
   "byDisposition": {
-    "specified": 373,
+    "specified": 375,
     "generic-implicit": 19,
     "deferred-presentation": 12,
     "no-output": 8,
@@ -1083,6 +1083,27 @@
       "status": "pass"
     },
     {
+      "key": "author/kwarg:corresponding",
+      "element": "author",
+      "behavior": "kwarg:corresponding",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-S4",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [
+        "sweep/swp-meta.emd"
+      ],
+      "status": "pass"
+    },
+    {
       "key": "author/form:slash",
       "element": "author",
       "behavior": "form:slash",
@@ -1286,6 +1307,22 @@
       "key": "bibliography/kwarg:sort",
       "element": "bibliography",
       "behavior": "kwarg:sort",
+      "area": "RQ-BIB",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-BIB-M1",
+        "RQ-BIB-M2",
+        "RQ-BIB-M3",
+        "RQ-BIB-M4",
+        "RQ-BIB-S1"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "bibliography/kwarg:references-from",
+      "element": "bibliography",
+      "behavior": "kwarg:references-from",
       "area": "RQ-BIB",
       "disposition": "specified",
       "predicates": [

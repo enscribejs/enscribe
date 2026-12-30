@@ -20,6 +20,52 @@ and the date. The commit log is the record of every change.
   `+toc` or `-toc` where it wrote `toc=true` or `toc=false`. A list's kind is a word: `<list ordered>`, or
   `<list type=ordered>`; `<list +ordered>` sets nothing and is said. A document written in HTML reads an attribute
   that is present as on, so `<emd-config toc>` now shows the contents list.
+- A `<config>` written in a website's menu after a page's item sets that page's settings, not the site's: the menu's
+  text is its page's. Write the site's settings (`editable`, `sidebar`) above the menu. Before, such a `<config>` set the
+  site's settings too.
+- A website's build publishes only the files its pages name, and the site's own: a file in a page's folder that no
+  page shows or links to is no longer published, and the built site does not publish a file a page only reads, such as
+  a table's data, whose rows are written into the page. A file to publish that no page names goes in the site's
+  `assets/` folder, which the build publishes whole. Before, a page kept in a folder of its own took every file of that
+  folder with it, in the built site and in the live folder: on Enscribe's own site, a picture that no page showed any
+  more (`revenue-2025.png`) and a table's data (`yields.csv`) were published so.
+- A website's build stops, before it writes anything, when a file a page names would be written at the place of one
+  the build writes itself, and names both: a page's `index.html` that the page links to beside its own file, or, in a
+  live folder, one of Enscribe's own (`default.css`). Before, one was written over the other, with no word.
+- A website's page is built where its file stands in the site's folder, as in Quarto: `guide/intro.emd` at
+  `guide/intro.html`, a folder's `index.emd` at the folder (`guide/`), and a page written in the menu at `<name>.html`
+  beside the main file; the home page stays at the site's top. Moving a page in the menu no longer changes its address.
+  Before, the address came from the page's place in the menu (`about/known-rough-edges/`), so each page in a menu group
+  moves once, to its file's address, and old links to those pages are not forwarded.
+- Beside a page built from its own file, the source published for its editor and its one-file copy (`--one-file`) are
+  named after it: `about.enscribe-source.json` and `about.one-file.html` beside `about.html`. Beside a folder's page they
+  keep their names (`enscribe-source.json`, `<slug>.html`).
+- A website's build stops, before it writes anything, when two of its pages would be written at one place, and names
+  both and what can be done: a page written in the menu named `about` and a page's file `about.emd`; two books written in
+  files beside each other whose chapters share a title. It also stops when the menu names one file twice. Before, each page stood in a folder named
+  after it, and a page named twice was built twice.
+- In a website, a page whose file is not there is shown failed where its name points (`drafts/missing.html`), and a
+  page whose file stands outside the site's folder is not built: it is shown failed beside the main file, and the build
+  says why. Before, both stood in folders named after their titles, and the second was read from outside the site.
+- A link to a file, in a chapter or any other file kept in a folder, leads to the file in that folder, as a picture's
+  name does: `<a notes.pdf | the notes>` in `ch/one.emd` links to `ch/notes.pdf`, on the page and in the JATS export.
+  Before, the link was read from the book's main file's folder, and the build said "file not found". A link to a page
+  of a website, to a place, to a web address or to a file from `/` is as before. A chapter's link to a page the build
+  writes (`<a two.html>`) is read from the chapter's folder too, so it no longer reaches the built page: link to a
+  chapter with `<xref @ch:two>`.
+- `enscribe build --live --assets inlined` of a website says whether its pages draw a diagram: "(it needs no
+  network)" or "(it needs no network, except to draw its diagrams)". Before, it said "(it needs no network, except to
+  draw a diagram if a page has one)", as it read no page.
+- A list of references holds every work the document cites, wherever you write it. Before, a list written in a chapter,
+  or in a chapter's own file, held only that chapter's works. To keep a chapter's list to its own works, label the
+  chapter and name it on the list: `<chapter #ch:one | Otters>` … `<bibliography references-from=@ch:one />`.
+- In a book, a list of references with no title stands where you write it. A list after the last chapter's words in a
+  book in one file is that chapter's, and one the main file writes after a chapter file stands at the end of that
+  chapter. Before, such a list was the book's list, at the end of the book. To keep it there, give it a title in the
+  main file, `<bibliography | References>`, or, in a book in one file, write `<book-part type=bibliography -numbered |
+  References>` before it.
+- `<bibliography type=hybrid>`, which did nothing, is gone: a list that carries it holds every work cited, and the run
+  says so. Write two lists instead: `<bibliography />` and `<bibliography references-from=library />`.
 - A box (`<minipage>`) with no id of its own in a cell of a table written in HTML is named by where it stands, as a
   box in a paragraph is, so the ids of its notes change (`mp-l4c9-note-1`). Before, such boxes were named by their
   order (`mp-note-1`, `mp-2-note-1`).
@@ -28,6 +74,8 @@ and the date. The commit log is the record of every change.
   each page stood in a folder named after its menu entry (`home.emd/index.emd`), with its files inside that folder, and
   a page that included another page's file from `/` stopped the live build ("that path is a directory"). A page given
   as a folder (`guide/index.emd`) stands where it stood; the reader's addresses (`?page=home`) do not change.
+- Importing a Quarto or R Markdown figure now keeps the picture's `fig-alt` text for screen readers,
+  even without a caption. Before, the import dropped that text and used the caption when present.
 - A website's page that the main file names in a folder without its ending (`<item src="sub/page">` for the file
   `sub/page.emd`) reads the files it names from its own folder, `sub/`, built and live, as it does when named with its
   ending. Before, it read them from the site's folder: `<include src=part.emd />` in it read the site's `part.emd`, and
@@ -57,7 +105,8 @@ and the date. The commit log is the record of every change.
   writes `bibliography-heading`.
 - A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
   next. Before, only the first list was filled, and every entry was `ref-KEY`. Each citation names the entry it goes
-  to in a new attribute, `data-refs`: the one in its own chapter's list, where the chapter has one. The preview shown
+  to in a new attribute, `data-refs`: the one in the list named to its chapter or section (`references-from=@…`), where
+  there is one, else the one in the first list of every work cited. The preview shown
   when the reader points at a citation is that entry; before, it was the work's first entry on the page.
 - `<$ … $>` and `<$$ … $$>` take no settings: everything between the two signs is the formula, a `|` included, so
   `<$ |x| $>` shows |x|. A label, a class, a flag or an environment word is written in the tag:
@@ -91,7 +140,8 @@ and the date. The commit log is the record of every change.
   `+`, `#` or `>` is the formula's, and the words after the closing tag go on in the paragraph. Before, such a row
   became a list or a heading, the display was empty, and the closing tag showed as text. A blank line ends it: one whose
   words run onto a later line and meet no closing tag is flagged where it opens, and the lines it held read as they did.
-  One whose words stay on its line still shows an empty formula, as before.
+  One whose words stay on its line and meet no closing tag is flagged too, with a warning that names its line, and its
+  words show. Before, it showed an empty formula, with no message.
 - The registry's `assign()` (`@enscribejs/enscribe/core/registry.js`) takes the tree node an entry is about,
   `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
   place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the
@@ -143,8 +193,9 @@ and the date. The commit log is the record of every change.
   no word. The exports follow the same rule: an unnumbered statement goes to LaTeX as `theorem*`, and to JATS with no
   `<label>`.
 - The list of references holds only the works the document cites. Before, it listed every work in the bibliography
-  file. `<bibliography type=full>` lists them all; before, that setting did nothing.
-- With a list of every work (`<bibliography type=full>`), a citation tells works apart as the list does: "(Smith,
+  file. `<bibliography references-from=library />` lists them all; `<bibliography type=full>`, which did nothing
+  before, now does the same, and `lift` and `lower` write it as `references-from=library`.
+- With a list of every work (`<bibliography references-from=library />`), a citation tells works apart as the list does: "(Smith,
   2020a)" where the list holds "Smith, J. (2020a)" and "(2020b)", and "(J. Smith, 2019)" where it holds two authors
   named Smith. Before, the citation read "(Smith, 2020)" and "(Smith, 2019)", since only the list saw the works no one
   cites.
@@ -311,10 +362,17 @@ and the date. The commit log is the record of every change.
 
 - A word a tag takes in place of a setting can be written with the setting's name: `<table format=csv>` is
   `<table csv>`, and `<list type=ordered>` is `<list ordered>`. `enscribe lift` writes the word.
+- A list of references names which works it holds with `references-from`: `anywhere`, the default, for every work the
+  document cites; `@` and the label of a section, a chapter, a part or a titled list, for the works cited inside it,
+  numbered from 1 there; `@` and the label of a library, `<library #mine>`, for every work of that library, each with
+  the number it has in the document; `library` for every work of every library, cited or not. A label that names
+  nothing, or something else, gives a warning, and the list shows no work. The page writes the value on the list,
+  `data-references-from`. An export to Quarto, Pandoc or LaTeX writes a list named to a place or a library as its
+  format's one list of every work cited, and says so; the JATS file holds one list of every work cited.
 - A list of references can carry a title of its own: `<bibliography | Cited Works>`, or
   `<bibliography>Cited Works</bibliography>`. The title is a heading, listed in the contents unless the list carries
-  `-listed`, with no number unless it carries `+numbered`; in eHTML it is the list's `<emd-title>`. A book's own list
-  stands in a chapter titled by the list's title, or "References" for a list with none.
+  `-listed`, with no number unless it carries `+numbered`; in eHTML it is the list's `<emd-title>`. A titled list a
+  book's main file writes outside a chapter stands in a chapter of its own, titled by the list's title.
 - A list of references written in a table's cell is not shown, and the run says so (#1090). Before, the cell showed
   an empty list and the run warned that the document had no list.
 - A page you can edit has three buttons: View, Edit and Side by side, on an article and on a book's chapter. Switching
@@ -431,24 +489,19 @@ and the date. The commit log is the record of every change.
   author's `<name>`: see "Breaking changes").
 - Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
   showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
-  stayed empty. In a book whose chapters have lists of their own, a chapter that cites works and has no list gets a list
-  at its end, and a warning says so; the works cited outside every chapter get a list at the end of the book, unless
-  the main file writes the book's list. Before, such a work was in no list.
-- A list of references written in a chapter of a book in one file stands in that chapter and holds the chapter's works,
-  and the chapter goes on after it. Before, the list went to the end of the book, and the chapter's words after it left
-  the chapter. A list after which the book shows nothing more, or only its appendices, is still the book's list, with
-  every work, when no chapter has a list of its own. A list a book's master writes between two chapter files stands
-  between them.
-- A book built with one page for each chapter, a website's books included, gives the book's list of references a page
-  of its own, named from its heading (`references.html` by default): at the end of the book, or between the two
-  chapter files its master writes it between. The list of chapters and the "previous" and "next" links show it.
-  Before, that list was on no page. A book with no chapter yet whose words cite a work has that page too, and its
-  warning says "its pages are its cover and its list of references".
-- A book's own list of references stands in a chapter of its own, titled by the list's heading and with no number, as
-  in LaTeX and Quarto: the list written in the main file, and the one Enscribe adds at the end of the book. The words
+  stayed empty.
+- A list of references written in a chapter of a book in one file stands in that chapter, and the chapter goes on
+  after it. Before, the list went to the end of the book, and the chapter's words after it left the chapter.
+- A book built with one page for each chapter, a website's books included, gives a titled list its main file writes
+  outside a chapter a page of its own, named from its title (`references.html` for "References"): at the end of the
+  book, or between the two chapter files its main file writes it between. The list of chapters and the "previous" and
+  "next" links show it. Before, that list was on no page. A book with no chapter yet that writes such a list has that
+  page too, and its warning says "its pages are its cover and its list of references".
+- A titled list a book's main file writes outside a chapter stands in a chapter of its own, titled by the list's title
+  and with no number, as in LaTeX and Quarto. The words
   the main file writes after the list, up to the next chapter, are in that chapter, with their notes and headings. In
-  a book with one page for each chapter they are on the list's page; before, they were on no page. A list written before
-  the first chapter stands there, a page before chapter one; before, it went to the end of the book. The contents of a
+  a book with one page for each chapter they are on the list's page; before, they were on no page. A titled list written
+  before the first chapter stands there, a page before chapter one; before, it went to the end of the book. The contents of a
   book on one page list that chapter; before, they left the book's list out. The JATS export writes the chapter as a
   `<book-part book-part-type="bibliography">`. The Quarto export writes a list a chapter of a book in one file holds in
   that chapter, as the page shows it; before, it wrote the list at the end of the book.
@@ -525,6 +578,14 @@ and the date. The commit log is the record of every change.
 - In a book with its notes in the margin, the arrows to the next and the previous chapter are not drawn beside the
   text on a wide screen, as in a book whose lists float; the links at the chapter's foot lead on. Before, the arrows
   covered the text and its notes.
+- In dark mode and in every theme, a book's arrows to the next and the previous chapter and its button back to the top
+  have the page's background. Before, they stood white on a dark page, and on the cream page of the `tufte` theme.
+  Everything Enscribe draws around a page takes the theme's colours the same way: the focus ring of an arrow follows
+  the link colour, the editor's message of an error is in the theme's error colour (lighter on a dark page, where the
+  old red was hard to read), and the hover preview of a reference has the page's background, words and border in
+  light mode too. The bar's menus and the notes of the settings panel have the settings panel's shadow, a little
+  deeper than before, and the settings panel's "i" mark is in the theme's body font (a sans-serif in `modern`, where
+  it was Georgia).
 - A book built as one page with `--toc --chapter-nav`, which shows one chapter at a time, shows that chapter's own
   links to the previous and the next chapter once: "← 1 Wells". Before, a second bar stood under them, each number
   touching its title and a note in the title adding its number ("← 1Wells1"). With `page-navigation=false` the
@@ -629,10 +690,26 @@ and the date. The commit log is the record of every change.
   paragraph, in the code, even when they begin like a list item, as Pandoc reads them; before, such a line could start
   a list.
 - A `$$` left without its partner, or a formula tag opened in a line and never closed, no longer cuts a code block, a
-  box or a list written in the lines after it, in a document written in one file: the page shows the flag where it
-  stands, and the rest as it reads with the `$$` written `\$\$`, a footnote after it on its line included, and
-  emphasis written around it. Before, such a block was cut at its first blank line, and what followed was misread.
-  In a book or a document that includes another file, such a block is still cut, as before.
+  box or a list written in the lines after it, in any file of a document: the page shows the flag where it stands, and
+  the rest as it reads with the `$$` written `\$\$`, a footnote after it on its line included, and emphasis written
+  around it. Before, such a block was cut at its first blank line, and what followed was misread.
+- An opening tag of words with no closing tag, such as `This is <b>bold text`, is flagged with a warning that names it
+  and its line, and the words after it show. So is one alone on its line that gives only a class, such as `<b .warn>`.
+  Before, each became an empty tag and nothing said so. An opening tag that names something else to show, a link's
+  address, a picture's file or a citation's key, stays whole, as before.
+- An HTML opener left open in a line of text, `<!--` with no `-->` in its paragraph, or `<!DOCTYPE`, `<?`,
+  `<![CDATA[` or a tag's quoted value with no closer on its line, gets a warning that names it and its line; the page
+  shows its characters, as before. A tag written over lines after it, such as a footnote that holds a list, now reads
+  whole. Before, nothing warned, and such a footnote was cut and flagged, with its list outside it.
+- A line that begins with `<!--`, `<?`, `<!DOCTYPE` or `<![CDATA[` and is never closed no longer hides the rest of
+  its list item, quotation or document: its characters show as words with a warning that names it and its line, and
+  what follows reads, headings, boxes and included parts among it. Before, everything after it was shown as typed, as
+  raw HTML, with only the warning that raw HTML is passed through.
+- A code block whose closing fence never comes gets a warning at its opening fence; the rest of its list item,
+  quotation or document is still code, as Markdown reads it. Before, nothing said so.
+- A tag left open in a book's main file, or a `$$` left open in a main file before an included part, no longer leaves
+  out the chapters or the part after it: Enscribe reads each file, and gives back what a tag left open took, before it
+  puts the files together. Before, the chapters after such a tag were empty, and the include showed as an unknown tag.
 - Code and mathematics written by name (`<inline-code>`, `<inline-math>`, `<display-math>`) show. Before, they left
   an empty place on the page and in exports. A tag that runs over three or more lines inside a sentence no longer
   stops the whole document. `lift`, `lower` and the imports keep code and mathematics whole, and what no form can
@@ -667,6 +744,9 @@ and the date. The commit log is the record of every change.
   group with no title, links to the other pages from the folder it stands in, and the other pages link to it the same
   way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the
   server's root.
+- On a live website or book, a click on a link with a key held does what the browser does with any link: Ctrl (Cmd on
+  a Mac) opens the page in a new tab, Shift in a new window, and Alt saves it. The same holds for the links of a book's
+  paging view (`--chapter-nav`). Before, such a click opened the page in the same tab.
 - The live copy of a website (`build --live`) takes the theme, `text-width` and `wide` its main file sets, on every
   page that sets none of its own, as the built site does. Before, its pages kept the default theme.
 - A page of a website that sets its own theme shows that theme alone, on the built site, in the live copy, in the
@@ -830,14 +910,29 @@ and the date. The commit log is the record of every change.
   asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
   pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,
   such a page showed each of those pictures broken, and each such link led nowhere, with no warning.
+- In a website, a picture a page in a folder names with `../` (`../logo.png`) is the file it names, on the built site as in
+  the source. Before, it was placed from where the menu put the page, so it could stand over another page's picture of
+  that name, or be left out as standing outside the built site.
+- A website's live folder (`enscribe build --live`) holds the files its pages and its footer read from the web, fetched
+  once for the whole site, so its pages show them with no network, as an article's live folder does. Before, each page
+  fetched them from the other site whenever it was opened.
+- A website's built site holds the files its pages link to (`<a report.pdf | the report>`), from a page at the site's
+  top too. Before, only a page in a folder of its own took them, with the rest of its folder.
+- A website's live folder holds the icon its main file names (`<meta type=website icon=logo.png>`), as the built site
+  does, and the files a page written in the menu shows and reads. Before, the live site showed no icon, and such a page
+  showed its pictures broken.
+- A website's live folder says each file a page puts together, reads or shows that is not there, and goes on; the live
+  page shows it missing, as the built site does. Before, it said nothing of such a file, and stopped at a part (an
+  included file, a book's chapter) that was not there.
 - A page of a live website shows its library and its tables' data when it is first shown, whether or not it includes
   another file. Before, a page that included none showed its citations as `??cite` and its tables as not loaded.
 - The footer of a live website follows an `<include>`, as the built site does. Before, it showed the tag as text.
 - On a live website, an edit made on one page shows on every page that reads the edited file. Before, another page
   that included it showed the old words until the site was loaded again.
 - A warning about text written in a website's menu (a page written there, or text after a page's item) names the
-  website's main file at its line, and is said once, but for a few warnings the earliest steps make. Before, the live
-  site said each twice, and the warning named the page's file, or no file.
+  website's main file at its line, and is said once, built and live. Before, the live site said each twice, the built
+  site said twice those its earliest steps make (the width of a figure that has no picture), and the warning named the
+  page's file, or no file.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.
@@ -866,7 +961,7 @@ and the date. The commit log is the record of every change.
   (`eval=FALSE`, `include: false`, `fig-show: hide` and their kin) stays a listing, so later figures keep their
   numbers.
 - Importing a file that asks for every work (`nocite: "@*"`, `\nocite{*}`), or a JATS article whose list holds works
-  its text does not cite, gives `<bibliography type=full>`, and exporting gives the same request back.
+  its text does not cite, gives `<bibliography references-from=library />`, and exporting gives the same request back.
 - Importing a JATS file numbers an item only where its `<label>` gives a number ("Figure 1", "(A.1)"). Before, every
   figure, table and equation was numbered, also one the file showed with no number.
 - An import says more about what it leaves out: what a left-out LaTeX command held (up to 80 characters), a

@@ -763,11 +763,11 @@ export:
     round-trip: maps
     note: "The empty block Quarto fills, `::: {#refs}`, where the page shows the list, with no heading, as the page gives the list none: a heading the author wrote over the list is a heading of the author's, written as any is."
   - id: bibliography-full
-    from: bibliography[type=full]
+    from: bibliography[references-from=library]
     example: |-
       Read on.
 
-      <bibliography type=full />
+      <bibliography references-from=library />
 
       <data>
       <library format=bibtex>
@@ -781,9 +781,35 @@ export:
       </data>
     disposition: maps
     to: Div[id=refs]
-    back: bibliography[type=full]
+    back: bibliography[references-from=library]
     round-trip: maps
     note: "A list that asks for every work: the block Quarto fills, with no heading, and the metadata's entry `nocite: \"@*\"`, Quarto's own request."
+  - id: bibliography-place
+    from: bibliography[references-from^=@]
+    example: |-
+      <# #sec:field | Field work #>
+
+      Supported by data <cite @goodall2024>.
+
+      <bibliography references-from=@sec:field />
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: degrades
+    to: Div[id=refs]
+    back: bibliography
+    round-trip: degrades
+    message: A list of one place's or one library's works (`references-from=@…`) is written as the format's list of every work cited.
+    limit: language
+    note: "A list narrowed to a place: Quarto has no list of one place's works, so it fills the block with every work cited, and the run says so. It comes back as a list of every work."
   - id: bibliography-title
     from: bibliography-title
     example: |-
@@ -849,25 +875,34 @@ import:
     to: display-math[id]
     note: Quarto reads only an id that starts `eq-` there; `{#eq-x}.` and `{#other}` stay as written, as in Quarto.
 
+  # A captioned figure holds the image with its own attributes. A picture alone carries them itself.
+  - id: figure-alt
+    from: Figure
+    variant: whose picture has a `fig-alt` description
+    example: '![A cup.](probe.png){#fig-probe fig-alt="A brown cup."}'
+    disposition: maps
+    to: fig[alt]
+    note: Its picture's `fig-alt` supplies the text for screen readers, even when empty. Without it the picture's description still supplies the text. The caption is unchanged.
+
   # ── A picture with a figure's label and no caption (#187, C1) ───────────────
   # Pandoc makes a Figure only of a picture with a caption: this one reaches the table as a picture alone in its
   # paragraph, which the row of Pandoc's tree for that (`image-alone`) makes a figure not numbered. Quarto numbers
   # it by its label.
   # The row of Pandoc's tree for a picture alone (`image-alone`), overridden here (the same `from` and variant), so
-  # that it and `figure-bare` are decided together; it says what that row says.
+  # that it and `figure-bare` are decided together. Both also read `fig-alt` as `figure-alt` does.
   - id: quarto-image-alone
     from: Image
     variant: alone in a paragraph or a tight block
-    example: '![](probe.png){width=40%}'
+    example: '![](probe.png){width=40% fig-alt="A brown cup."}'
     disposition: maps
-    to: fig[numbered=false][width]
-    note: It takes in the paragraph it is alone in. Its description, if it has one, becomes the figure's `alt`. Pandoc's Markdown makes a figure of an image with a caption. One with a figure's label is `figure-bare`'s.
+    to: fig[numbered=false][width][alt]
+    note: It takes in the paragraph it is alone in. Its `fig-alt`, or its description if absent, becomes the figure's `alt`. Pandoc's Markdown makes a figure of an image with a caption. One with a figure's label is `figure-bare`'s.
   - id: figure-bare
     from: Image[id^=fig-]
     variant: alone in a paragraph or a tight block, with a figure's label and no caption
-    example: '![](probe.png){#fig-probe width=40%}'
+    example: '![](probe.png){#fig-probe width=40% fig-alt="A brown cup."}'
     disposition: maps
-    to: fig[width]
+    to: fig[width][alt]
     note: It takes in the paragraph it is alone in, as `quarto-image-alone` does, and is numbered, as Quarto numbers it. A picture with another id, or none, is `quarto-image-alone`'s.
 
   # ── A figure or a table whose id is not its kind's label (#187; found on #638) ───────────────────

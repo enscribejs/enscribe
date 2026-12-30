@@ -84,6 +84,9 @@ import { readMarkdownCells } from '../lib/markdown-cells.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { tipText, sayTipOnce } from '../../core/markdown-forms.js';
 import { sayMarkdownTips } from '../lib/markdown-finder.js';
+import { sayLeftOpen } from './recover-unclosed-tags.js';
+import { wholeWithoutCloser } from '../../core/opener-shows.js';
+import { NO_CLOSING_TAG } from '../../parser/from-markdown.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
 import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts, isMetadataLine, enclosesItsBody } from '../lib/section-kinds.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
@@ -634,6 +637,9 @@ function readMarkdownRows(rows, run, places, file) {
   if (places) placeIn(tree.children, places);
   // Each cell's words are read by the one cell reader, as the reading reads a bare table's (#1077, #898).
   readMarkdownCells(tree, run.readCellWords, file);
+  // An HTML opener left open in a cell is said here, where the gate reads these rows, before it carries a cell that
+  // holds only words as its text (the document's own are said where the gate starts).
+  sayLeftOpen(tree, file);
   return tree.children ?? [];
 }
 
@@ -1543,6 +1549,17 @@ const NORMALIZATIONS = [
     predicate: (node) => isEnscribeTag(node) && CONFIGURATION_TAGS.has(node.tagname),
     normalize: (node, file) => liftConfigKwargs(node, file),
   },
+  // A list of references' older spelling of what it holds (interpreter.md §3.12, "What a list holds"; reply 39-100):
+  // `type=full` is `references-from=library`, and `type=cited-only` the default, so the source a writer gives back says
+  // the setting by its one name ("Accept standard spellings").
+  {
+    predicate: (node) => isEnscribeTag(node, 'bibliography') && node.kwargs?.type != null && node.kwargs['references-from'] == null,
+    normalize: (node) => {
+      const { type, ...kwargs } = node.kwargs;
+      node.kwargs = String(type) === 'full' ? { ...kwargs, 'references-from': 'library' } : String(type) === 'cited-only' ? kwargs : node.kwargs;
+      return node;
+    },
+  },
 
   // ─── Group A2.5: frameable element kwarg → child-tag lift ─────────────
   //
@@ -2032,19 +2049,48 @@ function valuesOnOneLine(node, file) {
   }
 }
 
-/** Merged predicate: any node the gate must visit — to read its flags and words (an enscribeTag carrying words, flags
- *  or settings: promoteNodeBareBooleans), a value holding a line break, and/or a normalization rule. */
+/** Merged predicate: any node the gate must visit — an opener left without its closer (leftWithoutCloser), a tag whose
+ *  flags and words it reads (an enscribeTag carrying words, flags or settings: promoteNodeBareBooleans), a value
+ *  holding a line break, and/or a normalization rule. */
 function needsGateVisit(node) {
-  return (isEnscribeTag(node) && ((node.positional?.length ?? 0) > 0 || Object.keys(node.booleans ?? {}).length > 0
-    || Object.keys(node.kwargs ?? {}).length > 0))
+  return leftWithoutCloser(node)
+    || (isEnscribeTag(node) && ((node.positional?.length ?? 0) > 0 || Object.keys(node.booleans ?? {}).length > 0
+      || Object.keys(node.kwargs ?? {}).length > 0))
     || (isAuthoredTag(node) && hasLineBreakInValue(node))
     || isNormalizable(node);
+}
+
+/**
+ * An opener with no closer whose tag holds words and that gives it nothing else to show (#1096; shorthand-syntax.md,
+ * "An opener with no closer"): the grammar read it as a whole tag with no words (`<b>`), but its words never came. One
+ * written with its bar or its slash (`<b | >`, `<b/>`) is whole as written. Asked of the tag's canonical name.
+ */
+function leftWithoutCloser(node) {
+  if (!isEnscribeTag(node) || node.form !== 'short' || node.content != null || node.selfClosing || endsInSlash(node)) return false;
+  return !wholeWithoutCloser(canonicalTagname(node.tagname), node);
+}
+
+/**
+ * An opener whose last character before its `>` is a slash, as `<aside width=a/>`. The finder reads it as closing
+ * itself (parser/syntax.js, `scanOpenAttrs`: a slash before `>` leaves the tag to the named-tag tokenizer), while the
+ * grammar reads the slash as the end of the last value (`width` is `a/`), so the node does not say `selfClosing`
+ * (#962). It is written with its slash, as the finder read it. Lifespan: until #962 makes the two readings agree;
+ * then `selfClosing` says it, and this goes.
+ */
+function endsInSlash(node) {
+  return /\/\s*$/.test(node.rawArgs ?? '');
+}
+
+/** Such an opener as every opener left open is: its flag, with the one warning its handler says. */
+function asLeftOpen(node) {
+  return { ...node, type: 'enscribeTagError', form: 'long', content: '', error: NO_CLOSING_TAG, opener: `<${node.tagname}${node.rawArgs ?? ''}>` };
 }
 
 /** Merged per-node process: values on one line, promote (pre-alias, rule 1 above), then
  *  dispatch. A node with no rule returns itself — walkNormalize's identity-splice path,
  *  whose descent is identical to the non-match branch. */
 function promoteThenNormalize(node, file, run) {
+  if (leftWithoutCloser(node)) return asLeftOpen(node);
   if (isAuthoredTag(node)) valuesOnOneLine(node, file);
   if (isEnscribeTag(node)) promoteNodeBareBooleans(node, file);
   return isNormalizable(node) ? normalizeNode(node, file, run) : node;
@@ -2073,6 +2119,9 @@ export function enscribeNormalizeToCanonical(options = {}) {
     // so a thrown error doesn't leak the flag across documents.
     _bookContextFlag.isBook = isBookDocType(file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article');
     try {
+      // An HTML opener left open, shown as typed: its warning, from its words, before the rules carry a cell that holds
+      // only words as its text (#1063; shorthand-syntax.md, "An HTML opener left open").
+      sayLeftOpen(tree, file);
       // #219 + the rule walk, ONE traversal (see the merge header above).
       walkNormalize(tree.children ?? [], needsGateVisit, (node) => promoteThenNormalize(node, file, run));
       // #85: validate host format words against their accept-sets. Runs AFTER

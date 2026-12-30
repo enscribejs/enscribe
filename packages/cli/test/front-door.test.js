@@ -69,10 +69,10 @@ A paragraph that links to <a https://example.org/x | an address>, to <a try-it |
 Last <a home | home>.
 `;
 const PAGES = [
-  { slug: 'home', title: 'Home', path: '' },
-  { slug: 'try-it', title: 'Try It!', path: 'try-it' },
-  { slug: 'what-works', title: 'What Works Today', path: 'what-works' },
-  { slug: 'deep', title: 'Deep', path: 'group/deep' },
+  { slug: 'home', title: 'Home', address: '' },
+  { slug: 'try-it', title: 'Try It!', address: 'try-it/' },
+  { slug: 'what-works', title: 'What Works Today', address: 'what-works/' },
+  { slug: 'deep', title: 'Deep', address: 'group/deep/' },
 ];
 const SITE = 'https://example.org/site/';
 
@@ -199,12 +199,15 @@ export async function run_tests() {
   {
     const masterSource = readFileSync(join(WEBSITE_MINI, 'index.emd'), 'utf8');
     const listed = pageAddresses({ masterSource, masterDir: WEBSITE_MINI });
-    const { pages } = buildStaticWebsite({ masterSource, masterDir: WEBSITE_MINI, defaultCss: '' });
-    const built = [...pages.keys()].filter((p) => p.endsWith('index.html') && p !== 'not-found/index.html').sort();
-    const said = listed.map((p) => (p.path === '' ? 'index.html' : `${p.path}/index.html`)).sort();
+    const { pages, site } = buildStaticWebsite({ masterSource, masterDir: WEBSITE_MINI, defaultCss: '' });
+    // Each page as the build writes it (its references) is each page as pageAddresses lists it, and no other; a page's
+    // file is among the built pages (#939).
+    const built = Object.entries(site.references.pages).map(([slug, p]) => `${slug} ${p.address} ${p.folder}${p.file}`).sort();
+    const said = listed.map((p) => `${p.slug} ${p.address} ${p.folder}${p.file}`).sort();
     assert.deepEqual(said, built, 'every page is where the build writes it');
-    assert.ok(listed.some((p) => p.path.includes('/')), 'a page in a menu group sits under the group\'s folder');
-    assert.equal(listed[0].path, '', 'the home page is the site\'s address itself');
+    assert.ok(listed.every((p) => pages.has(`${p.folder}${p.file}`)), 'and each page\'s file is a page the build writes');
+    assert.ok(listed.every((p) => !p.address.startsWith('resources/')), 'a page in a menu group stands where its file stands: the group makes no folder');
+    assert.equal(listed[0].address, '', 'the home page is the site\'s address itself');
     console.log(`PASS: front-door — pageAddresses gives the build's paths (${said.join(', ')})`);
 
     // The cases a page's name and place can take (the review's finding 8): a page written in the main file, a page whose
@@ -214,10 +217,10 @@ export async function run_tests() {
       const edge = '<meta type=website>\n<title | Edge>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item | Imprint>\n\nWritten in the main file.\n\n<nav-group title="Group">\n<item src="ghost" | Ghost>\n<item src="a" | Same>\n<item src="b" | Same>\n</nav-group>\n</nav>\n';
       for (const f of ['home', 'a', 'b']) writeFileSync(join(dir, `${f}.emd`), `Words of ${f}.\n`);
       const listed2 = pageAddresses({ masterSource: edge, masterDir: dir });
-      const built2 = [...buildStaticWebsite({ masterSource: edge, masterDir: dir, defaultCss: '' }).pages.keys()]
-        .filter((p) => p.endsWith('index.html') && p !== 'not-found/index.html').sort();
-      const said2 = listed2.map((p) => (p.path === '' ? 'index.html' : `${p.path}/index.html`)).sort();
-      assert.deepEqual(said2, built2, 'every page, written in the main file, missing or named twice, is where the build writes it');
+      const built2 = buildStaticWebsite({ masterSource: edge, masterDir: dir, defaultCss: '' }).pages;
+      const said2 = listed2.map((p) => `${p.folder}${p.file}`).sort();
+      assert.ok(said2.every((f) => built2.has(f)) && new Set(said2).size === said2.length,
+        `every page, written in the main file, missing or named twice, is where the build writes it: ${said2.join(', ')}`);
       assert.equal(new Set(listed2.map((p) => p.slug)).size, listed2.length, 'two pages with one title have two names');
       console.log(`PASS: front-door — pageAddresses on the hard cases (${said2.join(', ')})`);
     } finally {
@@ -229,11 +232,11 @@ export async function run_tests() {
   {
     const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
     assert.ok(readme.includes(README_BEGIN) && readme.includes(README_END), 'the README has its marked lines');
-    assert.match(README_BEGIN, /docs-source\/home\/index\.emd/, 'the opening line names the file the words are made from');
+    assert.match(README_BEGIN, /docs-source\/home\.emd/, 'the opening line names the file the words are made from');
     assert.match(README_BEGIN, /npm run docs:gen/, 'and the command that makes them');
     const docs = join(ROOT, 'docs-source');
     const made = readmeWords({
-      homeSource: readFileSync(join(docs, 'home', 'index.emd'), 'utf8'),
+      homeSource: readFileSync(join(docs, 'home.emd'), 'utf8'),
       pages: pageAddresses({ masterSource: readFileSync(join(docs, 'index.emd'), 'utf8'), masterDir: docs }),
       siteUrl: siteUrlOfBuild(readFileSync(join(ROOT, 'package.json'), 'utf8')),
     });
@@ -244,11 +247,11 @@ export async function run_tests() {
     const cliReadme = readFileSync(join(ROOT, 'packages', 'cli', 'README.md'), 'utf8');
     const site = siteUrlOfBuild(readFileSync(join(ROOT, 'package.json'), 'utf8'));
     // A link whose path is a page's path is a link to that page: it must be the page's address at the build's address.
-    const sitePages = pageAddresses({ masterSource: readFileSync(join(docs, 'index.emd'), 'utf8'), masterDir: docs }).filter((p) => p.path !== '');
+    const sitePages = pageAddresses({ masterSource: readFileSync(join(docs, 'index.emd'), 'utf8'), masterDir: docs }).filter((p) => p.address !== '');
     const siteLinks = [...cliReadme.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1])
-      .map((u) => ({ u, page: sitePages.find((p) => new URL(u).pathname.endsWith(`/${p.path}/`)) })).filter((l) => l.page);
+      .map((u) => ({ u, page: sitePages.find((p) => new URL(u).pathname.endsWith(`/${p.address}`)) })).filter((l) => l.page);
     assert.ok(siteLinks.length > 0, 'the command package\'s README links to pages of the site');
-    for (const { u, page } of siteLinks) assert.equal(u, `${site}${page.path}/`, `the command package's README links to "${page.title}" at the build's address`);
+    for (const { u, page } of siteLinks) assert.equal(u, `${site}${page.address}`, `the command package's README links to "${page.title}" at the build's address`);
     throwsNaming(() => checkReferenceLabels(`${readme}\nSee [the guide][no-such-page].\n`), /no-such-page/, 'a hand-written link to no page: it fails, naming it');
     const outside = readme.replace(readmeRegion(readme), '');
     assert.ok(!outside.includes(siteUrlOfBuild(readFileSync(join(ROOT, 'package.json'), 'utf8'))),
@@ -294,7 +297,7 @@ export async function run_tests() {
       writeFileSync(join(dir, 'm.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>');
       const marked = buildStaticWebsite({ masterSource: master('.logo '), masterDir: dir, defaultCss: '' });
       const plain = buildStaticWebsite({ masterSource: master(''), masterDir: dir, defaultCss: '' });
-      for (const p of ['index.html', 'group/about/index.html']) {
+      for (const p of ['index.html', 'about.html']) {
         assert.match(marked.pages.get(p), /<a class="enscribe-site-brand logo" [^>]*><img class="enscribe-site-brand-icon"/, `static ${p}: the marked site's brand carries the class`);
         assert.match(plain.pages.get(p), /<a class="enscribe-site-brand" /, `static ${p}: an unmarked site's brand carries none`);
       }

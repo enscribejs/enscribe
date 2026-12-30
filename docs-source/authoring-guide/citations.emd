@@ -110,38 +110,57 @@ stays at the end of the document. A list written in a box, such as an aside, is 
 Enscribe leaves it empty, and tells you so. A list written in a table's cell is not shown, and Enscribe
 tells you so too.
 
-In a book, you can add a list to a chapter: write <`<bibliography />`> in that chapter, whether the chapter is in the
-book's one file or in a file of its own. Enscribe puts there the works that chapter cites:
+Each list holds every work the document cites, wherever you write it. In a book, you can write a list in a chapter,
+whether the chapter is in the book's one file or in a file of its own. The list stands there, and the chapter goes on
+after it:
 
 <``` enscribe |
 <bibliography />
 ```>
 
-Here is the list for this chapter:
+This guide is a book, so here is a list of every work the guide cites:
 
 <bibliography />
 
-In a book whose chapters have no list of their own, write <`<bibliography />`> once, after the last chapter. The list
-then holds every work the book cites. You can also write it before the appendices.
+To keep a list to the works one chapter cites, give the chapter a label and name it on the list, after
+<`references-from=@`>:
 
-If one chapter has its own list, every chapter that cites works gets a list of its own. A chapter that has no list
-gets one at its end, and Enscribe tells you so. In a book in one file, a list on its last line is then the last
-chapter's list, as in LaTeX.
+<``` enscribe |
+<chapter #ch:otters | Otters>
 
-To have a list in each chapter and a list of every work as well, write each chapter in a file of its own. Then write
-<`<bibliography />`> in the main file, after the last chapter file. That list holds every work the book cites. A book
-in one file has no way to do this yet (<a https://github.com/enscribejs/enscribe/issues/997 | #997>).
+Otters fish at night <cite @lark2020>.
 
-The book's own list stands in a chapter of its own, as in LaTeX and Quarto. The chapter's title is the list's title,
-<`<bibliography | Works Cited>`>, or "References" when the list has none. The chapter has no number unless the list
-carries <`+numbered`>, and the book's contents list it. It stands where you write the list. Words you write in the main file after the
-list, before the next chapter, are in the list's chapter too.
+<bibliography references-from=@ch:otters />
+```>
 
-When a book has one page for each chapter, the list's chapter is a page of its own. If each chapter is a file of its
-own, and you write <`<bibliography />`> in the main file between two chapters, the page comes between those two
-chapters. A chapter's own list stays on the chapter's page.
+That list holds only the works cited in the chapter Otters, and numbers them from 1. A section or a part works the
+same way: name its label. If the label names nothing, or names something else, such as a figure, the list shows no
+work, and Enscribe tells you so.
 
-To list every work in your libraries, cited or not, write <`<bibliography type=full />`>.
+A list with a title, written in the book's main file outside a chapter, stands in a chapter of its own, as in LaTeX and
+Quarto. You can write it before the first chapter, or after a chapter file. The list's title is the
+chapter's title: <`<bibliography | Works Cited>`>. The chapter has no number unless the list carries <`+numbered`>,
+and the book's contents list it. Words you write in the main file after the list, before the next chapter, are in the
+list's chapter too.
+
+A list with no title is not a chapter of its own. It stands where you write it: after a chapter file, at the end of
+that chapter; before the first chapter, on the book's cover. In a book in one file, everything after a chapter's
+heading is that chapter's, a titled list too. To end such a book with its list in a chapter of its own, write the
+chapter, then the list:
+
+<``` enscribe |
+<book-part type=bibliography -numbered | References>
+
+<bibliography />
+```>
+
+When a book has one page for each chapter, the list's chapter is a page of its own. A list written in a chapter
+stays on the chapter's page.
+
+To list every work in your libraries, cited or not, write <`<bibliography references-from=library />`>. To list every
+work of one library, give the library a label, <`<library #mine bibtex>`>, and name it:
+<`<bibliography references-from=@mine />`>. Enscribe also reads the older <`<bibliography type=full />`>, and writes
+it as <`references-from=library`>.
 
 <# Choosing a citation style #>
 

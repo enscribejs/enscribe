@@ -74,7 +74,7 @@ const PAGES = [
   // With its chapter list off, a chapter keeps its left margin, empty, at its width (#951, #952).
   { page: 'book-noleft.html/the-first-chapter.html', what: "a book's chapter with chapter-nav=false",
     order: ['text', 'right-margin'], empty: 1 },
-  { page: 'site/out/a-small-book/the-first-chapter.html', what: "a website's book chapter with chapter-nav=false",
+  { page: 'site/out/the-first-chapter.html', what: "a website's book chapter with chapter-nav=false",
     order: ['text', 'right-margin'], empty: 1 },
 ];
 const WIDTHS = [1600, 1100];   // wide enough for each page's three columns (page-columns.md, "When a page becomes one column")

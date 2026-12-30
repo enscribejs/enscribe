@@ -156,7 +156,7 @@ Each token's <b | Role> (the column in the token reference above) selects its ru
 <li> <b | text> — text lightens and reflects (L′ = 1 − 0.75·L, clamped to the readable band), preserving the emphasis <i | order>: primary stays brightest, muted stays dimmest.
 <li> <b | accent> — links, the accent, the error flag, and callout accents keep their hue and rise into the contrast-on-dark band (L′ = 1 − 0.6·L, clamped to \[0.65, 0.84]), chroma slightly tamed — vivid, never neon.
 <li> <b | border> — rules and dividers mute: near-neutral grays whose visibility <i | order> survives (the further from white in light, the further from black in dark), clamped to a muted band — visible, never crisp.
-<li> <b | shadow> — a shadow is not derived from a colour. <`default.css`> gives each shadow token its dark value in its own dark block (the per-token override, below): a darker shadow than in light, so that it still shows on a dark page.
+<li> <b | shadow> — a shadow is not derived from a colour. It keeps its light value in dark mode, as the shadows of Bootstrap do, the toolkit Quarto's pages are built on. A theme that wants another shadow in dark mode gives it with the per-token override, below.
 <li> <b | tint> — callout washes become a just-above-surface wash of the same hue.
 <li> <b | alias> — tokens defined as <`var(<another token>)`> are never derived; they follow their referent.
 <li> <b | fixed> — non-colour tokens (fonts, weights, sizes, leading, spacing, layout) pass through untouched: dark never changes typography or geometry.

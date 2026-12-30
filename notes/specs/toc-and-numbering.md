@@ -122,9 +122,9 @@ written with no title is not a heading: it is neither listed nor numbered.
 
 The overrides are boolean attributes on the heading. `listed` and `numbered` default **on**, so the
 meaningful authored form is the opt-out — `<section -listed | …>`,
-`<book-part type="appendix" -numbered | …>`. The `+flag` / bare forms set the default (on) explicitly
-and are therefore redundant: a bare *known* boolean parses as `true`
-([#219](https://github.com/enscribejs/enscribe/issues/219)), and a bare unknown name stays
+`<book-part type="appendix" -numbered | …>`. The `+flag` form sets the default (on) explicitly
+and is therefore redundant; a bare known boolean sets nothing and is warned about (`shorthand-syntax.md`,
+"Boolean argument naming"), and a bare unknown name stays
 unrecognized, so a typo never becomes a phantom boolean. A sign is a spelling of its element, so
 it reads a bare known boolean as the named tag does: a heading's `<## listed | … ##>` is
 `<sub-section +listed | …>` ([#554](https://github.com/enscribejs/enscribe/issues/554)).
@@ -268,9 +268,8 @@ the live one share that pass.
 *Implementation status:* the **table-of-contents** half is wired (#218) — the config-driven contents
 listing, read in the shared compiler so the static build and the live render honor it identically.
 Authoring: valued kwargs take a value (`toc-depth=2 toc-location=right`); a boolean `<config>` kwarg
-takes the **bare** canonical form (`<config toc>`) or, equivalently, `=true` / `+flag`, and `-flag` is
-`=false` (`shorthand-syntax.md`, "Boolean argument naming"; [#977](https://github.com/enscribejs/enscribe/issues/977)) — the bare
-known-boolean form now parses ([#219](https://github.com/enscribejs/enscribe/issues/219)). The
+takes `+flag` or, equivalently, `=true`, and `-flag` is `=false` (`shorthand-syntax.md`, "Boolean argument naming";
+[#977](https://github.com/enscribejs/enscribe/issues/977)); a bare `<config toc>` sets nothing and is warned about. The
 per-heading `listed` override defaults on, so its authored form is the opt-out `<section -listed | …>`.
 The gate-tested behaviors — off-by-default,
 `toc-depth`, `toc-location` body/left/right, `toc-expand` initial expansion, `-listed`, and the

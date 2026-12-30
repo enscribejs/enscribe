@@ -195,18 +195,34 @@ Attributes can appear in any order. Multiple positional, multiple flags, multipl
 
 ### Boolean argument naming (one rule)
 
-A boolean argument is always **named for its positive (on) sense**, and toggled with the sign: `+name` sets it true, `-name` sets it false, and a bare `name` is the canonical `true` spelling. **Never name a boolean for its off/exception state** (no `unlisted`, no `nohover`), and never an ad-hoc on/off spelling — one uniform rule across the whole vocabulary. Examples: `+numbered`/`-numbered`, `+listed`/`-listed`, `+border`/`-border`, `+open`/`-open`.
+A boolean argument (an on/off setting) is always **named for its positive (on) sense**, and its value is written
+`name=true` or `name=false`; `+name` and `-name` are its short spellings, and `lift` writes the sign (Ariel, 29 December
+2026: "requiring a single character (+|-)" keeps the shorthand "as consistent as possible without being overbearing").
+**Never name a boolean for its off/exception state** (no `unlisted`, no `nohover`), and never an ad-hoc on/off spelling —
+one uniform rule across the whole vocabulary. Examples: `+numbered`/`-numbered`, `+listed`/`-listed`, `+border`/`-border`,
+`+open`/`-open`.
 
-**One reading on every tag, `<config>` included** (#977). A flag is a name the tag lists as a flag; the bare form
-and the sign ask the same question (`isKnownBoolean`). A flag written with its sign wins over the same flag written
-bare, and a flag in either form wins over the same name written with `=`: `<details +open open=false>` is open, and
-`<config +toc toc=false />` has its contents list. So on `<config>` the three forms are one setting: `<config toc />`,
-`<config +toc />` and `<config toc=true />` turn the contents list on, and `<config -toc />` is `<config toc=false />`.
-A `<config>` keeps every setting as a named value (the gate's one rule for where a flag lives, `booleanHome` in
-`normalize-to-canonical.js`), so the gate writes its flags there as `true` or `false`; an element keeps its flags as
-flags. A name that is not one of the tag's flags stays as it was written, bare or signed, and sets nothing, so a typo
-never becomes a setting: `<config +flooble />` and `<config +toc-title />` set nothing. The settings panel rewrites a
-setting in whichever of these forms the `<config>` holds (`settings.md`).
+**A bare word is never an on/off setting** (Ariel: "toc by itself is ambiguous. It should be toc=(true|false)"). A
+lone word on a tag is a positional value where the tag's vocabulary gives it one (`csv` on `<table csv>`, the kind of a
+list on `<list ordered>`), kept for a tag's most common setting. A bare word that is the name of one of the tag's
+on/off settings sets nothing, and one warning names the tag, its line and the one character to add: "`<details open>`:
+a bare `open` sets nothing; write `+open`, or `open=true`." The rule is for on/off settings only: positional values,
+named values, labels and classes are read as before. HTML's own on/off attributes on HTML's own tags follow it too
+(`<details +open>`, `<list ordered +reversed>`, `<a +download>`); a document written in HTML keeps HTML's own rule,
+where an attribute present is on (`ehtml-spelling.md`), and every writer of HTML writes HTML's form.
+
+**One reading on every tag, `<config>` included** (#977). A flag is a name the tag lists as a flag (`isKnownBoolean`):
+an element's `booleans:` in the vocabulary, a `<config>`'s `boolean()` settings. A flag written with its sign wins over
+the same name written with `=`: `<details +open open=false>` is open, and `<config +toc toc=false />` has its contents
+list. The gate keeps every flag of every tag in one place, `node.booleans`, `true` or `false`, whatever form it was
+written in, `<config>`'s included; the document's settings take a `<config>`'s flags from there as `true` or `false`
+(config discovery). A signed name that is not one of the tag's flags sets nothing: `<config +flooble />` and
+`<config +toc-title />` set nothing. The settings panel writes a flag with its sign (`settings.md`).
+
+**A positional word's named spelling.** A vocabulary entry's `positional` item names the setting its word gives
+(`name`), and the word is that setting's short spelling: `<table csv>` is `<table format=csv>`, and `<list ordered>` is
+`<list type=ordered>`. The gate reads the named spelling as the word, by one rule for every tag. `lift` writes the
+word.
 
 The **default is chosen independently of the name** (naming ≠ default). A positively-named boolean may default *on* — `listed`, `numbered` on a `<section>` (opt out with `-listed`/`-numbered`) — or *off* — `numbered` on a `<proof>`, `open` on `<details>` (opt in with `+numbered`/`+open`). The name records the axis; the vocabulary entry's `default` records the resting value. In the archival eHTML, a boolean attribute records the value only when it **deviates from that default**: a deviating `true` is the bare presence form (`<details open>`), a deviating `false` is the transparent valued form (`<section listed="false">`) — so what the author types corresponds to what the eHTML carries.
 

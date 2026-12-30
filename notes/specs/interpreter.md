@@ -1526,8 +1526,8 @@ that answers decides:
 
 1. **The element's own flag**: `+numbered` / `-numbered` (`node.booleans.numbered`), or
    the same written as a value, `numbered=true` / `numbered=false`.
-2. **The document's setting for its kind**, `<config number-<kind>=…>`: `true` (or the
-   bare flag) numbers every element of the kind; `false` numbers none.
+2. **The document's setting for its kind**, `<config number-<kind>=…>`: `true` (or
+   `+number-<kind>`) numbers every element of the kind; `false` numbers none.
 3. **Its label**: an element that is labelled (below) is numbered; one that is not, is not.
 
 So the order is the element, then the document, then the label. **Locally always
@@ -1595,7 +1595,7 @@ citation style, and the pages of a print export.
 
 **An invalid value** (`<config number-equations=label />`) gets one
 `config:invalid-value` warning at config discovery (§3.2): `expected true or
-false (or the bare flag form); the default applies`. It is no setting (§3.2, #529), so the
+false (or the flag with its sign); the default applies`. It is no setting (§3.2, #529), so the
 element's label decides, as the warning says.
 
 A `<minipage>`'s contents are numbered by the box's own numbering settings, not

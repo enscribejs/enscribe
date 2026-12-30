@@ -146,7 +146,8 @@ A reader who presses Edit on a page sees the notation the pages teach.
   `#558` as `\#558`, takes the quotes off `src="@harvest"`, and moves `name=eHTML` into a
   `<name>` tag. The site's main file, `docs-source/index.emd`, contains no Markdown.
 - **What `lower` writes that no reader needs.** A backslash before `#` at the start of a link's
-  words (`\#147`), a backslash before `_` inside a word (`html\_output`), and `toc=true` for `toc`.
+  words (`\#147`), and a backslash before `_` inside a word (`html\_output`). (`toc=true` for a bare `toc` went
+  when a bare word stopped being an on/off setting: `lower` writes `+toc`.)
   Ariel accepted them (2026-12-22): a page looks the same with them. They go when the writer is
   mended (#555, #490). The generated pages then lose them on the next `npm run docs:gen`, and
   `lower` is run again on the hand-written pages, which #879 lists.

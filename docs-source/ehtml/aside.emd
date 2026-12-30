@@ -65,12 +65,12 @@ It can contain multiple paragraphs and other content like
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `open` | kwarg | `true` `false` | HTML's open attribute on &lt;details&gt;. |
+| `+open` / `-open` | flag | default off | HTML's open attribute on &lt;details&gt;: |
 </table>
 
 Produced by: canonical <`<details>`>.
 
-In HTML: <`<details>`>. Its settings are attributes of the same names.
+In HTML: <`<details>`>. Its flags are attributes of the same names. A flag that is off has the value false: <`open="false"`>.
 
 <## Examples ##>
 

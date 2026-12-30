@@ -76,7 +76,7 @@ shorthand_examples:
       More operational options, all from the live kwarg allowlist
       (citation-style, number-sections, number-figures, number-tables,
       number-equations, show-source, parse-data-tables, xref-prefix-*).
-  - source: '<config number-theorems number-figures=false />'
+  - source: '<config +number-theorems number-figures=false />'
     ehtml: ''
     notes: |
       With no setting, an element is numbered when it carries a label

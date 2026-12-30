@@ -112,7 +112,7 @@ Maps to HTML's standard open attribute.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `open` | kwarg | `true` `false` | HTML's open attribute on &lt;details&gt;. |
+| `+open` / `-open` | flag | default off | HTML's open attribute on &lt;details&gt;: |
 </table>
 
 <# #sec:sh-endnotes | <`<endnotes>`> #>

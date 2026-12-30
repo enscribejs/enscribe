@@ -64,12 +64,14 @@ written (a marker as its sign, `<li | …>` as typed), as a tag that cannot stan
 
 ## `<list {args}>` container
 - Explicit `</list>` close.
-- Ordered vs unordered is the element: `<list>` → `ul`; `<list ordered>` (the flag, also `+ordered`) → `ol`.
+- Ordered vs unordered is the element: `<list>` → `ul`; `<list ordered>` → `ol`. The list's kind is a named value,
+  `type` (`unordered`, the default, or `ordered`), and `ordered` is its positional spelling, as `csv` is for
+  `<table csv>` (`shorthand-syntax.md`, "A positional word's named spelling").
 - `marker=` sets CSS `list-style-type`, passed straight through (decimal, lower-roman,
   upper-alpha, disc, …); its values are on the list's page in the vocabulary (`list.md`). `start=N` and the flag
   `reversed` on ordered lists. Unknown marker → default + flag.
-- The writer of the source writes the list back from the tag: its flags `+ordered` and `+reversed` (#230), its
-  settings, and each item after its marker.
+- The writer of the source writes the list back from the tag: its kind's word `ordered`, its flag `+reversed` (#230),
+  its settings, and each item after its marker.
 
 ## Nesting
 A `<list>…</list>` inside an item. The nested list belongs to that item; the next outer

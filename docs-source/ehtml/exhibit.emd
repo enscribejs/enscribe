@@ -362,7 +362,7 @@ references to the body).>
 
 <``` #code:eh-minipage-3 enscribe |
 <minipage |
-<config number-figures />
+<config +number-figures />
 
 <fig src="left.png" | A panel.>
 >
@@ -370,7 +370,7 @@ references to the body).>
 
 <minipage #mp:eh-minipage-3 -numbered>
 <minipage |
-<config number-figures />
+<config +number-figures />
 
 <fig src="left.png" | A panel.>
 >
@@ -488,7 +488,7 @@ further down is a part of the SVG, kept as written.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `format` | format-word | `csv` `tsv` `json` `yaml` `md` | The format word names the language the rows are written in. |
+| `format` | format-word | `csv` `tsv` `json` `yaml` `md` | The format word names the language the rows are written in, and it is the short spelling of the named value `format`: |
 | `parse-columns` | kwarg |  | #21: |
 | `caption` | kwarg |  | The table's caption; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). |
 | `title` | kwarg |  | The table's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). |

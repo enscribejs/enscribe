@@ -245,7 +245,7 @@ Content.
 Content.
 ```
 
-Each part holds the chapters after it, and Enscribe numbers it: with `<config number-sections />` the headings read
+Each part holds the chapters after it, and Enscribe numbers it: with `<config +number-sections />` the headings read
 "Part I Foundations", "1 First Chapter", "Part II Applications", "2 Second Chapter" (`book-part.md`, "Recursive
 nesting").
 

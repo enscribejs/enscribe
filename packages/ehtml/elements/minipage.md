@@ -40,7 +40,7 @@ enscribe_attributes:
         Whether this minipage is numbered; with no flag and no setting for its
         kind, it is numbered when it has a label. Its own flag decides first
         (+numbered / -numbered, or numbered=true / numbered=false), then the
-        document's setting for its kind (`<config number-minipages />`, or
+        document's setting for its kind (`<config +number-minipages />`, or
         `number-minipages=false`), then its label: the one rule of every counted
         kind (notes/specs/interpreter.md §3.7). A numbered minipage counts in
         its OWN "Minipage N" series (the `minipage` counter, xref-prefix `mp`),
@@ -102,7 +102,7 @@ shorthand_examples:
       references to the body).
   - source: |
       <minipage |
-      <config number-figures />
+      <config +number-figures />
 
       <fig src="left.png" | A panel.>
       >

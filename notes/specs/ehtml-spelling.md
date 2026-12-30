@@ -108,7 +108,7 @@ Two of Enscribe's constructs hold HTML's own structures, and these are written a
 |---|---|
 | an id, `#fig:cup` | `id="fig:cup"` |
 | a class, `.wide` | `class="wide"` |
-| a flag, `+numbered` / `-numbered` | `numbered` / `numbered="false"`, written only where it differs from the tag's default (`ehtml-naming.md`, the boolean rule) |
+| a flag, `+numbered` / `-numbered` (or `numbered=true` / `numbered=false`) | `numbered` / `numbered="false"`, written only where it differs from the tag's default (`ehtml-naming.md`, the boolean rule). Read back as HTML reads it: an attribute present is on, `="false"` is off, for every name the tag lists as a flag (`isKnownBoolean`), `<emd-config toc>` included (#985) |
 | a setting, `src=cup.png` | `src="cup.png"` |
 | a bare word, `<table csv>` | the attribute the vocabulary names for the word: `<emd-table format="csv">` |
 | a reference's key, `<xref @fig:cup>` | `<emd-xref target="fig:cup">` (`xref.md` names the setting) |

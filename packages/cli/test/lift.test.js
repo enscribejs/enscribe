@@ -220,20 +220,32 @@ export function run_tests() {
     console.log(`PASS: lift / lower / lower --markdown write an inline code sign so that it reads the same (${cases.length} sources × 3)`);
   }
 
-  // #977: a <config> flag written with its sign is the setting, so every writer writes it as the setting with `=`,
-  // and once; a signed name that is not one of <config>'s flags is kept as it was written.
+  // An on/off setting is written with its sign on every tag, <config> included (shorthand-syntax.md, "Boolean argument
+  // naming"; Ariel, reply 139 to session 29): the sign and `=true` / `=false` are one setting, and every writer writes
+  // the sign, once (#977, #490 F4). A signed name that is not one of <config>'s flags is kept as it was written.
   {
-    for (const [signed, valued] of [
-      ['<config +toc -number-sections />\n\nText.\n', '<config toc=true number-sections=false />\n\nText.\n'],
+    for (const [valued, signed] of [
+      ['<config toc=true number-sections=false />\n\nText.\n', '<config +toc -number-sections />\n\nText.\n'],
       ['<config +flooble />\n\nText.\n', '<config +flooble />\n\nText.\n'],
     ]) {
       for (const [command, target] of Object.entries(COMMAND_TARGETS)) {
-        const out = serializeCanonical(liftToCanonicalMdast(signed), { target });
-        assert.equal(out, serializeCanonical(liftToCanonicalMdast(valued), { target }), `${command} ${JSON.stringify(signed)} is written as ${JSON.stringify(valued)} is`);
-        assert.equal(serializeCanonical(liftToCanonicalMdast(out), { target }), out, `${command} ${JSON.stringify(signed)}: a fixed point`);
+        const out = serializeCanonical(liftToCanonicalMdast(valued), { target });
+        assert.equal(out, serializeCanonical(liftToCanonicalMdast(signed), { target }), `${command} ${JSON.stringify(valued)} is written as ${JSON.stringify(signed)} is`);
+        assert.ok(!/=(true|false)/.test(out), `${command} writes the sign, not =true/=false: ${JSON.stringify(out)}`);
+        assert.equal(serializeCanonical(liftToCanonicalMdast(out), { target }), out, `${command} ${JSON.stringify(valued)}: a fixed point`);
       }
     }
-    console.log('PASS: lift / lower / lower --markdown write a <config> flag\'s sign as the setting, once (#977)');
+    assert.equal(lift('<config toc=true />\n\nText.\n'), '<config +toc />\n\nText.\n', 'lift writes <config +toc />');
+    console.log('PASS: lift / lower / lower --markdown write an on/off setting with its sign, once, <config> included');
+  }
+
+  // A positional word's named spelling (shorthand-syntax.md, "A positional word's named spelling"; reply 141): the
+  // writer writes the word, as it writes <table csv>.
+  {
+    assert.equal(lift('<list type=ordered>\n<li> one\n<li> two\n</list>\n'), lift('<list ordered>\n<li> one\n<li> two\n</list>\n'), '<list type=ordered> is written as <list ordered> is');
+    assert.ok(lift('<list type=ordered>\n<li> one\n</list>\n').includes('<list ordered>'), 'lift writes <list ordered>');
+    assert.equal(lift('<table format=csv>\na,b\n1,2\n</table>\n'), lift('<table csv>\na,b\n1,2\n</table>\n'), '<table format=csv> is written as <table csv> is');
+    console.log('PASS: lift writes a positional word for its named spelling: <list ordered>, <table csv>');
   }
 
   // #543: a display's environment word, which the gate puts in canonical form: the default `equation` is not written,

@@ -135,10 +135,10 @@ its own: it is written with the name of the element it stands for. A kind of boo
 which names no kind, and `references`, the part Enscribe makes around a book's list (#994), which have no entry:
 each entry under `book-part`'s `shorthand_expansions` declares `html_name`, `emd-` and the kind (`emd-chapter`),
 except `glossary`, which is another element's name (ehtml-spelling.md, "A book's parts"). The gate reads the
-shorthand names of a book part's kinds from the same entries. A flag may name the element too, where HTML spells
-the flag as the element's name and not as an attribute: `list` is written `<ul>`, and its flag `ordered` declares
-`html_name: ol`, the name it is written with when the flag is on. A flag with no `html_name` is written as an
-attribute (`reversed`, HTML's own). `test/data.test.js` holds every element an
+shorthand names of a book part's kinds from the same entries. A positional value may name the element too, where
+HTML spells the value as the element's name and not as an attribute: `list` is written `<ul>`, and its kind's value
+`ordered` is named in `html_names: { ordered: ol }`, the name it is written with when the list is ordered. A flag is
+written as an attribute (`reversed`, HTML's own). `test/data.test.js` holds every element an
 author writes to declaring a name of the rule's form, every kind of book part but `other` and `references` to
 having a shorthand name, every kind but `glossary`, `other` and `references` to having its HTML name, and no two to
 sharing one;

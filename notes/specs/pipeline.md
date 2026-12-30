@@ -1043,8 +1043,8 @@ These are processed by `enscribeConfigDiscovery` and stored in
 | `xref-prefix-fig` | string | `enscribeXrefResolution` | Override "figure" word in cross-reference labels |
 | *(other `xref-prefix-*` keys)* | string | `enscribeXrefResolution` | Override any prefix word |
 
-Config values are strings; a bare boolean flag (`<config toc />`) is stored as
-`'true'`. How the `number-*` values are read is specified in `interpreter.md` §3.7.
+Config values are strings; a flag (`<config +toc />`, `<config toc=true />`), which the gate keeps in the
+tag's `booleans`, is stored as `'true'` or `'false'`; a bare `<config toc />` sets nothing. How the `number-*` values are read is specified in `interpreter.md` §3.7.
 
 ---
 

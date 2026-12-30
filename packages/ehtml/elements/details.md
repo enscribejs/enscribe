@@ -12,14 +12,15 @@ enscribe_attributes:
     maps_to: id
   classes:
     maps_to: class
-  kwargs:
+  booleans:
     open:
       maps_to: open
-      values: ['true', 'false']
+      default: false
       notes: |
-        HTML's open attribute on <details>. When present, the disclosure
-        is expanded by default. Either +open or open=true form works;
-        absence (or -open / open=false) renders collapsed.
+        HTML's open attribute on <details>: the disclosure is expanded by
+        default. Written +open (or open=true); -open, open=false or its
+        absence renders collapsed. A bare open sets nothing, and is said
+        (shorthand-syntax.md, "Boolean argument naming").
 content:
   shape:
     - element: summary

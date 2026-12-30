@@ -1,0 +1,99 @@
+// An on/off setting is one thing, set by its sign (shorthand-syntax.md, "Boolean argument naming"; Ariel, 29 December
+// 2026, replies 139–141 to session 29; #985, #490 F4, #977, #270).
+//
+// Covers:
+//   - an on/off setting is `name=true` or `name=false`, and `+name` / `-name` its short spellings, on every tag,
+//     `<config>` included
+//   - a bare word that names one of the tag's on/off settings sets nothing, and one warning names the tag, its line and
+//     the spelling to write; HTML's own tags too (`<details open>`)
+//   - a bare word that is not an on/off setting is read as before (a positional value, `<table csv>`)
+//   - a positional word's named spelling: `<table format=csv>` is `<table csv>`, `<list type=ordered>` is `<list ordered>`
+//   - `<list +ordered>`: `ordered` is the list's kind, not an on/off setting, and is said
+//   - a document written in HTML: an attribute present is on, `<emd-config toc>` (#985) and `<emd-author corresponding>`
+//
+// Every document below is written for this test.
+
+import assert from 'node:assert/strict';
+import { VFile } from 'vfile';
+import { buildEnscribePipeline, readHtmlDocument, buildRenderingPipeline } from '../src/interpreter/index.js';
+
+const run1 = (src) => {
+  const file = buildEnscribePipeline({ embedResources: false }).processSync(src);
+  return { html: String(file), said: file.messages.map((m) => ({ reason: String(m.reason), line: m.line ?? null })) };
+};
+const META = '<meta type=article>\n<title | T>\n</meta>\n\n';
+const SECTIONS = '\n\n<section | A>\n\nx.\n\n<sub-section | B>\n\ny.\n';
+const hasToc = (html) => /<nav class="enscribe-contents"/.test(html);
+const bareWarning = (said, word) => said.filter((m) => m.reason.includes(`a bare \`${word}\` sets nothing`));
+
+function readHtml(text) {
+  const file = new VFile({ path: 'doc.html', value: text });
+  const { tree } = readHtmlDocument(text, { file });
+  const proc = buildRenderingPipeline({ embedResources: false });
+  return { html: String(proc.stringify(proc.runSync(tree, file), file)), said: file.messages.map((m) => String(m.reason)) };
+}
+
+export async function run() {
+  // ── On every tag, the sign and `=true` are the setting; a bare name sets nothing and is said ──
+  {
+    const signed = run1(`${META}<config +toc />${SECTIONS}`);
+    const valued = run1(`${META}<config toc=true />${SECTIONS}`);
+    assert.ok(hasToc(signed.html), '<config +toc /> turns the contents list on');
+    assert.ok(hasToc(valued.html), '<config toc=true /> turns the contents list on');
+    const bare = run1(`${META}<config toc />${SECTIONS}`);
+    assert.ok(!hasToc(bare.html), 'a bare <config toc /> sets nothing: no contents list');
+    const said = bareWarning(bare.said, 'toc');
+    assert.equal(said.length, 1, `one warning says a bare toc sets nothing: ${bare.said.map((m) => m.reason).join(' | ')}`);
+    assert.ok(said[0]?.reason.includes('+toc') && said[0]?.reason.includes('<config'), `it names the tag and the spelling to write: ${said[0]?.reason}`);
+    assert.equal(said[0]?.line, 5, 'it names the line the tag stands on');
+  }
+  console.log('PASS: flags-one-way — <config +toc /> and toc=true are the setting; a bare toc sets nothing and is said, with the tag, its line and +toc');
+
+  // ── HTML's own tags follow the same rule in the shorthand ──
+  {
+    const signed = run1('<details +open>\n<summary | More>\n\nBody.\n</details>\n');
+    assert.match(signed.html, /<details[^>]* open/, '<details +open> is open');
+    const bare = run1('<details open>\n<summary | More>\n\nBody.\n</details>\n');
+    assert.doesNotMatch(bare.html, /<details[^>]* open/, 'a bare <details open> sets nothing');
+    assert.equal(bareWarning(bare.said, 'open').length, 1, 'and one warning says to write +open');
+    const numbered = run1(`${META}<config +number-sections />\n\n<section numbered | A>\n\nx.\n`);
+    assert.equal(bareWarning(numbered.said, 'numbered').length, 1, 'a bare numbered on a section is said too');
+  }
+  console.log('PASS: flags-one-way — HTML\'s own <details open> and Enscribe\'s <section numbered> follow the one rule');
+
+  // ── A bare word that is not an on/off setting is read as before ──
+  {
+    const table = run1('<table csv>\na,b\n1,2\n</table>\n');
+    assert.match(table.html, /<td>1<\/td>/, '<table csv> is a CSV table');
+    assert.equal(table.said.filter((m) => /sets nothing/.test(m.reason)).length, 0, 'and nothing is said about its word');
+  }
+  console.log('PASS: flags-one-way — a positional word (csv) is read as before, with no warning');
+
+  // ── A positional word's named spelling, by one rule ──
+  {
+    const named = run1('<table format=csv>\na,b\n1,2\n</table>\n');
+    assert.match(named.html, /<td>1<\/td>/, '<table format=csv> is <table csv>');
+    const word = run1('<list ordered>\n<li> one\n<li> two\n</list>\n');
+    const typed = run1('<list type=ordered>\n<li> one\n<li> two\n</list>\n');
+    assert.match(word.html, /<ol\b/, '<list ordered> is an ordered list');
+    assert.match(typed.html, /<ol\b/, '<list type=ordered> is an ordered list');
+    const plus = run1('<list +ordered>\n<li> one\n<li> two\n</list>\n');
+    assert.match(plus.html, /<ul\b/, '<list +ordered>: ordered is the list\'s kind, not an on/off setting');
+    assert.ok(plus.said.some((m) => m.reason.includes('`ordered` is the list\'s kind')), `and it is said: ${plus.said.map((m) => m.reason).join(' | ')}`);
+    const reversed = run1('<list ordered +reversed>\n<li> one\n<li> two\n</list>\n');
+    assert.match(reversed.html, /<ol[^>]* reversed/, 'reversed stays an on/off setting: +reversed');
+  }
+  console.log('PASS: flags-one-way — <table format=csv> is <table csv>, <list type=ordered> is <list ordered>; +ordered is said; +reversed stays');
+
+  // ── A document written in HTML: an attribute present is on (#985) ──
+  {
+    const doc = (body) => `<!DOCTYPE html>\n<html lang="en">\n<head><title>T</title></head>\n<body>\n<emd-article>\n${body}\n</emd-article>\n</body>\n</html>\n`;
+    const sections = '<emd-section id="sec:a"><emd-title>A</emd-title>\n<p>x.</p>\n</emd-section>\n<emd-section id="sec:b"><emd-title>B</emd-title>\n<p>y.</p>\n</emd-section>';
+    const toc = readHtml(doc(`<emd-config toc></emd-config>\n${sections}`));
+    assert.ok(hasToc(toc.html), '#985: <emd-config toc> turns the contents list on');
+    assert.equal(toc.said.filter((m) => /toc/.test(m) && /value|sets nothing/.test(m)).length, 0, `and nothing is said about it: ${toc.said.join(' | ')}`);
+    const author = readHtml(doc('<emd-meta><emd-author corresponding><emd-name>Ada</emd-name></emd-author></emd-meta>\n<p>x.</p>'));
+    assert.match(author.html, /<author[^>]* corresponding(?![=-])/, '<emd-author corresponding> is the corresponding author');
+  }
+  console.log('PASS: flags-one-way — in a document written in HTML, <emd-config toc> and <emd-author corresponding> are on (#985)');
+}

@@ -777,7 +777,7 @@ export:
   - id: config
     from: config
     example: |-
-      <config number-sections />
+      <config +number-sections />
 
       <section | One>
 
@@ -790,7 +790,7 @@ export:
     variant: in a book with no other back matter
     frame: book
     example: |-
-      <config number-sections />
+      <config +number-sections />
 
       <chapter | Origins>
 
@@ -1816,16 +1816,16 @@ export:
     round-trip: maps
     note: An item of its list, begun by a marker or written with a bar.
   - id: list-ordered
-    from: list[ordered=true]
+    from: list[type=ordered]
     example: |-
       1. alpha
       2. bravo
     disposition: maps
     to: list[list-type=order]
-    back: list[ordered=true]
+    back: list[type=ordered]
     round-trip: maps
   - id: list-start
-    from: list[ordered=true]
+    from: list[type=ordered]
     variant: starting at 3
     example: |-
       3. alpha
@@ -1850,10 +1850,10 @@ export:
     back: list
     round-trip: degrades
   - id: list-reversed
-    from: list[ordered=true]
+    from: list[type=ordered]
     variant: reversed
     example: |-
-      <list ordered reversed>
+      <list ordered +reversed>
       <li> alpha
       <li> bravo
       </list>
@@ -3467,7 +3467,7 @@ import:
     from: list[list-type=order]
     example: "    <list list-type=\"order\"><list-item><p>alpha</p></list-item><list-item><p>bravo</p></list-item></list>"
     disposition: maps
-    to: list[ordered=true]
+    to: list[type=ordered]
   - id: list-alpha
     from: list[list-type=alpha-lower]
     example: "    <list list-type=\"alpha-lower\"><list-item><p>alpha</p></list-item><list-item><p>bravo</p></list-item></list>"

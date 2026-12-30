@@ -42,7 +42,7 @@ enscribe_attributes:
         Whether this aside is numbered; with no flag and no setting for its
         kind, it is numbered when it has a label. Its own flag decides first
         (+numbered / -numbered, or numbered=true / numbered=false), then the
-        document's setting for its kind (`<config number-boxes />`, or
+        document's setting for its kind (`<config +number-boxes />`, or
         `number-boxes=false`), then its label: the one rule of every counted
         kind (notes/specs/interpreter.md §3.7). A numbered aside counts in its
         OWN "Box N" series (the `box` counter, xref-prefix `box`), not the figure

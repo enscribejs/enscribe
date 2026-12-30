@@ -12,6 +12,17 @@ enscribe_attributes:
     maps_to: id
   classes:
     maps_to: class
+  booleans:
+    corresponding:
+      maps_to: corresponding
+      default: false
+      notes: |
+        Marks this author as the corresponding author (JATS
+        contrib corresp="yes"). A flag, kept with the tag's flags and
+        written `corresponding` on the canonical eHTML <author>; never
+        lifted to a child tag. Written +corresponding (or
+        corresponding=true); a bare corresponding sets nothing, and is
+        said (shorthand-syntax.md, "Boolean argument naming").
   kwargs:
     name:
       lifts_to_child: name
@@ -32,19 +43,6 @@ enscribe_attributes:
       lifts_to_child: email
       notes: |
         Author's contact email address. Lifts to <email>.
-    corresponding:
-      maps_to: corresponding
-      values: ['true', 'false']
-      notes: |
-        Marks this author as the corresponding author (JATS
-        contrib corresp="yes"). A scalar marker — stays as a kwarg/
-        attribute on the canonical eHTML <author>; never lifted to
-        a child tag. Both surface forms are accepted: +corresponding
-        (boolean shorthand) and corresponding=true (explicit kwarg)
-        both normalize to a `corresponding="true"` attribute on the
-        canonical eHTML node. The structured-element gate promotes
-        the +form into the kwarg surface so the schema renderer's
-        attribute mapping fires uniformly.
 content:
   shape:
     - element: name
@@ -66,7 +64,7 @@ content:
     kwarg form to the canonical child-tag form per this element's lift
     spec (the shared mechanism: DESIGN.md §"Structured-data-container
     tags"). The eHTML canonical shape carries child tags plus the
-    +corresponding boolean kwarg.
+    corresponding flag.
 
     An author's own words are its name: everything it holds that is not
     one of its fields (pipe content, `<author | Jane Goodall>`, or a
@@ -104,8 +102,7 @@ shorthand_examples:
     ehtml: '<author corresponding><name>Jane Goodall</name><orcid>0000-0001-2345-6789</orcid><affiliation>Cambridge University</affiliation></author>'
     notes: |
       Kwarg form. Each lifted kwarg becomes a child tag at the gate;
-      +corresponding stays as a boolean kwarg on the canonical
-      eHTML <author>.
+      +corresponding stays a flag on the canonical eHTML <author>.
   - source: |
       <author +corresponding>
         <name | Jane Goodall>
@@ -165,7 +162,7 @@ The pipe content is the author's name. The gate puts it into a `<name>` child, f
 <author name="Jane Goodall" orcid="0000-0001-2345-6789" affiliation="Cambridge University" +corresponding />
 ```
 
-Each lifted kwarg becomes a child tag at the gate. `+corresponding` is a boolean kwarg — a scalar marker — and stays as a kwarg on the canonical eHTML `<author>` (it is not lifted to a child tag).
+Each lifted kwarg becomes a child tag at the gate. `+corresponding` is a flag, and stays a flag on the canonical eHTML `<author>` (it is not lifted to a child tag).
 
 **The self-closing `/>` is required for the kwarg form.** `<author>` is long-form-eligible (so the child-tag form below parses), which means the parser otherwise treats `<author …>` (no pipe, no `/`) as a long-form opener and scans forward for `</author>`. `/>` disambiguates — same constraint `<table />` follows for the same reason. Authors who prefer to be explicit can use `<author kwargs></author>` (long-form with empty body) as an alternative.
 
@@ -203,7 +200,7 @@ The JATS exporter wraps siblings in `<contrib-group>` automatically.
 
 ## Corresponding author
 
-Mark the corresponding author with the `+corresponding` boolean kwarg:
+Mark the corresponding author with the `+corresponding` flag:
 
 ```
 <author +corresponding | Jane Goodall>
@@ -221,7 +218,7 @@ The normalize-to-canonical gate lifts the kwarg form to the child-tag form; this
 
 A document written in HTML is read the same way (`ehtml-spelling.md`, "Reading a document written in HTML"): `<emd-author>Jane Goodall</emd-author>` holds the words "Jane Goodall", so it is an author whose name is "Jane Goodall", as `<author | Jane Goodall>` is. The author's tag stays as written in the file; the page Enscribe makes from it holds a `<name>`.
 
-`+corresponding` is in the boolean-kwargs set — it always stays as a kwarg on the canonical node, never as a child tag.
+`+corresponding` is a flag: it stays among the tag's flags on the canonical node, never as a child tag.
 
 An unrecognized `<author>` kwarg produces an informative diagnostic and is dropped.
 
@@ -247,7 +244,7 @@ The accepted children of `<author>`:
 | `<affiliation>` child | `<aff>` |
 | `<orcid>` child | `<contrib-id contrib-id-type="orcid">` |
 | `<email>` child | `<email>` |
-| `+corresponding` kwarg | `corresp="yes"` attribute on `<contrib>` |
+| `+corresponding` flag | `corresp="yes"` attribute on `<contrib>` |
 
 ## On the page
 

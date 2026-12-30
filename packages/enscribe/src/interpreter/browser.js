@@ -915,10 +915,13 @@ const textsIn = (loaded) => (file) => { try { return readPreloadedChild(loaded, 
 function pageChanges(published, { tab = null, gone = false, store = null, here = '', onSet = () => {} } = {}) {
   const texts = store ?? new Map();
   const keyOf = (file) => (store ? `/${pathFromTheTop(file, here)}` : file);
-  const mine = new Set();   // the files this page's editor changed (a site's store holds every page's)
+  const mine = new Set();   // the files this page's editor changed: a site's store holds every page's
   let atRest = gone ? SAVE_STATUS.gone : SAVE_STATUS.nothing;
   let where = SAVE_STATUS.here;
-  const any = () => [...mine].some((file) => texts.get(keyOf(file)) !== published(file));
+  // A page's own store holds only its changes, a change the tab kept among them (put back in `texts`); a site's holds
+  // every page's, so a page asks only of the files its editor changed.
+  const own = () => (store ? [...mine].map((file) => [file, texts.get(keyOf(file))]) : [...texts]);
+  const any = () => own().some(([file, text]) => text !== published(file));
   return {
     texts, any,
     textOf: (file) => (store ? editedText(texts, file, here) : texts.get(file)) ?? published(file),

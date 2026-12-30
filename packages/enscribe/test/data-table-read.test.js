@@ -217,16 +217,22 @@ test('#1115 — a record\'s columns come in the order written, a year as a colum
     [['crop', '2023', '2024'], [['Wheat', '3.1', ''], ['Rice', '3.1', '4.7']]], 'a merge key takes in the columns of the row it names, in their order');
   assert.deepEqual(shown('<table yaml |\n- {crop: Rice, 2023: 4.5}\n- {crop: Wheat, 2022: 3.0}\n>\n'),
     [['crop', '2023', '2022'], [['Rice', '4.5', ''], ['Wheat', '', '3.0']]], 'a column first met in a later row comes after the ones before it');
+  assert.deepEqual(shown('<table yaml |\n- {note, 2023: 1, crop: R}\n>\n'), [['note', '2023', 'crop'], [['', '1', 'R']]],
+    'a key with no value is a column in its place, and the keys after it keep theirs');
+  assert.deepEqual(shown('<table yaml |\n- ? crop\n  2023: 5\n  2024: 6\n>\n'), [['crop', '2023', '2024'], [['', '5', '6']]],
+    'so is a key written with ? and no value');
+  assert.deepEqual(shown('<table yaml |\n- {constructor: a, toString: b}\n- {crop: c}\n>\n'),
+    [['constructor', 'toString', 'crop'], [['a', 'b', ''], ['', '', 'c']]], 'a column named like a JavaScript property shows only what was written');
 });
 test('#1116 — a cell holds one value: a list or a map in a cell is not shown, and the table says where', () => {
   const r = render('<table yaml |\n- {crop: Rice, yields: [4.50, 5.0], site: {north: 1}}\n>\n');
   assert.deepEqual(r.tables[0].rows, [['Rice', '', '']], 'no joined items, no "[object Object]": the cells are empty');
-  saidTwice(r, 'Table: row 2, column yields, holds a list; a cell holds one value. To show it as text, write it in quotes.');
-  saidTwice(r, 'Table: row 2, column site, holds a map; a cell holds one value. To show it as text, write it in quotes.');
+  saidTwice(r, 'Table: row 2, column "yields", holds a list; a cell holds one value. To show it as text, write it in quotes.');
+  saidTwice(r, 'Table: row 2, column "site", holds a map; a cell holds one value. To show it as text, write it in quotes.');
   const json = render('<table json |\n[{"crop": "Rice", "yields": {"a": 1}}]\n>\n');
-  saidTwice(json, 'Table: row 2, column yields, holds a map; a cell holds one value. To show it as text, write it in quotes.');
+  saidTwice(json, 'Table: row 2, column "yields", holds a map; a cell holds one value. To show it as text, write it in quotes.');
   const rows = render('<table yaml |\n- [crop, yields]\n- [Rice, [4.5, 5.0]]\n>\n');
-  saidTwice(rows, 'Table: row 2, column yields, holds a list; a cell holds one value. To show it as text, write it in quotes.');
+  saidTwice(rows, 'Table: row 2, column "yields", holds a list; a cell holds one value. To show it as text, write it in quotes.');
   const bare = render('<table yaml -headers |\n- [Rice, [4.5, 5.0]]\n>\n');
   saidTwice(bare, 'Table: row 1, column 2, holds a list; a cell holds one value. To show it as text, write it in quotes.');
   const quoted = render('<table yaml |\n- {crop: Rice, yields: "[4.50, 5.0]"}\n>\n');

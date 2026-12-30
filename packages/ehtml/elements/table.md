@@ -495,7 +495,9 @@ nothing else, and says nothing:
 ruled 2026-12-22, reply 7): a value in double quotes may hold the delimiter, a line break, or a doubled
 quote. JSON and YAML are read by js-yaml: a list with one record or one list for each row. A record's
 keys are the table's columns, in the order the author wrote them; a key first met in a later row comes
-after the columns before it. A key written like a number, such as a year `2023`, keeps its place (#1115).
+after the columns before it. A key written like a number, such as a year `2023`, keeps its place (#1115),
+and so does a key with no value. A merge key (`<<: *anchor`) puts the columns of the row it names where it
+stands.
 
 **A value is shown as its characters stand in the source, whatever format the table is written in**
 (Ariel, 2026-12-30). So in every format `5.0` shows as 5.0, `010` as 010, `1e3` as 1e3, `true` as true, `~`
@@ -512,7 +514,7 @@ such a table is flagged with js-yaml's reason. A tag that asks for a type (`!!in
 `!!set`) is not one the table shows: the reader refuses the whole data, and the table shows its reason and
 no rows. Nothing reads a cell as a number: no column sorts, aligns or rounds by its values. A cell holds one
 value: a list or a map written in a cell is not shown, its cell is empty, and the table says so, naming the
-row and the column (#1116). Few authors would write one, so it gets this warning and no way of being shown
+row and the column, by its heading in quotes or else by its number (#1116). Few authors would write one, so it gets this warning and no way of being shown
 (the rule on rare combinations); to show it as text, the author writes it in quotes. A byte-order mark at
 the start of the data is removed before any format is read.
 

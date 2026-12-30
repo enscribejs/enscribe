@@ -294,15 +294,17 @@ function recordsToRows(data, what, { hasHeaders, keysOf }) {
     problems.push(`Table: row ${row}, column ${column}, holds ${Array.isArray(value) ? 'a list' : 'a map'}; a cell holds one value. To show it as text, write it in quotes.`);
     return '';
   };
+  const named = (heading, c) => (typeof heading === 'string' ? `"${heading}"` : String(c + 1));   // a heading in quotes, a number bare
   if (data.every((row) => row !== null && typeof row === 'object' && !Array.isArray(row))) {
     const keys = [...new Set(data.flatMap(keysOf))];
     const first = hasHeaders ? 2 : 1;
-    const rows = data.map((row, r) => keys.map((key, c) => cell(row[key], r + first, hasHeaders ? key : c + 1)));
+    // A row's own value only: `constructor` or `toString` as a column is not the object's own.
+    const rows = data.map((row, r) => keys.map((key, c) => cell(Object.hasOwn(row, key) ? row[key] : undefined, r + first, named(hasHeaders ? key : null, c))));
     return { headers: hasHeaders ? keys : null, rows, problems };
   }
   if (data.every(Array.isArray)) {
     const heading = hasHeaders ? data[0] : [];
-    const rows = data.map((row, r) => row.map((value, c) => cell(value, r + 1, typeof heading[c] === 'string' ? heading[c] : c + 1)));
+    const rows = data.map((row, r) => row.map((value, c) => cell(value, r + 1, named(heading[c], c))));
     return { ...headerAndRows(rows, hasHeaders), problems };
   }
   return notRows;
@@ -310,10 +312,12 @@ function recordsToRows(data, what, { hasHeaders, keysOf }) {
 
 /**
  * The order the keys of each mapping were written in (#1115). A JavaScript object lists a key written like a number
- * (`2023`) before the others, so the order cannot be read from a record. js-yaml tells its listener of each value as it
- * reads it, opened and closed in the order written, and a mapping's own values are its keys and their values in turn.
- * A merge key (`<<: *anchor`) stands for the keys of the mapping it names, in their order. A key the listener did not
- * see as one of a pair (a key with no value, `{crop, 2023}`) comes after the others.
+ * (`2023`) before the others, so the order cannot be read from a record, and js-yaml has no setting that keeps it
+ * (the `yaml` package keeps pairs, but it is not one of Enscribe's readers). js-yaml tells its listener of each value
+ * as it reads it, opened and closed in the order written, and a mapping's own values are its keys and their values in
+ * turn. A key with no value (`{note, a: 1}`, `? crop`) has no value after it: js-yaml stores it as empty and reads on.
+ * A merge key (`<<: *anchor`) stands for the keys of the mapping it names, in their order, where it stands. The record
+ * says which keys it holds, and the reading only their order: a key the reading did not place comes after the others.
  *
  * @returns {{ listener: Function, keysOf: (record: object) => string[] }} the listener for js-yaml, and a record's keys
  */
@@ -321,23 +325,28 @@ function keyOrder() {
   const written = new WeakMap();
   const reading = [[]];
   const keysOf = (record) => {
-    const keys = [...(written.get(record) ?? [])];
-    for (const key of Object.keys(record)) if (!keys.includes(key)) keys.push(key);
+    const own = Object.keys(record);
+    const keys = (written.get(record) ?? []).filter((key) => own.includes(key));
+    for (const key of own) if (!keys.includes(key)) keys.push(key);
     return keys;
   };
   const listener = (event, state) => {
     if (event === 'open') { reading.push([]); return; }
     const values = reading.pop();
     reading.at(-1).push({ kind: state.kind, tag: state.tag, result: state.result });
+    // A flow mapping that is a list's entry, or the whole data, closes twice: once read, and once again as the entry
+    // that holds it, with itself as its only value. Its keys are taken at the first close; the second would find none.
     if (state.kind !== 'mapping' || written.has(state.result)) return;
+    const record = state.result;
     const keys = [];
-    for (let i = 0; i + 1 < values.length; i += 2) {
-      const merge = values[i].tag === 'tag:yaml.org,2002:merge';
-      for (const key of merge ? [values[i + 1].result].flat().flatMap(keysOf) : [String(values[i].result)]) {
-        if (!keys.includes(key)) keys.push(key);
-      }
+    for (let i = 0; i < values.length;) {
+      const name = String(values[i].result);
+      const alone = i + 1 >= values.length || (Object.hasOwn(record, name) && record[name] === null && values[i + 1].result !== null);
+      const merge = !alone && values[i].tag === 'tag:yaml.org,2002:merge';
+      for (const key of merge ? [values[i + 1].result].flat().flatMap(keysOf) : [name]) if (!keys.includes(key)) keys.push(key);
+      i += alone ? 1 : 2;
     }
-    written.set(state.result, keys);
+    written.set(record, keys);
   };
   return { listener, keysOf };
 }

@@ -22,9 +22,23 @@ import { schemaDispatch } from '../interpret-plugin.js';
 import { isEmptyLabel, siteHoldsPlace } from '../../master-document/cross-page-links.js';
 import { ENSCRIBE_SITE_PLACES, ENSCRIBE_PAGE_LINK_RESOLVER } from '../../core/file-data-keys.js';
 import { holdsPlace, pagePlaceOf, placeOfHref, placesOfRun } from '../lib/places.js';
+import { nameAsRead } from '../../core/content-places.js';
 
 // The one statement of `<a page#place>` lives beside `placeOfHref` (lib/places.js); what read it from here still can.
 export { pagePlaceOf };
+
+/**
+ * A link's `href` as every reader of it reads it (master-document.md §Path resolution, "A name is read where it stands";
+ * #1086): a page's name (`pagePlaceOf`) as written, any other from the folder of the file the link stands in
+ * (`nameAsRead`), which keeps a value that names no file as written (a place, a web address, a file from `/`). The
+ * link's handler and the JATS export ask it.
+ * @param {object} node - an `<a>` after the gate
+ * @returns {*} the address; a value that is not a string as it is
+ */
+export function hrefAsRead(node) {
+  const href = node.kwargs?.href;
+  return pagePlaceOf(href) != null ? href : nameAsRead(node, 'href');
+}
 
 /**
  * The page a link leads to, when its address is a page's name, with or without a place after it; null for any other.
@@ -81,6 +95,8 @@ export function aHandler(state, node, vocab, opts = {}) {
   const place = page != null ? page.place : placeOfHref(href);
   if (place != null && !node.placeInBox) sayMissingPlace(opts.file, node, place, page?.slug ?? null);
   keepAddressAsTyped(el);
+  // The address, read where the link stands; its words, above, show it as the author typed it.
+  if (page == null && typeof el.properties?.href === 'string') el.properties.href = hrefAsRead(node);
   return el;
 }
 

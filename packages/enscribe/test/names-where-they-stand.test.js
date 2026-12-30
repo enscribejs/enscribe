@@ -166,7 +166,7 @@ export function run() {
     const chapter = [
       '<section #sec:here | Here>',
       '',
-      'Read <a notes.pdf | the notes>, <a notes.pdf>, <a ./notes.pdf?page=2 | its second page>.',
+      'Read <a notes.pdf | the notes>, <a notes.pdf>, <a href=./notes.pdf?page=2 | its second page>.',
       '',
       'Not files there: <a design | the design page>, <a href=#sec:here | this section>, <a https://example.org/a.pdf | the web>, <a /top.pdf | from the top>.',
       '',

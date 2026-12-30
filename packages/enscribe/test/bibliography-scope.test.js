@@ -44,6 +44,7 @@ export function run() {
     // An article's section, named by its label: only its works, wherever the list stands.
     const { h } = render('<# #sec:field | Field work #>\n\nOtters fish <cite @otter2020>.\n\n<# Reading #>\n\nHerons fish <cite @heron2021>.\n\n<bibliography references-from=@sec:field />');
     assert.deepEqual(lists(h), [['otter2020']], `the list holds the section's works alone: ${JSON.stringify(lists(h))}`);
+    assert.match(h, /<bibliography data-references-from="@sec:field">/, 'the page says where the list\'s works come from');
     console.log('PASS: references-from=@sec:… holds the works cited in that section');
   }
   {
@@ -53,7 +54,7 @@ export function run() {
     // The style orders the list (apa, by author): the works, whatever their order.
     assert.deepEqual(lists(full.h).map((l) => [...l].sort()), [['heron2021', 'otter2020', 'owl2019']], `every work: ${JSON.stringify(lists(full.h))}`);
     assert.deepEqual(lists(old.h), lists(full.h), 'type=full is the same list');
-    assert.ok(/<bibliography data-bibliography-type="full">/.test(full.h), 'the list says it holds every work');
+    assert.ok(/<bibliography data-bibliography-type="full" data-references-from="library">/.test(full.h), 'the list says it holds every work, and where its works come from');
     console.log('PASS: references-from=library holds every work of the libraries, and type=full is its older spelling');
   }
   {
@@ -75,7 +76,7 @@ export function run() {
   {
     // Rule 2 is gone: a chapter that cites and writes no list gets none, and nothing is said of it.
     const { h, said } = render(`${BOOK}<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n\n<chapter | Two>\n\nHerons fish <cite @heron2021>.`);
-    assert.deepEqual([lists(h).length, said('bibliography:list-added')], [1, []], `no list is added to chapter two: ${JSON.stringify(lists(h))}`);
+    assert.deepEqual([lists(h).length, said('bibliography:no-list')], [1, []], `no list is added to chapter two, and no warning: ${JSON.stringify(lists(h))}`);
     console.log('PASS: a chapter with no list gets none (rule 2 is gone)');
   }
   {

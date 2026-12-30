@@ -136,8 +136,8 @@ test('build of a book fetches the master\'s library, on one page and cut into pa
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
   writeFileSync(join(dir, 'one.emd'), '<meta type=book-part title="One" />\n\nCites <cite @ash2001>.\n');
   writeFileSync(join(dir, 'two.emd'), '<meta type=book-part title="Two" />\n\nCites <cite @birch2002>.\n');
-  // The book writes its list: Enscribe adds none (reply 39-87).
-  writeFileSync(join(dir, 'book.emd'), `<meta type=book title=Trees />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n\n<bibliography />\n\n<data>\n<library src="${server.base}/refs.bib" />\n</data>\n`);
+  // The book writes its list, titled, so that it is a part of its own: Enscribe adds none (reply 39-87; reply 39-100).
+  writeFileSync(join(dir, 'book.emd'), `<meta type=book title=Trees />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n\n<bibliography | References>\n\n<data>\n<library src="${server.base}/refs.bib" />\n</data>\n`);
   const single = await cli(['build', join(dir, 'book.emd'), '--single-page', '-o', join(dir, 'book.html')]);
   assert.equal(single.code, 0, single.err);
   const html = readFileSync(join(dir, 'book.html'), 'utf8');

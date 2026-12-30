@@ -59,14 +59,13 @@ export function enscribeHeadingLevels() {
 /**
  * Stamp the level of every heading in `nodes`, which stand inside `depth` outline containers, where the run stamps
  * levels at all (the `heading-tags` setting, on by default: off, nothing is stamped and nothing wrapped). This step
- * stamps the whole tree; a step that adds a part after it stamps that part by the same rule (the part around a list of
- * references Enscribe adds at a book's end, bibliography.js; interpreter.md, "A list Enscribe adds").
+ * stamps the whole tree.
  *
  * @param {Array} nodes
  * @param {number} depth - the outline containers around them (a book's region is none)
  * @param {import('vfile').VFile} file - the run's file, which holds its settings
  */
-export function stampHeadingLevels(nodes, depth, file) {
+function stampHeadingLevels(nodes, depth, file) {
   if (!readConfigBool(file?.data?.[ENSCRIBE_CONFIG], 'heading-tags', true)) return; // host-level opt-out: no stamps, no wraps
   stamp(nodes, depth);
 }

@@ -85,13 +85,15 @@ const EMPTY_BIB_BODY = '<p><em>No citations resolved.</em></p>';
  * (`bibBodyHtml`, a placeholder where there are none), and the JATS path reads their fields (`cslEntries`), so
  * both list the same works. `full` says on the page that the list holds every work (`data-bibliography-type`).
  */
-function makeBibliographyNode({ cite, style, cslById }, works, { narrowed = false, full = false, copy = false, idOf, among = null } = {}) {
+function makeBibliographyNode({ cite, style, cslById }, works, { narrowed = false, full = false, copy = false, idOf, among = null, from = null } = {}) {
   return makeInternalMarker('__bibliography', {
     kwargs: {
       // No heading: a list has a heading only when its author writes one (reply 39-85; interpreter.md, "Placement").
       bibBodyHtml: works.length ? formatBibliography(cite, style, works, idOf, among) : EMPTY_BIB_BODY,
       cslEntries: works.map((key) => cslById.get(key)), // structured CSL-JSON entries (JATS path)
       ...(full ? { type: 'full' } : {}),
+      // Where its works come from, as written (not the default): the page says it (`data-references-from`).
+      ...(from != null && from !== 'anywhere' ? { referencesFrom: from } : {}),
       // A list that is no list of the whole document (narrowed to a place or a library, or naming nothing it can read) is
       // HTML-only: the JATS exporter emits one document-wide <ref-list> (interpreter.md, "JATS"), so it skips a narrowed
       // node. The HTML handler ignores this flag.
@@ -322,23 +324,22 @@ function formatGroup(file, { cite, style }, group, takes, uncited = []) {
 }
 
 /**
- * Word every citation of the record (#763): each chapter that keeps a list of its own, written or added, words its
- * group; the document's group is what the list at the document's level holds, and it words the citations no chapter's
- * group holds: every record, since that list holds every work cited, or, where only the chapters' lists are written,
- * the records outside every chapter, which the list added at the book's end holds (reply 29-112). Each group is worded
- * against the works its lists hold (#982): `held` maps each part that keeps lists, and null for the lists outside every
- * part, to those works, so a list of every work gives its other works to the wording. A document that writes no list
- * (reply 39-87) has none there: its citations are worded all the same, against no other work.
+ * Word every citation of the record (#763; interpreter.md, "The groups"): each place a list names words its group, the
+ * outermost first, so the innermost words a citation in two; the document's group, every record, words the citations
+ * no named place holds. Each group is worded against the works its lists hold (#982): `held` maps each named place, and
+ * null for the lists that name none, to those works, so a list of every work gives its other works to the wording. A
+ * document that writes no list (reply 39-87) has none there: its citations are worded all the same, against no other
+ * work.
  */
-function wordCitations(file, citations, documentGroup, groups, held) {
+function wordCitations(file, citations, record, groups, held) {
   if (!citations) return;
-  const inChapter = new Set([...groups.values()].flat());
+  const inPlace = new Set([...groups.values()].flat());
   // The works a group's lists hold that none of the group's citations names: a full list's other works (#982).
   const notCited = (unit, group) => {
     const named = new Set(worksOf(group));
     return [...(held.get(unit) ?? [])].filter((key) => !named.has(key));
   };
-  if (documentGroup.some((r) => !inChapter.has(r))) formatGroup(file, citations, documentGroup, (r) => !inChapter.has(r), notCited(null, documentGroup));
+  if (record.some((r) => !inPlace.has(r))) formatGroup(file, citations, record, (r) => !inPlace.has(r), notCited(null, record));
   for (const [unit, group] of groups) if (group.length) formatGroup(file, citations, group, () => true, notCited(unit, group));
 }
 
@@ -431,6 +432,7 @@ export function enscribeBibliography() {
     // L7): a visible placeholder and a message (BOTH channels), never a silent splice-out; a list whose place is wrong
     // has said so already.
     const listFor = ({ marker, citedHere, source }, copy) => {
+      const written = marker?.kwargs?.['references-from'];
       if (citedHere.length === 0 && !source.none) {
         file?.message?.(`bibliography: ${source.place ? 'a list of a place' : 'an authored'} <bibliography> resolved no citations — it shows a placeholder where it stands`);
       }
@@ -439,7 +441,7 @@ export function enscribeBibliography() {
       const narrowed = !(source.anywhere || source.every);
       // A list of one library: numbered among the works cited, then its own others (keepEntries).
       const among = source.library ? [...cited, ...citedHere.filter((key) => !cited.includes(key))] : null;
-      return { node: makeBibliographyNode(registry, citedHere, { narrowed, full: Boolean(source.every), copy, idOf, among }), ids };
+      return { node: makeBibliographyNode(registry, citedHere, { narrowed, full: Boolean(source.every), copy, idOf, among, from: written == null ? null : String(written).trim() }), ids };
     };
     // Each list's entries are places (#764; spec-internal-links.md, "Where the places come from"), learned here as the
     // list is made, of the kind a heading's address is (Enscribe made them), under the chapter around the list, as a

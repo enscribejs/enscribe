@@ -312,10 +312,11 @@ and the date. The commit log is the record of every change.
 
 - A list of references names which works it holds with `references-from`: `anywhere`, the default, for every work the
   document cites; `@` and the label of a section, a chapter, a part or a titled list, for the works cited inside it,
-  numbered from 1 there; `@` and the label of a library, `<library #mine>`, for every work of that library; `library`
-  for every work of every library, cited or not. A label that names nothing, or something else, gives a warning, and
-  the list shows no work. An export writes a list named to a place as its format's one list of every work cited, and
-  says so.
+  numbered from 1 there; `@` and the label of a library, `<library #mine>`, for every work of that library, each with
+  the number it has in the document; `library` for every work of every library, cited or not. A label that names
+  nothing, or something else, gives a warning, and the list shows no work. The page writes the value on the list,
+  `data-references-from`. An export to Quarto, Pandoc or LaTeX writes a list named to a place or a library as its
+  format's one list of every work cited, and says so; the JATS file holds one list of every work cited.
 - A list of references can carry a title of its own: `<bibliography | Cited Works>`, or
   `<bibliography>Cited Works</bibliography>`. The title is a heading, listed in the contents unless the list carries
   `-listed`, with no number unless it carries `+numbered`; in eHTML it is the list's `<emd-title>`. A titled list a

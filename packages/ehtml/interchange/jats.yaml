@@ -2570,7 +2570,7 @@ export:
     to: ref-list
     back: bibliography
     round-trip: degrades
-    message: A list of one place's works (`references-from=@…`) is the page's alone; the JATS file holds one list of every work cited.
+    message: A list of one place's or one library's works (`references-from=@…`) is the page's alone; the JATS file holds one list of every work cited.
     note: "A list narrowed to a place is the page's alone: JATS writes its one document-wide `<ref-list>` of every work cited in `<back>` (interpreter.md, \"JATS\"). It comes back as a list of every work."
   - id: bibliography-title
     from: bibliography-title

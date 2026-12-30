@@ -1919,8 +1919,9 @@ the list names where its works come from, and no position decides it:
   citation shows `??cite: key??`. A value that is neither a word Enscribe knows nor a label is said the same way:
   "references-from=everything is not a place: write anywhere, library, or @ and a label. The list shows no work."
 
-The citations are worded against the lists by the same rule, once every list stands where it goes ("The citations'
-words", Formatting).
+The page writes the value its author wrote, where it is not the default, as `data-references-from` on the list. The
+citations are worded against the lists by the same rule, once every list stands where it goes ("The citations' words",
+Formatting).
 
 **The list's addresses (#492, E10).** `formatBibliography` asks citation-js for each list with `hyperlinks: true`.
 That option of citation-js turns on citeproc's option `wrap_url_and_doi`, and citeproc writes each DOI or web address

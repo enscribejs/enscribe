@@ -284,7 +284,7 @@ export async function run() {
     assert.deepEqual(worksIn(one), [['Birch']], 'One\'s own list');
     assert.deepEqual(worksIn(two), [], 'Two writes no list, and none is added');
     const { file } = run1(book);
-    assert.deepEqual(file.messages.filter((m) => /Enscribe adds a list/.test(String(m.reason))), [], 'nothing is said of an added list');
+    assert.deepEqual(file.messages.filter((m) => m.source === 'bibliography').map((m) => String(m.reason)), [], 'the list step says nothing');
   });
 
   check('a chapter\'s list has no heading, in a part or outside every part (reply 39-85); the chapters keep their levels', () => {

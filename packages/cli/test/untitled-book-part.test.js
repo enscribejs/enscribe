@@ -605,7 +605,7 @@ export function run_tests() {
     block('#510/#576: the four committed masters under export-jats', () => {
       for (const m of ['master-bib-book', 'master-asset-book', 'master-endnotes-book', 'master-asset-ext']) {
         const src = join(FIXTURES, m, 'master.emd');
-        const chapters = (readFileSync(src, 'utf8').match(/<chapter src=/g) ?? []).length;
+        const chapters = (readFileSync(src, 'utf8').match(/<chapter\b[^>]*\bsrc=/g) ?? []).length;
         const j = invoke(['export-jats', src, '--quiet']);
         assert.equal(j.code, 0, `${m}: export-jats exits 0 — stderr:\n${j.err}`);
         const parts = [...squash(j.out).matchAll(/<book-part book-part-type="chapter"[^>]*><book-part-meta><title-group>(?:<label>[^<]*<\/label>)?<title>(.*?)<\/title>.*?<body>(.*?)<\/body>/g)];

@@ -280,7 +280,7 @@ export function run() {
       'c2.emd': '<meta type=book-part title="Two" />\n\nHerons fish <cite @heron2019>.\n\n<bibliography references-from=@ch:two />\n',
     };
     const { h, file } = bookRun(`<meta type=book title=B />\n\n<chapter #ch:one src=c1.emd />\n\n<chapter #ch:two src=c2.emd />\n\n<bibliography | References>\n\nHerons again <cite @heron2019>.\n\n${LIBRARY}`, files);
-    assert.deepEqual(said(file, 'bibliography:list-added'), [], 'nothing is added, nothing said');
+    assert.deepEqual(file.messages.filter((m) => m.source === 'bibliography').map((m) => String(m.reason)), [], 'the list step says nothing');
     const refs = (h.match(/Herons again <cite[^>]*data-refs="([^"]*)"/) ?? [])[1];
     assert.ok(refs && (listPart(h) ?? '').includes(`id="${refs}"`), `the citation names an entry of the book's list: ${refs}`);
   });
@@ -298,7 +298,7 @@ export function run() {
     const { h } = bookRun(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n\n<bibliography | References>\n\n<bibliography references-from=library />\n\n${LIBRARY}`, TWO_FILES);
     const part = listPart(h) ?? '';
     assert.match(part, /<bibliography>\s*<div class="csl-bib-body">/, 'the first list has none: the part\'s title is its heading');
-    assert.match(part, /<bibliography data-bibliography-type="full">\s*<div class="csl-bib-body">/, `the second has no heading either (reply 39-85):\n${part.slice(0, 600)}`);
+    assert.match(part, /<bibliography data-bibliography-type="full"[^>]*>\s*<div class="csl-bib-body">/, `the second has no heading either (reply 39-85):\n${part.slice(0, 600)}`);
   });
   check('#994, review: a part an author writes with the type bibliography is titled as written, holds the list, and has a number unless it carries -numbered', () => {
     const body = (flag) => `<config number-sections />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<book-part type=bibliography ${flag}| Sources>\n\n<bibliography />\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.`;

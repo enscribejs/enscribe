@@ -48,7 +48,8 @@ enscribe_attributes:
         library (<library #label>): every work of that library. "library":
         every work of every library, cited or not, the cited ones first; the
         list carries data-bibliography-type="full". A label that names nothing,
-        or something else, is said, and the list shows no work.
+        or something else, is said, and the list shows no work. The page
+        writes the value as written, where it is not the default.
     type:
       maps_to: data-bibliography-type
       values: [cited-only, full]

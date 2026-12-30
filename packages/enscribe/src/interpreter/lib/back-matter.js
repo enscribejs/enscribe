@@ -81,7 +81,7 @@ export function eachList(nodes, visit, path = []) {
  * @param {number} index - the place of the node asked about
  * @param {(node: object) => boolean} [endsAt] - whether the sequence ends, for this question, at a node
  */
-export function showsSomethingAfter(siblings, index, endsAt = () => false) {
+function showsSomethingAfter(siblings, index, endsAt = () => false) {
   for (const node of siblings.slice(index + 1)) {
     if (endsAt(node)) return false;
     if (isComment(node) || (node?.type === 'text' && !String(node.value ?? '').trim())) continue;

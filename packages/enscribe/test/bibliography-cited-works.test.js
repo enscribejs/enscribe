@@ -70,7 +70,7 @@ ${library('ash', 'birch', 'cedar', 'elm', 'fir', 'gorse', 'ivy', 'yew')}`));
   {
     const { lists, page, messages } = render(article(`Text <cite @birch>.\n\n<bibliography type=full />\n\n${library('ash', 'birch', 'yew')}`));
     assert.deepEqual([...lists[0]].sort(), ['ash', 'birch', 'yew']);
-    assert.ok(page.includes('<bibliography data-bibliography-type="full">'), 'the page says what the list is');
+    assert.ok(/<bibliography data-bibliography-type="full"[\s>]/.test(page), 'the page says what the list is');
     assert.deepEqual(messages, []);
     console.log('PASS: #155 — `type=full` lists every work of the libraries');
   }

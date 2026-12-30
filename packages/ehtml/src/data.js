@@ -1085,7 +1085,7 @@ const _bibliography = Object.freeze({
             "html": "data-references-from",
           },
           "default": "anywhere",
-          "notes": "Where the list's works come from (interpreter.md §3.12, \"What a list\nholds\"; design-list-scope-1.md, reply 39-100). \"anywhere\", the default:\nevery work the document cites, wherever the list stands. \"@label\", a\nlabel written on a section, a chapter, a part or a titled list: the\nworks cited inside it, numbered from 1 in that list. \"@label\" naming a\nlibrary (<library #label>): every work of that library. \"library\":\nevery work of every library, cited or not, the cited ones first; the\nlist carries data-bibliography-type=\"full\". A label that names nothing,\nor something else, is said, and the list shows no work.\n",
+          "notes": "Where the list's works come from (interpreter.md §3.12, \"What a list\nholds\"; design-list-scope-1.md, reply 39-100). \"anywhere\", the default:\nevery work the document cites, wherever the list stands. \"@label\", a\nlabel written on a section, a chapter, a part or a titled list: the\nworks cited inside it, numbered from 1 in that list. \"@label\" naming a\nlibrary (<library #label>): every work of that library. \"library\":\nevery work of every library, cited or not, the cited ones first; the\nlist carries data-bibliography-type=\"full\". A label that names nothing,\nor something else, is said, and the list shows no work. The page\nwrites the value as written, where it is not the default.\n",
         },
         "type": {
           "maps_to": {

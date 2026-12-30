@@ -400,9 +400,10 @@ paper.emd
   `biblio-title`. **A list that
   asks for every work** (`references-from=library`; `type=full`, its older spelling) is written with the format's own
   request for that: the entry `nocite: "@*"` of the metadata, which Quarto reads, and from which Pandoc's
-  LaTeX writer writes `\nocite{*}`. It comes back as the same setting. **A list narrowed to a place**
+  LaTeX writer writes `\nocite{*}`. It comes back as the same setting. The request is the one of the first list of the
+  whole document, the list JATS writes (interpreter.md, "JATS"). **A list narrowed to a place or a library**
   (`references-from=@label`) has no form in Pandoc, Quarto or LaTeX's template: the format fills its block with every
-  work cited, so the export writes it as the list's block and the run says so once (`bibliography-references-from`).
+  work cited, so the export writes it as the list's block and the run says so (`bibliography-place`).
 - **LaTeX's own forms** (step 2b). Where LaTeX has a form for what a construct is and
   Pandoc's tree has no node for it, LaTeX's table writes the form as raw LaTeX, which
   Pandoc's writer writes as it stands: the row names the raw node (`RawInline[format=latex]`),

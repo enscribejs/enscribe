@@ -69,6 +69,18 @@ enscribe_attributes:
         opaque bytes with no </dataset> terminator in pipe form, a dataset whose
         source contains `>` (Mermaid's `-->`) must be authored in the long form
         <dataset mermaid>…</dataset> — see notes/specs/data-store.md.
+  booleans:
+    numbered:
+      handled_by: handler
+      notes: |
+        Whether this diagram is numbered; it counts in the document's figure
+        sequence, as a figure does. Its own flag decides first (+numbered /
+        -numbered, or numbered=true / numbered=false), then the document's
+        setting for figures (`<config +number-figures />`), then its label:
+        the one rule of every counted kind (notes/specs/interpreter.md §3.7).
+        `<mermaid>` and `<abc>` take it as diagrams (shorthand-syntax.md,
+        "Boolean argument naming").
+
 content:
   notes: |
     Author writes the engine's diagram source verbatim. Enscribe preserves

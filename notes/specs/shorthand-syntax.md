@@ -212,7 +212,13 @@ named values, labels and classes are read as before. HTML's own on/off attribute
 where an attribute present is on (`ehtml-spelling.md`), and every writer of HTML writes HTML's form.
 
 **One reading on every tag, `<config>` included** (#977). A flag is a name the tag lists as a flag (`isKnownBoolean`):
-an element's `booleans:` in the vocabulary, a `<config>`'s `boolean()` settings. A flag written with its sign wins over
+an element's `booleans:` in the vocabulary, a `<config>`'s `boolean()` settings. A tag's flags are those of the tag the
+gate makes of it, in a document of this kind (`canonicalTagnameIn`, the gate's own registry of shorthands; reply 144 to
+session 29): a sign's element, an alias's, and a shorthand's host where the shorthand expands. So `<appendix
+numbered=false | Extra>` is `<book-part type=appendix -numbered | Extra>`, `<chapter listed>` in a book is said as
+`<book-part listed>` is, and `<csv numbered | …>` is said as `<table numbered>` is. A shorthand's words stay its own
+(below). A shorthand that does not expand in this kind of document is a tag Enscribe does not know, and its flags are
+kept as written: `<chapter numbered=false>` in an article. A flag written with its sign wins over
 the same name written with `=`: `<details +open open=false>` is open, and `<config +toc toc=false />` has its contents
 list. The gate keeps every flag of every tag in one place, `node.booleans`, `true` or `false`, whatever form it was
 written in, `<config>`'s included; the document's settings take a `<config>`'s flags from there as `true` or `false`

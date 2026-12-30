@@ -307,7 +307,9 @@ function readJsonText(text, { hasHeaders }) {
 function readYamlText(text, { hasHeaders }) {
   let data;
   try {
-    data = yaml.load(text.trim());   // as before: a pipe form's first line starts with a space
+    // The core schema: a date is the text the author wrote (#980; table.md, "Reading a data table"). The default
+    // schema would turn it into a JavaScript date, shown in the reader's time zone. Every other value reads alike.
+    data = yaml.load(text.trim(), { schema: yaml.CORE_SCHEMA });   // as before: a pipe form's first line starts with a space
   } catch (err) {
     // js-yaml's message holds a picture of the lines over several lines; its reason and line are the words.
     const where = err.mark ? `, at line ${err.mark.line + 1}` : '';

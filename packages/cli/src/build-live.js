@@ -133,7 +133,9 @@ const DELIVERY_VALUES = new Set(['siblings', 'cdn', 'inlined']);
 function filesAssemblyReads(proc, source, dir, projectDir = dir, selfSrc = '') {
   const { read, named } = assembleRecordingReads({
     source, selfSrc,
-    parse: (s) => proc.parse(s),
+    // Each file recovered with its own text as it is read, as the page's reading does: a tag left open hides no part
+    // from this record (shorthand-syntax.md, "A tag that a blank line ends").
+    parse: (s) => { const tree = proc.parse(s); proc.data('enscribeRecoverText')(tree, s); return tree; },
     readFile: (name) => readFileAt(dir, name, projectDir),   // a web address, read in the master's folder (#625)
     here: fromTheProjectTop(projectDir, dir),   // the include chain compares paths from the project's top (#1060)
   });

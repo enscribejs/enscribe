@@ -296,7 +296,9 @@ function standaloneControl({ editor = null, editorFactory, edit = !!editor }) {
 function readMasterConfig(proc, source) {
   try {
     const file = new VFile({ data: {} });   // a run file of its own (delivery-modes.md, "Live surfaces"; #973)
-    proc.runSync(proc.parse(source), file);
+    const tree = proc.parse(source);
+    proc.data('enscribeRecoverText')(tree, source);   // recovered with its own text as it is read
+    proc.runSync(tree, file);
     return file.data[ENSCRIBE_CONFIG] || null;
   } catch { return null; }
 }
@@ -660,6 +662,8 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
   // pass changes its tree in place), as the book editor's rebuilder does. The master the caller parsed
   // for its gate is the master's kept parse, unless the document is strict (#460).
   const plain = masterTree ?? proc.parse(source);
+  // Recovered with its own text before anything looks for the parts it puts together (#1091).
+  proc.freeze().data('enscribeRecoverText')(plain, source);
   const strict = {};
   const { mode, parse: read } = resolveAssemblyStrict(proc, plain, undefined, strict);
   const parses = new Map(mode === 'off' ? [[source, plain]] : []);
@@ -734,6 +738,8 @@ async function readMaster(source, options) {
   // is literal text, never an entry, so a page that TEACHES `<include src>` renders as the
   // plain article it is. The parsed master is the first pass's master (no second parse).
   const masterTree = proc.parse(source);
+  // Recovered with its own text before anything looks for the parts it puts together (#1091).
+  proc.data('enscribeRecoverText')(masterTree, source);
   if (!hasMasterSrcEntries(masterTree)) return readDocument(source, { ...pipelineOptions, loadSource, data });
   const { numbered, file, loaded, load } = await loadAndAssembleMaster(proc, source, loadSource, masterName, masterTree, here);
   Object.assign(file.data, data);
@@ -1825,6 +1831,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // Read the brand (<meta> title + icon) and the site-wide <footer src> off the master BEFORE
   // runSync mutates it.
   const masterTree = proc.parse(source);
+  // Recovered with its own text as it is read: a tag left open hides no page from the menu.
+  proc.data('enscribeRecoverText')(masterTree, source);
   const masterChildren = masterTree.children ?? [];
   const metaNode = masterChildren.find((n) => isEnscribeTag(n, 'meta'));
   const footerSrc = siteFooterSource(masterChildren);   // the site's footer, its file (site-footer.js; #1052)
@@ -1896,6 +1904,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const masterPath = pagePath(p.src);
     const src = await fetchSourceText(masterPath, baseUrl);
     const srcTree = proc.parse(src);   // #426: one parse — the kind of page, and the structural gate
+    // Recovered with its own text before the gate asks for its parts: a tag left open hides none (#1091).
+    proc.data('enscribeRecoverText')(srcTree, src);
     const isBook = classifyDocType(srcTree).type === 'book';
     // A book page's chapter children are fetched up front; we cache the LOADED child sources (not an
     // assembled tree) and re-assemble a FRESH tree per use — runSync mutates the tree in place, and the

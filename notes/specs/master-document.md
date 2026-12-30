@@ -96,7 +96,8 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    "what does the text mean?"; assembly always runs first and structuring never knows the seams.
 
    Assembly triggers on parsed structure, never on raw text: a document enters the assembly path
-   only when its parse carries an actual src-bearing entry — a structural `<… src>` or an
+   only when its parse, recovered (a tag left open gives back the entries it took; `shorthand-syntax.md`,
+   "A tag that a blank line ends"), carries an actual src-bearing entry — a structural `<… src>` or an
    `<include src>` — so a src-form inside a code fence or inline-code span is verbatim content and
    never triggers it. This is what lets a page *document* the transclusion syntax (a fenced
    `<include src=…>` example) without the page itself being assembled.

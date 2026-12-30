@@ -559,18 +559,18 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   //    resolver (resolvePageSlug — the single home in website-structuring.js, retiring this file's
   //    private META_SLUG_RE + inline title fallback): (1) `<meta slug>`, else (2) `<meta title>`,
   //    else (3) the nav menu title, through the one rule (titleName, #1054). We harvest every page up front (so
-  //    an `<a {slug}>` can target ANY page), REMAP the nav model's page.slug to it (so buildNavPaths
-  //    + the chrome + every link key use it uniformly), and build slug → {title, isDerived, src}.
+  //    an `<a {slug}>` can target ANY page), REMAP the nav model's page.slug to it (so the chrome and every link key use
+  //    it uniformly; the page's place is its file's, pagePlace), and build slug → {title, isDerived, src}.
   //    Collisions are ALWAYS-RENDER (allocatePageSlug; never a build error): a derived (tier 2/3)
   //    duplicate uniquifies + warns; a pinned `<meta slug>` duplicate is NOT renamed — it warns and
   //    its links are ambiguous (the per-link non-resolution is #299 slice 3), but the build completes.
-  const pageData = [];                 // [{ page, resolved, source, slug }] in nav order
-  const failedPages = [];              // #405: [{ slug, title, reason }] — each ships an error page at its address
+  const pageData = [];                 // [{ page, resolved, source, slug, at }] in nav order
+  const failedPages = [];              // #405: [{ slug, title, reason, at }] — each ships an error page at its place
   const pageInfo = new Map();          // slug → { title, isDerived, src }
-  // Each page read and named, and its path (readSitePages, shared with pageAddresses, #829). #404: `not-found`
-  // is RESERVED — the lazy not-found page emits at `not-found/index.html`, so no author page may take that slug
-  // (else the framing pass would clobber the user's page with the not-found view); readSitePages seeds it, so a
-  // page titled "Not Found" is uniquified to `not-found-2` etc.
+  // Each page read and named, and its place (readSitePages, shared with pageAddresses, #829). #404: `not-found` is
+  // RESERVED as a slug — the lazy not-found page's route — so a page titled "Not Found" is uniquified to `not-found-2`
+  // etc. The not-found page itself emits at `not-found/index.html`; a page whose file stands there would meet it, which
+  // the check of one file at one place stops (claim, below).
   const site = readSitePages(entries, masterDir);
   for (const { page, resolved, source, failed, outside, slug, pinned, pageTitle, slugWarnings, at } of site.pages) {
     if (page.src != null && failed) {

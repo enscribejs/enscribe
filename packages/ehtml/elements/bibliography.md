@@ -49,8 +49,33 @@ enscribe_attributes:
         planned as the cited works and a separate "Further Reading" section.
         Until then a list that asks for it, or for a type there is none of,
         shows the cited works, and the run says so.
+  booleans:
+    numbered:
+      maps_to: numbered
+      default: false
+      notes: |
+        Whether a titled list's title takes a number, as a section's does. Off
+        by default: a list's title has no number unless its author writes
+        +numbered (design-list-title-2.md, point 5; reply 39-88). With
+        +numbered and number-sections on, the title takes the next number of
+        its depth, and what the list holds after its works is numbered under
+        it. A bare list has no title, so the flag does nothing there.
+    listed:
+      maps_to: listed
+      default: true
+      notes: |
+        Whether a titled list's title appears in the generated table of
+        contents, as a section's does. On by default; -listed keeps it out
+        (#218). A bare list has no title and is never listed.
 content:
   shape:
+    - element: bibliography-title
+      required: false
+      contains: [inline]
+      notes: |
+        Only in a titled list (`<bibliography | Cited Works>`): its title,
+        made from the list's own content by the title rule sections share.
+        A bare list has none.
     - element: bib-entry
       required: false
       multiple: true
@@ -58,6 +83,13 @@ content:
         When the list is rendered, its entries appear as children. Authors
         don't write these: the bibliography assembly plugin fills the
         element where the author writes it.
+    - element: body
+      required: false
+      contains: [block, section]
+      notes: |
+        Only in a titled list, which is a section of its own: what follows the
+        list, up to the next heading of its depth or above.
+title_extraction: true
 jats_counterpart:
   element: ref-list
   notes: |
@@ -84,12 +116,12 @@ The list of references. It holds the formatted entries of the works the document
 
 ## Semantic intent
 
-`<bibliography>` represents the list of references in the document: the entries of the works cited, shown where the author writes it. The bibliography assembly plugin fills it from the citation registry. A list has no heading of its own: an author who wants one writes a heading above it (reply 39-85).
+`<bibliography>` represents the list of references in the document: the entries of the works cited, shown where the author writes it. The bibliography assembly plugin fills it from the citation registry. A list has a heading only when its author writes one, as its own title: `<bibliography | Cited Works>` (reply 39-85; design-list-title-2.md).
 
 As with `<note-list>`, a plugin fills the container: authors don't write its children.
 
 `<bibliography>` has **one role: it marks where the formatted reference list
-renders.** The author writes an empty `<bibliography>` where the list stands.
+renders.** The author writes `<bibliography>` where the list stands, empty, or holding its title.
 Enscribe adds no list where none is written (reply 39-87). The list draws from the
 citation registry, which `<library>` fills: inline entries or an external
 `<library src="…">` (#133).
@@ -127,26 +159,31 @@ none (below, "No list written").
 
 Same, with inline entries instead of an external source.
 
-**A list with a heading.**
+**A list with a title.**
 
 ```
 <section | Body>
 Cited reference <cite goodall2024>.
 
-<section -numbered | References>
-
-<bibliography />
+<bibliography | Cited Works>
 
 <data>
   <library src="refs.bib" />
 </data>
 ```
 
-A list has no heading of its own. To head it, write a heading above it, as for
-any section: the contents list it, and `-numbered` gives it no number. A list
-stands exactly where it is written, as a figure does: a section written after it
-belongs to the section the list is in. In an article, a list written after an
-appendix stays at the end, in the back matter (#521).
+The list's own content is its title, `<bibliography-title>`, by the rule a
+section's title follows. A titled list is a section of its own: it stands beside
+the section before it, and holds what follows it up to the next heading of its
+depth or above. Its title has no number unless the author writes `+numbered`,
+and the contents list it unless the author writes `-listed`. At a book's own
+level, a titled list is a part of its own, of the type `bibliography`, on a page
+of its own.
+
+A list written with no title (`<bibliography />`) has no heading. It stands
+exactly where it is written, as a figure does: a section written after it belongs
+to the section the list is in. In an article, a list written after an appendix
+stays at the end, in the back matter (#521).
 
 **Every work, cited or not.**
 
@@ -171,7 +208,8 @@ reference data comes from* is the job of `<library>` (inline or `src`), never `<
 A document that cites works and writes no `<bibliography>` shows no list (reply 39-87). The run warns once and says
 where to write one (`bibliography:no-list`). With a style whose citations are numbers or labels, such as `vancouver`,
 the warning adds that a citation then names nothing. A list written only in a box, such as an aside, is shown as an
-example, empty, and the run says so (`bibliography:in-a-box`). The JATS export writes the works cited in a `<ref-list>`
+example, empty, and the run says so (`bibliography:in-a-box`). A list written in a table's cell is not shown: a cell
+holds no block, and the run says so (`bibliography:in-a-cell`, #1090). The JATS export writes the works cited in a `<ref-list>`
 in `<back>` all the same, since JATS links each citation to its entry (interpreter.md, section 3.12).
 
 In a book whose chapters hold lists of their own, as in LaTeX with `refsection`, Enscribe still adds a list to each
@@ -226,7 +264,9 @@ The mapping is direct.
 
 ## Render-mode lowering
 
-The page writes `<bibliography>` where the list stands, with no heading (reply 39-85). It holds the list citeproc
+The page writes `<bibliography>` where the list stands. A bare list holds no heading (reply 39-85); a titled list
+holds `<bibliography-title>`, with the heading of its level inside it, as a section's title does, then the works, then
+what follows it. It holds the list citeproc
 formats, `<div class="csl-bib-body">`, one `<div class="csl-entry">` for each work, in the document's citation style.
 
 ## See also

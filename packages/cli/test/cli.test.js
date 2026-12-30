@@ -494,7 +494,8 @@ export function run_tests() {
     assert.ok(emd.out.includes('<b | bold>') || emd.out.includes('<b>bold</b>'), '--emd → canonical bold');
     assert.ok(emd.out.includes('<cite @ref-doe2020>'), '--emd → in-text cite');
     assert.ok(emd.out.includes('@article{ref-doe2020,'), '--emd → BibTeX entry in library');
-    assert.ok(emd.out.includes('<bibliography>'), '--emd → bibliography placement');
+    // The <ref-list>'s <title> is the list's own title (ref-list-titled; interpreter.md §3.12, "A titled list").
+    assert.ok(emd.out.includes('<bibliography | References>'), '--emd → bibliography placement, titled by the <ref-list>\'s <title>');
     assert.ok(emd.out.includes('<$E = mc^2$>'), '--emd → inline math sigil');
     assert.ok(emd.out.includes('<display-math #eqn:result>') || emd.out.includes('\\sum_{i=1}^{n} x_i'), '--emd → display math with id');
     assert.ok(emd.out.includes('<fig #fig:fig1 src=plot.png |'), '--emd → canonical figure');

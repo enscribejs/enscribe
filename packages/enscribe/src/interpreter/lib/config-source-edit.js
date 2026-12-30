@@ -1,24 +1,26 @@
-// #430 — the document tier's source rewrite: set / remove a single <config> kwarg in the .emd SOURCE.
+// #430 — the document tier's source rewrite: set / remove a single <config> setting in the .emd SOURCE.
 //
 // The settings panel's document tier is "a friendly editor over document state" (#398 Q4): changing the
 // theme or default variant rewrites the document's <config> block, visible in the source pane. The rewrite
 // must be SURGICAL — reformat nothing, never touch prose or a <config> shown inside a code example. So it
-// is PARSE-GUIDED and SPAN-BOUNDED, the same shape build-live.js's external-asset embedding uses: locate
-// the real <config> node (a parsed node with a source position — a <config> inside a ``` fence is not a
-// node, so it is invisible here by construction), then a bounded regex WITHIN that node's exact source
-// span. There is no shorthand serializer (the pipeline only goes shorthand→eHTML) and kwargs carry no
-// per-kwarg positions, so a bounded-span regex is the tightest safe unit — a whole-document regex would
-// be fragile across multiple config blocks and quoting, and parse→set→re-serialize would reflow the file.
+// takes every place from the parse (settings.md, "How it applies"; #1099): the parse records each part of a
+// tag with its place in the file (source-constructs.md, #815) — a setting's name and value, a flag with its
+// name, a bare word, the tag's brackets — and the rewrite changes those places and nothing else. A <config>
+// inside a ``` fence is no node, so it is invisible here by construction, and where a value ends is the
+// grammar's to say, never a pattern of this file's. The value is written by the one writer of a setting's
+// value (core/setting-value.js), as the converters' writer writes it.
 
-import { QUOTED_VALUE } from '../../core/quoted-value.js';
+import { kwargValue } from '../../core/setting-value.js';
+import { isBareFlag } from '../plugins/normalize-to-canonical.js';
 
-/** Collect the real <config> nodes (with source positions), document order. */
+/** Collect the real <config> nodes (with source positions), document order. A tag the parse could not close is no
+ *  <config>. */
 function collectConfigNodes(tree) {
   const out = [];
   const visit = (nodes) => {
     for (const n of nodes ?? []) {
       if (!n || typeof n !== 'object') continue;
-      if (n.tagname === 'config' && n.position) out.push(n);
+      if (n.type === 'enscribeTag' && n.tagname === 'config' && n.position) out.push(n);
       if (Array.isArray(n.children)) visit(n.children);
       if (Array.isArray(n.content)) visit(n.content);
     }
@@ -27,63 +29,101 @@ function collectConfigNodes(tree) {
   return out;
 }
 
-// Every form a setting is written in within a `<config …>` span: `key=value`, and for a flag the bare `key` and the
-// signed `+key` and `-key` (#977). A flag in either form wins over `key=value` (shorthand-syntax.md, "Boolean argument
-// naming"), so the rewrite replaces whichever forms the span holds, not only `key=value`.
-const settingRe = (key, flags = '') => new RegExp(`\\s+[+-]?${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:=(?:${QUOTED_VALUE}|[^\\s/>]+))?(?=[\\s/>]|$)`, flags);
-
-/** Set `key=value` within a single `<config …>` source span, in place of the setting's first form there (and with its
- *  other forms removed); insert it before the close if the span has none. */
-function setKwargInSpan(span, key, value) {
-  let first = true;
-  const replaced = span.replace(settingRe(key, 'g'), () => (first ? ((first = false), ` ${key}=${value}`) : ''));
-  if (!first) return replaced;
-  // The slash form may hold spaces or tabs between the `/` and the `>` (#482).
-  return span.replace(/\s*(?:\/[ \t]*)?>\s*$/, ` ${key}=${value} />`);
-}
-
-/** Remove every form of `key` from a single `<config …>` source span (leaves `<config />` if it was the only one). */
-function removeKwargInSpan(span, key) {
-  return span.replace(settingRe(key, 'g'), '');
-}
-
-/** Where to drop a fresh `<config>` when the document has none: on its own line after the `</meta>` region
- *  (the author-lens home for document metadata), else at the very top. */
-function insertFreshConfig(source, key, value) {
-  const line = `<config ${key}=${value} />`;
-  const metaClose = source.indexOf('</meta>');
-  if (metaClose !== -1) {
-    const after = metaClose + '</meta>'.length;
-    return source.slice(0, after) + `\n\n${line}` + source.slice(after);
-  }
-  return `${line}\n\n${source}`;
+/**
+ * Every form the setting `key` is written in within the <config> `node`, as [start, end) offsets in the file: `key=value`
+ * (the setting's name and its value), and for a flag the signed `+key` and `-key` and the bare `key`, a word the gate
+ * makes a flag (isBareFlag) (#977). A flag in either form wins over `key=value` (shorthand-syntax.md, "Boolean argument
+ * naming"), so the rewrite replaces whichever forms the tag holds, not only `key=value`.
+ */
+function formsOf(node, key) {
+  const parts = node.constructs;
+  const forms = [];
+  parts.forEach((part, i) => {
+    const value = parts[i + 1];
+    if (part.kind === 'setting-name' && value?.kind === 'setting-value' && value.name === key) forms.push([part.start.offset, value.end.offset]);
+    else if ((part.kind === 'flag' && part.name === key)
+      || (part.kind === 'positional' && node.positional[part.n] === key && isBareFlag(node, key))) forms.push([part.start.offset, part.end.offset]);
+  });
+  return forms;
 }
 
 /**
- * Return `source` with the `<config>` kwarg `key` set to `value` (or REMOVED when `value` is null/''),
- * editing only the located node's span. When no <config> exists and a value is given, a fresh one is
+ * Two pieces the rewrite puts side by side get a space between them, unless one of them already has white space at that
+ * side: arguments are set apart by white space, and a value written against what follows would take it in (`<config
+ * a=b/>` reads `a` as `b/`, and `toc=false.cls` as one value).
+ */
+const join = (left, right) => (/\s$/.test(left) || /^\s/.test(right) ? left + right : `${left} ${right}`);
+
+/**
+ * `source` with the opening of the <config> `node` rewritten: the setting's first form replaced by `written`, its other
+ * forms taken out with the space before each, or, where the tag holds none, `written` put after its last argument; with
+ * `written` null, every form taken out. Everything else stands as the author wrote it; each place where two pieces meet
+ * that did not meet before is joined by `join`.
+ */
+function rewriteOpening(source, node, key, written) {
+  const parts = node.constructs;
+  const name = parts.find((part) => part.kind === 'tag-name');
+  const closer = parts.find((part) => part.kind === 'bracket' && part.start.offset >= name.end.offset);
+  const ends = parts.filter((part) => part.start.offset >= name.end.offset && part.end.offset <= closer.start.offset).map((part) => part.end.offset);
+  const endBefore = (start) => Math.max(name.end.offset, ...ends.filter((end) => end <= start));
+  const forms = formsOf(node, key);
+  let text = source.slice(0, name.end.offset);
+  let at = name.end.offset;
+  let meets = false; // the next piece meets the text in a place where they did not meet before
+  const add = (piece) => {
+    if (piece === '') return;
+    text = meets ? join(text, piece) : text + piece;
+    meets = false;
+  };
+  forms.forEach(([start, end], i) => {
+    if (i === 0 && written !== null) {
+      add(source.slice(at, start));
+      text = join(text, written);
+    } else add(source.slice(at, endBefore(start)));
+    at = end;
+    meets = true;
+  });
+  if (forms.length === 0) {
+    const last = endBefore(closer.start.offset);
+    add(source.slice(at, last));
+    text = join(text, written);
+    at = last;
+    meets = true;
+  }
+  add(source.slice(at));
+  return text;
+}
+
+/** A fresh `<config>`, `line`, on its own line after the document's <meta> (the author-lens home for document
+ *  metadata), the node the parse found in either of its forms, else at the very top. */
+function insertFreshConfig(tree, source, line) {
+  const meta = tree.children.find((n) => n.type === 'enscribeTag' && n.tagname === 'meta' && n.position);
+  if (!meta) return `${line}\n\n${source}`;
+  const after = meta.position.end.offset;
+  return source.slice(0, after) + `\n\n${line}` + source.slice(after);
+}
+
+/**
+ * Return `source` with the `<config>` setting `key` set to `value` (or REMOVED when `value` is null/''),
+ * editing only the located node's opening. When no <config> exists and a value is given, a fresh one is
  * inserted. Idempotent-safe: re-setting the same value is a no-op-shaped rewrite.
  *
  * @param {import('unified').Processor} proc - the pipeline (for `proc.parse` — the raw parse carries
- *   `<config>` as a positioned `enscribeTag` node).
+ *   `<config>` as a positioned `enscribeTag` node, with its parts).
  * @param {string} source - the .emd source.
- * @param {string} key - the config kwarg (e.g. 'theme', 'theme-variant').
- * @param {string|null} value - the new value, or null/'' to remove the kwarg.
+ * @param {string} key - the config setting (e.g. 'theme', 'theme-variant').
+ * @param {string|null} value - the new value, or null/'' to remove the setting.
  * @returns {string} the rewritten source (unchanged if there is nothing to do).
  */
 export function editConfigKwarg(proc, source, key, value) {
-  const remove = value == null || value === '';
-  const configs = collectConfigNodes(proc.parse(source));
-  if (configs.length === 0) return remove ? source : insertFreshConfig(source, key, value);
-
-  const has = (node) => settingRe(key).test(source.slice(node.position.start.offset, node.position.end.offset));
+  const written = value == null || value === '' ? null : `${key}=${kwargValue(value)}`;
+  const tree = proc.parse(source);
+  const configs = collectConfigNodes(tree);
+  if (configs.length === 0) return written === null ? source : insertFreshConfig(tree, source, `<config ${written} />`);
   // Prefer the LAST config carrying the key (config-discovery's last-wins semantics); else, to SET, the
   // last config; to REMOVE, nothing to do if none carries it.
-  const carriers = configs.filter(has);
-  const node = carriers.length ? carriers[carriers.length - 1] : (remove ? null : configs[configs.length - 1]);
+  const carriers = configs.filter((node) => formsOf(node, key).length > 0);
+  const node = carriers.length ? carriers[carriers.length - 1] : (written === null ? null : configs[configs.length - 1]);
   if (!node) return source; // removing a key no config has → nothing to do
-  const s = node.position.start.offset, e = node.position.end.offset;
-  const span = source.slice(s, e);
-  const newSpan = remove ? removeKwargInSpan(span, key) : setKwargInSpan(span, key, value);
-  return source.slice(0, s) + newSpan + source.slice(e);
+  return rewriteOpening(source, node, key, written);
 }

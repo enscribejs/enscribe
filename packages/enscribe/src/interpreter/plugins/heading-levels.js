@@ -18,12 +18,10 @@
 // so nesting is physical; independent of numbering (levels stamp whether or not
 // sections are numbered).
 
-import { NAV_ITEM_TAGNAMES, SECTION_TITLE_MAP } from '../lib/section-kinds.js';
+import { SECTION_TITLE_MAP, isHeadedContainer } from '../lib/section-kinds.js';
 import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
 import { readConfigBool } from '../lib/config-helpers.js';
 
-// The outline containers that deepen the level, single-sourced from section-kinds.
-const OUTLINE_CONTAINERS = new Set(NAV_ITEM_TAGNAMES);
 
 // The outline TITLE set (RQ-DOC-M4): the anchors + the per-container titles.
 // Derived from SECTION_TITLE_MAP so a section-ladder change cannot fork this set.
@@ -32,6 +30,7 @@ export const OUTLINE_TITLE_TAGNAMES = Object.freeze([
   'book-title',
   'book-part-title',
   ...SECTION_TITLE_MAP.values(),
+  'bibliography-title', // a titled list's (interpreter.md §3.12, "A titled list")
 ]);
 const OUTLINE_TITLES = new Set(OUTLINE_TITLE_TAGNAMES);
 
@@ -43,7 +42,8 @@ function stamp(nodes, outlineDepth) {
     if (tag && OUTLINE_TITLES.has(tag)) {
       node.computedHeadingLevel = 1 + outlineDepth;
     }
-    const deeper = tag && OUTLINE_CONTAINERS.has(tag) ? outlineDepth + 1 : outlineDepth;
+    // The outline containers that deepen the level: a section, a book part, a titled list (isHeadedContainer).
+    const deeper = isHeadedContainer(node) ? outlineDepth + 1 : outlineDepth;
     stamp(node.content, deeper);
     stamp(node.children, deeper);
   }

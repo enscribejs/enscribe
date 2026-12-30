@@ -11,6 +11,7 @@ import { VFile } from 'vfile';
 import { buildEnscribePipeline, liftToCanonicalMdast } from '../src/interpreter/index.js';
 import { readSource, buildReadingPipeline, innerReader } from '../src/interpreter/index.js';
 import { getContentHandler } from '../src/core/dsl-registry.js';
+import { placeAt, placesOfWords } from '../src/core/content-places.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -304,6 +305,20 @@ export async function run() {
     const code = find(watchedReading(source), tag('code'));
     assert.equal(code?.contentPlaces?.length, 1, `one entry for one line of words, not ${code?.contentPlaces?.length}`);
     console.log('PASS: content-places — a record holds its own words\' lines only');
+  }
+
+  // ── Where a table cell's words stand (reply 72 to session 41; recursive-content-spec.md, "What is not placed"): the
+  // words a reader cut from a longer text and changed stand, character by character, where the text's record puts the
+  // character each was read from. Here a bar written `\|` is read as `|`, and the words run over two lines. ──
+  {
+    const text = 'x\\|y\nz';
+    const record = [{ at: 0, line: 4, column: 3, offset: 50 }, { at: 5, line: 5, column: 1, offset: 55 }];
+    const indexes = [0, 2, 3, 4, 5];
+    const places = placesOfWords(record, indexes);
+    assert.equal(text.length, 6, 'the text is x, \\, |, y, a line break, z');
+    indexes.forEach((index, at) => assert.deepEqual(placeAt(places, at), placeAt(record, index), `the word at ${at} stands where the text's character at ${index} does`));
+    assert.deepEqual(places.map((entry) => entry.at), [0, 1, 4], 'an entry where the words begin, after the skipped backslash, and where the second line begins');
+    console.log('PASS: content-places — a table cell\'s words stand where the characters they were read from stand (placesOfWords)');
   }
 
   // ── What is read from a setting that is content stands where the file has it (reply 34; recursive-content-spec.md,

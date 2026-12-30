@@ -6,11 +6,15 @@ import remarkMath from 'remark-math';
 // GFM as the parser registers it (remark-gfm's two parts, an address read once: idioms.md).
 import { remarkGfmReadOnce as remarkGfm, enscribeParser } from '../../src/parser/index.js';
 import { enscribeNormalizeToCanonical, gfmTableToParsedCellsTag } from '../../src/interpreter/plugins/normalize-to-canonical.js';
+import { makeCellWordsReader } from '../../src/interpreter/lib/parse-inline.js';
+import { readMarkdownCells } from '../../src/interpreter/lib/markdown-cells.js';
 import { buildEnscribePipeline, liftToCanonicalMdast } from '../../src/interpreter/index.js';
 // Alias kept locally so the existing test bodies (which use the prior
 // function name) need fewer edits. The exported `enscribeNormalizeMarkdown`
 // is itself a backward-compat alias for `enscribeNormalizeToCanonical`.
-const enscribeNormalizeMarkdown = enscribeNormalizeToCanonical;
+// The pipeline hands the gate the reader of a Markdown cell's words, for a <table md>'s rows (#1077, #898; interpreter.md
+// §3.1.5): so does every call here.
+const enscribeNormalizeMarkdown = (options = {}) => enscribeNormalizeToCanonical({ readCellWords: makeCellWordsReader(), ...options });
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -288,8 +292,11 @@ export function run() {
   // Helper: parse source with remark-gfm and find the top-level `table` node. The chain has
   // remarkEnscribe, as every chain in the product has: its from-markdown extension keeps the
   // table's source rows on the node (#478), and the gate refuses a table without them.
+  // The parse keeps a cell's words, and the reading reads them (step 1.1, lib/markdown-cells.js): the helpers do both,
+  // as the pipeline does before the gate.
   function parseGfmTable(source) {
     const tree = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm).parse(source);
+    readMarkdownCells(tree, makeCellWordsReader(), null);
     return tree.children.find(n => n.type === 'table') ?? null;
   }
 
@@ -297,6 +304,7 @@ export function run() {
   // and return the normalized enscribeTag node.
   function parseGfmAndNormalize(source) {
     const tree = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm).parse(source);
+    readMarkdownCells(tree, makeCellWordsReader(), null);
     // Pass a fake VFile so file.message() is observable.
     const file = { messages: [], message(msg) { this.messages.push(msg); } };
     enscribeNormalizeMarkdown()(tree, file);
@@ -471,7 +479,9 @@ export function run() {
     const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
     const throughGate = (source) => {
       const tree = parser().parse(source);
-      // The gate reads a tagged table's rows with the parser it is handed.
+      // The reading reads a bare table's cells (step 1.1); the gate reads a tagged table's rows with the parser it is
+      // handed, and their cells with the same cell reader.
+      readMarkdownCells(tree, makeCellWordsReader(), null);
       enscribeNormalizeMarkdown({ processor: parser() })(tree, { message() {} });
       return tree.children.find((n) => n.type === 'enscribeTag') ?? null;
     };

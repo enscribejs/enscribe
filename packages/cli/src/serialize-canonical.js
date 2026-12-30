@@ -49,12 +49,14 @@
 
 // Section tagnames derive from the interpreter's single source (#224), so the serializer
 // can never disagree with the parser/interpreter on the section ladder.
-import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { SECTION_TAGNAMES, isTitledList } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 // A tag's sigil comes from the cipher map (DESIGN.md §"Lift and lower": its tagname → sigil
 // direction is this pass's). No sigil is spelled out by hand in this file.
 import { TAGNAME_TO_SIGIL } from '@enscribejs/enscribe/core/tagname-sigil-map';
-// The grammar's generated parser: asked which attribute values read back bare (grammarReads).
+// The grammar's generated parser: asked how a written sign or link reads back (signReadsAs, linkAddressFirst).
 import { parse as parseTag } from '@enscribejs/enscribe/parser/generated/parser';
+// The one writer of a setting's value, and the grammar's answer to "does this read back as written?" (#1099).
+import { kwargValue, bareOrQuoted, readsBareAfterEquals, grammarReads } from '@enscribejs/enscribe/core/setting-value';
 // The <cite> interior grammar's own writer (see ARGUMENT_INTERIORS).
 import { citeArgsSource } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 // The document's strict mode: which registers it reads (shortestRegisterRead). The reader's
@@ -406,6 +408,14 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE, begi
         ?? (node.contentHandler === 'code-block' ? fenceOf(node, block, where) : undefined) ?? noSourceForm(node);
     }
     if (raw !== '') return verbatim(node, rawLongForm(node, block));
+  }
+
+  // A titled list (interpreter.md §3.12, "A titled list"): its own content is its title, written as a section's is,
+  // after the bar, or in its long form where the bar cannot hold it. A list with no title is a container, below.
+  if (tag === 'bibliography' && isTitledList(node)) {
+    const titleContent = unwrapParagraph(node.content);
+    const listLongForm = () => `${opener(node)}>${serializeInline(titleContent, TAG_CONTENT, '>', '<')}</${tag}>`;
+    return aroundVerbatim(titleContent, block, () => `${opener(node)} | ${serializeInline(titleContent, TAG_CONTENT)}>`, listLongForm);
   }
 
   // Apparatus / structural containers → multi-line long form holding blocks.
@@ -1018,35 +1028,11 @@ const sitsInALine = (node) => node?.type === 'enscribeTag' && INLINE_TAGNAMES.ha
 const BLOCK_TYPES = new Set(['paragraph', 'blockquote', 'thematicBreak']);
 const PHRASING_TYPES = new Set(['text', 'strong', 'emphasis', 'inlineCode', 'break', 'enscribeParseError']);
 
-/**
- * An attribute value as source. Bare is the house style of canonical output
- * (`<meta type=article>`, `<list ordered start=3>`); a value is quoted only when its bare
- * spelling would not read back as itself. The grammar's own parser is asked — no copy of
- * its value rules is kept here to drift from them — and it is asked about the place the
- * value will stand in: after `name=`, or as an item of a bracketed list with another item
- * after it. A list item is held to the `name=` rule as well: the list-item rule alone takes
- * spaces, `|`, `<` and `>`, which the tag finder — a stage ahead of the grammar — ends the
- * attributes or the tag on.
- */
-const readsBareAfterEquals = (s) => grammarReads(`k=${s}`, 'kwargs', { k: s });
-export const kwargValue = (v) => bareOrQuoted(v, readsBareAfterEquals);
+// A value is written by the engine's one writer of a value (core/setting-value.js: kwargValue, bare where the grammar
+// reads it back bare, else quoted; #1099). A list's item is held to the `name=` rule as well, and asked about its place
+// as an item of a bracketed list with another item after it: the list-item rule alone takes spaces, `|`, `<` and `>`,
+// which the tag finder — a stage ahead of the grammar — ends the attributes or the tag on.
 const listItem = (v) => bareOrQuoted(v, (s) => readsBareAfterEquals(s) && grammarReads(`[${s}, x]`, 'positional', [[s, 'x']]));
-
-function bareOrQuoted(v, readsBackBare) {
-  const s = String(v ?? '');
-  if (readsBackBare(s)) return s;
-  // Quoted (escape-rules-spec.md, "Writing a value back"; #573): with `"`, or `'` when the value holds `"` and no `'`.
-  // That quote mark, and a backslash before it, before another backslash or at the end, take a backslash before them.
-  const q = s.includes('"') && !s.includes("'") ? "'" : '"';
-  let out = '';
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (c === q) out += '\\' + c;
-    else if (c === '\\' && (i + 1 === s.length || s[i + 1] === '\\' || s[i + 1] === q)) out += '\\\\';
-    else out += c;
-  }
-  return q + out + q;
-}
 
 /**
  * A value as one line: a line break in it has no spelling, and is written as a space (escape-rules-spec.md, "Escapes
@@ -1055,22 +1041,6 @@ function bareOrQuoted(v, readsBackBare) {
  */
 function oneLine(v) {
   return typeof v === 'string' ? v.replace(/\r\n|\r|\n/g, ' ') : v;
-}
-
-/**
- * Does the grammar read the attribute `source` back as exactly `expected` in the tag-node
- * field `field`? A spelling the parser cannot read makes it throw (that is how a Peggy
- * parser says "no"), or come back cut short (`a,b` → `a`) or as some other attribute
- * (`@fig:x` → an @ref); each is a "no".
- */
-function grammarReads(source, field, expected) {
-  let tag;
-  try {
-    tag = parseTag(`<x ${source}>`);
-  } catch {
-    return false;
-  }
-  return JSON.stringify(tag[field]) === JSON.stringify(expected);
 }
 
 // ─── text ────────────────────────────────────────────────────────────────────

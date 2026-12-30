@@ -87,27 +87,28 @@ Enscribe shows a list of references where you write <`<bibliography />`>. The li
 you cite, once. If you cite works and write no list, Enscribe shows none, and tells you where to
 write one.
 
-The list has no heading of its own. To give it one, write a heading above it. Here the list stands
-at the end of an article, under a heading with no number:
+The list has a heading only when you give it a title. Write the title on the list, after the bar. Here
+the list stands at the end of an article, under its title:
 
 <``` enscribe |
 <# Results #>
 
 A lid makes the kettle boil sooner.
 
-<# -numbered | References #>
-
-<bibliography />
+<bibliography | References>
 ```>
 
-The heading is yours, as any heading is: the contents list it, and it has no number because you
-wrote <`-numbered`>.
+The title is a heading: the contents list it, and it has no number. To number it as a section is
+numbered, write <`+numbered`>: <`<bibliography +numbered | References>`>. To keep it out of the
+contents, write <`-listed`>. A titled list is a section of its own: what you write after it, up to the
+next heading, belongs to it.
 
 You can write the list anywhere in an article: between two sections, inside a section, or between
 two paragraphs. It stands exactly where you write it, as a figure does. A section written after it
 belongs to the section the list is in. If you write <`<bibliography />`> after an appendix, the list
 stays at the end of the document. A list written in a box, such as an aside, is shown as an example:
-Enscribe leaves it empty, and tells you so.
+Enscribe leaves it empty, and tells you so. A list written in a table's cell is not shown, and Enscribe
+tells you so too.
 
 In a book, you can add a list to a chapter: write <`<bibliography />`> in that chapter, whether the chapter is in the
 book's one file or in a file of its own. Enscribe puts there the works that chapter cites:
@@ -131,8 +132,9 @@ To have a list in each chapter and a list of every work as well, write each chap
 <`<bibliography />`> in the main file, after the last chapter file. That list holds every work the book cites. A book
 in one file has no way to do this yet (<a https://github.com/enscribejs/enscribe/issues/997 | #997>).
 
-The book's own list stands in a chapter of its own, titled "References", as in LaTeX and Quarto. The chapter has no
-number, and the book's contents list it. It stands where you write the list. Words you write in the main file after the
+The book's own list stands in a chapter of its own, as in LaTeX and Quarto. The chapter's title is the list's title,
+<`<bibliography | Works Cited>`>, or "References" when the list has none. The chapter has no number unless the list
+carries <`+numbered`>, and the book's contents list it. It stands where you write the list. Words you write in the main file after the
 list, before the next chapter, are in the list's chapter too.
 
 When a book has one page for each chapter, the list's chapter is a page of its own. If each chapter is a file of its

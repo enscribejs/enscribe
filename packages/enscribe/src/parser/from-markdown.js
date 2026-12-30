@@ -29,7 +29,7 @@ import { parse as peggyParse } from './generated/parser.js'
 import { getContentHandler } from '../core/dsl-registry.js'
 import { defaultEnscribeTagAttrs } from '../interpreter/lib/default-tag-attrs.js'
 import { textAfterOpener } from '../core/code-block-text.js'
-import { placeAt, endAt, placesFrom } from '../core/content-places.js'
+import { placeAt, endAt, placesFrom, placesOfWords } from '../core/content-places.js'
 
 /**
  * The tag the `<^ …>` footnote sigil means (#416): the one statement of that mapping. The desugar
@@ -88,6 +88,8 @@ export function enscribeFromMarkdown() {
       lineEnding: exitLineEnding,
       // An ordered list's number, a mark with the `.` or `)` after it (#815). The tree builder reads it on its opening.
       listItemValue: exitListItemValue,
+      // A Markdown table's cell keeps its own words, for the one cell reader (design-table-form-1.md).
+      tableContent: exitTableContent,
     },
   }
 }
@@ -119,28 +121,47 @@ function enterPipeTableHead() {
   }
 }
 
-// ─── A tag inside a table cell: the table's escaped pipes (#478) ───────────
+// ─── A Markdown table's cell keeps its words (#1077, #898) ──────────────────
 
 /**
- * The source of an Enscribe tag, with the escapes that belong to the TABLE removed when the
- * tag sits in a Markdown table cell.
- *
- * In a table row every `|` is a column boundary unless it is written `\|`. So a tag that
- * carries its own pipe is written `<b \| x>` in a cell. That backslash is the table's syntax,
- * not the tag's: once the row has been cut into cells it has done its job, and the tag is
- * `<b | x>`. Left in, the grammar reads it as an argument of the tag (`<a URL \| text>`
- * rendered `href="\"`), and the tag in a cell is not the node it is anywhere else.
- *
- * The precedent is the Markdown library's own treatment of a code span in a cell:
- * mdast-util-gfm-table's `exitCodeText` runs `value.replace(/\\([\\|])/g, …)` when
- * `this.data.inTable`, turning `\|` into `|` and leaving `\\` alone. This is the same
- * expression under the same flag, applied to a tag's source before the grammar reads it.
- * (The flag is set by that library for the span of a table; it is unset outside one, so a
- * tag in prose is untouched.)
+ * Keep a Markdown table's cell's own words on its mdast `tableCell` node, as `words`: as typed, with the table's escape
+ * taken off, and with the record of where they stand in the file (`contentPlaces`, placesOfWords), which `placeIn`
+ * moves where the rows of a `<table md>` are read. The one cell reader reads them, as a data table's cells are read,
+ * and it is the only reading of them: the table keeps them as words (parser/index.js, tableKeepingWords;
+ * lib/markdown-cells.js; interpreter.md §3.1.5, `design-table-form-1.md`). `tableContent` is a token remark-gfm's own from-markdown extension does not handle, as
+ * `tableHead` is (above), and it closes inside the cell, so the cell is the node on top of the stack.
  */
-function tableCellSource(context, source) {
-  if (!context.data.inTable) return source
-  return source.replace(/\\([\\|])/g, (escaped, char) => (char === '|' ? char : escaped))
+function exitTableContent(token) {
+  const cell = this.stack[this.stack.length - 1]
+  if (cell?.type !== 'tableCell') return
+  const piece = { text: this.sliceSerialize(token), start: token.start, end: token.end }
+  cell._wordPieces = [...(cell._wordPieces ?? []), piece]
+  // The cell's own text, as written, and its record. The words take the table's escape off as GFM takes it off a code
+  // span in a cell (mdast-util-gfm-table, exitCodeText: a bar written `\|` is read as `|`; `\\` stays as written), keeping the index in the text of each character they hold,
+  // and where in them each bar written `\|` stands (`escapedBars`), so that a tag's bar there keeps its backslash as its
+  // own part (lib/markdown-cells.js). Where the words stand is the one function every table's cells use (placesOfWords).
+  const text = cell._wordPieces.map((each) => each.text).join('')
+  let words = ''
+  const indexes = []
+  const escapedBars = []
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\\' && text[i + 1] === '|') {
+      escapedBars.push(words.length)
+      indexes.push(i + 1)
+      words += '|'
+      i += 1
+    } else if (text[i] === '\\' && text[i + 1] === '\\') {
+      indexes.push(i, i + 1)
+      words += '\\\\'
+      i += 1
+    } else {
+      indexes.push(i)
+      words += text[i]
+    }
+  }
+  cell.words = words
+  cell.escapedBars = escapedBars
+  cell.contentPlaces = placesOfWords(recordOf(cell._wordPieces), indexes)
 }
 
 // ─── Short-form (sigil + named + shortcut) ─────────────────────────────────
@@ -172,12 +193,12 @@ function exitEnscribeTag(token) {
   // lines are read one by one as well (exitEnscribeTagRaw), for its record of
   // where its words stand: each line's chunk is entered at that line's first
   // character (syntax.js, lineEndingInRaw), and serializes as that line's text.
-  const raw = this.sliceSerialize(token)
-  // What the tag's grammar reads. In a table cell that is `raw` without the table's escapes.
-  const source = tableCellSource(this, raw)
+  // No tag stands in a table's cell here: the table keeps a cell's words, and the one cell reader reads them
+  // (parser/index.js, tableKeepingWords; interpreter.md §3.1.5).
+  const source = this.sliceSerialize(token)
   // The tag's lines, for its record of where its words stand (#524). A `^{…}` / `_{…}` is cut into none: it is
   // one line, the token itself.
-  const pieces = node._pieces.length ? node._pieces : [{ text: raw, start: token.start, end: token.end }]
+  const pieces = node._pieces.length ? node._pieces : [{ text: source, start: token.start, end: token.end }]
   delete node._pieces
 
   // Inline TeX shortcut: ^{...} → sup, _{...} → sub.
@@ -189,12 +210,12 @@ function exitEnscribeTag(token) {
     buildShortcutNode(node, source)
     // With no closing brace, its opening is the error, as a tag's with no closer is (#815).
     if (node.subtype === 'unterminated-shortcut') {
-      const record = recordOf(pieces, this.data.inTable)
+      const record = recordOf(pieces)
       node.constructs = [{ kind: 'error', start: placeAt(record, 0), end: endAt(record, 2) }]
     }
     // Its words begin after the mark and the brace; its signs are the mark with the brace, and the closing brace.
     if (node.type === 'enscribeTag') {
-      const record = recordOf(pieces, this.data.inTable)
+      const record = recordOf(pieces)
       node.contentPlaces = placesFrom(record, 2)
       node.constructs = [
         { kind: 'sign', start: placeAt(record, 0), end: endAt(record, 2) },
@@ -240,14 +261,13 @@ function exitEnscribeTag(token) {
   // point where that began: the always-render recovery reads it again as document flow
   // (plugins/recover-unclosed-tags.js).
   if (token._enscribeUnclosed && token._enscribeContentStart) {
-    // As typed: the table's escapes are kept, as they are in `source`.
-    const record = recordOf(pieces, false)
-    const opener = raw.slice(0, indexAt(record, token._enscribeContentStart))
+    const record = recordOf(pieces)
+    const opener = source.slice(0, indexAt(record, token._enscribeContentStart))
     const sigil = /^<([#$`]+)/.exec(opener)
     node.type = 'enscribeTagError'
-    node.source = raw
+    node.source = source
     node.form = 'short'
-    node.content = raw.slice(opener.length)
+    node.content = source.slice(opener.length)
     node.contentPlaces = placesFrom(record, opener.length)
     // Markdown's `$$` names what the author wrote, not the sign (#1011).
     node.error = dollars ? 'opens a formula with no closing `$$`'
@@ -263,7 +283,7 @@ function exitEnscribeTag(token) {
   // longer run of dollars before a `>` holds. Its two `$$` are Markdown's marks (source-constructs.md), and its words, a
   // formula, are kept as typed.
   if (dollars) {
-    const record = recordOf(pieces, this.data.inTable)
+    const record = recordOf(pieces)
     const marks = node.constructs ?? []
     Object.assign(node, {
       type: 'enscribeTag', form: 'short', tagname: '$$', positional: [], booleans: {}, kwargs: {}, id: null,
@@ -285,12 +305,12 @@ function exitEnscribeTag(token) {
     // Markdown's marks recorded on the tag while it was open (a quotation's `>` on its later lines) are its too.
     const marks = node.constructs ?? []
     Object.assign(node, parsed)
-    const record = recordOf(pieces, this.data.inTable)
+    const record = recordOf(pieces)
     // The footnote sign's words stand where they stand in `source`, behind `<^` where the grammar read `<note |`.
     const shift = parseSource.length - source.length
     if (contentAt && node.content != null) node.contentPlaces = placesFrom(record, contentAt.offset - shift)
     // The tag's parts, as the grammar read them, placed in the file (#815). The footnote sign's opening is its `<^`.
-    node.constructs = [...marks, ...partsInFile(parsed.constructs ?? [], record, shift, this.data.inTable)]
+    node.constructs = [...marks, ...partsInFile(parsed.constructs ?? [], record, shift)]
     // Where each setting's value stands (recursive-content-spec.md, "valuePlaces"): read as content, it is placed so.
     const values = valuePlacesOf(parsed.constructs ?? [], record, shift)
     if (values) node.valuePlaces = values
@@ -320,9 +340,9 @@ function exitEnscribeTag(token) {
   } catch (err) {
     // Malformed construct: the micromark finder accepted the boundaries but
     // the grammar rejected the interior. Preserve source for diagnostics — as the
-    // author typed it (`raw`), so the error shows, and writes back, their characters.
+    // author typed it, so the error shows, and writes back, their characters.
     node.type = 'enscribeTagError'
-    node.source = raw
+    node.source = source
     node.error = err.message
   }
   this.exit(token)
@@ -379,7 +399,7 @@ function placeFencePiece(context, piece) {
   // The tree builder takes out the line ending after the opening fence, if there is one; the code is counted after it.
   const at = read - (/^(\r?\n|\r)/.exec(buffer[0].value ?? '')?.[0].length ?? 0)
   const fence = openNode(context)
-  ;(fence.contentPlaces ??= []).push(...recordOf([piece], false).map((entry) => ({ ...entry, at: entry.at + at })))
+  ;(fence.contentPlaces ??= []).push(...recordOf([piece]).map((entry) => ({ ...entry, at: entry.at + at })))
 }
 
 /**
@@ -399,18 +419,14 @@ function openNode(context) {
 /**
  * The record of where a tag's text stands, from the pieces the finder cut it into, in order: each line's
  * chunk, which starts at that line's first character (syntax.js, lineEndingInRaw), and each line ending.
- * Two kinds of character have an entry of their own:
- *   - a space the parser keeps for part of a tab whose rest a list item or quotation took: it is in the
- *     chunk's text but not in the file (a chunk's offsets count only the file's characters), and stands where
- *     that tab stands, just before the chunk;
- *   - in a table cell, where the text is read without the table's escapes (`inTable`; tableCellSource), the
- *     character after a backslash taken off.
+ * A space the parser keeps for part of a tab whose rest a list item or quotation took has an entry of its own: it
+ * is in the chunk's text but not in the file (a chunk's offsets count only the file's characters), and stands where
+ * that tab stands, just before the chunk.
  *
  * @param {Array<{text: string, start: object, end?: object, lineEnding?: boolean}>} pieces
- * @param {boolean} inTable
  * @returns {Array<{at: number, line: number, column: number, offset: number}>}
  */
-function recordOf(pieces, inTable) {
+function recordOf(pieces) {
   const places = []
   let at = 0
   for (const { text, start, end, lineEnding } of pieces) {
@@ -423,17 +439,7 @@ function recordOf(pieces, inTable) {
     for (let k = 0; k < spaces; k++) places.push({ at: at + k, ...point(start), column: start.column - 1, offset: start.offset - 1 })
     at += spaces
     places.push({ at, ...point(start) })
-    const own = text.slice(spaces)
-    let taken = 0
-    if (inTable) {
-      for (const match of own.matchAll(/\\([\\|])/g)) {
-        if (match[1] !== '|') continue
-        taken += 1
-        const kept = match.index + 1
-        places.push({ at: at + kept - taken, ...point(start), column: start.column + kept, offset: start.offset + kept })
-      }
-    }
-    at += own.length - taken
+    at += text.length - spaces
   }
   return places
 }
@@ -441,16 +447,14 @@ function recordOf(pieces, inTable) {
 /**
  * A tag's parts as the grammar read them, placed in the file (#815; source-constructs.md): each span of the source the
  * grammar read, through the tag's record. `shift` characters of that source stand for none of the file's (the
- * footnote sign's `<^`, read as `<note |`): parts there are not the author's. In a table's cell the bar is written `\|`,
- * and its backslash, the table's, is part of the bar.
+ * footnote sign's `<^`, read as `<note |`): parts there are not the author's.
  */
-function partsInFile(parts, record, shift, inTable) {
+function partsInFile(parts, record, shift) {
   const placed = []
   for (const { chars, ...part } of parts) {
     if (shift && part.start.offset < shift + 2) continue
-    let start = placeAt(record, part.start.offset - shift)
+    const start = placeAt(record, part.start.offset - shift)
     const end = endAt(record, part.end.offset - shift)
-    if (inTable && part.kind === 'bar') start = { ...start, column: start.column - 1, offset: start.offset - 1 }
     placed.push({ ...part, start, end })
   }
   return placed
@@ -459,8 +463,7 @@ function partsInFile(parts, record, shift, inTable) {
 /**
  * Where each setting's value stands (recursive-content-spec.md, "valuePlaces"), by its name: the record of the
  * characters the grammar read the value from (a setting's part's `chars`), placed by the tag's record. Characters next
- * to each other in the file share an entry; the one after a backslash the grammar took off, or after the table's `\|`
- * in a cell, starts one of its own.
+ * to each other in the file share an entry; the one after a backslash the grammar took off starts one of its own.
  *
  * @returns {Object<string, Array<{at: number, line: number, column: number, offset: number}>>|null}
  */
@@ -653,17 +656,16 @@ function exitEnscribeLongFormOpen(token) {
   const rawOpen = this.sliceSerialize(token)
   // The opening as typed: an unclosed long form keeps it, so the recovery reads the words after it behind it (#967).
   node._opener = rawOpen
-  const openSource = tableCellSource(this, rawOpen)
   const openEnds = node._openEnds ?? []
   delete node._openEnds
   try {
     // The opening tag `<tagname attrs>` is a valid short-form named tag.
     // Parse it with Peggy to extract tagname and all attribute fields.
-    const parsed = peggyParse(openSource)
+    const parsed = peggyParse(rawOpen)
     // Its parts, placed in the file by the opening's own record: its lines, and the line endings between them (#815).
     // Markdown's marks recorded on it while it was open (a quotation's `>` on its later lines) are its too.
-    const openRecord = recordOf(openerPieces(rawOpen, token, openEnds), this.data.inTable)
-    node.constructs = [...(node.constructs ?? []), ...partsInFile(parsed.constructs ?? [], openRecord, 0, this.data.inTable)]
+    const openRecord = recordOf(openerPieces(rawOpen, token, openEnds))
+    node.constructs = [...(node.constructs ?? []), ...partsInFile(parsed.constructs ?? [], openRecord, 0)]
     const values = valuePlacesOf(parsed.constructs ?? [], openRecord, 0)
     if (values) node.valuePlaces = values
     node.tagname = parsed.tagname
@@ -698,10 +700,10 @@ function exitEnscribeLongFormContent(token) {
   // null chunk at that position.
   if (node.type === 'enscribeTag' && token.start.offset < token.end.offset) {
     const text = this.sliceSerialize(token)
-    for (const entry of recordOf([{ text, start: token.start, end: token.end }], this.data.inTable)) {
+    for (const entry of recordOf([{ text, start: token.start, end: token.end }])) {
       node.contentPlaces.push({ ...entry, at: entry.at + node.content.length })
     }
-    node.content += tableCellSource(this, text)
+    node.content += text
   }
 }
 

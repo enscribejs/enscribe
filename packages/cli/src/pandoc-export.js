@@ -17,7 +17,7 @@ import { MATH_ENVIRONMENTS, DEFAULT_MATH_ENVIRONMENT, displayMathTex } from '@en
 import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theorem';
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { isMetaBearing, bookLayout, referencesPartTag } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
-import { SECTION_TAGNAMES, findTitleNode } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { BACK_MATTER_TAGS, isReferencesPart, listHeadingWords, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
 import { PART_DIVISION_TYPE } from '@enscribejs/enscribe/interpreter/lib/book-regions';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -707,7 +707,7 @@ const BLOCK_TYPES = new Set(['paragraph', 'blockquote', 'table', 'thematicBreak'
  * (`book-front`, `book-body`, `book-back`), holding each of its parts followed by what the part holds. The regions and
  * the parts are the render's own: the export asks book structuring's layout (bookLayout, book-structuring.js; reply
  * 29-120), so the page and the export cannot set a book apart. A list at the book's level opens a part of its own, of
- * the type references (#994): the export writes that part's tag as the render makes it (referencesPartTag), titled by
+ * the type bibliography (#994): the export writes that part's tag as the render makes it (referencesPartTag), titled by
  * the list's heading, followed by the list and what follows it. What stands before the first part of a book with no
  * cover leads the part the layout names, right after its heading (COVER_OFF_LEAD_REGIONS, #439, #946).
  */
@@ -719,7 +719,9 @@ function inBookOrder(children, config) {
   const words = listHeadingWords(config);
   // A part's chapters (#684) follow its own text, each with what it holds, as the export writes a book flat.
   const written = (group) => {
-    const head = group.part ?? (group.list ? referencesPartTag(words) : group.node);
+    // A titled list gives the part its title, and shows none of its own there (titleTheList).
+    if (group.list && isTitledList(group.list)) OPENS_A_PART.add(group.list);
+    const head = group.part ?? (group.list ? referencesPartTag(words, group.list) : group.node);
     return [head, ...(group.lead ?? []), ...(group.list ? [group.list] : []), ...(group.held ?? []), ...(group.parts ?? []).flatMap(written)];
   };
   const region = (tagname, content) => ({ type: 'enscribeTag', tagname, positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content });
@@ -899,6 +901,31 @@ function xrefCitation(n, at) {
 const XREF_CITES = new WeakSet();
 /** The headings a list of references is written under, which move with it. */
 const LIST_HEADINGS = new WeakSet();
+/** The lists that open the part of a book's list (inBookOrder): the part's heading is their title. */
+const OPENS_A_PART = new WeakSet();
+
+/**
+ * A titled list (interpreter.md §3.12, "A titled list"; the row bibliography-title). Where the format's block holds the
+ * list (Pandoc, Quarto), a heading with its title stands over the block, at the level the page gives it, `.unnumbered`
+ * unless it carries +numbered and `.unlisted` where it carries -listed: the heading holds what follows, as on the page.
+ * Where the metadata names the list's heading (LaTeX, whose template writes `\printbibliography[title=…]` from
+ * `biblio-title`), its title is that entry.
+ *
+ * @param {object} n - the `<bibliography>` tag, its own content its title
+ * @param {Array} made - what its row made: the block, or nothing where the metadata holds the list
+ * @param {object} at - where it stands
+ */
+function titleTheList(n, made, at) {
+  const own = (n.content ?? []).filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
+  const words = tidy(lineWith(own.length === 1 && own[0].type === 'paragraph' ? own[0].children : own, inLine(at)).made);
+  if (!made.some((b) => b?.t === 'Div')) {
+    // The export writes one list, the first (interchange.md, "A citation"): its title is the one the metadata names.
+    if (!at.doc.meta['biblio-title']) addMeta(at.doc, 'biblio-title', { t: 'MetaInlines', c: words });
+    return;
+  }
+  const classes = [...(n.booleans?.numbered === true ? [] : ['unnumbered']), ...(n.booleans?.listed === false ? ['unlisted'] : [])];
+  made.unshift({ t: 'Header', c: [sectionLevel(n, at, at.doc.listLevel(n) ?? 1), ['', classes, []], words] });
+}
 /** The blocks a list of references is written as (the block the format fills), known by what made them, not by their id, which an author's element may carry too. */
 const LIST_BLOCKS = new WeakSet();
 
@@ -1751,6 +1778,7 @@ function mapNode(n, at) {
   const made = d.to === 'text' ? mapNodes(contentOf(n, at), at)
     : [].concat(BUILDERS[d.selectors.to.name](n, at, attributesFor(n, taken, d.selectors.to.name, at.doc.rows), taken));
   if (n.tagname === 'bibliography') for (const b of made) if (b?.t === 'Div') LIST_BLOCKS.add(b);
+  if (n.tagname === 'bibliography' && isTitledList(n) && !OPENS_A_PART.has(n)) titleTheList(n, made, at);
   const placed = anchored(n, made, at);
   // A display standing as a block is a paragraph of its own ("Where a node stands", interchange.md): its
   // form is of Pandoc's inline family, and displays side by side would otherwise share one paragraph.
@@ -1973,6 +2001,21 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
+  // Each titled list's level, by the rule section nesting opens it with (interpreter.md §3.12, "A titled list"): the depth
+  // of the innermost section open where it is written, the last section before it in its sequence, up to a part; the
+  // first where none is open. Read from the document as written, as the page's nesting reads it.
+  const listLevels = new WeakMap();
+  (function walk(sequence) {
+    if (!Array.isArray(sequence)) return;
+    let depth = 0;
+    for (const x of sequence) {
+      if (!x || typeof x !== 'object') continue;
+      if (x.type === 'enscribeTag' && SECTION_TAGNAMES.includes(x.tagname)) depth = SECTION_TAGNAMES.indexOf(x.tagname) + 1;
+      else if (x.type === 'enscribeTag' && x.tagname === 'book-part') depth = 0;
+      else if (isTitledList(x)) { depth ||= 1; listLevels.set(x, depth); }
+      for (const k of ['children', 'content']) walk(x[k]);
+    }
+  })(canonical.children);
   // The lists the document places, in order.
   const lists = [];
   (function walk(x) {
@@ -1999,6 +2042,8 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     // The heading a list is printed under (#994): the part of a book's list, its title; a list has no heading of its own
     // (reply 39-85), so it names none.
     listTitleOf: (n) => (n.tagname === 'book-part' ? plainWords(children(n)) : null),
+    // A titled list's level: the depth it opens a section at, by section nesting's rule (listLevels, above).
+    listLevel: (n) => listLevels.get(n) ?? null,
     librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
     outDir: resolve(outDir ?? process.cwd()),
     rendered: renderedOf,

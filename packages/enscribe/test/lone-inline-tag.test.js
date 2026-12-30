@@ -11,12 +11,13 @@
 // Every input was written for #483. Each check is recorded and the file fails at the end, so a run
 // shows every check that does not hold.
 
-import { buildEnscribePipeline, liftToCanonicalMdast, INLINE_TAGNAMES } from '../src/interpreter/index.js';
+import { buildEnscribePipeline, liftToCanonicalMdast, INLINE_TAGNAMES, innerReader } from '../src/interpreter/index.js';
 import { canonicalTagname } from '../src/interpreter/plugins/normalize-to-canonical.js';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import { enscribeParser } from '../src/parser/index.js';
 import { makeCellReader } from '../src/interpreter/lib/parse-inline.js';
+import { recoverUnclosed } from '../src/interpreter/plugins/recover-unclosed-tags.js';
 
 const L = (...lines) => lines.join('\n') + '\n';
 const render = (src) => String(buildEnscribePipeline({ embedResources: false }).processSync(src));
@@ -267,6 +268,24 @@ check('a tag that a blank line ends, read again from its block: the review\'s ca
   // The words beside the flag keep their places: a later warning keeps its line and column.
   const file = buildEnscribePipeline({ embedResources: false }).processSync(L('[^1]: The note.', '', 'Use $$ x[^1]', ...fence, '', 'After.'));
   ok(file.messages.some((m) => /markdown-as-typed/.test(m.ruleId ?? '') && m.line === 3 && m.column === 9), `a later warning keeps its place: ${file.messages.map((m) => `${m.line}:${m.column} ${m.ruleId}`).join(' | ')}`);
+});
+check('a tag that a blank line ends: every flag read again once, from the characters micromark read (marked-reading-once)', () => {
+  // shorthand-syntax.md, "A tag that a blank line ends" (design-marked-reading-1.md, steps 2 and 3).
+  const fence = ['```', 'code', '', 'more', '```'];
+  const whole = (page) => /<pre><code>code more ?<\/code><\/pre>/.test(page.replace(/\s+/g, ' ').replace(/> </g, '><'));
+  // A file that begins with a byte order mark: micromark does not count it, so the reading again is given the text
+  // without it, and the flag in the first block is read again as in any file.
+  const marked = body('\uFEFF' + L('Use $$ for a display:', ...fence, '', 'After.'));
+  ok((marked.match(/<tag-error>/g) ?? []).length === 1 && whole(marked) && marked.includes('<p>After.</p>'), `a file that begins with a byte order mark: ${marked}`);
+  // Fifty flags: one reading again, told all their places. A plugin of the reader counts each reader built from it.
+  const built = { count: 0 };
+  const counted = () => { built.count += 1; };
+  const reader = innerReader().use(counted);
+  const source = Array.from({ length: 50 }, (_, k) => `P${k} $$ x.`).join('\n\n') + '\n';
+  const tree = reader.parse(source);
+  const before = built.count;
+  recoverUnclosed(tree, reader, source);
+  equal(built.count - before, 1, 'fifty flags, one reading again');
 });
 check('the parser alone, without the set, reads a lone tag as a block (the vocabulary-free reading)', () => {
   const tree = unified().use(remarkParse).use(enscribeParser()).parse(L('<b | Warning.>'));

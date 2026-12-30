@@ -1239,6 +1239,11 @@ function quartoForms() {
     assert.equal(tree.meta['suppress-bibliography'], undefined, 'the page shows a list');
     assert.equal(nodesNamed(tree, 'Div').filter((d) => d.c[0][0] === 'refs').length, 1, 'its block');
   });
+  check('the request for every work comes from the first list of the whole document, as JATS takes it', () => {
+    // A narrowed list first, then a list of every work of the libraries: the format's one list asks for every work.
+    const { tree } = quarto(`<# #sec:field | Field #>\n\nCite <cite @g24>.\n\n<bibliography references-from=@sec:field />\n\n<bibliography references-from=library />\n\n${LIBRARY}`);
+    assert.ok(tree.meta.nocite, 'nocite asks for every work');
+  });
   check('the list of references written before an appendix stands before it, as on the page; one written after it stands where it is', () => {
     const shape = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? b.c[1] : b.t === 'Div' ? `Div:${b.c[0][0]}` : b.t));
     const before = quarto(`Cite <cite @g24>.\n\n<bibliography />\n\nAfter the list.\n\n<appendix | Data>\n\nThe tables.\n\n${LIBRARY}`).tree;

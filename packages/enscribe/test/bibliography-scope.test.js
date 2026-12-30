@@ -87,4 +87,39 @@ export function run() {
     assert.deepEqual(lists(h), [['otter2020', 'heron2021']], 'and holds every work cited');
     console.log('PASS: a list with no title after the last chapter stands at the end of that chapter, and holds every work');
   }
+  // The review's cases (list-scope, review).
+  const MINE = `<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n<library #mine format=bibtex>\n@book{owl2019, author = {Moss, Cy}, title = {Owls}, publisher = {Wood Press}, year = {2019}}\n@book{heron2021, author = {Hale, Bo}, title = {Herons by Day}, publisher = {Marsh Press}, year = {2021}}\n</library>\n</data>`;
+  /** The numbers a numbered style prints before each entry of each list. */
+  const numbers = (h) => [...h.matchAll(/<bibliography[\s>][\s\S]*?<\/bibliography>/g)].map((m) => [...m[0].matchAll(/<div class="csl-left-margin">([^<]*)<\/div>/g)].map((k) => k[1].trim()));
+  /** Where each citation goes, as the page writes it. */
+  const refs = (h) => [...h.matchAll(/<cite class="cite"[^>]*data-refs="([^"]*)"/g)].map((m) => m[1]);
+  {
+    // A list of one library shows the numbers its works have in the document, as biblatex's filtered list does: a
+    // citation's number and its work's entry agree. A citation in no named place goes to the list of the whole document.
+    const { h } = render('<config citation-style=vancouver />\n\nOtters <cite @otter2020>. Owls <cite @owl2019>.\n\n<bibliography references-from=@mine />\n\n<bibliography />', MINE);
+    const body = h.slice(h.indexOf('<main'));   // the page's words, not its scripts
+    assert.deepEqual(cites(body), ['(1)', '(2)'], `the citations: ${JSON.stringify(cites(body))}`);
+    assert.deepEqual([lists(h)[0], numbers(h)[0]], [['owl2019', 'heron2021'], ['2.', '3.']], `the library's list keeps the document's numbers: ${JSON.stringify([lists(h), numbers(h)])}`);
+    assert.deepEqual(refs(h), ['ref-otter2020', 'ref-owl2019-2'], `each citation goes to the list of the whole document: ${JSON.stringify(refs(h))}`);
+    console.log('PASS: a list of one library keeps the numbers of the document, and a citation goes to the list of the whole document');
+  }
+  {
+    // Two named places, one inside the other, each holding the same citations: the citation goes to the innermost.
+    const { h } = render(`${BOOK}<chapter #ch:one | One>\n\n<# #sec:a | A #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography references-from=@sec:a />\n\n<bibliography references-from=@ch:one />`);
+    assert.deepEqual(refs(h), ['ref-otter2020'], `the citation goes to the section's list: ${JSON.stringify(refs(h))}`);
+    console.log('PASS: of two named places that hold the same citations, the innermost takes them');
+  }
+  {
+    // A titled list that opens a part of the book can be named: its label names the part, whose words it heads.
+    const { h, said } = render(`${BOOK}<bibliography #further | Further reading>\n\nWe also read <cite @heron2021>.\n\n<bibliography references-from=@further />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.`);
+    assert.deepEqual(said('bibliography:unknown-place'), [], 'the label names a place');
+    assert.deepEqual(lists(h)[1], ['heron2021'], `the second list holds the part's works: ${JSON.stringify(lists(h))}`);
+    console.log('PASS: a titled list that opens a part names that part');
+  }
+  {
+    // A library that could not be read: said as such.
+    const { said } = render('Otters fish <cite @otter2020>.\n\n<bibliography references-from=@x />', `<data>\n<library #x src=missing.bib />\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>`);
+    assert.deepEqual(said('bibliography:unknown-place'), ['bibliography: references-from=@x names a library Enscribe could not read, so the list shows no work.']);
+    console.log('PASS: a list that names a library that could not be read says so');
+  }
 }

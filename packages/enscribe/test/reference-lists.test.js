@@ -33,6 +33,8 @@ const book = (master, children) => bookRun(master, children).h;
 const oneFileRun = (body) => articleRun(`<meta type=book title=B />\n\n${body}`);
 const oneFile = (body) => oneFileRun(body).h;
 /** The book's parts the author wrote, in order, each up to its end: not the part of a book's list (#994). */
+/** The part of the type bibliography on a page, from its tag to its end, or null. */
+const listPartOf = (h) => (h.match(/<book-part book-part-type="bibliography"[\s\S]*?<\/book-part>/) ?? [null])[0];
 const chapterParts = (h) => h.split(/<book-part[ >]/).slice(1).filter((c) => !c.startsWith('book-part-type="bibliography"')).map((c) => c.slice(0, c.search(/<\/book-part>|$/)));
 const inBack = (h) => /<book-back[\s>][\s\S]*<bibliography/.test(h);
 /** What the run said with one rule. */
@@ -135,6 +137,26 @@ export function run() {
     });
     assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-otter2020-2:otter2020']], `the chapter's, then the master's: ${JSON.stringify(lists(h))}`);
     assert.ok(!/<book-back[\s>][\s\S]*<bibliography/.test(h), 'nothing moves it to the back');
+  });
+
+  // Where a list comes from does not change where it stands (master-document.md, "Citations"): a titled list an
+  // <include> in the main file pulls in is the same list typed there; one a chapter file writes is that chapter's.
+  check('a titled list an <include> of the main file pulls in after a chapter file is a part of its own, as the same list typed there', () => {
+    const files = {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n',
+      'refs.emd': '<bibliography | References>\n',
+    };
+    const included = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<include src=refs.emd />\n\n${LIBRARY}`, files);
+    const typed = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography | References>\n\n${LIBRARY}`, files);
+    assert.ok(listPartOf(typed), 'typed: a part of the type bibliography');
+    assert.ok(listPartOf(included), `included: a part of the type bibliography too: ${(included.match(/<book-part[^>]*>/g) ?? []).join(' ')}`);
+  });
+  check('a titled list at the end of a chapter file is a section of that chapter', () => {
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography | Sources>\n',
+    });
+    assert.ok(!listPartOf(h), 'no part of the type bibliography');
+    assert.ok(/<bibliography-title>/.test(chapterParts(h)[0] ?? ''), 'the list, with its title, stands in chapter one');
   });
 
   // A book cut into pages: a list outside every chapter is a page of its own (#764; book-navigation.md, "Pagination").

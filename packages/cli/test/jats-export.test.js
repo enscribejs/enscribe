@@ -1672,6 +1672,17 @@ ${dateXml}
   validateWithXmllint('list-scope-narrowed', jats);
 }
 
+// ─── A list whose label names nothing (list-scope, review): it shows no work, and JATS writes no <ref-list> for it,
+// in the body or elsewhere; the file holds one list of every work cited, in <back>. ──
+{
+  const src = '<meta type=article title=A />\n\n<# Field #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography references-from=@sec:nowhere />\n\n<# Reading #>\n\nMore.\n\n<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>';
+  const proc = buildEnscribePipeline({ embedResources: false });
+  const jats = enscribeToJats(proc.runSync(proc.parse(src)));
+  check('list-scope, review: a list whose label names nothing writes no <ref-list>; the one in <back> holds the works cited',
+    (jats.match(/<ref-list>/g) ?? []).length === 1 && /<back>\s*<ref-list>\s*<ref id="ref-otter2020">/.test(jats));
+  validateWithXmllint('list-scope-unknown-place', jats);
+}
+
 // ─── Summary ──────────────────────────────────────────────────────────────
 
 console.log('');

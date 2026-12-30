@@ -1908,8 +1908,10 @@ the list names where its works come from, and no position decides it:
   default; `type=hybrid` is gone.
 - **A label that names nothing, or names something else** (a figure, a table): the run says so once, naming it
   (`bibliography:unknown-place`): "references-from=@fig:map names a figure, not a section, a chapter, a part or a
-  library, so the list shows no work." The list shows the empty list's placeholder, so that the mistake shows on the
-  page, as an unknown citation shows `??cite: key??`. Any other value is said the same way.
+  library, so the list shows no work.", or "references-from=@sec:nowhere names nothing in this document, so the list
+  shows no work." The list shows the empty list's placeholder, so that the mistake shows on the page, as an unknown
+  citation shows `??cite: key??`. A value that is neither a word Enscribe knows nor a label is said the same way:
+  "references-from=everything is not a place: write anywhere, library, or @ and a label. The list shows no work."
 
 The citations are worded against the lists by the same rule, once every list stands where it goes ("The citations'
 words", Formatting).

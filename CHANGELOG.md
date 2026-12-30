@@ -687,6 +687,9 @@ and the date. The commit log is the record of every change.
   a doubled quote; before, a line break started a new row. A row with more or fewer values than the header row is
   shown as written, with a warning. `+parse-text` and `parse-columns` work on rows from a file or a dataset; before,
   they did nothing there. Each problem with a table's data is said under the table and in the terminal.
+- Enscribe shows a date in a table written in YAML as you wrote it: `2024-01-01`, or `2024-01-01T10:30:00Z`. Before,
+  it showed a date and time in the time zone of the computer that made the page, such as `Sun Dec 31 2023 16:00:00
+  GMT-0800 (Pacific Standard Time)`, a day early west of UTC.
 - A data table with `+parse-text` shows formatting in its header row too, and so does every data table in a document
   with `<config parse-data-tables />`. A header `*Crop*` shows *Crop* in italics, in a CSV table and in a JSON key.
   Before, the header row showed what was typed. Under `parse-columns` alone, it still does.

@@ -222,7 +222,7 @@ export async function run_tests() {
     try {
       const defaultCss = readFileSync(fileURLToPath(import.meta.resolve('@enscribejs/enscribe/default.css')), 'utf8');
       const engineVersion = JSON.parse(readFileSync(join(__dirname, '..', '..', 'enscribe', 'package.json'), 'utf8')).version;
-      const article = '<meta type=article>\n<title | An article>\n</meta>\n\n<config toc />\n\n<# One #>\n\nWords of the article.\n';
+      const article = '<meta type=article>\n<title | An article>\n</meta>\n\n<config +toc />\n\n<# One #>\n\nWords of the article.\n';
       const book = '<meta type=book>\n<title | A book>\n</meta>\n\n<chapter | First>\n\nWords.\n\n<chapter | Second>\n\nMore words.\n';
       writeFileSync(join(dir, 'article.emd'), article);
       writeFileSync(join(dir, 'book.emd'), book);

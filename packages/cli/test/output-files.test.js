@@ -228,7 +228,7 @@ kase('a page links a page written in HTML by its address: the build goes on (the
 
 kase("a <config> written in the menu's text is its page's, not the site's", () => {
   const dir = siteOf({
-    'site.emd': MAIN('<item src="home.emd" +homepage | Home>\n\n<config editable />\n\n<item src="b.emd" | B>'),
+    'site.emd': MAIN('<item src="home.emd" +homepage | Home>\n\n<config +editable />\n\n<item src="b.emd" | B>'),
     'home.emd': 'Home.\n',
     'b.emd': 'B.\n',
   });
@@ -278,7 +278,7 @@ kase("a live folder built with no read given reads the site as the command does:
 
 kase("a file a page links to at the place of the editor's own file stops an editable site's build, naming both", () => {
   const dir = siteOf({
-    'site.emd': MAIN('<item src="home.emd" +homepage | Home>').replace('</meta>\n', '</meta>\n\n<config editable />\n'),
+    'site.emd': MAIN('<item src="home.emd" +homepage | Home>').replace('</meta>\n', '</meta>\n\n<config +editable />\n'),
     'home.emd': 'With <a enscribe-shell.css | my styles>.\n',
     'enscribe-shell.css': 'p { color: teal }\n',
   });

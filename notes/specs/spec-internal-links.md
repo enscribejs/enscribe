@@ -151,20 +151,36 @@ on another.
 - **In a book**, a chapter is not a page with a slug: `<a page#place>` is a website's form. A book's author writes
   `<a href=#place>`, which lands both when the book is one page and when it is cut into pages.
 
-## Output URLs — path-style, from nav position
-The source tree stays **flat** (one directory per page); the *output* mirrors the nav
-hierarchy. Each page is written at its nav-path location: a page under groups
-"References → eHTML" with slug `export` is emitted at `references/ehtml/export/index.html`,
-and the home page links it as `references/ehtml/export/` (each link is written from the page that
-holds it). Group path segments are the slugified group titles (a group whose title gives no slug
-adds none, #1010); the final segment is the page's slug. URLs end in a trailing slash (`/…/`; the server
-serves `index.html`) — so the site needs an HTTP server, not `file://`.
+## Output URLs — a page stands where its file stands
+Ariel, 29 December 2026 (reply 79): "I think any rule that makes website layout more consistent and less fragile is
+the right move." **A built page's address is its file's place in the site's folder, as Quarto places a page; the
+menu decides what the navigation shows, not where a page lives** (#939; `design-website-builds-files-2.md`). One
+function gives every page its place, `pageAddress` (`packages/cli/src/static-website.js`), and every writer of an
+address asks it:
 
-Consequence (accepted): a page's URL mirrors its menu position, so moving it in the nav changes
-its public URL. In-site links self-heal (they re-resolve by slug); externally-held URLs
-(bookmarks, inbound links) to the old path break and would need redirects. This is the
-deliberate trade for `<nav>` being the single source of truth — most SSGs decouple URL from
-menu to avoid it; this couples them on purpose.
+- a page's file `guide/intro.emd` is built at `guide/intro.html`, and its address is `guide/intro.html`;
+- a folder's page, `guide/index.emd`, is built at `guide/index.html`, and its address is `guide/` (the server serves
+  `index.html`);
+- a page written in the site's main file stands beside the main file, at `<slug>.html`;
+- the home page, the first page of the menu (`website.md`, "URL schemes and the parity contract"), is built at the
+  site's top, `index.html`, when its text stands in the site's top folder: written in the menu, or in a file beside
+  the main file. A home page whose file stands in a folder of its own is built at its file's place, and the site's
+  top holds a page that sends the reader to it;
+- a book's chapter pages stand in the book's folder: `guide/first.html` beside `guide/index.html`, and beside
+  `book.html` for a book written in `book.emd`;
+- a page whose file is not there is built where its name points: `<name>.html` for a name ending in `.emd`, else the
+  folder `<name>/`.
+
+So a name a page writes means the same file in the source and in the built site: each file the page names stands at
+its own path, and a name written without `/` is written as the author wrote it (`delivery-modes.md`, "The files a
+static page shows travel beside it"). Moving a page in the menu keeps its address; moving or renaming its file changes
+it (#938: forwarding an old address). A slug stays a page's name, for `<a {slug}>` and the live copy's `?page=slug`
+route; it makes no address.
+
+**One file at one place.** Two pages, chapter pages, one-file copies or files published for a page's editor that the
+build would write at one place stop the build before it writes anything, naming both (as reply 75 rules for two
+files at one place, #1092): a page written in the menu named `about` and a page's file `about.emd` would both be
+`about.html`. Two pages' files cannot: a path holds one file.
 
 ## Resolution — no router
 The builder, which already loads each page to render it:
@@ -172,10 +188,10 @@ The builder, which already loads each page to render it:
    resort — the nav title) → a slug → page map; on a collision it applies the always-render policy
    (uniquify a derived collision with a warning; a pinned duplicate leaves the dependent links
    unresolved with a warning), never a build failure.
-2. **Walks** the nav tree to compute each page's path (group slugs + page slug).
+2. **Places** each page where its file stands (`pageAddress`, above).
 3. **Resolves** every `<a {slug}>` to the target's path, made relative to the current page's
    depth (`../…`).
-4. **Writes** each page's `index.html` at its path location.
+4. **Writes** each page at its place.
 
 Because every URL is a real file at its path, a plain static host serves it directly — **no
 router**. This resolution now runs on **both** surfaces (#318): each harvests the `<meta>` slug
@@ -202,8 +218,8 @@ location *and* in the console / CLI log — and **none halts the build**:
 ## Scope note
 This rides on the static website emitter (#246 / #278). It is engine + builder work: the engine
 parses `<a {slug} | label>` and the `<meta slug=…>` kwarg; the builder owns slug harvest,
-nav-path computation, link resolution, and the path-style output. Pretty trailing-slash URLs
-(`/slug/` not `/slug/index.html`) land with it.
+the page's address from its file (`pageAddress`), link resolution, and the path-style output. A folder's page has a
+trailing-slash URL (`/guide/`, not `/guide/index.html`); a page's file keeps its name (`/guide/intro.html`).
 
 ## See also
 `notes/specs/website.md` — the website composition model that **consumes** this slug identity and

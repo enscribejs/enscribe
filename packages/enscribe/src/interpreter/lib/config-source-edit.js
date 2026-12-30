@@ -8,10 +8,10 @@
 // name, a bare word, the tag's brackets — and the rewrite changes those places and nothing else. A <config>
 // inside a ``` fence is no node, so it is invisible here by construction, and where a value ends is the
 // grammar's to say, never a pattern of this file's. The value is written by the one writer of a setting's
-// value (core/setting-value.js), as the converters' writer writes it.
+// value, and a flag by the one writer of its sign (core/setting-value.js), as the converters' writer writes them.
 
-import { kwargValue } from '../../core/setting-value.js';
-import { isBareFlag } from '../plugins/normalize-to-canonical.js';
+import { kwargValue, flagSource } from '../../core/setting-value.js';
+import { isBareFlag, isKnownBoolean } from '../plugins/normalize-to-canonical.js';
 
 /** Collect the real <config> nodes (with source positions), document order. A tag the parse could not close is no
  *  <config>. */
@@ -31,9 +31,9 @@ function collectConfigNodes(tree) {
 
 /**
  * Every form the setting `key` is written in within the <config> `node`, as [start, end) offsets in the file: `key=value`
- * (the setting's name and its value), and for a flag the signed `+key` and `-key` and the bare `key`, a word the gate
- * makes a flag (isBareFlag) (#977). A flag in either form wins over `key=value` (shorthand-syntax.md, "Boolean argument
- * naming"), so the rewrite replaces whichever forms the tag holds, not only `key=value`.
+ * (the setting's name and its value), and for a flag the signed `+key` and `-key`, and the bare `key`, which sets nothing
+ * and is said (isBareFlag) (#977). The sign wins over `key=value` (shorthand-syntax.md, "Boolean argument naming"), so the
+ * rewrite replaces whichever forms the tag holds, not only `key=value`, and a bare `key` goes with them.
  */
 function formsOf(node, key) {
   const parts = node.constructs;
@@ -112,11 +112,13 @@ function insertFreshConfig(tree, source, line) {
  *   `<config>` as a positioned `enscribeTag` node, with its parts).
  * @param {string} source - the .emd source.
  * @param {string} key - the config setting (e.g. 'theme', 'theme-variant').
- * @param {string|null} value - the new value, or null/'' to remove the setting.
+ * @param {string|null} value - the new value, or null/'' to remove the setting. A flag's 'true' or 'false' is written
+ *   with its sign, `+key` or `-key`.
  * @returns {string} the rewritten source (unchanged if there is nothing to do).
  */
 export function editConfigKwarg(proc, source, key, value) {
-  const written = value == null || value === '' ? null : `${key}=${kwargValue(value)}`;
+  const flag = isKnownBoolean('config', key) && (value === 'true' || value === 'false');
+  const written = value == null || value === '' ? null : flag ? flagSource(key, value === 'true') : `${key}=${kwargValue(value)}`;
   const tree = proc.parse(source);
   const configs = collectConfigNodes(tree);
   if (configs.length === 0) return written === null ? source : insertFreshConfig(tree, source, `<config ${written} />`);

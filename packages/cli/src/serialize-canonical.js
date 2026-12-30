@@ -56,7 +56,7 @@ import { TAGNAME_TO_SIGIL } from '@enscribejs/enscribe/core/tagname-sigil-map';
 // The grammar's generated parser: asked how a written sign or link reads back (signReadsAs, linkAddressFirst).
 import { parse as parseTag } from '@enscribejs/enscribe/parser/generated/parser';
 // The one writer of a setting's value, and the grammar's answer to "does this read back as written?" (#1099).
-import { kwargValue, bareOrQuoted, readsBareAfterEquals, grammarReads } from '@enscribejs/enscribe/core/setting-value';
+import { kwargValue, flagSource, bareOrQuoted, readsBareAfterEquals, grammarReads } from '@enscribejs/enscribe/core/setting-value';
 // The <cite> interior grammar's own writer (see ARGUMENT_INTERIORS).
 import { citeArgsSource } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 // The document's strict mode: which registers it reads (shortestRegisterRead). The reader's
@@ -756,7 +756,7 @@ function bodyChildSource(node, inside) {
   return children.map((child) => child.writtenAs ?? `<${child.tagname}>\n${serializeBlocks(child.content, PROSE)}\n</${child.tagname}>`).join('\n');
 }
 
-const flag = (name, on) => ` ${on === false ? '-' : '+'}${name}`;
+const flag = (name, on) => ` ${flagSource(name, on)}`;
 
 /**
  * The sigil spelling of a tag the cipher map has a sigil for: `<SIGIL attrs | content SIGIL>`.

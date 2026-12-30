@@ -81,8 +81,9 @@ export function sourceConstructs(tree, { read, example, fenceLanguage, isBook = 
   function positional(node, part) {
     const name = canonicalTagname(node.tagname);
     const entry = VOCABULARY[name];
-    // A word the gate makes a flag is one: its own rule, on the tag as written (#219).
-    if (isBareFlag(node, node.positional?.[part.n])) return 'flag';
+    // A bare word that names one of the tag's flags sets nothing, and the page says so: a warning, by the gate's own
+    // rule on the tag as written (shorthand-syntax.md, "Boolean argument naming").
+    if (isBareFlag(node, node.positional?.[part.n])) return 'warning';
     return entry?.enscribe_attributes?.positional?.[part.n]?.kind === 'address' ? 'address' : 'format-word';
   }
 

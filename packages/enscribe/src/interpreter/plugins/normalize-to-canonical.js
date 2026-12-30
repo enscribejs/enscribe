@@ -1930,7 +1930,6 @@ function promoteNodeBareBooleans(node, file) {
       node, 'normalize-to-canonical:value-as-flag');
     delete node.booleans[name];
   }
-  if (node.booleans && Object.keys(node.booleans).length === 0) delete node.booleans;
   readPositionalNames(node);
   const positional = node.positional;
   if (!Array.isArray(positional) || positional.length === 0) return;

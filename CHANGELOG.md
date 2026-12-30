@@ -12,6 +12,9 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A box (`<minipage>`) with no id of its own in a cell of a table written in HTML is named by where it stands, as a
+  box in a paragraph is, so the ids of its notes change (`mp-l4c9-note-1`). Before, such boxes were named by their
+  order (`mp-note-1`, `mp-2-note-1`).
 - A website's live folder (`enscribe build --live`) holds every file at its own path, as the site's folder holds it:
   the page `home.emd` at `home.emd`, `sub/page.emd` at `sub/page.emd`, and the files each page names beside it. Before,
   each page stood in a folder named after its menu entry (`home.emd/index.emd`), with its files inside that folder, and
@@ -397,6 +400,12 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- A picture named in a chapter kept in a folder is found in that folder wherever the chapter names it: in a cell of a
+  table written in HTML, in a caption a table carries, in the rows of a `<table md>` and in a box. Before, the page
+  looked for each of these beside the main file. A tip and a message about a file a chapter names quote the name as the
+  chapter writes it (`<fig src=mug.png | …>`, `could not load data.csv`), and a tag the page shows as typed shows it
+  so; before, they named it from the main file's folder (`ch/mug.png`). A name in a cell of a CSV, TSV or JSON table
+  is still looked for beside the main file.
 - In the book editor, an edit of a file that the book names two ways (`one.emd` in one place, `/one.emd` in another)
   shows in both places. Before, the place that used the other name showed the old words until the page was loaded again.
 - An export to Quarto writes a list of references that the page shows with more of the article after it where the page
@@ -683,7 +692,8 @@ and the date. The commit log is the record of every change.
   Markdown in a cell, and a tag left open in a cell is flagged, with the words after it shown. Before, a note in a cell
   had no paragraph, a figure showed its words as its caption and lost its caption, a strict mode still read `**bold**`
   in a cell, and a tag left open took the rest of the cell into its flag. What the run says about something in such a
-  cell is printed too, naming no line; before, some of it was lost. `enscribe export` reads these cells as the page does.
+  cell is printed too: in a data table naming no line, in a table written in HTML naming the cell's line in its file;
+  before, some of it was lost. `enscribe export` reads these cells as the page does.
 - A Markdown table's cell is read as a data table's cell is: a tag in it reads as the same words read in a paragraph.
   `<b \| it's bold>` is bold, a link whose words hold an apostrophe is a link, and a footnote that holds a link reads.
   Before, such a tag showed as typed, or as a flag. A tag left open in such a cell is flagged at its place; before, it

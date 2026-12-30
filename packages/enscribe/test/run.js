@@ -130,6 +130,7 @@ import { run as runBrowserMemo } from './browser-memo.test.js';
 import { run as runMasterDocumentBrowser } from './master-document-browser.test.js';
 import { run as runInclude } from './include.test.js';
 import { run as runIncludeLoops } from './include-loops.test.js';
+import { run as runNamesWhereTheyStand } from './names-where-they-stand.test.js';
 import { run as runAssemblyReads } from './assembly-reads.test.js';
 import { run as runReadPage } from './read-page.test.js';
 import { run as runMessageFile } from './message-file.test.js';
@@ -346,6 +347,7 @@ const suites = [
   ['master-document-browser',      runMasterDocumentBrowser],
   ['include',                  runInclude],
   ['include-loops',            runIncludeLoops],
+  ['names-where-they-stand',   runNamesWhereTheyStand],   // #968, #979, #972: a name is read from the folder of its file
   ['assembly-reads',           runAssemblyReads],
   ['read-page',                runReadPage],      // one reading of a page, one loop (website.md, "One reading of a page")
   ['message-file',             runMessageFile],

@@ -45,7 +45,8 @@ import { ENSCRIBE_CONFIG, ENSCRIBE_ASSETS } from '../../core/file-data-keys.js';
 import { resolveAssetReference, assetError } from './asset-load.js';
 import { readNamedFile } from '../lib/named-files.js';
 import { fileRole } from '../../core/web-address.js';
-import { placeAt } from '../../core/content-places.js';
+import { placeAt, nameAsRead, fileOfRecord } from '../../core/content-places.js';
+import { nameWrittenIn } from '../../core/paths.js';
 
 const DATA_FORMAT_SET = new Set(DATA_TABLE_FORMATS);
 
@@ -59,8 +60,9 @@ const GLOBAL_CONFIG_KEY = 'parse-data-tables';
  * @param {object} [options]
  * @param {string|null} [options.assetsDir] the folder a `src=` path is read from (Node only)
  * @param {string|null} [options.projectDir] the project's folder, where a name from `/` is read (#625; Node only)
- * @param {(text: string, file?: object) => Array<object>} [options.readCell] the reader of a cell's words, the one the
- *   rendering makes (makeCellReader, lib/parse-inline.js), which reads them as every tag's words are read (#531)
+ * @param {(text: string, file?: object, places?: Array<object>|null) => Array<object>} [options.readCell] the reader
+ *   of a cell's words, the one the rendering makes (makeCellReader, lib/parse-inline.js), which reads them as every
+ *   tag's words are read (#531), and places them where it is given their record (placesOfWords; a table written in HTML)
  * @returns {(tree: object, file: object) => void}
  */
 export function enscribeTableCellParse(options = {}) {
@@ -189,7 +191,8 @@ function dataOf(node, word, src, { assets, assetsDir, projectDir, file }) {
   if (!src.startsWith('@')) {
     const format = word ?? formatOfFile(src);
     if (!format) return noFormat(src);
-    return fromFile(src, format, { file, assetsDir, projectDir, role: fileRole('table', 'src') });
+    // Read from the folder of the file the table is written in (#968); said as written.
+    return fromFile(src, nameAsRead(node), format, { file, assetsDir, projectDir, role: fileRole('table', 'src') });
   }
 
   // A dataset the store holds (data-store.md, Piece 2: the table is its own consumer).
@@ -216,13 +219,17 @@ function dataOf(node, word, src, { assets, assetsDir, projectDir, file }) {
   const path = entry.file ?? entry.src ?? null;   // a dataset kept in a file; an external asset that is a data file
   const named = word ?? (DATA_FORMAT_SET.has(entry.format) ? entry.format : null) ?? formatOfFile(path);
   if (!named) return noFormat(path ?? `the dataset ${id}`);
-  if (path != null) return fromFile(path, named, { file, assetsDir, projectDir, role: fileRole('dataset', 'src') });
+  // A stored file is read from the folder of the file that declares it (`places`, its name's record; asset-load.js).
+  if (path != null) return fromFile(path, nameWrittenIn(fileOfRecord(entry.places), path), named, { file, assetsDir, projectDir, role: fileRole('dataset', 'src') });
   return { text: entry.content, format: named, from: `the dataset ${id}`, whose: 'dataset' };
 }
 
-/** A data file's text, through the one reader of named files; or the problem that says why there is none. */
-function fromFile(name, format, { file, assetsDir, projectDir, role }) {
-  const got = readNamedFile(name, { file, assetsDir, projectDir, role });
+/**
+ * A data file's text, through the one reader of named files; or the problem that says why there is none. `name` is the
+ * name as written, which the problem quotes (#972); `read`, the name in the one spelling, which is read.
+ */
+function fromFile(name, read, format, { file, assetsDir, projectDir, role }) {
+  const got = readNamedFile(read, { file, assetsDir, projectDir, role });
   if (typeof got.content === 'string') return { text: got.content, format, from: `the file ${name}`, whose: 'file' };
   if (got.missing && got.url) {
     return { problem: `Table: Enscribe did not fetch ${name}: this run does not fetch a web address (every enscribe command but import and import-jats fetches it, and so do a live page and the engine's renderAsync).`, kind: 'table:file' };

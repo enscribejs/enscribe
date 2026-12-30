@@ -1,0 +1,192 @@
+// A name is read where it stands (#968, #979, #972; master-document.md §Path resolution, "A name is read where it
+// stands"). A name a file writes, a picture's, a table's data, a stored picture's, is read from the folder of that file,
+// wherever it stands in it: in a cell of a table written in HTML, a caption a table carries, a Markdown table's rows, a
+// box. The tree keeps the name as the author wrote it, so a tip and the words a page shows as typed quote it so.
+//
+// Covers:
+//   - #968: a picture in a cell of a table written in HTML, in a chapter in a folder, is read from that folder
+//   - #979: a picture in the caption a data table carries (its `parts`), the same
+//   - the same cause, two more places: a picture in a `<table md>`'s rows, and one in a box
+//   - #972: the tip for an `<img>` quotes the name as written, and the page shows the tag as typed
+//   - a cell of a table written in HTML stands where the file has it, an entity before it included
+//   - a stored picture is read from the file of its declaration, not the file that places it (both ways)
+//   - a table's data named in a chapter is read from the chapter's folder; its message quotes the name as written
+//   - what stays apart: a name in the main file's own text, a name from `/`, a web address, an `@id` placed in the
+//     main file, a cell of a data table (no place: the main file's folder); a name written in the main file's own
+//     folder keeps its spelling (`./own.png`), in the main file and in a part beside it, where a chapter's is joined
+//
+// Every input is written for this test. The files are held in a map, read by their one name, as the command line
+// reads them from the main file's folder.
+
+import assert from 'node:assert/strict';
+import { VFile } from 'vfile';
+import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { assembleMasterDocument } from '../src/master-document/assemble.js';
+import { ENSCRIBE_LOADED_SOURCES } from '../src/core/file-data-keys.js';
+
+const MAIN = '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src="ch/one.emd" | One>\n';
+
+/** Assemble `files` from `main.emd`, run the document, and give its page, its tree and its messages. */
+function runBook(files, { given = {} } = {}) {
+  const proc = buildEnscribePipeline({});
+  const tree = assembleMasterDocument({
+    source: files['main.emd'],
+    readFile: (name) => { if (!(name in files)) throw new Error(`no such file: ${name}`); return files[name]; },
+    resolve: (name) => name,
+    parse: (text) => proc.parse(text),
+    warn: () => {},
+    selfSrc: 'main.emd',
+  });
+  const file = new VFile({ path: 'main.emd', data: { [ENSCRIBE_LOADED_SOURCES]: given } });
+  const ran = proc.runSync(tree, file);
+  const html = String(proc.stringify(ran, file));
+  return { html, tree: ran, messages: file.messages.map((m) => String(m.reason)) };
+}
+
+const pictures = (html) => [...html.matchAll(/<img src="([^"]*)"/g)].map((m) => m[1]);
+
+/** Every node of a run's tree, through children, a tag's content, what a table carries, and a box's run. */
+function* nodesOf(node, seen = new Set()) {
+  if (!node || typeof node !== 'object' || seen.has(node)) return;
+  seen.add(node);
+  if (typeof node.type === 'string') yield node;
+  for (const [key, value] of Object.entries(node)) {
+    if (key === 'position' || key === 'contentPlaces' || key === 'valuePlaces' || key === 'constructs') continue;
+    if (value && typeof value === 'object') yield* nodesOf(value, seen);
+  }
+}
+
+export function run() {
+  // ── #968, #979 and the same cause in two more places ──────────────────────
+  {
+    const chapter = [
+      'In a paragraph: <fig src=para.png />.',
+      '',
+      '<table>',
+      '<tr><td>plum</td><td><fig src=html.png /></td></tr>',
+      '</table>',
+      '',
+      '<table csv |',
+      '<caption | Made by <fig src=cap.png />.>',
+      'a,b',
+      '1,2',
+      '>',
+      '',
+      '<table md>',
+      '| k | v |',
+      '|---|---|',
+      '| a | <fig src=rows.png /> |',
+      '</table>',
+      '',
+      '<minipage |',
+      'A box: <fig src=box.png />.',
+      '>',
+      '',
+    ].join('\n');
+    const { html } = runBook({ 'main.emd': MAIN, 'ch/one.emd': chapter });
+    const shown = pictures(html);
+    assert.ok(shown.includes('ch/para.png'), `a picture in a paragraph is read from the chapter's folder (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('ch/html.png'), `#968: a picture in a cell of a table written in HTML is read from the chapter's folder (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('ch/cap.png'), `#979: a picture in the caption a table carries is read from the chapter's folder (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('ch/rows.png'), `a picture in a <table md>'s rows is read from the chapter's folder (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('ch/box.png'), `a picture in a box is read from the chapter's folder (got ${shown.join(', ')})`);
+    console.log('PASS: #968, #979 — a picture in an HTML cell, a carried caption, a <table md>\'s rows and a box is read from its chapter\'s folder');
+  }
+
+  // ── #972: the name as written, in the tip and in what the page shows ──────
+  {
+    const chapter = 'A mug: <img src="mug.png"> there.\n';
+    const { html, messages } = runBook({ 'main.emd': MAIN, 'ch/one.emd': chapter });
+    const tip = messages.find((m) => /unknown tag <img>/.test(m));
+    assert.ok(tip, `the run says the <img> is not Enscribe's tag (got ${messages.join(' | ')})`);
+    assert.ok(tip.includes('<fig src=mug.png | …>'), `#972: the tip quotes the name as the chapter writes it (got ${tip})`);
+    assert.ok(!/ch\/mug\.png/.test(tip), `#972: the tip quotes no name the author did not write (got ${tip})`);
+    assert.ok(/&#x3C;img src="mug\.png">/.test(html), 'the page shows the tag as the chapter writes it');
+    assert.ok(!/ch\/mug\.png/.test(html), 'the page shows no name the author did not write');
+    console.log('PASS: #972 — a tip and the words shown as typed quote the name as written');
+  }
+
+  // ── A cell of a table written in HTML stands where the file has it ────────
+  {
+    const chapter = 'Words.\n\n<table>\n<tr><td>&lt; and &amp; <fig src=at.png /></td><td>x</td></tr>\n</table>\n';
+    const { tree } = runBook({ 'main.emd': MAIN, 'ch/one.emd': chapter });
+    const fig = [...nodesOf(tree)].find((n) => n.type === 'enscribeTag' && n.tagname === 'fig' && n.kwargs?.src === 'at.png');
+    assert.ok(fig, 'the cell\'s picture is in the tree, its name as written');
+    const at = chapter.indexOf('<fig src=at.png />');
+    const before = chapter.slice(0, at);
+    const line = before.split('\n').length;
+    const column = at - before.lastIndexOf('\n');
+    assert.deepEqual(
+      fig.position && { line: fig.position.start.line, column: fig.position.start.column, offset: fig.position.start.offset, file: fig.position.start.file },
+      { line, column, offset: at, file: 'ch/one.emd' },
+      'a tag in a cell of a table written in HTML stands where the file has it, after two entities, in its file',
+    );
+    // Entities of every kind before a tag in a cell: one that stands for a character outside the basic plane (two units),
+    // one that names an entity (`&amp;lt;`, shown as `&lt;`), and one that stands for no character: the tag still stands
+    // where the file has it.
+    const odd = 'Words.\n\n<table>\n<tr><td>&#x1F600;&amp;lt;&#x110000; <fig src=odd.png /></td></tr>\n</table>\n';
+    const { tree: oddTree } = runBook({ 'main.emd': MAIN, 'ch/one.emd': odd });
+    const oddFig = [...nodesOf(oddTree)].find((n) => n.type === 'enscribeTag' && n.tagname === 'fig' && n.kwargs?.src === 'odd.png');
+    const oddAt = odd.indexOf('<fig src=odd.png />');
+    const oddBefore = odd.slice(0, oddAt);
+    assert.deepEqual(
+      oddFig?.position && { line: oddFig.position.start.line, column: oddFig.position.start.column, offset: oddFig.position.start.offset },
+      { line: oddBefore.split('\n').length, column: oddAt - oddBefore.lastIndexOf('\n'), offset: oddAt },
+      'a tag after entities of every kind stands where the file has it',
+    );
+    console.log('PASS: #968 — a cell of a table written in HTML stands where the file has it, entities of every kind before it included');
+  }
+
+  // ── A stored picture is read from the file of its declaration ─────────────
+  {
+    const main = `${MAIN}\n<data>\n<fig #m src=pics/m.png />\n</data>\n\nThe main file places the chapter's: <fig src=@c />.\n`;
+    const chapter = '<data>\n<fig #c src=c.png />\n</data>\n\nThe chapter places the main file\'s: <fig src=@m />.\n';
+    const { html } = runBook({ 'main.emd': main, 'ch/one.emd': chapter });
+    const shown = pictures(html);
+    assert.ok(shown.includes('pics/m.png'), `a picture the main file stores, placed in a chapter, is read from the main file's folder (got ${shown.join(', ')})`);
+    assert.ok(!shown.includes('ch/pics/m.png'), `… and not from the chapter's (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('ch/c.png'), `a picture a chapter stores, placed in the main file, is read from the chapter's folder (got ${shown.join(', ')})`);
+    console.log('PASS: a stored picture is read from the folder of the file that declares it, wherever it is placed');
+  }
+
+  // ── A table's data named in a chapter ─────────────────────────────────────
+  {
+    const chapter = '<table csv src=data.csv />\n\n<table csv src=gone.csv />\n';
+    const { html } = runBook({ 'main.emd': MAIN, 'ch/one.emd': chapter }, { given: { 'ch/data.csv': { content: 'x,y\n7,8\n' } } });
+    assert.ok(/<td>7<\/td>/.test(html), 'a table\'s data named in a chapter is read from the chapter\'s folder');
+    assert.ok(/given no copy of the file gone\.csv\b/.test(html), `the message about a table's data quotes the name as written (got ${(html.match(/Table:[^<]*/g) ?? []).join(' | ')})`);
+    assert.ok(!/ch\/gone\.csv/.test(html), 'the message quotes no name the author did not write');
+    console.log('PASS: a table\'s data named in a chapter is read from its folder, and its message quotes the name as written');
+  }
+
+  // ── What stays apart ──────────────────────────────────────────────────────
+  {
+    const main = `${MAIN}\n<section | In the main file>\n\nIts own: <fig src=root.png />, <fig src=./own.png />.\n\n<chapter src="two.emd" | Two>\n`;
+    const beside = 'A part beside the main file: <fig src=./beside.png />.\n';
+    const chapter = [
+      'Joined: <fig src=./joined.png />.',
+      '',
+      'From the top: <fig src=/top.png />.',
+      '',
+      'On the web: <fig src="https://example.com/w.png" />.',
+      '',
+      '<table csv +parse-text |',
+      'a,b',
+      '1,<fig src=cell.png />',
+      '>',
+      '',
+    ].join('\n');
+    const { html } = runBook({ 'main.emd': main, 'ch/one.emd': chapter, 'two.emd': beside });
+    const shown = pictures(html);
+    assert.ok(shown.includes('root.png'), `a name in the main file's own text is read from the main file's folder (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('./own.png'), `a name in the main file keeps its spelling (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('./beside.png'), `a name in a part beside the main file keeps its spelling (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('ch/joined.png'), `a name in a chapter in a folder is joined to it, in the one spelling (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('top.png'), `a name from / is read from the project's top (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('https://example.com/w.png'), `a web address stays as written (got ${shown.join(', ')})`);
+    // A cell of a data table has no place (recursive-content-spec.md, "What is not placed"): its name is read from the
+    // main file's folder, as before.
+    assert.ok(shown.includes('cell.png'), `a name in a cell of a data table, which has no place, is read from the main file's folder (got ${shown.join(', ')})`);
+    console.log('PASS: a name in the main file, beside it, from /, on the web, and in a data table\'s cell stays where it was read, as written');
+  }
+}

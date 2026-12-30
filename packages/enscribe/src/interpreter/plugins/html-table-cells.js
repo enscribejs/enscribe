@@ -30,6 +30,7 @@ import { fromHtml } from 'hast-util-from-html';
 import { discover } from '../../core/walkers/discover.js';
 import { makeCellReader } from '../lib/parse-inline.js';
 import { isHtmlGridTable } from '../handlers/table.js';
+import { placesOfWords } from '../../core/content-places.js';
 
 /**
  * mdast-transform plugin. Stamps `node._htmlTable` on a no-format raw-HTML
@@ -60,7 +61,8 @@ export function enscribeHtmlTableCells() {
  *
  * @param {object} node
  * @param {object} [file] - the run's file, whose messages the problems are written to
- * @param {(text: string, file?: object) => Array<object>} [readCell] - the reader of a cell's words (makeCellReader)
+ * @param {(text: string, file?: object, places?: Array<object>|null) => Array<object>} [readCell] - the reader of a
+ *   cell's words (makeCellReader), given where they stand (placesOfWords)
  */
 export function stampHtmlTable(node, file = null, readCell = makeCellReader()) {
   if (!isHtmlGridTable(node)) return;
@@ -68,7 +70,17 @@ export function stampHtmlTable(node, file = null, readCell = makeCellReader()) {
 
   // The <caption> that opened the body was taken out of it by the reading (its caption, or set aside and the gate's to
   // flag); a <caption> still in it is one the reading could not take, which this reader says it does not show.
-  const grid = parseHtmlGrid(node.content, (src) => readCell(src, file));
+  // A cell's words stand where the file has them (#968; recursive-content-spec.md, "What is not placed"): its reader
+  // says where each cell begins in the table's words, and the decoding keeps where each character it keeps stands (an
+  // entity's character at its `&`), so the cell's reader is given the record of its words (placesOfWords, the one
+  // statement of where a cell's words stand).
+  const places = node.contentPlaces ?? null;
+  const read = (raw, from) => {
+    const words = decodeEntities(raw);
+    const record = places && from != null ? placesOfWords(places, words.indexes.map((at) => from + at)) : null;
+    return readCell(words.text, file, record);
+  };
+  const grid = parseHtmlGrid(node.content, read);
   if (!grid.rows.length) return;
   node._htmlTable = grid.flags.length ? grid : { rows: grid.rows };
   for (const words of grid.flags) file?.message?.(words, node, 'table:html');
@@ -81,7 +93,7 @@ export function stampHtmlTable(node, file = null, readCell = makeCellReader()) {
 function parseHtmlGrid(content, read) {
   // Wrap in <table> so parse5 keeps thead/tbody/tr/td structure (a bare <thead>
   // fragment would be reparented). Offsets below index into this wrapped string.
-  const W = `<table>${content}</table>`;
+  const W = `${WRAP}${content}</table>`;
   const root = fromHtml(W, { fragment: true });
   const table = findFirst(root, 'table');
   const rows = [];
@@ -137,8 +149,8 @@ function pushRow(tr, section, W, rows, say, read) {
     if (own) say(own);
     const divider = isDividerCell(el);
     if (!divider) allDivider = false;
-    const src = divider ? '' : decodeEntities(innerSource(el, W));
-    const cell = { header: el.tagName === 'th', inline: read(src) };
+    const inner = divider ? { source: '', from: null } : innerSource(el, W);
+    const cell = { header: el.tagName === 'th', inline: read(inner.source, inner.from) };
     const cs = parseInt(el.properties?.colSpan ?? el.properties?.colspan, 10);
     const rs = parseInt(el.properties?.rowSpan ?? el.properties?.rowspan, 10);
     if (Number.isFinite(cs) && cs > 1) cell.colspan = cs;
@@ -156,26 +168,55 @@ function pushRow(tr, section, W, rows, say, read) {
 /** Raw inner source of a cell, sliced from the wrapped string by child offsets. */
 function innerSource(cell, W) {
   const kids = cell.children ?? [];
-  if (!kids.length) return '';
+  if (!kids.length) return { source: '', from: null };
   const s = kids[0].position?.start?.offset;
   const e = kids[kids.length - 1].position?.end?.offset;
-  return (s == null || e == null) ? textOf(cell) : W.slice(s, e);
+  return (s == null || e == null) ? { source: textOf(cell), from: null } : { source: W.slice(s, e), from: s - WRAP.length };
 }
+
+// What the reader wraps the table's words in, so that an HTML parser keeps its rows (parseHtmlGrid).
+const WRAP = '<table>';
 
 function isDividerCell(cell) {
   return hasTag(cell, 'hr') && textOf(cell).trim() === '';
 }
 
-/** Decode the XML/HTML entities that escaping (or hand-authoring) may introduce. */
+// The XML/HTML entities that escaping (or hand-authoring) may introduce, decoded in this order: `&amp;` last, so
+// `&amp;lt;` → `&lt;` not `<`.
+const ENTITIES = [
+  [/&lt;/g, () => '<'],
+  [/&gt;/g, () => '>'],
+  [/&quot;/g, () => '"'],
+  [/&apos;/g, () => "'"],
+  [/&#x([0-9a-fA-F]+);/g, (_, h) => safeCodePoint(parseInt(h, 16))],
+  [/&#(\d+);/g, (_, d) => safeCodePoint(parseInt(d, 10))],
+  [/&amp;/g, () => '&'],
+];
+
+/**
+ * Decode the entities of a cell's words, keeping where each character it keeps stood in them: `indexes[w]` is the index
+ * in `s` of the character the decoded words hold at `w`, an entity's character at its `&` (placesOfWords); a character
+ * that takes two units (one outside the basic plane, `&#x1F600;`) has its second one column on, inside the entity.
+ * @param {string} s
+ * @returns {{ text: string, indexes: Array<number> }}
+ */
 function decodeEntities(s) {
-  return String(s)
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => safeCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => safeCodePoint(parseInt(d, 10)))
-    .replace(/&amp;/g, '&'); // last, so `&amp;lt;` → `&lt;` not `<`
+  let text = String(s);
+  let indexes = Array.from({ length: text.length }, (_, at) => at);
+  for (const [pattern, decode] of ENTITIES) {
+    const kept = [];
+    let last = 0;
+    text = text.replace(pattern, (entity, ...rest) => {
+      const at = rest[rest.length - 2];   // where the entity stands in the words before this step
+      const character = decode(entity, ...rest);
+      for (let k = last; k < at; k++) kept.push(indexes[k]);   // a loop, not a spread: a cell may be long
+      for (let k = 0; k < character.length; k++) kept.push(indexes[at] + k);
+      last = at + entity.length;
+      return character;
+    });
+    if (last > 0 || kept.length > 0) { for (let k = last; k < indexes.length; k++) kept.push(indexes[k]); indexes = kept; }
+  }
+  return { text, indexes };
 }
 function safeCodePoint(n) {
   try { return String.fromCodePoint(n); } catch { return ''; }

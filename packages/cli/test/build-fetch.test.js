@@ -495,6 +495,20 @@ test('a website\'s live folder holds the fetched text, fetched once for the site
   assert.equal(fetchedNotes(r.err).length, 1, `one note for the address, for the whole site:\n${r.err}`);
 });
 
+test('a website\'s live folder holds what a page written in the menu, and the menu\'s text after an item, fetch (#1066, review)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title|Trees online>\n</meta>\n\n<nav>\n<item src="ash" +homepage | Ash>\n\n'
+    + `The ash page, from the menu.\n\n<table csv src="${server.base}/rows.csv" />\n\n`
+    + `<item | Notes>\n\nNotes cite <cite @ash2001>.\n\n<data>\n<library src="${server.base}/refs.bib" />\n</data>\n</nav>\n`);
+  writeFileSync(join(dir, 'ash.emd'), '<meta type=article slug=ash>\n<title|Ash>\n</meta>\n\nThe ash page.\n');
+  const r = await cliHeard(['build', join(dir, 'index.emd'), '--live', '-o', join(dir, 'live')]);
+  assert.equal(r.code, 0, r.said);
+  const block = /<script type="application\/json" id="enscribe-held">([\s\S]*?)<\/script>/.exec(readFileSync(join(dir, 'live', 'index.html'), 'utf8'));
+  const held = block ? Object.keys(JSON.parse(block[1])) : [];
+  assert.ok(held.includes(`${server.base}/refs.bib`), `the library a page written in the menu names is held (${held.join(', ')})`);
+  assert.match(r.said, new RegExp(`ash\\.emd names ${server.base.replace(/[.]/g, '\\.')}/rows\\.csv: .*the folder does not hold it`), `the table the menu's text after the item names, which no server has, is said once with the page that reads it:\n${r.said}`);
+});
+
 test('a website\'s one-file copy carries the fetched text too, fetched once for the site and the copy', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
   website(dir, server.base);

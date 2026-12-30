@@ -257,9 +257,9 @@ and the date. The commit log is the record of every change.
   read. Before, the entry was fetched while the page was made.
 - `@enscribejs/enscribe` no longer exports `enscribeListStructuring`. The gate makes every list the `<list>` tag
   holding `<li>` tags, and no step lowers it to Markdown's list any more. A script that imported it gets an error.
-- `enscribe lift` and `lower` write a list's flags as `+ordered` and `+reversed`, after its settings:
-  `<list ordered start=3>` is now written `<list start=3 +ordered>`. Before, the flags were written as bare words
-  first.
+- `enscribe lift` and `lower` write a list's flag `reversed` with its sign, after its settings:
+  `<list ordered start=3 +reversed>`. Before, the flag was written as a bare word first,
+  `<list ordered reversed start=3>`.
 - `--pandoc-time`, on `enscribe import` and `enscribe export`, takes a whole number of seconds from 1 to 86400, one
   day, and its message says so. Before, it took any whole number above zero: one of 16 digits or more could be read as
   another number, and one of 21 digits or more could stop the run with the line for a fault inside Enscribe.
@@ -583,10 +583,9 @@ and the date. The commit log is the record of every change.
   has a page for `<list>`.
 - In the editor, `<chapter>` in an article has the dotted line of a tag Enscribe does not know, as the page says.
   Before, the editor read it as a book's part and drew no line.
-- `<list +ordered>` is an ordered list, as `<list ordered>` is: `ordered` and `reversed` are flags. Before,
-  `<list +ordered>` gave a bulleted list.
-- A bare on/off word in a sign is the flag, as in the named tag: `<## listed | Title ##>` is
-  `<sub-section +listed | Title>`. Before, the word was kept as a stray word, and `lift` wrote `<sub-section listed | Title>`.
+- A word in a sign is read as in the named tag: `<## +listed | Title ##>` is `<sub-section +listed | Title>`, and a bare
+  `listed` in either sets nothing and is said, so `lift` writes `<sub-section | Title>`. Before, a bare word in a sign
+  was kept as a stray word, and `lift` wrote `<sub-section listed | Title>`.
 - A book with no part of any kind yet (no chapter, preface or appendix), built as separate pages, is built as its
   cover, `index.html`, and the build warns once that the book has no chapters. Before, the build stopped and made nothing. A website's page that
   is such a book is built too; before, its address showed the page that says it failed.

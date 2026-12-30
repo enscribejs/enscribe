@@ -279,6 +279,12 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   const held = {};      // the texts the command fetched, by address, which the page holds (#1050)
   const fromTheWeb = [];  // what the page fetches from the web when it is opened (#1050)
   if (isWebsite) {
+    // What the site's pages and footer fetched from the web (readLiveDocument, #1066): held in the page, under its address,
+    // which every page's reader reads before it fetches; one the command could not fetch is said once, and the page
+    // fetches it when it is opened.
+    for (const [name, got] of read?.fetched ?? []) held[name] = fetchedFile(name, got.content);
+    for (const [name, got] of read?.unfetched ?? []) console.warn(`${masterName}: a page names ${name}: ${got.error}; the folder does not hold it, and the page fetches it when it is opened`);
+    fromTheWeb.push(...(read?.unfetched ?? []).map(([name]) => name), ...(read?.web ?? []));
     // The site's footer (master-document.md, the footer's line; #1052): its file, held where the live page fetches it, at
     // its name from the live folder's top, as the main file names it. Read off the main file before its run changes it.
     // One that is not there, or stands outside the site's folder, is said; the live page then shows the footer's marker.
@@ -486,15 +492,37 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
  * The read a live folder's build makes before it writes (#1050; delivery-modes.md, "What a page carries"): the
  * document's run and the files it names (documentFiles), with the files the command fetched given, so that
  * `readFetching` can fetch what the run missed; the folder is then written from it (`read`). A read writes nothing. A
- * website's live copy reads no page, so it fetches nothing: its run is none.
+ * website's live copy reads each of its pages and its footer so (#1066), as the built site reads them: their runs
+ * (`files`), and what they fetched from the web, once for the whole site, which the folder holds.
  * @param {string} master
  * @param {object|null} given
- * @returns {{ file: import('vfile').VFile|null }}
+ * @returns {{ file: import('vfile').VFile|null, files?: import('vfile').VFile[], fetched: Array, unfetched: Array, web: string[] }}
  */
 export function readLiveDocument(master, given = null) {
   const masterPath = resolve(master);
-  if (classifyDocType(buildEnscribePipeline({}).parse(readFileSync(masterPath, 'utf8'))).type === 'website') return { file: null };
-  return documentFiles(masterPath, given);
+  const masterSource = readFileSync(masterPath, 'utf8');
+  const tree = buildEnscribePipeline({}).parse(masterSource);
+  if (classifyDocType(tree).type !== 'website') return documentFiles(masterPath, given);
+  const masterDir = dirname(masterPath);
+  const paths = [];
+  for (const src of discoverWebsitePages(masterSource)) {
+    const resolved = resolvePageSource(masterDir, src);
+    if (resolved) paths.push(resolved.sourcePath);   // a page that is not there is said by the folder's build
+  }
+  const footerSrc = siteFooterSource(tree.children);
+  const footerPath = footerSrc && !notAFooterFile(footerSrc) ? fileAt(masterDir, footerSrc, masterDir) : null;
+  if (footerPath !== null && isFileOn(footerPath)) paths.push(footerPath);
+  const docs = [];
+  for (const path of paths) {
+    // A page that cannot be read is said by the folder's build, as it always was: this read only learns what to hold.
+    try { docs.push(documentFiles(path, given, masterDir)); } catch { /* said when the folder is written */ }
+  }
+  const once = (pairs) => [...new Map(pairs).entries()];   // one entry for an address several pages name
+  return {
+    file: null, files: docs.map((doc) => doc.file),
+    fetched: once(docs.flatMap((doc) => doc.fetched)), unfetched: once(docs.flatMap((doc) => doc.unfetched)),
+    web: [...new Set(docs.flatMap((doc) => doc.web))],
+  };
 }
 
 /**

@@ -1803,7 +1803,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // the site is read-only.
   // `masterName` (the site master's own name, from the shell) heads no include chain here: each page
   // is assembled from its own page master, named by pageMasterName (#630).
-  const { editor = null, editorFactory, edit = !!editor, editDebounceMs, masterName: siteMasterName, pages = null, ...pipelineOptions } = options;
+  // `held`: the texts a website's live folder holds, by the address the pages name (#1066): every page's reader, and the
+  // footer's, reads them before it fetches.
+  const { editor = null, editorFactory, edit = !!editor, editDebounceMs, masterName: siteMasterName, pages = null, held = null, ...pipelineOptions } = options;
   // Where each page's include chain begins and what it compares names from, as the site's build has them (`enscribe-pages`,
   // #1060; emitLiveShell, pageReading): its main file's name (#630), and the folder its names are read in, from the
   // site's top. A live folder built without them gives what the page's `src` names (pageFileName).
@@ -1869,7 +1871,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // file is named in its editor (#629).
   const pageReader = (pageSrc) => {
     const masterUrl = baseUrl ? new URL(pagePath(pageSrc), baseUrl) : undefined;
-    return (childSrc) => fetchSourceText(childSrc, masterUrl);
+    const fetched = (childSrc) => fetchSourceText(childSrc, masterUrl);
+    return held ? carriedFilesReader(held, fetched) : fetched;   // what the folder holds first (#1066)
   };
   // #405 (always-renders at website scale): each page settles INDEPENDENTLY — one bad page
   // must never take down the whole mount. A failed fetch/parse records {p, error}; the model
@@ -2045,7 +2048,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       const footerUrl = baseUrl ? new URL(fromTheTop(footerSrc) ? footerSrc.slice(1) : footerSrc, baseUrl) : undefined;
       const footerLoaded = {};
       const footerRun = await readFetching({
-        loaded: footerLoaded, load: (child) => fetchSourceText(child, footerUrl),
+        loaded: footerLoaded, load: held ? carriedFilesReader(held, (child) => fetchSourceText(child, footerUrl)) : (child) => fetchSourceText(child, footerUrl),
         read: (reader) => readPage(fsrc, {
           name: footerSrc.split('/').pop(), here: footerFolderOf(footerSrc).replace(/\/$/, ''), path: footerSrc, reader, pipelineFor: () => proc,
           data: { ...links.data('the footer'), [ENSCRIBE_PAGE_PLACE]: { here: footerFolderOf(footerSrc) }, [ENSCRIBE_LOADED_SOURCES]: footerLoaded },
@@ -2388,7 +2391,7 @@ export async function mountLiveDocument(target, source, options = {}) {
     if (!editable) injectFloatingShellActions();
   }
   const mounted = await (type === 'book' ? mountLiveBook(target, source, { ...mountOptions, ...carried })
-    : type === 'website' ? mountLiveWebsite(target, source, { ...mountOptions, pages })
+    : type === 'website' ? mountLiveWebsite(target, source, { ...mountOptions, pages, held })
     : mountLiveArticle(target, source, { ...mountOptions, ...carried, pristineHtml }));
   // A one-file copy of a website's page shows the site's footer under the page, as the built page does (the design's
   // question 2, reply 70).

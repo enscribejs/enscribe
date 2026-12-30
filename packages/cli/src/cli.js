@@ -1712,20 +1712,26 @@ export function run(argv, io = {}) {
           // writes nothing), says each address it fetched, and then writes the folder with those files given.
           const read = (given) => withQuiet(opts.quiet, () => readLiveDocument(opts.input, given));
           const write = (readResult) => {
-            const notes = readResult.file?.messages.filter((m) => m.source === 'read' && m.ruleId === 'fetched') ?? [];
-            if (notes.length) {
-              const noted = new VFile({ path: readResult.file.path });
-              noted.messages.push(...notes);
-              const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
-              diag.report(noted);
-              diag.summary();
+            // A website's read is its pages' and its footer's runs (#1066); the note of each address is on the first run that
+            // read it (readFetching's note), so each is said once for the whole site.
+            const runs = readResult.files ?? (readResult.file ? [readResult.file] : []);
+            const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
+            let noted = 0;
+            for (const run of runs) {
+              const notes = run.messages.filter((m) => m.source === 'read' && m.ruleId === 'fetched');
+              if (!notes.length) continue;
+              const said = new VFile({ path: run.path });
+              said.messages.push(...notes);
+              diag.report(said);
+              noted += 1;
             }
+            if (noted) diag.summary();
             const res = withQuiet(opts.quiet, () =>
-              buildLiveFolder({ master: opts.input, outDir: opts.output, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery, read: readResult.file ? readResult : null }));
+              buildLiveFolder({ master: opts.input, outDir: opts.output, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery, read: readResult.file || readResult.files ? readResult : null }));
             if (!opts.quiet) out.write(`${liveFolderWords(opts.output, res)}\n`);
             return 0;
           };
-          const readResult = readFetching(read, { filesOf: (r) => (r.file ? [r.file] : []) });
+          const readResult = readFetching(read, { filesOf: (r) => r.files ?? (r.file ? [r.file] : []) });
           if (typeof readResult?.then === 'function') return readResult.then(write).catch((e) => sayStopped(e, err, env));
           return write(readResult);
         }

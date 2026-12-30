@@ -25,13 +25,13 @@ const tags = (nodes) => (nodes ?? []).map((n) => n.tagname ?? n.type);
 
 // A book whose settings block is written inside its first chapter, with text after it.
 const MID_BOOK = '<meta type=book title="Probe Book" />\n\n<chapter #ch:otters | Otters>\n\nOtters swim.\n\n'
-  + '<config number-sections />\n\nOtters also dive.\n\n<chapter #ch:voles | Voles>\n\nVoles dig.\n';
+  + '<config +number-sections />\n\nOtters also dive.\n\n<chapter #ch:voles | Voles>\n\nVoles dig.\n';
 
 export function run() {
   // ── the tree: in no region, at root after the document element ──
   {
     const proc = buildEnscribePipeline({});
-    const article = proc.runSync(proc.parse('<meta type=article title="A" />\n\n<config number-sections />\n\n# Herons\n\nHerons wade.\n'), new VFile());
+    const article = proc.runSync(proc.parse('<meta type=article title="A" />\n\n<config +number-sections />\n\n# Herons\n\nHerons wade.\n'), new VFile());
     assert.deepEqual(tags(article.children), ['article', 'config'], 'an article: <config> beside <article> at root');
     assert.deepEqual(tags(article.children[0].content), ['article-front', 'article-body'], 'an article: no <article-back> for a settings block alone');
 
@@ -42,7 +42,7 @@ export function run() {
     assert.deepEqual(tags(chapters), ['book-part', 'book-part'], 'nothing loose in <book-body>');
     assert.ok(JSON.stringify(chapters[0]).includes('Otters also dive.'), 'the text after the block stays in its chapter');
 
-    const part = proc.runSync(proc.parse('<meta type=book-part title="Kestrels" />\n\n<config number-sections />\n\nKestrels hover.\n'), new VFile());
+    const part = proc.runSync(proc.parse('<meta type=book-part title="Kestrels" />\n\n<config +number-sections />\n\nKestrels hover.\n'), new VFile());
     assert.deepEqual(tags(part.children), ['book-part', 'config'], 'a book-part document: <config> beside its <book-part> at root');
     console.log('PASS: #578 — a root-level <config> is in no region: beside the document element, for an article, a book and a book-part document');
   }
@@ -81,7 +81,7 @@ export function run() {
     proc.runSync(proc.parse(MID_BOOK), panelRead);
     assert.equal(panelRead.data[ENSCRIBE_CONFIG]?.get('number-sections'), 'true', 'the panel reads the setting');
     const edited = editConfigKwarg(proc, MID_BOOK, 'theme', 'tufte');
-    assert.ok(edited.includes('Otters swim.\n\n<config number-sections theme=tufte />\n\nOtters also dive.'), `the panel writes into the block where it stands:\n${edited}`);
+    assert.ok(edited.includes('Otters swim.\n\n<config +number-sections theme=tufte />\n\nOtters also dive.'), `the panel writes into the block where it stands:\n${edited}`);
     console.log('PASS: #578 — a chapter page, the live book and the editor\'s settings panel read the settings of a book whose <config> is inside a chapter');
   }
 }

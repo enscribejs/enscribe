@@ -63,7 +63,7 @@ export async function run_tests() {
   let server = null;
   try {
     // Two websites with a bar, one with a sidebar too.
-    for (const [name, config] of [['bar', ''], ['sidebar', '<config sidebar />\n\n']]) {
+    for (const [name, config] of [['bar', ''], ['sidebar', '<config +sidebar />\n\n']]) {
       const site = join(dir, name);
       mkdirSync(site);
       for (const stem of ['home', 'design', 'theming', 'aside', 'figure']) writeFileSync(join(site, `${stem}.emd`), page(stem), 'utf8');

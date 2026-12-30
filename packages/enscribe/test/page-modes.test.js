@@ -20,10 +20,10 @@ const SERVED = {
   'site.emd': '<meta type=website>\n<title | Site>\n</meta>\n\n<nav>\n<item src="one" +homepage | One>\n<item src="two" | Two>\n<item | Notes>\n\nWritten in the main file.\n\n<item src="bk" | Book>\n\n</nav>\n',
   'one/index.emd': '<meta type=article slug=one>\n<title | One>\n</meta>\n\nSee <xref @sec:far> and <a two | the other page>.\n\n<include src="part.emd" />\n\nChange me.\n',
   'one/part.emd': 'Words of an included file.\n',
-  'two/index.emd': '<meta type=article slug=two>\n<title | Two>\n</meta>\n\n<section #sec:far numbered | Far away>\n\nText.\n',
+  'two/index.emd': '<meta type=article slug=two>\n<title | Two>\n</meta>\n\n<section #sec:far +numbered | Far away>\n\nText.\n',
   // A book, alone and as a page of the site: its first chapter points at the second, at another page, and has a
   // section of its own. One chapter's file is missing.
-  'bk/index.emd': '<meta type=book slug=bk>\n<title | The Book>\n</meta>\n\n<config back-to-top />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n',
+  'bk/index.emd': '<meta type=book slug=bk>\n<title | The Book>\n</meta>\n\n<config +back-to-top />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n',
   'bk/c1.emd': '<meta title="First" />\n\nSee <xref @sec:second>, <xref @sec:far> and <a one | page one>.\n\n<section #sec:first | Alpha>\n\nChange me.\n',
   'bk/c2.emd': '<meta title="Second" />\n\n<section #sec:second | Beta>\n\nText.\n',
   // A book with no lists beside the text but the one of a chapter's sections, which its first chapter lacks.

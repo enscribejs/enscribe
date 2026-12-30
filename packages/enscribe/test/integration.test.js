@@ -1174,8 +1174,8 @@ export function run() {
     const detailsMatches = html.split('<details').length - 1;
     assert.equal(detailsMatches, 2, 'doc28: both <details> blocks render');
     assert.ok(
-      /<details\s+open="true">/.test(html),
-      'doc28: open=true kwarg renders as the open attribute on canonical <details>',
+      /<details\s+open>/.test(html),
+      'doc28: open=true is the flag, and renders as HTML writes it: <details open>',
     );
 
     // No element renders as the unknown-span fallback — the vocab entries
@@ -2214,12 +2214,12 @@ export function run() {
   // leak into the contents rail (#223/#246). The principled build-time counterpart of
   // 4ece570's client-side rail fix: collectEntries no longer descends into a `<frame>`
   // (compiled to `<figure class="frameable-border">`) or an `<aside>` demo box, so a
-  // `<config toc>` rail lists only real page sections — not the box demos. ---
+  // `<config +toc>` rail lists only real page sections — not the box demos. ---
   {
     const src = readFileSync(join(FIXTURES_DIR, 'document-71-toc-frame-skip.emd'), 'utf8');
     const { html, hast } = runPipeline(src);
 
-    // The contents rail region (the `<config toc toc-location=right>` sidebar).
+    // The contents rail region (the `<config +toc toc-location=right>` sidebar).
     const navMatch = html.match(/<nav class="enscribe-toc[\s\S]*?<\/nav>/);
     assert.ok(navMatch, 'doc71: a config-toc contents rail is rendered');
     const nav = navMatch[0];

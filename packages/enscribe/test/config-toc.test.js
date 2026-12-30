@@ -1,6 +1,6 @@
 // Config-driven table of contents (#218; notes/specs/toc-and-numbering.md).
 //
-// The contents LISTING is config-driven (`<config toc …>`), read in the SHARED compiler so
+// The contents LISTING is config-driven (`<config +toc …>`), read in the SHARED compiler so
 // the static build and the live render honor it identically — the property the docs site's
 // live-ToC parity fix (#207) depends on. This gate covers: body placement + toc-depth,
 // the right sticky sidebar + toc-expand, the -listed per-heading override, default-off
@@ -74,7 +74,7 @@ export async function run() {
   // ── Gate 4: default OFF — additive, no listing without the config ──────────────────────
   {
     const noConfig = staticRender(META + BODY);
-    assert.ok(!/enscribe-contents|enscribe-layout--toc/.test(noConfig), 'no <config toc> → no listing (default off)');
+    assert.ok(!/enscribe-contents|enscribe-layout--toc/.test(noConfig), 'no <config +toc> → no listing (default off)');
     const tocOff = staticRender(META + '<config toc=false />\n\n' + BODY);
     assert.ok(!/enscribe-contents|enscribe-layout--toc/.test(tocOff), 'toc=false → no listing');
     const otherConfig = staticRender(META + '<config citation-style=chicago />\n\n' + BODY);
@@ -97,14 +97,14 @@ export async function run() {
       assert.strictEqual(s, l,
         `static ≡ live from the same ${cfg} — the listing travels with the document (shared compiler)`);
     }
-    console.log('PASS: #218 — the same <config toc> produces the listing identically under static AND live render');
+    console.log('PASS: #218 — the same <config +toc> produces the listing identically under static AND live render');
   }
 
   // ── Gate 6: BOOK — the listing reflects the whole-book structure; numbers render un-glued ──────
   {
     const BOOK = [
       '<meta type=book>', '<title | B>', '</meta>', '',
-      '<config toc=true toc-location=body number-sections />', '',
+      '<config toc=true toc-location=body +number-sections />', '',
       '<chapter | First Chapter>', '', 'x.', '',
       '<sub-section | A Part>', '', 's.', '',
       '<chapter | Second Chapter>', '', 'y.',
@@ -114,7 +114,7 @@ export async function run() {
     assert.ok(nav, 'a book renders a config-driven contents listing');
     assert.ok(['First Chapter', 'A Part', 'Second Chapter'].every((t) => nav.includes(t)),
       'the listing reflects the whole-book structure (chapters + their sections)');
-    // This book opts IN to numbering (<config number-sections>); default is now OFF (#246/core). The
+    // This book opts IN to numbering (<config +number-sections>); default is now OFF (#246/core). The
     // numbered entry must be UN-GLUED (number + title in separate spans), not the run-together "1First Chapter".
     assert.ok(/<toc-num>1<\/toc-num>/.test(nav) && /<toc-title>First Chapter<\/toc-title>/.test(nav),
       'a numbered book chapter is listed un-glued (<toc-num> + <toc-title>), not "1First Chapter"');

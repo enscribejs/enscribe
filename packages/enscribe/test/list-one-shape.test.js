@@ -98,7 +98,7 @@ export function run() {
   {
     const bullet = render('<list marker=square>\n<li> a\n</list>');
     assert.ok(openTagOf(bullet).includes('list-style-type: square'), 'marker= sets list-style-type');
-    const ord = render('<list ordered marker=lower-roman start=3 reversed>\n<li> x\n<li> y\n</list>');
+    const ord = render('<list ordered marker=lower-roman start=3 +reversed>\n<li> x\n<li> y\n</list>');
     const tag = openTagOf(ord);
     assert.ok(tag.includes('list-style-type: lower-roman'), 'ordered marker= sets list-style-type');
     assert.ok(/start="?3"?/.test(tag), 'start=N → <ol start>');
@@ -160,7 +160,7 @@ export function run() {
       assert.strictEqual(shapeOf(src), 'list[li[paragraph[text]], li[paragraph[text]]]', `${name}: a <list> tag holding <li> tags, each its paragraph, after the gate`);
     }
     const ordered = liftToCanonicalMdast('1. one\n2. two').children[0];
-    assert.ok(ordered?.tagname === 'list' && ordered.booleans?.ordered === true, 'Markdown\'s 1. is <list> with its flag ordered');
+    assert.ok(ordered?.tagname === 'list' && ordered.positional?.includes('ordered') && !ordered.booleans?.ordered, 'Markdown\'s 1. is <list ordered>: its kind is a word, not a flag');
     console.log('PASS: every spelling of a list is one <list> tag holding <li> tags after the gate');
   }
 

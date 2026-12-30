@@ -62,7 +62,7 @@ export async function run() {
 
   // ── The order: the element's flag, then the document's setting, then its label ────────────────────────────
   {
-    const on = page('<config number-figures />\n\n' + KINDS.fig('') + '\n\n' + KINDS.fig('#fig:b'));
+    const on = page('<config +number-figures />\n\n' + KINDS.fig('') + '\n\n' + KINDS.fig('#fig:b'));
     assert.deepStrictEqual(numbers(on.html), ['Figure 1.', 'Figure 2.'], 'the document turns every figure on');
     const off = page('<config number-figures=false />\n\n' + KINDS.fig('#fig:a') + '\n\n' + KINDS.fig('+numbered'));
     assert.deepStrictEqual(numbers(off.html), ['Figure 1.'], 'the document\'s off wins over a label; the element\'s own flag wins over both');

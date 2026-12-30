@@ -6,7 +6,7 @@
 <author | Generated from the disposition tables (docs-gen/generate-docs.mjs)>
 </meta>
 
-<config toc-location=right number-tables=false toc=true />
+<config toc-location=right +toc -number-tables />
 
 Import and export do not aim at complete fidelity. They aim at a practical level of function, and an honest list of what does not translate. This page is that list. It is generated from the disposition tables, one per format, and a test runs every row of them through its converter.
 
@@ -2484,7 +2484,7 @@ Word is read through Pandoc's tree (every format Pandoc reads and writes): every
 <li> Pandoc reads the caption of each table and figure in a Word file made by Quarto as an ordinary paragraph above it. Meanwhile, move those words into the table's or figure's caption in the Enscribe file.
 <li> Pandoc leaves out a Word file's charts, SmartArt diagrams and the words of some text boxes, such as one in a table cell, and the import warns for each. Meanwhile, save each chart or diagram as a picture and add it to the Enscribe file.
 <li> Pandoc does not read a Word document's automatic heading numbers, such as 1 and 1.1, and the import warns that they are lost. Meanwhile, write <`<config number-sections=true />`> in the Enscribe file, and Enscribe numbers the headings itself.
-<li> Enscribe's import makes a contents list made by Word into an ordinary section titled "Contents", though Pandoc marks it as a contents list, and each of its lines ends in a page number from the printed document. Meanwhile, delete that section, and write <`<config toc />`> for Enscribe's own contents list.
+<li> Enscribe's import makes a contents list made by Word into an ordinary section titled "Contents", though Pandoc marks it as a contents list, and each of its lines ends in a page number from the printed document. Meanwhile, delete that section, and write <`<config +toc />`> for Enscribe's own contents list.
 <li> Enscribe puts a raised number after an author's name in a Word file, which points to an affiliation, inside the name, and the run warns that the author does not take it. Meanwhile, delete the number, and write the affiliation with the author in the Enscribe file's <`<meta>`>.
 </list>
 

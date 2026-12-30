@@ -57,7 +57,7 @@ export function run() {
       const numbered = proc.runSync(tree, file);
       return publishBookPages({ numbered, file, proc, defaultCss: '/*c*/' });
     };
-    const inject = (variant) => base.replace('<config number-sections />', `<config number-sections theme-variant=${variant} />`);
+    const inject = (variant) => base.replace('<config +number-sections />', `<config +number-sections theme-variant=${variant} />`);
 
     const dark = buildPages(inject('dark'));
     assert.ok(dark.size >= 2, `the book emits its chapter pages (got ${dark.size})`);

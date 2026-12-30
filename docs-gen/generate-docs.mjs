@@ -661,7 +661,7 @@ function buildInterchangeEmd() {
   let out = '<meta type=article slug=interchange>\n<title | What translates>\n';
   out += '<subtitle | Every construct, format by format: what it becomes, and what is lost>\n';
   out += '<author | Generated from the disposition tables (docs-gen/generate-docs.mjs)>\n</meta>\n\n';
-  out += '<config toc toc-location=right number-tables=false />\n\n';
+  out += '<config +toc toc-location=right number-tables=false />\n\n';
   out += 'Import and export do not aim at complete fidelity. They aim at a practical level of function, and an honest list of what does not translate. This page is that list. It is generated from the disposition tables, one per format, and a test runs every row of them through its converter.\n\n';
   // Why something did not come in or go out (replies 29-101 and 29-103; notes/specs/documentation.md, "What translates").
   out += 'If something in your file did not come in, or did not go out: Enscribe reads LaTeX, Markdown, Quarto and Word through Pandoc, and writes LaTeX and Quarto through it, so it goes as far as Pandoc goes. What Pandoc does not read or write is not planned. The problems known today are listed at the end of each format\'s section, the basic ones first. JATS is different: Enscribe reads and writes it with its own code.\n\n';

@@ -23,7 +23,7 @@ const render = (src) => {
 };
 const rule = (messages, id) => messages.filter((m) => `${m.source}:${m.ruleId}` === id);
 
-const DOC = (body) => `<config number-sections />
+const DOC = (body) => `<config +number-sections />
 
 <section #sec:soil | Soil samples>
 

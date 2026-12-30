@@ -108,7 +108,7 @@ as prose / block content.>
 </details>
 </minipage>
 
-<i | The +open boolean kwarg expands the disclosure by default.
+<i | The +open flag expands the disclosure by default.
 Maps to HTML's standard open attribute.>
 
 <# #eh-endnotes | <`<endnotes>`> #>

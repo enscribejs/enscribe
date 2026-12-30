@@ -108,16 +108,18 @@ function attributeFieldsSurviveEveryForm() {
   return checks;
 }
 
-// A flag has a second home: the gate keeps some flags in `kwargs` as real booleans (a
-// structured child's `+corresponding`). It must come back as a flag, not as `name=true`.
-function flagKeptInKwargsSurvives() {
+// A flag has one home, `node.booleans`, on every tag, a structured child's included (shorthand-syntax.md, "Boolean
+// argument naming"; #490 F4): `+corresponding` on an author. It comes back as a flag, not as `name=true`.
+function flagOfStructuredChildSurvives() {
   const source = '<meta>\n<author +corresponding | Ada Lovelace>\n</meta>\n\nAlpha.\n';
   const before = findTag(liftToCanonicalMdast(source), 'author');
-  assert.strictEqual(before.kwargs.corresponding, true, 'the gate keeps +corresponding in kwargs as a boolean (the premise of this test)');
+  assert.strictEqual(before.booleans?.corresponding, true, 'the gate keeps +corresponding in booleans, its one home');
+  assert.ok(!Object.hasOwn(before.kwargs ?? {}, 'corresponding'), 'and nowhere else');
   for (const target of TARGETS) {
     const written = serializeCanonical(liftToCanonicalMdast(source), { target });
     const after = findTag(liftToCanonicalMdast(written), 'author');
-    assert.deepStrictEqual(attributeBlock(after), attributeBlock(before), `a boolean-valued kwarg survives serializing to ${target}: ${JSON.stringify(written)}`);
+    assert.deepStrictEqual(attributeBlock(after), attributeBlock(before), `a structured child's flag survives serializing to ${target}: ${JSON.stringify(written)}`);
+    assert.ok(/\+corresponding\b/.test(written), `and is written with its sign (${target}): ${JSON.stringify(written)}`);
   }
 }
 
@@ -813,8 +815,8 @@ function listsSurviveWhateverTheyCarry() {
     'ordered start':         `<list ordered start=3>\n${items}</list>\n`,
     'marker':                `<list marker=square>\n${items}</list>\n`,
     'ordered marker':        `<list ordered marker=lower-roman>\n${items}</list>\n`,
-    'reversed':              `<list ordered reversed>\n${items}</list>\n`,
-    'everything':            `<list ordered marker=lower-roman start=3 reversed>\n${items}</list>\n`,
+    'reversed':              `<list ordered +reversed>\n${items}</list>\n`,
+    'everything':            `<list ordered marker=lower-roman start=3 +reversed>\n${items}</list>\n`,
     'two bullet lists':      `<list>\n${items}</list>\n\n<list>\n<li> three\n</list>\n`,
     'two ordered lists':     `<list ordered>\n${items}</list>\n\n<list ordered>\n<li> three\n</list>\n`,
     'three bullet lists':    `<list>\n${items}</list>\n\n<list>\n<li> three\n</list>\n\n<list>\n<li> four\n</list>\n`,
@@ -828,7 +830,7 @@ function listsSurviveWhateverTheyCarry() {
     'three levels in a marker list':      nested(' marker=square', '<list>\n<li> inner a\n<list ordered>\n<li> deep\n</list>\n</list>\n'),
     'nested in an ordered list':          nested(' ordered', '<list>\n<li> inner a\n<li> inner b\n</list>\n'),
     'nested in an ordered list from 10':  nested(' ordered start=10', '<list>\n<li> inner a\n<li> inner b\n</list>\n'),
-    'reversed nested in an ordered list': nested(' ordered', '<list ordered reversed>\n<li> inner a\n<li> inner b\n</list>\n'),
+    'reversed nested in an ordered list': nested(' ordered', '<list ordered +reversed>\n<li> inner a\n<li> inner b\n</list>\n'),
     'a second paragraph in an item':      nested('', '\nmore of one\n'),
     'a second paragraph, ordered':        nested(' ordered', '\nmore of one\n'),
     'a tag in an ordered item':           nested(' ordered', '\n<aside>\nAlpha.\n\nBravo.\n</aside>\n'),
@@ -1055,8 +1057,8 @@ export function run_tests() {
   console.log(`PASS: #540 — <xref format=…> is written back as written, accepted or not (${xrefFormats} values × 3 targets)`);
   const checks = attributeFieldsSurviveEveryForm();
   console.log(`PASS: every tag-node attribute field survives every tag form (${checks} sample × form × target checks)`);
-  flagKeptInKwargsSurvives();
-  console.log('PASS: a flag the gate keeps in kwargs is written back as a flag');
+  flagOfStructuredChildSurvives();
+  console.log('PASS: a structured child\'s flag is kept in booleans, its one home, and written back with its sign');
   const valueChecks = attributeValuesReadBack();
   console.log(`PASS: attribute values read back as themselves, bare where the grammar reads them bare (${ALL_AWKWARD_VALUES.length} values × form × target = ${valueChecks} checks)`);
   const listItems = listItemsReadBack();

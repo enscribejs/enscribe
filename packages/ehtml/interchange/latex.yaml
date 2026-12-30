@@ -137,7 +137,7 @@ choices:
       # said, and written as biblatex's own author-year style, the closest form.
       authoryear: { description: "biblatex's own author-year style (`authoryear`), written for a style biblatex has none of", for: [], writes: "Meta[key=biblio-style][biblio-style=authoryear]" }
 
-  # The document's section numbering (`<config number-sections>`), which the format numbers by its own
+  # The document's section numbering (`<config +number-sections>`), which the format numbers by its own
   # setting (reply 28-12): the render's value, false unless the document sets it.
   section-numbering:
     follows: number-sections

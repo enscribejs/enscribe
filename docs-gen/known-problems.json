@@ -507,7 +507,7 @@
   },
   {
    "issue": 755,
-   "line": "Enscribe's import makes a contents list made by Word into an ordinary section titled \"Contents\", though Pandoc marks it as a contents list, and each of its lines ends in a page number from the printed document. Meanwhile, delete that section, and write `<config toc />` for Enscribe's own contents list.",
+   "line": "Enscribe's import makes a contents list made by Word into an ordinary section titled \"Contents\", though Pandoc marks it as a contents list, and each of its lines ends in a page number from the printed document. Meanwhile, delete that section, and write `<config +toc />` for Enscribe's own contents list.",
    "group": "basic",
    "upstream": "enscribe"
   },

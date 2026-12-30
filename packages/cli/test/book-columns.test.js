@@ -40,7 +40,7 @@ const CONFIGS = {
   'chapter list right': 'chapter-nav-side=right',
   'on-this-page left': 'on-this-page-side=left',
   'both lists left': 'on-this-page-side=left chapter-nav-side=left',
-  'combined list': 'combined-nav',
+  'combined list': '+combined-nav',
   'margin notes': 'note-position=margin',
   'margin notes, chapter list off': 'note-position=margin chapter-nav=false',
 };
@@ -147,7 +147,7 @@ export async function run_tests() {
         for (const [n, s] of CHAPTERS) writeFileSync(join(beside, `${n}.emd`), chapter(n, s), 'utf8');
         writeFileSync(join(beside, 'book.emd'), master(config), 'utf8');
         writeFileSync(join(beside, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
-        writeFileSync(join(beside, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config sidebar />\n\n<nav>\n'
+        writeFileSync(join(beside, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config +sidebar />\n\n<nav>\n'
           + '<item src="home" +homepage | Home>\n<item src="book" | The book>\n</nav>\n', 'utf8');
         build(beside, ['site.emd', '-o', 'out']);
         build(beside, ['site.emd', '--live', '-o', 'live']);

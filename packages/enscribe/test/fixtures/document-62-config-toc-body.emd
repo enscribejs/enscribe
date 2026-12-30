@@ -7,7 +7,7 @@
 
 <section #sec:intro | Introduction>
 
-The contents listing is config-driven (`<config toc>`), read in the shared compiler,
+The contents listing is config-driven (`<config +toc>`), read in the shared compiler,
 so the static build and the live render produce it identically. With
 `toc-location=body` it renders at the top of the document, after the title block.
 

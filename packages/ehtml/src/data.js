@@ -2721,7 +2721,7 @@ const _details = Object.freeze({
       {
         "source": "<details +open>\n  <summary | Always-expanded section>\n  This disclosure is expanded by default.\n</details>\n",
         "ehtml": "<details open>\n  <summary>Always-expanded section</summary>\n  <p>This disclosure is expanded by default.</p>\n</details>\n",
-        "notes": "The +open boolean kwarg expands the disclosure by default.\nMaps to HTML's standard open attribute.\n",
+        "notes": "The +open flag expands the disclosure by default.\nMaps to HTML's standard open attribute.\n",
       },
     ],
     "interpreter_strategy": "schema",

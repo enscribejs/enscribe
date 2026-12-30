@@ -99,7 +99,7 @@ frames:
       Charlie delta.
 
 choices:
-  # The document's section numbering (`<config number-sections>`), which the format numbers by its own
+  # The document's section numbering (`<config +number-sections>`), which the format numbers by its own
   # setting (reply 28-12): the render's value, false unless the document sets it.
   section-numbering:
     follows: number-sections

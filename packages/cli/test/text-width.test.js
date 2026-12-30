@@ -41,29 +41,29 @@ const WIDTHS = [1600, 1100, 800, 390];   // a book is looked at down to 800 px: 
 // Each kind: its <config> words, the margins it uses (left, right), the margins `wide` gives its text (free), and its
 // text's width ('ch' for one measured in the page: 70 characters).
 const ARTICLES = {
-  'an article, wide': { config: 'wide', left: 0, right: 0, free: 2 * LIST },
-  'an article with a contents list, wide': { config: 'toc toc-location=left wide', left: LIST, right: 0, free: LIST },
-  'an article with a contents list on the right, wide': { config: 'toc toc-location=right wide', left: 0, right: LIST, free: LIST },
-  'an article with margin notes, wide': { config: 'note-position=margin wide', left: 0, right: NOTES, free: LIST, notes: true },
-  'an article with a contents list and margin notes, wide': { config: 'toc toc-location=left note-position=margin wide', left: LIST, right: NOTES, free: 0, notes: true },
-  'an article with a contents list on the right and margin notes, wide': { config: 'toc toc-location=right note-position=margin wide', left: 0, right: NOTES, free: LIST, notes: true },
+  'an article, wide': { config: '+wide', left: 0, right: 0, free: 2 * LIST },
+  'an article with a contents list, wide': { config: '+toc toc-location=left +wide', left: LIST, right: 0, free: LIST },
+  'an article with a contents list on the right, wide': { config: '+toc toc-location=right +wide', left: 0, right: LIST, free: LIST },
+  'an article with margin notes, wide': { config: 'note-position=margin +wide', left: 0, right: NOTES, free: LIST, notes: true },
+  'an article with a contents list and margin notes, wide': { config: '+toc toc-location=left note-position=margin +wide', left: LIST, right: NOTES, free: 0, notes: true },
+  'an article with a contents list on the right and margin notes, wide': { config: '+toc toc-location=right note-position=margin +wide', left: 0, right: NOTES, free: LIST, notes: true },
   'an article, text-width=40rem': { config: 'text-width=40rem', left: 0, right: 0, free: 0, text: 640 },
-  'an article, text-width=600px and wide': { config: 'text-width=600px wide', left: 0, right: 0, free: 2 * LIST, text: 600 },
+  'an article, text-width=600px and wide': { config: 'text-width=600px +wide', left: 0, right: 0, free: 2 * LIST, text: 600 },
   'an article, text-width=70ch': { config: 'text-width=70ch', left: 0, right: 0, free: 0, text: 'ch' },
   'an article, text-width=20rem': { config: 'text-width=20rem', left: 0, right: 0, free: 0, text: 320 },
 };
 const BOOKS = {
-  'a book with both lists, wide': { config: 'wide', left: LIST, right: LIST, free: 0 },
-  'a book with the chapter list only, wide': { config: 'on-this-page=false wide', left: LIST, right: 0, free: LIST },
-  'a book with the on-this-page list only, wide': { config: 'chapter-nav=false wide', left: 0, right: LIST, free: LIST },
-  'a book with the combined list, wide': { config: 'combined-nav wide', left: LIST, right: 0, free: LIST },
-  'a book with the combined list and no chapter list, wide': { config: 'combined-nav chapter-nav=false wide', left: 0, right: 0, free: 2 * LIST },
-  'a book with its chapter list moved right, wide': { config: 'chapter-nav-side=right on-this-page=false wide', left: 0, right: LIST, free: LIST },
-  'a book with both lists on the left, wide': { config: 'on-this-page-side=left wide', left: LIST, right: 0, free: LIST },
-  'a book with margin notes and both lists, wide': { config: 'note-position=margin wide', left: LIST, right: NOTES, free: 0, notes: true },
-  'a book with no list, wide': { config: 'chapter-nav=false on-this-page=false wide', left: 0, right: 0, free: 2 * LIST },
-  'a book with margin notes and no list, wide': { config: 'chapter-nav=false on-this-page=false note-position=margin wide', left: 0, right: NOTES, free: LIST, notes: true },
-  'a book with no list, wide and text-width=40rem': { config: 'chapter-nav=false on-this-page=false wide text-width=40rem', left: 0, right: 0, free: 2 * LIST, text: 640 },
+  'a book with both lists, wide': { config: '+wide', left: LIST, right: LIST, free: 0 },
+  'a book with the chapter list only, wide': { config: 'on-this-page=false +wide', left: LIST, right: 0, free: LIST },
+  'a book with the on-this-page list only, wide': { config: 'chapter-nav=false +wide', left: 0, right: LIST, free: LIST },
+  'a book with the combined list, wide': { config: '+combined-nav +wide', left: LIST, right: 0, free: LIST },
+  'a book with the combined list and no chapter list, wide': { config: '+combined-nav chapter-nav=false +wide', left: 0, right: 0, free: 2 * LIST },
+  'a book with its chapter list moved right, wide': { config: 'chapter-nav-side=right on-this-page=false +wide', left: 0, right: LIST, free: LIST },
+  'a book with both lists on the left, wide': { config: 'on-this-page-side=left +wide', left: LIST, right: 0, free: LIST },
+  'a book with margin notes and both lists, wide': { config: 'note-position=margin +wide', left: LIST, right: NOTES, free: 0, notes: true },
+  'a book with no list, wide': { config: 'chapter-nav=false on-this-page=false +wide', left: 0, right: 0, free: 2 * LIST },
+  'a book with margin notes and no list, wide': { config: 'chapter-nav=false on-this-page=false note-position=margin +wide', left: 0, right: NOTES, free: LIST, notes: true },
+  'a book with no list, wide and text-width=40rem': { config: 'chapter-nav=false on-this-page=false +wide text-width=40rem', left: 0, right: 0, free: 2 * LIST, text: 640 },
   'a book with no list': { config: 'chapter-nav=false on-this-page=false', left: LIST, right: LIST, free: 0 },
   'a book with both lists, text-width=40em': { config: 'text-width=40em', left: LIST, right: LIST, free: 0, text: 640 },
 };
@@ -144,7 +144,7 @@ export async function run_tests() {
   const use = await browserToUse();
   if (!use) {
     console.log('SKIP: text-width in a real browser — no browser to run in (#874).');
-    console.log('      Human check: an article with <config wide /> at 1600 px: its text is 1256 px wide; with '
+    console.log('      Human check: an article with <config +wide /> at 1600 px: its text is 1256 px wide; with '
       + '<config text-width=40rem />, 640 px.');
     return;
   }
@@ -234,11 +234,11 @@ export async function run_tests() {
       if (articles) {
         writeFileSync(join(wideSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
         writeFileSync(join(wideSite, 'narrow.emd'), `<meta title="narrow" />\n\n<config wide=false />\n\n${words('page', 20)}\n`, 'utf8');
-        writeFileSync(join(wideSite, 'listed.emd'), `<meta title="listed" />\n\n${articleBody('toc toc-location=left')}`, 'utf8');
+        writeFileSync(join(wideSite, 'listed.emd'), `<meta title="listed" />\n\n${articleBody('+toc toc-location=left')}`, 'utf8');
       }
       for (const [n, sections] of CHAPTERS) writeFileSync(join(wideSite, `${n}.emd`), chapter(n, sections), 'utf8');
       writeFileSync(join(wideSite, 'book.emd'), master(bookConfig), 'utf8');
-      writeFileSync(join(wideSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config wide />\n\n<nav>\n'
+      writeFileSync(join(wideSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config +wide />\n\n<nav>\n'
         + '<item src="home" +homepage | Home>\n'
         + (articles ? '<item src="plain" | Plain>\n<item src="narrow" | Narrow>\n<item src="listed" | Listed>\n' : '')
         + '<item src="book" | The book>\n</nav>\n', 'utf8');

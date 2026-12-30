@@ -51,9 +51,9 @@ export async function run() {
 
   // ── unknown theme → a VFILE MESSAGE (not a raw console.warn), quiet-suppressible ──
   // The warning was a raw console.warn — the one theme diagnostic OFF the message channel,
-  // so it carried no provenance and <config quiet> could not govern it. It now rides the
+  // so it carried no provenance and <config +quiet> could not govern it. It now rides the
   // vfile stream like every other diagnostic (routed through file.message); the #450
-  // two-phase clear suppresses it under <config quiet>. Reachable via the `--theme` render
+  // two-phase clear suppresses it under <config +quiet>. Reachable via the `--theme` render
   // option here only: an unknown `<config theme=…>` value is caught, positioned, by
   // config-discovery's value validation (#401), and as no setting (#529) never reaches the reader.
   {
@@ -63,7 +63,7 @@ export async function run() {
     let file, quietFile;
     try {
       file = buildEnscribePipeline({ embedResources: false, theme: 'neon' }).processSync(DOC);
-      quietFile = buildEnscribePipeline({ embedResources: false, theme: 'neon' }).processSync(`<config quiet />\n\n${DOC}`);
+      quietFile = buildEnscribePipeline({ embedResources: false, theme: 'neon' }).processSync(`<config +quiet />\n\n${DOC}`);
     } finally { console.warn = realWarn; }
     // (1) No raw console output — the diagnostic is on the message stream now.
     assert.equal(warnings.length, 0, 'unknown theme emits NO raw console output (it rides the vfile stream)');
@@ -75,9 +75,9 @@ export async function run() {
     // (3) Still a graceful fallback: no theme CSS injected, render identical to the default.
     assert.ok(!/Modern theme|Compact theme|Tufte theme/.test(String(file)), 'unknown theme injects no theme CSS');
     assert.equal(String(file), render(DOC), 'unknown theme renders identically to the default');
-    // (4) <config quiet> suppresses it (the #450 two-phase clear governs this compile-stage message).
+    // (4) <config +quiet> suppresses it (the #450 two-phase clear governs this compile-stage message).
     assert.ok(!quietFile.messages.some((m) => /unknown theme/.test(String(m.reason))),
-      'under <config quiet>, the unknown-theme message is suppressed');
+      'under <config +quiet>, the unknown-theme message is suppressed');
     console.log('PASS: unknown theme → vfile message (not console.warn), quiet-suppressible, graceful default');
   }
 

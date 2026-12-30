@@ -363,7 +363,7 @@ means does not depend on the spelling:
   meets a tag in a cell.
 - A tagged table must be a GFM table: a header row and a delimiter row.
 - Cells always read inline markup, header cells included. `+parse-text`, `-parse-text`,
-  `parse-columns` and `<config parse-data-tables>` are accepted on
+  `parse-columns` and `<config +parse-data-tables>` are accepted on
   `<table md>` and change nothing: §3.5.5 never sees a Markdown table.
 - `-headers` is honoured where the cells are stamped: the first row becomes a
   body row.
@@ -836,7 +836,7 @@ same. For the default numbering scheme. If an author wants a global
 numbering scheme, that should be a thing they can request.").
 
 **Section numbering (`numberSections`, #57).** Optional, gated by
-`<config number-sections>` (its default: `toc-and-numbering.md`, "Defaults"). It
+`<config +number-sections>` (its default: `toc-and-numbering.md`, "Defaults"). It
 runs in `enscribeApplyNumbers` after `fillNumbering` (so section registry
 entries exist) and before xref-resolution. A hierarchical counter-stack
 walk over the **body** section tree computes each section's **canonical
@@ -1255,8 +1255,8 @@ its cells (§3.1.5). A table with no format word and no file is the HTML escape 
    which the tests pin, so a newer version is taken with its tests.
 3. **The rows**, carried as `node._parsedCells = { headers, rows, flags }`, the shape a Markdown table
    carries. A cell is `{ text }` (literal) or `{ inline }` (parsed: the opt-in, `+parse-text`,
-   `parse-columns`, `<config parse-data-tables>`; precedence per-table attribute > config >
-   literal). Header cells are parsed when every cell is (`+parse-text`, `<config parse-data-tables>`),
+   `parse-columns`, `<config +parse-data-tables>`; precedence per-table attribute > config >
+   literal). Header cells are parsed when every cell is (`+parse-text`, `<config +parse-data-tables>`),
    and are `{ text }` otherwise: under `parse-columns` alone they stay as typed, since the author names
    each column there by the words of its heading (#516). Opted-in cells are parsed here, before the
    resolution passes, so a `<note>`, `<xref>` or `<cite>` in a cell resolves as in the body. They are
@@ -1545,7 +1545,7 @@ flag and no setting, it is numbered exactly when it has a label.
 <fig #fig:cup src=cup.png | A cup.>       →  Figure 1.  A cup.     (a label)
 <fig src=jug.png +numbered | A jug.>      →  Figure 2.  A jug.     (its own flag)
 <proof #prf:x | Take two points.>         →  Proof 1.  Take two points.
-<config number-theorems />                   every theorem, lemma, corollary and proposition is numbered
+<config +number-theorems />                   every theorem, lemma, corollary and proposition is numbered
 ```
 
 **Kinds that share a count** (`lemma`, `corollary` and `proposition` with `theorem`; the
@@ -1577,7 +1577,7 @@ every kind of statement. The head says what the element is; it is not a rule abo
 numbering, and no kind has a list of its own for it.
 
 **Headings are another machine.** A heading is numbered only when the document asks
-for numbered sections (`<config number-sections />`, to `number-depth`); `-numbered`
+for numbered sections (`<config +number-sections />`, to `number-depth`); `-numbered`
 takes one heading out of the sequence and the count does not advance; `+numbered` does
 not number one heading alone, since a heading's number is its place in the outline. **A
 label does not number a heading**: `<section #sec:methods | Methods>` in an unnumbered
@@ -2447,20 +2447,16 @@ target it maps:
    - A kwarg declared `role: content` (with `lifts_to_child: <child>`) never
      reaches this step: §3.1 read it as the child of that name. It has no
      `maps_to`.
-4. For each boolean in `node.booleans` (the `+flag` / `-flag` surface), apply
-   the same rule as kwargs: look up its declaration — either
-   `vocab.enscribe_attributes.booleans[key]` OR a **boolean-valued kwarg**
-   (`vocab.enscribe_attributes.kwargs[key]` with `values: ['true', 'false']`,
-   e.g. `<details>`'s `open`, which also accepts the `open=true` kwarg form via
-   step 3). Skip those marked `handled_by: 'handler'` (handler-strategy flags
-   such as `+numbered` and `+link`), and require a `maps_to`. A true boolean
-   emits its mapped attribute; a false boolean is omitted (HTML boolean-attribute
-   semantics) unless the vocab declares a false mapping (not yet a supported
-   shape). `<details>`'s `open` is the first real consumer of this branch (#270):
-   `+open`, the bare `open` (promoted to `node.booleans` at parse time by the
-   #219 bare-known-boolean promotion, which also recognizes boolean-valued
-   kwargs), and `open=true` all render `<details open>`; `-open` / absence render
-   it collapsed.
+4. For each flag in `node.booleans` (`+flag` / `-flag`, and `flag=true` /
+   `flag=false`, which the gate keeps there too: `shorthand-syntax.md`, "Boolean
+   argument naming"), apply the same rule as kwargs: look up its declaration,
+   `vocab.enscribe_attributes.booleans[key]`. Skip those marked
+   `handled_by: 'handler'` (handler-strategy flags such as `+numbered` and
+   `+link`), and require a `maps_to`. A true flag emits its mapped attribute; a
+   false flag is omitted (HTML boolean-attribute semantics) unless the vocab
+   declares a false mapping (not yet a supported shape). `<details>`'s `open`
+   (#270): `+open` and `open=true` render `<details open>`; `-open`, absence, and
+   a bare `open`, which sets nothing and is said, render it collapsed.
 
 ### 6.2 Content conversion (`convertContent`)
 
@@ -2956,8 +2952,8 @@ Some plugins use `file.message()` to attach diagnostics to the unified VFile:
 These messages appear in the `file.messages` array after `process()` resolves.
 They do not appear in the HTML output.
 
-**`<config quiet>` clears the stream (per document).** A document carrying
-`<config quiet />` (or `quiet=true`) has its own `file.messages` cleared by the final
+**`<config +quiet>` clears the stream (per document).** A document carrying
+`<config +quiet />` (or `quiet=true`) has its own `file.messages` cleared by the final
 `enscribeQuietSuppression` transform (#281), which runs **last** — after every producer
 above has attached its diagnostics. The scope is the single document: a quiet page does
 not silence a sibling's messages. The clear is **emission-gating only** — the rendered

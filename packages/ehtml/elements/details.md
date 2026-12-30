@@ -75,7 +75,7 @@ shorthand_examples:
         <p>This disclosure is expanded by default.</p>
       </details>
     notes: |
-      The +open boolean kwarg expands the disclosure by default.
+      The +open flag expands the disclosure by default.
       Maps to HTML's standard open attribute.
 interpreter_strategy: schema
 ---

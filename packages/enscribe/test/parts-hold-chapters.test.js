@@ -25,7 +25,7 @@ import { titleTextOf } from '../src/interpreter/lib/section-kinds.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CSS = readFileSync(join(__dirname, '..', 'src', 'interpreter', 'assets', 'default.css'), 'utf8');
 
-const CONFIG = '<config number-sections toc />';
+const CONFIG = '<config +number-sections +toc />';
 const BOOK = (config = CONFIG, interlude = '<part -numbered | Interlude>') => '<meta type=book>\n<title | Waters and Heights>\n</meta>\n\n'
   + `${config}\n\n`
   + '<preface | A Word First>\n\nWhy the book was written.\n\n'
@@ -162,7 +162,7 @@ export async function run() {
       'rivers.emd': '<meta type=book-part book-part-type=part title="Rivers" />\n\nWords the part holds.\n\n<chapter | Sources>\n\nText one.\n\n<chapter | Deltas>\n\nText two.\n',
       'ridges.emd': '<meta type=book-part title="Ridges" />\n\nText three.\n',
     };
-    const master = '<meta type=book title="Waters and Heights" />\n\n<config number-sections />\n\n'
+    const master = '<meta type=book title="Waters and Heights" />\n\n<config +number-sections />\n\n'
       + '<introduction src=opening.emd />\n\n<part src=rivers.emd />\n\n<chapter src=ridges.emd />\n';
     const proc = buildEnscribePipeline({});
     const file = new VFile({ path: 'master.emd' });
@@ -188,11 +188,11 @@ export async function run() {
   });
 
   check('the depths count from the chapter: a part stands above them', () => {
-    const html = pageOf(BOOK('<config number-sections toc toc-depth=1 number-depth=1 />'));
+    const html = pageOf(BOOK('<config +number-sections +toc toc-depth=1 number-depth=1 />'));
     assert.deepEqual(listOf(navOf(html, 'enscribe-contents')), CHAPTER_LIST, 'toc-depth=1: the parts and the chapters');
     assert.deepEqual(headingsOf(html), HEADINGS, 'number-depth=1: the parts and the chapters are numbered');
     assert.ok(/<h4>Springs<\/h4>/.test(html), 'number-depth=1: a section is not');
-    const s = run1(BOOK('<config number-sections chapter-nav-depth=2 />'));
+    const s = run1(BOOK('<config +number-sections chapter-nav-depth=2 />'));
     const pages = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS });
     const rail = listOf(navOf(pages.get('deltas.html'), 'enscribe-chapter-rail'));
     assert.deepEqual(rail.slice(2, 5), ['Part I Rivers', '  2 Sources', '    2.1 Springs'], 'chapter-nav-depth=2: a chapter\'s sections under it');
@@ -200,7 +200,7 @@ export async function run() {
 
   // The review of the branch: what else reads a book part as a unit.
   check('a section in a part\'s own text ends where the part\'s first chapter begins', () => {
-    const source = '<meta type=book title="Waters" />\n\n<config number-sections />\n\n<part | Rivers>\n\n<section | Overview>\n\nWords.\n\n'
+    const source = '<meta type=book title="Waters" />\n\n<config +number-sections />\n\n<part | Rivers>\n\n<section | Overview>\n\nWords.\n\n'
       + '<chapter | Sources>\n\nText.\n\n<chapter | Deltas>\n\nText.\n';
     const s = run1(source);
     const rivers = partsIn(regionOf(s.numbered, 'book-body'))[0];

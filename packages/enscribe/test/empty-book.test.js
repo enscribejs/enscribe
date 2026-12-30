@@ -79,7 +79,7 @@ function wordsBeforeTheFirstPart() {
 const warnings = (file) => file.messages.filter((m) => `${m.source}:${m.ruleId}` === RULE);
 
 export function run() {
-  for (const [label, config] of [['cover on', ''], ['cover off', 'cover=false'], ['cover off, with a contents', 'cover=false toc']]) {
+  for (const [label, config] of [['cover on', ''], ['cover off', 'cover=false'], ['cover off, with a contents', 'cover=false +toc']]) {
     // ── The separate pages ──
     const s = numbered(config);
     const pages = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS });

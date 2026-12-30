@@ -47,7 +47,7 @@ export async function run_tests() {
   }
 
   // ── #716, #719: no page links to a live copy of the site: the build makes none. (An editor on the page itself is
-  //    `<config editable />`, editable-website.test.js, where the old word's message is held too.)
+  //    `<config +editable />`, editable-website.test.js, where the old word's message is held too.)
   for (const config of ['', 'playground=about']) {
     const built = buildStaticWebsite({ masterSource: masterSource.replace('<config ', `<config ${config} `), masterDir: FIX, defaultCss: '' });
     for (const [path, html] of built.pages) assert.ok(!/live\/\?page=|Open in playground/.test(html), `"${config}": ${path} has no link to a live copy`);
@@ -293,7 +293,7 @@ export async function run_tests() {
     const home = pages.get('index.html');                 // a DIAGRAM-FREE page
 
     // The diagram SOURCE survives verbatim in the body — its mode-independent <pre data-enscribe-dsl>
-    // container, which the runtime scans and which the <config show-source> disclosure (#19) reveals.
+    // container, which the runtime scans and which the <config +show-source> disclosure (#19) reveals.
     assert.ok(/<pre[^>]*data-enscribe-dsl="mermaid"[^>]*>[\s\S]*graph TD[\s\S]*<\/pre>/.test(bodyOf(chapter)),
       'the mermaid diagram source is preserved verbatim in the chapter body (data-enscribe-dsl="mermaid")');
     assert.ok(/<pre[^>]*data-enscribe-dsl="abc"[^>]*>[\s\S]*K:C[\s\S]*<\/pre>/.test(bodyOf(about)),

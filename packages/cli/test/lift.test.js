@@ -83,7 +83,7 @@ export function run_tests() {
     'lists — multi-paragraph item (peer-close)':
       '<list>\n<li> First line of the item.\n\nA second paragraph in the same item.\n<li> A short item.\n</list>',
     'lists — nested, ordered, with args':
-      '<list ordered marker=lower-roman start=2 reversed>\n<li> One\n<list>\n<li> Nested a\n<li> Nested b\n</list>\n<li> Two\n</list>',
+      '<list ordered marker=lower-roman start=2 +reversed>\n<li> One\n<list>\n<li> Nested a\n<li> Nested b\n</list>\n<li> Two\n</list>',
   };
   for (const [label, src] of Object.entries(synthetic)) {
     checkRoundTrip(label, src);
@@ -183,8 +183,8 @@ export function run_tests() {
   // it writes the named tag (lift `<sub-section +listed | U>`, lower `<## +listed | U ##>`), and once.
   {
     for (const [sign, named] of [
-      ['<## listed | U ##>\n\nText.\n', '<sub-section listed | U>\n\nText.\n'],
-      ['<# numbered | T #>\n\nText.\n', '<section numbered | T>\n\nText.\n'],
+      ['<## +listed | U ##>\n\nText.\n', '<sub-section +listed | U>\n\nText.\n'],
+      ['<# +numbered | T #>\n\nText.\n', '<section +numbered | T>\n\nText.\n'],
     ]) {
       for (const [command, target] of Object.entries(COMMAND_TARGETS)) {
         const out = serializeCanonical(liftToCanonicalMdast(sign), { target });

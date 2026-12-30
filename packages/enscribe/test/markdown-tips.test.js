@@ -126,7 +126,7 @@ export async function run() {
     ]);
   });
   check('the page\'s copies of the author\'s words are not counted: a contents list, a margin note', () => {
-    assert.deepEqual(said('<config toc />\n\n# Results[^1]\n\n[^1]: The note.\n', 'markdown-as-typed').map(([t]) => t),
+    assert.deepEqual(said('<config +toc />\n\n# Results[^1]\n\n[^1]: The note.\n', 'markdown-as-typed').map(([t]) => t),
       ['Enscribe does not read Markdown footnotes, so [^1] and its line [^1]: The note. show as typed. Write the note where it belongs: <^ The note.>.']);
     assert.deepEqual(said('<config note-position=margin />\n\nA claim.<^ See [a](https://x.example).>\n', 'markdown-as-typed').map(([t]) => t),
       ['Enscribe does not read Markdown links, so [a](https://x.example) shows as typed. Write <a https://x.example | a>.']);

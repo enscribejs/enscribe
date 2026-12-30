@@ -115,7 +115,7 @@ export async function run_tests() {
     console.log('PASS: #431 — static website pins the variant across home + nested article + embedded book (dark/light); auto/absent/invalid → OS');
 
     // #452 cell F — the site MASTER's <config theme> themes every page shape (the same site-wide read as
-    // the variant); a page's own theme still renders locally. #456 — <config sidebar> builds the static
+    // the variant); a page's own theme still renders locally. #456 — <config +sidebar> builds the static
     // site sidebar (parity with the live mount). Both default OFF ⇒ head/body byte-unchanged.
     const TUFTE = /Palatino|Tufte theme/;
     const withTheme = buildPages(base.replace(CFG, `${CFG.slice(0, -3)} theme=tufte />`));
@@ -127,7 +127,7 @@ export async function run_tests() {
     }
     console.log('PASS: #452 cell F — the website master <config theme> themes every page shape (CLI wiring)');
 
-    const withSidebar = buildPages(base.replace(CFG, `${CFG.slice(0, -3)} sidebar />`));
+    const withSidebar = buildPages(base.replace(CFG, `${CFG.slice(0, -3)} +sidebar />`));
     for (const [name, html] of everyShape(withSidebar, 'sidebar')) {
       assert.ok(/<nav class="enscribe-site-sidebar"/.test(html) && /<div class="enscribe-site-withsidebar">/.test(html),
         `#456: website ${name} builds the static site sidebar (the READ end the live site already had)`);
@@ -136,7 +136,7 @@ export async function run_tests() {
       assert.ok(!/<nav class="enscribe-site-sidebar"/.test(html) && !/<div class="enscribe-site-withsidebar">/.test(html),
         `default ⇒ website ${name} stays single-column (no sidebar element)`);
     }
-    console.log('PASS: #456 — <config sidebar> builds the static website sidebar across every page shape (CLI wiring)');
+    console.log('PASS: #456 — <config +sidebar> builds the static website sidebar across every page shape (CLI wiring)');
   }
 
   // ── #431 precedence: the SITE MASTER wins — a per-page document's OR an embedded book's own ────

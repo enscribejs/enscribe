@@ -12,6 +12,14 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- An on/off setting is written with its sign, `+toc` or `-toc`, or as `toc=true` or `toc=false`, on every tag,
+  `<config>` and HTML's own tags included. A bare name no longer sets anything: `<config toc />` shows no contents list,
+  `<details open>` is closed and `<section numbered>` is as if the word were not there, and each such word gets one
+  warning that names its line and the spelling to write. To keep a page as it was, add `+` before the word:
+  `<config +toc />`, `<details +open>`. `enscribe lift` and `lower` write the sign, and the settings panel writes
+  `+toc` or `-toc` where it wrote `toc=true` or `toc=false`. A list's kind is a word: `<list ordered>`, or
+  `<list type=ordered>`; `<list +ordered>` sets nothing and is said. A document written in HTML reads an attribute
+  that is present as on, so `<emd-config toc>` now shows the contents list.
 - A box (`<minipage>`) with no id of its own in a cell of a table written in HTML is named by where it stands, as a
   box in a paragraph is, so the ids of its notes change (`mp-l4c9-note-1`). Before, such boxes were named by their
   order (`mp-note-1`, `mp-2-note-1`).
@@ -301,6 +309,8 @@ and the date. The commit log is the record of every change.
 
 ### New
 
+- A word a tag takes in place of a setting can be written with the setting's name: `<table format=csv>` is
+  `<table csv>`, and `<list type=ordered>` is `<list ordered>`. `enscribe lift` writes the word.
 - A list of references can carry a title of its own: `<bibliography | Cited Works>`, or
   `<bibliography>Cited Works</bibliography>`. The title is a heading, listed in the contents unless the list carries
   `-listed`, with no number unless it carries `+numbered`; in eHTML it is the list's `<emd-title>`. A book's own list

@@ -86,7 +86,7 @@ export async function run() {
   check('"Select a chapter" stands only when the cover shows a list of chapters', () => {
     assert.ok(pagesOf(null).get('index.html').includes(LEDE), 'the chapter list shown: the line stands');
     assert.ok(!pagesOf('chapter-nav=false').get('index.html').includes(LEDE), 'no list: no line');
-    assert.ok(pagesOf('chapter-nav=false toc').get('index.html').includes(LEDE), 'the cover\'s contents shown: the line stands');
+    assert.ok(pagesOf('chapter-nav=false +toc').get('index.html').includes(LEDE), 'the cover\'s contents shown: the line stands');
   });
 
   check('the live book: the cover leads to the first chapter, and the first chapter back to the cover', () => {

@@ -23,5 +23,5 @@ Another section.
 <chapter | Browse Pressure>
 
 A second chapter. (Book *navigation* — the chapter rail, prev/next, cover — is a
-separate, deferred concern; `<config toc>` produces the contents listing, not that
+separate, deferred concern; `<config +toc>` produces the contents listing, not that
 reading-interface chrome.)

@@ -42,11 +42,11 @@ export function run() {
   // ── The same heading, the same address ─────────────────────────────────────────────────────────────────────
   const ROWS = [
     ['no list', '', {}],
-    ['a list of every level', 'toc', {}],
-    ['a list one level deep', 'toc toc-depth=1', {}],
-    ['a list at the side, numbered', 'toc toc-location=right number-sections', {}],
-    ['the list the build asks for, numbered', 'number-sections', { toc: true }],
-    ['numbered, no list', 'number-sections', {}],
+    ['a list of every level', '+toc', {}],
+    ['a list one level deep', '+toc toc-depth=1', {}],
+    ['a list at the side, numbered', '+toc toc-location=right +number-sections', {}],
+    ['the list the build asks for, numbered', '+number-sections', { toc: true }],
+    ['numbered, no list', '+number-sections', {}],
   ];
   for (const [what, config, options] of ROWS) {
     const on = page(article(TWICE, config), options);
@@ -108,7 +108,7 @@ export function run() {
   }
   // A list names a heading when it has an address, and only then: the two know the same boxes.
   for (const tag of ['aside', 'frame', 'fig', 'minipage', 'theorem', 'proof', 'example', 'blockquote', 'abstract', 'details']) {
-    const html = page(article(`<# One #>\n\n<${tag}>\n<# Inner #>\n\nText.\n</${tag}>\n\nEnd.`, 'toc'));
+    const html = page(article(`<# One #>\n\n<${tag}>\n<# Inner #>\n\nText.\n</${tag}>\n\nEnd.`, '+toc'));
     const inner = headings(html).find(([w]) => w === 'Inner');
     const listed = [...doc(html).querySelectorAll('nav a')].some((a) => a.textContent.trim() === 'Inner');
     if (inner) assert.equal(inner[1] != null, listed, `a heading in <${tag}>: an address and a place in the list, or neither`);
@@ -120,7 +120,7 @@ export function run() {
     const BODY = '<chapter | First>\n\n<# Introduction #>\n\na\n\n<# The value of <$k_0$> #>\n\nb\n\n<chapter | Introduction>\n\n<# Introduction #>\n\nc\n\n<chapter #ch:own | Third>\n\n<# Résumé #>\n\nd\n\n<chapter | >\n\ne';
     const WANT = ['sec:first', 'sec:introduction', 'sec:the-value-of-k-0', 'sec:introduction-2', 'sec:introduction-3', 'ch:own', 'sec:résumé', 'sec:chapter'];
     const ids = (html) => headings(html).map(([, id]) => id);
-    for (const config of ['', 'number-sections', 'toc']) assert.deepEqual(ids(page(book(BODY, config))), WANT, `a book on one page (${config || 'plain'})`);
+    for (const config of ['', '+number-sections', '+toc']) assert.deepEqual(ids(page(book(BODY, config))), WANT, `a book on one page (${config || 'plain'})`);
     assert.deepEqual(ids(page(book(BODY), { toc: true })), WANT, 'a book on one page, with the reading interface');
     const pages = [...cut(book(BODY)).entries()].filter(([name]) => name !== 'index.html').map(([, html]) => html);
     assert.deepEqual(pages.flatMap(ids), WANT, 'the same book cut into pages: the same addresses, mathematics included');
@@ -137,11 +137,11 @@ export function run() {
     const chaptersOnly = ['sec:first', null, null, 'sec:introduction-2', null, 'ch:own', null, 'sec:chapter'];
     assert.deepEqual(off('on-this-page=false'), chaptersOnly, 'the signs off, no list of sections: only the chapters, which the chapter list names');
     assert.deepEqual(off('on-this-page=false chapter-nav-depth=2'), WANT, 'the signs off, a chapter list two levels deep');
-    assert.deepEqual(off('on-this-page=false toc'), WANT, 'the signs off, a contents list on the cover');
-    assert.deepEqual(off('on-this-page=false toc toc-depth=1'), chaptersOnly, 'the signs off, a contents list of chapters');
-    assert.deepEqual(off('combined-nav'), WANT, 'the signs off, the one combined list: it opens each chapter to its sections');
-    assert.deepEqual(off('combined-nav on-this-page=false chapter-nav-depth=3'), chaptersOnly, 'the signs off, the combined list of chapters alone, whatever its depth says');
-    assert.deepEqual(off('combined-nav chapter-nav=false'), chaptersOnly, 'the signs off, the combined list turned off');
+    assert.deepEqual(off('on-this-page=false +toc'), WANT, 'the signs off, a contents list on the cover');
+    assert.deepEqual(off('on-this-page=false +toc toc-depth=1'), chaptersOnly, 'the signs off, a contents list of chapters');
+    assert.deepEqual(off('+combined-nav'), WANT, 'the signs off, the one combined list: it opens each chapter to its sections');
+    assert.deepEqual(off('+combined-nav on-this-page=false chapter-nav-depth=3'), chaptersOnly, 'the signs off, the combined list of chapters alone, whatever its depth says');
+    assert.deepEqual(off('+combined-nav chapter-nav=false'), chaptersOnly, 'the signs off, the combined list turned off');
     // One page with the reading interface: its script and its lists know each chapter by its address.
     for (const config of ['chapter-nav=false page-navigation=false', 'chapter-nav=false on-this-page=false', 'on-this-page=false']) {
       const html = page(book(BODY, `heading-links=false ${config}`), { toc: true });
@@ -154,7 +154,7 @@ export function run() {
     assert.deepEqual(m2.parts.flatMap((_, i) => ids(renderLiveChapterView(m2, i, c2))), chaptersOnly, 'and the same live');
   }
   assert.equal(signs(doc(page(book('<chapter | First>\n\na\n\n<chapter | >\n\nb')))).length, 1, 'a title that shows nothing has no sign: there is nothing for it to stand beside');
-    assert.deepEqual([...signs(doc(page(book('<chapter | >\n\na\n\n<chapter | >\n\nb', 'number-sections'))))].map((a) => a.getAttribute('aria-label')), ['Link to this heading', 'Link to this heading'], 'a chapter with a number and no title shows its number, and has its sign');
+    assert.deepEqual([...signs(doc(page(book('<chapter | >\n\na\n\n<chapter | >\n\nb', '+number-sections'))))].map((a) => a.getAttribute('aria-label')), ['Link to this heading', 'Link to this heading'], 'a chapter with a number and no title shows its number, and has its sign');
   console.log('PASS: heading addresses — a book on one page, cut into pages and live gives each heading one address; with the signs off, an id only where a list of the book needs it');
 
   // A heading that names a tag, as a page about HTML has: its words stand in the sign's label, where they are no tag.
@@ -168,7 +168,7 @@ export function run() {
 
   // ── The sign, and the heading's words wherever they are read again ─────────────────────────────────────────
   {
-    const source = article('<# #sec:own | The <i | first> one #>\n\nSee <xref @sec:own>.\n\n<## A & B ##>\n\nText.\n\n<# Last #>\n\nText.', 'toc toc-location=right');
+    const source = article('<# #sec:own | The <i | first> one #>\n\nSee <xref @sec:own>.\n\n<## A & B ##>\n\nText.\n\n<# Last #>\n\nText.', '+toc toc-location=right');
     const d = doc(page(source));
     assert.equal(signs(d).length, 3, 'one sign for each heading');
     for (const sign of signs(d)) {
@@ -185,10 +185,10 @@ export function run() {
     assert.equal(signs(d.querySelector('nav')).length, 0, 'a contents list has no sign');
     assert.deepEqual([...d.querySelectorAll('nav a')].map((a) => a.textContent.trim()), words, 'and shows the headings\' words alone');
     assert.equal(d.querySelector('a.xref').textContent.trim(), 'The first one', 'a reference prints the heading\'s words alone');
-    assert.equal(signs(doc(page(source.replace('toc ', 'heading-links=false toc ')))).length, 0);
-    assert.equal(signs(doc(page(source.replace('toc ', 'heading-tags=false toc ')))).length, 3, 'a title with no native heading in it has its sign too');
+    assert.equal(signs(doc(page(source.replace('+toc ', 'heading-links=false +toc ')))).length, 0);
+    assert.equal(signs(doc(page(source.replace('+toc ', 'heading-tags=false +toc ')))).length, 3, 'a title with no native heading in it has its sign too');
 
-    const chapters = book('<chapter | One>\n\n<# Alpha #>\n\na\n\n<chapter | Two>\n\n<# Beta #>\n\nb', 'toc number-sections');
+    const chapters = book('<chapter | One>\n\n<# Alpha #>\n\na\n\n<chapter | Two>\n\n<# Beta #>\n\nb', '+toc +number-sections');
     for (const [name, html] of cut(chapters)) {
       const p = new JSDOM(html).window.document;
       assert.ok(!/Link to this heading/.test(p.title), `${name}: the page's title`);

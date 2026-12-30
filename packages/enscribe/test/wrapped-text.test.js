@@ -30,7 +30,7 @@ const INPUTS = {
   f: BOOK + '<chapter>Frogs</chapter>\n\nFrogs sing at dusk.\n',
   g: BOOK + '<chapter | Frogs>\n\nText.\n\n<glossary>\n<glossary-entry #term:tad>\n<dt | Tadpole>\n<dd | A young frog.>\n</glossary-entry>\n</glossary>\n',
   h: BOOK + '<preface>\nA word first.\n\nThis book is about ponds.\n</preface>\n\n<chapter | Frogs>\n\nText.\n',
-  i: BOOK + '<config number-sections />\n\n<chapter #ch:a>\n<section #sec:reeds | Reeds>\nReeds grow tall.\n</chapter>\n\nAfter.\n',
+  i: BOOK + '<config +number-sections />\n\n<chapter #ch:a>\n<section #sec:reeds | Reeds>\nReeds grow tall.\n</chapter>\n\nAfter.\n',
   j: ARTICLE + '<section>Frogs</section>\n\nFrogs sing at dusk.\n',
   // From the review: metadata written between the tags is set aside before the phrase is asked about (as book
   // structuring sets it aside, interpreter.md §3.3.5), on a line of its own or several to a line.

@@ -66,7 +66,7 @@ render. (This is the same read-time/author-time boundary the live/static parity 
 ### An editor on a built page
 
 A page of a built website can be edited when its source is published beside it (#719). That is the one fact, and
-the author decides it, for the whole site: `<config editable />` in the website's main file. Without it no source
+the author decides it, for the whole site: `<config +editable />` in the website's main file. Without it no source
 is published, no page has a button, and a visitor is sent nothing for an editor.
 
 With it:
@@ -333,7 +333,7 @@ console recap. The exporter's own two events join the same file, worded by the c
 The file goes to the seam after the export (for `--package`, after the copies), before the command
 prints its result. The export reports what the run makes. A warning made only while a page is
 written (an unknown tag, a handler error, #412) is not made by the export, which writes no page
-(#615). `--quiet` silences channels 1 and 2, as for `render`, and a document's `<config quiet>`
+(#615). `--quiet` silences channels 1 and 2, as for `render`, and a document's `<config +quiet>`
 clears the export's two events too (below). This changes what a script
 reading the terminal sees: before, the two events were bare `enscribe export-jats: …` lines printed
 outside the seam (`--quiet` silenced them then too); now they print in the seam's format, with their
@@ -390,14 +390,14 @@ break in a value as a space, and says so where its messages reach the run: `esca
 
 Two things do not reach the seam on `lift` and `lower`. A message produced **before** the
 serializer (the gate's, the list step's) is lost, because the lift path's assembly
-(`liftToCanonicalMdast`) takes no file. And a document's own `<config quiet>` does not apply
+(`liftToCanonicalMdast`) takes no file. And a document's own `<config +quiet>` does not apply
 (below). Both belong to the lift path's assembly and are open work there (#486). A data table's
 cell that holds markup is read with the run's file (`makeCellReader`, `lib/parse-inline.js`;
 #531), so what the gate says in it reaches the run, with no line: a cell's words have no place in
 the file (#524).
 
 **Quiet semantics — two "quiet" notions, two scopes, both pre-existing:**
-- `<config quiet>` (per-document) clears `file.messages` **in-pipeline**
+- `<config +quiet>` (per-document) clears `file.messages` **in-pipeline**
   (`enscribeQuietSuppression`), so all three channels are naturally silent for that document —
   the document opts out entirely, artifact included. It is applied at the tail of each phase that
   makes messages: the transforms', the compiler's, and the JATS export's, which adds its own two
@@ -549,7 +549,7 @@ instead of fetch) and forecloses the server.
   build says why, once, the page loads it from its address when it is opened, and the build's line with Enscribe
   inside (`--assets inlined`) says the page needs the network for it. Each address the command fetched
   is noted as a text's is ("The run says it reached out"), on the run's file of the page that shows it, and follows
-  its `<config quiet>`.
+  its `<config +quiet>`.
 - **A page of a website, as one file (#824).** A website's build can make a one-file copy of one of its pages, from the
   same source as the page and each time the site is built, so the two cannot drift apart: `enscribe build <site.emd>
   --site-url <address> --one-file <slug>` writes it beside the page, named after it (`<slug>.html`). The build command
@@ -846,7 +846,7 @@ is read once, as before. Design: `design-build-fetch-1.md`, accepted in reply 27
 - **The run says it reached out.** For each address it fetched, the run says so once, as a note, not a warning:
   "fetched from the web: https://…" (`read:fetched`, a message with no `fatal`). So an author can see that a build
   used the network. It is a note on every channel: the terminal prints it as `info`, and the page's own list shows
-  it with `console.info` (channel 3). It follows the document's `<config quiet>`, as the run's other messages do.
+  it with `console.info` (channel 3). It follows the document's `<config +quiet>`, as the run's other messages do.
   A website's build says it once for the whole site, on the first file whose run read the address and does not
   keep quiet: a page's, or the site's main file's. So that page's own list shows it too. Each run that writes a
   part of the site is given the fetched texts: a page's, the footer's, and the run that reads the site's menu. A

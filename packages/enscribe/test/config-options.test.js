@@ -138,7 +138,7 @@ export function run() {
 
   // --- on, bare and off: true numbers every equation, false none, labelled or not ---
   {
-    for (const line of ['<config number-equations />', '<config number-equations=true />']) {
+    for (const line of ['<config +number-equations />', '<config number-equations=true />']) {
       const html = processHtml(issueDoc(line));
       assert.deepEqual(numbersOf(html),
         ['<equation-number>(1)</equation-number>', '<equation-number>(2)</equation-number>'],

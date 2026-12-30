@@ -141,7 +141,7 @@ function nothingVanishesInSilence() {
     [CHAPTER, readFileSync(CHAPTER, 'utf8')],
     ['probe.emd', [
       '<meta type=article>', '<title | Alpha <i | bravo> charlie>', '<author | Delta Echo>', '<author>', '<name | Foxtrot Golf>', '<affiliation | Hotel India Lab>', '<email | juliet@example.org>', '</author>', '</meta>', '',
-      '<config number-sections />', '',
+      '<config +number-sections />', '',
       '<section #sec:kilo -numbered | Kilo <b | lima>>', '',
       'Mike *november* **oscar** ~~papa~~ `quebec` <q | romeo> <abbr title="Sierra Tango" | ST> <kbd | uniform> <var | victor>.<note | Whiskey xray.>', '',
       '<aside type=note title="Yankee" | Zulu alpha.>', '',
@@ -431,7 +431,7 @@ function stepTwoA() {
     return { head, body };
   };
   check('a table: its id, its caption, its header row and rows, the cells as the render reads them', () => {
-    const body = ARTICLE('| Kilo | Lima |\n|---|---|\n| a *b* | c |\n\n<table #tbl:p csv caption="Prices">\nname,price\nfoo,1\n</table>\n\n<table csv -headers>\nx,y\n</table>\n\n<table csv parse-text>\nm,n\n*o*,p\n</table>\n\n<data>\n<dataset #sales csv>\nq,r\nQ1,100\n</dataset>\n</data>\n\n<table #tbl:s src="@sales" />');
+    const body = ARTICLE('| Kilo | Lima |\n|---|---|\n| a *b* | c |\n\n<table #tbl:p csv caption="Prices">\nname,price\nfoo,1\n</table>\n\n<table csv -headers>\nx,y\n</table>\n\n<table csv +parse-text>\nm,n\n*o*,p\n</table>\n\n<data>\n<dataset #sales csv>\nq,r\nQ1,100\n</dataset>\n</data>\n\n<table #tbl:s src="@sales" />');
     const { tree, reports, said } = inFolder(body);
     const [md, prices, bare, parsed, sales] = nodesNamed(tree, 'Table');
     assert.deepEqual(cellsOf(md), { head: [['Kilo', 'Lima']], body: [['a [Emph]', 'c']] }, 'a Markdown table: the cells the gate carries');
@@ -448,7 +448,7 @@ function stepTwoA() {
     assert.equal(reports.filter((r) => r === message('table-uncaptioned')).length, 1, 'each numbered table with no caption');
   });
   check('in a strict mode, a data table\'s cell reads no Markdown in the export, as on the page (#1047)', () => {
-    const { tree } = inFolder(ARTICLE('<config strict-mode=canonical />\n\n<table csv parse-text>\nm,n\n**o**,<b | p>\n</table>'));
+    const { tree } = inFolder(ARTICLE('<config strict-mode=canonical />\n\n<table csv +parse-text>\nm,n\n**o**,<b | p>\n</table>'));
     const [parsed] = nodesNamed(tree, 'Table');
     assert.deepEqual(cellsOf(parsed), { head: [['m', 'n']], body: [['**o**', '[Strong]']] }, 'the stars as typed; a tag still reads');
   });

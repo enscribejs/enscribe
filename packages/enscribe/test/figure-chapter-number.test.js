@@ -21,7 +21,7 @@ const BOOK = `<meta type=book>
 <title | Numbers>
 </meta>
 
-<config number-sections />
+<config +number-sections />
 
 <preface | Preface>
 
@@ -204,9 +204,9 @@ export async function run() {
   const expected = (num) => [1, 2].flatMap((n) => ['Figure', 'Box', 'Remark', 'Proof', 'Minipage'].map((w) => `${w} ${num(n)}.`));
   const book = (config, body) => `<meta type=book>\n<title | Counts>\n</meta>\n\n${config}\n\n${body}`;
   const twoChapters = `<chapter | One>\n\n${four(1)}\n<chapter | Two>\n\n${four(2)}`;
-  assert.deepEqual(labelsIn(book('<config number-sections counter-reset-scope=none />', twoChapters)), expected(String),
+  assert.deepEqual(labelsIn(book('<config +number-sections counter-reset-scope=none />', twoChapters)), expected(String),
     'with counter-reset-scope=none, every kind counts through the whole book, with no chapter number');
-  assert.deepEqual(labelsIn(book('<config number-sections counter-reset-scope=section />',
+  assert.deepEqual(labelsIn(book('<config +number-sections counter-reset-scope=section />',
     `<chapter | One>\n\n<# A #>\n\n${four(1)}\n<# B #>\n\n${four(2)}`)), expected((n) => `1.${n}.1`),
   'with counter-reset-scope=section, every kind counts within its section');
   assert.deepEqual(labelsIn(book('', twoChapters)), expected(String),

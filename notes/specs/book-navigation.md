@@ -115,7 +115,7 @@ out by the rule of every page, `page-columns.md`. For a book it means:
   nothing for, leaves its margin empty, at its width. The on-this-page rail on the cover, or on a chapter
   with no sections, is such a list: its side still has a box on every page, an empty one there. So
   turning a list off or moving it changes that list and nothing else. Margin notes widen the right margin
-  to their own width. With `<config wide />` the text takes, on every page, a margin that no list and no
+  to their own width. With `<config +wide />` the text takes, on every page, a margin that no list and no
   note uses (`page-columns.md`, "The text's width").
 - **The chapter arrows stand in the gaps between the text and the margins** (`page-navigation`). They are
   placed from the text's place, never from a list or the window: their box stands at the end of the text,

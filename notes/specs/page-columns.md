@@ -137,7 +137,7 @@ or not.
 - A width a document sets weighs more than a theme's, wherever each is written. So a website's `text-width` holds on
   a page that sets only a theme of its own, and a page's own `text-width` holds over the website's.
 
-**`wide` lets the text take the margins nothing stands in.** It is on or off (`<config wide />`, `wide=false`), and
+**`wide` lets the text take the margins nothing stands in.** It is on or off (`<config +wide />`, `-wide`), and
 off by default.
 
 - Off, the page is laid out as "The rule" says: a margin a book keeps for nothing stays empty, and any other page
@@ -161,7 +161,7 @@ off by default.
   | an article with a contents list on the left and margin notes | 712 | 712 |
   | an article with a contents list on the right and margin notes | 712 | 984: both stand in the right margin |
 
-- With both settings, the text is `text-width` wide and takes the free margins as well: `<config wide
+- With both settings, the text is `text-width` wide and takes the free margins as well: `<config +wide
   text-width=40rem />` in a book with no list gives a text of 640 and 544 pixels, 1184 in all.
 - In a narrower room the text narrows and the margins in use keep their width. A margin `wide` frees is not a
   margin the page keeps, so the page becomes one column where the margins in use and the text's smallest width say

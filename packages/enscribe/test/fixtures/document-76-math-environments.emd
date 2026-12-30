@@ -2,7 +2,7 @@
 <title | Math environments>
 </meta>
 
-<config number-equations />
+<config +number-equations />
 
 <section | Environment words>
 

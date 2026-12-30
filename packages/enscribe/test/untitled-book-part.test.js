@@ -132,7 +132,7 @@ export function run() {
   });
 
   block('the live book reads the same title element: number, label, page stem', () => {
-    const src = '<meta type=book title="B">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a />\n\nFirst.\n\n' +
+    const src = '<meta type=book title="B">\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:a />\n\nFirst.\n\n' +
       '<chapter />\n\nSecond.\n\n<chapter | Third>\n\nThird words.\n';
     const proc = buildEnscribePipeline({});
     const file = new VFile({ path: 'b.emd' });

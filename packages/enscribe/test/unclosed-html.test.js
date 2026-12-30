@@ -8,6 +8,7 @@ import { buildEnscribePipeline } from '../src/interpreter/index.js';
 
 function render(source) {
   const file = buildEnscribePipeline({ embedResources: false }).processSync(new VFile({ path: '/tmp/unclosed-html.emd', value: source }));
+  rules.push(...file.messages.map((m) => m.ruleId));
   const body = (String(file).match(/<article-body>([\s\S]*?)<\/article-body>/) ?? ['', ''])[1].replace(/\s+/g, ' ');
   const notes = (String(file).match(/<note-list[\s\S]*?<\/note-list>/) ?? [''])[0].replace(/\s+/g, ' ');
   return { body, notes, warnings: file.messages.map((m) => `${m.line}:${m.column} ${m.reason}`) };
@@ -21,6 +22,8 @@ const KINDS = {
   'a CDATA section': ['Text <![CDATA[ data', '&#x3C;![CDATA[ data', '<![CDATA[ — opens a CDATA section with no closing `]]>` on its line'],
   'a quoted value': ['Text <a title="x words', '&#x3C;a title=”x words', '<a title=" — opens an HTML tag whose quoted value has no closing quote on its line'],
 };
+
+const rules = [];
 
 export function run() {
   // Alone: the words, as before, and one warning at its line and column.
@@ -68,10 +71,20 @@ export function run() {
     'a tag over two lines whose quotes close': 'Text <span title="x"\nclass="y">words</span> after.\n',
     'a lone < in prose': 'Use a < b and c > d.\n',
     'a quoted value that closes': 'Text <span title="x" and more\n',
+    'a quoted value that closes after emphasis': 'Use <a title="x *em* y" words.\n',
   };
   for (const [what, source] of Object.entries(silent)) {
     const { warnings } = render(source);
     assert.ok(!warnings.some((w) => /opens an HTML|opens a (declaration|processing|CDATA)/.test(w)), `${what}: no warning about an HTML opener — ${warnings}`);
   }
   console.log('PASS: unclosed-html — an escaped opener, one in a code span, a closed one and a lone < have no warning');
+
+  // The opener is words of the page for every step that reads words: a heading keeps its characters in its address.
+  {
+    const file = buildEnscribePipeline({ embedResources: false }).processSync(new VFile({ path: '/tmp/unclosed-html.emd', value: '## The <!DOCTYPE line\n\nWords.\n' }));
+    assert.match(String(file), /id="sec:the-doctype-line"/, `the heading's address keeps the opener's words — ${String(file).match(/<h\d[^>]*>[\s\S]*?<\/h\d>|id="sec:[^"]*"/)?.[0]}`);
+    assert.deepEqual(file.messages.map((m) => m.ruleId), ['html-left-open'], 'one warning, by its own rule');
+  }
+  assert.ok(rules.includes('html-left-open') && !rules.includes('tag-error'), `the warnings are said by their own rule, not as a tag error: ${[...new Set(rules)]}`);
+  console.log("PASS: unclosed-html — the opener is words for every step: a heading's address keeps them; its warning has its own rule");
 }

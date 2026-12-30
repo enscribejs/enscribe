@@ -7,6 +7,7 @@
 
 import { isEnscribeTag } from '../../core/tag.js';
 import { showsParagraphBare } from '../lib/content-model.js';
+import { isOrderedList } from '../../core/list-kind.js';
 
 const EOL = () => ({ type: 'text', value: '\n' });
 
@@ -56,7 +57,7 @@ function itemHast(state, li) {
  * @returns {import('hast').Element}
  */
 export function listHandler(state, node, vocab, opts = {}) {
-  const ordered = node.booleans?.ordered === true;
+  const ordered = isOrderedList(node);
   const kwargs = node.kwargs ?? {};
   const properties = idAndClasses(node);
   // HTML's own attributes on <ol>: a start other than 1, and the downward count.

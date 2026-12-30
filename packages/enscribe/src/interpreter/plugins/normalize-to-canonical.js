@@ -89,6 +89,7 @@ import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { rowLengthFlags } from '../lib/table-rows.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
+import { listKindWords } from '../../core/list-kind.js';
 import { placeIn } from '../../core/content-places.js';
 
 // F1/F14: "is this node a <config>?" derives from the vocab `category`, not a hand-coded
@@ -934,8 +935,6 @@ function liftRawHtml(node, file) {
 //   liftedKwargs      — subset that lifts from kwarg form to child-tag form.
 //                       Accepted-but-not-lifted kwargs stay as kwargs (e.g.
 //                       <meta>'s `type`, which controls structural routing).
-//   booleanKwargs     — boolean markers always stay as kwargs (e.g.
-//                       <author>'s `+corresponding`).
 //   misusePartnerTag  — if set, an unknown kwarg accepted by the partner
 //                       triggers a "did you mean <partner>?" hint. Today
 //                       only <meta> pairs with <config>; the <config>
@@ -956,35 +955,13 @@ function liftStructuredKwargs(node, file) {
   const newKwargs = {};
   const liftedChildren = [];
 
-  // Boolean-kwarg surface unification: +key / -key forms arrive in
-  // node.booleans; key=true / key=false kwarg forms arrive in node.kwargs.
-  // For any key declared in spec.booleanKwargs, promote node.booleans[key]
-  // into node.kwargs so the canonical eHTML home is uniformly node.kwargs
-  // (which is what the schema's aggregateHtmlProps(mapAttributes(...)) iterates). Without this,
-  // the +form would not render to an HTML attribute through the schema
-  // dispatcher (booleans are read only by per-tag handlers, not the schema
-  // dispatch). Performed before the kwarg loop so the boolean-promoted key
-  // lands in newKwargs via the boolean-kwarg branch below.
-  if (node.booleans) {
-    for (const key of spec.booleanKwargs) {
-      if (node.booleans[key] !== undefined) {
-        kwargs[key] = node.booleans[key];
-        delete node.booleans[key];
-      }
-    }
-  }
-
+  // A flag (`+corresponding`) is not a setting: the flag step keeps it in node.booleans, which the attribute mapping
+  // reads as it reads every tag's flags (shorthand-syntax.md, "Boolean argument naming").
   const partner = spec.misusePartnerTag;
   const partnerSpec = partner ? getStructuredSpec(partner) : null;
 
   for (const [key, value] of Object.entries(kwargs)) {
-    if (spec.booleanKwargs.has(key)) {
-      // Boolean marker — keep as kwarg. (Booleans authored via `+key` arrive
-      // in node.booleans, not node.kwargs, so this branch is reached only when
-      // the author wrote `key=true`-style. Either way the canonical home is
-      // the kwarg surface.)
-      newKwargs[key] = value;
-    } else if (spec.liftedKwargs.has(key)) {
+    if (spec.liftedKwargs.has(key)) {
       // Lift to a child tag. The child holds a single text node with the
       // kwarg's value. Downstream structural plugins consume the canonical
       // child-tag form (e.g. article-structuring promotes <title> to
@@ -1326,16 +1303,15 @@ const isItemMarker = (node) => isEnscribeTag(node, 'li') && node.form === 'item-
 const isGrouped = (node) => (Array.isArray(node.content) ? node.content : [])
   .every((child) => isEnscribeTag(child, 'li') && !isItemMarker(child) && !child.paragraphUnwrapped);
 
-/** Markdown's list → the `<list>` tag: `ordered` is its flag, and a start other than 1 its setting. */
+/** Markdown's list → the `<list>` tag: `ordered` is its kind's word (core/list-kind.js), and a start other than 1 its setting. */
 function markdownListToTag(node) {
   const items = (node.children ?? []).filter((item) => item.type === 'listItem').map((item) => {
     const li = makeTag('li', [...(item.children ?? [])]);
     if (item.position) li.position = item.position;
     return li;
   });
-  const booleans = node.ordered ? { ordered: true } : {};
   const kwargs = node.ordered && typeof node.start === 'number' && node.start !== 1 ? { start: String(node.start) } : {};
-  return standingWhere(node, makeTag('list', items, { booleans, kwargs }));
+  return standingWhere(node, makeTag('list', items, { positional: listKindWords(node.ordered), kwargs }));
 }
 
 /**
@@ -1789,38 +1765,18 @@ function validateHostAcceptSet(node, file) {
  *
  * @returns {(tree: object, file: object) => void}
  */
-// ─── Bare boolean authoring forms (#219) ──────────────────────────────────────
+// ─── On/off settings (#219, #977, #985; shorthand-syntax.md, "Boolean argument naming") ───────
 //
-// The parser parses a bare attribute name (no `=value`, no `+`/`-` sigil) as a POSITIONAL
-// — `<config toc>` → positional ['toc']; `<details open>` → positional ['open'].
-// Bare is the canonical HTML / eHTML spelling of a boolean attribute (`<config toc>`),
-// so this promotes a bare positional that is a KNOWN boolean to the same `true` the +/=true
-// forms produce, byte-identically:
-//   - on `<config>`: a BOOLEAN config kwarg (isBooleanConfigKwarg, from the typed CONFIG_KWARGS Map — `toc`, `number-sections`,
-//     …) → `node.kwargs[name] = 'true'` (identical to `name=true`, which config-discovery reads).
-//   - on any other element: a name declared in its vocab `booleans:` (`open`, `numbered`, `listed`,
-//     …) → `node.booleans[name] = true` (identical to `+name`, which mapAttributes / handlers read).
-// A bare name that is NOT a known boolean stays positional — unrecognized exactly as today (so a
-// typo never becomes a phantom boolean, and a bare VALUED kwarg like `<config toc-depth>` is inert).
-// Runs as a pre-pass before the rule walk (and before config-discovery / structuring / numbering),
-// so every downstream reader sees the promoted boolean. A parse-level fact → static and live agree.
+// The parser parses a bare attribute name (no `=value`, no `+`/`-` sign) as a POSITIONAL: `<config toc>` →
+// positional ['toc']. A bare word is never an on/off setting (Ariel, 29 December 2026: "toc by itself is ambiguous"):
+// one that names a flag of the tag sets nothing and is said, and any other stays a positional word. The sign and
+// `name=true|false` are the flag, kept in `node.booleans` on every tag. Runs per node before the rule walk's
+// dispatch (and so before config discovery, structuring and numbering): a parse-level fact, so static and live agree.
 
-// The attribute "home" a known boolean lives in for a tagname — the ONE place the
-// config-vs-element decision is made (#235/F2). Decided by the category-derived
-// CONFIGURATION_TAGS identity (R5/F1), so it cannot drift from the vocab's notion of
-// which tags are configuration.
-//
-// This makes a DELIBERATE reuse explicit, not incidental: a `<config>` setting rides
-// `node.kwargs` — the canonical eHTML attribute home, the SAME surface every element
-// attribute uses — distinguished from an element boolean (which rides `node.booleans`)
-// ONLY by this category check, which is the guard. `<config>` is intentionally NOT given
-// a separate storage structure; the kwarg surface IS the attribute home (F2 was resolved
-// by documenting + centralizing this reuse, not by forking a config-only path). Both the
-// known-boolean test and the bare-boolean promotion target consult this one rule, and so does the move of a
-// configuration tag's signed flags (`+toc`, `-toc`) into its settings (#977).
-//
-//   'config'  → known boolean = a boolean <config> kwarg; promote to node.kwargs[name]='true'
-//   'element' → known boolean = a vocab `booleans:` entry; promote to node.booleans[name]=true
+// Where a tag's on/off settings are declared, the one place the config-vs-element decision is made (#235/F2), by the
+// category-derived CONFIGURATION_TAGS identity (R5/F1): a `<config>`'s are its `boolean()` settings (CONFIG_KWARGS), an
+// element's its vocabulary entry's `booleans:`. Every flag of every tag is kept in one place, `node.booleans`
+// (promoteNodeBareBooleans; shorthand-syntax.md, "Boolean argument naming").
 function booleanHome(tagname) {
   return CONFIGURATION_TAGS.has(tagname) ? 'config' : 'element';
 }
@@ -1832,18 +1788,15 @@ function booleanHome(tagname) {
  */
 const elementAsWritten = (tagname) => (isSigilTagname(tagname) ? SIGIL_TO_TAGNAME[tagname] : tagname);
 
-/** Is `name` a known boolean ON `tagname`, as written? Config: a boolean config kwarg; else: a vocab boolean. */
+/**
+ * Is `name` one of `tagname`'s on/off settings, as written? The one answer, which the gate, the reader of a document
+ * written in HTML and the writer ask: a `<config>`'s flags are its `boolean()` settings (CONFIG_KWARGS), an element's
+ * its vocabulary entry's `booleans:` (shorthand-syntax.md, "Boolean argument naming").
+ */
 export function isKnownBoolean(tagname, name) {
   const element = elementAsWritten(tagname);
   if (booleanHome(element) === 'config') return isBooleanConfigKwarg(name);
-  const attrs = VOCABULARY?.[element]?.enscribe_attributes;
-  if (attrs?.booleans?.[name]) return true;
-  // #270: a boolean-VALUED kwarg — `values: ['true','false']`, e.g. <details>'s `open` — is also a
-  // known boolean. Its bare form (`<details open>`) promotes to node.booleans like a `booleans:` entry,
-  // so it renders identically to `+open` / `open=true` (mapAttributes maps a boolean-valued kwarg too).
-  const kw = attrs?.kwargs?.[name];
-  return !!kw && Array.isArray(kw.values) && kw.values.length === 2
-    && kw.values.includes('true') && kw.values.includes('false');
+  return Boolean(VOCABULARY?.[element]?.enscribe_attributes?.booleans?.[name]);
 }
 
 /**
@@ -1920,39 +1873,71 @@ export function writtenFormatWord(node) {
 }
 
 /**
- * Put a node's flags where they live (the one home rule, booleanHome), with one reading on every tag: a flag is a name
- * the tag lists as a flag (isKnownBoolean, which the bare form and the sign both ask), a flag written with its sign
- * wins over the same flag written bare, and a flag in either form wins over the same name written with `=`
- * (readBoolKwarg: "booleans > kwargs"). An element keeps its flags in `node.booleans`. A configuration tag keeps every
- * setting as a named value, so its flags go there as `true` or `false`: the bare form, and since #977 the signed form
- * (`+toc`, `-toc`, which the parse puts in `node.booleans`). A name that is not one of the tag's flags stays as it was
- * written, whether bare or signed, so a typo never becomes a setting.
+ * The positional item of a tag (its vocabulary entry's `positional`) that lists `word` among its `values`, as the tag is
+ * written; undefined for none.
  */
-function promoteNodeBareBooleans(node) {
-  const isConfig = booleanHome(elementAsWritten(node.tagname)) === 'config'; // the one home rule (#235), asked as isKnownBoolean asks
-  const signed = new Set();
-  if (isConfig && node.booleans) {
-    for (const [name, on] of Object.entries(node.booleans)) {
-      if (!isKnownBoolean(node.tagname, name)) continue;
-      node.kwargs = node.kwargs ?? {};
-      node.kwargs[name] = on ? 'true' : 'false'; // == <config name=true|false>, and over it
-      signed.add(name);
-      delete node.booleans[name];
+function positionalItemListing(tagname, word) {
+  const items = VOCABULARY[canonicalTagname(elementAsWritten(tagname))]?.enscribe_attributes?.positional ?? [];
+  return items.find((item) => Array.isArray(item?.values) && item.values.includes(word));
+}
+
+/**
+ * A positional word's named spelling is the word (shorthand-syntax.md, "A positional word's named spelling"), by one rule
+ * for every tag whose vocabulary entry lists the item's `values`: `<table format=csv>` is `<table csv>`, `<list
+ * type=ordered>` is `<list ordered>`. The word goes at the item's place among the tag's words, unless a word of the
+ * item is written already, which wins. The item's `default` is not kept: `<list unordered>` is `<list>`.
+ */
+function readPositionalNames(node) {
+  const items = VOCABULARY[canonicalTagname(elementAsWritten(node.tagname))]?.enscribe_attributes?.positional ?? [];
+  items.forEach((item, at) => {
+    if (!item?.name || !Array.isArray(item.values)) return;
+    const value = node.kwargs?.[item.name];
+    if (typeof value === 'string' && item.values.includes(value)) {
+      delete node.kwargs[item.name];
+      const words = [...(node.positional ?? [])];
+      if (!words.some((word) => item.values.includes(word))) words.splice(Math.min(at, words.length), 0, value);
+      node.positional = words;
     }
-    if (Object.keys(node.booleans).length === 0) delete node.booleans;
+    if (item.default != null && Array.isArray(node.positional)) node.positional = node.positional.filter((word) => word !== item.default);
+  });
+}
+
+/**
+ * Put a node's on/off settings in their one place, `node.booleans`, `true` or `false`, on every tag, a `<config>`'s
+ * included (shorthand-syntax.md, "Boolean argument naming"; Ariel, 29 December 2026). A flag is a name the tag lists as
+ * one (isKnownBoolean). `name=true` and `name=false` are the flag, and a sign written beside them wins. A bare word that
+ * names one of the tag's flags is never the flag: it sets nothing, and one warning names the tag, its line and the
+ * spelling to write. A signed name that is a value of one of the tag's positional words (`<list +ordered>`) is not a
+ * flag either: it sets nothing, and is said. Any other signed name is kept as it was written.
+ *
+ * @param {object} node - an enscribeTag as written
+ * @param {object} [file] - the run's file, whose messages these are
+ */
+function promoteNodeBareBooleans(node, file) {
+  for (const [name, value] of Object.entries(node.kwargs ?? {})) {
+    if (value !== 'true' && value !== 'false' && typeof value !== 'boolean') continue;
+    if (!isKnownBoolean(node.tagname, name)) continue;
+    node.booleans = node.booleans ?? {};
+    if (!Object.hasOwn(node.booleans, name)) node.booleans[name] = value === true || value === 'true';
+    delete node.kwargs[name];
   }
+  for (const [name, on] of Object.entries(node.booleans ?? {})) {
+    if (isKnownBoolean(node.tagname, name)) continue;
+    const item = positionalItemListing(node.tagname, name);
+    if (!item) continue;
+    file?.message?.(
+      `\`<${node.tagname} ${on ? '+' : '-'}${name}>\`: \`${name}\` is a value of \`${item.name}\`, not an on/off setting; write \`<${node.tagname} ${name}>\` or \`<${node.tagname} ${item.name}=${name}>\`.`,
+      node, 'normalize-to-canonical:value-as-flag');
+    delete node.booleans[name];
+  }
+  if (node.booleans && Object.keys(node.booleans).length === 0) delete node.booleans;
+  readPositionalNames(node);
   const positional = node.positional;
   if (!Array.isArray(positional) || positional.length === 0) return;
   const remaining = [];
   for (const p of positional) {
     if (isBareFlag(node, p)) {
-      if (isConfig) {
-        node.kwargs = node.kwargs ?? {};
-        if (!signed.has(p)) node.kwargs[p] = 'true'; // == <config name=true>, and over it; a signed flag wins
-      } else {
-        node.booleans = node.booleans ?? {};
-        if (!Object.hasOwn(node.booleans, p)) node.booleans[p] = true; // == <element +name>
-      }
+      file?.message?.(`\`<${node.tagname} ${p}>\`: a bare \`${p}\` sets nothing; write \`+${p}\`, or \`${p}=true\`.`, node, 'normalize-to-canonical:bare-flag');
     } else {
       remaining.push(p);
     }
@@ -2020,7 +2005,7 @@ function valuesOnOneLine(node, file) {
 // A `<config>` that holds only signed flags carries no positionals; it is visited because the gate has a rule for it
 // (isNormalizable: the configuration rule, liftConfigKwargs), and the visit moves its flags first (#977).
 function needsGateVisit(node) {
-  return (isEnscribeTag(node) && (node.positional?.length ?? 0) > 0)
+  return (isEnscribeTag(node) && ((node.positional?.length ?? 0) > 0 || node.booleans != null || Object.keys(node.kwargs ?? {}).length > 0))
     || (isAuthoredTag(node) && hasLineBreakInValue(node))
     || isNormalizable(node);
 }
@@ -2030,7 +2015,7 @@ function needsGateVisit(node) {
  *  whose descent is identical to the non-match branch. */
 function promoteThenNormalize(node, file, run) {
   if (isAuthoredTag(node)) valuesOnOneLine(node, file);
-  if (isEnscribeTag(node)) promoteNodeBareBooleans(node);
+  if (isEnscribeTag(node)) promoteNodeBareBooleans(node, file);
   return isNormalizable(node) ? normalizeNode(node, file, run) : node;
 }
 

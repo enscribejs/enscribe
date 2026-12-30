@@ -35,6 +35,7 @@
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { mapAttributes } from '@enscribejs/enscribe/core/map-attributes';
 import { parseColonId } from '@enscribejs/enscribe/core/colon-id';
+import { isOrderedList } from '@enscribejs/enscribe/core/list-kind';
 import { displayMathTex } from '@enscribejs/enscribe/core/math-environments';
 import { pageAddressOf } from '@enscribejs/enscribe/core/paths';
 import { nameAsRead } from '@enscribejs/enscribe/core/content-places';
@@ -1017,7 +1018,7 @@ function emitBlock(node, indent) {
       return emitDslFigureJats(node, indent);
     // A list, in any spelling: from the gate on, the `<list>` tag holding `<li>` tags (lists.md, "One shape"; #484).
     case 'list':
-      return emitListJats(node, indent, node.booleans?.ordered === true ? 'order' : 'bullet');
+      return emitListJats(node, indent, isOrderedList(node) ? 'order' : 'bullet');
     case 'dl':
       return emitDefListJats(node, indent);
     case 'glossary':

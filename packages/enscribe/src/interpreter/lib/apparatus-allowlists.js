@@ -255,7 +255,7 @@ export function isBooleanConfigKwarg(key) {
 
 /** Human wording of a spec's accepted values, for the warning text. */
 function describeAccepted(entry) {
-  if (entry.type === 'boolean') return 'true or false (or the bare flag form)';
+  if (entry.type === 'boolean') return 'true or false (or the flag with its sign)';
   const parts = [];
   if (entry.accepts?.enum) parts.push(entry.accepts.enum.join(', '));
   if (entry.accepts?.int) parts.push(`an integer ≥ ${entry.accepts.int.min}`);

@@ -24,6 +24,7 @@ import yaml from 'js-yaml';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
+import { listKindWords } from '@enscribejs/enscribe/core/list-kind';
 import { FILE_NOT_FOUND, FOLDER_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { fromTheTop, lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
@@ -2819,7 +2820,7 @@ const BUILDERS = {
     if (ordered && attrs.start != null && Number(attrs.start) !== 1) kwargs.start = String(attrs.start);
     if (attrs.marker) kwargs.marker = attrs.marker;
     return makeTag('list', items.map((blocks) => makeTag('li', mapBlocks(blocks, { ...FLOW, container: 'list' }))),
-      { booleans: ordered ? { ordered: true } : {}, kwargs });
+      { positional: listKindWords(ordered), kwargs });
   },
   // A definition list: built from its terms and definitions, as `<dt>` and `<dd>`.
   dl: (n) => makeTag('dl', n.c.flatMap(([term, defs]) => [

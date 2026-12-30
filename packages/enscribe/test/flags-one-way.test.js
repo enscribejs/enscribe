@@ -79,7 +79,7 @@ export async function run() {
     assert.match(typed.html, /<ol\b/, '<list type=ordered> is an ordered list');
     const plus = run1('<list +ordered>\n<li> one\n<li> two\n</list>\n');
     assert.match(plus.html, /<ul\b/, '<list +ordered>: ordered is the list\'s kind, not an on/off setting');
-    assert.ok(plus.said.some((m) => m.reason.includes('`ordered` is the list\'s kind')), `and it is said: ${plus.said.map((m) => m.reason).join(' | ')}`);
+    assert.ok(plus.said.some((m) => m.reason.includes('`ordered` is a value of `type`')), `and it is said: ${plus.said.map((m) => m.reason).join(' | ')}`);
     const reversed = run1('<list ordered +reversed>\n<li> one\n<li> two\n</list>\n');
     assert.match(reversed.html, /<ol[^>]* reversed/, 'reversed stays an on/off setting: +reversed');
   }

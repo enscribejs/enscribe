@@ -60,15 +60,17 @@ export function run() {
     const src = '<config toc=true />\n\n# H\n';
     assert.equal(editConfigKwarg(proc, src, 'theme', null), src, 'removing an absent kwarg is a no-op');
   }
-  // #977: a flag may be written bare or with its sign, and a flag wins over `key=value`, so the rewrite replaces the
-  // setting in whichever forms the span holds, and leaves a setting whose name begins with the key alone.
+  // #977: a flag is written with its sign or with `=`, the sign wins over `key=value`, and a bare name sets nothing, so
+  // the rewrite replaces the setting in whichever forms the span holds, writes the flag with its sign, and leaves a
+  // setting whose name begins with the key alone.
   {
     const set = (cfg, key, value) => editConfigKwarg(proc, `<config ${cfg} />\n\n# H\n`, key, value).split('\n')[0];
-    assert.equal(set('+toc', 'toc', 'false'), '<config toc=false />', 'a signed flag is replaced');
+    assert.equal(set('+toc', 'toc', 'false'), '<config -toc />', 'a signed flag is replaced, by its sign');
     assert.equal(set('+toc', 'toc', null), '<config />', 'a signed flag is removed (Default)');
     assert.equal(set('toc toc-depth=2', 'toc', null), '<config toc-depth=2 />', 'a bare flag is removed, toc-depth kept');
-    assert.equal(set('-toc toc=true toc-depth=2', 'toc', 'true'), '<config toc=true toc-depth=2 />', 'every form of it goes, one is written');
-    assert.equal(set('toc-depth=2', 'toc', 'true'), '<config toc-depth=2 toc=true />', 'a name that begins with the key is not the key');
+    assert.equal(set('-toc toc=true toc-depth=2', 'toc', 'true'), '<config +toc toc-depth=2 />', 'every form of it goes, one is written');
+    assert.equal(set('toc-depth=2', 'toc', 'true'), '<config toc-depth=2 +toc />', 'a name that begins with the key is not the key');
+    assert.equal(set('toc', 'toc', 'true'), '<config +toc />', 'a bare name, which set nothing, becomes the flag');
   }
   console.log('PASS: #430 config-source-edit — editConfigKwarg set/replace/remove/insert, code-fence-immune');
   // #1099: the rewrite takes each place from the parse, so a value ends where the grammar ends it, and writes the value
@@ -79,17 +81,17 @@ export function run() {
     assert.equal(first(path, 'citation-style', 'vancouver'), '<config citation-style=vancouver />', 'a value that holds a slash is replaced whole');
     assert.equal(first(path, 'citation-style', null), '<config />', 'and removed whole');
     assert.equal(first(path, 'theme', 'tufte'), '<config citation-style=styles/ieee.csl theme=tufte />', 'and kept whole beside a new setting');
-    assert.equal(first('<config toc />\n\n# H\n', 'xref-prefix-eqn', 'Eq. no.'), '<config toc xref-prefix-eqn="Eq. no." />',
+    assert.equal(first('<config +toc />\n\n# H\n', 'xref-prefix-eqn', 'Eq. no.'), '<config +toc xref-prefix-eqn="Eq. no." />',
       'a value the grammar would not read back bare is quoted');
     assert.equal(first('<config>\n</config>\n\n# H\n', 'theme', 'tufte'), '<config theme=tufte >\n</config>',
       'a <config> written with opening and closing tags gets the setting in its opening tag');
     // Where two pieces meet that did not meet before, a space sets them apart unless one has white space there: a
     // value written against a `/` would take it in, and the author's own spacing stays.
-    assert.equal(first('<config +toc/>\n\n# H\n', 'toc', 'false'), '<config toc=false />', 'a value is not written against the closer');
+    assert.equal(first('<config +toc/>\n\n# H\n', 'toc', 'false'), '<config -toc />', 'a flag is not written against the closer');
     assert.equal(first('<config theme="tufte"/>\n\n# H\n', 'theme-variant', 'dark'), '<config theme="tufte" theme-variant=dark />', 'nor is a new setting');
     assert.equal(first('<config theme=a +toc/>\n\n# H\n', 'toc', null), '<config theme=a />', 'nor the setting before a removed one');
-    assert.equal(first('<config theme=a +toc.wide />\n\n# H\n', 'toc', 'false'), '<config theme=a toc=false .wide />', 'nor against the next argument');
-    assert.equal(first('<config\n  theme=a\n  toc\n/>\n\n# H\n', 'toc', 'false'), '<config\n  theme=a\n  toc=false\n/>', 'the author\'s own lines stay');
+    assert.equal(first('<config theme=a +toc.wide />\n\n# H\n', 'toc', 'false'), '<config theme=a -toc .wide />', 'nor against the next argument');
+    assert.equal(first('<config\n  theme=a\n  toc\n/>\n\n# H\n', 'toc', 'false'), '<config\n  theme=a\n  -toc\n/>', 'the author\'s own lines stay');
     // The closer is found by its kind: in a quotation, the `>` that begins a line is the quotation's, not the tag's.
     assert.equal(first('> <config theme=a\n> />\n\n# H\n', 'theme', 'b'), '> <config theme=b\n> />', 'a quoted <config> keeps its lines');
   }

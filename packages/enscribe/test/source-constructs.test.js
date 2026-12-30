@@ -113,16 +113,16 @@ export async function run() {
   console.log('PASS: source-constructs — 63 cases: each tag\'s opening and closer where the parse puts them');
 
   // ── Each part by its kind ──
-  const OPENING = new Set(['bracket', 'tag-name', 'sign', 'id', 'class', 'flag', 'setting-name', 'setting-value', 'reference-key', 'format-word', 'address', 'bar']);
+  const OPENING = new Set(['bracket', 'tag-name', 'sign', 'id', 'class', 'flag', 'setting-name', 'setting-value', 'reference-key', 'format-word', 'address', 'bar', 'warning']);
   for (const [what, text, want] of [
     ['every kind of argument', 'A <fig #fig:cup .wide -numbered src=a.png width=50% | A cup.> here',
       ['bracket:<', 'tag-name:fig', 'id:#fig:cup', 'class:.wide', 'flag:-numbered', 'setting-name:src', 'setting-value:=a.png', 'setting-name:width', 'setting-value:=50%', 'bar:|', 'bracket:>']],
     ['a reference key', 'See <xref @fig:cup>.', ['bracket:<', 'tag-name:xref', 'reference-key:@fig:cup', 'bracket:>']],
     ['a format word, by the vocabulary', '<table csv | a,b>', ['bracket:<', 'tag-name:table', 'format-word:csv', 'bar:|', 'bracket:>']],
     ['an address, by the vocabulary', 'A <a https://x.org | link>.', ['bracket:<', 'tag-name:a', 'address:https://x.org', 'bar:|', 'bracket:>']],
-    ['a flag, by the vocabulary', '<list ordered>\n<-> a\n</list>', ['bracket:<', 'tag-name:list', 'flag:ordered', 'bracket:>', 'sign:<->', 'bracket:</', 'tag-name:list', 'bracket:>']],
+    ['a list\'s kind is a word, by the vocabulary', '<list ordered>\n<-> a\n</list>', ['bracket:<', 'tag-name:list', 'format-word:ordered', 'bracket:>', 'sign:<->', 'bracket:</', 'tag-name:list', 'bracket:>']],
     ['a positional word the vocabulary does not describe is a format word', 'A <note draft | x>.', ['bracket:<', 'tag-name:note', 'format-word:draft', 'bar:|', 'bracket:>']],
-    ['a word a tag lists as a flag, written bare', '<details open | x>', ['bracket:<', 'tag-name:details', 'flag:open', 'bar:|', 'bracket:>']],
+    ['a word a tag lists as a flag, written bare, sets nothing: a warning', '<details open | x>', ['bracket:<', 'tag-name:details', 'warning:open', 'bar:|', 'bracket:>']],
     ['a quoted value that is not content, its marks with it', '<fig src="a | b.png" | x>', ['bracket:<', 'tag-name:fig', 'setting-name:src', 'setting-value:="a | b.png"', 'bar:|', 'bracket:>']],
     ['a quoted value that is content: its = and quotes', '<fig caption="A | b" | x>', ['bracket:<', 'tag-name:fig', 'setting-name:caption', 'setting-value:="', 'setting-value:"', 'bar:|', 'bracket:>']],
     ['a self-closing tag', '<fig src=a.png />', ['bracket:<', 'tag-name:fig', 'setting-name:src', 'setting-value:=a.png', 'bracket:/>']],
@@ -363,19 +363,22 @@ export async function run() {
 
   // ── A tag's words as the gate reads the tag as written (the second review, hand-over 4) ──
   {
-    const kinds = new Set(['flag', 'address', 'format-word']);
-    // The gate makes a bare word a flag by the tag's name as written, before a shorthand becomes its host:
+    const kinds = new Set(['flag', 'address', 'format-word', 'warning']);
+    // The gate reads a bare word that names a flag by the tag's name as written, before a shorthand becomes its host:
     // `<csv …>` has no entry, so its words stay words.
     assert.deepEqual(parts('<csv numbered | a,b>', kinds), ['format-word:numbered'], 'a shorthand\'s word is not its host\'s flag');
-    // A sign is a spelling of its element, so its bare flag is a flag, as in the named tag (#554).
-    assert.deepEqual(parts('<## listed | U ##>', kinds), parts('<sub-section listed | U>', kinds), 'a heading sign\'s bare flag is marked as the named tag\'s');
-    assert.deepEqual(parts('<## listed | U ##>', kinds), ['flag:listed'], '… a flag');
+    // A sign is a spelling of its element, so its bare word is read as in the named tag (#554): one that names a flag
+    // sets nothing, and is marked as the page says, a warning.
+    assert.deepEqual(parts('<## listed | U ##>', kinds), parts('<sub-section listed | U>', kinds), 'a heading sign\'s bare word is marked as the named tag\'s');
+    assert.deepEqual(parts('<## listed | U ##>', kinds), ['warning:listed'], '… a warning');
+    assert.deepEqual(parts('<## +listed | U ##>', kinds), ['flag:+listed'], 'and its signed flag is a flag');
     // A link's first word is where it leads, never a flag (`+download` is the flag).
     assert.deepEqual(parts('A <a download | x>.', kinds), ['address:download'], 'a link\'s first word is its address');
-    // The format word is read after the flags are taken out: `numbered` is a flag, `md` the format.
+    // The format word is read after the bare names of flags are set aside: `numbered` sets nothing, `md` is the format.
     const rows = '<table numbered md>\n| a |\n|---|\n</table>\n';
-    assert.deepEqual(parts(rows, kinds), ['flag:numbered', 'format-word:md'], 'a table\'s flag, then its format word');
+    assert.deepEqual(parts(rows, kinds), ['warning:numbered', 'format-word:md'], 'a table\'s bare flag, then its format word');
     assert.ok(parts(rows, new Set(['md-mark'])).includes('md-mark:|'), 'and its rows are read as Markdown rows');
+    assert.deepEqual(parts('<table +numbered md>\n| a |\n|---|\n</table>\n', kinds), ['flag:+numbered', 'format-word:md'], 'a signed flag is a flag');
     console.log('PASS: source-constructs — a tag\'s flags and format word as the gate reads the tag as written');
   }
 

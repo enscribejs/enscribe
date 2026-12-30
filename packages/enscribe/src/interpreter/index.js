@@ -779,7 +779,7 @@ export function enscribeRendering(options = {}) {
   this.use(enscribeDocTypeResolve);
   // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
   // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
-  this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, contentAttributesOf, readCellWords: makeCellWordsReader() });
+  this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, readCellWords: makeCellWordsReader() });
 
   // 2–4. Structural transformation.
   this.use(enscribeConfigDiscovery);
@@ -1644,7 +1644,7 @@ export function canonicalizeTree(tree, file) {
     .use(enscribeDocTypeResolve)
     // The gate reads a tagged Markdown table's rows with the inner reader, as the render's gate does: no code by
     // indentation, so the rows of a `<table md>` in an indented container are its rows (#478, #991).
-    .use(enscribeNormalizeToCanonical, { processor: innerReader(), contentAttributesOf, readCellWords: makeCellWordsReader() })
+    .use(enscribeNormalizeToCanonical, { processor: innerReader(), readCellWords: makeCellWordsReader() })
     .runSync(tree, file);
   return tree;
 }

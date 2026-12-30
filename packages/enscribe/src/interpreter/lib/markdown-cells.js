@@ -3,7 +3,8 @@
 // The Markdown library finds a table and cuts its rows and cells, and the parse keeps each cell's own words on its node:
 // `words`, as typed with the table's escape taken off, and `contentPlaces`, where they stand in the file
 // (parser/from-markdown.js, exitTableContent). Here each cell's words are read by the one cell reader, as a data table's
-// cells are, and what it reads takes the place of what the library read in place. The reading does this for the
+// cells are, and what it reads takes the place of the words the library kept there, which it does not read
+// (parser/index.js, tableKeepingWords): this is the only reading of a cell's words. The reading does this for the
 // document right after every tag's words are read (index.js, `enscribeMarkdownCells`), so each step after it, the
 // rebase of a `src` and the gate among them, sees a cell as it sees a paragraph. The gate does it for a `<table md>`'s
 // rows, which it reads itself (normalize-to-canonical.js, readMarkdownRows).
@@ -37,8 +38,8 @@ export function readMarkdownCells(tree, readWords, file = null) {
 }
 
 /**
- * In a cell a tag's bar is written `\|`, and the backslash, the table's, is part of the bar (source-constructs.md; the
- * in-place reading's rule, from-markdown.js `partsInFile`). The words were read with that backslash taken off, so a
+ * In a cell a tag's bar is written `\|`, and the backslash, the table's, is part of the bar (source-constructs.md). The
+ * words were read with that backslash taken off, so a
  * bar's part starts at the `|`. The parse noted which characters of the words were bars written `\|` (`escapedBars`);
  * the record, which is placed with the rows, says which character stands where.
  */

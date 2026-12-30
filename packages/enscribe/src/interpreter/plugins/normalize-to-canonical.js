@@ -75,7 +75,7 @@ import {
   CONFIG_KWARGS, GONE_CONFIG_KEYS, isConfigKwarg, isBooleanConfigKwarg,
 } from '../lib/apparatus-allowlists.js';
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
-import { FLOW_TAGNAMES, INLINE_TAGNAMES, CONTENT_ATTRIBUTES } from '../lib/content-model.js';
+import { CONTENT_ATTRIBUTES } from '../lib/content-model.js';
 import { isComment } from '../lib/back-matter.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
 import { DEFAULT_MATH_ENVIRONMENT, MATH_ENVIRONMENT_TAGS, starredMathEnvironment } from '../../core/math-environments.js';
@@ -85,7 +85,6 @@ import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { tipText, sayTipOnce } from '../../core/markdown-forms.js';
 import { sayMarkdownTips } from '../lib/markdown-finder.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
-import remarkRecursiveContent from '../../parser/recursive-content.js';
 import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts, isMetadataLine, enclosesItsBody } from '../lib/section-kinds.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { rowLengthFlags } from '../lib/table-rows.js';
@@ -602,10 +601,11 @@ export function gfmTableToParsedCellsTag(node, file, run) {
  * The parser is the document's own inner parser — the processor `remarkRecursiveContent`
  * re-parses every tag's content with — handed to the gate as its `processor` option. No
  * parser chain is assembled here: one of the gate's own would be one more to keep in step.
- * The tags inside the cells get their content parsed by `remarkRecursiveContent` itself (the
- * gate holds an instance of that plugin on the handed-in parser), as a bare table's did at
- * step 1. The gate is NOT run on the result (it is not re-entrant: it keeps per-run state);
- * `markdownTableCells` normalizes the cells with the in-module sub-walk.
+ * The library keeps each cell's words, and the one cell reader the pipeline hands the gate
+ * (`readCellWords`) reads them and the tags in them, as the reading does a bare table's at
+ * step 1.1 (lib/markdown-cells.js). Nothing else in the rows is read: words beside the table
+ * are flagged and not shown. The gate is NOT run on the result (it is not re-entrant: it keeps
+ * per-run state); `markdownTableCells` normalizes the cells with the in-module sub-walk.
  *
  * Known limits of reading here and not at parse. Passes that run before the gate reach a
  * bare table's cells (they are nodes from parse on) and not these: a child-relative `src`
@@ -632,7 +632,6 @@ function readMarkdownRows(rows, run, places, file) {
   if (places) placeIn(tree.children, places);
   // Each cell's words are read by the one cell reader, as the reading reads a bare table's (#1077, #898).
   readMarkdownCells(tree, run.readCellWords, file);
-  run.parseTagContent(tree);
   return tree.children ?? [];
 }
 
@@ -2043,14 +2042,12 @@ function promoteThenNormalize(node, file, run) {
  */
 export function enscribeNormalizeToCanonical(options = {}) {
   const processor = options.processor ?? null;
-  // What the rules are handed besides the node and the file. `parseTagContent` is
-  // remarkRecursiveContent itself, on the same parser and with the document's content model.
+  // What the rules are handed besides the node and the file.
   const run = {
     processor,
     // The reader of a Markdown table's cell's words (lib/parse-inline.js, makeCellWordsReader), for a `<table md>`'s
     // rows, which the gate reads (#1077, #898; interpreter.md §3.1.5). The pipeline hands it; the gate builds none.
     readCellWords: options.readCellWords ?? null,
-    parseTagContent: processor ? remarkRecursiveContent({ processor, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf: options.contentAttributesOf ?? null }) : null,
   };
   return function normalizeToCanonical(tree, file) {
     // Phase 4 slice 4a (2026-05-29): set per-document book-context flag

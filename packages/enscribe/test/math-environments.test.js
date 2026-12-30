@@ -70,7 +70,7 @@ export function run() {
   // --- every word sets in KaTeX, and none prints KaTeX's own number ---
   {
     for (const word of MATH_ENVIRONMENTS.keys()) {
-      const tex = displayMathTex(word, bodyFor(word));
+      const tex = displayMathTex(word, bodyFor(word), 'katex');   // the form the page gives KaTeX
       let html;
       assert.doesNotThrow(() => {
         html = katex.renderToString(tex, { displayMode: true, throwOnError: true, output: 'html', strict: 'ignore' });
@@ -87,11 +87,23 @@ export function run() {
     assert.equal(displayMathTex('align', 'x &= a'), '\\begin{aligned}\nx &= a\n\\end{aligned}');
     assert.equal(displayMathTex('gather', 'a \\\\ b'), '\\begin{gathered}\na \\\\ b\n\\end{gathered}');
     assert.equal(displayMathTex('alignat', '{2} a &= b'), '\\begin{alignedat}\n{2} a &= b\n\\end{alignedat}');
-    assert.equal(displayMathTex('eqnarray', 'f &=& g'), '\\begin{aligned}\nf &=& g\n\\end{aligned}',
-      'eqnarray keeps the <eqnarray> tag\'s substitute (#549)');
+    // #549: eqnarray is set as LaTeX sets it, three columns, right, centre and left. The formats that read TeX get
+    // LaTeX's math-mode array; KaTeX, which has no eqnarray, gets its array in display style, darray.
+    assert.equal(displayMathTex('eqnarray', 'f &=& g'), '\\begin{array}{rcl}\nf &=& g\n\\end{array}', 'eqnarray: an array of three columns');
+    assert.equal(displayMathTex('eqnarray', 'f &=& g', 'katex'), '\\begin{darray}{rcl}\nf &=& g\n\\end{darray}', 'eqnarray, for KaTeX: its array in display style');
+    assert.equal(displayMathTex('align', 'x &= a', 'katex'), '\\begin{aligned}\nx &= a\n\\end{aligned}', 'a word KaTeX has: the same form');
     assert.equal(displayMathTex('pmatrix', '1 & 2'), '\\begin{pmatrix}\n1 & 2\n\\end{pmatrix}');
     assert.equal(displayMathTex('bogus', 'x'), 'x', 'a word outside the table wraps nothing');
     console.log('PASS: math-environments: each word hands over its environment');
+  }
+
+  // --- #549: an <eqnarray> on the page is set as LaTeX sets it ---
+  {
+    const page = render('<eqnarray>\nf &=& \\frac{a}{b} \\\\\nh &=& k\n</eqnarray>\n');
+    const shown = page.match(/<display-math[^>]*>([^]*?)<\/display-math>/)?.[1] ?? '';
+    assert.deepEqual([...new Set(shown.match(/col-align-[rcl]/g))], ['col-align-r', 'col-align-c', 'col-align-l'], 'three columns: right, centre, left');
+    assert.ok(!/sizing reset-size6 size3/.test(shown), 'a fraction in an outer column keeps its size, in display style, as in LaTeX');
+    console.log('PASS: math-environments: an <eqnarray> is set in three columns, right, centre and left, in display style, as LaTeX sets it (#549)');
   }
 
   // --- the star: read only for the words LaTeX numbers ---

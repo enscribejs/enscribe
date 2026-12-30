@@ -46,4 +46,26 @@ export function run() {
     assert.match(body, reads, `${what}: as before — ${body}`);
   }
   console.log('PASS: opener-without-closer — an address, a reference, a file, a tag with no words, a bar or a slash keep the tag whole');
+
+  // A tag that stands as a block, opened alone on its line with no closer (#1112): asked the same question; kept whole,
+  // it stands as it does written with its slash, a block of its own where its opener stood.
+  const asWithSlash = {
+    'a picture with blank lines around it': 'Text.\n\n<fig src=cup.png>\n\nMore.\n',
+    'a picture between two lines of text': 'Text before\n<fig src=cup.png>\nmore words.\n',
+    'a picture on the last line': 'Text.\n\n<fig src=cup.png>\n',
+    'a list of references': 'Text.\n\n<bibliography>\n\nMore.\n',
+  };
+  for (const [what, source] of Object.entries(asWithSlash)) {
+    const open = render(source);
+    const slash = render(source.replace(/<(fig src=cup\.png|bibliography)>/, '<$1 />'));
+    assert.ok(!open.body.includes('tag-error'), `${what}: no flag — ${open.body}`);
+    assert.equal(open.body, slash.body, `${what}: as written with its slash`);
+    assert.deepEqual(open.warnings, slash.warnings, `${what}: what the run says, as with its slash`);
+  }
+  {
+    const { body, warnings } = render('Text.\n\n<aside .x>\n\nMore.\n');
+    assert.match(body, /<tag-error>\?\?tag: aside — long-form tag has no closing tag\?\?<\/tag-error> ?<p>More\.<\/p>/, `a box with nothing else to show: the flag, then what follows — ${body}`);
+    assert.deepEqual(warnings, ['3:1 aside — long-form tag has no closing tag'], 'a box with nothing else to show: one warning');
+  }
+  console.log('PASS: opener-without-closer — a tag that stands as a block, alone on its line with no closer: whole as with its slash when it has something else to show; a box with nothing else to show is flagged (#1112)');
 }

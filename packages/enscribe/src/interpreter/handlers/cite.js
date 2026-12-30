@@ -144,7 +144,7 @@ export function bibliographyHandler(state, node) {
     type: 'element',
     tagName: 'bibliography',
     // The id of the marker it replaced (plugins/bibliography.js, replaceMarker), so a link reaches it.
-    // `type=full`: the list says that it holds every work of the libraries (#155).
+    // A list of every work of the libraries (references-from=library) says so (#155).
     // A titled list's address is its heading's, made from its words where its author wrote no id (heading-addresses.js).
     properties: { ...((node.id ?? node.computedAddress) ? { id: node.id ?? node.computedAddress } : {}), ...(node.kwargs.type ? { dataBibliographyType: node.kwargs.type } : {}), ...flags },
     children: [

@@ -34,7 +34,7 @@ Every line <`enscribe import --emd`> printed for this paper, run in the folder o
 
 <``` text |
 RJ-2025-034.Rmd
- warning pandoc-import: `nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).                                                noted pandoc-import
+ warning pandoc-import: `nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).                                  noted pandoc-import
  warning pandoc-import: A code cell is kept as a listing of its code and not run, so what it would print is not on the page. (22 times)                                                                      noted pandoc-import
  warning pandoc-import: A metadata field with no row of its own is not imported: `date_received`, `draft`, `issue`, `journal`, `preamble`, `slug`, `type`, `volume`.                                         noted pandoc-import
  warning pandoc-import: A reference to what a code chunk makes finds no target; the code is not run, so what it makes is not on the page. (4 times)                                                          noted pandoc-import

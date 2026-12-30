@@ -4750,7 +4750,19 @@
                           "children": [
                             {
                               "type": "text",
-                              "value": "References"
+                              "value": "References",
+                              "position": {
+                                "start": {
+                                  "line": 87,
+                                  "column": 42,
+                                  "offset": 3051
+                                },
+                                "end": {
+                                  "line": 87,
+                                  "column": 52,
+                                  "offset": 3061
+                                }
+                              }
                             }
                           ]
                         },
@@ -4909,9 +4921,9 @@
       "offset": 0
     },
     "end": {
-      "line": 110,
+      "line": 112,
       "column": 1,
-      "offset": 3531
+      "offset": 3585
     }
   }
 }

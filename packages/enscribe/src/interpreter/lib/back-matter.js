@@ -50,8 +50,7 @@ export const isReferencesPart = (node) => isEnscribeTag(node, 'book-part') && no
  * Visit every list of references (`<bibliography>`) in `nodes`, in document order, not inside a box (a figure, an
  * aside, a minipage): what stands in a box is an example, as its headings are (#521). `visit(parent, index, path)` gets
  * the array that holds the list, its place there, and the nodes it stands inside, outermost first. The one walk that
- * finds lists: enscribeBibliography fills what it finds, and book structuring asks it whether a book's parts hold a
- * list (interpreter.md, "The list that closes a book"), so the two cannot disagree.
+ * finds the lists enscribeBibliography fills.
  *
  * @param {Array} nodes
  * @param {(parent: Array, index: number, path: object[]) => void} visit
@@ -74,8 +73,7 @@ export function eachList(nodes, visit, path = []) {
  * Whether the page shows something after `siblings[index]`, before a node at which `endsAt` says the sequence ends for
  * this question (the back matter's start) or its end. What the page never shows does not count: a comment, an
  * apparatus tag (APPARATUS_TAGS: <meta>, <config>, <data>, <library>) and back matter itself (another list, a list of
- * notes). An article's list asks it (listStandsInBody, below), and so does the list that closes a book of one file
- * (book-structuring.js, reply 29-112, (b)).
+ * notes). An article's list asks it (listStandsInBody, below).
  *
  * @param {Array} siblings - a sequence of nodes
  * @param {number} index - the place of the node asked about

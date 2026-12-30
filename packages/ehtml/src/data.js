@@ -1096,7 +1096,7 @@ const _bibliography = Object.freeze({
             "full",
           ],
           "default": "cited-only",
-          "notes": "The older spelling of references-from: \"full\" is\nreferences-from=library, and \"cited-only\" the default, anywhere. The\ngate writes it as references-from.\n",
+          "notes": "The older spelling of references-from. \"full\" is\nreferences-from=library, and \"cited-only\" the default, anywhere; the\ngate writes it as references-from.\n",
         },
       },
       "booleans": {

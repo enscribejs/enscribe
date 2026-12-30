@@ -197,10 +197,10 @@ export function enscribeToJats(tree, opts = {}) {
   marginNotesById = collectMarginNotes(tree);
   assetPackage = opts.assetPackage ?? null;   // #313: null for library callers → hrefs unchanged
 
-  // A page that shows no list of references (no list written outside a box; interpreter.md, "JATS"; reply 39-91): JATS
-  // links each citation to its entry, and its DTD refuses a link to no entry, so the back matter holds a list of the
-  // works the tree's root keeps, and the caller is told, once.
-  const unlisted = noListOnThePage(tree);
+  // A page that shows no list of every work cited (none written outside a box, or only lists narrowed to a place;
+  // interpreter.md, "JATS"; reply 39-91): JATS links each citation to its entry, and its DTD refuses a link to no entry,
+  // so the back matter holds a list of the works the tree's root keeps, and the caller is told, once.
+  const unlisted = noListOfEveryWork(tree);
   if (unlisted) opts.onListAdded?.();
 
   // Phase 5 slice 5c: dispatch on the root tag. Book documents take
@@ -220,11 +220,11 @@ export function enscribeToJats(tree, opts = {}) {
 }
 
 /**
- * The list JATS writes for a page that shows none (interpreter.md, "JATS"): a `__bibliography` node holding the works
- * the list step keeps on the tree's root (`tree.data.worksInNoList`), or null where the page shows a list or cites
- * nothing.
+ * The list JATS writes for a page that shows no list of every work cited (interpreter.md, "JATS"): a `__bibliography`
+ * node holding the works the list step keeps on the tree's root (`tree.data.worksInNoList`), or null where the page
+ * shows such a list or cites nothing.
  */
-function noListOnThePage(tree) {
+function noListOfEveryWork(tree) {
   const works = tree.data?.worksInNoList;
   return Array.isArray(works) && works.length > 0 ? { type: 'enscribeTag', tagname: '__bibliography', kwargs: { cslEntries: works }, content: [] } : null;
 }
@@ -643,7 +643,7 @@ function emitPartBack(lists, indent) {
  * `<back>`: BITS lets a part's `<back>` hold an `<fn-group>` and a
  * `<ref-list>`, and not its `<body>` (BITS-book-part2.ent, body-model and
  * back-model). The part that holds a book's list is such a part (#994):
- * its words in `<body>`, its list in `<back>`. A chapter's own list writes
+ * its words in `<body>`, its list in `<back>`. A narrowed list writes
  * nothing (emitBlock: `narrowed`), so it makes no `<back>`. A book part
  * it holds (a chapter a part holds, #684) is a `<book-part>` of its own, at
  * the end of the `<body>`, after the part's own text, where BITS places it
@@ -1058,7 +1058,7 @@ function emitBlock(node, indent) {
     // <ref-list> (per-place JATS ref-lists are deferred), so skip it, and a second list of the
     // whole document's works (`copy`, #989) too: JATS writes the first (reply 29-109, Q4).
     case '__bibliography':
-      // A list JATS does not write (a chapter's, a second list of the whole document) still holds, where it is titled,
+      // A list JATS does not write (a narrowed list, a second list of the whole document) still holds, where it is titled,
       // what follows its works (interpreter.md §3.12, "A titled list"): that stands where the list does.
       return node.kwargs?.narrowed || node.kwargs?.copy ? emitListBody(node, indent) : emitRefListJats(node, indent);
     default: {

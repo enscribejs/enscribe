@@ -404,8 +404,8 @@ export { HANDLED_META, HANDLED_BACK, DROPPED_METADATA }; // held to the import r
  * `<data>` (apparatus at the document's end, per convention). Returns the blocks.
  *
  * The list holds what the article lists. Enscribe's holds the works the document cites, so where a work is
- * one that no citation the importer made names, the list asks for every work (`type=full`, #155). It is built
- * last, when every citation is made.
+ * one that no citation the importer made names, the list asks for every work of the libraries
+ * (`references-from=library`, #155). It is built last, when every citation is made.
  */
 function bibliographyBlocks(back) {
   const refs = collectEls(back, 'ref');
@@ -418,7 +418,7 @@ function bibliographyBlocks(back) {
   // the bar as a section's is (interpreter.md §3.12, "A titled list"); with none, the list is bare.
   const titleEl = childEl(collectEls(back, 'ref-list')[0] ?? back, 'title');
   const title = titleEl && titleEl.children.length ? convertInline(titleEl.children) : [];
-  const settings = everyWork ? { kwargs: { type: 'full' } } : {};
+  const settings = everyWork ? { kwargs: { 'references-from': 'library' } } : {};
   return [
     title.length ? makeTag('bibliography', [{ type: 'paragraph', children: title }], settings) : { ...makeTag('bibliography', [], settings), form: 'long' },
     { ...makeTag('data', [library]), form: 'long' },

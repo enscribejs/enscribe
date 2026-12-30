@@ -54,8 +54,8 @@ enscribe_attributes:
       values: [cited-only, full]
       default: cited-only
       notes: |
-        The older spelling of references-from: "full" is
-        references-from=library, and "cited-only" the default, anywhere. The
+        The older spelling of references-from. "full" is
+        references-from=library, and "cited-only" the default, anywhere; the
         gate writes it as references-from.
   booleans:
     numbered:

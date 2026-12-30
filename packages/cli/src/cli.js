@@ -1401,8 +1401,8 @@ function makeAssetPackage(rewrite) {
   return { byName: new Map(), bySrc: new Map(), rewrite };
 }
 
-// The page shows no list of references, so the JATS file holds one in <back> (interpreter.md, "JATS"; reply 39-91).
-const JATS_LIST_ADDED = 'The page shows no list of references, so the JATS file holds one in <back>: JATS links each citation to its entry.';
+// The page shows no list of every work cited, so the JATS file holds one in <back> (interpreter.md, "JATS"; reply 39-91).
+const JATS_LIST_ADDED = 'The page shows no list of every work cited, so the JATS file holds one in <back>: JATS links each citation to its entry.';
 
 function doExportJats(opts, diag) {
   // #944, #611: the read runs again with the files a fetch gave, when the document names a file on the web.

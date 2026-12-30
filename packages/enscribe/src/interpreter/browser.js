@@ -69,6 +69,7 @@ import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
+import { isPlainClick } from './assets/plain-click.js';
 import { injectBookNavStyles, bindBackToTop } from './assets/book-nav-asset.js';
 import {
   injectWebsiteNavStyles, buildWebsiteTopBar, buildWebsiteSidebar, composeWebsiteShell,
@@ -794,7 +795,7 @@ function bindRouteNav(root, route, onNav) {
   if (typeof window === 'undefined' || !root || typeof root.addEventListener !== 'function') return;
   root.addEventListener('click', (ev) => {
     const a = ev.target && ev.target.closest && ev.target.closest('a[href^="?"]');
-    if (!a) return;
+    if (!a || !isPlainClick(ev)) return;   // a click with a key held is the browser's (#1110)
     ev.preventDefault();
     const here = (typeof location !== 'undefined' && location.href) || 'http://localhost/';
     const link = new URL(a.getAttribute('href'), here);

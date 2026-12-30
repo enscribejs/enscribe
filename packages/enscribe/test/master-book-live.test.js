@@ -115,6 +115,21 @@ export async function run() {
       'the click pushed the ?chapter= route into the URL (a history entry — Back walks chapters)');
     console.log('PASS: L2 — a rail-link click is intercepted as ?chapter= SPA nav and renders the chapter');
 
+    // ── #1110: a click with a key held, or with another button, is the browser's ───────
+    for (const [what, init] of [['Ctrl', { ctrlKey: true }], ['Cmd', { metaKey: true }], ['Shift', { shiftKey: true }], ['Alt', { altKey: true }]]) {
+      const a = [...root.querySelectorAll('a[href^="?"]')].find((x) => (x.getAttribute('href') || '').startsWith('?chapter=counting-elephants'));
+      const ev = new dom.window.MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+      let taken = null;
+      // Read whether the router took the click, then stop jsdom's own navigation, which it does not implement.
+      const record = (e) => { taken = e.defaultPrevented; e.preventDefault(); };
+      dom.window.addEventListener('click', record);
+      a.dispatchEvent(ev);
+      dom.window.removeEventListener('click', record);
+      assert.strictEqual(taken, false, `a click with ${what} on a route link is the browser's`);
+      assert.strictEqual(dom.window.location.search, '?chapter=estimating-browse-pressure', `a click with ${what} changes no route`);
+    }
+    console.log('PASS: #1110 — a click on a route link with Ctrl, Cmd, Shift or Alt held is left to the browser');
+
     // ── page-owns-convergence: the live book chapter SHIPS its rail animators ──────────
     assert.ok([...root.querySelectorAll('script')].some((s) => /IntersectionObserver/.test(s.textContent)),
       'the live book chapter carries its scroll-spy script (page-owned interactivity — not shell-injected)');

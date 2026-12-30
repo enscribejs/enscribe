@@ -180,26 +180,26 @@ export const SETTINGS_PANEL_CSS = `
 .enscribe-shell-settings { position: relative; display: inline-flex; }
 .enscribe-shell-action--gear { list-style: none; }
 .enscribe-shell-action--gear::-webkit-details-marker { display: none; }
-.enscribe-shell-settings[open] > .enscribe-shell-action--gear { color: var(--enscribe-text-primary, #1f2328); }
+.enscribe-shell-settings[open] > .enscribe-shell-action--gear { color: var(--enscribe-text-primary); }
 .enscribe-settings-panel {
   display: none; position: absolute; top: 100%; right: 0; margin-top: 0.4rem; z-index: 130;
   min-width: min(15rem, calc(100vw - 1.5rem)); max-width: min(20rem, calc(100vw - 1.5rem)); padding: 0.7rem 0.85rem;
-  border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 8px;
-  background: var(--enscribe-bg, #fff); box-shadow: 0 4px 16px rgba(0,0,0,0.14);
-  font-family: var(--enscribe-font-sans); font-size: 0.85rem; color: var(--enscribe-text-primary, #1f2328);
+  border: 1px solid var(--enscribe-border); border-radius: 8px;
+  background: var(--enscribe-bg); box-shadow: var(--enscribe-shadow-raised);
+  font-family: var(--enscribe-font-sans); font-size: 0.85rem; color: var(--enscribe-text-primary);
   max-height: min(70vh, 32rem); overflow-y: auto;
 }
 .enscribe-shell-settings[open] > .enscribe-settings-panel { display: block; }
 .enscribe-settings-tier { display: flex; flex-direction: column; gap: 0.5rem; }
-.enscribe-settings-tier + .enscribe-settings-tier { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--enscribe-border-subtle, var(--enscribe-border, #e6e6e6)); }
-.enscribe-settings-tier-label { margin: 0 0 0.15rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--enscribe-text-muted, #57606a); }
+.enscribe-settings-tier + .enscribe-settings-tier { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--enscribe-border-subtle); }
+.enscribe-settings-tier-label { margin: 0 0 0.15rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--enscribe-text-muted); }
 .enscribe-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .enscribe-settings-row > span { flex: 0 0 auto; }
-.enscribe-settings-row > input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: var(--enscribe-link, #0969da); }
-.enscribe-settings-row > select { flex: 0 1 auto; min-width: 0; max-width: 60%; font: inherit; font-family: var(--enscribe-font-sans); padding: 0.15rem 0.3rem; border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 4px; background: var(--enscribe-bg, #fff); color: inherit; }
+.enscribe-settings-row > input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: var(--enscribe-link); }
+.enscribe-settings-row > select { flex: 0 1 auto; min-width: 0; max-width: 60%; font: inherit; font-family: var(--enscribe-font-sans); padding: 0.15rem 0.3rem; border: 1px solid var(--enscribe-border); border-radius: 4px; background: var(--enscribe-bg); color: inherit; }
 /* #445: the document tier's collapsible family sections (the single source's family names). Native
    <details> — the chrome's one disclosure pattern — so sections open/close with no JS. */
-.enscribe-settings-family > summary { cursor: pointer; padding: 0.1rem 0; font-size: 0.76rem; font-weight: 600; color: var(--enscribe-text-primary, #1f2328); }
+.enscribe-settings-family > summary { cursor: pointer; padding: 0.1rem 0; font-size: 0.76rem; font-weight: 600; color: var(--enscribe-text-primary); }
 .enscribe-settings-family-body { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.35rem 0 0.2rem 0.15rem; }
 /* #445: the per-control info affordance — a tiny native-<details> "i" whose body is the option's
    description/values/default from config-options-doc.js (the docs page's own generator source). The
@@ -207,11 +207,11 @@ export const SETTINGS_PANEL_CSS = `
    than clipping (the panel is the scroll container). */
 .enscribe-settings-key { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; }
 .enscribe-settings-info { position: relative; display: inline-flex; }
-.enscribe-settings-info > summary { list-style: none; cursor: help; width: 0.9rem; height: 0.9rem; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 50%; font-size: 0.6rem; font-style: italic; font-family: var(--enscribe-font-serif, Georgia, serif); color: var(--enscribe-text-muted, #57606a); }
+.enscribe-settings-info > summary { list-style: none; cursor: help; width: 0.9rem; height: 0.9rem; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--enscribe-border); border-radius: 50%; font-size: 0.6rem; font-style: italic; font-family: var(--enscribe-font-body); color: var(--enscribe-text-muted); }
 .enscribe-settings-info > summary::-webkit-details-marker { display: none; }
-.enscribe-settings-info-body { position: absolute; top: calc(100% + 0.3rem); left: -0.5rem; z-index: 2; width: min(13rem, 70vw); margin: 0; padding: 0.45rem 0.55rem; border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 6px; background: var(--enscribe-bg, #fff); box-shadow: 0 3px 10px rgba(0,0,0,0.12); font-size: 0.72rem; line-height: 1.45; color: var(--enscribe-text-primary, #1f2328); }
-.enscribe-settings-reset { align-self: flex-start; margin-top: 0.15rem; appearance: none; background: none; border: 0; padding: 0.1rem 0; font: inherit; font-family: var(--enscribe-font-sans); font-size: 0.8rem; color: var(--enscribe-link, #0969da); cursor: pointer; text-decoration: underline; }
-.enscribe-settings-note { margin: 0.1rem 0 0; font-size: 0.72rem; font-style: italic; color: var(--enscribe-text-muted, #57606a); }
+.enscribe-settings-info-body { position: absolute; top: calc(100% + 0.3rem); left: -0.5rem; z-index: 2; width: min(13rem, 70vw); margin: 0; padding: 0.45rem 0.55rem; border: 1px solid var(--enscribe-border); border-radius: var(--enscribe-radius); background: var(--enscribe-bg); box-shadow: var(--enscribe-shadow-raised); font-size: 0.72rem; line-height: 1.45; color: var(--enscribe-text-primary); }
+.enscribe-settings-reset { align-self: flex-start; margin-top: 0.15rem; appearance: none; background: none; border: 0; padding: 0.1rem 0; font: inherit; font-family: var(--enscribe-font-sans); font-size: 0.8rem; color: var(--enscribe-link); cursor: pointer; text-decoration: underline; }
+.enscribe-settings-note { margin: 0.1rem 0 0; font-size: 0.72rem; font-style: italic; color: var(--enscribe-text-muted); }
 `;
 
 /**

@@ -38,6 +38,7 @@ import { parseColonId } from '@enscribejs/enscribe/core/colon-id';
 import { displayMathTex } from '@enscribejs/enscribe/core/math-environments';
 import { pageAddressOf } from '@enscribejs/enscribe/core/paths';
 import { nameAsRead } from '@enscribejs/enscribe/core/content-places';
+import { hrefAsRead } from '@enscribejs/enscribe/interpreter/handlers/a';
 // `formatScopedNumber` (render-quality bug-fix arc, JATS analog of slice
 // B, 2026-05-29): the shared scoped-number formatter. The `<label>`
 // emitters below derive their display number through it so JATS labels
@@ -1937,7 +1938,7 @@ function emitInlines(children, { inParagraph = false } = {}) {
       // #fragment maps to <xref> (per a.md's JATS mapping). The xlink
       // namespace is already declared on the JATS root (also used by <graphic>).
       if (child.tagname === 'a') {
-        const href = child.kwargs?.href ?? '';
+        const href = hrefAsRead(child) ?? '';
         const text = emitInlines(child.content);
         if (href.startsWith('#')) {
           out += `<xref rid="${escapeXmlAttr(href.slice(1))}">${text}</xref>`;

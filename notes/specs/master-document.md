@@ -165,16 +165,25 @@ file writes its one name: a picture's, a table's data, a library's, a dataset's,
 in that file (#968). The tree keeps the name as the author wrote it, and a name's place says the
 file it stands in (`recursive-content-spec.md`, "A place says its file"; #619). Each reader of a
 name joins it to that file's folder when it reads it, with one function (`nameAsRead`,
-`core/content-places.js`): the picture's handler, the readers of tables' data and of libraries, the
-data store, and the JATS export. Nothing rewrites the name before then. A name written in the main
+`core/content-places.js`): the picture's handler, the link's handler, the readers of tables' data
+and of libraries, the data store, and the JATS export. Nothing rewrites the name before then. A name written in the main
 file's own folder is read there already and is kept as written. So a name in a caption, a box, a
 Markdown table's rows or a cell of a table written in HTML is read from its file's folder like any
 other, and a message or a tip quotes the name as written, in the file the message names (#972). A
 name the data store holds is read from the file of its declaration: a `<fig src="@id" />` takes the
 stored name and the place it stands in. A name with no place (a cell of a data table, CSV, TSV,
 JSON or YAML: `recursive-content-spec.md`, "What is not placed") is read from the main file's folder
-(#1087). A link's `href` is written as it stands, so a link to a file is read from the main file's
-folder too (#1086).
+(#1087). A link's `href` is read so when it names a file (#1086): `<a notes.pdf | the notes>` in
+`ch/one.emd` links to `ch/notes.pdf`. An `href` that names a page of a website (`<a design>`, by
+`pagePlaceOf` in `interpreter/lib/places.js`), a place (`href=#x`) or a web address names no file and
+is kept as written; a file from `/` is kept as written too (`joinPath`). A link may name a folder,
+which a picture never does: read so, it keeps its `/` (`<a sub/>` is `ch/sub/`), and the main file's
+own folder, where the page stands, is `./` (`<a href=../>` in `ch/one.emd`). One function reads a
+link's `href` so (`hrefAsRead`, `interpreter/handlers/a.js`): the link's handler and the JATS export
+ask it. A link with no words shows its address as the author typed it. A link to a page the build
+writes (`<a two.html>`) is a name like any other, read from its file's folder; a chapter links to
+another with `<xref>`. Which build carries a file a page links to is `delivery-modes.md`'s ("What
+travels with a document").
 
 **A name from `/`.** A name that starts with one `/` names a file from the project's top folder: the
 folder of an article, of a book's main file, or of a website's main file (#625; Ariel, 25 December
@@ -229,8 +238,8 @@ recommendation on the file-name design"): `<item src="sub/page">` and `<item src
 both name `sub/page.emd`, which reads `part.emd` as `sub/part.emd`; a folder's `index.emd` reads
 from that folder. A page that wants a file at the site's top writes `/part.emd`. So one file reads
 from one folder, built and live: the live build gives the live page the same folder (`pageReading`,
-below). Where a build places the files a page names is not settled by this (#1089), nor which other
-files of its folder travel with it (#1088).
+below). Where a build places the files a page names is not settled by this (#1089). No other file of its folder
+travels with it: a page holds the files it names (`website.md`, "What a website's outputs hold"; #1088).
 
 **What keeping the name as written leaves.** A file a document names both from `/` and from a folder
 (`/ch.emd` and `ch.emd` in an article) has two names. A loop through both names is caught at its

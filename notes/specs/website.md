@@ -58,13 +58,13 @@ accepted in reply 70 to session 42). A read:
    page of one file is read as it is (#783);
 3. adds the menu's text that belongs to the page (§Page identity, marker 7): at the end of an article, in a
    book's last chapter. A page written in the menu (`<item | Title>`) is that text alone. When the main file
-   is read for its menu (a site's build, the live site), its run does not run that text past the menu's step,
-   which takes it out of the menu's tree as it gives it to its page (a render of the main file as one document
-   keeps it where it stands, #406), so its messages are its page's, said once (#1082), and writes the main
-   file's name into its places,
+   is read for its menu (a site's build, the live site), its run takes that text out of the menu's tree right
+   after the reading, before the first step that reads its words (the gate), and the menu's step gives it to its
+   page (a render of the main file as one document keeps it where it stands, #406). Taking the menu's text out is
+   part of reading the main file for what is in the site (reply 77). So the menu's run reads none of it, and its
+   messages are its page's, said once (#1082, #1104). The run writes the main file's name into its places,
    so a message about it names the main file at its line (#974; `master-document.md`, "Each place says its
-   file"). The steps that run before the menu's step still read it in the menu's run, so a message one of them
-   makes is said twice (#1104);
+   file");
 4. runs the page once, with the data it is given before the run: none in Phase 1; in Phase 2 the
    read-through seed, the page-link resolver, the site's places and the places the site's links name
    on the page (#915), its look, the page's place, and the files the command fetched;
@@ -168,9 +168,9 @@ differs in other ways too, which stay as #643 has them for a heading (`Q&A` give
 leading number stays, a second name takes `-2`). It is the rule of a heading's address
 (`toc-and-numbering.md`, "A heading's address") without its `sec:`: `Résumé and Café` gives `résumé-and-café`,
 `Αρχή του ποταμού` gives `αρχή-του-ποταμού`, and `河口` gives `河口`. An explicit `<meta slug>` goes through the
-same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a group's folder, a book's chapter page
-(`render-quality.md`, `RQ-BOOK-M8`), and the file Save suggests for a page kept as one file whose address holds no
-file name (`delivery-modes.md`, "Mode: Single-file").
+same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a book's chapter page
+(`render-quality.md`, `RQ-BOOK-M8`), a page written in the menu (`<slug>.html`), and the file Save suggests for a
+page kept as one file whose address holds no file name (`delivery-modes.md`, "Mode: Single-file").
 
 **How long a name made from a title may be** (`titleName`, `lib/slugs.js`; #1054; ruled in reply 39-81, from
 `question-long-page-name-1.md`): a page's name made from its title keeps at most its first 80 characters (a letter with
@@ -178,11 +178,9 @@ its marks is one), cut back to the end of a whole word, and never more than 200 
 and its page keeps a name an author can read. In a script written without spaces between words (Chinese, Japanese,
 Thai), every letter ends a word, so such a name, and a name with no word break in what it keeps, is cut at a whole
 character: "第一章", an ideographic space and a long Chinese title keep their first 67 characters, 199 bytes. This is a
-book's chapter page, a website's page named from its `<meta>` title or its menu title, a group's folder, and the file
-Save suggests for a page kept as one file whose address holds no file name (reply 127). Save says nothing of the cut:
+book's chapter page, a website's page named from its `<meta>` title or its menu title, and the file Save suggests for a page kept as one file whose address holds no file name (reply 127). Save says nothing of the cut:
 the reader sees the name, in the save picker or on the downloaded file, and can rename it.
-Two pages' names alike once cut take `-2`, `-3`, as two pages of one title do; two groups alike share
-a folder, as two groups of one title do. The run says each name it cut, once, with the name it wrote (a live view, in
+Two pages' names alike once cut take `-2`, `-3`, as two pages of one title do. The run says each name it cut, once, with the name it wrote (a live view, in
 the browser's console), and how to choose another: a shorter title, a `<meta slug>` for a page's own file, or a
 shorter label for a page written in the menu. A name the author gives, a `<meta slug>`, an id or a file's own name, is not cut:
 if it is too long for a file, the run says so and stops. A heading's address stays whole, as Pandoc's and Quarto's do,
@@ -194,34 +192,34 @@ Slug **collisions are governed by always-render, never a build error**:
 - two **derived** slugs that collide are **uniquified** (a suffix appended) so both pages get working
   URLs, with a warning;
 - a **pinned** duplicate (two pages with the same explicit `<meta slug>`) is **not** renamed — the
-  engine never silently renames a pinned identity — so it warns, and because the two pages then share
-  one slug they share one output URL: both are *processed*, but only one is *addressable* (the later
-  page in nav order overwrites the earlier at the shared path). The build completes; the accepted cost
-  of never renaming a pinned identity is that one of the colliding pages is unreachable.
+  engine never silently renames a pinned identity — so it warns. Each page is still built where its file
+  stands (`spec-internal-links.md`, "Output URLs"), but a link by that slug reaches only one of them. The
+  build completes.
 
 The full identity model and its collision rules are owned by `spec-internal-links.md`; this section
 states how the website build applies them.
 
 ## URL schemes and the parity contract
 
-A slug maps to a **nav-path** (the slugified group titles it nests under, then its own slug) and
-thence to a URL. A group whose title gives no slug adds no folder to it (#1010): a title with no letter and no
-digit of any script, such as `—`, gives none, and neither does a group with no title, while `Ελληνικά` gives
-`ελληνικά/` ("What a slug keeps", above). Its pages stand where they would stand outside it, and every
-link to them and from them counts the folders they stand in. **The first nav page is the home page** — by position, the first page entry in the
-nav tree, *not* a flag — and it maps to the **empty** nav-path: the dist root statically, the default
-route live. Every other page maps to its own nav-path. The two render surfaces realize a nav-path
-into a URL through **different schemes, by design**, selected by a scheme hook injected into the one
-cross-page href resolver:
+A page's static address is its file's place in the site's folder, not its place in the menu
+(`spec-internal-links.md`, "Output URLs — a page stands where its file stands"; #939): a group of the menu makes no
+folder. **The first nav page is the home page** — by position, the first page entry in the nav tree, *not* a flag:
+no code reads `+homepage` on an item — and it is the dist root statically, the default route live. The two render
+surfaces realize a page's place into a URL through **different schemes, by design**, selected by a scheme hook
+injected into the one cross-page href resolver:
 
-- **static** — a dir-per-page tree: each page is written at its nav-path location and addressed by a
-  pretty trailing-slash path URL relative to the current page's depth (`../references/export/`); the
-  home page (empty nav-path) is the dist root (`index.html`).
+- **static** — each page is written where its file stands and addressed by that place, relative to the current
+  page's depth: a folder's page by a trailing-slash URL (`../guide/`), a page's file by its name
+  (`../guide/intro.html`); the home page is the dist root (`index.html`).
 - **live** — the single-page app keeps client-side `?page=slug` routing. A book page's CHAPTER is a
   sub-route on the same query: `?page=slug&chapter=<stem>` (the chapter-as-page scheme — analogous to
   the static `<book-dir>/<stem>.html`), and the URL **hash** is purely a section anchor within a
   chapter (`?page=slug&chapter=<stem>#<id>`), so a section is deep-linkable. `&edit` is just another
   query param, so chapter + edit are order-independent.
+  The router takes a plain click on a route link only: the main button, with no key held. A click with
+  Ctrl, Cmd, Shift or Alt held is the browser's, as on any link: it opens the page in a new tab or window,
+  or saves it (#1110). One function says what a plain click is (`isPlainClick`), and the
+  paging script of a book (`book-navigation.md`) asks it too.
 
 > **One engine, two adapters, two scheme hooks (the realized form, #324).** Both surfaces run the
 > *same* composition engine — `composeSiteRegistry` (Phase 1 above) — and differ in exactly **two**
@@ -249,6 +247,63 @@ there is the follow-on (#319).
 `<config editable />` in the site's main file gives every page that has a source of its own the control View, Edit,
 Side by side. What is published for it, and how such a page behaves, is `delivery-modes.md`, "An editor on a built
 page".
+
+## What a website's outputs hold
+
+> "Quarto has a master .yml file that defines what is in the website and ignores files not mentioned.
+> I believe that Enscribe websites have a similar structure that also specifies the menu nesting. It seems that got
+> lost somewhere along the way." (Ariel, 29 December 2026, reply 76)
+
+**The site's main file says what is in the website, and what it does not mention is not in it.** Every change to
+what an output of a website holds is measured against this sentence.
+
+An output of a website (the built site, its live folder, a one-file copy of one of its pages) holds three things:
+
+- **the pages the main file names**, in its menu, each read once (§"One reading of a page");
+- **the files those pages name**, as each page's reading lists them (`delivery-modes.md`, "What travels with a
+  document"): the files it puts together (its parts), the files its run reads (libraries, tables' data), the files
+  its page shows (pictures) and the files it links to;
+- **the site's own files**: the footer and the files it names (read as a page), the icon the main file names
+  (`<meta icon=…>`), and the site's `assets/` folder (below, "A site's own `assets/` folder").
+
+Nothing else. A file in a page's folder that no page names is not published, however near the page it stands
+(#1088). An author who wants a file published that no page names puts it in the site's `assets/` folder.
+
+**One list.** One module lists these files (`packages/cli/src/lib/output-files.js`): the files of each reading
+(`filesOfReading`, from the reading's own list of the files it names) and the site's own files (`fileOfTheSite`, and the
+files of `assets/`). Each way of building asks it for its files. Each entry is a name as the document writes it, the page or file that names it,
+the file the name addresses on this computer (`fileAt`), the file's place in the output (`placeOf`), and what the
+file is to its page: a part, a file read, a picture shown, a file linked to, or one of the site's own. Each way of
+building takes from the list what it needs:
+
+| The file is | The built site | The live folder | A one-file copy |
+|---|---|---|---|
+| a part, or a file read | in the page: not copied | held at its place | carried |
+| a picture shown | copied to its place | held at its place | carried |
+| a file linked to | copied to its place | held at its place | not carried: the link leads to the published site |
+| the footer, and its files | the footer in each page; its files as a page's | the footer and its files held | the footer and its files carried |
+| the icon | copied to its place | held at its place | not carried |
+| the `assets/` folder | copied whole | not held: only the files a page names | not carried |
+
+What the list does not change: which file a name means, and where its copy stands (`fileAt` and `placeOf`,
+`delivery-modes.md`, "A name is a web address"). A file named and not there, or one whose place would stand outside
+the output, is said, as before. A name a page of a website links to that is no file of the site's folder is left as
+written: it may be a page's address, which the build writes (`exhibit.html`, a book's chapter page; `paper/`, a page);
+so is a link to a page by its address where that is its source's name too (a page written in HTML, `about.html`).
+
+**A `<config>` written in the menu's text is its page's.** The menu's text after an item is its page's (§"One reading of
+a page"), so a `<config>` there sets that page's settings, not the site's; the site's own settings are written above
+the menu. (Before #1104's step it also set the site's.)
+
+**Two files at one place stop the build** (#1092; Ariel, reply 75). Before anything is written, each place in the
+list is compared with the places the build writes itself: each page, a book's chapter pages, the page shown for a
+page that is not found, each one-file copy, the source published beside an editable page (`enscribe-source.json`, or
+one named after a page built from its own file),
+the engine's and the editor's files, the files of the `assets/` folder, and in a live folder its page (`index.html`)
+and its files of Enscribe. Two different files at one place stop the build before it writes anything, with a message
+that names both: `default.css (named by home.emd) and the live page's style sheet would both be written at
+default.css: rename the file, or name it from another folder`. Two names of one file at one place are one file. A
+build cannot write two files at one path, and going on would lose one of them without the author choosing which.
 
 ## Page head metadata (static surface)
 

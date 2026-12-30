@@ -24,7 +24,7 @@ are **frozen derivatives** generated from `enscribe-favicon.svg`.
 | File | Made from | Shown |
 |------|-----------|-------|
 | `enscribe-wordmark-light.svg` | `enscribe-wordmark.svg`, its one colour (`#000000`) changed to `#e6edf3`, GitHub's text colour in its dark look | The README's logo on GitHub in dark (its `<picture>`); GitHub cannot run the site's stylesheet. |
-| `../docs-source/home/enscribe-wordmark.svg` | `enscribe-wordmark.svg`, byte for byte | The head of the site's home page. On the site a dark page draws it light with a stylesheet rule (the page marks it `.logo`, `notes/specs/render-quality.md` `RQ-FRM-S8`), so the site needs no light copy. |
+| `../docs-source/enscribe-wordmark.svg` | `enscribe-wordmark.svg`, byte for byte | The head of the site's home page. On the site a dark page draws it light with a stylesheet rule (the page marks it `.logo`, `notes/specs/render-quality.md` `RQ-FRM-S8`), so the site needs no light copy. |
 
 The site's top bar shows `../docs-source/assets/favicon.svg`, the copy of `enscribe-favicon.svg`
 below, marked `.logo` by the site's `<meta>` for the same rule (#829).

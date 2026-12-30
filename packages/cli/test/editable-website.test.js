@@ -71,18 +71,18 @@ const build = (dir) => buildStaticWebsite({ masterSource: readFileSync(join(dir,
 // The pages with a source of their own: each page → the file its editor holds.
 const EDITABLE = {
   'index.html': 'home/index.emd',
-  'group/about/index.html': 'about.emd',
-  'group/guide/first.html': 'guide/first.emd',
-  'group/guide/extra.html': 'guide/first.emd',
-  'group/guide/second.html': 'guide/second.emd',
-  'strict/index.html': 'strict.emd',
+  'about.html': 'about.emd',
+  'guide/first.html': 'guide/first.emd',
+  'guide/extra.html': 'guide/first.emd',
+  'guide/second.html': 'guide/second.emd',
+  'strict.html': 'strict.emd',
   'strict-parts/index.html': 'strict-parts/index.emd',
   'strict-book/only.html': 'strict-book/only.emd',
-  'own/index.html': 'own.emd',
-  'lacks/index.html': 'lacks.emd',
-  'deep/index.html': 'top/deep/index.emd',
+  'own.html': 'own.emd',
+  'lacks.html': 'lacks.emd',
+  'top/deep/index.html': 'top/deep/index.emd',
 };
-const NOT_EDITABLE = ['group/guide/index.html', 'group/guide/inline.html', 'imprint/index.html', 'ghost/index.html', 'inbook/index.html', 'inbook/all-here.html'];
+const NOT_EDITABLE = ['guide/index.html', 'guide/inline.html', 'imprint.html', 'ghost/index.html', 'inbook/index.html', 'inbook/all-here.html'];
 
 /** The page in jsdom, at its address in the site. */
 async function inPage(html, path, body) {
@@ -136,12 +136,15 @@ export async function run_tests() {
         assert.ok(!html.includes('class="enscribe-modes"') && !told(html), `${path} has no source of its own, so no control`);
       }
       const files = [...built.files.keys()].sort();
-      const folders = new Set(Object.keys(EDITABLE).map((path) => dirname(path)));
-      assert.deepEqual(files, [REFERENCES, ...[...folders].map((d) => join(d, SOURCE))].sort(), 'one file with the site\'s references, one with the source of each page or book that can be edited, and no other: a book written in its main file keeps it to itself');
+      // Beside a folder's page or a book, `enscribe-source.json`; beside a page built from its own file, one named after it,
+      // as several such pages share a folder (delivery-modes.md, "An editor on a built page"; #939).
+      const SOURCES = [SOURCE, `about.${SOURCE}`, `guide/${SOURCE}`, `strict.${SOURCE}`, `strict-parts/${SOURCE}`, `strict-book/${SOURCE}`,
+        `own.${SOURCE}`, `lacks.${SOURCE}`, `top/deep/${SOURCE}`];
+      assert.deepEqual(files, [REFERENCES, ...SOURCES].sort(), 'one file with the site\'s references, one with the source of each page or book that can be edited, and no other: a book written in its main file keeps it to itself');
       const home = JSON.parse(built.files.get(SOURCE));
       assert.deepEqual([home.main, Object.keys(home.files).sort()], ['index.emd', ['data.csv', 'index.emd', 'parts/more.emd', 'refs.bib']], 'a page\'s source travels with every file the page reads, and no other');
       assert.equal(home.files['index.emd'], FILES['home/index.emd'], 'as it was written');
-      const book = JSON.parse(built.files.get(`group/guide/${SOURCE}`));
+      const book = JSON.parse(built.files.get(`guide/${SOURCE}`));
       assert.deepEqual(Object.keys(book.files).sort(), ['first.emd', 'index.emd', 'second.emd'], 'a book has one, with all its chapters');
       for (const [name, text] of built.files) assert.ok(!text.includes(dir), `${name} holds no path of the author's computer`);
       console.log('PASS: editable website — each page with a source of its own has the control, with its source beside it; the others have neither');
@@ -153,7 +156,9 @@ export async function run_tests() {
       await inPage(built.pages.get(path), path, async (document) => {
         const html = built.pages.get(path);
         const page = told(html);
-        const source = JSON.parse(built.files.get(join(dirname(path), SOURCE)));
+        // The source beside the page, by the name the page gives its editor (`enscribe-source.json`, or one named after a page
+        // built from its own file).
+        const source = JSON.parse(built.files.get(join(dirname(path), page.files.source)));
         const asBuilt = asRead(document);
         let type; let shownText; let mounts = 0;
         const editorFactory = async () => ({ mount(el, { value, onChange }) { mounts += 1; shownText = value; type = onChange; return { destroy() {}, setValue: onChange }; } });
@@ -185,14 +190,14 @@ export async function run_tests() {
     }
     console.log(`PASS: editable website — THE LAW: on each of ${Object.keys(EDITABLE).length} kinds of page, a change undone gives back the page as it was built`);
 
-    // ── A name from / on a page the menu places above its own folder (#625, reply 57) ───────────────────
+    // ── A name from / on a page two folders down, where its file stands (#625, reply 57; #939) ─────────────
     {
-      const deep = built.pages.get('deep/index.html');
+      const deep = built.pages.get('top/deep/index.html');
       const srcs = [...deep.matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]).sort();
-      assert.deepEqual(srcs, ['../guide/pic.png', '../guide/pic.png', '../home/pic.png'], `the page writes each picture from / from its place, one in <data> and one in a box too: ${srcs}`);
-      assert.ok(deep.includes('href="../home/parts/more.emd"'), 'and a link in its short form');
+      assert.deepEqual(srcs, ['../../guide/pic.png', '../../guide/pic.png', '../../home/pic.png'], `the page writes each picture from / from its place, one in <data> and one in a box too: ${srcs}`);
+      assert.ok(deep.includes('href="../../home/parts/more.emd"'), 'and a link in its short form');
       // The law above drew this page in its editor, and found it the page as built: the editor writes them so too.
-      console.log('PASS: editable website — a page the menu places above its folder writes each name from / from its place, and so does its editor');
+      console.log('PASS: editable website — a page two folders down writes each name from / from its place, and so does its editor');
     }
 
     // ── #1060: the editor on a built page catches a loop back through the page's own file, named from `/`, at its first
@@ -206,13 +211,13 @@ export async function run_tests() {
         'birds/heron/part.emd': 'Part words.\n\n<include src=/birds/heron/index.emd />\n',
       })) { mkdirSync(dirname(join(from, name)), { recursive: true }); writeFileSync(join(from, name), text); }
       const looped = build(from);
-      const path = 'heron/index.html';
+      const path = 'birds/heron/index.html';
       const html = looped.pages.get(path);
       const chain = 'include cycle: index.emd → part.emd → /birds/heron/index.emd';
       assert.ok(html && html.includes(chain), 'the build catches the loop at its first return');
       await inPage(html, path, async (document) => {
         let type;
-        const source = JSON.parse(looped.files.get(`heron/${SOURCE}`));
+        const source = JSON.parse(looped.files.get(`birds/heron/${SOURCE}`));
         await editBuiltPage({ page: told(html), source, references: JSON.parse(looped.files.get(REFERENCES)), mode: 'edit',
           editorFactory: async () => ({ mount(el, { onChange }) { type = onChange; return {}; } }) });
         type(source.files['index.emd'].replace('Change me.', 'It is changed.'));
@@ -227,12 +232,12 @@ export async function run_tests() {
     }
 
     // ── The words of a file that could not be read, without the author's folders (#574) ─────────────────
-    assert.deepEqual(JSON.parse(built.files.get(`lacks/${SOURCE}`)).files['gone.bib'], { error: 'file not found' });
+    assert.deepEqual(JSON.parse(built.files.get(`lacks.${SOURCE}`)).files['gone.bib'], { error: 'file not found' });
 
     // ── The author picks light or dark in the gear, and sees it ────────────────────────────────────────
-    await inPage(built.pages.get('own/index.html'), 'own/', async (document) => {
+    await inPage(built.pages.get('own.html'), 'own.html', async (document) => {
       let text;
-      await editBuiltPage({ page: told(built.pages.get('own/index.html')), source: JSON.parse(built.files.get(`own/${SOURCE}`)), references, mode: 'edit',
+      await editBuiltPage({ page: told(built.pages.get('own.html')), source: JSON.parse(built.files.get('own.enscribe-source.json')), references, mode: 'edit',
         editorFactory: async () => ({ mount(el, { value, onChange }) { text = value; return { setValue(next) { text = next; onChange(next); } }; } }) });
       const gear = document.querySelector('details.enscribe-shell-settings');
       gear.open = true; await new Promise((r) => setTimeout(r, 5));
@@ -244,14 +249,14 @@ export async function run_tests() {
     });
 
     // ── A book's chapter keeps its address when its title changes ──────────────────────────────────────
-    await inPage(built.pages.get('group/guide/second.html'), 'group/guide/second.html', async (document) => {
+    await inPage(built.pages.get('guide/second.html'), 'guide/second.html', async (document) => {
       let type;
-      const html = built.pages.get('group/guide/second.html');
-      await editBuiltPage({ page: told(html), source: JSON.parse(built.files.get(`group/guide/${SOURCE}`)), references, mode: 'edit', editorFactory: async () => ({ mount(el, { onChange }) { type = onChange; return {}; } }) });
+      const html = built.pages.get('guide/second.html');
+      await editBuiltPage({ page: told(html), source: JSON.parse(built.files.get(`guide/${SOURCE}`)), references, mode: 'edit', editorFactory: async () => ({ mount(el, { onChange }) { type = onChange; return {}; } }) });
       type(FILES['guide/second.emd'].replace('"Second"', '"Renamed"'));
       document.querySelector('button[data-enscribe-mode="view"]').click();
       const rail = [...document.querySelectorAll('nav.enscribe-chapter-rail a')].find((a) => a.textContent.includes('Renamed'));
-      assert.equal(rail && new URL(rail.getAttribute('href'), document.location.href).pathname, '/site/group/guide/second.html', 'a chapter with a new title is still at the address it was built at');
+      assert.equal(rail && new URL(rail.getAttribute('href'), document.location.href).pathname, '/site/guide/second.html', 'a chapter with a new title is still at the address it was built at');
     });
 
     // ── (1) again, by the command: what is in the site's folder, and what it says ──────────────────────
@@ -268,14 +273,17 @@ export async function run_tests() {
 
       const yes = run('editable');
       assert.deepEqual(readdirSync(yes.to).filter((n) => ENGINE.includes(n) || n === 'default.css'), ENGINE, 'the engine, the editor and its styles stand once, at the root, and nothing the pages do not use');
-      assert.ok(existsSync(join(yes.to, REFERENCES)) && existsSync(join(yes.to, 'group/guide', SOURCE)));
+      assert.ok(existsSync(join(yes.to, REFERENCES)) && existsSync(join(yes.to, 'guide', SOURCE)));
       assert.equal(count(yes.said, PUBLISHED), 1, `the build says once that the source is published, comments included: ${yes.said}`);
       assert.ok(readFileSync(join(yes.to, SOURCE), 'utf8').includes('a private remark') && !readFileSync(join(yes.to, 'index.html'), 'utf8').includes('a private remark'), 'a comment is in the published source, and the page does not show it');
 
       for (const config of ['', 'editable=false']) {
         const no = run(config);
         const all = readdirSync(no.to, { recursive: true }).map(String);
-        assert.deepEqual(all.filter((n) => /enscribe|editor|default\.css|\.emd$|\.json$/.test(n)), [], `#726: a site whose author did not ask ("${config}") holds nothing of an editor, and no file no page uses`);
+        // The one source file it holds is the file a page links to (top/deep/index.emd's `<a /home/parts/more.emd>`): a site
+        // holds the files its pages name (website.md, "What a website's outputs hold"; #1088).
+        const found = all.filter((n) => /enscribe|editor|default\.css|\.emd$|\.json$/.test(n)).map((n) => n.split('\\').join('/'));
+        assert.deepEqual(found, ['home/parts/more.emd'], `#726: a site whose author did not ask ("${config}") holds nothing of an editor, and no file no page names: ${found.join(', ')}`);
         assert.ok(!no.said.includes('edited'), no.said);
         for (const n of all.filter((x) => x.endsWith('.html'))) assert.ok(!/enscribe-modes"|data-enscribe-page-editor|Open in playground/.test(readFileSync(join(no.to, n), 'utf8')), `${n} has nothing of an editor`);
       }
@@ -286,12 +294,12 @@ export async function run_tests() {
 
     // ── The docs site's old addresses, /live/…, lead to the pages themselves (scripts/forward-live.mjs) ─────
     {
-      const addresses = Object.fromEntries(Object.entries(references.pages).map(([slug, p]) => [slug, p.address]));
+      const addresses = Object.fromEntries(Object.entries(references.pages).map(([slug, p]) => [slug, { address: p.address, folder: p.folder }]));
       for (const [old, now] of Object.entries({
-        '': '../', '?page=home': '../', '?page=about': '../group/about/', '?page=about&edit': '../group/about/?edit',
-        '?page=about&edit=#sec:about-part': '../group/about/?edit#sec:about-part', '?page=guide': '../group/guide/',
-        '?page=guide&chapter=first#sec:first-part': '../group/guide/first.html#sec:first-part',
-        '?page=nosuch': '../', '?page=constructor': '../', '?page=guide&chapter=../x': '../group/guide/..%2Fx.html',
+        '': '../', '?page=home': '../', '?page=about': '../about.html', '?page=about&edit': '../about.html?edit',
+        '?page=about&edit=#sec:about-part': '../about.html?edit#sec:about-part', '?page=guide': '../guide/',
+        '?page=guide&chapter=first#sec:first-part': '../guide/first.html#sec:first-part',
+        '?page=nosuch': '../', '?page=constructor': '../', '?page=guide&chapter=../x': '../guide/..%2Fx.html',
       })) {
         const u = new URL(old, 'https://example.org/live/');
         assert.equal(forward(addresses, u.search, u.hash), now, `/live/${old} leads to ${now}`);
@@ -349,10 +357,10 @@ async function inBrowser(dir, from) {
     const open = async (path, width = 1300) => { const p = await browser.page(false); await p.setViewport({ width, height: 900 }); await p.goto(base + path); return p; };
 
     // The page stands; its files are fetched quietly, and nothing of them runs until a press.
-    let p = await open('/group/about/');
+    let p = await open('/about.html');
     assert.deepEqual([(await state(p)).buttons, (await state(p)).pressed], ['View,Edit,Side by side', 'View'], 'an article opens in View, with the three buttons');
     for (let i = 0; i < 100 && asked.filter((a) => /enscribe|editor/.test(a)).length < 5; i++) await wait(50);
-    assert.deepEqual(asked.filter((a) => /enscribe|editor/.test(a)).sort(), [`/${REFERENCES}`, ...ENGINE.map((n) => `/${n}`), `/group/about/${SOURCE}`].sort(), 'in the background it fetches the engine, the editor, its styles, the page\'s source and the site\'s references');
+    assert.deepEqual(asked.filter((a) => /enscribe|editor/.test(a)).sort(), [`/${REFERENCES}`, ...ENGINE.map((n) => `/${n}`), '/about.enscribe-source.json'].sort(), 'in the background it fetches the engine, the editor, its styles, the page\'s source and the site\'s references');
     await wait(200);
     assert.equal((await state(p)).engine, false, 'and runs none of them');
     const before = asked.length; refuse = true;   // from here on, the files are to be had no more
@@ -366,12 +374,12 @@ async function inBrowser(dir, from) {
 
     // Pressed before they have come: the page says so, and the last press counts, once.
     hold = 700;
-    p = await open('/group/about/');
+    p = await open('/about.html');
     await press(p, 'edit');
     const early = await state(p);
     assert.deepEqual([early.status, early.pressed, early.editors], [SAVE_STATUS.opening.text, 'Edit', 0], 'pressed at once, it says that the editor is on its way');
     await press(p, 'view'); assert.deepEqual([(await state(p)).status, (await state(p)).pressed], ['', 'View'], 'a reader who goes back to View meanwhile reads on');
-    const asking = await open('/group/about/?edit'); await press(asking, 'view');
+    const asking = await open('/about.html?edit'); await press(asking, 'view');
     assert.equal((await state(asking)).edit, false, 'and the address asks for the editor no more');
     await asking.emulatePrint(true);
     assert.equal(await asking.eval(() => document.querySelector('.enscribe-modes').getClientRects().length), 0, 'the buttons are not printed, also before the editor has come');
@@ -383,12 +391,12 @@ async function inBrowser(dir, from) {
     hold = 0;
 
     // An address that asks for the editor; a narrow screen; a chapter.
-    p = await open('/imprint/'); await p.eval(() => localStorage.clear());   // a reader who has picked nothing yet
-    p = await open('/group/about/?edit'); await until(p, editor, '`?edit` opens the editor');
+    p = await open('/imprint.html'); await p.eval(() => localStorage.clear());   // a reader who has picked nothing yet
+    p = await open('/about.html?edit'); await until(p, editor, '`?edit` opens the editor');
     assert.equal((await state(p)).mode, 'side', '`?edit` opens Side by side where it fits');
-    p = await open('/group/about/?edit', 600); await until(p, editor, '`?edit` on a narrow screen opens the editor');
+    p = await open('/about.html?edit', 600); await until(p, editor, '`?edit` on a narrow screen opens the editor');
     assert.deepEqual([(await state(p)).mode, (await state(p)).buttons], ['edit', 'View,Edit'], 'and Edit on a narrow one');
-    p = await open('/group/guide/first.html');
+    p = await open('/guide/first.html');
     assert.equal((await state(p)).buttons, 'View,Edit,Side by side', 'a chapter has the buttons an article has (#722)');
     await press(p, 'edit'); await until(p, editor, 'a chapter\'s editor opens');
     await p.type('.cm-content', 'Typed. '); await press(p, 'view');
@@ -400,40 +408,40 @@ async function inBrowser(dir, from) {
     const link = async (tab, href) => { await tab.eval((h) => { const a = document.createElement('a'); a.href = h; document.body.append(a); a.click(); }, href); await until(tab, (h) => location.pathname === new URL(h, location.origin).pathname && document.readyState === 'complete', `the link to ${href} is followed`, href); };
     const back = async (tab, to) => { await tab.eval(() => { setTimeout(() => history.back(), 0); }); await until(tab, (h) => location.pathname === h && document.readyState === 'complete', `back at ${to}`, to); };
     const inState = async (tab, mode, what) => { await until(tab, (m) => (document.querySelector('.enscribe-edit-main')?.getAttribute('data-enscribe-mode') ?? 'view') === m && document.querySelector('[data-edit-status]').textContent === '', what, mode); const s = await state(tab); assert.deepEqual([s.pressed, s.edit], [{ view: 'View', edit: 'Edit', side: 'Side by side' }[mode], mode !== 'view'], `${what}: the button and the address`); return s; };
-    p = await open('/group/about/');
+    p = await open('/about.html');
     await press(p, 'side'); await inState(p, 'side', 'Side by side on one page');
-    await link(p, '/group/guide/first.html'); await inState(p, 'side', 'a chapter, reached by a link');
-    await link(p, '/group/guide/'); assert.equal((await state(p)).buttons, '', 'the cover has no editor');
-    await link(p, '/group/guide/second.html'); await inState(p, 'side', 'the chapter after it');
+    await link(p, '/guide/first.html'); await inState(p, 'side', 'a chapter, reached by a link');
+    await link(p, '/guide/'); assert.equal((await state(p)).buttons, '', 'the cover has no editor');
+    await link(p, '/guide/second.html'); await inState(p, 'side', 'the chapter after it');
     await press(p, 'edit'); await p.reload(); await inState(p, 'edit', 'loaded again');
-    await link(p, '/strict/'); await inState(p, 'edit', 'the next page'); await press(p, 'view');
-    await link(p, '/own/'); await wait(200);
+    await link(p, '/strict.html'); await inState(p, 'edit', 'the next page'); await press(p, 'view');
+    await link(p, '/own.html'); await wait(200);
     assert.deepEqual([(await inState(p, 'view', 'a reader back in View')).engine], [false], 'reads on, and nothing of the editor runs');
-    await back(p, '/strict/'); await inState(p, 'view', 'back at a page left in View');
-    await back(p, '/group/guide/second.html'); await inState(p, 'view', 'back at a page left in Edit');
-    await link(p, '/own/?edit'); await inState(p, 'edit', 'a link that asks for the editor');
-    await link(p, '/lacks/'); await inState(p, 'edit', 'puts the reader in the state');
+    await back(p, '/strict.html'); await inState(p, 'view', 'back at a page left in View');
+    await back(p, '/guide/second.html'); await inState(p, 'view', 'back at a page left in Edit');
+    await link(p, '/own.html?edit'); await inState(p, 'edit', 'a link that asks for the editor');
+    await link(p, '/lacks.html'); await inState(p, 'edit', 'puts the reader in the state');
     // Pressed, and gone before the editor has come; the words of the next page are there before it.
     hold = 700;
-    await p.eval(() => localStorage.clear()); p = await open('/own/?edit', 600);
+    await p.eval(() => localStorage.clear()); p = await open('/own.html?edit', 600);
     assert.equal((await state(p)).pressed, 'Edit', 'on its way on a narrow screen');
     await p.setViewport({ width: 1300, height: 900 }); await wait(50);
     assert.deepEqual([(await state(p)).pressed, (await state(p)).status], ['Side by side', SAVE_STATUS.opening.text], 'and made wide meanwhile');
-    p = await open('/group/about/'); await press(p, 'side'); await link(p, '/strict/');
+    p = await open('/about.html'); await press(p, 'side'); await link(p, '/strict.html');
     const first = await state(p);
     assert.deepEqual([first.pressed, first.status, first.mode, await p.eval(() => document.querySelector('article').getBoundingClientRect().height > 0)], ['Side by side', SAVE_STATUS.opening.text, null, true], 'the page is shown first, as any page is, and says what is to come');
     await inState(p, 'side', 'then it goes into the state'); hold = 0;
-    await p.setViewport({ width: 600, height: 900 }); await link(p, '/group/about/'); assert.equal((await state(p)).pressed, 'Edit', 'on a narrow screen, as Edit'); await inState(p, 'edit', 'on a narrow screen');
+    await p.setViewport({ width: 600, height: 900 }); await link(p, '/about.html'); assert.equal((await state(p)).pressed, 'Edit', 'on a narrow screen, as Edit'); await inState(p, 'edit', 'on a narrow screen');
 
     await besideItsSource(browser, base, out);
 
     // Another site at the same host, in the same tab.
-    p = await open('/group/about/'); await press(p, 'edit'); await inState(p, 'edit', 'Edit on one site');
+    p = await open('/about.html'); await press(p, 'edit'); await inState(p, 'edit', 'Edit on one site');
     await link(p, '/beside/built/lists/two.html'); await inState(p, 'view', 'another site at the same host has its own state');
 
     // Files that cannot be had.
     refuse = true;
-    p = await open('/group/about/?edit');
+    p = await open('/about.html?edit');
     await until(p, () => document.querySelector('[data-edit-status]').textContent.startsWith('The editor'), 'a failed load is said');
     const failed = await state(p);
     assert.deepEqual([failed.status, failed.why, failed.pressed, failed.edit], [SAVE_STATUS.notLoaded.text, SAVE_STATUS.notLoaded.title, 'View', false], 'the page stays as it is, in View');
@@ -442,21 +450,21 @@ async function inBrowser(dir, from) {
     assert.equal((await state(p)).status, '');
 
     // From a folder on the disk.
-    p = await browser.page(false); await p.goto(pathToFileURL(join(out, 'group/about/index.html')).href);
+    p = await browser.page(false); await p.goto(pathToFileURL(join(out, 'about.html')).href);
     await press(p, 'edit');
     await until(p, () => document.querySelector('[data-edit-status]').textContent !== '' && document.querySelector('[data-edit-status]').textContent !== 'Opening…', 'from the disk, it is said');
     assert.deepEqual([(await state(p)).status, (await state(p)).why], [SAVE_STATUS.fromDisk.text, SAVE_STATUS.fromDisk.title], 'a page opened from the disk says why it cannot be edited');
-    await p.goto(pathToFileURL(join(out, 'strict/index.html')).href); await wait(300);
+    await p.goto(pathToFileURL(join(out, 'strict.html')).href); await wait(300);
     assert.deepEqual([(await state(p)).status, (await state(p)).pressed], ['', 'View'], 'and the next one says nothing: there no page can be edited');
 
     // Back at a page the browser has kept as it stood, before its editor was ever asked for, and after.
     const keeps = await openBrowser(driver, /-core$/.test(driver.name) ? findChromium() : undefined, { keepsPages: true });
     try {
-      p = await keeps.page(false); await p.setViewport({ width: 1300, height: 900 }); await p.goto(`${base}/group/about/`);
+      p = await keeps.page(false); await p.setViewport({ width: 1300, height: 900 }); await p.goto(`${base}/about.html`);
       for (const [mode, left] of [['edit', 'View'], ['view', 'Edit']]) {
         await p.eval(() => addEventListener('pageshow', (e) => { window.kept = e.persisted; }));
-        await link(p, '/strict/'); await wait(200); await press(p, mode); if (mode === 'edit') await until(p, editor, 'the editor opens');
-        await back(p, '/group/about/');
+        await link(p, '/strict.html'); await wait(200); await press(p, mode); if (mode === 'edit') await until(p, editor, 'the editor opens');
+        await back(p, '/about.html');
         assert.equal(await p.eval(() => window.kept), true, 'the browser had kept the page');
         await inState(p, mode, `back at a page left in ${left}, with the reader in ${mode} since`);
       }

@@ -19,9 +19,6 @@ export const pdfOfShown = (name, folder) => {
   return isFileOn(resolve(folder, pdf)) ? pdf : null;
 };
 
-/** Whether a file is the SVG made of the PDF beside it, which a copy of its folder leaves out: each build makes it again. */
-export const isMadeSvg = (path) => /\.pdf\.svg$/i.test(path) && isFileOn(path.slice(0, -'.svg'.length));
-
 /**
  * What a run says once of its pictures in PDF, each by the name it is said by (from the build's own folder, so that two
  * files of one name stay two): those of several pages, those that could not be read, and those not made for want of the tool.

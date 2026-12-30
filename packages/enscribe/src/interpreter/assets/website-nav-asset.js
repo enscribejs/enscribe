@@ -82,36 +82,36 @@ export function buildShellActions({ modes = false, repoUrl = null, floating = fa
 // The corner's CSS — exported SEPARATELY so standalone live shells (which never load the website
 // chrome CSS) can inject exactly this block; WEBSITE_NAV_CSS includes it below (one source).
 export const SHELL_ACTIONS_CSS = `
-.enscribe-shell-actions { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--enscribe-space-2, 0.5rem); }
+.enscribe-shell-actions { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--enscribe-space-2); }
 .enscribe-shell-action {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 2rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: 6px;
-  color: var(--enscribe-text-muted, #57606a); background: none; border: none; cursor: pointer;
+  min-width: 2rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: var(--enscribe-radius);
+  color: var(--enscribe-text-muted); background: none; border: none; cursor: pointer;
   font-family: var(--enscribe-font-sans); font-size: 0.9rem; font-weight: 600; text-decoration: none;
 }
-.enscribe-shell-action:hover { color: var(--enscribe-text-primary, #1f2328); background: var(--enscribe-bg-subtle, #f6f8fa); }
+.enscribe-shell-action:hover { color: var(--enscribe-text-primary); background: var(--enscribe-bg-subtle); }
 .enscribe-shell-action--github svg { display: block; }
 /* #718: the one control — a row of buttons, the one in force filled in. Save and the status stand beside it. */
-.enscribe-modes { display: inline-flex; border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 7px; overflow: hidden; }
+.enscribe-modes { display: inline-flex; border: 1px solid var(--enscribe-border); border-radius: 7px; overflow: hidden; }
 .enscribe-modes[hidden] { display: none; }
 .enscribe-mode {
   appearance: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; padding: 0.25rem 0.65rem;
-  border: 0; border-inline-start: 1px solid var(--enscribe-border, #d8dee4); background: none; cursor: pointer;
-  color: var(--enscribe-text-muted, #57606a); font-family: var(--enscribe-font-sans); font-size: 0.85rem; font-weight: 600; white-space: nowrap;
+  border: 0; border-inline-start: 1px solid var(--enscribe-border); background: none; cursor: pointer;
+  color: var(--enscribe-text-muted); font-family: var(--enscribe-font-sans); font-size: 0.85rem; font-weight: 600; white-space: nowrap;
 }
 .enscribe-mode:first-child { border-inline-start: 0; }
 .enscribe-mode[hidden] { display: none; }
-.enscribe-mode:hover { color: var(--enscribe-text-primary, #1f2328); background: var(--enscribe-bg-subtle, #f6f8fa); }
-.enscribe-mode[aria-pressed="true"] { color: var(--enscribe-bg, #fff); background: var(--enscribe-link, #0969da); }
+.enscribe-mode:hover { color: var(--enscribe-text-primary); background: var(--enscribe-bg-subtle); }
+.enscribe-mode[aria-pressed="true"] { color: var(--enscribe-bg); background: var(--enscribe-link); }
 @media print { .enscribe-modes.enscribe-modes, .enscribe-edit-says { display: none; } }
-.enscribe-edit-save { appearance: none; min-height: 2rem; padding: 0.25rem 0.75rem; border: 0; border-radius: 6px; background: var(--enscribe-link, #0969da); color: var(--enscribe-bg, #fff); cursor: pointer; font-family: var(--enscribe-font-sans); font-size: 0.85rem; font-weight: 600; }
+.enscribe-edit-save { appearance: none; min-height: 2rem; padding: 0.25rem 0.75rem; border: 0; border-radius: var(--enscribe-radius); background: var(--enscribe-link); color: var(--enscribe-bg); cursor: pointer; font-family: var(--enscribe-font-sans); font-size: 0.85rem; font-weight: 600; }
 .enscribe-edit-save[hidden] { display: none; }
 .enscribe-edit-save:hover { filter: brightness(0.94); }
 .enscribe-edit-save:disabled { opacity: 0.6; cursor: default; }
-.enscribe-edit-status { font-family: var(--enscribe-font-sans); font-size: 0.8rem; color: var(--enscribe-text-secondary, #555); }
+.enscribe-edit-status { font-family: var(--enscribe-font-sans); font-size: 0.8rem; color: var(--enscribe-text-secondary); }
 .enscribe-edit-says { display: inline-flex; align-items: center; gap: 0.35rem; }
 /* Empty, it takes no room but stays in the accessibility tree: a status that appears with its words is not announced. */
-.enscribe-edit-says:has(> .enscribe-edit-status:empty) { margin-inline-start: calc(-1 * var(--enscribe-space-2, 0.5rem)); }
+.enscribe-edit-says:has(> .enscribe-edit-status:empty) { margin-inline-start: calc(-1 * var(--enscribe-space-2)); }
 /* Its note opens to the left, away from the edge of the window, and is large enough to a finger. */
 .enscribe-edit-why[hidden] { display: none; }
 .enscribe-edit-why > summary::after { content: ""; position: absolute; inset: -0.45rem; }
@@ -121,11 +121,11 @@ export const SHELL_ACTIONS_CSS = `
    centered, so the corner (top-anchored) shares no band with them. */
 .enscribe-shell-actions--floating {
   position: fixed; top: 0.6rem; right: 0.75rem; z-index: 120; margin-left: 0;
-  background: var(--enscribe-bg, #fff); border: 1px solid var(--enscribe-border, #d8dee4);
-  border-radius: 10px; padding: 0.2rem 0.45rem; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  background: var(--enscribe-bg); border: 1px solid var(--enscribe-border);
+  border-radius: 10px; padding: 0.2rem 0.45rem; box-shadow: var(--enscribe-shadow);
 }
 /* The corner stands over the page, so the page begins below it: on a phone it covered the title (#718). */
-body:has(> .enscribe-shell-actions-holder) { margin-top: max(var(--enscribe-space-12, 3rem), 4.25rem); }
+body:has(> .enscribe-shell-actions-holder) { margin-top: max(var(--enscribe-space-12), 4.25rem); }
 ${SETTINGS_PANEL_CSS}`;
 
 // The website chrome CSS. Modeled on the original docs-site site.css (now in notes/archive/old-docs-site/), retoken'd to --enscribe-*.
@@ -139,24 +139,24 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 /* Positioned, so that in a window narrower than 56.25em, where the bar does not fold (scripts do not run), it is the
    frame a group's list stands in (below); from 56.25em up it is sticky, which positions it too. */
 .enscribe-site-header {
-  position: relative; display: flex; align-items: center; gap: var(--enscribe-space-6, 1.5rem); flex-wrap: wrap;
-  padding: var(--enscribe-space-3, 0.6rem) var(--enscribe-space-5, 1.25rem);
-  border-bottom: 1px solid var(--enscribe-border, #d8dee4);
-  z-index: 100; background: var(--enscribe-bg, #fff);
+  position: relative; display: flex; align-items: center; gap: var(--enscribe-space-6); flex-wrap: wrap;
+  padding: var(--enscribe-space-3) var(--enscribe-space-5);
+  border-bottom: 1px solid var(--enscribe-border);
+  z-index: 100; background: var(--enscribe-bg);
 }
 .enscribe-site-brand {
   display: inline-flex; align-items: center; gap: 0.5rem;
   font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em;
-  color: var(--enscribe-text-primary, #1f2328); text-decoration: none;
+  color: var(--enscribe-text-primary); text-decoration: none;
 }
 .enscribe-site-brand-icon { height: 1.4rem; width: auto; display: block; }
 .enscribe-site-nav { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; }
 .enscribe-site-nav-link, .enscribe-site-dropdown-toggle {
-  font-size: 0.9rem; color: var(--enscribe-text-muted, #57606a);
+  font-size: 0.9rem; color: var(--enscribe-text-muted);
   text-decoration: none; background: none; border: none; padding: 0; cursor: pointer; font: inherit;
 }
-.enscribe-site-nav-link:hover, .enscribe-site-dropdown-toggle:hover { color: var(--enscribe-text-primary, #1f2328); }
-.enscribe-site-nav-link[aria-current="page"] { color: var(--enscribe-text-primary, #1f2328); font-weight: 600; }
+.enscribe-site-nav-link:hover, .enscribe-site-dropdown-toggle:hover { color: var(--enscribe-text-primary); }
+.enscribe-site-nav-link[aria-current="page"] { color: var(--enscribe-text-primary); font-weight: 600; }
 /* The folded bar's menu button (#1065): drawn only where the bar folds, below. */
 .enscribe-site-menu-toggle { display: none; }
 /* The bar folds in a narrow window (master-document.md, "The bar folds in a narrow window"; #1065): one bar, shown two
@@ -167,21 +167,21 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
    site's name takes the room the button and the corner leave, its words wrapping, so the three keep one row with a
    long name and with the editor's controls in the corner. On screens only: a printed page shows the bar's items. */
 @media screen and (not (min-width: 56.25em)) {
-  :root[data-enscribe-bar-folds] .enscribe-site-header { column-gap: var(--enscribe-space-3, 0.6rem); row-gap: 0; }
+  :root[data-enscribe-bar-folds] .enscribe-site-header { column-gap: var(--enscribe-space-3); row-gap: 0; }
   :root[data-enscribe-bar-folds] .enscribe-site-menu-toggle {
     display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
-    padding: 0; border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 6px; background: none;
-    color: var(--enscribe-text-primary, #1f2328); cursor: pointer;
+    padding: 0; border: 1px solid var(--enscribe-border); border-radius: var(--enscribe-radius); background: none;
+    color: var(--enscribe-text-primary); cursor: pointer;
   }
   :root[data-enscribe-bar-folds] .enscribe-site-menu-toggle svg { width: 1.25rem; height: 1.25rem; }
   :root[data-enscribe-bar-folds] .enscribe-site-brand { flex: 1 1 0; min-width: 0; }
   /* nowrap: a column that wraps is as wide as its widest item, and a long word in a group's list would widen it. */
   :root[data-enscribe-bar-folds] .enscribe-site-nav {
     order: 1; flex-basis: 100%; min-width: 0; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0;
-    padding: var(--enscribe-space-2, 0.5rem) 0 0;
+    padding: var(--enscribe-space-2) 0 0;
   }
   :root[data-enscribe-bar-folds] .enscribe-site-header:not([data-menu-open]) > .enscribe-site-nav { display: none; }
-  :root[data-enscribe-bar-folds] .enscribe-site-nav > * { padding: 0.45rem 0; border-top: 1px solid var(--enscribe-border, #d8dee4); }
+  :root[data-enscribe-bar-folds] .enscribe-site-nav > * { padding: 0.45rem 0; border-top: 1px solid var(--enscribe-border); }
   /* A group's name is a full row, as a page's link is, so a tap anywhere on the row opens it. */
   :root[data-enscribe-bar-folds] .enscribe-site-nav .enscribe-site-dropdown-toggle { display: block; }
   :root[data-enscribe-bar-folds] .enscribe-site-dropdown-panel {
@@ -194,7 +194,7 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 /* <summary> is the toggle: drop the default disclosure marker (both engines) and keep the nav-link look. */
 .enscribe-site-dropdown-toggle { display: inline-block; list-style: none; cursor: pointer; }
 .enscribe-site-dropdown-toggle::-webkit-details-marker { display: none; }
-.enscribe-site-dropdown[open] > .enscribe-site-dropdown-toggle { color: var(--enscribe-text-primary, #1f2328); }
+.enscribe-site-dropdown[open] > .enscribe-site-dropdown-toggle { color: var(--enscribe-text-primary); }
 /* The panel: hidden by default, revealed when the <details> is open. Where it stands (master-document.md, "Where the
    list stands"): in a window narrower than 56.25em the bar folds, and the list opens in place in the menu's column (the
    folded block below, #1065); where it does not fold (scripts do not run) the bar's items wrap and a group may stand
@@ -203,10 +203,10 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
    block below). */
 .enscribe-site-dropdown-panel {
   display: none;
-  position: absolute; top: 100%; left: var(--enscribe-space-5, 1.25rem); right: var(--enscribe-space-5, 1.25rem);
+  position: absolute; top: 100%; left: var(--enscribe-space-5); right: var(--enscribe-space-5);
   margin-top: 0.4rem; padding: 0.3rem 0;
-  border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 6px;
-  background: var(--enscribe-bg, #fff); box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 110;
+  border: 1px solid var(--enscribe-border); border-radius: var(--enscribe-radius);
+  background: var(--enscribe-bg); box-shadow: var(--enscribe-shadow-raised); z-index: 110;
 }
 .enscribe-site-dropdown[open] > .enscribe-site-dropdown-panel { display: block; }
 /* From 56.25em up the list stands a little below the name, and this strip fills the gap, so a pointer moving down
@@ -218,10 +218,10 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 }
 .enscribe-site-dropdown-item {
   display: block; padding: 0.35rem 0.9rem; font-size: 0.9rem;
-  color: var(--enscribe-text-muted, #57606a); text-decoration: none; overflow-wrap: break-word;
+  color: var(--enscribe-text-muted); text-decoration: none; overflow-wrap: break-word;
 }
-.enscribe-site-dropdown-item:hover { background: var(--enscribe-bg-subtle, #f6f8fa); color: var(--enscribe-text-primary, #1f2328); }
-.enscribe-site-dropdown-item[aria-current="page"] { color: var(--enscribe-text-primary, #1f2328); font-weight: 600; }
+.enscribe-site-dropdown-item:hover { background: var(--enscribe-bg-subtle); color: var(--enscribe-text-primary); }
+.enscribe-site-dropdown-item[aria-current="page"] { color: var(--enscribe-text-primary); font-weight: 600; }
 /* The layout: nav bar + content. The PAGE owns its own layout (an article's config-toc, a book's
    3-col) from default.css + WEBSITE_SHELL_CSS — the SAME .content model the static website shell uses.
    The shell imposes no on-this-page rail and no content-column grid. An opted-in config-sidebar sits
@@ -237,16 +237,19 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 .enscribe-site-sidebar > ul { padding-left: 0; }
 .enscribe-site-sidebar a, .enscribe-site-sidebar nav-label {
   display: block; padding: 0.2rem 0; font-size: 0.9rem;
-  color: var(--enscribe-text-muted, #57606a); text-decoration: none;
+  color: var(--enscribe-text-muted); text-decoration: none;
 }
-.enscribe-site-sidebar a:hover { color: var(--enscribe-link, #0969da); }
-.enscribe-site-sidebar a[aria-current="page"] { color: var(--enscribe-text-primary, #1f2328); font-weight: 600; }
-.enscribe-site-sidebar nav-label { font-weight: 600; color: var(--enscribe-text-primary, #1f2328); }
+.enscribe-site-sidebar a:hover { color: var(--enscribe-link); }
+.enscribe-site-sidebar a[aria-current="page"] { color: var(--enscribe-text-primary); font-weight: 600; }
+.enscribe-site-sidebar nav-label { font-weight: 600; color: var(--enscribe-text-primary); }
 .enscribe-site-footer {
   max-width: 84rem; margin: 2.5rem auto 0; padding: 1rem 1.75rem 2rem;
-  border-top: 1px solid var(--enscribe-border, #d8dee4);
-  font-size: 0.85rem; color: var(--enscribe-text-muted, #57606a);
+  border-top: 1px solid var(--enscribe-border);
+  font-size: 0.85rem; color: var(--enscribe-text-muted);
 }
+/* The bar's height below 56.25em, before bindBarHeight writes it and where scripts do not run: there the bar scrolls
+   away with the page and covers nothing, so 0. Said here and not as a fallback where it is read (#1106). */
+:root:has(.enscribe-site) { --enscribe-site-nav-height: 0px; }
 @media (min-width: 56.25em) {
   /* #782, #459: the top bar's height, said once (master-document.md, the site chrome). The bar stays at the top of
      the window while the page scrolls, so what stands below it asks how tall it is. In a wide window, where a
@@ -276,7 +279,7 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
      whole window: the sidebar stands at its left edge, and the rest is the page's room (master-document.md; reply 80,
      which lifted an 84rem limit that held a book's text at 496 px in any wider window). */
   .enscribe-site-withsidebar {
-    display: grid; column-gap: var(--enscribe-space-8, 2rem); align-items: start;
+    display: grid; column-gap: var(--enscribe-space-8); align-items: start;
     grid-template-columns: 14rem minmax(0, 1fr); grid-template-rows: auto 1fr;
   }
   /* The site's footer stands in the page's room, below the content (master-document.md, the footer's line): the

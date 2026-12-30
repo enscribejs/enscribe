@@ -37,10 +37,12 @@
 // (text/surface/link/accent/border floors, lib contrastReport) runs on every theme's
 // EFFECTIVE dark palette at generation AND at --check. A failing palette cannot be
 // baked — the fix is mechanism (b): an explicit per-token override in that theme.
-// Two structural checks ride along: no box-shadow may appear in the document
-// stylesheets (the shadows-on-dark classic; none exist today — if one is added it needs
-// a shadow token + a dark rule), and a derived-role token whose value is not plain hex
-// is a hard error (the contract promises hex there so derivation stays total).
+// A structural check rides along: a derived-role token whose value is not plain hex is a
+// hard error (the contract promises hex there so derivation stays total). A shadow token
+// is not derived from a colour: it keeps its light value in dark, as Bootstrap's shadows
+// do, unless a stylesheet gives it a dark value with the per-token override below. That
+// every shadow and colour in every shipped stylesheet goes through a token is the token
+// check's rule (scripts/gen-theme-tokens.mjs --check; #1106).
 
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
@@ -143,6 +145,12 @@ function computeFor(fileLabel, cssText, { isDefault, defaultDark }) {
   // with explicit overrides winning.
   const dark = new Map();
   for (const [name, value] of effectiveLight) {
+    if (ROLES[name] === 'shadow') {
+      // Not derived from a colour: a shadow's dark value is its light value, unless this stylesheet gives one by hand.
+      // In the dark palette like every other, so a theme's own shadow is carried into its dark block when it differs.
+      dark.set(name, explicit.get(name) ?? value);
+      continue;
+    }
     if (!DERIVED_ROLES.has(ROLES[name])) continue;
     if (explicit.has(name)) { dark.set(name, explicit.get(name)); continue; }
     const derived = deriveDark(name, value, ctx);
@@ -190,14 +198,6 @@ for (const t of targets) {
   // Freshness.
   const next = splice(t.text, renderBlock(t.result.emitted));
   if (next !== t.text) writes.push({ path: t.path, label: t.label, next });
-}
-
-// The shadows-on-dark classic, encoded: the document stylesheets carry no box-shadow
-// today; if one is added it needs a shadow token + a role + a dark rule — fail loud.
-for (const t of targets) {
-  if (/box-shadow\s*:/.test(t.text.replace(/\/\*[\s\S]*?\*\//g, ''))) {
-    failures.push(`${t.label}: box-shadow found — shadows need a token + a dark derivation rule (the shadows-on-dark bug)`);
-  }
 }
 
 if (mode === 'report') {

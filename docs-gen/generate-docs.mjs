@@ -4,9 +4,9 @@
 // itself generated from packages/ehtml/elements/*.md) + the semantic taxonomy order,
 // and EMITS the three generated doc surfaces into docs-source/:
 //
-//   docs-source/enscribe_vocabulary/  — Enscribe Shorthand Vocabulary (comprehensive)
+//   docs-source/enscribe-vocabulary/  — Enscribe Shorthand Vocabulary (comprehensive)
 //   docs-source/ehtml/                — eHTML Vocabulary (comprehensive)
-//   docs-source/authoring_guide/      — Authoring Guide (lighter, common-path)
+//   docs-source/authoring-guide/      — Authoring Guide (lighter, common-path)
 //
 // Each surface is a <meta type=book> index + one chapter per taxonomy family.
 // The hand-authored pages become generator output; `build:site` renders them.
@@ -1080,13 +1080,13 @@ function writeFile(dir, file, content) {
 
 const surfaces = [
   {
-    dir: join(DOCS, 'enscribe_vocabulary'), slug: 'enscribe-vocabulary',
+    dir: join(DOCS, 'enscribe-vocabulary'), slug: 'enscribe-vocabulary',
     title: 'The Enscribe Vocabulary',
     subtitle: 'Every author-facing construct — registers, arguments, and live examples',
     intro: ARGUMENT_CONVENTIONS,
     sectionFn: shorthandSection,
     // Preserve the curated Showcase page if it exists (not generated per-element).
-    extra: existsSync(join(DOCS, 'enscribe_vocabulary', 'showcase.emd')) ? [['showcase.emd', 'Showcase']] : [],
+    extra: existsSync(join(DOCS, 'enscribe-vocabulary', 'showcase.emd')) ? [['showcase.emd', 'Showcase']] : [],
   },
   {
     dir: join(DOCS, 'ehtml'), slug: 'ehtml',
@@ -1096,7 +1096,7 @@ const surfaces = [
     extra: [],
   },
   {
-    dir: join(DOCS, 'authoring_guide'), slug: 'authoring-guide',
+    dir: join(DOCS, 'authoring-guide'), slug: 'authoring-guide',
     title: 'The Enscribe Authoring Guide',
     subtitle: 'The common path, family by family — lighter than the full reference',
     intro: ARGUMENT_CONVENTIONS,
@@ -1114,7 +1114,7 @@ const surfaces = [
       ['citations.emd', 'Citations'],
       ['tags-across-lines.emd', 'Tags across lines'],
       ['multi-file-documents.emd', 'Multi-file documents'],
-    ].filter(([file]) => existsSync(join(DOCS, 'authoring_guide', file))),
+    ].filter(([file]) => existsSync(join(DOCS, 'authoring-guide', file))),
   },
 ];
 

@@ -39,7 +39,7 @@ const _a = Object.freeze({
           "maps_to": {
             "html": "href",
           },
-          "notes": "The URL or fragment identifier the anchor points to. Required\nfor hyperlinks; optional for anchors used as link targets.\n",
+          "notes": "The URL or fragment identifier the anchor points to. Required\nfor hyperlinks; optional for anchors used as link targets.\nA relative address names a file, read from the folder of the file\nthe link is written in, as a picture's `src` is: in a chapter\n`ch/one.emd`, `notes.pdf` is `ch/notes.pdf`. A page's name, a place,\na web address and a name from `/` are not read so.\n",
         },
         "target": {
           "maps_to": {

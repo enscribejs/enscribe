@@ -94,7 +94,9 @@ identically across all three shapes — no silently-dead keys. Per key on this s
 chapter, a preface, an appendix (the paging script, `chapterNav: true`). The part shown keeps its own foot
 links, the ones `page-navigation` places, and the script adds no bar of its own: a link to another part,
 those included, shows that part. So the links name each chapter as every list does ("1 Wells", never
-"1Wells"; a note in its title is no word of it: `toc-and-numbering.md`, "Scope and links"). With
+"1Wells"; a note in its title is no word of it: `toc-and-numbering.md`, "Scope and links"). The script takes a plain
+click on such a link only; a click with Ctrl, Cmd, Shift or Alt held is the browser's (`website.md`, "URL schemes and
+the parity contract", the live surface; #1110). With
 `page-navigation` off there are no foot links, as on every surface; the chapter rail, the ←/→ keys and,
 beside the rail, "Show whole book" still lead on. A page with neither the rail nor the foot links
 (`chapter-nav=false` and `page-navigation=false`) offers no way to a hidden part, so the script does not

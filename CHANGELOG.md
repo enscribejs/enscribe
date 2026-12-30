@@ -12,6 +12,39 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A `<config>` written in a website's menu after a page's item sets that page's settings, not the site's: the menu's
+  text is its page's. Write the site's settings (`editable`, `sidebar`) above the menu. Before, such a `<config>` set the
+  site's settings too.
+- A website's build publishes only the files its pages name, and the site's own: a file in a page's folder that no
+  page shows or links to is no longer published, and the built site does not publish a file a page only reads, such as
+  a table's data, whose rows are written into the page. A file to publish that no page names goes in the site's
+  `assets/` folder, which the build publishes whole. Before, a page kept in a folder of its own took every file of that
+  folder with it, in the built site and in the live folder: on Enscribe's own site, a picture that no page showed any
+  more (`revenue-2025.png`) and a table's data (`yields.csv`) were published so.
+- A website's build stops, before it writes anything, when a file a page names would be written at the place of one
+  the build writes itself, and names both: a page's `index.html` that the page links to beside its own file, or, in a
+  live folder, one of Enscribe's own (`default.css`). Before, one was written over the other, with no word.
+- A website's page is built where its file stands in the site's folder, as in Quarto: `guide/intro.emd` at
+  `guide/intro.html`, a folder's `index.emd` at the folder (`guide/`), and a page written in the menu at `<name>.html`
+  beside the main file; the home page stays at the site's top. Moving a page in the menu no longer changes its address.
+  Before, the address came from the page's place in the menu (`about/known-rough-edges/`), so each page in a menu group
+  moves once, to its file's address, and old links to those pages are not forwarded.
+- Beside a page built from its own file, the source published for its editor and its one-file copy (`--one-file`) are
+  named after it: `about.enscribe-source.json` and `about.one-file.html` beside `about.html`. Beside a folder's page they
+  keep their names (`enscribe-source.json`, `<slug>.html`).
+- A website's build stops, before it writes anything, when two of its pages would be written at one place, and names
+  both and what can be done: a page written in the menu named `about` and a page's file `about.emd`; two books written in
+  files beside each other whose chapters share a title. It also stops when the menu names one file twice. Before, each page stood in a folder named
+  after it, and a page named twice was built twice.
+- In a website, a page whose file is not there is shown failed where its name points (`drafts/missing.html`), and a
+  page whose file stands outside the site's folder is not built: it is shown failed beside the main file, and the build
+  says why. Before, both stood in folders named after their titles, and the second was read from outside the site.
+- A link to a file, in a chapter or any other file kept in a folder, leads to the file in that folder, as a picture's
+  name does: `<a notes.pdf | the notes>` in `ch/one.emd` links to `ch/notes.pdf`, on the page and in the JATS export.
+  Before, the link was read from the book's main file's folder, and the build said "file not found". A link to a page
+  of a website, to a place, to a web address or to a file from `/` is as before. A chapter's link to a page the build
+  writes (`<a two.html>`) is read from the chapter's folder too, so it no longer reaches the built page: link to a
+  chapter with `<xref @ch:two>`.
 - `enscribe build --live --assets inlined` of a website says whether its pages draw a diagram: "(it needs no
   network)" or "(it needs no network, except to draw its diagrams)". Before, it said "(it needs no network, except to
   draw a diagram if a page has one)", as it read no page.
@@ -535,6 +568,14 @@ and the date. The commit log is the record of every change.
 - In a book with its notes in the margin, the arrows to the next and the previous chapter are not drawn beside the
   text on a wide screen, as in a book whose lists float; the links at the chapter's foot lead on. Before, the arrows
   covered the text and its notes.
+- In dark mode and in every theme, a book's arrows to the next and the previous chapter and its button back to the top
+  have the page's background. Before, they stood white on a dark page, and on the cream page of the `tufte` theme.
+  Everything Enscribe draws around a page takes the theme's colours the same way: the focus ring of an arrow follows
+  the link colour, the editor's message of an error is in the theme's error colour (lighter on a dark page, where the
+  old red was hard to read), and the hover preview of a reference has the page's background, words and border in
+  light mode too. The bar's menus and the notes of the settings panel have the settings panel's shadow, a little
+  deeper than before, and the settings panel's "i" mark is in the theme's body font (a sans-serif in `modern`, where
+  it was Georgia).
 - A book built as one page with `--toc --chapter-nav`, which shows one chapter at a time, shows that chapter's own
   links to the previous and the next chapter once: "← 1 Wells". Before, a second bar stood under them, each number
   touching its title and a note in the title adding its number ("← 1Wells1"). With `page-navigation=false` the
@@ -697,6 +738,9 @@ and the date. The commit log is the record of every change.
   group with no title, links to the other pages from the folder it stands in, and the other pages link to it the same
   way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the
   server's root.
+- On a live website or book, a click on a link with a key held does what the browser does with any link: Ctrl (Cmd on
+  a Mac) opens the page in a new tab, Shift in a new window, and Alt saves it. The same holds for the links of a book's
+  paging view (`--chapter-nav`). Before, such a click opened the page in the same tab.
 - The live copy of a website (`build --live`) takes the theme, `text-width` and `wide` its main file sets, on every
   page that sets none of its own, as the built site does. Before, its pages kept the default theme.
 - A page of a website that sets its own theme shows that theme alone, on the built site, in the live copy, in the
@@ -860,17 +904,29 @@ and the date. The commit log is the record of every change.
   asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
   pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,
   such a page showed each of those pictures broken, and each such link led nowhere, with no warning.
+- In a website, a picture a page in a folder names with `../` (`../logo.png`) is the file it names, on the built site as in
+  the source. Before, it was placed from where the menu put the page, so it could stand over another page's picture of
+  that name, or be left out as standing outside the built site.
 - A website's live folder (`enscribe build --live`) holds the files its pages and its footer read from the web, fetched
   once for the whole site, so its pages show them with no network, as an article's live folder does. Before, each page
   fetched them from the other site whenever it was opened.
+- A website's built site holds the files its pages link to (`<a report.pdf | the report>`), from a page at the site's
+  top too. Before, only a page in a folder of its own took them, with the rest of its folder.
+- A website's live folder holds the icon its main file names (`<meta type=website icon=logo.png>`), as the built site
+  does, and the files a page written in the menu shows and reads. Before, the live site showed no icon, and such a page
+  showed its pictures broken.
+- A website's live folder says each file a page puts together, reads or shows that is not there, and goes on; the live
+  page shows it missing, as the built site does. Before, it said nothing of such a file, and stopped at a part (an
+  included file, a book's chapter) that was not there.
 - A page of a live website shows its library and its tables' data when it is first shown, whether or not it includes
   another file. Before, a page that included none showed its citations as `??cite` and its tables as not loaded.
 - The footer of a live website follows an `<include>`, as the built site does. Before, it showed the tag as text.
 - On a live website, an edit made on one page shows on every page that reads the edited file. Before, another page
   that included it showed the old words until the site was loaded again.
 - A warning about text written in a website's menu (a page written there, or text after a page's item) names the
-  website's main file at its line, and is said once, but for a few warnings the earliest steps make. Before, the live
-  site said each twice, and the warning named the page's file, or no file.
+  website's main file at its line, and is said once, built and live. Before, the live site said each twice, the built
+  site said twice those its earliest steps make (the width of a figure that has no picture), and the warning named the
+  page's file, or no file.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.

@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { markdownOnPage } from '../../../docs-gen/check-signs.mjs';
 
-const PAGE = 'authoring_guide/sample.emd';
+const PAGE = 'authoring-guide/sample.emd';
 const TRY_IT = 'try-it/index.emd';
 
 /** The lines the check names on a page, as numbers. */
@@ -39,7 +39,7 @@ export function run_tests() {
     for (const [form, text] of Object.entries(forms)) {
       const found = markdownOnPage(PAGE, `Signs: <b | bold>.\n\n${text}\n`);
       assert.ok(found.length > 0, `${form}: the check names it`);
-      assert.match(found[0], /docs-source\/authoring_guide\/sample\.emd, line \d+:/, `${form}: the message names the page and the line`);
+      assert.match(found[0], /docs-source\/authoring-guide\/sample\.emd, line \d+:/, `${form}: the message names the page and the line`);
     }
     console.log(`PASS: signs check — each of ${Object.keys(forms).length} forms of Markdown fails, naming the page and the line`);
   }

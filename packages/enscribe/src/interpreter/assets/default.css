@@ -97,6 +97,7 @@
   --enscribe-space-2:  0.5rem;
   --enscribe-space-3:  0.75rem;
   --enscribe-space-4:  1rem;
+  --enscribe-space-5:  1.25rem;
   --enscribe-space-6:  1.5rem;
   --enscribe-space-8:  2rem;
   --enscribe-space-12: 3rem;
@@ -104,6 +105,13 @@
   /* Layout */
   --enscribe-content-width:   760px;
   --enscribe-content-padding: 1.5rem;
+
+  /* Corners and shadows of Enscribe's own controls: the chapter arrows, the bar's menus, the settings panel (#1106).
+   * A shadow keeps its light value in dark mode (docs-source/theming, "Dark mode"). */
+  --enscribe-radius:        6px;
+  --enscribe-radius-sm:     2px;
+  --enscribe-shadow:        0 1px 4px rgba(0, 0, 0, 0.12);
+  --enscribe-shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.14);
 }
 
 /* ─── Reset / base ──────────────────────────────────────────────────────────── */
@@ -868,10 +876,11 @@ figure img {
 /* RQ-FRM-S9 (#832): a picture's width, what an author expects: width=50% is half of the box the picture stands in
  * (the column, or a box with a width of its own), a length is that length, and never wider than the column (the
  * max-width above), so on a phone a share shrinks with the column. The figure's handler writes the width on the
- * picture as --enscribe-picture-width; a width that says none leaves the picture its own size. The caption keeps the
- * column's width, as in LaTeX and Quarto. */
+ * picture as --enscribe-picture-width, in its style, which wins over this rule's auto; a width that says none writes
+ * nothing, so auto leaves the picture its own size. The caption keeps the column's width, as in LaTeX and Quarto. */
 figure[data-width] > img {
-  width: var(--enscribe-picture-width, auto);
+  --enscribe-picture-width: auto;
+  width: var(--enscribe-picture-width);
 }
 
 /* RQ-FRM-S9: align places the picture in the column (centred by the margins above when it says nothing, or center);
@@ -900,7 +909,7 @@ figure > svg {
  * `.logo` anywhere else draws nothing differently. The two scopes are those of the generated dark blocks
  * at the end of this file: the site's switch says dark, or the reader's setting is dark and the switch
  * does not say light. A filter is not a colour token, so the dark generator does not carry it and the
- * scopes are restated here, as hover-preview.css restates them. One colour inverted is one colour, so
+ * scopes are restated here. One colour inverted is one colour, so
  * the mark comes out exact; a picture in several colours is not marked. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme-variant="light"]) :is(figure.logo, .enscribe-site-brand.logo) img {
@@ -1331,6 +1340,9 @@ body:has(.enscribe-layout--columns) {
   --enscribe-note-entry-display: list-item;
   --enscribe-note-list-display: block;
   --enscribe-arrows-display: none;
+  /* Each chapter arrow's chevron, which `wide` hides on a free side (below). */
+  --enscribe-left-arrow: inline-flex;
+  --enscribe-right-arrow: inline-flex;
   /* Three columns: each value a page takes from its switch up, in place of the one above of the same name (the block
      below, which scripts/gen-columns-switch.mjs writes from these). */
   --enscribe-three-margin-left: var(--enscribe-keep-left);
@@ -1706,7 +1718,7 @@ toc-num {
 .enscribe-layout--book .enscribe-toc a {
   padding-left: var(--enscribe-space-3);
   border-left: 3px solid transparent;
-  border-radius: 0 var(--enscribe-radius-sm, 2px) var(--enscribe-radius-sm, 2px) 0;
+  border-radius: 0 var(--enscribe-radius-sm) var(--enscribe-radius-sm) 0;
 }
 
 .enscribe-layout--book .enscribe-toc a.enscribe-toc-active {
@@ -1899,6 +1911,8 @@ pre:has(> code.language-enscribe), code.language-enscribe { background: var(--en
     --enscribe-callout-warning-bg: #2c2614;
     --enscribe-callout-caution-accent: #e36f5e;
     --enscribe-callout-caution-bg: #2f2322;
+    --enscribe-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    --enscribe-shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.14);
   }
 }
 :root[data-theme-variant="dark"] {
@@ -1932,5 +1946,7 @@ pre:has(> code.language-enscribe), code.language-enscribe { background: var(--en
   --enscribe-callout-warning-bg: #2c2614;
   --enscribe-callout-caution-accent: #e36f5e;
   --enscribe-callout-caution-bg: #2f2322;
+  --enscribe-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  --enscribe-shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.14);
 }
 /* ── END generated: dark variant ── */

@@ -29,6 +29,9 @@
 //           their referent through the cascade.
 // fixed   — non-color tokens (fonts, weights, sizes, leading, spacing, layout): dark
 //           never changes typography or geometry; they pass through untouched.
+// shadow  — shadows (#1106). Not derived from a color: a shadow keeps its light value in
+//           dark, as Bootstrap's shadows do, unless a stylesheet gives it a dark value with
+//           the per-token override.
 
 export const ROLES = {
   'bg': 'surface',
@@ -95,12 +98,18 @@ export const ROLES = {
   'space-2': 'fixed',
   'space-3': 'fixed',
   'space-4': 'fixed',
+  'space-5': 'fixed',
   'space-6': 'fixed',
   'space-8': 'fixed',
   'space-12': 'fixed',
   'content-width': 'fixed',
   'content-padding': 'fixed',
   'border-thick': 'fixed', // a width, not a color — the "thick" look's border-width
+  'radius': 'fixed',
+  'radius-sm': 'fixed',
+
+  'shadow': 'shadow',
+  'shadow-raised': 'shadow',
 };
 
 // Roles whose tokens the derivation TRANSFORMS (everything else passes through / follows).

@@ -161,11 +161,12 @@ check('a formula tag opened in a line holds its paragraph to its closer, as $$ d
   // Words after the opener, and an environment tag with a row that begins with -.
   ok(oneParagraph(body(L('Words <display-math gather> a \\\\', '+ c', '</display-math> after.'))), 'words after the opener');
   ok(oneParagraph(body(L('Words <align>', 'a &= b \\\\', '- c', '</align> end.'))), 'an environment tag, a row that begins with -');
-  // Never closed (reply 57 to session 41, (d)): what it held decides. Its words on its opener's line alone: it held
-  // nothing, so it keeps the rule for tags in a line, a tag with no content (an empty formula) and the words after it, as
-  // on main; nothing says so yet (#958).
+  // Never closed (reply 57 to session 41, (d)). Its words on its opener's line alone: it is unclosed, as one that held
+  // lines is, so it is flagged where it opens, and the words after it read as words (markdown-cell-in-place took out
+  // #967's fallback, which made it an empty formula with no warning, #958). An opener that ends its paragraph is a tag
+  // with no content, as any long form's is (#1096).
   const open = body(L('Words <display-math> x', '', 'Next paragraph.'));
-  ok(/^<p>Words <display-math>[\s\S]*<\/display-math> ?x<\/p><p>Next paragraph\.<\/p>$/.test(open) && !open.includes('<tag-error>'), `never closed, on its line: an empty formula, the words, then the next paragraph: ${open}`);
+  ok(/^<p>Words <tag-error>[\s\S]*no closing tag[\s\S]*<\/tag-error> ?x<\/p><p>Next paragraph\.<\/p>$/.test(open) && !open.includes('<display-math>'), `never closed, on its line: flagged where it opens, the words, then the next paragraph: ${open}`);
   for (const end of [L('Words <display-math>', '', 'Next.'), L('Words <display-math>')]) {
     ok(/^<p>Words <display-math>[\s\S]*<\/display-math><\/p>/.test(body(end)) && !body(end).includes('<tag-error>'), `an opener that ends its paragraph is an empty formula, as before: ${body(end)}`);
   }
@@ -187,13 +188,20 @@ check('a formula tag opened in a line holds its paragraph to its closer, as $$ d
     const page = cell(tag);
     ok(want.test(page) && JSON.stringify(tex(page)) === JSON.stringify(words) && !page.includes('<tag-error>'), `${tag} in a table's cell is its formula, ${words.join(' and ')} (a labelled display shows its number): ${page.slice(0, 400)}`);
   }
-  // On its opener's line, words after the opener stay there, and a heading keeps its words and its address.
+  // On its opener's line, words after the opener stay there (the opener, never closed, is flagged), and a heading keeps
+  // its words and its address.
   for (const rest of ['- a', '# a', '> a']) {
     const page = body(L(`Words <display-math> ${rest}`, '', 'Next.'));
-    ok(page.startsWith('<p>Words <display-math>') && new RegExp(`</display-math> ?${rest}</p>`).test(page) && page.endsWith('<p>Next.</p>') && !page.includes('<tag-error>'), `the words after the opener stay on its line: ${page}`);
+    ok(page.startsWith('<p>Words <tag-error>') && new RegExp(`</tag-error> ?${rest}</p>`).test(page) && page.endsWith('<p>Next.</p>') && !page.includes('<display-math>'), `the words after the opener stay on its line: ${page}`);
   }
+  // The review of the fallback's first removal: a heading's words after the flag are read, not shown as typed; and an
+  // opener followed only by spaces ends its text, so it is a tag with no content, as any long form's is (#1096).
+  const readHeading = squash(body(L('# The <math> x *term* <b | bold> `c`', '', 'Words.')));
+  ok(/<\/tag-error> ?x <i>term<\/i> ?<b>bold<\/b> ?<code>c<\/code>/.test(readHeading), `a heading's words after the flag are read: ${readHeading.slice(0, 300)}`);
+  const spaces = body(L('Words <math> ', '', 'Next.'));
+  ok(!spaces.includes('<tag-error>') && spaces.includes('<display-math>'), `an opener followed only by spaces ends its text: ${spaces}`);
   const heading = body(L('# The <math> x term in context', '', 'Words.'));
-  ok(heading.includes('id="sec:the-x-term-in-context"') && /<\/display-math> ?x term in context ?<\/h2>/.test(squash(heading)) && !heading.includes('<tag-error>'), `a heading keeps its words and its address: ${squash(heading).slice(0, 300)}`);
+  ok(heading.includes('id="sec:the-x-term-in-context"') && /<\/tag-error> ?x term in context ?<\/h2>/.test(squash(heading)) && !heading.includes('<display-math>'), `a heading keeps its words and its address: ${squash(heading).slice(0, 300)}`);
   // Other tags in a line keep their rule: code across lines, code whose words come from a dataset, a bold.
   equal(body(L('a <code>x', '  y', 'z</code> b')), '<p>a <code>x y z</code> b</p>', 'code across lines, as before');
   ok(body(L('Before <b>some', '- text</b> after.')).includes('<ul>'), 'a bold opened in a line keeps the rule for tags in a line');

@@ -83,6 +83,7 @@ import { run as runRegistryDsl } from './dsl/registry.test.js';
 import { run as runCdnVersions } from './cdn-versions.test.js';
 import { run as runBundleLoad } from './bundle-load.test.js';
 import { run as runRawHtmlComments } from './raw-html-comments.test.js';
+import { run as runUnclosedHtml } from './unclosed-html.test.js';
 import { run as runSameLineLongForm } from './same-line-long-form.test.js';
 import { run as runPipeShortcut } from './pipe-shortcut.test.js';
 import { run as runTagEnds } from './tag-ends.test.js';
@@ -304,6 +305,7 @@ const suites = [
   ['cdn-versions',                 runCdnVersions],
   ['bundle-load',                  runBundleLoad],
   ['raw-html-comments',            runRawHtmlComments],
+  ['unclosed-html',                runUnclosedHtml],
   ['same-line-long-form',          runSameLineLongForm],
   ['pipe-shortcut',                runPipeShortcut],         // #799: a ^{…} / _{…} in pipe content is read with the words around it
   ['tag-ends',                     runTagEnds],              // #482: where a tag ends (a slash form with a space or a tab)

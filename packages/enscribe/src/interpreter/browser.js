@@ -1831,7 +1831,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // Read the brand (<meta> title + icon) and the site-wide <footer src> off the master BEFORE
   // runSync mutates it.
   const masterTree = proc.parse(source);
-  // Recovered with its own text as it is read: a tag left open hides no page from the menu.
+  // Recovered with its own text as it is read: a tag or an HTML block left open hides no page from the menu.
   proc.data('enscribeRecoverText')(masterTree, source);
   const masterChildren = masterTree.children ?? [];
   const metaNode = masterChildren.find((n) => isEnscribeTag(n, 'meta'));

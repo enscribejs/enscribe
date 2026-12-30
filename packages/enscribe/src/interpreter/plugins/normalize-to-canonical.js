@@ -84,6 +84,7 @@ import { readMarkdownCells } from '../lib/markdown-cells.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { tipText, sayTipOnce } from '../../core/markdown-forms.js';
 import { sayMarkdownTips } from '../lib/markdown-finder.js';
+import { sayLeftOpen } from './recover-unclosed-tags.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
 import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts, isMetadataLine, enclosesItsBody } from '../lib/section-kinds.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
@@ -633,6 +634,9 @@ function readMarkdownRows(rows, run, places, file) {
   if (places) placeIn(tree.children, places);
   // Each cell's words are read by the one cell reader, as the reading reads a bare table's (#1077, #898).
   readMarkdownCells(tree, run.readCellWords, file);
+  // An HTML opener left open in a cell is said here, where the gate reads these rows, before it carries a cell that
+  // holds only words as its text (the document's own are said where the gate starts).
+  sayLeftOpen(tree, file);
   return tree.children ?? [];
 }
 
@@ -2057,6 +2061,9 @@ export function enscribeNormalizeToCanonical(options = {}) {
     // so a thrown error doesn't leak the flag across documents.
     _bookContextFlag.isBook = isBookDocType(file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article');
     try {
+      // An HTML opener left open, shown as typed: its warning, from its words, before the rules carry a cell that holds
+      // only words as its text (#1063; shorthand-syntax.md, "An HTML opener left open").
+      sayLeftOpen(tree, file);
       // #219 + the rule walk, ONE traversal (see the merge header above).
       walkNormalize(tree.children ?? [], needsGateVisit, (node) => promoteThenNormalize(node, file, run));
       // #85: validate host format words against their accept-sets. Runs AFTER

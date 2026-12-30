@@ -1505,8 +1505,9 @@ export function readSourceConstructs(source, options = {}, processor = buildRead
   const read = (text, places, run) => {
     const file = new VFile({ value: text });
     const tree = (run === 'rows' ? processor.data('enscribeInnerReader') : processor).parse(file);
-    // A box's words are recovered with their own words before they are placed, as the render's box is.
-    if (run !== 'rows') processor.data('enscribeRecoverText')(tree, text);
+    // A box's words and a `<table md>`'s rows are recovered with their own words before they are placed, as the
+    // render's box is; the run then leaves them recovered.
+    processor.data('enscribeRecoverText')(tree, text);
     placeIn(tree.children, places);
     const done = processor.runSync(tree, file);
     kinds.set(done, file.data[ENSCRIBE_DOC_TYPE]);

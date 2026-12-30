@@ -86,7 +86,8 @@ and the date. The commit log is the record of every change.
   `+`, `#` or `>` is the formula's, and the words after the closing tag go on in the paragraph. Before, such a row
   became a list or a heading, the display was empty, and the closing tag showed as text. A blank line ends it: one whose
   words run onto a later line and meet no closing tag is flagged where it opens, and the lines it held read as they did.
-  One whose words stay on its line still shows an empty formula, as before.
+  One whose words stay on its line and meet no closing tag is flagged too, with a warning that names its line, and its
+  words show. Before, it showed an empty formula, with no message.
 - The registry's `assign()` (`@enscribejs/enscribe/core/registry.js`) takes the tree node an entry is about,
   `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
   place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the
@@ -626,6 +627,16 @@ and the date. The commit log is the record of every change.
   box or a list written in the lines after it, in any file of a document: the page shows the flag where it stands, and
   the rest as it reads with the `$$` written `\$\$`, a footnote after it on its line included, and emphasis written
   around it. Before, such a block was cut at its first blank line, and what followed was misread.
+- An HTML opener left open in a line of text, `<!--` with no `-->` in its paragraph, or `<!DOCTYPE`, `<?`,
+  `<![CDATA[` or a tag's quoted value with no closer on its line, gets a warning that names it and its line; the page
+  shows its characters, as before. A tag written over lines after it, such as a footnote that holds a list, now reads
+  whole. Before, nothing warned, and such a footnote was cut and flagged, with its list outside it.
+- A line that begins with `<!--`, `<?`, `<!DOCTYPE` or `<![CDATA[` and is never closed no longer hides the rest of
+  its list item, quotation or document: its characters show as words with a warning that names it and its line, and
+  what follows reads, headings, boxes and included parts among it. Before, everything after it was shown as typed, as
+  raw HTML, with only the warning that raw HTML is passed through.
+- A code block whose closing fence never comes gets a warning at its opening fence; the rest of its list item,
+  quotation or document is still code, as Markdown reads it. Before, nothing said so.
 - A tag left open in a book's main file, or a `$$` left open in a main file before an included part, no longer leaves
   out the chapters or the part after it: Enscribe reads each file, and gives back what a tag left open took, before it
   puts the files together. Before, the chapters after such a tag were empty, and the include showed as an unknown tag.

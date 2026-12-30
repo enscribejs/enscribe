@@ -688,7 +688,6 @@ and the date. The commit log is the record of every change.
   in a cell, and a tag left open took the rest of the cell into its flag. What the run says about something in such a
   cell is printed too: in a data table naming no line, in a table written in HTML naming the cell's line in its file;
   before, some of it was lost. `enscribe export` reads these cells as the page does.
-  cell is printed too, naming no line; before, some of it was lost. `enscribe export` reads these cells as the page does.
 - A Markdown table's cell is read as a data table's cell is: a tag in it reads as the same words read in a paragraph.
   `<b \| it's bold>` is bold, a link whose words hold an apostrophe is a link, and a footnote that holds a link reads.
   Before, such a tag showed as typed, or as a flag. A tag left open in such a cell is flagged at its place; before, it

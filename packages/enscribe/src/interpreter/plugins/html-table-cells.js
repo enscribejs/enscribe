@@ -195,7 +195,8 @@ const ENTITIES = [
 
 /**
  * Decode the entities of a cell's words, keeping where each character it keeps stood in them: `indexes[w]` is the index
- * in `s` of the character the decoded words hold at `w`, an entity's character at its `&` (placesOfWords).
+ * in `s` of the character the decoded words hold at `w`, an entity's character at its `&` (placesOfWords); a character
+ * that takes two units (one outside the basic plane, `&#x1F600;`) has its second one column on, inside the entity.
  * @param {string} s
  * @returns {{ text: string, indexes: Array<number> }}
  */
@@ -208,11 +209,12 @@ function decodeEntities(s) {
     text = text.replace(pattern, (entity, ...rest) => {
       const at = rest[rest.length - 2];   // where the entity stands in the words before this step
       const character = decode(entity, ...rest);
-      kept.push(...indexes.slice(last, at), ...Array(character.length).fill(indexes[at]));
+      for (let k = last; k < at; k++) kept.push(indexes[k]);   // a loop, not a spread: a cell may be long
+      for (let k = 0; k < character.length; k++) kept.push(indexes[at] + k);
       last = at + entity.length;
       return character;
     });
-    if (last > 0 || kept.length > 0) indexes = [...kept, ...indexes.slice(last)];
+    if (last > 0 || kept.length > 0) { for (let k = last; k < indexes.length; k++) kept.push(indexes[k]); indexes = kept; }
   }
   return { text, indexes };
 }

@@ -48,8 +48,8 @@ import { descendCarried } from './walkers/cell-descent.js';
  * index in it of the character the words hold at `w`, for each character the reader kept, in order (the table's `\|` is
  * read as its `|`, a quote around a value as nothing, an entity as the one character it stands for). The record made
  * has an entry where the words begin, where they skip a character of the text, and where the text's record has one (a
- * line's start, or a piece of the text's), so
- * each character between entries stands one column after the one before, as every record says. One function for every
+ * line's start, or a piece of the text's), so each character between entries stands one column after the one before,
+ * as every record says. One function for every
  * kind of table whose cells stand in the document's file; each reader gives the indexes its own reading kept.
  *
  * @param {Array<{at: number, line: number, column: number, offset: number, file?: string}>} record

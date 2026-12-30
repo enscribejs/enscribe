@@ -348,8 +348,8 @@ means does not depend on the spelling:
   one cell reader (§3.5.5) reads them, and what it reads takes the place of the
   words the library kept there (`lib/markdown-cells.js`). For a bare table the
   reading does this right after every tag's words are read (step 1.1,
-  `enscribeMarkdownCells`), so each step after it (the rebase of a `src`, the
-  gate, its checks) sees a cell as it sees a paragraph. For a `<table md>`, whose
+  `enscribeMarkdownCells`), so each step after it (the gate, its checks, each
+  reader of a name in it) sees a cell as it sees a paragraph. For a `<table md>`, whose
   rows the gate reads, the gate does it with the reader the pipeline hands it
   (`readCellWords`). A tag in a cell reads as the same words read in a paragraph,
   in the document's strict mode, and a message about them names their line.

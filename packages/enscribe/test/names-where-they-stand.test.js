@@ -121,7 +121,20 @@ export function run() {
       { line, column, offset: at, file: 'ch/one.emd' },
       'a tag in a cell of a table written in HTML stands where the file has it, after two entities, in its file',
     );
-    console.log('PASS: #968 — a cell of a table written in HTML stands where the file has it, an entity before it included');
+    // Entities of every kind before a tag in a cell: one that stands for a character outside the basic plane (two units),
+    // one that names an entity (`&amp;lt;`, shown as `&lt;`), and one that stands for no character: the tag still stands
+    // where the file has it.
+    const odd = 'Words.\n\n<table>\n<tr><td>&#x1F600;&amp;lt;&#x110000; <fig src=odd.png /></td></tr>\n</table>\n';
+    const { tree: oddTree } = runBook({ 'main.emd': MAIN, 'ch/one.emd': odd });
+    const oddFig = [...nodesOf(oddTree)].find((n) => n.type === 'enscribeTag' && n.tagname === 'fig' && n.kwargs?.src === 'odd.png');
+    const oddAt = odd.indexOf('<fig src=odd.png />');
+    const oddBefore = odd.slice(0, oddAt);
+    assert.deepEqual(
+      oddFig?.position && { line: oddFig.position.start.line, column: oddFig.position.start.column, offset: oddFig.position.start.offset },
+      { line: oddBefore.split('\n').length, column: oddAt - oddBefore.lastIndexOf('\n'), offset: oddAt },
+      'a tag after entities of every kind stands where the file has it',
+    );
+    console.log('PASS: #968 — a cell of a table written in HTML stands where the file has it, entities of every kind before it included');
   }
 
   // ── A stored picture is read from the file of its declaration ─────────────

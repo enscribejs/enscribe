@@ -9,6 +9,8 @@
 //     and the page itself, a page's file and the live page's own file; two pages' files each stay at their own place
 //   - a website's live folder holds the icon its main file names (#1093)
 //   - a website's live folder holds what a page written in the menu shows
+//   - a file the menu names twice: the built site and the live folder hold what the first item's text shows, not the
+//     second's (reply 82 to session 42)
 //   - a website's live folder goes on past a part that is not there, and says so, as the built site does
 //   - a warning about the menu's text, made by one of the earliest steps, is said once (#1104)
 //   - the review's cases: a link to a page written in HTML; a <config> in the menu's text; a missing picture said
@@ -180,6 +182,33 @@ kase("a website's live folder holds the picture a page written in the menu shows
     const r = enscribe('build', join(dir, 'site.emd'), '--live', '-o', join(dir, 'live'));
     assert.equal(r.code, 0, r.err);
     assert.ok(listing(join(dir, 'live')).includes('heron.png'), `the picture is held:\n${listing(join(dir, 'live')).join('\n')}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("a file the menu names twice: the built site and the live folder hold the picture the first item's text shows, not the second's", () => {
+  // The first item makes the page, with its text; the second item's text is not shown (spec-internal-links.md, "A file
+  // is one page"), so what it shows is no file of the site.
+  const dir = siteOf({
+    'site.emd': MAIN([
+      '<item src="home.emd" | Home>',
+      '<item src="notes.emd" | Notes>', '', '<fig #fig:a src=first.png | The first.>', '',
+      '<nav-group title="Again">',
+      '<item src="notes.emd" | Notes again>', '', '<fig #fig:b src=second.png | The second.>', '',
+      '</nav-group>',
+    ].join('\n')),
+    'home.emd': 'Home.\n',
+    'notes.emd': 'The notes.\n',
+    'first.png': 'the first',
+    'second.png': 'the second',
+  });
+  try {
+    for (const [output, live] of [['out', []], ['live', ['--live']]]) {
+      const r = enscribe('build', join(dir, 'site.emd'), ...live, '-o', join(dir, output));
+      assert.equal(r.code, 0, `${output}:\n${r.out}\n${r.err}`);
+      const held = listing(join(dir, output));
+      assert.ok(held.includes('first.png'), `${output}: the first item's picture is held:\n${held.join('\n')}`);
+      assert.ok(!held.includes('second.png'), `${output}: the second item's picture is not:\n${held.join('\n')}`);
+    }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

@@ -16,7 +16,10 @@
 //   - two pages the build would write at one place stop it, naming both, and nothing is written
 //   - the review's cases: a page that fails while it is written; a page outside the site's folder; an old built page
 //     beside its source; a reference to a page whose slug another shares; a page that is not there; a book whose
-//     chapter has its file's name; a file named twice in the menu; two books' chapters of one name; a space in a name
+//     chapter has its file's name; two books' chapters of one name; a space in a name
+//   - a file the menu names twice is one page at its file's address, which both items lead to; the text after the second
+//     item is not shown, and the build says so; nothing is said when no text is lost; one file that is not there, named
+//     twice, is one failed page (reply 82 to session 42)
 //
 // Every input is written here.
 
@@ -25,6 +28,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, exist
 import { tmpdir } from 'node:os';
 import { join, dirname, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pageAddresses } from '../src/static-website.js';
 
 const CLI = join(import.meta.dirname, '..', 'bin', 'enscribe.js');
 
@@ -294,17 +298,88 @@ kase("a book written in one file keeps its cover's name: a chapter of the same n
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-kase('a file the menu names twice stops the build, naming the file, and nothing is written', () => {
+// A file the menu names twice is one page (spec-internal-links.md, "A file is one page"; reply 82 to session 42): an
+// author lists the page under two groups, and writes a line after each item.
+const TWICE = {
+  'site.emd': [
+    '<meta type=website>', '<title | Shore>', '</meta>', '',
+    '<nav>',
+    '<item src="home.emd" | Home>',
+    '<nav-group title="Start">',
+    '<item src="guide/intro.emd" | Intro>', '', 'Read this first.', '',
+    '</nav-group>',
+    '<nav-group title="Reference">',
+    '<item src="guide/intro.emd" | Intro again>', '', 'Read this again.', '',
+    '</nav-group>',
+    '</nav>', '',
+  ].join('\n'),
+  'home.emd': 'Home.\n',
+  'guide/intro.emd': 'The intro.\n',
+};
+
+kase("a file the menu names twice is one page at its file's address, which both items lead to", () => {
+  const dir = siteOf(TWICE);
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, `the build goes on:\n${r.out}\n${r.err}`);
+    const pages = pagesOf(join(dir, 'out'));
+    assert.deepEqual(pages.filter((p) => readFileSync(join(dir, 'out', p), 'utf8').includes('The intro.')), ['guide/intro.html'], `one page holds the intro: ${pages.join(' ')}`);
+    assert.ok(!pages.some((p) => /again/.test(p)), `no page is built for the second item: ${pages.join(' ')}`);
+    const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
+    assert.equal(hrefOf(home, 'Intro'), 'guide/intro.html', 'the first item leads to the page');
+    assert.equal(hrefOf(home, 'Intro again'), 'guide/intro.html', 'the second item, with its own words, leads to the same page');
+    // The README's links to the site's pages (pageAddresses) list the page once.
+    const listed = pageAddresses({ masterSource: TWICE['site.emd'], masterDir: dir }).map((p) => p.address);
+    assert.deepEqual(listed, ['', 'guide/intro.html'], 'the page is listed once');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('the text written after the second item is not shown, and the build says so, naming the file and the item', () => {
+  const dir = siteOf(TWICE);
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const intro = readFileSync(join(dir, 'out', 'guide/intro.html'), 'utf8');
+    assert.match(intro, /Read this first\./, "the first item's text joins the page");
+    assert.doesNotMatch(intro, /Read this again\./, "the second item's text is not shown");
+    const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /guide\/intro\.emd/.test(l) && /again/.test(l));
+    assert.equal(said.length, 1, `the build says it once:\n${r.out}\n${r.err}`);
+    assert.match(said[0], /"Intro again"/, `it names the item: ${said[0]}`);
+    assert.match(said[0], /not shown/, `it says the text is not shown: ${said[0]}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a file named twice with no text after the second item: nothing is lost, and nothing is said of it', () => {
   const dir = siteOf({
-    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="guide/intro.emd" | Intro>\n<nav-group title="Again">\n<item src="guide/intro.emd" | Intro again>\n</nav-group>\n</nav>\n',
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="guide" | Guide>\n<nav-group title="Again">\n<item src="guide/index.emd" | Guide again>\n</nav-group>\n</nav>\n',
     'home.emd': 'Home.\n',
-    'guide/intro.emd': 'The intro.\n',
+    'guide/index.emd': 'The guide.\n',
   });
   try {
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
-    assert.equal(r.code, 1, `the build stops:\n${r.out}\n${r.err}`);
-    assert.match(r.err, /names guide\/intro\.emd twice/, r.err);
-    assert.deepEqual(listing(join(dir, 'out')), [], 'nothing is written');
+    assert.equal(r.code, 0, r.err);
+    const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
+    // `guide` and `guide/index.emd` name one file.
+    assert.equal(hrefOf(home, 'Guide'), 'guide/', 'the first item leads to the page');
+    assert.equal(hrefOf(home, 'Guide again'), 'guide/', 'the second leads to the same page');
+    assert.doesNotMatch(`${r.out}\n${r.err}`, /again|twice|duplicate/i, `nothing is said:\n${r.out}\n${r.err}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('two items that name one file that is not there are one failed page, said once, and the build goes on', () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="drafts/missing.emd" | Draft>\n<item src="drafts/missing.emd" | Draft again>\n</nav>\n',
+    'home.emd': 'Home.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, `the build goes on:\n${r.out}\n${r.err}`);
+    assert.ok(pagesOf(join(dir, 'out')).includes('drafts/missing.html'), 'the failed page stands where its name points');
+    const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
+    assert.equal(hrefOf(home, 'Draft'), 'drafts/missing.html');
+    assert.equal(hrefOf(home, 'Draft again'), 'drafts/missing.html');
+    const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /could not load "drafts\/missing\.emd"/.test(l));
+    assert.equal(said.length, 1, `the page is said once:\n${r.out}\n${r.err}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

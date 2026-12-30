@@ -51,6 +51,8 @@ const FILES = {
   // another article and a heading in a book's second chapter, by both forms.
   'pl-from': '<meta type=article slug=from>\n<title | From>\n</meta>\n\nSee <a to#row-pdf | the row>, <a href=#row-pdf | the same row>, <a href=#sec:second | the second section> and <a bi-book#sec:second | it again>.\n',
   'pl-to': '<meta type=article slug=to>\n<title | To>\n</meta>\n\n| What | Today |\n|---|---|\n| <a #row-pdf />PDF | Works. |\n',
+  // A file the menu names twice (spec-internal-links.md, "A file is one page").
+  'twice-notes.emd': 'The notes, named twice.\n',
   // #629: files the author names while editing a page, read next to it.
   'tide-gauges.emd': 'Words about tide gauges, from a file of their own.\n',
   'harbour-marks.emd': 'Words about harbour marks, from a file named just before leaving.\n',
@@ -789,6 +791,53 @@ export async function run() {
         `#433 (live): it routes to the book's LAST chapter page (?page=bi-book&chapter=two#fig:liveinter) — got "${m[1]}"`);
       console.log('PASS: #433 (live) — a book-item interstitial is harvested + rendered; its cross-page cross-reference resolves to the chapter page');
     } finally { restoreDom(orig); }
+  }
+
+  // ── A file the menu names twice is one page (spec-internal-links.md, "A file is one page"; reply 82 to session 42):
+  //    both items lead to it, the file is fetched once, the first item's text joins the page, and the console says the
+  //    second item's text is not shown, naming the file and the item, as the built site's build does ──
+  {
+    const { dom, orig } = installDom();
+    const fetches = [];
+    const fetchOne = global.fetch;
+    global.fetch = async (u) => { fetches.push(String(u)); return fetchOne(u); };
+    const warned = [];
+    const consoleWarn = console.warn;
+    console.warn = (...a) => { warned.push(a.join(' ')); };
+    try {
+      const master = [
+        '<meta type=website>', '<title | Twice>', '</meta>', '',
+        '<nav>',
+        '<item src="home.emd" | Home>',
+        '<nav-group title="Start">',
+        '<item src="twice-notes.emd" | Notes>', '', 'Read this first.', '',
+        '</nav-group>',
+        '<nav-group title="Reference">',
+        '<item src="twice-notes.emd" | Notes again>', '', 'Read this again.', '',
+        '</nav-group>',
+        '</nav>',
+      ].join('\n');
+      const root = await mountLiveWebsite('#root', master);
+      const menuHref = (words) => [...root.querySelectorAll('.enscribe-site-header a')].find((a) => a.textContent === words)?.getAttribute('href');
+      assert.strictEqual(menuHref('Notes'), '?page=notes', 'the first item leads to the page');
+      assert.strictEqual(menuHref('Notes again'), '?page=notes', 'the second item, with its own words, leads to the same page');
+      assert.strictEqual(fetches.filter((u) => /twice-notes\.emd$/.test(u)).length, 1, `the file is fetched once: ${fetches.join(' ')}`);
+      clickLink(dom, root, '?page=notes');
+      const html = root.querySelector('[data-enscribe-content]').innerHTML;
+      assert.ok(html.includes('The notes, named twice.'), 'the page shows its file');
+      assert.ok(html.includes('Read this first.'), "the first item's text joins the page");
+      assert.ok(!html.includes('Read this again.'), "the second item's text is not shown");
+      popTo(dom, '?page=notes-again');
+      assert.ok(root.querySelector('.enscribe-website-notfound'), 'the second item makes no page of its own');
+      const said = warned.filter((w) => /twice-notes\.emd/.test(w) && /again/.test(w));
+      assert.equal(said.length, 1, `the console says it once: ${JSON.stringify(warned)}`);
+      assert.match(said[0], /"Notes again"/, 'it names the item');
+      assert.match(said[0], /not shown/, 'it says the text is not shown');
+      console.log("PASS: a file the menu names twice (live) — one page both items lead to, fetched once; the second item's text is said not to be shown");
+    } finally {
+      console.warn = consoleWarn;
+      restoreDom(orig);
+    }
   }
 
   // ── A link to a place on the live surface: `<a page#place>` and `<a href=#place>` reach the page, or a book's

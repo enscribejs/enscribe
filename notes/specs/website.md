@@ -57,7 +57,10 @@ accepted in reply 70 to session 42). A read:
 2. puts the page together through the page's reader: an article's included files, a book's chapter files. A
    page of one file is read as it is (#783);
 3. adds the menu's text that belongs to the page (§Page identity, marker 7): at the end of an article, in a
-   book's last chapter. A page written in the menu (`<item | Title>`) is that text alone;
+   book's last chapter. A page written in the menu (`<item | Title>`) is that text alone. The menu's own run
+   does not run that text: the menu's step takes it out of the menu's tree as it gives it to its page, so its
+   messages are its page's, said once (#1082), and writes the main file's name into its places, so a message
+   about it names the main file at its line (#974; `master-document.md`, "Each place says its file");
 4. runs the page once, with the data it is given before the run: none in Phase 1; in Phase 2 the
    read-through seed, the page-link resolver, the site's places and the places the site's links name
    on the page (#915), its look, the page's place, and the files the command fetched;
@@ -73,8 +76,14 @@ the site once that file is fetched (`delivery-modes.md`, "Every command reads a 
 address"). The footer is read as a page with no menu text, in its own folder. Every command that makes a
 page or an export from one document written in Enscribe reads it through `readPage` too, with a reader of
 the disk: `render`, `build`, `export` and
-`export-jats` (`master-document.md`, "The files assembly reads"). The live page and a one-file copy do not
-read through `readPage` yet; they will, each with its own reader (the design's branches 2 and 3).
+`export-jats` (`master-document.md`, "The files assembly reads"). **The live page reads each page through it
+too, when the page is first shown** (way B of the design, reply 70): the read is wrapped in `readFetching`
+with the page's reader, which reads an edited text first (`master-document.md`, "The editors"), then the files
+fetched so far, so the page's parts, libraries and tables' data are fetched then, and the page is shown
+when nothing is missing (#1070). A book page is read so once, its chapters with it; a chapter shown later
+reads nothing more. The footer is read so as the site loads (#1076). At load the live page reads every page
+once with no site data (Phase 1), from the files it fetched for it, as the built site does. A one-file copy
+does not read through `readPage` yet (the design's branch 3).
 
 > **The effect (the rebuild check).** A cross-page `<xref>` resolves to its target's **native**
 > number and links to the page (or book chapter-page) that owns it, in **all four directions**:
@@ -95,18 +104,12 @@ regardless of which page it sits on.
 > children; the two phases must never share one tree. Sharing it bakes Phase 1's results — including
 > its *unresolved* cross-page cross-references (Phase 1 runs with no seed) — into Phase 2, so a cross-page `<xref>`
 > renders as an unresolved marker even though the seed would have resolved it. A re-implementation must
-> not "optimize away" the double assembly. The **built site** keeps it by reading each page anew in
-> each phase (`readPage`, above): the main file is parsed again, its files are put together again, and
-> the menu's text is copied into each read. What follows is the **live page**'s way, until it reads
-> through `readPage` too. A page rendered from **source** gets this for free (each
-> phase re-parses it — the live path from the cached source); a **book**
-> page must re-assemble from its cached chapter sources per phase (a real bug, hit and fixed in the
-> live #300, step 2 — #314/#324). A page on the **pre-built-tree seam** — an inline `<item | …>` page
-> (no source file), an interstitial-spliced page (#404 marker 7), or an assembled `<include>`/`<… src>`
-> article page (#424) — has no source to re-parse and no children to re-assemble, so the live page's
-> read for Phase 1 (the `read` it gives `composeSiteRegistry`) numbers a **structural clone** of the tree
-> and hands the pristine original to Phase 2. An mdast clone is a faithful, ~10× cheaper stand-in for the re-parse the source path gets
-> for free (#428 — the latent non-idempotency defect #426's regression rode on).
+> not "optimize away" the double assembly. Both surfaces keep it by reading each page anew in each
+> phase (`readPage`, above): the main file is parsed again, its files are put together again from the
+> files in hand, and the menu's text is copied into each read. (Before `readPage`, a page with no source
+> to read again — a page written in the menu, one with the menu's text after its item, one put together
+> from its files — was numbered on a structural clone of its tree, #428; a book page was re-assembled
+> from its cached chapter sources per phase, #314/#324.)
 
 ## Why composition, not flattening
 

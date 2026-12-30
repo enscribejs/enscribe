@@ -227,7 +227,10 @@ edits under the name the book writes for that chapter. When it draws the book, i
 its names: two names that give one path from the project's top are one file, as the include chain
 compares them, so an edit of `one.emd` shows where the book includes `/one.emd` (#1067). A reader given
 no `here` finds the text by the name as written. The editor's own pane opens a chapter's text by the
-chapter's name. On a live website each page keeps its own edits (#1095). A message about a place in a file read from `/` is listed in the terminal under the file's
+chapter's name. On a live website an edit is the site's, by the same rule (#1095): the site keeps one store of
+edited texts, and every page's reader reads a text from it, by any of the file's names, before the files it
+fetched. So an edit of `home.emd` on its page shows on a page that includes it, and in a book whose chapter
+it is. A message about a place in a file read from `/` is listed in the terminal under the file's
 path from the project's top (`paper/parts/intro.emd`), and the browser's console names the file as the
 document writes it (#1061; `delivery-modes.md`, "A message names its own file").
 

@@ -57,7 +57,7 @@ import { routeMessagesToConsole } from './lib/diagnostics-format.js';
 const isCutName = (m) => m.source === 'page-name' && m.ruleId === 'cut';
 const sayCutNamesOnce = (file) => routeMessagesToConsole({ messages: (file?.messages ?? []).filter(isCutName) });
 import { serializeSavedFile, writeSavedFile, suggestedFileName } from '../master-document/save-single-file.js';
-import { COVER_STEM, diagramScripts } from '../master-document/live-book.js';
+import { COVER_STEM, diagramScripts, editedText } from '../master-document/live-book.js';
 import { fileOfChapter } from '../master-document/book-scaffold.js';
 import { TWO_COLUMNS } from '../master-document/live-edit-view.js';
 import { readFetching, readPreloadedChild, readPage } from '../master-document/read-page.js';   // the one loop (website.md, "One reading of a page")
@@ -66,7 +66,7 @@ import { VFile } from 'vfile';
 export { defineElements } from '../elements/library.js';
 import { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES } from '../core/file-data-keys.js';
-import { pageAddressOf, fromTheTop, dirOf } from '../core/paths.js';
+import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
@@ -906,17 +906,26 @@ const textsIn = (loaded) => (file) => { try { return readPreloadedChild(loaded, 
  * @param {object} [o]
  * @param {object|null} [o.tab] - where a built page's change is kept (readersChange)
  * @param {boolean} [o.gone] - the page was published anew, and the change the tab had kept is gone
+ * @param {Map<string,string>|null} [o.store] - a live website's one store of edited texts (#1095; master-document.md, "The
+ *   editors"): every page's changes are kept there, each under its name from the site's top (`/` and its path from the
+ *   top), so a page in any folder finds a text by any of its names (editedText)
+ * @param {string} [o.here] - the page's folder from the site's top, which its names are read from
+ * @param {() => void} [o.onSet] - told of each change, so that a draw kept for another page is not shown stale
  */
-function pageChanges(published, { tab = null, gone = false } = {}) {
-  const texts = new Map();
+function pageChanges(published, { tab = null, gone = false, store = null, here = '', onSet = () => {} } = {}) {
+  const texts = store ?? new Map();
+  const keyOf = (file) => (store ? `/${pathFromTheTop(file, here)}` : file);
+  const mine = new Set();   // the files this page's editor changed (a site's store holds every page's)
   let atRest = gone ? SAVE_STATUS.gone : SAVE_STATUS.nothing;
   let where = SAVE_STATUS.here;
-  const any = () => [...texts].some(([file, text]) => text !== published(file));
+  const any = () => [...mine].some((file) => texts.get(keyOf(file)) !== published(file));
   return {
     texts, any,
-    textOf: (file) => texts.get(file) ?? published(file),
+    textOf: (file) => (store ? editedText(texts, file, here) : texts.get(file)) ?? published(file),
     set(file, text) {
-      texts.set(file, text);
+      texts.set(keyOf(file), text);
+      mine.add(file);
+      onSet();
       atRest = SAVE_STATUS.nothing;
       if (!tab) return;
       if (!any()) tab.drop();
@@ -930,7 +939,7 @@ function pageChanges(published, { tab = null, gone = false } = {}) {
       if (!tab || !any()) return;
       const read = document.createElement('template');
       read.innerHTML = html;
-      tab.keep(texts.get(file), read.innerHTML);
+      tab.keep(texts.get(keyOf(file)), read.innerHTML);
     },
     words: () => (any() ? where : atRest),
   };
@@ -2105,10 +2114,16 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const told = new Set();                      // the pages whose messages the console has: each is told once (#995)
   const tell = (slug, file) => { if (!told.has(slug)) { told.add(slug); routeMessagesToConsole(file); } };
   const changesOf = new Map();                 // slug → the reader's changes of that page (#469)
+  // The site's one store of edited texts (#1095; master-document.md, "The editors"): an edit made on one page shows on
+  // every page that reads the edited file. `edits` counts them, so a page's kept draw is read again after one.
+  const siteTexts = new Map();
+  let edits = 0;
+  // A page's reader that reads an edited text first, by any of the file's names, then the files it has.
+  const withEdits = (reader, here) => ({ ...reader, readFile: (name) => editedText(siteTexts, name, here) ?? reader.readFile(name) });
   let currentBook = null;                      // the active page's liveBook, when it is a book
 
-  const changesFor = (slug, published) => {
-    if (!changesOf.has(slug)) changesOf.set(slug, pageChanges(published));
+  const changesFor = (slug, published, here) => {
+    if (!changesOf.has(slug)) changesOf.set(slug, pageChanges(published, { store: siteTexts, here, onSet: () => { edits += 1; } }));
     return changesOf.get(slug);
   };
 
@@ -2125,26 +2140,27 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // A read of the page (readOnePage) with what `reader` has: the files fetched so far, a reading draw's and the editor's
     // alike. Each read shows the page's look in the head (showRunLook) and keeps it with the page, for a draw from the cache.
     const draw = (source, reader) => {
-      const run = readOnePage(pd, { source, reader, path, data: { ...links.data(pd.slug), [ENSCRIBE_LOADED_SOURCES]: loaded } });
+      const run = readOnePage(pd, { source, reader: withEdits(reader, pageFolder(src)), path, data: { ...links.data(pd.slug), [ENSCRIBE_LOADED_SOURCES]: loaded } });
       const html = links.finish(String(run.proc.stringify(run.tree, run.file)), pd.slug);
       const tokens = lookTokensCss(pageLook(run.file.data[ENSCRIBE_SITE_LOOK], run.file.data[ENSCRIBE_CONFIG]));
       showTokens(tokens);
       return { html, tokens, run: run.file };
     };
     // Read and edited alike, so the page a reader comes back to is the page they left. A render is of its source and
-    // of the files in hand: one fetched since (#629) makes it again. A read that lacked a file is not kept, and only a
+    // of the files in hand: one fetched since (#629), or an edit made on any page (#1095), makes it again. A read that
+    // lacked a file is not kept, and only a
     // read that lacked nothing is given to `said`: a reading draw prints that run's messages (delivery-modes.md, "Live
     // surfaces"), once.
     const render = (source, reader = filesInHand(loaded), said) => {
       const files = Object.keys(loaded).length;
       const kept = articleCache.get(pd.slug);
-      if (kept && kept.source === source && kept.files === files) { showTokens(kept.tokens); return kept.html; }
+      if (kept && kept.source === source && kept.files === files && kept.edits === edits) { showTokens(kept.tokens); return kept.html; }
       const { html, tokens, run } = draw(source, reader);
-      if (!reader.lacks?.()) { articleCache.set(pd.slug, { source, files, html, tokens }); said?.(run); }
+      if (!reader.lacks?.()) { articleCache.set(pd.slug, { source, files, edits, html, tokens }); said?.(run); }
       return html;
     };
     const file = pageMasterName(src);
-    const changes = changesFor(pd.slug, () => pd.source);
+    const changes = changesFor(pd.slug, () => pd.source, pageFolder(src));
     const reading = { loaded, load: pageReader(src) };
     const edited = changes.any();
     const drawn = draws;
@@ -2195,14 +2211,14 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // read lacks, a chapter, a library, a table's data, is fetched first; a chapter shown later reads nothing more.
     return readFetching({
       loaded, load: pageReader(src), current: () => draws === drawn,
-      read: (reader) => readOnePage(pd, { reader, path: pagePath(src), data: { ...fileData(), [ENSCRIBE_LOADED_SOURCES]: loaded } }),   // #973
+      read: (reader) => readOnePage(pd, { reader: withEdits(reader, pageFolder(src)), path: pagePath(src), data: { ...fileData(), [ENSCRIBE_LOADED_SOURCES]: loaded } }),   // #973; an edit made on any page first (#1095)
       done: ({ tree: numbered, file }) => {
         showRunLook(file);   // the book's look in the head (pageLook), as on the built site
         const firstShown = !told.has(pd.slug);
         tell(pd.slug, file);   // the book's reading of its whole text, the first time the page is shown (#995)
         currentBook = liveBook({
           region: contentRegion, proc, source: pd.source, masterName: pageMasterName(src),
-          numbered, file, loaded, load: pageReader(src), here: pageFolder(src), changes: changesFor(pd.slug, textsIn(loaded)),
+          numbered, file, loaded, load: pageReader(src), here: pageFolder(src), changes: changesFor(pd.slug, textsIn(loaded), pageFolder(src)),
           control, debounceMs,
           pageSlug: pd.slug, fileData, trailing: pd.bookTrailing, finish: (html) => links.finish(html, pd.slug),
         });

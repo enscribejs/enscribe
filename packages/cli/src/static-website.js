@@ -37,6 +37,7 @@ import {
   publishBookPageBodies,
   composeSiteRegistry,
   flattenNavPages,
+  pagesNamedAgain,
   extractDocumentTitle,
   buildWebsiteTopBar,
   buildWebsiteSidebar,
@@ -186,41 +187,49 @@ function readSiteMenu(masterSource, masterDir, given = null, masterName = 'index
  * is settled (settlePageSlug) and the nav model takes it; then each page's place is its file's (pagePlace), the home
  * page, the first, at the site's top where its text stands there. The build reads its pages through this, and
  * pageAddresses lists them through it, so the README's links to the site's pages and the built site cannot disagree.
- * What settling a slug says is handed back per page (`slugWarnings`), for the build to say where it always has.
+ * What settling a slug says is handed back per page (`slugWarnings`), for the build to say where it always has. An item
+ * that names a page's file again makes no page (pagesNamedAgain): its link leads to the page, and what is said of it,
+ * that the text after it is not shown, is handed back (`said`).
  *
- * @returns {{ pages: Array<{ page, resolved, source, failed, slug, pinned, pageTitle, slugWarnings, at }>, homeSlug: string, placeOfPage: Map<string, { folder: string, file: string }> }}
+ * @returns {{ pages: Array<{ page, resolved, source, failed, slug, pinned, pageTitle, slugWarnings, at }>, homeSlug: string, placeOfPage: Map<string, { folder: string, file: string }>, said: string[] }}
  */
 function readSitePages(entries, masterDir) {
   const usedSlugs = new Set([NOT_FOUND_SLUG]);   // #404: `not-found` is reserved for the not-found page
-  const menuOf = new Map();   // each page's file → the menu's title for it
   const named = (page, resolved, source) => {
     const slugWarnings = [];
     const settled = settlePageSlug(page, source, usedSlugs, slugWarnings);
     page.slug = settled.slug;                      // remap the nav model → the unified slug is the page's identity
     return { page, resolved, source, failed: false, ...settled, slugWarnings };
   };
-  const pages = flattenNavPages(entries).map((page) => {
+  const items = flattenNavPages(entries);
+  // Each item's file, found once (resolvePageSource): none for a page written in the menu (#417) or named by a web
+  // address (#1050), null for a file that is not there.
+  const resolvedOf = new Map(items.filter((page) => page.src != null && !page.refused).map((page) => [page, resolvePageSource(masterDir, page.src)]));
+  // A file is one page (pagesNamedAgain; spec-internal-links.md, "A file is one page"): an item that names a page's file
+  // again, or writes the same name for one that is not there, makes no page; it takes the page's slug, below.
+  const again = pagesNamedAgain(items, (page) => (resolvedOf.has(page)
+    ? fromTheProjectTop(masterDir, resolvedOf.get(page)?.sourcePath ?? join(masterDir, page.src)) : null));
+  const pages = items.filter((page) => !again.has(page)).map((page) => {
     // #417: an inline `<item | Title>` page has no file: its body is in the main file; its slug derives from the nav title.
     if (page.src == null) return named(page, { sourcePath: join(masterDir, `${page.slug || 'index'}.emd`), pageDir: masterDir }, '');
     // A page named by a web address is not read (#1050): the website's step gave it the rule's sentence.
     if (page.refused) return { page, resolved: null, source: null, failed: true, slugWarnings: [] };
-    const resolved = resolvePageSource(masterDir, page.src);
+    const resolved = resolvedOf.get(page);
     if (!resolved) return { page, resolved: null, source: null, failed: true, slugWarnings: [] };
     // A page whose file stands outside the site's folder has no place in the built site (spec-internal-links.md, "Output
     // URLs"; a build writes only into its own output, #910), as the live copy does not hold it: it is not read.
     if (landsOutside(fromTheProjectTop(masterDir, resolved.sourcePath))) return { page, resolved: null, source: null, failed: true, outside: true, slugWarnings: [] };
-    // A file is one page, at one address: a menu that names it twice stops the build, naming it (a page's place is its
-    // file's, so the two entries would be one page written twice).
-    const file = fromTheProjectTop(masterDir, resolved.sourcePath);
-    if (menuOf.has(file)) throw new CliError(`the site's menu names ${file} twice ("${menuOf.get(file)}" and "${page.title}"): a file is one page, at one address; name it once in the menu`);
-    menuOf.set(file, page.title);
     return named(page, resolved, readFileSync(resolved.sourcePath, 'utf8'));
   });
+  // Each item named again takes the slug its page settled, so its link in the menu leads there.
+  for (const [page, { first }] of again) page.slug = first.slug;
   const homeSlug = pages[0]?.page.slug;
   // Each page's place (pagePlace), its own (`at`); and by its slug, for the links to it (a pinned slug two pages share
   // leads to the later one, website.md).
   const placed = pages.map((p, i) => ({ ...p, at: pagePlace(p, masterDir, i === 0) }));
-  return { pages: placed, homeSlug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])) };
+  // What the menu's items named again say: the text after each is not shown.
+  const said = [...again.values()].map((a) => a.said).filter(Boolean);
+  return { pages: placed, homeSlug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])), said };
 }
 
 /**
@@ -555,6 +564,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // etc. The not-found page itself emits at `not-found/index.html`; a page whose file stands there would meet it, which
   // the check of one file at one place stops (claim, below).
   const site = readSitePages(entries, masterDir);
+  warnings.push(...site.said);   // an item that names a page's file again: the text after it is not shown
   for (const { page, resolved, source, failed, outside, slug, pinned, pageTitle, slugWarnings, at } of site.pages) {
     if (page.src != null && failed) {
       // #405: the page cannot be read — it degrades to an ERROR PAGE AT ITS OWN ADDRESS

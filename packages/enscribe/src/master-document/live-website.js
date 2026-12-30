@@ -35,6 +35,33 @@ export function flattenNavPages(entries) {
   return out;
 }
 
+/**
+ * The items of a website's menu that name a page's file again (spec-internal-links.md, "A file is one page"; reply 82 to
+ * session 42). A file is one page, which the first item that names it makes, with the menu's text after that item; a
+ * later item keeps its own words in the menu and leads to that page, and the menu's text after it is not shown. Each
+ * surface finds an item's file its own way: the built site by the file in the site's folder, or the name it writes for
+ * one that is not there; the live page by the path it fetches. `fileOf` gives null for an item that names no file (a
+ * page written in the menu, one named by a web address).
+ * @param {Array<object>} pages - the menu's pages, in its order (flattenNavPages)
+ * @param {(page: object) => string|null} fileOf - an item's file, the same string for one file
+ * @returns {Map<object, { first: object, said: string|null }>} each later item → the item that makes its page, and what
+ *   the build and the live page say of it: the text after it is not shown, or nothing when it has no text
+ */
+export function pagesNamedAgain(pages, fileOf) {
+  const firstOf = new Map();   // a file → the item that makes its page
+  const again = new Map();
+  for (const page of pages) {
+    const file = fileOf(page);
+    if (file == null) continue;
+    if (!firstOf.has(file)) { firstOf.set(file, page); continue; }
+    const said = page.body?.length
+      ? `the site's menu names ${file} again ("${page.title}"): the item leads to its page, and the text written after it is not shown`
+      : null;
+    again.set(page, { first: firstOf.get(file), said });
+  }
+  return again;
+}
+
 // #404 routing invariant, point 3: a link whose target page is not among the emitted pages routes to
 // ONE graceful not-found view — "the same view the `?page=` router already has for unknown pages." The
 // slug both surfaces emit the not-found page at (dir-per-page on the static build; the live SPA renders

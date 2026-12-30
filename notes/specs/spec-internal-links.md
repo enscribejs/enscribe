@@ -205,8 +205,8 @@ its items lead there: an author may list one page under two groups (reply 82 to 
 case is to warn and go on). The first item that names the file makes the page: the page takes its name (its slug),
 and it is read once, with the menu's text written after that item. A later item that names the file again keeps its
 own words in the menu, and its link leads to the page. The menu's text written after a later item is not shown: the
-build says so, naming the file and the item, and goes on (`pagesNamedAgain` and its words, `namedAgainWords`, in
-`master-document/live-website.js`). Nothing is said when no text is lost. Two items name one file when they lead to
+build says so, naming the file and the item, and goes on (`pagesNamedAgain`, `master-document/live-website.js`, which
+both builds and the live page ask, and which holds the words). Nothing is said when no text is lost. Two items name one file when they lead to
 one file of the site's folder (`guide` and `guide/index.emd`), and also when they write one name for a file that is
 not there, or that stands outside the site's folder: that page is shown failed once, at its one place. The live
 website does the same: both items lead to the page (`?page=<slug>`), and its console says what the build says.

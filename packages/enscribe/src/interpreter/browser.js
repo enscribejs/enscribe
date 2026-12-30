@@ -42,6 +42,7 @@ import {
   pageErrorViewHtml,
   notFoundViewHtml,
   flattenNavPages,
+  pagesNamedAgain,
   extractDocumentTitle,
   WEBSITE_SHELL_CSS,
   buildReadingPipeline,
@@ -1885,6 +1886,11 @@ export async function mountLiveWebsite(target, source, options = {}) {
   applyDocumentThemeVariant(masterConfigMap);
   showTokens(siteTokens);
   const allPages = flattenNavPages(navModel.entries);
+  // A file is one page (pagesNamedAgain; spec-internal-links.md, "A file is one page"): an item that names a page's file
+  // again, by the path the page is fetched at, is not fetched; it takes the page's slug below, so its link in the menu
+  // leads there. The menu's text after it is not shown, and the console says so, as the site's build does.
+  const again = pagesNamedAgain(allPages, (p) => (p.src == null || p.refused ? null : pagePath(p.src)));
+  for (const { said } of again.values()) if (said) console.warn(`enscribe website: ${said}`);
   // #419: an inline `<item | Title>` page is the zero-length-splice case (master-document.md §"Scope note:
   // websites") — a legal page whose BODY is its content, in-hand, with no `src` to fetch. Each read of it is
   // readPage's of its body, as on the built site (readOnePage, below); its `fetched` entry short-circuits the fetch.
@@ -1911,7 +1917,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     console.warn(`[enscribe] website page "${p.slug ?? p.src}" failed to load: ${why} — the rest of the site mounts; this page shows the failed-page view`);
     return { p, error: reason };
   };
-  const fetched = await Promise.all(allPages.map((p) => (async () => {
+  const fetched = await Promise.all(allPages.filter((p) => !again.has(p)).map((p) => (async () => {
     if (p.src == null) return { p, inline: true };   // #419: an inline page's body is in-hand — nothing to fetch
     // A page named by a web address is not read (#1050): the website's step gave it the rule's sentence.
     if (p.refused) return failedToLoad(p, p.refused, p.refused);
@@ -2004,6 +2010,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const trailing = !isBook && p.body && p.body.length > 0 ? p.body : undefined;
     return { resolved: { sourcePath: p.src, pageDir: dirOfSrc(p.src) }, source: src, slug, isBook, bookTrailing, trailing, title: title || p.title || slug, isDerived: !pinned };
   });
+  // Each item that names a page's file again takes the slug its page settled, so its link in the menu leads there.
+  for (const [p, { first }] of again) p.slug = first.slug;
 
   // A page read once (readPage; website.md, "One reading of a page"): its main file, or its text in the menu, put together
   // from the files `reader` has, with the menu's text after its item, in the pipeline `pipe`. Every read of a page is

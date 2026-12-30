@@ -85,6 +85,24 @@ export function run() {
     assert.match(String(file), /id="sec:the-doctype-line"/, `the heading's address keeps the opener's words — ${String(file).match(/<h\d[^>]*>[\s\S]*?<\/h\d>|id="sec:[^"]*"/)?.[0]}`);
     assert.deepEqual(file.messages.map((m) => m.ruleId), ['html-left-open'], 'one warning, by its own rule');
   }
+  // An HTML block left open (reply 74, question 3): refused at its opener's place, so the rest of the container reads.
+  const blocks = {
+    'a comment at a block start': ['<!-- a draft\n\nAfter.\n', '1:1 <!-- — opens an HTML comment with no closing `-->`', (body) => /<p>&#x3C;!– a draft<\/p>\s*<p>After\.<\/p>/.test(body)],
+    'a declaration, then a heading': ['<!DOCTYPE html\n\n## Next\n\nAfter.\n', '1:1 <!DOCTYPE — opens a declaration with no closing `>`', (body) => /<h2>Next<\/h2>/.test(body)],
+    'an instruction that stops a paragraph, then a footnote over two lines': ['Some text\n<? php left open\nMore <note | a\n- b>\n\nAfter.\n', '2:1 <? — opens a processing instruction with no closing `?>`', (body) => !/<ul>/.test(body) && /<p>After\.<\/p>/.test(body)],
+    'a CDATA section in a list item': ['- one\n- <![CDATA[ x\n\n  more\n\nAfter.\n', '2:3 <![CDATA[ — opens a CDATA section with no closing `]]>`', (body) => /<p>more<\/p>[\s\S]*<p>After\.<\/p>/.test(body)],
+  };
+  for (const [what, [source, warning, reads]] of Object.entries(blocks)) {
+    const { body, warnings } = render(source);
+    assert.deepEqual(warnings, [warning], `${what}: one warning, at its line and column`);
+    assert.ok(reads(body), `${what}: the rest of its container reads — ${body}`);
+  }
+  {
+    const { body, warnings } = render('<!--\nDraft one.\n\nDraft two.\n-->\n\nAfter.\n');
+    assert.ok(!body.includes('Draft') && body.includes('After.') && warnings.length === 0, `a comment closed over paragraphs hides them, silently — ${body}`);
+  }
+  console.log('PASS: unclosed-html — an HTML block left open is words with one warning, and the rest of its container reads; a closed one is as before');
+
   assert.ok(rules.includes('html-left-open') && !rules.includes('tag-error'), `the warnings are said by their own rule, not as a tag error: ${[...new Set(rules)]}`);
   console.log("PASS: unclosed-html — the opener is words for every step: a heading's address keeps them; its warning has its own rule");
 }

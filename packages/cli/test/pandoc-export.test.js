@@ -1483,7 +1483,7 @@ function booksInOneFile() {
     assert.equal(textOf(latex.meta['biblio-title'].c).trim(), 'References', 'its title is the heading biblatex prints');
   });
   check('#994, review: a part an author writes with the type references gives LaTeX its title, and its list names no other', () => {
-    const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<book-part type=references -numbered | Sources>\n\n<bibliography />\n\n${OTTERS}`;
+    const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | Sources>\n\n<bibliography />\n\n${OTTERS}`;
     const latex = exportOf(BOOK(body), 'probe.emd', 'latex').tree;
     assert.equal(textOf(latex.meta['biblio-title'].c).trim(), 'Sources');
   });
@@ -1492,6 +1492,15 @@ function booksInOneFile() {
     const shape = shapeOf(exportOf(BOOK(body), 'probe.emd', 'quarto').tree);
     assert.deepEqual(shape.filter((x) => x.endsWith(':References')), ['H1::unnumbered:References'], JSON.stringify(shape));
     assert.ok(!shape.at(-1).startsWith('H'), `the export ends with no bare heading: ${JSON.stringify(shape)}`);
+  });
+  check('list-title-titled, review: a titled list\'s heading has the level the page opens it at, read from the document; LaTeX names the first list\'s title', () => {
+    const body = (config) => `${config}<# A #>\n\nOtters fish <cite @rivera2020>.\n\n<## B ##>\n\nMore.\n\n<bibliography | Works>\n\n${OTTERS}`;
+    const shape = shapeOf(exportOf(body(''), 'probe.emd', 'quarto').tree);
+    assert.ok(shape.includes('H2::unnumbered:Works'), JSON.stringify(shape));
+    const flat = shapeOf(exportOf(body('<config heading-tags=false />\n\n'), 'probe.emd', 'quarto').tree);
+    assert.ok(flat.includes('H2::unnumbered:Works'), `with heading-tags=false too: ${JSON.stringify(flat)}`);
+    const two = exportOf(`<# A #>\n\nOtters fish <cite @rivera2020>.\n\n<bibliography | First>\n\n<# B #>\n\nMore.\n\n<bibliography | Second>\n\n${OTTERS}`, 'probe.emd', 'latex').tree;
+    assert.equal(textOf(two.meta['biblio-title'].c).trim(), 'First', 'the export writes the first list, and its title');
   });
   check('#994, (b) of reply 29-121: a list written before the first chapter is written there, with the words after it', () => {
     const body = `Cover words.\n\n<bibliography />\n\nWords after the list.\n\n<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n${OTTERS}`;

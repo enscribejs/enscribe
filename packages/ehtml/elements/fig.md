@@ -51,8 +51,8 @@ enscribe_attributes:
         `<fig #id png>base64</fig>` (the format flag is one of png, jpg,
         jpeg, svg, gif, webp) — or external — `<fig #id src="path" />`. An
         embedded reference resolves to a `data:<mime>;base64,…` URI; an
-        external one resolves to the declared path (rebased master-relative
-        for a cross-file child) as a plain `<img src="path">`. The placed
+        external one resolves to the declared path (read from the folder
+        of the file that declares it) as a plain `<img src="path">`. The placed
         figure adopts the id, so it numbers and cross-references (`<xref @id>`)
         as that id; the `<data>` declaration itself renders nothing.
         Re-placing one asset is legitimate — each `<fig src="@id" />` renders

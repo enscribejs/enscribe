@@ -20,9 +20,10 @@ import { languageParser } from './content-model.js';
 import { buildStrictOffProcessor } from './strict-mode.js';
 import { innerReader, tagWordsOptions } from './tag-words.js';
 import remarkRecursiveContent from '../../parser/recursive-content.js';
-import { enscribeNormalizeToCanonical, contentAttributesOf } from '../plugins/normalize-to-canonical.js';
+import { enscribeNormalizeToCanonical } from '../plugins/normalize-to-canonical.js';
 import { unwrapSingleParagraph } from '../../core/paragraph-unwrap.js';
-import { withoutPlaces } from '../../core/content-places.js';
+import { placeIn, withoutPlaces } from '../../core/content-places.js';
+import { readMarkdownCells } from './markdown-cells.js';
 import { ENSCRIBE_STRICT_MODE } from '../../core/file-data-keys.js';
 
 // The constructs that begin a block, by their names in micromark, CommonMark's and GFM's (remark-math's display block is
@@ -41,18 +42,20 @@ function cellWords() {
 }
 
 /**
- * A reader of a table's cells: the step that reads a tag's words, given `words` (its one statement, tagWordsOptions),
- * then the gate, given `gate`. The cell's own top-level reader, with no construct that begins a block, is made for each
- * strict mode the first time a cell of that mode is read.
+ * A reader of a cell's words into a root: the step that reads a tag's words, given `words` (its one statement,
+ * tagWordsOptions). The cell's own top-level reader, with no construct that begins a block, is made for each strict mode
+ * the first time a cell of that mode is read. Where the reading says where the words stand (a Markdown table's cell:
+ * `places`, the record it made of them, interpreter.md §3.1.5; a cell of a table written in HTML, the record its reader
+ * made, #968), what is read from them stands there, before their tags' words are read (#524). A data table's reader
+ * does not say where a cell stands (and its rows may be another file's): then what is read has no place.
  *
  * @param {object} words - remarkRecursiveContent's options (tagWordsOptions)
- * @param {object} gate - enscribeNormalizeToCanonical's options
- * @returns {(text: string, file?: object) => Array<object>} canonical inline mdast (phrasing) nodes, with no places
+ * @returns {(text: string, file?: object, places?: Array<object>) => object} the root read from `text`
  */
-export function cellReaderOf(words, gate) {
+export function cellWordsReaderOf(words) {
   const readWords = remarkRecursiveContent(words);
   const readers = new Map();
-  return (text, file = null) => {
+  const read = (text, file = null, places = null) => {
     const mode = file?.data?.[ENSCRIBE_STRICT_MODE] ?? 'off';
     if (!readers.has(mode)) {
       const reader = mode === 'sigil' || mode === 'canonical' ? buildStrictOffProcessor(mode) : unified().use(remarkParse).use(languageParser());
@@ -61,17 +64,41 @@ export function cellReaderOf(words, gate) {
     const reader = readers.get(mode);
     const tree = reader.parse(text);
     words.recover?.(tree, reader, text);
+    if (places?.length) placeIn(tree.children ?? [], places);
     readWords(tree, file);
-    // Where the cell stands in the file, the table's reader does not say (and its rows may be another file's): what is
-    // read from it has no place (#524; recursive-content-spec.md, "What is not placed"). The places are taken off before
-    // the gate, so that what the gate says about a cell names no line, not a line of the cell's own words.
-    withoutPlaces(tree.children ?? []);
+    // A Markdown table in a tag's words in the cell (a note in a data table's cell, its value over lines) is read so too.
+    readMarkdownCells(tree, read, file);
+    if (!places?.length) withoutPlaces(tree.children ?? []);
+    return tree;
+  };
+  return read;
+}
+
+/**
+ * A reader of a table's cells: the words, read as `cellWordsReaderOf` reads them, then the gate, given `gate`. A data
+ * table's and an HTML table's cells are read so, after the gate has run on the document (table-cell-parse.js).
+ *
+ * @param {object} words - remarkRecursiveContent's options (tagWordsOptions)
+ * @param {object} gate - enscribeNormalizeToCanonical's options
+ * @returns {(text: string, file?: object, places?: Array<object>) => Array<object>} canonical inline mdast (phrasing)
+ *   nodes, placed by `places` where they are given, else with no places
+ */
+export function cellReaderOf(words, gate) {
+  const read = cellWordsReaderOf(words);
+  return (text, file = null, places = null) => {
+    const tree = read(text, file, places);
     unified().use(enscribeNormalizeToCanonical, gate).runSync(tree, file ?? undefined);
     return unwrapSingleParagraph(tree.children ?? []);
   };
 }
 
+/** The reader of a cell's words, as the reading and the gate use it for a Markdown table's cells (#1077, #898). */
+export function makeCellWordsReader() {
+  return cellWordsReaderOf(tagWordsOptions());
+}
+
 /** The reader of a table's cells, as the rendering makes it: the step's one statement, and the rendering's gate. */
 export function makeCellReader() {
-  return cellReaderOf(tagWordsOptions(), { processor: innerReader(), contentAttributesOf });
+  // The cell's own gate reads a `<table md>`'s rows (a note in a data table's cell, its value over lines, may hold one).
+  return cellReaderOf(tagWordsOptions(), { processor: innerReader(), readCellWords: makeCellWordsReader() });
 }

@@ -81,7 +81,7 @@ export function bookTitleOf(bookEl) {
  *  `id` is the heading's address (#643). `stem` starts null: assignSlugStems fills it.
  *  A part comes before the chapters it holds, each of which names the part's entry as `within` (null for one a region
  *  holds): the one walk of book-regions.js (bookPartsInOrder, #684), which the HTML side's list takes too.
- *  A book's list of references at the book's level stands in a part of its own, of the type references (#764, #994;
+ *  A book's list of references at the book's level stands in a part of its own, of the type bibliography (#764, #994;
  *  book-navigation.md "Pagination"), which is collected as every part is. */
 export function collectBookParts(bookEl) {
   const entryOf = new Map();
@@ -130,7 +130,7 @@ export function assignSlugStems(parts, kept = new Map()) {
   const used = new Set(kept.values());
   const inFile = new Map();
   let lists = 0;
-  // The part of a book's list (of the type references, #994) is counted on its own (`references1 `, `references2 `),
+  // The part of a book's list (of the type bibliography, #994) is counted on its own (`references1 `, `references2 `),
   // so a list added or taken away changes no chapter's key in `kept`; it is written in no chapter's file, so
   // fileOfChapter gives null for it, as for the main file's own.
   const ofList = (p) => isReferencesPart(p.node);

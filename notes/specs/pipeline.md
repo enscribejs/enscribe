@@ -665,7 +665,7 @@ is given to no heading) and `enscribeContentModel`. Render pipeline only.
 
 **What it does:** Resolves each reference to a stored asset, `src="@id"`, against
 the asset the 4.4 index stored, and gives it to the tag that names it (#190, #313):
-- a `<fig>` gets the picture, a `data:` URI (embedded) or the (assembly-rebased)
+- a `<fig>` gets the picture, a `data:` URI (embedded) or the declared
   path (external), and keeps the figure's caption, numbering and cross-reference
   behavior;
 - a `<diagram>` gets the dataset's text as its source;
@@ -831,7 +831,8 @@ resolved), `enscribeApplyNumbers` (step 4.6.5; `entry.number` must be set).
 **What it does:** Renders the list of the works the document cites (every work of its
 libraries for an authored `<bibliography type=full>`) via citation-js, where the author wrote `<bibliography>`: each
 marker is replaced in place, every one of them, each holding the works cited in the part it stands in
-(interpreter.md, "Placement"). A list has no heading of its own. Where no list is written, none is added and the run
+(interpreter.md, "Placement"). A list has a heading only when its author gives it a title (a titled list, a section of
+its own). Where no list is written, none is added and the run
 warns. In a book whose parts keep lists of their own, each other part that cites still gets its own list at its end, and
 the works cited outside every part a list at the book's end (reply 29-112), until the book's part of
 design-list-title-2.md.

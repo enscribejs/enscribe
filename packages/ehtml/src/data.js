@@ -1,7 +1,7 @@
 // GENERATED — do not edit.
 // Regenerated from `packages/ehtml/elements/*.md` by
 // `packages/ehtml/build/generate-data-module.js`.
-// Source files: 106 vocabulary entries.
+// Source files: 107 vocabulary entries.
 //
 // The generator is build-time-only (it uses `fs` / `js-yaml`); the
 // emitted module below is pure data — no `fs`, no dependencies,
@@ -996,6 +996,40 @@ const _bib_entry = Object.freeze({
     "_sourceFile": "bib-entry.md",
   });
 
+const _bibliography_title = Object.freeze({
+    "semantic_role": "bibliography-title",
+    "category": "metadata",
+    "semantic_family": "declarations-and-metadata",
+    "authoring": "generated",
+    "html_output": {
+      "element": "bibliography-title",
+      "is_html_native": false,
+      "default_attributes": {},
+      "notes": "Renders as the custom element <bibliography-title>. In rendered\nprojections its inline content (including a materialized\n<section-number> when the list carries +numbered) is additionally\nwrapped in the native heading of its derived level, as a section's\ntitle is: <h2> for a titled list at the first depth of an article,\none deeper per enclosing outline container (#397; render-quality.md\nRQ-DOC-M4). The wrap is derived display, not archival vocabulary,\nand is suppressed by <config heading-tags=false>.\n",
+    },
+    "enscribe_attributes": {
+      "id": {
+        "maps_to": {
+          "html": "id",
+        },
+      },
+      "classes": {
+        "maps_to": {
+          "html": "class",
+        },
+      },
+    },
+    "content": {
+      "shape": {
+        "contains": [
+          "inline",
+        ],
+      },
+    },
+    "interpreter_strategy": "schema",
+    "_sourceFile": "bibliography-title.md",
+  });
+
 const _bibliography = Object.freeze({
     "semantic_role": "bibliography",
     "html_name": "emd-bibliography",
@@ -1059,17 +1093,51 @@ const _bibliography = Object.freeze({
           "notes": "Which works the list holds. \"cited-only\", the default, holds the works\ncited where the list stands: in the document, or in the chapter a\nchapter's list stands in. \"full\" holds every work of the document's\nlibraries, cited or not, and the list carries\ndata-bibliography-type=\"full\". \"hybrid\" is future — not yet implemented:\nplanned as the cited works and a separate \"Further Reading\" section.\nUntil then a list that asks for it, or for a type there is none of,\nshows the cited works, and the run says so.\n",
         },
       },
+      "booleans": {
+        "numbered": {
+          "maps_to": {
+            "html": "numbered",
+          },
+          "default": false,
+          "notes": "Whether a titled list's title takes a number, as a section's does. Off\nby default: a list's title has no number unless its author writes\n+numbered (design-list-title-2.md, point 5; reply 39-88). With\n+numbered and number-sections on, the title takes the next number of\nits depth, and what the list holds after its works is numbered under\nit. A bare list has no title, so the flag does nothing there.\n",
+        },
+        "listed": {
+          "maps_to": {
+            "html": "listed",
+          },
+          "default": true,
+          "notes": "Whether a titled list's title appears in the generated table of\ncontents, as a section's does. On by default; -listed keeps it out\n(#218). A bare list has no title and is never listed.\n",
+        },
+      },
     },
     "content": {
       "shape": [
+        {
+          "element": "bibliography-title",
+          "required": false,
+          "contains": [
+            "inline",
+          ],
+          "notes": "Only in a titled list (`<bibliography | Cited Works>`): its title,\nmade from the list's own content by the title rule sections share.\nA bare list has none.\n",
+        },
         {
           "element": "bib-entry",
           "required": false,
           "multiple": true,
           "notes": "When the list is rendered, its entries appear as children. Authors\ndon't write these: the bibliography assembly plugin fills the\nelement where the author writes it.\n",
         },
+        {
+          "element": "body",
+          "required": false,
+          "contains": [
+            "block",
+            "section",
+          ],
+          "notes": "Only in a titled list, which is a section of its own: what follows the\nlist, up to the next heading of its depth or above.\n",
+        },
       ],
     },
+    "title_extraction": true,
     "jats_counterpart": {
       "element": "ref-list",
       "notes": "JATS uses <ref-list> as the bibliography container, with <ref>\nchildren for each entry. Direct mapping.\n",
@@ -1401,7 +1469,7 @@ const _book_part = Object.freeze({
             "dedication",
             "afterword",
             "colophon",
-            "references",
+            "bibliography",
             "other",
           ],
           "regions": {
@@ -1418,7 +1486,7 @@ const _book_part = Object.freeze({
             ],
           },
           "required": true,
-          "notes": "The kind of book-part. Authored as `type` (the prefix is redundant inside a\n<book-part>); renders to the HTML/BITS attribute `book-part-type` (maps_to).\nDistinct from <meta type>, which is the document class. Always present in\neHTML; the shorthand layer typically supplies it via a shorthand element\nname (e.g., <chapter> sets it to \"chapter\").\n\n`references` is the part that holds a book's list of references at the\nbook's level, and the words written after the list up to the next part\n(#994). Book structuring makes it around the list: its title is the list's\nheading, and it carries -numbered. An author does not have to write it; one\nan author writes is numbered unless it carries -numbered, as any part. It\nhas no entry in `regions`: it stands where its list is written\n(notes/specs/interpreter.md, \"Book placement\").\n",
+          "notes": "The kind of book-part. Authored as `type` (the prefix is redundant inside a\n<book-part>); renders to the HTML/BITS attribute `book-part-type` (maps_to).\nDistinct from <meta type>, which is the document class. Always present in\neHTML; the shorthand layer typically supplies it via a shorthand element\nname (e.g., <chapter> sets it to \"chapter\").\n\n`bibliography` is the part that holds a book's list of references at the\nbook's level, and the words written after the list up to the next part\n(#994). Book structuring makes it around the list: its title is the list's\nown title (`<bibliography | Cited Works>`), and it carries -numbered unless\nthe list carries +numbered. An author does not have to write it; one\nan author writes is numbered unless it carries -numbered, as any part. It\nhas no entry in `regions`: it stands where its list is written\n(notes/specs/interpreter.md, \"Book placement\").\n",
         },
         "numbering-style": {
           "maps_to": {
@@ -3438,7 +3506,7 @@ const _fig = Object.freeze({
         "src": {
           "file": "shown",
           "handled_by": "handler",
-          "notes": "URL of an image to embed. The handler generates an <img> child\nelement from this kwarg. When src is present, the figure renders\nas an image with a caption. A picture in PDF, which no browser shows,\nis shown from the SVG a build makes of it, named for it\n(`contour.pdf` is shown as `contour.pdf.svg`; delivery-modes.md,\n\"A picture in PDF\").\n\nAsset reference (#190): when src is `@id` it pulls in an asset\ndeclared inside `<data>`, either embedded —\n`<fig #id png>base64</fig>` (the format flag is one of png, jpg,\njpeg, svg, gif, webp) — or external — `<fig #id src=\"path\" />`. An\nembedded reference resolves to a `data:<mime>;base64,…` URI; an\nexternal one resolves to the declared path (rebased master-relative\nfor a cross-file child) as a plain `<img src=\"path\">`. The placed\nfigure adopts the id, so it numbers and cross-references (`<xref @id>`)\nas that id; the `<data>` declaration itself renders nothing.\nRe-placing one asset is legitimate — each `<fig src=\"@id\" />` renders\nand numbers, but only the first adopts the id (the cross-reference\nanchor); give a later placement its own `#id` to reference it. An\nunresolved `@id`, or an embedded format outside the list above,\nrenders a visible asset-error rather than a broken image. Assets\nmerge project-wide across an assembled document; the same id declared\nin two `<data>` blocks is last-wins with a visible collision flag.\n(JATS `<graphic>` export of assets is done — an embedded asset\nprojects to a `data:` URI, an external one to its file path,\npackaged into an `assets/` dir on `export-jats --package`;\nDTD-valid. The opaque-store design is `notes/specs/data-store.md`.)\n",
+          "notes": "URL of an image to embed. The handler generates an <img> child\nelement from this kwarg. When src is present, the figure renders\nas an image with a caption. A picture in PDF, which no browser shows,\nis shown from the SVG a build makes of it, named for it\n(`contour.pdf` is shown as `contour.pdf.svg`; delivery-modes.md,\n\"A picture in PDF\").\n\nAsset reference (#190): when src is `@id` it pulls in an asset\ndeclared inside `<data>`, either embedded —\n`<fig #id png>base64</fig>` (the format flag is one of png, jpg,\njpeg, svg, gif, webp) — or external — `<fig #id src=\"path\" />`. An\nembedded reference resolves to a `data:<mime>;base64,…` URI; an\nexternal one resolves to the declared path (read from the folder\nof the file that declares it) as a plain `<img src=\"path\">`. The placed\nfigure adopts the id, so it numbers and cross-references (`<xref @id>`)\nas that id; the `<data>` declaration itself renders nothing.\nRe-placing one asset is legitimate — each `<fig src=\"@id\" />` renders\nand numbers, but only the first adopts the id (the cross-reference\nanchor); give a later placement its own `#id` to reference it. An\nunresolved `@id`, or an embedded format outside the list above,\nrenders a visible asset-error rather than a broken image. Assets\nmerge project-wide across an assembled document; the same id declared\nin two `<data>` blocks is last-wins with a visible collision flag.\n(JATS `<graphic>` export of assets is done — an embedded asset\nprojects to a `data:` URI, an external one to its file path,\npackaged into an `assets/` dir on `export-jats --package`;\nDTD-valid. The opaque-store design is `notes/specs/data-store.md`.)\n",
         },
         "alt": {
           "handled_by": "handler",
@@ -7469,6 +7537,7 @@ export const VOCABULARY = Object.freeze({
   "author": _author,
   "b": _b,
   "bib-entry": _bib_entry,
+  "bibliography-title": _bibliography_title,
   "bibliography": _bibliography,
   "blockquote": _blockquote,
   "book-back": _book_back,

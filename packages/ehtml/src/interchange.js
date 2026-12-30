@@ -2525,12 +2525,12 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "book-part-references",
-          "from": "book-part[type=references]",
+          "id": "book-part-bibliography",
+          "from": "book-part[type=bibliography]",
           "frame": "book",
           "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
-          "to": "book-part[book-part-type=references]",
+          "to": "book-part[book-part-type=bibliography]",
           "back": "book-part",
           "round-trip": "maps",
           "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): its title is the list's heading; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`.",
@@ -2542,7 +2542,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "type",
                   "op": "=",
-                  "value": "references",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -2553,7 +2553,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "book-part-type",
                   "op": "=",
-                  "value": "references",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -6165,6 +6165,34 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "bibliography-title",
+          "from": "bibliography-title",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "title",
+          "back": "bibliography-title",
+          "round-trip": "degrades",
+          "note": "A titled list at the end of an article: its `<ref-list>` in `<back>` holds the list's title as its `<title>`. A `<ref-list>` with a `<title>` comes back as a titled list, with a library holding its works under new keys, as the list's own row says.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "bib-entry",
           "from": "bib-entry",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
@@ -9702,10 +9730,10 @@ export const INTERCHANGE = deepFreeze({
           "id": "ref-list",
           "from": "ref-list",
           "frame": "back",
-          "example": "    <ref-list><title>References</title><ref id=\"r1\"><label>1</label><element-citation publication-type=\"journal\"><person-group person-group-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year><volume>12</volume><fpage>1</fpage><lpage>9</lpage><pub-id pub-id-type=\"doi\">10.1234/x</pub-id></element-citation></ref></ref-list>",
+          "example": "    <ref-list><ref id=\"r1\"><label>1</label><element-citation publication-type=\"journal\"><person-group person-group-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year><volume>12</volume><fpage>1</fpage><lpage>9</lpage><pub-id pub-id-type=\"doi\">10.1234/x</pub-id></element-citation></ref></ref-list>",
           "disposition": "maps",
           "to": "bibliography",
-          "note": "The list holds what the article lists. Where each work is one a citation names, it is Enscribe's list of the works cited.",
+          "note": "The list holds what the article lists. Where each work is one a citation names, it is Enscribe's list of the works cited. A `<title>` gives the list its words (`ref-list-titled`).",
           "selectors": {
             "from": {
               "name": "ref-list",
@@ -9714,6 +9742,28 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-list-titled",
+          "from": "ref-list",
+          "variant": "with a title",
+          "frame": "back",
+          "example": "    <ref-list><title>References</title><ref id=\"r1\"><label>1</label><element-citation publication-type=\"journal\"><person-group person-group-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year><volume>12</volume><fpage>1</fpage><lpage>9</lpage><pub-id pub-id-type=\"doi\">10.1234/x</pub-id></element-citation></ref></ref-list>",
+          "disposition": "maps",
+          "to": "bibliography-title",
+          "note": "The `<ref-list>`'s `<title>` is the list's own title: the import writes the titled list, `<bibliography | References>`, as the export writes a titled list's title there (design-list-title-2.md, row 39).",
+          "selectors": {
+            "from": {
+              "name": "ref-list",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "bibliography-title",
               "classes": [],
               "attrs": [],
             },
@@ -14545,6 +14595,88 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "bibliography-numbered",
+          "from": "bibliography[numbered]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography +numbered | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "bibliography[numbered]",
+          "round-trip": "maps",
+          "note": "A titled list its author numbers (`+numbered`): its heading has no `.unnumbered`, so the format numbers it as a section, as the page does. It comes back numbered.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "bibliography-unlisted",
+          "from": "bibliography[listed=false]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography -listed | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header.unlisted",
+          "back": "bibliography[listed=false]",
+          "round-trip": "maps",
+          "note": "A titled list its author keeps out of the contents (`-listed`): its heading is `.unlisted`, as the page lists it nowhere. It comes back unlisted.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "bib-entry",
           "from": "bib-entry",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -16508,8 +16640,8 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "book-part-references",
-          "from": "book-part[type=references]",
+          "id": "book-part-bibliography",
+          "from": "book-part[type=bibliography]",
           "frame": "book",
           "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
@@ -16525,7 +16657,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "type",
                   "op": "=",
-                  "value": "references",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -16656,6 +16788,40 @@ export const INTERCHANGE = deepFreeze({
                   "value": "full",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-title",
+          "from": "bibliography-title",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta[key=biblio-title]",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "note": "A titled list: the metadata's entry `biblio-title`, from which Pandoc's template writes `\\printbibliography[title=Cited Works]`, so biblatex prints the list under the list's title. It comes back as a bare list: Pandoc's LaTeX reader keeps no option of `\\printbibliography`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "biblio-title",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -18359,8 +18525,8 @@ export const INTERCHANGE = deepFreeze({
           "frame": "cited-meta",
           "example": "reference-section-title: Works Cited",
           "disposition": "maps",
-          "to": "section[numbered=false]",
-          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
+          "to": "bibliography-title",
+          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import gives the list it writes at the end those words as its title, `<bibliography | Works Cited>`, with no number, as a titled list has none by default. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -18374,15 +18540,9 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "section",
+              "name": "bibliography-title",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "numbered",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -18394,7 +18554,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "cited-meta",
           "example": "reference-section-title: |\n  Works\n\n  Cited",
           "disposition": "degrades",
-          "to": "section[numbered=false]",
+          "to": "bibliography-title",
           "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
@@ -18410,15 +18570,9 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "section",
+              "name": "bibliography-title",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "numbered",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -20036,10 +20190,39 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "div-refs",
           "from": "Div[id=refs]",
+          "example": "::: {#refs}\n:::",
+          "disposition": "maps",
+          "to": "bibliography",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. A heading whose section begins with the block gives the list its words (`div-refs-titled`); any other heading over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-titled",
+          "from": "Div[id=refs]",
+          "variant": "under a heading whose section begins with it",
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
           "to": "bibliography",
-          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
+          "note": "A heading whose section begins with the `refs` block, at the depth the list would open at, gives the list its words: the import writes the titled list, `<bibliography | References>` (its title element, `bibliography-title`, on the page), markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -28564,6 +28747,114 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "bibliography-title",
+          "from": "bibliography-title",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "bibliography-title",
+          "round-trip": "maps",
+          "note": "A titled list (design-list-title-2.md): a heading with the list's title, unnumbered unless the list carries `+numbered` (`.unnumbered`), then the list's block, then what follows the list, which the heading holds as any heading does. It comes back as the titled list: a heading whose section begins with the `refs` block gives the list its words.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "bibliography-numbered",
+          "from": "bibliography[numbered]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography +numbered | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "bibliography[numbered]",
+          "round-trip": "maps",
+          "note": "A titled list its author numbers (`+numbered`): its heading has no `.unnumbered`, so the format numbers it as a section, as the page does. It comes back numbered.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-unlisted",
+          "from": "bibliography[listed=false]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography -listed | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header.unlisted",
+          "back": "bibliography[listed=false]",
+          "round-trip": "maps",
+          "note": "A titled list its author keeps out of the contents (`-listed`): its heading is `.unlisted`, as the page lists it nowhere. It comes back unlisted.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "bib-entry",
           "from": "bib-entry",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -29948,8 +30239,8 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "book-part-references",
-          "from": "book-part[type=references]",
+          "id": "book-part-bibliography",
+          "from": "book-part[type=bibliography]",
           "frame": "book",
           "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
@@ -29965,7 +30256,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "type",
                   "op": "=",
-                  "value": "references",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -30779,8 +31070,8 @@ export const INTERCHANGE = deepFreeze({
           "frame": "cited-meta",
           "example": "reference-section-title: Works Cited",
           "disposition": "maps",
-          "to": "section[numbered=false]",
-          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
+          "to": "bibliography-title",
+          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import gives the list it writes at the end those words as its title, `<bibliography | Works Cited>`, with no number, as a titled list has none by default. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -30794,15 +31085,9 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "section",
+              "name": "bibliography-title",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "numbered",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
+              "attrs": [],
             },
           },
         },
@@ -30813,7 +31098,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "cited-meta",
           "example": "reference-section-title: |\n  Works\n\n  Cited",
           "disposition": "degrades",
-          "to": "section[numbered=false]",
+          "to": "bibliography-title",
           "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
@@ -30829,15 +31114,9 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "section",
+              "name": "bibliography-title",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "numbered",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
+              "attrs": [],
             },
           },
         },
@@ -32394,10 +32673,38 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "div-refs",
           "from": "Div[id=refs]",
+          "example": "::: {#refs}\n:::",
+          "disposition": "maps",
+          "to": "bibliography",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. A heading whose section begins with the block gives the list its words (`div-refs-titled`); any other heading over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "div-refs-titled",
+          "from": "Div[id=refs]",
+          "variant": "under a heading whose section begins with it",
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
           "to": "bibliography",
-          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
+          "note": "A heading whose section begins with the `refs` block, at the depth the list would open at, gives the list its words: the import writes the titled list, `<bibliography | References>` (its title element, `bibliography-title`, on the page), markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -38411,6 +38718,88 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "bibliography-numbered",
+          "from": "bibliography[numbered]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography +numbered | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "bibliography[numbered]",
+          "round-trip": "maps",
+          "note": "A titled list its author numbers (`+numbered`): its heading has no `.unnumbered`, so the format numbers it as a section, as the page does. It comes back numbered.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "bibliography-unlisted",
+          "from": "bibliography[listed=false]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography -listed | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header.unlisted",
+          "back": "bibliography[listed=false]",
+          "round-trip": "maps",
+          "note": "A titled list its author keeps out of the contents (`-listed`): its heading is `.unlisted`, as the page lists it nowhere. It comes back unlisted.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "bib-entry",
           "from": "bib-entry",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -39616,8 +40005,8 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "book-part-references",
-          "from": "book-part[type=references]",
+          "id": "book-part-bibliography",
+          "from": "book-part[type=bibliography]",
           "frame": "book",
           "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
@@ -39633,7 +40022,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "type",
                   "op": "=",
-                  "value": "references",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -41831,6 +42220,34 @@ export const INTERCHANGE = deepFreeze({
             },
           },
         },
+        {
+          "id": "bibliography-title",
+          "from": "bibliography-title",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "bibliography-title",
+          "round-trip": "degrades",
+          "note": "A titled list: a heading with the list's title, `.unnumbered` unless the list carries `+numbered`, then the block Quarto fills, as Quarto's own `# References` over `::: {#refs}`. It comes back as the titled list, its heading with the id Pandoc gives it where it had none, as a section's does (`section`).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
       ],
       "import": [
         {
@@ -42257,8 +42674,8 @@ export const INTERCHANGE = deepFreeze({
           "frame": "cited-meta",
           "example": "reference-section-title: Works Cited",
           "disposition": "maps",
-          "to": "section[numbered=false]",
-          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
+          "to": "bibliography-title",
+          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import gives the list it writes at the end those words as its title, `<bibliography | Works Cited>`, with no number, as a titled list has none by default. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -42272,15 +42689,9 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "section",
+              "name": "bibliography-title",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "numbered",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -42292,7 +42703,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "cited-meta",
           "example": "reference-section-title: |\n  Works\n\n  Cited",
           "disposition": "degrades",
-          "to": "section[numbered=false]",
+          "to": "bibliography-title",
           "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
@@ -42308,15 +42719,9 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "section",
+              "name": "bibliography-title",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "numbered",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -43934,10 +44339,39 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "div-refs",
           "from": "Div[id=refs]",
+          "example": "::: {#refs}\n:::",
+          "disposition": "maps",
+          "to": "bibliography",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. A heading whose section begins with the block gives the list its words (`div-refs-titled`); any other heading over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-titled",
+          "from": "Div[id=refs]",
+          "variant": "under a heading whose section begins with it",
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
           "to": "bibliography",
-          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
+          "note": "A heading whose section begins with the `refs` block, at the depth the list would open at, gives the list its words: the import writes the titled list, `<bibliography | References>` (its title element, `bibliography-title`, on the page), markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -47490,8 +47924,8 @@ export const INTERCHANGE = deepFreeze({
           "frame": "cited-meta",
           "example": "reference-section-title: Works Cited",
           "disposition": "maps",
-          "to": "section[numbered=false]",
-          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
+          "to": "bibliography-title",
+          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import gives the list it writes at the end those words as its title, `<bibliography | Works Cited>`, with no number, as a titled list has none by default. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -47505,15 +47939,9 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "section",
+              "name": "bibliography-title",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "numbered",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -47525,7 +47953,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "cited-meta",
           "example": "reference-section-title: |\n  Works\n\n  Cited",
           "disposition": "degrades",
-          "to": "section[numbered=false]",
+          "to": "bibliography-title",
           "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
@@ -47541,15 +47969,9 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "section",
+              "name": "bibliography-title",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "numbered",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -49167,10 +49589,39 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "div-refs",
           "from": "Div[id=refs]",
+          "example": "::: {#refs}\n:::",
+          "disposition": "maps",
+          "to": "bibliography",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. A heading whose section begins with the block gives the list its words (`div-refs-titled`); any other heading over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-titled",
+          "from": "Div[id=refs]",
+          "variant": "under a heading whose section begins with it",
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
           "to": "bibliography",
-          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
+          "note": "A heading whose section begins with the `refs` block, at the depth the list would open at, gives the list its words: the import writes the titled list, `<bibliography | References>` (its title element, `bibliography-title`, on the page), markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -53271,8 +53722,8 @@ export const INTERCHANGE = deepFreeze({
           "frame": "cited-meta",
           "example": "reference-section-title: Works Cited",
           "disposition": "maps",
-          "to": "section[numbered=false]",
-          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
+          "to": "bibliography-title",
+          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import gives the list it writes at the end those words as its title, `<bibliography | Works Cited>`, with no number, as a titled list has none by default. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -53286,15 +53737,9 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "section",
+              "name": "bibliography-title",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "numbered",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -53306,7 +53751,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "cited-meta",
           "example": "reference-section-title: |\n  Works\n\n  Cited",
           "disposition": "degrades",
-          "to": "section[numbered=false]",
+          "to": "bibliography-title",
           "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
@@ -53322,15 +53767,9 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "section",
+              "name": "bibliography-title",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "numbered",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -54948,10 +55387,39 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "div-refs",
           "from": "Div[id=refs]",
+          "example": "::: {#refs}\n:::",
+          "disposition": "maps",
+          "to": "bibliography",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. A heading whose section begins with the block gives the list its words (`div-refs-titled`); any other heading over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-titled",
+          "from": "Div[id=refs]",
+          "variant": "under a heading whose section begins with it",
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
           "to": "bibliography",
-          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
+          "note": "A heading whose section begins with the `refs` block, at the depth the list would open at, gives the list its words: the import writes the titled list, `<bibliography | References>` (its title element, `bibliography-title`, on the page), markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
           "frame": "body",
           "selectors": {
             "from": {

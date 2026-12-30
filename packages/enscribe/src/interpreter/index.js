@@ -116,7 +116,7 @@ import { enscribeParser } from '../parser/index.js';
 // Relative path import: @enscribejs/enscribe/parser does not re-export this module via
 // its package exports field; we access it directly within the workspace.
 import remarkRecursiveContent from '../parser/recursive-content.js';
-import remarkRecoverUnclosedTags, { recoverUnclosed } from './plugins/recover-unclosed-tags.js';
+import remarkRecoverUnclosedTags, { recoverUnclosed, recoveryOf } from './plugins/recover-unclosed-tags.js';
 import { FLOW_TAGNAMES, INLINE_TAGNAMES, languageParser } from './lib/content-model.js';
 import { paragraphHandler } from './handlers/paragraph.js';
 import { toHast, defaultHandlers } from 'mdast-util-to-hast';
@@ -142,11 +142,12 @@ import { enscribeBookStructuring } from './plugins/book-structuring.js';
 import { enscribeWebsiteStructuring } from './plugins/website-structuring.js';
 import { enscribeSectionNesting } from './plugins/section-nesting.js';
 import { enscribeHeadingLevels } from './plugins/heading-levels.js';
-import { enscribeSrcRebase } from './plugins/src-rebase.js';
 // #21: opt-in Enscribe inline markup in data-format table cells. Runs in the
 // mdast phase so cell <xref>/<cite> become tree-resident before resolution.
 import { enscribeTableCellParse } from './plugins/table-cell-parse.js';
 import { innerReader, tagWordsOptions } from './lib/tag-words.js';
+import { makeCellWordsReader } from './lib/parse-inline.js';
+import { readMarkdownCells } from './lib/markdown-cells.js';
 import { enscribeNotes } from './plugins/notes.js';
 // Phase 5 slice 5c (2026-05-28): re-export enscribeNotePlacement so the
 // JATS test pipeline can include it (it produces __note-list /
@@ -699,7 +700,11 @@ export function enscribeReading(options = {}) {
   // enscribeParser()), so recovered blocks parse identically to top-level flow;
   // it runs BEFORE recursive-content so the recovered tags get their own content parsed normally.
   const recoveryProcessor = unified().use(remarkParse).use(languageParser());
-  this.use(remarkRecoverUnclosedTags, { processor: recoveryProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor });
+  const recoveryReaders = { processor: recoveryProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor };
+  this.use(remarkRecoverUnclosedTags, recoveryReaders);
+  // Kept with the pipeline: every other reader of a text recovers what it reads with it, right after reading it and
+  // before placing it or putting it together with other files (shorthand-syntax.md, "A tag that a blank line ends").
+  this.data('enscribeRecoverText', recoveryOf(recoveryReaders));
 
   // 1. Parse pipe-content strings into mdast children. In sigil/canonical mode the
   //    inner processor is the matching registers-off one (the register(s) stay off
@@ -707,6 +712,14 @@ export function enscribeReading(options = {}) {
   //    Each content it parses is recovered as the document was (step 0.5): an unclosed tag inside
   //    a tag's content flags at its opener and the rest of that content renders (#562).
   this.use(remarkRecursiveContent, words);
+
+  // 1.1 A Markdown table's cells are read by the one cell reader, as a data table's are (#1077, #898; interpreter.md
+  //     §3.1.5): each cell's words, which the parse keeps and does not read (parser/index.js, tableKeepingWords), are
+  //     read here, once, right after every tag's words, so that each step after it sees a cell as it sees a paragraph.
+  const readCellWords = makeCellWordsReader();
+  this.use(function enscribeMarkdownCells() {
+    return (tree, file) => readMarkdownCells(tree, readCellWords, file);
+  });
 }
 
 /**
@@ -747,11 +760,6 @@ export function enscribeRendering(options = {}) {
   const innerProcessor = innerReader();
 
 
-  // 1.2 (#408): the universal child-relative src rebase. Runs after recursive-content
-  //     (a child's nested tags exist as nodes) and before the gate (nothing downstream
-  //     sees a child-relative path). A no-op on every non-assembled document.
-  this.use(enscribeSrcRebase);
-
   // 1.5. The normalize-to-canonical gate. Runs after step 1 so both outer
   //      and inner processor runs have completed. Runs before step 2 so no
   //      structural plugin sees a non-canonical form. Coerces every
@@ -769,7 +777,7 @@ export function enscribeRendering(options = {}) {
   this.use(enscribeDocTypeResolve);
   // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
   // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
-  this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, contentAttributesOf });
+  this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, readCellWords: makeCellWordsReader() });
 
   // 2–4. Structural transformation.
   this.use(enscribeConfigDiscovery);
@@ -978,6 +986,9 @@ export function enscribeRendering(options = {}) {
         // drawn only (`warnedAs`), so its warning is lost with that file (#958, the minipage line).
         // The box's words, read as a document, stand where they stand in the file (#524).
         const body = proc.parse(bodySource);
+        // Recovered with its own words, before it is placed in the file (shorthand-syntax.md, "A tag that a blank line
+        // ends"): its run has no text of its own to read again.
+        proc.data('enscribeRecoverText')(body, bodySource);
         if (node.contentPlaces) placeIn(body.children, node.contentPlaces);
         const resolved = proc.runSync(body, childFile);
         node.minipageResolved = projectMinipageBody(resolved);
@@ -1494,6 +1505,8 @@ export function readSourceConstructs(source, options = {}, processor = buildRead
   const read = (text, places, run) => {
     const file = new VFile({ value: text });
     const tree = (run === 'rows' ? processor.data('enscribeInnerReader') : processor).parse(file);
+    // A box's words are recovered with their own words before they are placed, as the render's box is.
+    if (run !== 'rows') processor.data('enscribeRecoverText')(tree, text);
     placeIn(tree.children, places);
     const done = processor.runSync(tree, file);
     kinds.set(done, file.data[ENSCRIBE_DOC_TYPE]);
@@ -1606,6 +1619,8 @@ export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
   unified()
     .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf, leadingChildOf, ...(recover ? { recover: recoverUnclosed } : {}) })
     .runSync(outerTree);
+  // A Markdown table's cells, read as the render's reading reads them (step 1.1, enscribeMarkdownCells; #1077, #898).
+  readMarkdownCells(outerTree, makeCellWordsReader(), file);
   // Recursive content reads nothing from its file but a strict mode this path never flags, so the
   // gate's steps run as a run of their own (#187: they are stated once, in canonicalizeTree). What the
   // gate says goes on `file`, the caller's, when one is given: `lift` and `lower` report it (#480).
@@ -1617,7 +1632,7 @@ export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
  * recursive content; `enscribe import --emd` and `enscribe import-jats --emd` run them over the
  * importer's tree before the serializer writes it (#187, slice 3; notes/specs/lift-lower-round-trip.md,
  * "Imported trees"). The render pipeline runs the same plugins in its own order, after recursive
- * content and the src rebase. The tree is changed in place and returned; what the steps say goes on
+ * content. The tree is changed in place and returned; what the steps say goes on
  * `file` (a fresh one when none is given).
  *
  * @param {import('mdast').Root} tree - a tree in the parser's shapes, its tag content already parsed.
@@ -1632,7 +1647,7 @@ export function canonicalizeTree(tree, file) {
     .use(enscribeDocTypeResolve)
     // The gate reads a tagged Markdown table's rows with the inner reader, as the render's gate does: no code by
     // indentation, so the rows of a `<table md>` in an indented container are its rows (#478, #991).
-    .use(enscribeNormalizeToCanonical, { processor: innerReader(), contentAttributesOf })
+    .use(enscribeNormalizeToCanonical, { processor: innerReader(), readCellWords: makeCellWordsReader() })
     .runSync(tree, file);
   return tree;
 }

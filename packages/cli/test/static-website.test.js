@@ -700,7 +700,7 @@ export async function run_tests() {
 // ── #460 — the website surface applies document-wide strict to a multi-file ARTICLE page ─
 // A website page that is itself a multi-file article (a master with <config strict-mode> + an
 // <include>) is read through readPage (website.md, "One reading of a page"), which puts it together and
-// adds the menu's text in one tree — a different path than the standalone renderArticleFile. The
+// adds the menu's text in one tree — the reading every command uses for a document too. The
 // document-wide register must still reach the included child.
 {
   const d = mkdtempSync(join(tmpdir(), 'enscribe-460-web-'));
@@ -715,6 +715,24 @@ export async function run_tests() {
     '#460: website — the include child *…* passes through literal (register reached the include on the website surface)');
   assert.ok(artHtml.includes('md-flag'), '#460: website — the strict lint fires in the assembled article page');
   console.log('PASS: #460 — the website surface applies document-wide strict to a multi-file article page');
+}
+
+// ── The menu's text is its page's (#1082, #974): its messages are said once, by its page's run, naming the main file ──
+// (website.md, "One reading of a page", step 3.) A page written in the menu, and text written after a page's item: the
+// menu's own run does not run that text, so a warning about it is said once, and its place names the site's main file
+// at the line it stands on, not the page's file.
+{
+  const d = mkdtempSync(join(tmpdir(), 'enscribe-menu-text-'));
+  writeFileSync(join(d, 'home.emd'), '<meta type=article>\n<title|Home>\n</meta>\n\nThe home page.\n');
+  const master = '<meta type=website>\n<title|S>\n</meta>\n\n<nav>\n<item src="home" | Home>\n\nWords after the item, with <heronry | a colony>.\n\n<item | Notes>\n\nThe notes name <rookery | a nest>.\n</nav>\n';
+  const reported = [];
+  buildSite({ masterSource: master, masterDir: d, masterName: 'site.emd', defaultCss: '', diagnostics: { report: (file) => reported.push(file) } });
+  for (const tag of ['heronry', 'rookery']) {
+    const said = reported.flatMap((file) => file.messages.filter((m) => m.reason.includes(`<${tag}>`)));
+    assert.strictEqual(said.length, 1, `the warning about <${tag}> is said once (${said.length})`);
+    assert.strictEqual(said[0].place?.start?.file, '/site.emd', `its place names the site's main file (${said[0].place?.start?.file})`);
+  }
+  console.log("PASS: #1082 #974 — the menu's text is read by its page alone: a warning about it is said once, naming the site's main file");
 }
 
 // ── A page's strict mode is its own: text after its item in the menu does not turn it off ──

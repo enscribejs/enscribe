@@ -11,9 +11,76 @@
 // A place says its file (#619; "A place says its file"): assembly writes the one name of each file it reads into every
 // place of what it read (`placesInFile`). A point made from another keeps everything the first says about where it is,
 // its file too: each function here that makes a point copies the point it starts from and changes its line, its
-// column and its offset.
+// column and its offset. Every reader of a name a setting gives asks `nameAsRead`, which reads the name from the
+// folder of the file its place says (master-document.md §Path resolution, "A name is read where it stands"; #968).
+
+import { nameWrittenIn } from './paths.js';
+
+/**
+ * The file a record of places says its words stand in: the one name assembly wrote into it, or '' for the master's
+ * own text and for a record that has no place.
+ * @param {Array<{file?: string}>|null|undefined} record
+ * @returns {string}
+ */
+export const fileOfRecord = (record) => record?.[0]?.file ?? '';
+
+/**
+ * The name a node's setting gives, as every reader of it reads it: the name as written, from the folder of the file
+ * it stands in (`nameWrittenIn`). That file is the one the record of the setting's value says (`valuePlaces`), which a
+ * step that puts another tag's value in its place moves with it (the data store's `<fig src="@id">`), else the one
+ * the node's place says; '' for a node with no place (a cell of a data table), which is read from the master's folder.
+ * @param {object} node - a tag
+ * @param {string} [setting='src']
+ * @returns {*} the name in the one spelling; a value that is not a string as it is
+ */
+export function nameAsRead(node, setting = 'src') {
+  const value = node?.kwargs?.[setting];
+  if (typeof value !== 'string') return value;
+  const record = node.valuePlaces?.[setting];
+  return nameWrittenIn(record?.length ? fileOfRecord(record) : node.position?.start?.file ?? '', value);
+}
 
 import { descendCarried } from './walkers/cell-descent.js';
+
+/**
+ * Where a table cell's words stand (#1077, #898; recursive-content-spec.md, "What is not placed"): the record of words a
+ * reader cut from a longer text and changed as it read them. `record` is the record of that text; `indexes[w]` is the
+ * index in it of the character the words hold at `w`, for each character the reader kept, in order (the table's `\|` is
+ * read as its `|`, a quote around a value as nothing, an entity as the one character it stands for). The record made
+ * has an entry where the words begin, where they skip a character of the text, and where the text's record has one (a
+ * line's start, or a piece of the text's), so each character between entries stands one column after the one before,
+ * as every record says. One function for every
+ * kind of table whose cells stand in the document's file; each reader gives the indexes its own reading kept.
+ *
+ * @param {Array<{at: number, line: number, column: number, offset: number, file?: string}>} record
+ * @param {Array<number>} indexes
+ * @returns {Array<{at: number, line: number, column: number, offset: number, file?: string}>}
+ */
+export function placesOfWords(record, indexes) {
+  // The text's own entries among the words' characters. The indexes rise, so only entries from where the words begin to
+  // where they end can be among them: found from there, a cell's record costs its own lines, not the whole text's (a
+  // table of thousands of rows has as many cells, each cut from the one text; #968).
+  const entries = new Set();
+  const last = indexes[indexes.length - 1];
+  for (let k = firstEntryFrom(record, indexes[0]); k < record.length && record[k].at <= last; k++) entries.add(record[k].at);
+  const places = [];
+  indexes.forEach((index, at) => {
+    if (at === 0 || index !== indexes[at - 1] + 1 || entries.has(index)) places.push({ ...placeAt(record, index), at });
+  });
+  return places;
+}
+
+/** The index of the record's first entry at or after `at` (the record's length when there is none). */
+function firstEntryFrom(record, at) {
+  let low = 0;
+  let high = record.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (record[middle].at < at) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
 
 /**
  * Where the character at index `at` of the words stands, by their record. An index before the first entry stands
@@ -169,25 +236,6 @@ export function withoutPlaces(nodes) {
   };
   nodes.forEach(visit);
   return nodes;
-}
-
-/**
- * The record of words in which a step put `inserted` characters in place of the `removed` characters at index
- * `start` (assembly writing a library's `src=` from the master's folder). The characters the step put in are not in
- * the file: they stand where the ones they replace stood, from the first. Every character after them stands where it
- * stood before.
- *
- * @param {Array<{at: number, line: number, column: number, offset: number}>} places
- * @param {number} start
- * @param {number} removed
- * @param {number} inserted
- * @returns {Array<{at: number, line: number, column: number, offset: number}>}
- */
-export function placesSpliced(places, start, removed, inserted) {
-  const before = places.filter((entry) => entry.at < start);
-  const after = places.filter((entry) => entry.at > start + removed)
-    .map((entry) => ({ ...entry, at: entry.at + inserted - removed }));
-  return [...before, { at: start, ...placeAt(places, start) }, { at: start + inserted, ...placeAt(places, start + removed) }, ...after];
 }
 
 /**

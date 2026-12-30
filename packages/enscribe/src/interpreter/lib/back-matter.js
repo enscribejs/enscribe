@@ -39,11 +39,11 @@ export const isComment = (node) => node?.type === 'html' && /^\s*<!--/.test(node
 export const listHeadingWords = (_config) => 'References';
 
 /**
- * A part of the type `references`: the part that holds a book's list of references at the book's level, and the words
+ * A part of the type `bibliography`: the part that holds a book's list of references at the book's level, and the words
  * written after it (#994; interpreter.md, "Book placement"). It is the book's list's own, so where a list's part is asked
  * (bibliography.js) it counts as no part, and where a book's chapters are asked (book-scaffold.js) as no chapter.
  */
-export const isReferencesPart = (node) => isEnscribeTag(node, 'book-part') && node.kwargs?.type === 'references';
+export const isReferencesPart = (node) => isEnscribeTag(node, 'book-part') && node.kwargs?.type === 'bibliography';
 
 /**
  * Visit every list of references (`<bibliography>`) in `nodes`, in document order, not inside a box (a figure, an
@@ -58,7 +58,12 @@ export const isReferencesPart = (node) => isEnscribeTag(node, 'book-part') && no
 export function eachList(nodes, visit, path = []) {
   for (const [index, child] of nodes.entries()) {
     if (!child || typeof child !== 'object') continue;
-    if (isEnscribeTag(child, 'bibliography')) { visit(nodes, index, path); continue; }
+    if (isEnscribeTag(child, 'bibliography')) {
+      visit(nodes, index, path);
+      // A titled list holds what follows its works (interpreter.md §3.12, "A titled list"): a list there is found too.
+      if (Array.isArray(child.content)) eachList(child.content, visit, [...path, child]);
+      continue;
+    }
     if (isFrameable(child.tagname)) continue;
     for (const held of [child.content, child.children]) if (Array.isArray(held)) eachList(held, visit, [...path, child]);
   }

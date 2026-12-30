@@ -112,6 +112,7 @@ import { run as runLibrarySrc } from './library-src.test.js';
 import { run as runLibraryBadEntry } from './library-bad-entry.test.js';
 import { run as runBibliographyCitedWorks } from './bibliography-cited-works.test.js';
 import { run as runBibliographyInPlace } from './bibliography-in-place.test.js';
+import { run as runBibliographyTitled } from './bibliography-titled.test.js';
 import { run as runReferenceLists } from './reference-lists.test.js';
 import { run as runChapterNav } from './lib/chapter-nav.test.js';
 import { run as runCoverReadingOrder } from './cover-reading-order.test.js';
@@ -130,10 +131,13 @@ import { run as runBrowserMemo } from './browser-memo.test.js';
 import { run as runMasterDocumentBrowser } from './master-document-browser.test.js';
 import { run as runInclude } from './include.test.js';
 import { run as runIncludeLoops } from './include-loops.test.js';
+import { run as runNamesWhereTheyStand } from './names-where-they-stand.test.js';
 import { run as runAssemblyReads } from './assembly-reads.test.js';
 import { run as runReadPage } from './read-page.test.js';
+import { run as runReadAgainPerText } from './read-again-per-text.test.js';
 import { run as runMessageFile } from './message-file.test.js';
 import { run as runLiveReads } from './live-reads.test.js';
+import { run as runLivePageReads } from './live-page-reads.test.js';
 import { run as runWebAddress } from './web-address.test.js';
 import { run as runRenderParity } from './render-parity.test.js';
 import { run as runCrossPageLinks } from './cross-page-links.test.js';
@@ -329,6 +333,7 @@ const suites = [
   ['library-bad-entry',            runLibraryBadEntry],
   ['bibliography-cited-works',     runBibliographyCitedWorks],
   ['bibliography-in-place',        runBibliographyInPlace],
+  ['bibliography-titled',          runBibliographyTitled],
   ['reference-lists',              runReferenceLists],
   ['strict-mode',                  runStrictMode],
   ['caret-footnote-sigil',         runCaretFootnoteSigil],
@@ -344,10 +349,13 @@ const suites = [
   ['master-document-browser',      runMasterDocumentBrowser],
   ['include',                  runInclude],
   ['include-loops',            runIncludeLoops],
+  ['names-where-they-stand',   runNamesWhereTheyStand],   // #968, #979, #972: a name is read from the folder of its file
   ['assembly-reads',           runAssemblyReads],
   ['read-page',                runReadPage],      // one reading of a page, one loop (website.md, "One reading of a page")
+  ['read-again-per-text',      runReadAgainPerText],   // each text read again where it is read (shorthand-syntax.md)
   ['message-file',             runMessageFile],
   ['live-reads',               runLiveReads],
+  ['live-page-reads',          runLivePageReads],   // a live website reads each page by the one reading, when shown
   ['web-address',              runWebAddress],     // #1050: a file named by a web address, by what it is to the document
   ['render-parity',                runRenderParity],
   ['cross-page-links',             runCrossPageLinks],

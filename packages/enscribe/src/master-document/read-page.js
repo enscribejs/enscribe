@@ -34,7 +34,10 @@ import { preloadSources } from '../interpreter/lib/preload-library-sources.js';
  * @param {{ readFile: (name: string) => string, ran: (file: VFile) => void }} o.reader - reads a file the page puts
  *   together (it throws for one it cannot read: the page shows the part's box), and is told what the run missed
  * @param {(isBook: boolean) => import('unified').Processor} o.pipelineFor - the pipeline a page of that kind runs in
- * @param {object} [o.data] - the run's data, given before the run (none in a site's Phase 1)
+ * @param {object} [o.data] - the run's data, given before the run (none in a site's Phase 1): the run's file holds this
+ *   object, as a file made with it does
+ * @param {string} [o.strictMode] - a strict mode given to the pipeline (`pipeOpts.strictMode`, a library caller's), which
+ *   wins over the document's own
  * @param {object[]} [o.trailing] - the menu's text after the page's item: copied into the read, at an article's end
  *   or in a book's last chapter
  * @param {object[]} [o.body] - the text of a page written in the menu, which is the whole page
@@ -42,8 +45,8 @@ import { preloadSources } from '../interpreter/lib/preload-library-sources.js';
  *   file says it)
  * @returns {{ tree: object, file: VFile, proc: import('unified').Processor, isBook: boolean }} the run's tree and file
  */
-export function readPage(source, { name = '', here = null, path, reader, pipelineFor, data, trailing, body, warn } = {}) {
-  const fileOf = (value) => new VFile({ ...(value != null ? { value } : {}), ...(path ? { path } : {}), ...(data ? { data: { ...data } } : {}) });
+export function readPage(source, { name = '', here = null, path, reader, pipelineFor, data, trailing, body, warn, strictMode } = {}) {
+  const fileOf = (value) => new VFile({ ...(value != null ? { value } : {}), ...(path ? { path } : {}), ...(data ? { data } : {}) });
   if (source == null) {
     // A page written in the menu: its text is the page, an article.
     const proc = pipelineFor(false);
@@ -54,13 +57,16 @@ export function readPage(source, { name = '', here = null, path, reader, pipelin
   }
   const parser = pipelineFor(false);
   const parsed = parser.parse(source);
+  // Recovered with its own text before anything looks for the parts it puts together: a tag left open gives back the
+  // entries it took (#1091; shorthand-syntax.md, "A tag that a blank line ends").
+  parser.data('enscribeRecoverText')(parsed, source);
   const isBook = classifyDocType(parsed).type === 'book';
   const proc = isBook ? pipelineFor(true) : parser;
   const several = hasMasterSrcEntries(parsed);
   const menuText = trailing && trailing.length > 0 ? trailing : null;
   // The run's file holds the main file's text only when the tree is that text alone (above).
   const file = fileOf(several || menuText ? null : source);
-  const { mode, parse } = resolveAssemblyStrict(proc, parsed, undefined, file.data);
+  const { mode, parse } = resolveAssemblyStrict(proc, parsed, strictMode, file.data);
   let tree;
   if (!several) {
     tree = mode === 'off' ? parsed : parse(source);

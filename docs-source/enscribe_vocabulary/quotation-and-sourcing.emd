@@ -164,6 +164,8 @@ Registers:
 | `style` | kwarg | `author-year` `numbered` `footnote` `custom` | Future — not yet implemented: |
 | `sort` | kwarg | `alpha` `citation-order` `year` `none` (default `alpha`) | Future — not yet implemented: |
 | `type` | kwarg | `cited-only` `full` `hybrid` (default `cited-only`) | Which works the list holds. |
+| `+numbered` / `-numbered` | flag | default off | Whether a titled list's title takes a number, as a section's does. |
+| `+listed` / `-listed` | flag | default on | Whether a titled list's title appears in the generated table of contents, as a section's does. |
 </table>
 
 <# #sec:sh-blockquote | <`<blockquote>`> #>

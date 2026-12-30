@@ -37,6 +37,7 @@ import { mapAttributes } from '@enscribejs/enscribe/core/map-attributes';
 import { parseColonId } from '@enscribejs/enscribe/core/colon-id';
 import { displayMathTex } from '@enscribejs/enscribe/core/math-environments';
 import { pageAddressOf } from '@enscribejs/enscribe/core/paths';
+import { nameAsRead } from '@enscribejs/enscribe/core/content-places';
 // `formatScopedNumber` (render-quality bug-fix arc, JATS analog of slice
 // B, 2026-05-29): the shared scoped-number formatter. The `<label>`
 // emitters below derive their display number through it so JATS labels
@@ -1058,7 +1059,9 @@ function emitBlock(node, indent) {
     // a single document-wide <ref-list> (per-chapter JATS ref-lists are deferred), so skip it, and a second list of the
     // whole document's works (`copy`, #989) too: JATS writes the first (reply 29-109, Q4).
     case '__bibliography':
-      return node.kwargs?.chapterScoped || node.kwargs?.copy ? '' : emitRefListJats(node, indent);
+      // A list JATS does not write (a chapter's, a second list of the whole document) still holds, where it is titled,
+      // what follows its works (interpreter.md §3.12, "A titled list"): that stands where the list does.
+      return node.kwargs?.chapterScoped || node.kwargs?.copy ? emitListBody(node, indent) : emitRefListJats(node, indent);
     default: {
       // Unknown / out-of-scope-for-5b block — emit as <p> with the
       // node's text so the document still renders something.
@@ -1188,7 +1191,9 @@ function emitFigureJats(node, indent) {
   const id = node.id ? ` id="${escapeXmlAttr(node.id)}"` : '';
   let { caption, title, body } = extractFrameableParts(node);
   const number = node.computedNumber ?? null;
-  const src = node.kwargs?.src ?? null;
+  // The picture's name as the master's folder reads it, from the folder of the file it is written in (#968), as the
+  // page's picture is.
+  const src = nameAsRead(node) ?? null;
 
   // Legacy `<fig src=x | caption-text>` form: when src is present
   // and no explicit <caption> child / caption= kwarg supplied a
@@ -2009,13 +2014,27 @@ const CSL_TYPE_TO_JATS_PUB_TYPE = {
 function emitRefListJats(node, indent) {
   const pad = ' '.repeat(indent);
   const entries = Array.isArray(node.kwargs?.cslEntries) ? node.kwargs.cslEntries : [];
-  // No <title>: a list has no heading of its own on the page (reply 39-85; interpreter.md, "JATS").
+  // A titled list's title is the <ref-list>'s <title>; a bare list has none, as the page gives it no heading (reply
+  // 39-85; interpreter.md, "JATS"; the row bibliography-title).
+  const content = Array.isArray(node.content) ? node.content : [];
+  const title = content[0]?.tagname === 'bibliography-title' ? content[0] : null;
   let out = `${pad}<ref-list>\n`;
+  if (title) out += `${pad}  <title>${emitInlines(title.content ?? [])}</title>\n`;
   for (const entry of entries) {
     out += emitRefJats(entry, indent + 2);
   }
   out += `${pad}</ref-list>\n`;
-  return out;
+  return out + emitListBody(node, indent);
+}
+
+/**
+ * What a titled list holds after its works (interpreter.md §3.12, "A titled list"), as blocks where the list stands, so
+ * that no word is lost. LIFESPAN: until list-title-jats writes a titled list as a <sec> holding them
+ * (design-list-title-2.md, row 28).
+ */
+function emitListBody(node, indent) {
+  const content = Array.isArray(node.content) ? node.content : [];
+  return (content[0]?.tagname === 'bibliography-title' ? content.slice(1) : []).map((block) => emitBlock(block, indent)).join('');
 }
 
 /**

@@ -1,18 +1,18 @@
 {
   "generatedFrom": "test/coverage/build-coverage.mjs (live VOCABULARY + sigil map + spec-data.mjs)",
   "totals": {
-    "cells": 416,
+    "cells": 417,
     "fixtures": 113,
-    "annexed": 19
+    "annexed": 20
   },
   "byStatus": {
-    "gap": 322,
+    "gap": 323,
     "pass": 80,
     "deferred": 12,
     "needs-review": 2
   },
   "byDisposition": {
-    "specified": 373,
+    "specified": 374,
     "generic-implicit": 19,
     "deferred-presentation": 12,
     "no-output": 8,
@@ -1323,6 +1323,22 @@
       "key": "bibliography/kwarg:type",
       "element": "bibliography",
       "behavior": "kwarg:type",
+      "area": "RQ-BIB",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-BIB-M1",
+        "RQ-BIB-M2",
+        "RQ-BIB-M3",
+        "RQ-BIB-M4",
+        "RQ-BIB-S1"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "bibliography/form:pipe",
+      "element": "bibliography",
+      "behavior": "form:pipe",
       "area": "RQ-BIB",
       "disposition": "specified",
       "predicates": [
@@ -8888,6 +8904,11 @@
     {
       "element": "article-title",
       "area": "RQ-DOC",
+      "parentFixture": null
+    },
+    {
+      "element": "bibliography-title",
+      "area": "?",
       "parentFixture": null
     },
     {

@@ -96,7 +96,8 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    "what does the text mean?"; assembly always runs first and structuring never knows the seams.
 
    Assembly triggers on parsed structure, never on raw text: a document enters the assembly path
-   only when its parse carries an actual src-bearing entry — a structural `<… src>` or an
+   only when its parse, recovered (a tag left open gives back the entries it took; `shorthand-syntax.md`,
+   "A tag that a blank line ends"), carries an actual src-bearing entry — a structural `<… src>` or an
    `<include src>` — so a src-form inside a code fence or inline-code span is verbatim content and
    never triggers it. This is what lets a page *document* the transclusion syntax (a fenced
    `<include src=…>` example) without the page itself being assembled.
@@ -157,9 +158,23 @@ copy it into a live folder. A loop is recognized by the file a name addresses, n
 it as it is, and the command line reads the file the same address names (`delivery-modes.md` §What
 travels with a document), so `my%20part.emd` is the file `my part.emd`, and `part.emd#a` and
 `part.emd?v=2` are the file `part.emd`. The master's own entries are spelled the same way, so
-`./part.emd` written in the master and `part.emd` written beside it name one file. The same
-composition places the paths a named file writes for its assets and its `<data>` (§Citations;
-`src-rebase`).
+`./part.emd` written in the master and `part.emd` written beside it name one file.
+
+**A name is read where it stands.** The same composition gives the `src` of every tag a named
+file writes its one name: a picture's, a table's data, a library's, a dataset's, wherever it stands
+in that file (#968). The tree keeps the name as the author wrote it, and a name's place says the
+file it stands in (`recursive-content-spec.md`, "A place says its file"; #619). Each reader of a
+name joins it to that file's folder when it reads it, with one function (`nameAsRead`,
+`core/content-places.js`): the picture's handler, the readers of tables' data and of libraries, the
+data store, and the JATS export. Nothing rewrites the name before then. A name written in the main
+file's own folder is read there already and is kept as written. So a name in a caption, a box, a
+Markdown table's rows or a cell of a table written in HTML is read from its file's folder like any
+other, and a message or a tip quotes the name as written, in the file the message names (#972). A
+name the data store holds is read from the file of its declaration: a `<fig src="@id" />` takes the
+stored name and the place it stands in. A name with no place (a cell of a data table, CSV, TSV,
+JSON or YAML: `recursive-content-spec.md`, "What is not placed") is read from the main file's folder
+(#1087). A link's `href` is written as it stands, so a link to a file is read from the main file's
+folder too (#1086).
 
 **A name from `/`.** A name that starts with one `/` names a file from the project's top folder: the
 folder of an article, of a book's main file, or of a website's main file (#625; Ariel, 25 December
@@ -227,7 +242,10 @@ edits under the name the book writes for that chapter. When it draws the book, i
 its names: two names that give one path from the project's top are one file, as the include chain
 compares them, so an edit of `one.emd` shows where the book includes `/one.emd` (#1067). A reader given
 no `here` finds the text by the name as written. The editor's own pane opens a chapter's text by the
-chapter's name. On a live website each page keeps its own edits (#1095). A message about a place in a file read from `/` is listed in the terminal under the file's
+chapter's name. On a live website an edit is the site's, by the same rule (#1095): the site keeps one store of
+edited texts, and every page's reader reads a text from it, by any of the file's names, before the files it
+fetched. So an edit of `home.emd` on its page shows on a page that includes it, and in a book whose chapter
+it is. A message about a place in a file read from `/` is listed in the terminal under the file's
 path from the project's top (`paper/parts/intro.emd`), and the browser's console names the file as the
 document writes it (#1061; `delivery-modes.md`, "A message names its own file").
 
@@ -276,7 +294,9 @@ name it is asked for, in the one spelling, before the read: a file that cannot b
 too, and a file that would close a cycle is not read and not listed. Every surface takes its list
 from there; none keeps a list of its own, and nothing parses a file only to find the files it names.
 
-- **The command line** reads from the master's folder. A build that moves a document takes the record
+- **The command line** reads from the master's folder, through the one reading of a document (`readPage`,
+  `website.md`, "One reading of a page"), which `render`, `build`, `export` and `export-jats` call
+  (`runArticleFile`, `assembleAndNumber`). A build that moves a document takes the record
   of the run that rendered it, assembly's reads among them (`delivery-modes.md` §What travels with a
   document). A live website copies each page's own files from one assembly of that page, whose chain
   begins with the page's own name and whose `here` is the page's folder, as the live page's are (#1060).
@@ -306,8 +326,9 @@ from there; none keeps a list of its own, and nothing parses a file only to find
   has no file of its own to open.
 - **A book written in one file opens live** as one of several files does (#783): every chapter is
   written in the main file, so none has a file of its own to edit. A document of one file is read as
-  it is, not through assembly, live and built alike (`renderLoaded`, `loadAndAssembleMaster`,
-  `assembleAndNumber`), so a placement marker it holds (`<endnotes />`) stands where the author put it
+  it is, not through assembly, live and built alike (`readPage`, which every command and a live website's
+  pages read through; `renderLoaded` and `loadAndAssembleMaster` on a live article or book), so a placement
+  marker it holds (`<endnotes />`) stands where the author put it
   and is not replaced by the placeholder assembly leaves for one in a master. Its one-file page opens
   read-only, and the run says so (`delivery-modes.md`, "Editable when the document is one file").
 
@@ -428,7 +449,7 @@ part's page — **no "loose content" exists to assign**, and no anchor can be re
 This is realized today: an interlude between chapters renders on the preceding chapter's page (it is
 inside that chapter), and content before the first part renders on the book's front region (below).
 A list of references the main file writes at the book's level opens a part of its own, of the type
-`references`, which holds the list and the words written after it up to the next part (#994;
+`bibliography`, which holds the list and the words written after it up to the next part (#994;
 interpreter.md, "Book placement"). So the words after a list are inside a part too, and render on
 its page.
 

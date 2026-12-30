@@ -419,7 +419,7 @@ export function resolveRoute(chapter, hash, model) {
  * @param {string|null} here - the book's folder from the project's top
  * @returns {string|undefined}
  */
-function editedText(sources, name, here) {
+export function editedText(sources, name, here) {
   if (sources.has(name) || here == null) return sources.get(name);
   const path = pathFromTheTop(name, here);
   for (const [other, text] of sources) if (pathFromTheTop(other, here) === path) return text;
@@ -465,6 +465,8 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
   const parseMemo = (src) => {
     if (!parse) {
       const master = proc.parse(masterSource);
+      // Recovered with its own text before it is put together with the chapters (#1091).
+      proc.data('enscribeRecoverText')(master, masterSource);
       const resolved = resolveAssemblyStrict(proc, master, undefined, strict);
       parse = resolved.parse;
       if (resolved.mode === 'off') parseCache.set(masterSource, master);

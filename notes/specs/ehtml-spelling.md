@@ -70,10 +70,10 @@ in both forms: a chapter is `<emd-chapter>` in HTML and `<chapter>` in the short
 as it reads `<emd-chapter>`. Two kinds have no HTML name of their own. `glossary` is the name of another
 tag, so a glossary part is written `<emd-book-part type="glossary">`; in the shorthand, `<glossary>` in a
 book stays the glossary part, as before. `other` names no kind, so it is written
-`<emd-book-part type="other">` and `<book-part type=other>`. `references` names the part Enscribe makes
+`<emd-book-part type="other">` and `<book-part type=other>`. `bibliography` names the part Enscribe makes
 around a book's list of references (#994; interpreter.md, "Book placement"): an author writes the list,
 not the part, so it has no name of its own in either form either, and is written
-`<emd-book-part type="references">` and `<book-part type=references>`. Inside Enscribe each one is a book part with
+`<emd-book-part type="bibliography">` and `<book-part type=bibliography>`. Inside Enscribe each one is a book part with
 its kind in `type`, handled by the one book-part handler. `book-part.md` gives each kind's names, in its
 entry under `shorthand_expansions`, and the gate reads its short names from there.
 
@@ -85,8 +85,8 @@ written in; an `emd-` tag does not.
 
 Two checks hold the rule. The vocabulary's test (`packages/ehtml/test/data.test.js`) holds every tag an
 author writes to having a name, of the form `emd-` and its own name or a name with no hyphen, and no two
-tags to sharing one. It holds each kind of book part, except `other` and `references`, to having a
-shorthand name that is the kind, and each kind, except `glossary`, `other` and `references`, to having the
+tags to sharing one. It holds each kind of book part, except `other` and `bibliography`, to having a
+shorthand name that is the kind, and each kind, except `glossary`, `other` and `bibliography`, to having the
 HTML name `emd-` and the kind, which no other tag has.
 The engine's test (`packages/enscribe/test/html-names.test.js`) holds a name with no hyphen to being
 HTML's own element, which a browser's parser keeps whole, and an `emd-` name, a book part's included, to
@@ -314,7 +314,10 @@ Enscribe adds that a link leads to stand in the page, as ordinary children of a 
 
 - the list of notes and the list of references, in `<emd-endnotes>` and `<emd-bibliography>`. The author may
   place either tag; where the author places no `<emd-endnotes>`, Enscribe adds it, near the end of the root (see "The
-  two lists", below). A list of references stands only where its author places it: Enscribe adds none (reply 39-87);
+  two lists", below). A list of references stands only where its author places it: Enscribe adds none (reply 39-87).
+  A titled list carries its title as any title is written, `<emd-bibliography><emd-title>Cited Works</emd-title>
+  </emd-bibliography>` (Ariel's form, design-list-title-2.md, point 2): the author's `<emd-title>` is read as the list's
+  own title, and the works Enscribe adds after it are marked as Enscribe's;
 - a note's marker, the "1" that the note's "↩" in the list of notes leads back to. It is a child of the note's
   tag, and a named slot in the note's compartment shows it in its place (see "What a link leads to", below):
 

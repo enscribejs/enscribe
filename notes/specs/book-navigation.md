@@ -50,10 +50,10 @@ beside it shows them, under the part's entry.
   A list of references that stands outside every chapter (the book's list at the end, after the last chapter and any
   appendix, one a master writes between two chapter files, or one written before the first chapter, a page before it:
   interpreter.md, "Book placement") stands in a part of
-  its own, of the type `references` (#994), so it is a page of its own at its place in the reading order (#764; reply
+  its own, of the type `bibliography` (#994), so it is a page of its own at its place in the reading order (#764; reply
   29-109, Q3), as every part is. The part's title is the list's heading, and its page is named from it. The words the
   main file writes after the list, up to the next part, are in that part, so they are on its page, after the list,
-  with their notes, and a link to a place among them goes to that page. A part of the type `references` is named after
+  with their notes, and a link to a place among them goes to that page. A part of the type `bibliography` is named after
   every chapter, so it never takes a chapter's address (a chapter titled "References" keeps `references.html`; the
   list's page is `references-2.html`). The rail and the cover's contents list it as they list a chapter
   (status-reference-lists-question-3.md; reply 29-111). Its entries are its page's places, so a link to one goes to

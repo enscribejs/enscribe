@@ -27,7 +27,7 @@
 // Recurses, so an unclosed tag inside the recovered content is recovered too.
 //
 // The split is made only where blocks may stand: in the document, a block quote, a list item or a
-// footnote definition. Elsewhere (a heading, a table cell) the tag could only run to the end of its
+// footnote definition. Elsewhere (a heading, for one) the tag could only run to the end of its
 // line, and the flag stands alone with its whole source, as for any other parse error; a long form
 // opened in a line (a formula tag, #967), whose error keeps only its opener, is followed there by the
 // words it took, as typed.
@@ -55,17 +55,33 @@ import { placeAt, placeIn } from '../../core/content-places.js';
  *   In a strict mode the recovered flow must parse with the SAME register(s) off as the top-level
  *   document (resolveStrictMode uses these), so the recovery mirrors recursive-content's selection.
  */
-export default function remarkRecoverUnclosedTags({ processor, processorSigil, processorCanonical } = {}) {
+export default function remarkRecoverUnclosedTags(readers = {}) {
+  const recover = recoveryOf(readers);
+  return function transform(tree, file) {
+    recover(tree, file?.value === undefined ? undefined : String(file.value), file?.data?.[ENSCRIBE_STRICT_MODE]);
+  };
+}
+
+/**
+ * The recovery of a text (shorthand-syntax.md, "A tag that a blank line ends": each text is read again right after it
+ * is read, with its own characters). The one function every reader of a text calls on the tree it has just read from
+ * that text, before anything places the tree or puts it together with other files: the run's own step for the text it
+ * parses, the page reader and every assembly for each file (`resolveAssemblyStrict`), a box's run and the colours' reading
+ * of a box. The pipeline keeps it (`enscribeRecoverText`), with the readers the recovery reads again with, one for
+ * each strict mode.
+ * @param {{ processor: import('unified').Processor, processorSigil?: import('unified').Processor, processorCanonical?: import('unified').Processor }} readers
+ * @returns {(tree: object, text: string|undefined, mode?: string) => void}
+ */
+export function recoveryOf({ processor, processorSigil, processorCanonical } = {}) {
   if (!processor) {
     throw new Error('remarkRecoverUnclosedTags: a `processor` is required to re-parse recovered content.');
   }
-  return function transform(tree, file) {
-    const mode = file?.data?.[ENSCRIBE_STRICT_MODE];
+  return (tree, text, mode) => {
     const active =
       mode === 'canonical' && processorCanonical ? processorCanonical :
       mode === 'sigil' && processorSigil ? processorSigil :
       processor;
-    recoverUnclosed(tree, active, file?.value === undefined ? undefined : String(file.value));
+    recoverUnclosed(tree, active, text);
   };
 }
 
@@ -127,9 +143,9 @@ export function recoverUnclosed(tree, processor, source) {
       tree.children.splice(i, 1, head, ...blocks);
       i += blocks.length;
     } else if (!flow && isUnclosed(child) && child.form === 'long' && typeof child.opener === 'string') {
-      // Where no block may stand (a heading, a table's cell), a long form opened in a line (a formula tag, #967) is
-      // not split; its flag stands at its opener, and the words it took follow it as words, as typed, so the heading
-      // or the cell keeps them.
+      // Where no block may stand (a heading, for one), a long form opened in a line (a formula tag, #967) is not split;
+      // its flag stands at its opener, and the words it took follow it as words, as typed, so the heading keeps them.
+      // A Markdown table's cell is not such a place: the one cell reader reads its words as a paragraph's.
       const words = { type: 'text', value: child.content };
       if (child.contentPlaces?.length && child.position) words.position = { start: placeAt(child.contentPlaces, 0), end: child.position.end };
       tree.children.splice(i, 1, marker(child), words);
@@ -304,11 +320,9 @@ function marker(error) {
  * read as it is: nothing in it is replaced, no place moves, and the opener reads as a word whose characters mean nothing,
  * so the rest reads as it reads with the opener escaped (shorthand-syntax.md, "A tag that a blank line ends"). Starting
  * at a top-level block, the parser takes a quotation's or a list item's marks off as always. Only a flag that stands in a
- * paragraph is read again: in a heading or a table's cell, which are one line, it held nothing, and its flag keeps its
- * whole source. Where the text does not hold the opener where the flag says, the flag is left to the walk, which reads
- * again what the opener took. An HTML opener left open is read again so too, wherever it stands in its block
- * (`firstHtmlLeftOpen`; #1063): Markdown's reader looked past its line for its closer, so a tag after it written over
- * lines did not hold its lines.
+ * paragraph is read again: in a heading, which is one line, it held nothing, and its flag keeps its
+ * whole source. The tree was read from `source`: every reader of a text recovers it right after reading it
+ * (`recoveryOf`), so a flag's place is its opener's in `source`.
  *
  * @param {object} tree - a root, parsed from `source`
  * @param {import('unified').Processor} processor
@@ -316,31 +330,51 @@ function marker(error) {
  */
 export function readAgainFromBlock(tree, processor, source) {
   if (!tree || tree.type !== 'root' || !Array.isArray(tree.children) || typeof source !== 'string') return;
-  /** @type {Array<{ at: number, length: number, error: object }>} */
-  const flags = [];
+  // The characters micromark read: it does not count a byte order mark at the start, and so neither do the tree's places.
+  const text = source.charCodeAt(0) === 0xfeff ? source.slice(1) : source;
+  /** @type {Map<number, { length: number, error: object }>} each flag the reading has been told of, by its place */
+  const told = new Map();
   const skipped = new Set();
-  for (let i = 0; i < tree.children.length; ) {
-    const block = tree.children[i];
-    const error = firstEndedAtBlankLine(block, skipped) ?? firstHtmlLeftOpen(block, source, skipped);
-    if (!error) {
-      i++;
-      continue;
-    }
-    const start = block.position?.start;
-    const at = error.position?.start?.offset;
-    const opener = openerOf(error);
-    if (!start || typeof at !== 'number' || source.slice(at, at + opener.length) !== opener) {
-      skipped.add(error);
-      continue;
-    }
-    flags.push({ at, length: opener.length, error });
-    const here = flags.filter((flag) => flag.at >= start.offset);
-    const read = freshReader(processor, byPlace(new Map(here.map((flag) => [flag.at - start.offset, flag.length]))))
-      .parse(source.slice(start.offset));
-    placeIn(read.children, lineRecord(source, start));
-    putFlagsBack(read, new Map(here.map((flag) => [flag.at - start.offset, flag.error])));
-    tree.children.splice(i, tree.children.length - i, ...read.children);
+  // Every flag first, then one reading from the block that holds the first of them, told all their places; again only
+  // for a flag that reading finds and was not told of. Each round tells the reading of a new place, so it ends.
+  for (let found = flagsToRead(tree, text, told, skipped); found.length; found = flagsToRead(tree, text, told, skipped)) {
+    for (const flag of found) told.set(flag.at, flag);
+    const first = found[0].block;
+    const start = tree.children[first].position.start;
+    const here = [...told].filter(([at]) => at >= start.offset);
+    const read = freshReader(processor, byPlace(new Map(here.map(([at, flag]) => [at - start.offset, flag.length]))))
+      .parse(text.slice(start.offset));
+    placeIn(read.children, lineRecord(text, start));
+    putFlagsBack(read, new Map(here.map(([at, flag]) => [at - start.offset, flag.error])));
+    tree.children.splice(first, tree.children.length - first, ...read.children);
   }
+}
+
+/**
+ * Every flag in `tree` to read again, in the document's order, each with the index of the top-level block that holds
+ * it. The tree was read from `text` (every reader of a text recovers it right after reading it, `recoveryOf`), so a
+ * flag's place is its opener's in `text`. A flag is left to the walk (`skipped`) where the reading was told of its
+ * place and left it open, so the reading always ends.
+ * @param {object} tree
+ * @param {string} text - the characters the tree was read from
+ * @param {Map<number, object>} told
+ * @param {Set<object>} skipped
+ * @returns {Array<{ at: number, length: number, error: object, block: number }>}
+ */
+function flagsToRead(tree, text, told, skipped) {
+  const found = [];
+  tree.children.forEach((block, index) => {
+    for (const error of endedAtBlankLine(block, skipped)) {
+      const at = error.position?.start?.offset;
+      const opener = openerOf(error);
+      if (!block.position?.start || typeof at !== 'number' || told.has(at)) {
+        skipped.add(error);
+        continue;
+      }
+      found.push({ at, length: opener.length, error, block: index });
+    }
+  });
+  return found;
 }
 
 /**
@@ -397,103 +431,19 @@ function byPlace(places) {
   };
 }
 
-/** The opener as typed: Markdown's `$$`, a formula tag's opening tag, or an HTML opener's characters. */
+/** The opener as typed: Markdown's `$$`, or a formula tag's opening tag. */
 function openerOf(error) {
-  if (error.htmlOpener) return error.source;
   return error.form === 'short' ? '$$' : error.opener;
 }
 
-// ─── An HTML opener left open (#1063) ────────────────────────────────────────────────────────────
-
-// The HTML openers of the table in shorthand-syntax.md ("An opener whose closer never comes"), each as it stands on its
-// one line, and the words of its warning. A comment's closer is looked for to the end of its paragraph, as Markdown's
-// reader looks for it; each of the others' on its own line, so its pattern holds only where its closer is not there.
-const HTML_OPENERS = [
-  { opener: /<!--/y, ownLine: false, error: 'opens an HTML comment with no closing `-->` in its paragraph' },
-  { opener: /<!\[CDATA\[(?![^\r\n]*\]\]>)/y, ownLine: true, error: 'opens a CDATA section with no closing `]]>` on its line' },
-  { opener: /<![A-Za-z]+(?![^\r\n]*>)/y, ownLine: true, error: 'opens a declaration with no closing `>` on its line' },
-  { opener: /<\?(?![^\r\n]*\?>)/y, ownLine: true, error: 'opens a processing instruction with no closing `?>` on its line' },
-  // A tag's name and settings up to the quote that opens a value, with no closing quote on its line.
-  { opener: /<[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[A-Za-z_:][\w.:-]*(?:[ \t]*=[ \t]*(?:[^\s"'=<>`]+|"[^"\r\n]*"|'[^'\r\n]*'))?)*[ \t]+[A-Za-z_:][\w.:-]*[ \t]*=[ \t]*(["'])(?![^\r\n]*\1)/y, ownLine: true, error: 'opens an HTML tag whose quoted value has no closing quote on its line' },
-];
-
-/**
- * The first HTML opener left open in `node` (shorthand-syntax.md, "An HTML opener left open"), as an error read as
- * words (`asWords`: the page shows its characters, and its warning says the rest). One stands in a line's words, where
- * Markdown's reader left it because its closer never came; or it begins raw HTML in a line that Markdown's reader closed
- * only on a later line of its paragraph, though its closer is looked for on its own line.
- * @param {object} node - a top-level block
- * @param {string} source - the words the tree was read from
- * @param {Set<object>} skipped - errors whose place the words do not hold
- */
-function firstHtmlLeftOpen(node, source, skipped) {
-  const passed = new Set([...skipped].map((error) => error.position?.start?.offset));
-  let found;
+/** The unclosed errors in `node`, in document order, that a blank line ended and that stand in a paragraph. */
+function endedAtBlankLine(node, skipped) {
+  const found = [];
   visit(node, (n, index, parent) => {
-    if (found) return false;
-    if (n.type === 'text') found = openerInWords(n, source, passed);
-    else if (n.type === 'html' && parent && !FLOW_PARENTS.has(parent.type) && /[\r\n]/.test(n.value ?? '')) {
-      const at = n.position?.start?.offset;
-      const kind = typeof at === 'number' && !passed.has(at) ? openerAt(n.value, 0, true) : null;
-      if (kind) found = leftOpen(kind, at, source);
-    }
-    return found ? false : undefined;
-  });
-  return found;
-}
-
-/** An HTML opener in a text node's words, not after a backslash, that the node's own words hold too. */
-function openerInWords(text, source, passed) {
-  const from = text.position?.start?.offset;
-  const to = text.position?.end?.offset;
-  if (typeof from !== 'number' || typeof to !== 'number' || typeof text.value !== 'string') return undefined;
-  const words = source.slice(from, to);
-  for (let k = words.indexOf('<'); k !== -1; k = words.indexOf('<', k + 1)) {
-    let backslashes = 0;
-    while (source[from + k - backslashes - 1] === '\\') backslashes++;
-    const kind = backslashes % 2 || passed.has(from + k) ? null : openerAt(words, k, false);
-    // Where a node's place is not in `source` (a tree some readings place before they recover it), its own words tell:
-    // the guard a `$$` flag has, by its opener's place.
-    if (kind && text.value.includes(kind.typed)) return leftOpen(kind, from + k, source);
-  }
-  return undefined;
-}
-
-/** The kind of HTML opener at index `k` of `words`, with its characters as typed; only one that looks on its own line. */
-function openerAt(words, k, ownLineOnly) {
-  for (const kind of HTML_OPENERS) {
-    if (ownLineOnly && !kind.ownLine) continue;
-    kind.opener.lastIndex = k;
-    const m = kind.opener.exec(words);
-    if (m) return { ...kind, typed: m[0] };
-  }
-  return null;
-}
-
-/** The error an HTML opener left open is: read as words, with its warning, where it stands in `source`. */
-function leftOpen(kind, at, source) {
-  return {
-    type: 'enscribeTagError', htmlOpener: true, asWords: true, source: kind.typed, error: kind.error,
-    position: { start: pointAt(source, at), end: pointAt(source, at + kind.typed.length) },
-  };
-}
-
-/** Line, column and offset of `offset` in `source`. */
-function pointAt(source, offset) {
-  const before = source.slice(0, offset);
-  const lastBreak = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r'));
-  return { line: before.split(/\r\n|\r|\n/).length, column: offset - lastBreak, offset };
-}
-
-/** The first unclosed error in `node`, in document order, that a blank line ended and that stands in a paragraph. */
-function firstEndedAtBlankLine(node, skipped) {
-  let found;
-  visit(node, (n, index, parent) => {
-    if (found) return false;
     if (n.endsAtBlankLine && isUnclosed(n) && !skipped.has(n) && parent?.type === 'paragraph'
       && (n.form === 'short' || typeof n.opener === 'string')) {
-      found = n;
-      return false;
+      found.push(n);
+      return 'skip';
     }
     return undefined;
   });

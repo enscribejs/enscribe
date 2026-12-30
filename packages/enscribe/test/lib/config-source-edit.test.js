@@ -10,10 +10,11 @@ const proc = buildEnscribePipeline({});
 
 export function run() {
   {
-    // A slash form with a space or a tab before its `>` is a <config> too (#482): a setting goes in before its closer.
+    // A slash form with a space or a tab before its `>` is a <config> too (#482): a setting goes in before its closer,
+    // and the closer stands as the author wrote it (#1099).
     for (const close of [' / >', ' /\t>']) {
       const out = editConfigKwarg(proc, `<meta type=article>\n<title|T>\n</meta>\n\n<config theme=tufte${close}\n\n# H\n`, 'theme-variant', 'dark');
-      assert.ok(out.includes('<config theme=tufte theme-variant=dark />'), `${JSON.stringify(close)}: ${JSON.stringify(out)}`);
+      assert.ok(out.includes(`<config theme=tufte theme-variant=dark${close}`), `${JSON.stringify(close)}: ${JSON.stringify(out)}`);
       assert.equal(out.match(/<config/g).length, 1, 'into that <config>, not a second one');
     }
     console.log('PASS: config-source-edit — a setting goes in before a "/ >" closer, as before "/>"');
@@ -70,6 +71,39 @@ export function run() {
     assert.equal(set('toc-depth=2', 'toc', 'true'), '<config toc-depth=2 toc=true />', 'a name that begins with the key is not the key');
   }
   console.log('PASS: #430 config-source-edit — editConfigKwarg set/replace/remove/insert, code-fence-immune');
+  // #1099: the rewrite takes each place from the parse, so a value ends where the grammar ends it, and writes the value
+  // as the writer writes one.
+  {
+    const first = (src, key, value) => editConfigKwarg(proc, src, key, value).split('\n\n')[0];
+    const path = '<config citation-style=styles/ieee.csl />\n\n# H\n';
+    assert.equal(first(path, 'citation-style', 'vancouver'), '<config citation-style=vancouver />', 'a value that holds a slash is replaced whole');
+    assert.equal(first(path, 'citation-style', null), '<config />', 'and removed whole');
+    assert.equal(first(path, 'theme', 'tufte'), '<config citation-style=styles/ieee.csl theme=tufte />', 'and kept whole beside a new setting');
+    assert.equal(first('<config toc />\n\n# H\n', 'xref-prefix-eqn', 'Eq. no.'), '<config toc xref-prefix-eqn="Eq. no." />',
+      'a value the grammar would not read back bare is quoted');
+    assert.equal(first('<config>\n</config>\n\n# H\n', 'theme', 'tufte'), '<config theme=tufte >\n</config>',
+      'a <config> written with opening and closing tags gets the setting in its opening tag');
+    // Where two pieces meet that did not meet before, a space sets them apart unless one has white space there: a
+    // value written against a `/` would take it in, and the author's own spacing stays.
+    assert.equal(first('<config +toc/>\n\n# H\n', 'toc', 'false'), '<config toc=false />', 'a value is not written against the closer');
+    assert.equal(first('<config theme="tufte"/>\n\n# H\n', 'theme-variant', 'dark'), '<config theme="tufte" theme-variant=dark />', 'nor is a new setting');
+    assert.equal(first('<config theme=a +toc/>\n\n# H\n', 'toc', null), '<config theme=a />', 'nor the setting before a removed one');
+    assert.equal(first('<config theme=a +toc.wide />\n\n# H\n', 'toc', 'false'), '<config theme=a toc=false .wide />', 'nor against the next argument');
+    assert.equal(first('<config\n  theme=a\n  toc\n/>\n\n# H\n', 'toc', 'false'), '<config\n  theme=a\n  toc=false\n/>', 'the author\'s own lines stay');
+    // The closer is found by its kind: in a quotation, the `>` that begins a line is the quotation's, not the tag's.
+    assert.equal(first('> <config theme=a\n> />\n\n# H\n', 'theme', 'b'), '> <config theme=b\n> />', 'a quoted <config> keeps its lines');
+  }
+  {
+    const out = editConfigKwarg(proc, '<meta type=article title="T" />\n\n# H\n', 'theme', 'tufte');
+    assert.equal(out, '<meta type=article title="T" />\n\n<config theme=tufte />\n\n# H\n', 'a fresh <config> goes after a <meta> written as one tag');
+    const fenced = '# H\n\n```\n</meta>\n```\n';
+    assert.equal(editConfigKwarg(proc, fenced, 'theme', 'tufte'), `<config theme=tufte />\n\n${fenced}`,
+      'a </meta> shown in a code block is no <meta>: the fresh <config> goes at the top');
+    const open = '<meta type=article title="T">\n\n# H\n';
+    assert.equal(editConfigKwarg(proc, open, 'theme', 'tufte'), `<config theme=tufte />\n\n${open}`,
+      'a <meta> the parse could not close is no <meta>: the fresh <config> goes at the top');
+  }
+  console.log('PASS: config-source-edit — every place from the parse (#1099): a value ends where the grammar ends it, is written as the writer writes one, pieces that newly meet are set apart, and a fresh <config> follows the parsed <meta>');
 }
 
 import { pathToFileURL } from 'node:url';

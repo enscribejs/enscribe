@@ -37,6 +37,7 @@ export function run() {
     'a tag that refers to what it shows, with no reference': ['See <xref #nope> here.\n', /xref-error/],
     'a bar': ['This is <b | > bold.\n', /<b><\/b> ?bold\./],
     'a slash': ['This is <b/> bold.\n', /<b><\/b> ?bold\./],
+    'a slash after the last value, which the finder reads as the tag closing itself (#962)': ['This is <b width=a/> bold.\n', /<b[^>]*><\/b> ?bold\./],
   };
   for (const [what, [source, reads]] of Object.entries(whole)) {
     const { body, warnings } = render(source);

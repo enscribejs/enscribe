@@ -80,6 +80,10 @@ and the date. The commit log is the record of every change.
   `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
   place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the
   message about a duplicate id no longer says where the first one stood.
+- In the tree Enscribe's parser gives (`@enscribejs/enscribe/parser`), a Markdown table's cell holds its words as one
+  piece of text, with nothing in them read: `| *a* <b \| x> |` gives the text `*a* <b | x>`. Before, the cell held the
+  emphasis, code and tags the parser read in it. The reading after the parse reads a cell's words, once, as it reads a
+  data table's cells; a script that wants a cell's contents read runs the whole pipeline (`buildEnscribePipeline`).
 - A message about a place in a chapter's file or an included file names that file, by its path from the folder of
   the file the command was given: `enscribe build book/master.emd` names `book/ch1.emd`. Before, it named the main file
   with the other file's line and column. The terminal lists each file's messages under that file's name, the summary

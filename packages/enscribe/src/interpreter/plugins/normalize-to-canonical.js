@@ -608,7 +608,7 @@ export function gfmTableToParsedCellsTag(node, file, run) {
  * per-run state); `markdownTableCells` normalizes the cells with the in-module sub-walk.
  *
  * Known limits of reading here and not at parse. Passes that run before the gate reach a
- * bare table's cells (they are nodes from parse on) and not these: a child-relative `src`
+ * bare table's cells (they are nodes from step 1.1 on) and not these: a child-relative `src`
  * in a cell is rebased for the bare spelling only (#476). The parser handed in always reads
  * the Markdown register, as the rows are Markdown's; each cell's words are read by the one
  * cell reader, in the document's strict mode (#1077, #898).

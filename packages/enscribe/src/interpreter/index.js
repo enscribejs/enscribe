@@ -711,8 +711,8 @@ export function enscribeReading(options = {}) {
   this.use(remarkRecursiveContent, words);
 
   // 1.1 A Markdown table's cells are read by the one cell reader, as a data table's are (#1077, #898; interpreter.md
-  //     §3.1.5): each cell's words, kept by the parse, take the place of what the Markdown library read of them in
-  //     place. Here, right after every tag's words, so that each step after it sees a cell as it sees a paragraph.
+  //     §3.1.5): each cell's words, which the parse keeps and does not read (parser/index.js, tableKeepingWords), are
+  //     read here, once, right after every tag's words, so that each step after it sees a cell as it sees a paragraph.
   const readCellWords = makeCellWordsReader();
   this.use(function enscribeMarkdownCells() {
     return (tree, file) => readMarkdownCells(tree, readCellWords, file);

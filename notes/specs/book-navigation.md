@@ -92,7 +92,8 @@ identically across all three shapes — no silently-dead keys. Per key on this s
 (`--toc`), the `--chapter-nav` build flag (not the `chapter-nav` setting above) shows one part at a time: a
 chapter, a preface, an appendix (the paging script, `chapterNav: true`). The part shown keeps its own foot
 links, the ones `page-navigation` places, and the script adds no bar of its own: a link to another part,
-those included, shows that part. So the links name each chapter as every list does ("1 Wells", never
+those included, shows that part, when it is a plain click; a click with Ctrl, Cmd, Shift or Alt is the
+browser's (`website.md`, the live routing; #1110). So the links name each chapter as every list does ("1 Wells", never
 "1Wells"; a note in its title is no word of it: `toc-and-numbering.md`, "Scope and links"). With
 `page-navigation` off there are no foot links, as on every surface; the chapter rail, the ←/→ keys and,
 beside the rail, "Show whole book" still lead on. A page with neither the rail nor the foot links

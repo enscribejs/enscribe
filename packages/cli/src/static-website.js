@@ -70,7 +70,7 @@ import {
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
-import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath } from '@enscribejs/enscribe/core/paths';
+import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { buildDocumentPipeline, fromTheProjectTop } from './render-document.js';
@@ -322,11 +322,16 @@ function markOf(html, names, baseDir, siteDir) {
  * @param {string[]} warnings
  * @param {string} label - the page, as a warning names it
  * @param {string} by - the file that names them, from the site's folder
+ * @param {Map<string, string>} pageOfSource - each page's source file → the place its page is built at
  * @returns {import('./lib/output-files.js').OutputFile[]}
  */
-function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, warnings, label, by) {
+function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, warnings, label, by, pageOfSource) {
   const out = [];
   for (const f of filesOfReading(names, { dir: baseDir, top: siteDir, folder: destPrefix, by, kinds: ['shown', 'linked'] })) {
+    // A name a page links to that is no file of the site's folder is left as it is: it may be a page's address, which the
+    // build writes (`exhibit.html`, a book's chapter page; `paper/`, a page). So is a link to a page by its address where
+    // that is its source's name too (a page written in HTML, `about.html`): the link is the page, not a file to copy.
+    if (f.kind === 'linked' && (f.there !== 'file' || pageOfSource.get(f.from) === f.to)) continue;
     // Each name is a web address (#625): read in the page's folder (the site's, for a name from `/`), and placed where a
     // browser asks for it, the name read in the page's place in the site (lib/folder-names.js). Null: a place outside the
     // built site. Two different files at one place stay two entries, so that the command stops on them (checkPlaces).
@@ -336,9 +341,6 @@ function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, warnings, lab
     const named = f.pdf ?? f.name;
     // A picture in PDF (#907, "A picture in PDF"): its SVG is made where the page is placed, of the PDF, and within the
     // site, as any file the page shows is placed.
-    // A name a page links to that is no file of the site's folder is left as it is: it may be a page's address, which the
-    // build writes (`exhibit.html`, a book's chapter page; `paper/`, a page).
-    if (f.kind === 'linked' && f.there !== 'file') continue;
     // #408: a file shown that is not there is said, never a silent 404.
     // One named from `/` is said with where it was looked for, and what the author can do (#625).
     if (f.there !== 'file') {
@@ -658,6 +660,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const pageMap = new Map();
   const assets = [];
   const shippedAssetDests = new Set(); // #408: a file is listed once for a place, across pages (filesToCopy)
+  // Each page's source file → the place its page is built at: a link to a page by its source's name is the page (filesToCopy).
+  const pageOfSource = new Map(site.pages.filter((p) => p.resolved).map((p) => [p.resolved.sourcePath, `${p.at.folder}${p.at.file}`]));
 
   // #405 (surface parity): the live top bar renders `<meta icon>`; the static build discarded
   //   it. Read it from the parsed nav master, ship the file, and render it PER PAGE with the
@@ -669,7 +673,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const brandClasses = masterMeta?.classes ?? [];   // #829: the <meta>'s classes go on the brand (`.logo`)
   const brandIconRel = (() => {
     const icon = masterMeta?.kwargs?.icon ?? null;
-    if (!icon || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(icon)) return icon; // a URL: use verbatim, ship nothing
+    if (!icon || !namesAFile(icon)) return icon; // a URL (`data:` among them): use verbatim, ship nothing
     // A web address, as every name a document writes (#625): read in the site's folder, placed where a browser asks for it,
     // and one from `/` from the site's top, which is the folder the main file names it in.
     // The icon is one of the site's own files (website.md, "What a website's outputs hold"), placed at its name at the
@@ -744,7 +748,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         });
         const footer = siteFooter(html);
         if (footer.said) sayOnce(footer.said);
-        assets.push(...filesToCopy(footerFile.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer', fromTheProjectTop(masterDir, footerPath)));
+        assets.push(...filesToCopy(footerFile.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer', fromTheProjectTop(masterDir, footerPath), pageOfSource));
         return footer.html;
       } catch (err) {
         // A footer that fails to render degrades as a page does (#405): its marker, and a warning; the build goes on.
@@ -942,7 +946,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             const chapterStem = fname === 'index.html' ? null : fname.replace(/\.html$/, '');
             const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, entry.names, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
             rendered.push({ outPath, slug, at, title: entry.title, content: body + bookRecap, editor, themeCss: bookThemeCss });
-            assets.push(...filesToCopy(entry.names, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by));
+            assets.push(...filesToCopy(entry.names, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
           }
         }
       } else {
@@ -963,7 +967,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
         rendered.push({ outPath, slug, at, title: page.title, content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
-        assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by));
+        assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
       }
     } catch (err) {
       // #405: a page that fails to parse/render degrades the same way — error page at its address.

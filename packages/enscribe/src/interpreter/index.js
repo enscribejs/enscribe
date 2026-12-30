@@ -270,7 +270,7 @@ export { readLinkTarget, contentAttributesOf, languageOf, wordsInField } from '.
 export { leadingChildOf } from './plugins/normalize-to-canonical.js';   // the child a body may open with (an exhibit's <caption>); the writer asks it too
 export { libraryErrorText } from './handlers/cite.js';   // the one sentence for a library that cannot be loaded: `enscribe import --emd` says it too   // #483: the tags that sit in a line of text, the parser handed them, and the tags that keep their one paragraph
 export { enscribeDocTypeResolve } from './plugins/doc-type.js';
-export { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, enscribeConfigDiscovery, enscribeArticleStructuring, enscribeBookStructuring, enscribeWebsiteStructuring, enscribeSectionNesting, enscribeNotes, enscribeNotePlacement, enscribeLibraryLoad, buildCitationIndex, enscribeNumbering, fillNumbering, numberSections, enscribeXrefResolution, enscribeCiteResolution, enscribeBibliography, enscribeTagHandler, createEnscribeTagHandler, parseCsv, csvField, parseTsv, isMarkdownTableFormat, formatScopedNumber };
+export { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, enscribeConfigDiscovery, enscribeArticleStructuring, enscribeBookStructuring, enscribeWebsiteStructuring, enscribeSiteMenuText, enscribeSectionNesting, enscribeNotes, enscribeNotePlacement, enscribeLibraryLoad, buildCitationIndex, enscribeNumbering, fillNumbering, numberSections, enscribeXrefResolution, enscribeCiteResolution, enscribeBibliography, enscribeTagHandler, createEnscribeTagHandler, parseCsv, csvField, parseTsv, isMarkdownTableFormat, formatScopedNumber };
 
 // ─── KaTeX CSS ────────────────────────────────────────────────────────────────
 

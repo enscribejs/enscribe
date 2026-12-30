@@ -265,8 +265,9 @@ An output of a website (the built site, its live folder, a one-file copy of one 
 Nothing else. A file in a page's folder that no page names is not published, however near the page it stands
 (#1088). An author who wants a file published that no page names puts it in the site's `assets/` folder.
 
-**One list.** The build makes one list of these files (`packages/cli/src/lib/output-files.js`), from each page's
-reading and the site's own files. Each entry is a name as the document writes it, the page or file that names it,
+**One list.** One module lists these files (`packages/cli/src/lib/output-files.js`): the files of each reading
+(`filesOfReading`, from the reading's own list of the files it names) and the site's own files (`fileOfTheSite`, and the
+files of `assets/`). Each way of building asks it for its files. Each entry is a name as the document writes it, the page or file that names it,
 the file the name addresses on this computer (`fileAt`), the file's place in the output (`placeOf`), and what the
 file is to its page: a part, a file read, a picture shown, a file linked to, or one of the site's own. Each way of
 building takes from the list what it needs:
@@ -282,7 +283,13 @@ building takes from the list what it needs:
 
 What the list does not change: which file a name means, and where its copy stands (`fileAt` and `placeOf`,
 `delivery-modes.md`, "A name is a web address"). A file named and not there, or one whose place would stand outside
-the output, is said, as before.
+the output, is said, as before. A name a page of a website links to that is no file of the site's folder is left as
+written: it may be a page's address, which the build writes (`exhibit.html`, a book's chapter page; `paper/`, a page);
+so is a link to a page by its address where that is its source's name too (a page written in HTML, `about.html`).
+
+**A `<config>` written in the menu's text is its page's.** The menu's text after an item is its page's (§"One reading of
+a page"), so a `<config>` there sets that page's settings, not the site's; the site's own settings are written above
+the menu. (Before #1104's step it also set the site's.)
 
 **Two files at one place stop the build** (#1092; Ariel, reply 75). Before anything is written, each place in the
 list is compared with the places the build writes itself: each page, a book's chapter pages, the page shown for a

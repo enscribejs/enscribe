@@ -12,6 +12,9 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A `<config>` written in a website's menu after a page's item sets that page's settings, not the site's: the menu's
+  text is its page's. Write the site's settings (`editable`, `sidebar`) above the menu. Before, such a `<config>` set the
+  site's settings too.
 - A website's build publishes only the files its pages name, and the site's own: a file in a page's folder that no
   page shows or links to is no longer published, and the built site does not publish a file a page only reads, such as
   a table's data, whose rows are written into the page. A file to publish that no page names goes in the site's

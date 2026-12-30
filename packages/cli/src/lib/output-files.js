@@ -122,8 +122,8 @@ export const ENSCRIBE_FILE_WORDS = {
 
 /**
  * Two different files at one place stop the build before it writes anything (website.md, "Two files at one place stop
- * the build"; #1092, reply 75). Each file of the list that is there and has a place is compared with the others and with
- * the places the build writes itself (`own`: place → what is written there, in words). Two names of one file at one place
+ * the build"; #1092, reply 75). Each file the build will write (there, with a place in the output: its callers list no
+ * other) is compared with the others and with the places the build writes itself (`own`: place → what is written there, in words). Two names of one file at one place
  * are one file.
  * @param {OutputFile[]} files
  * @param {Map<string, string>} own
@@ -135,10 +135,9 @@ export function checkPlaces(files, own, top) {
   const named = (f) => `${relative(top, f.from).split(sep).join('/')} (named by ${f.by})`;
   const clash = (a, b, place) => new CliError(`${a} and ${b} would both be written at ${place}: rename the file, or name it from another folder`);
   for (const f of files) {
-    if (f.to === null || f.there !== 'file') continue;
     if (own.has(f.to)) throw clash(named(f), own.get(f.to), f.to);
     const first = at.get(f.to);
     if (!first) at.set(f.to, f);
-    else if (first.from !== f.from || Boolean(first.pdf) !== Boolean(f.pdf)) throw clash(named(first), named(f), f.to);
+    else if (first.from !== f.from) throw clash(named(first), named(f), f.to);
   }
 }

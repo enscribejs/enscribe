@@ -80,7 +80,7 @@ export function figureHandler(state, node, vocab) {
   // would be wrong for the common case and cannot run at all on the live path. The asymmetry with
   // `table.js` — which reads-and-errors because it must INLINE the CSV bytes at build time to render
   // a grid — is therefore BY DESIGN: a table consumes its source, a figure references it. The
-  // missing-figure case is still surfaced where it can be (the static-website `auditReferencedAssets`
+  // missing-figure case is still surfaced where it can be (the static-website `filesToCopy`
   // pass warns on a referenced-but-unshipped path); a future reader should not re-flag this as a bug.
   const bodyHast = [];
   if (src) {

@@ -66,6 +66,18 @@ export function run() {
     console.log('PASS: math handler: malformed LaTeX renders error marker');
   }
 
+  // --- #1113: an error is drawn in the theme's error colour, never one of the engine's own ---
+  // A formula KaTeX cannot read, and a command it does not know inside one it can, each take the error token
+  // (render-quality.md, RQ-MATH-M4), so a theme and dark mode give the colour.
+  {
+    const colours = (latex) => [...JSON.stringify(mathHandler(stubState, makeNode('inline-math', latex))).matchAll(/color:\s*([^;"\\]+)/g)].map((m) => m[1].trim());
+    const unreadable = colours('\\frac{1}{');
+    const unknown = colours('x + \\notacommand y');
+    assert.ok(unreadable.length > 0 && unknown.length > 0, `each error has a colour: ${JSON.stringify({ unreadable, unknown })}`);
+    assert.deepEqual([...new Set([...unreadable, ...unknown])], ['var(--enscribe-error)'], 'every error colour is the error token');
+    console.log('PASS: math handler: a formula KaTeX cannot read, and a command it does not know, are drawn in the error token (#1113)');
+  }
+
   // --- whitespace around content is trimmed ---
   {
     const node = makeNode('inline-math', '  x^2  ');

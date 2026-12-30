@@ -9,15 +9,16 @@ import { readPage } from '../src/master-document/read-page.js';
 
 const FENCE = '```\ncode\n\nmore\n```\n';
 
-/** A reader of a folder of files in a map. */
-const folder = (files) => ({ readFile: (name) => { if (!(name in files)) throw new Error('file not found'); return files[name]; }, ran: () => {}, lacks: () => false });
+/** A reader of a folder of files in a map, which keeps the names it was asked for. */
+const folder = (files, asked) => ({ readFile: (name) => { asked.push(name); if (!(name in files)) throw new Error('file not found'); return files[name]; }, ran: () => {}, lacks: () => false });
 
-/** The page's words, its warnings, and whether the code block of FENCE reads whole. */
+/** The page's words, its warnings, whether the code block of FENCE reads whole, the files asked for, and the run's tree. */
 function read(source, files = {}) {
   const proc = buildEnscribePipeline({});
-  const got = readPage(source, { name: 'main.emd', here: '', path: 'main.emd', reader: folder(files), pipelineFor: () => buildEnscribePipeline({}) });
+  const asked = [];
+  const got = readPage(source, { name: 'main.emd', here: '', path: 'main.emd', reader: folder(files, asked), pipelineFor: () => proc });
   const page = String(proc.stringify(got.tree, got.file)).replace(/\s+/g, ' ').replace(/> </g, '><');
-  return { page, whole: /<pre><code>code more ?<\/code><\/pre>/.test(page), warnings: got.file.messages.map((m) => `${m.line}:${m.column} ${m.reason}`) };
+  return { page, asked, tree: got.tree, whole: /<pre><code>code more ?<\/code><\/pre>/.test(page), warnings: got.file.messages.map((m) => `${m.line}:${m.column} ${m.reason}`) };
 }
 
 export function run() {
@@ -38,8 +39,12 @@ export function run() {
   }
   // A tag left open in a book's main file, before its chapters: the chapters are put together.
   {
-    const { page, warnings } = read('<meta type=book>\n<title | Birds>\n</meta>\n\nWords <b | left open\n\n<chapter src=one.emd | One>\n<chapter src=two.emd | Two>\n', { 'one.emd': 'The first chapter.\n', 'two.emd': 'The second chapter.\n' });
-    assert.ok(page.includes('The first chapter.') && page.includes('The second chapter.'), `both chapters are put together — ${page.slice(0, 400)}`);
+    const { asked, tree, warnings } = read('<meta type=book>\n<title | Birds>\n</meta>\n\nWords <b | left open\n\n<chapter src=one.emd | One>\n<chapter src=two.emd | Two>\n', { 'one.emd': 'The first chapter.\n', 'two.emd': 'The second chapter.\n' });
+    assert.deepEqual(asked, ['one.emd', 'two.emd'], 'both chapters are read');
+    const parts = [];
+    (function walk(n) { if (n?.tagname === 'book-part') parts.push(n); for (const c of [...(n?.children ?? []), ...(Array.isArray(n?.content) ? n.content : [])]) walk(c); })(tree);
+    assert.equal(parts.length, 2, `two chapters in the book (got ${parts.length})`);
+    assert.match(JSON.stringify(parts), /The first chapter[\s\S]*The second chapter/, "each chapter holds its file's words");
     assert.ok(warnings.some((w) => /^5:7 <b \| — tag has no closing/.test(w)), `the tag left open is flagged at its place — ${warnings}`);
     console.log("PASS: read-again-per-text — a tag left open in a book's main file keeps its chapters (#1091)");
   }

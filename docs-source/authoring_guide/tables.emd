@@ -154,7 +154,7 @@ crop and yield, as the column headings. In YAML, write the same list:
 ```>
 
 In JSON and YAML, <`5.0`> without quotes is a number, so Enscribe shows it as 5. To show 5.0, write
-<`"5.0"`>.
+<`"5.0"`>. In YAML, Enscribe shows a date such as <`2024-01-01`> as you wrote it.
 
 In CSV, put a value in double quotes if it contains a comma or a line break:
 

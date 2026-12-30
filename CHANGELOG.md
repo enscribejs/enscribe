@@ -334,6 +334,12 @@ and the date. The commit log is the record of every change.
 - A dataset can be kept in a file: `<dataset #harvest src=harvest.csv />`.
 - `enscribe build` of a website takes `--site-url <address>`, where the site is published, and `--one-file <slug>`,
   which writes that page a second time as one file whose links lead to the published site.
+- A website's one-file copy of a page (`--one-file`) shows the site's footer and the text written after the page's item
+  in the menu, as the built page does. Before, it showed neither.
+- In a website's one-file copy of a page that includes another file, a reference to a figure on another page shows its
+  number. Before, it showed `??xref`.
+- In the editor on a live website or on a built page, a link to a place the page has just been given stays on that page.
+  Before, it went to another page that held a place of that name when the site was opened.
 - `<a … +download>` makes the browser save the linked file instead of opening it.
 - `enscribe build` reads a document written in HTML with Enscribe's tags (an `.html` file whose root is
   `<emd-article>` or `<emd-book>`) into the same tree as the same document written in `.emd`. In a browser,
@@ -457,6 +463,12 @@ and the date. The commit log is the record of every change.
   shows its title, and `<xref @fig:off | the cup>` shows the words given.
 - A reference to a glossary entry with an id (`<xref @term:otter>`) is a link into the entry, showing its term ("Otter"). Before,
   the page showed an error mark and the run said the target was not found.
+- The page sets an `<eqnarray>` (or `<math eqnarray>`) as LaTeX sets it: in three columns, right, centre and left, so
+  the right-hand sides line up under one another and the `=` stands in a column of its own. A fraction in the first or
+  last column keeps its full size. Before, the rows were set in pairs of columns, right then left, so the right-hand
+  sides did not line up and a gap followed the `=`. An export to JATS, Quarto or Pandoc writes the display as LaTeX's
+  array of the same three columns, `\begin{array}{rcl}`, where a fraction in an outer column is set smaller than on the
+  page; before, it wrote `aligned`.
 - A display equation stays in its paragraph, as in LaTeX, in every spelling (`<$$ … $$>`, `<display-math>`, `<math>`,
   `<align>` and the other environment tags): the words after it go on with the paragraph, and a display on the line
   under a list item's or a quotation's words goes on with that item or quotation. A display alone between blank lines
@@ -677,6 +689,9 @@ and the date. The commit log is the record of every change.
   a doubled quote; before, a line break started a new row. A row with more or fewer values than the header row is
   shown as written, with a warning. `+parse-text` and `parse-columns` work on rows from a file or a dataset; before,
   they did nothing there. Each problem with a table's data is said under the table and in the terminal.
+- Enscribe shows a date in a table written in YAML as you wrote it: `2024-01-01`, or `2024-01-01T10:30:00Z`. Before,
+  it showed a date and time in the time zone of the computer that made the page, such as `Sun Dec 31 2023 16:00:00
+  GMT-0800 (Pacific Standard Time)`, a day early west of UTC.
 - A data table with `+parse-text` shows formatting in its header row too, and so does every data table in a document
   with `<config parse-data-tables />`. A header `*Crop*` shows *Crop* in italics, in a CSV table and in a JSON key.
   Before, the header row showed what was typed. Under `parse-columns` alone, it still does.

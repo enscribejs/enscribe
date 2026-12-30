@@ -300,8 +300,9 @@ open the body, as they follow `\begin{…}` in LaTeX: `<math alignat>{2} … </m
 
 **The words, stated once.** One table states every word and what it means:
 `packages/enscribe/src/core/math-environments.js`. Each row holds the word, the
-math-mode form KaTeX is given and JATS's `<tex-math>` and Pandoc's display math hold, the form KaTeX is given
-instead where it lacks that one, and whether LaTeX numbers the environment (which decides the star, below). Every reader derives from it: the gate, the host's
+math-mode form KaTeX is given and JATS's `<tex-math>` and Pandoc's display math hold, whether LaTeX numbers the
+environment (which decides the star, below), and, where LaTeX's math-mode form does not set it as LaTeX sets the
+environment itself, the form KaTeX is given instead. Every reader derives from it: the gate, the host's
 accept-set, the math handler, the JATS exporter, and (once the four tags fold in)
 the parse-time rows of the shorthand tags. The element page `display-math.md`
 lists the words for the documentation, as the `environment` positional, and a
@@ -310,12 +311,14 @@ environments that KaTeX sets (`equation`, `align`, …), `eqnarray`, and the mat
 and cases families (`matrix`, `pmatrix`, …, `cases`, `dcases`, …). It leaves out:
 a second spelling of a word already in (`aligned`, `gathered`, `alignedat`,
 `split`); a mathtools starred form, whose star is not "unnumbered"; `array`,
-`darray`, `subarray`, `CD`; and what KaTeX lacks (`multline`, `flalign`). `eqnarray`
-is set as LaTeX sets it (#549; Ariel: "just do what quarto and latex do"): three columns, right, centre and
-left, the outer two in display style, so that a fraction there keeps its size. Its math-mode form is `array` with
-the columns `{rcl}`. KaTeX, which has no `eqnarray`, is given `darray` with `{rcl}`, KaTeX's array in display
-style; `darray` is no LaTeX, so it never reaches a format that reads TeX. Before, `eqnarray` was handed over as
-`aligned`, whose columns go in pairs, right then left. A new word is one row of the table and its test.
+`darray`, `subarray`, `CD`; and what KaTeX lacks (`multline`, `flalign`). The page sets `eqnarray`
+as LaTeX sets it (#549; Ariel: "just do what quarto and latex do"): three columns, right, centre and left, the
+outer two in display style, so that a fraction there keeps its size, and its rows set apart by LaTeX's `\jot`
+(1.5em, as `aligned` sets them). KaTeX, which has no `eqnarray`, is given its array in display style, `darray`
+with the columns `{rcl}`, with `\arraystretch` at 1.25. `darray` is no LaTeX, so it never reaches a format that
+reads TeX. Those formats get LaTeX's nearest math-mode form, an `array` with the columns `{rcl}`, whose cells are in
+text style: a reader of JATS or of a Pandoc export sees the same three columns, with a fraction in an outer column
+smaller than on the page. So an `eqnarray`'s round trip through JATS degrades (`jats.yaml`). A new word is one row of the table and its test.
 
 **The default.** No word means `equation`. The gate drops an explicit `equation`,
 so `<math equation>` … `</math>` and `<$$ … $$>` are one node, and `lift` writes the second

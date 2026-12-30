@@ -90,7 +90,10 @@ export function run() {
     // #549: eqnarray is set as LaTeX sets it, three columns, right, centre and left. The formats that read TeX get
     // LaTeX's math-mode array; KaTeX, which has no eqnarray, gets its array in display style, darray.
     assert.equal(displayMathTex('eqnarray', 'f &=& g'), '\\begin{array}{rcl}\nf &=& g\n\\end{array}', 'eqnarray: an array of three columns');
-    assert.equal(displayMathTex('eqnarray', 'f &=& g', 'katex'), '\\begin{darray}{rcl}\nf &=& g\n\\end{darray}', 'eqnarray, for KaTeX: its array in display style');
+    assert.equal(displayMathTex('eqnarray', 'f &=& g', 'katex'), '{\\def\\arraystretch{1.25}\\begin{darray}{rcl}\nf &=& g\n\\end{darray}}',
+      'eqnarray, for KaTeX: its array in display style, its rows as far apart as LaTeX sets them');
+    for (const [word, row] of MATH_ENVIRONMENTS) assert.ok(!JSON.stringify(row.tex ?? '').includes('darray'), `${word}: no form a format that reads TeX holds is KaTeX's own`);
+    assert.throws(() => displayMathTex('align', 'x', 'mathjax'), /no reader/, 'a reader that is neither tex nor katex is refused');
     assert.equal(displayMathTex('align', 'x &= a', 'katex'), '\\begin{aligned}\nx &= a\n\\end{aligned}', 'a word KaTeX has: the same form');
     assert.equal(displayMathTex('pmatrix', '1 & 2'), '\\begin{pmatrix}\n1 & 2\n\\end{pmatrix}');
     assert.equal(displayMathTex('bogus', 'x'), 'x', 'a word outside the table wraps nothing');
@@ -101,9 +104,12 @@ export function run() {
   {
     const page = render('<eqnarray>\nf &=& \\frac{a}{b} \\\\\nh &=& k\n</eqnarray>\n');
     const shown = page.match(/<display-math[^>]*>([^]*?)<\/display-math>/)?.[1] ?? '';
-    assert.deepEqual([...new Set(shown.match(/col-align-[rcl]/g))], ['col-align-r', 'col-align-c', 'col-align-l'], 'three columns: right, centre, left');
-    assert.ok(!/sizing reset-size6 size3/.test(shown), 'a fraction in an outer column keeps its size, in display style, as in LaTeX');
-    console.log('PASS: math-environments: an <eqnarray> is set in three columns, right, centre and left, in display style, as LaTeX sets it (#549)');
+    assert.deepEqual(shown.match(/col-align-[rcl]/g), ['col-align-r', 'col-align-c', 'col-align-l'], 'three columns: right, centre, left');
+    assert.ok(/mfrac/.test(shown) && !/sizing reset-size6 size3/.test(shown), 'a fraction in an outer column keeps its size, in display style, as in LaTeX');
+    const plain = render('<eqnarray>\nf &=& g \\\\\nh &=& k\n</eqnarray>\n').match(/<display-math[^>]*>([^]*?)<\/display-math>/)?.[1] ?? '';
+    const tops = [...new Set([...plain.matchAll(/style="top:(-?[\d.]+)em;"><span class="pstrut"/g)].map((m) => Number(m[1])))];
+    assert.ok(tops.length >= 2 && Math.abs(tops[1] - tops[0] - 1.5) < 0.05, `its rows stand 1.5em apart, as LaTeX's \\jot sets them (tops ${tops.slice(0, 2)})`);
+    console.log('PASS: math-environments: an <eqnarray> is set in three columns, right, centre and left, in display style, its rows 1.5em apart, as LaTeX sets it (#549)');
   }
 
   // --- the star: read only for the words LaTeX numbers ---

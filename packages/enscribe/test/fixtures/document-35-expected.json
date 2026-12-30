@@ -5191,7 +5191,7 @@
                                         "className": [
                                           "strut"
                                         ],
-                                        "style": "height:2.4241em;vertical-align:-0.9621em;"
+                                        "style": "height:3em;vertical-align:-1.25em;"
                                       },
                                       "children": []
                                     },
@@ -5209,7 +5209,7 @@
                                           "tagName": "span",
                                           "properties": {
                                             "className": [
-                                              "mtable"
+                                              "mord"
                                             ]
                                           },
                                           "children": [
@@ -5218,18 +5218,7 @@
                                               "tagName": "span",
                                               "properties": {
                                                 "className": [
-                                                  "arraycolsep"
-                                                ],
-                                                "style": "width:0.5em;"
-                                              },
-                                              "children": []
-                                            },
-                                            {
-                                              "type": "element",
-                                              "tagName": "span",
-                                              "properties": {
-                                                "className": [
-                                                  "col-align-r"
+                                                  "mtable"
                                                 ]
                                               },
                                               "children": [
@@ -5238,8 +5227,18 @@
                                                   "tagName": "span",
                                                   "properties": {
                                                     "className": [
-                                                      "vlist-t",
-                                                      "vlist-t2"
+                                                      "arraycolsep"
+                                                    ],
+                                                    "style": "width:0.5em;"
+                                                  },
+                                                  "children": []
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "col-align-r"
                                                     ]
                                                   },
                                                   "children": [
@@ -5248,7 +5247,8 @@
                                                       "tagName": "span",
                                                       "properties": {
                                                         "className": [
-                                                          "vlist-r"
+                                                          "vlist-t",
+                                                          "vlist-t2"
                                                         ]
                                                       },
                                                       "children": [
@@ -5257,336 +5257,25 @@
                                                           "tagName": "span",
                                                           "properties": {
                                                             "className": [
-                                                              "vlist"
-                                                            ],
-                                                            "style": "height:1.4621em;"
-                                                          },
-                                                          "children": [
-                                                            {
-                                                              "type": "element",
-                                                              "tagName": "span",
-                                                              "properties": {
-                                                                "style": "top:-3.5979em;"
-                                                              },
-                                                              "children": [
-                                                                {
-                                                                  "type": "element",
-                                                                  "tagName": "span",
-                                                                  "properties": {
-                                                                    "className": [
-                                                                      "pstrut"
-                                                                    ],
-                                                                    "style": "height:3em;"
-                                                                  },
-                                                                  "children": []
-                                                                },
-                                                                {
-                                                                  "type": "element",
-                                                                  "tagName": "span",
-                                                                  "properties": {
-                                                                    "className": [
-                                                                      "mord"
-                                                                    ]
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "type": "element",
-                                                                      "tagName": "span",
-                                                                      "properties": {
-                                                                        "className": [
-                                                                          "mord",
-                                                                          "mathnormal"
-                                                                        ],
-                                                                        "style": "margin-right:0.1076em;"
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "type": "text",
-                                                                          "value": "f"
-                                                                        }
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "type": "element",
-                                                                      "tagName": "span",
-                                                                      "properties": {
-                                                                        "className": [
-                                                                          "mopen"
-                                                                        ]
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "type": "text",
-                                                                          "value": "("
-                                                                        }
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "type": "element",
-                                                                      "tagName": "span",
-                                                                      "properties": {
-                                                                        "className": [
-                                                                          "mord",
-                                                                          "mathnormal"
-                                                                        ]
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "type": "text",
-                                                                          "value": "x"
-                                                                        }
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "type": "element",
-                                                                      "tagName": "span",
-                                                                      "properties": {
-                                                                        "className": [
-                                                                          "mclose"
-                                                                        ]
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "type": "text",
-                                                                          "value": ")"
-                                                                        }
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            },
-                                                            {
-                                                              "type": "element",
-                                                              "tagName": "span",
-                                                              "properties": {
-                                                                "style": "top:-2.3979em;"
-                                                              },
-                                                              "children": [
-                                                                {
-                                                                  "type": "element",
-                                                                  "tagName": "span",
-                                                                  "properties": {
-                                                                    "className": [
-                                                                      "pstrut"
-                                                                    ],
-                                                                    "style": "height:3em;"
-                                                                  },
-                                                                  "children": []
-                                                                },
-                                                                {
-                                                                  "type": "element",
-                                                                  "tagName": "span",
-                                                                  "properties": {
-                                                                    "className": [
-                                                                      "mord"
-                                                                    ]
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "type": "element",
-                                                                      "tagName": "span",
-                                                                      "properties": {
-                                                                        "className": [
-                                                                          "mord",
-                                                                          "mathnormal"
-                                                                        ],
-                                                                        "style": "margin-right:0.0359em;"
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "type": "text",
-                                                                          "value": "g"
-                                                                        }
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "type": "element",
-                                                                      "tagName": "span",
-                                                                      "properties": {
-                                                                        "className": [
-                                                                          "mopen"
-                                                                        ]
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "type": "text",
-                                                                          "value": "("
-                                                                        }
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "type": "element",
-                                                                      "tagName": "span",
-                                                                      "properties": {
-                                                                        "className": [
-                                                                          "mord",
-                                                                          "mathnormal"
-                                                                        ]
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "type": "text",
-                                                                          "value": "x"
-                                                                        }
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "type": "element",
-                                                                      "tagName": "span",
-                                                                      "properties": {
-                                                                        "className": [
-                                                                          "mclose"
-                                                                        ]
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "type": "text",
-                                                                          "value": ")"
-                                                                        }
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        },
-                                                        {
-                                                          "type": "element",
-                                                          "tagName": "span",
-                                                          "properties": {
-                                                            "className": [
-                                                              "vlist-s"
+                                                              "vlist-r"
                                                             ]
                                                           },
                                                           "children": [
                                                             {
-                                                              "type": "text",
-                                                              "value": "​"
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      "type": "element",
-                                                      "tagName": "span",
-                                                      "properties": {
-                                                        "className": [
-                                                          "vlist-r"
-                                                        ]
-                                                      },
-                                                      "children": [
-                                                        {
-                                                          "type": "element",
-                                                          "tagName": "span",
-                                                          "properties": {
-                                                            "className": [
-                                                              "vlist"
-                                                            ],
-                                                            "style": "height:0.9621em;"
-                                                          },
-                                                          "children": [
-                                                            {
-                                                              "type": "element",
-                                                              "tagName": "span",
-                                                              "properties": {},
-                                                              "children": []
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    }
-                                                  ]
-                                                }
-                                              ]
-                                            },
-                                            {
-                                              "type": "element",
-                                              "tagName": "span",
-                                              "properties": {
-                                                "className": [
-                                                  "arraycolsep"
-                                                ],
-                                                "style": "width:0.5em;"
-                                              },
-                                              "children": []
-                                            },
-                                            {
-                                              "type": "element",
-                                              "tagName": "span",
-                                              "properties": {
-                                                "className": [
-                                                  "arraycolsep"
-                                                ],
-                                                "style": "width:0.5em;"
-                                              },
-                                              "children": []
-                                            },
-                                            {
-                                              "type": "element",
-                                              "tagName": "span",
-                                              "properties": {
-                                                "className": [
-                                                  "col-align-c"
-                                                ]
-                                              },
-                                              "children": [
-                                                {
-                                                  "type": "element",
-                                                  "tagName": "span",
-                                                  "properties": {
-                                                    "className": [
-                                                      "vlist-t",
-                                                      "vlist-t2"
-                                                    ]
-                                                  },
-                                                  "children": [
-                                                    {
-                                                      "type": "element",
-                                                      "tagName": "span",
-                                                      "properties": {
-                                                        "className": [
-                                                          "vlist-r"
-                                                        ]
-                                                      },
-                                                      "children": [
-                                                        {
-                                                          "type": "element",
-                                                          "tagName": "span",
-                                                          "properties": {
-                                                            "className": [
-                                                              "vlist"
-                                                            ],
-                                                            "style": "height:1.4621em;"
-                                                          },
-                                                          "children": [
-                                                            {
                                                               "type": "element",
                                                               "tagName": "span",
                                                               "properties": {
-                                                                "style": "top:-3.5979em;"
+                                                                "className": [
+                                                                  "vlist"
+                                                                ],
+                                                                "style": "height:1.75em;"
                                                               },
                                                               "children": [
                                                                 {
                                                                   "type": "element",
                                                                   "tagName": "span",
                                                                   "properties": {
-                                                                    "className": [
-                                                                      "pstrut"
-                                                                    ],
-                                                                    "style": "height:3em;"
-                                                                  },
-                                                                  "children": []
-                                                                },
-                                                                {
-                                                                  "type": "element",
-                                                                  "tagName": "span",
-                                                                  "properties": {
-                                                                    "className": [
-                                                                      "mord"
-                                                                    ]
+                                                                    "style": "top:-3.75em;"
                                                                   },
                                                                   "children": [
                                                                     {
@@ -5594,205 +5283,12 @@
                                                                       "tagName": "span",
                                                                       "properties": {
                                                                         "className": [
-                                                                          "mrel"
-                                                                        ]
+                                                                          "pstrut"
+                                                                        ],
+                                                                        "style": "height:3.05em;"
                                                                       },
-                                                                      "children": [
-                                                                        {
-                                                                          "type": "text",
-                                                                          "value": "="
-                                                                        }
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            },
-                                                            {
-                                                              "type": "element",
-                                                              "tagName": "span",
-                                                              "properties": {
-                                                                "style": "top:-2.3979em;"
-                                                              },
-                                                              "children": [
-                                                                {
-                                                                  "type": "element",
-                                                                  "tagName": "span",
-                                                                  "properties": {
-                                                                    "className": [
-                                                                      "pstrut"
-                                                                    ],
-                                                                    "style": "height:3em;"
-                                                                  },
-                                                                  "children": []
-                                                                },
-                                                                {
-                                                                  "type": "element",
-                                                                  "tagName": "span",
-                                                                  "properties": {
-                                                                    "className": [
-                                                                      "mord"
-                                                                    ]
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "type": "element",
-                                                                      "tagName": "span",
-                                                                      "properties": {
-                                                                        "className": [
-                                                                          "mrel"
-                                                                        ]
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "type": "text",
-                                                                          "value": "="
-                                                                        }
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        },
-                                                        {
-                                                          "type": "element",
-                                                          "tagName": "span",
-                                                          "properties": {
-                                                            "className": [
-                                                              "vlist-s"
-                                                            ]
-                                                          },
-                                                          "children": [
-                                                            {
-                                                              "type": "text",
-                                                              "value": "​"
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      "type": "element",
-                                                      "tagName": "span",
-                                                      "properties": {
-                                                        "className": [
-                                                          "vlist-r"
-                                                        ]
-                                                      },
-                                                      "children": [
-                                                        {
-                                                          "type": "element",
-                                                          "tagName": "span",
-                                                          "properties": {
-                                                            "className": [
-                                                              "vlist"
-                                                            ],
-                                                            "style": "height:0.9621em;"
-                                                          },
-                                                          "children": [
-                                                            {
-                                                              "type": "element",
-                                                              "tagName": "span",
-                                                              "properties": {},
-                                                              "children": []
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    }
-                                                  ]
-                                                }
-                                              ]
-                                            },
-                                            {
-                                              "type": "element",
-                                              "tagName": "span",
-                                              "properties": {
-                                                "className": [
-                                                  "arraycolsep"
-                                                ],
-                                                "style": "width:0.5em;"
-                                              },
-                                              "children": []
-                                            },
-                                            {
-                                              "type": "element",
-                                              "tagName": "span",
-                                              "properties": {
-                                                "className": [
-                                                  "arraycolsep"
-                                                ],
-                                                "style": "width:0.5em;"
-                                              },
-                                              "children": []
-                                            },
-                                            {
-                                              "type": "element",
-                                              "tagName": "span",
-                                              "properties": {
-                                                "className": [
-                                                  "col-align-l"
-                                                ]
-                                              },
-                                              "children": [
-                                                {
-                                                  "type": "element",
-                                                  "tagName": "span",
-                                                  "properties": {
-                                                    "className": [
-                                                      "vlist-t",
-                                                      "vlist-t2"
-                                                    ]
-                                                  },
-                                                  "children": [
-                                                    {
-                                                      "type": "element",
-                                                      "tagName": "span",
-                                                      "properties": {
-                                                        "className": [
-                                                          "vlist-r"
-                                                        ]
-                                                      },
-                                                      "children": [
-                                                        {
-                                                          "type": "element",
-                                                          "tagName": "span",
-                                                          "properties": {
-                                                            "className": [
-                                                              "vlist"
-                                                            ],
-                                                            "style": "height:1.4621em;"
-                                                          },
-                                                          "children": [
-                                                            {
-                                                              "type": "element",
-                                                              "tagName": "span",
-                                                              "properties": {
-                                                                "style": "top:-3.5979em;"
-                                                              },
-                                                              "children": [
-                                                                {
-                                                                  "type": "element",
-                                                                  "tagName": "span",
-                                                                  "properties": {
-                                                                    "className": [
-                                                                      "pstrut"
-                                                                    ],
-                                                                    "style": "height:3em;"
-                                                                  },
-                                                                  "children": []
-                                                                },
-                                                                {
-                                                                  "type": "element",
-                                                                  "tagName": "span",
-                                                                  "properties": {
-                                                                    "className": [
-                                                                      "mord"
-                                                                    ]
-                                                                  },
-                                                                  "children": [
+                                                                      "children": []
+                                                                    },
                                                                     {
                                                                       "type": "element",
                                                                       "tagName": "span",
@@ -5802,6 +5298,38 @@
                                                                         ]
                                                                       },
                                                                       "children": [
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mord",
+                                                                              "mathnormal"
+                                                                            ],
+                                                                            "style": "margin-right:0.1076em;"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": "f"
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mopen"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": "("
+                                                                            }
+                                                                          ]
+                                                                        },
                                                                         {
                                                                           "type": "element",
                                                                           "tagName": "span",
@@ -5823,7 +5351,463 @@
                                                                           "tagName": "span",
                                                                           "properties": {
                                                                             "className": [
-                                                                              "msupsub"
+                                                                              "mclose"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": ")"
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "type": "element",
+                                                                  "tagName": "span",
+                                                                  "properties": {
+                                                                    "style": "top:-2.25em;"
+                                                                  },
+                                                                  "children": [
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "className": [
+                                                                          "pstrut"
+                                                                        ],
+                                                                        "style": "height:3.05em;"
+                                                                      },
+                                                                      "children": []
+                                                                    },
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "className": [
+                                                                          "mord"
+                                                                        ]
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mord",
+                                                                              "mathnormal"
+                                                                            ],
+                                                                            "style": "margin-right:0.0359em;"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": "g"
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mopen"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": "("
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mord",
+                                                                              "mathnormal"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": "x"
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mclose"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": ")"
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            },
+                                                            {
+                                                              "type": "element",
+                                                              "tagName": "span",
+                                                              "properties": {
+                                                                "className": [
+                                                                  "vlist-s"
+                                                                ]
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "type": "text",
+                                                                  "value": "​"
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "type": "element",
+                                                          "tagName": "span",
+                                                          "properties": {
+                                                            "className": [
+                                                              "vlist-r"
+                                                            ]
+                                                          },
+                                                          "children": [
+                                                            {
+                                                              "type": "element",
+                                                              "tagName": "span",
+                                                              "properties": {
+                                                                "className": [
+                                                                  "vlist"
+                                                                ],
+                                                                "style": "height:1.25em;"
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "type": "element",
+                                                                  "tagName": "span",
+                                                                  "properties": {},
+                                                                  "children": []
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "arraycolsep"
+                                                    ],
+                                                    "style": "width:0.5em;"
+                                                  },
+                                                  "children": []
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "arraycolsep"
+                                                    ],
+                                                    "style": "width:0.5em;"
+                                                  },
+                                                  "children": []
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "col-align-c"
+                                                    ]
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "element",
+                                                      "tagName": "span",
+                                                      "properties": {
+                                                        "className": [
+                                                          "vlist-t",
+                                                          "vlist-t2"
+                                                        ]
+                                                      },
+                                                      "children": [
+                                                        {
+                                                          "type": "element",
+                                                          "tagName": "span",
+                                                          "properties": {
+                                                            "className": [
+                                                              "vlist-r"
+                                                            ]
+                                                          },
+                                                          "children": [
+                                                            {
+                                                              "type": "element",
+                                                              "tagName": "span",
+                                                              "properties": {
+                                                                "className": [
+                                                                  "vlist"
+                                                                ],
+                                                                "style": "height:1.75em;"
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "type": "element",
+                                                                  "tagName": "span",
+                                                                  "properties": {
+                                                                    "style": "top:-3.75em;"
+                                                                  },
+                                                                  "children": [
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "className": [
+                                                                          "pstrut"
+                                                                        ],
+                                                                        "style": "height:3.05em;"
+                                                                      },
+                                                                      "children": []
+                                                                    },
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "className": [
+                                                                          "mord"
+                                                                        ]
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mrel"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": "="
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "type": "element",
+                                                                  "tagName": "span",
+                                                                  "properties": {
+                                                                    "style": "top:-2.25em;"
+                                                                  },
+                                                                  "children": [
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "className": [
+                                                                          "pstrut"
+                                                                        ],
+                                                                        "style": "height:3.05em;"
+                                                                      },
+                                                                      "children": []
+                                                                    },
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "className": [
+                                                                          "mord"
+                                                                        ]
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mrel"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": "="
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            },
+                                                            {
+                                                              "type": "element",
+                                                              "tagName": "span",
+                                                              "properties": {
+                                                                "className": [
+                                                                  "vlist-s"
+                                                                ]
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "type": "text",
+                                                                  "value": "​"
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "type": "element",
+                                                          "tagName": "span",
+                                                          "properties": {
+                                                            "className": [
+                                                              "vlist-r"
+                                                            ]
+                                                          },
+                                                          "children": [
+                                                            {
+                                                              "type": "element",
+                                                              "tagName": "span",
+                                                              "properties": {
+                                                                "className": [
+                                                                  "vlist"
+                                                                ],
+                                                                "style": "height:1.25em;"
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "type": "element",
+                                                                  "tagName": "span",
+                                                                  "properties": {},
+                                                                  "children": []
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "arraycolsep"
+                                                    ],
+                                                    "style": "width:0.5em;"
+                                                  },
+                                                  "children": []
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "arraycolsep"
+                                                    ],
+                                                    "style": "width:0.5em;"
+                                                  },
+                                                  "children": []
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "col-align-l"
+                                                    ]
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "element",
+                                                      "tagName": "span",
+                                                      "properties": {
+                                                        "className": [
+                                                          "vlist-t",
+                                                          "vlist-t2"
+                                                        ]
+                                                      },
+                                                      "children": [
+                                                        {
+                                                          "type": "element",
+                                                          "tagName": "span",
+                                                          "properties": {
+                                                            "className": [
+                                                              "vlist-r"
+                                                            ]
+                                                          },
+                                                          "children": [
+                                                            {
+                                                              "type": "element",
+                                                              "tagName": "span",
+                                                              "properties": {
+                                                                "className": [
+                                                                  "vlist"
+                                                                ],
+                                                                "style": "height:1.75em;"
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "type": "element",
+                                                                  "tagName": "span",
+                                                                  "properties": {
+                                                                    "style": "top:-3.75em;"
+                                                                  },
+                                                                  "children": [
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "className": [
+                                                                          "pstrut"
+                                                                        ],
+                                                                        "style": "height:3.05em;"
+                                                                      },
+                                                                      "children": []
+                                                                    },
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "className": [
+                                                                          "mord"
+                                                                        ]
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mord"
                                                                             ]
                                                                           },
                                                                           "children": [
@@ -5832,7 +5816,23 @@
                                                                               "tagName": "span",
                                                                               "properties": {
                                                                                 "className": [
-                                                                                  "vlist-t"
+                                                                                  "mord",
+                                                                                  "mathnormal"
+                                                                                ]
+                                                                              },
+                                                                              "children": [
+                                                                                {
+                                                                                  "type": "text",
+                                                                                  "value": "x"
+                                                                                }
+                                                                              ]
+                                                                            },
+                                                                            {
+                                                                              "type": "element",
+                                                                              "tagName": "span",
+                                                                              "properties": {
+                                                                                "className": [
+                                                                                  "msupsub"
                                                                                 ]
                                                                               },
                                                                               "children": [
@@ -5841,7 +5841,7 @@
                                                                                   "tagName": "span",
                                                                                   "properties": {
                                                                                     "className": [
-                                                                                      "vlist-r"
+                                                                                      "vlist-t"
                                                                                     ]
                                                                                   },
                                                                                   "children": [
@@ -5850,39 +5850,25 @@
                                                                                       "tagName": "span",
                                                                                       "properties": {
                                                                                         "className": [
-                                                                                          "vlist"
-                                                                                        ],
-                                                                                        "style": "height:0.8641em;"
+                                                                                          "vlist-r"
+                                                                                        ]
                                                                                       },
                                                                                       "children": [
                                                                                         {
                                                                                           "type": "element",
                                                                                           "tagName": "span",
                                                                                           "properties": {
-                                                                                            "style": "top:-3.113em;margin-right:0.05em;"
+                                                                                            "className": [
+                                                                                              "vlist"
+                                                                                            ],
+                                                                                            "style": "height:0.8641em;"
                                                                                           },
                                                                                           "children": [
                                                                                             {
                                                                                               "type": "element",
                                                                                               "tagName": "span",
                                                                                               "properties": {
-                                                                                                "className": [
-                                                                                                  "pstrut"
-                                                                                                ],
-                                                                                                "style": "height:2.7em;"
-                                                                                              },
-                                                                                              "children": []
-                                                                                            },
-                                                                                            {
-                                                                                              "type": "element",
-                                                                                              "tagName": "span",
-                                                                                              "properties": {
-                                                                                                "className": [
-                                                                                                  "sizing",
-                                                                                                  "reset-size6",
-                                                                                                  "size3",
-                                                                                                  "mtight"
-                                                                                                ]
+                                                                                                "style": "top:-3.113em;margin-right:0.05em;"
                                                                                               },
                                                                                               "children": [
                                                                                                 {
@@ -5890,14 +5876,39 @@
                                                                                                   "tagName": "span",
                                                                                                   "properties": {
                                                                                                     "className": [
-                                                                                                      "mord",
+                                                                                                      "pstrut"
+                                                                                                    ],
+                                                                                                    "style": "height:2.7em;"
+                                                                                                  },
+                                                                                                  "children": []
+                                                                                                },
+                                                                                                {
+                                                                                                  "type": "element",
+                                                                                                  "tagName": "span",
+                                                                                                  "properties": {
+                                                                                                    "className": [
+                                                                                                      "sizing",
+                                                                                                      "reset-size6",
+                                                                                                      "size3",
                                                                                                       "mtight"
                                                                                                     ]
                                                                                                   },
                                                                                                   "children": [
                                                                                                     {
-                                                                                                      "type": "text",
-                                                                                                      "value": "2"
+                                                                                                      "type": "element",
+                                                                                                      "tagName": "span",
+                                                                                                      "properties": {
+                                                                                                        "className": [
+                                                                                                          "mord",
+                                                                                                          "mtight"
+                                                                                                        ]
+                                                                                                      },
+                                                                                                      "children": [
+                                                                                                        {
+                                                                                                          "type": "text",
+                                                                                                          "value": "2"
+                                                                                                        }
+                                                                                                      ]
                                                                                                     }
                                                                                                   ]
                                                                                                 }
@@ -5916,36 +5927,25 @@
                                                                       ]
                                                                     }
                                                                   ]
-                                                                }
-                                                              ]
-                                                            },
-                                                            {
-                                                              "type": "element",
-                                                              "tagName": "span",
-                                                              "properties": {
-                                                                "style": "top:-2.3979em;"
-                                                              },
-                                                              "children": [
-                                                                {
-                                                                  "type": "element",
-                                                                  "tagName": "span",
-                                                                  "properties": {
-                                                                    "className": [
-                                                                      "pstrut"
-                                                                    ],
-                                                                    "style": "height:3em;"
-                                                                  },
-                                                                  "children": []
                                                                 },
                                                                 {
                                                                   "type": "element",
                                                                   "tagName": "span",
                                                                   "properties": {
-                                                                    "className": [
-                                                                      "mord"
-                                                                    ]
+                                                                    "style": "top:-2.25em;"
                                                                   },
                                                                   "children": [
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "className": [
+                                                                          "pstrut"
+                                                                        ],
+                                                                        "style": "height:3.05em;"
+                                                                      },
+                                                                      "children": []
+                                                                    },
                                                                     {
                                                                       "type": "element",
                                                                       "tagName": "span",
@@ -5956,28 +5956,54 @@
                                                                       },
                                                                       "children": [
                                                                         {
-                                                                          "type": "text",
-                                                                          "value": "2"
-                                                                        }
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "type": "element",
-                                                                      "tagName": "span",
-                                                                      "properties": {
-                                                                        "className": [
-                                                                          "mord",
-                                                                          "mathnormal"
-                                                                        ]
-                                                                      },
-                                                                      "children": [
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mord"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": "2"
+                                                                            }
+                                                                          ]
+                                                                        },
                                                                         {
-                                                                          "type": "text",
-                                                                          "value": "x"
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mord",
+                                                                              "mathnormal"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": "x"
+                                                                            }
+                                                                          ]
                                                                         }
                                                                       ]
                                                                     }
                                                                   ]
+                                                                }
+                                                              ]
+                                                            },
+                                                            {
+                                                              "type": "element",
+                                                              "tagName": "span",
+                                                              "properties": {
+                                                                "className": [
+                                                                  "vlist-s"
+                                                                ]
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "type": "text",
+                                                                  "value": "​"
                                                                 }
                                                               ]
                                                             }
@@ -5988,61 +6014,46 @@
                                                           "tagName": "span",
                                                           "properties": {
                                                             "className": [
-                                                              "vlist-s"
+                                                              "vlist-r"
                                                             ]
-                                                          },
-                                                          "children": [
-                                                            {
-                                                              "type": "text",
-                                                              "value": "​"
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      "type": "element",
-                                                      "tagName": "span",
-                                                      "properties": {
-                                                        "className": [
-                                                          "vlist-r"
-                                                        ]
-                                                      },
-                                                      "children": [
-                                                        {
-                                                          "type": "element",
-                                                          "tagName": "span",
-                                                          "properties": {
-                                                            "className": [
-                                                              "vlist"
-                                                            ],
-                                                            "style": "height:0.9621em;"
                                                           },
                                                           "children": [
                                                             {
                                                               "type": "element",
                                                               "tagName": "span",
-                                                              "properties": {},
-                                                              "children": []
+                                                              "properties": {
+                                                                "className": [
+                                                                  "vlist"
+                                                                ],
+                                                                "style": "height:1.25em;"
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "type": "element",
+                                                                  "tagName": "span",
+                                                                  "properties": {},
+                                                                  "children": []
+                                                                }
+                                                              ]
                                                             }
                                                           ]
                                                         }
                                                       ]
                                                     }
                                                   ]
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "arraycolsep"
+                                                    ],
+                                                    "style": "width:0.5em;"
+                                                  },
+                                                  "children": []
                                                 }
                                               ]
-                                            },
-                                            {
-                                              "type": "element",
-                                              "tagName": "span",
-                                              "properties": {
-                                                "className": [
-                                                  "arraycolsep"
-                                                ],
-                                                "style": "width:0.5em;"
-                                              },
-                                              "children": []
                                             }
                                           ]
                                         }

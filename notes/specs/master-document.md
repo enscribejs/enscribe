@@ -175,10 +175,15 @@ stored name and the place it stands in. A name with no place (a cell of a data t
 JSON or YAML: `recursive-content-spec.md`, "What is not placed") is read from the main file's folder
 (#1087). A link's `href` is read so when it names a file (#1086): `<a notes.pdf | the notes>` in
 `ch/one.emd` links to `ch/notes.pdf`. An `href` that names a page of a website (`<a design>`, by
-`pagePlaceOf` in `interpreter/lib/places.js`), a place (`href=#x`), a web address or a file from `/`
-is kept as written, as every reader keeps a value that names no file there. A link with no words
-shows its address as the author typed it. The build checks that a file a page links to is there, and
-copies none: a page only links to it (`delivery-modes.md`, "What travels with a document").
+`pagePlaceOf` in `interpreter/lib/places.js`), a place (`href=#x`) or a web address names no file and
+is kept as written; a file from `/` is kept as written too (`joinPath`). A link may name a folder,
+which a picture never does: read so, it keeps its `/` (`<a sub/>` is `ch/sub/`), and the main file's
+own folder, where the page stands, is `./` (`<a href=../>` in `ch/one.emd`). One function reads a
+link's `href` so (`hrefAsRead`, `interpreter/handlers/a.js`): the link's handler and the JATS export
+ask it. A link with no words shows its address as the author typed it. A link to a page the build
+writes (`<a two.html>`) is a name like any other, read from its file's folder; a chapter links to
+another with `<xref>`. Which build carries a file a page links to is `delivery-modes.md`'s ("What
+travels with a document").
 
 **A name from `/`.** A name that starts with one `/` names a file from the project's top folder: the
 folder of an article, of a book's main file, or of a website's main file (#625; Ariel, 25 December

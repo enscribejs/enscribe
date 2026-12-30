@@ -170,7 +170,7 @@ export function run() {
       '',
       'Not files there: <a design | the design page>, <a href=#sec:here | this section>, <a https://example.org/a.pdf | the web>, <a /top.pdf | from the top>.',
       '',
-      'Folders: <a sub/ | the data folder>, <a href=../ | the book\'s folder>, <a href=. | this folder>.',
+      'Folders: <a sub/ | the data folder>, <a href=../ | the folder of the book>, <a href=. | this folder>.',
       '',
     ].join('\n');
     const main = `${MAIN}\n<section | In the main file>\n\nIts own: <a root.pdf | the root notes>.\n`;
@@ -189,7 +189,7 @@ export function run() {
     // A link may name a folder, which a picture never does: read the same way, it keeps its `/`, and the main file's own
     // folder, where the page stands, is `./`.
     assert.equal(to('the data folder')?.href, 'ch/sub/', 'a link to a folder keeps its /');
-    assert.equal(to('the book\'s folder')?.href, './', 'the folder above the chapter is the main file\'s folder, ./, never an empty address');
+    assert.equal(to('the folder of the book')?.href, './', 'the folder above the chapter is the main file\'s folder, ./, never an empty address');
     assert.equal(to('this folder')?.href, 'ch/', 'the chapter\'s own folder, with its /');
     console.log('PASS: #1086 — a link to a file in a chapter is read from the chapter\'s folder; a page, a place, the web and / are not files there');
   }

@@ -139,7 +139,7 @@ import { enscribeDocTypeResolve } from './plugins/doc-type.js';
 import { enscribeConfigDiscovery } from './plugins/config-discovery.js';
 import { enscribeArticleStructuring } from './plugins/article-structuring.js';
 import { enscribeBookStructuring } from './plugins/book-structuring.js';
-import { enscribeWebsiteStructuring } from './plugins/website-structuring.js';
+import { enscribeWebsiteStructuring, enscribeSiteMenuText } from './plugins/website-structuring.js';
 import { enscribeSectionNesting } from './plugins/section-nesting.js';
 import { enscribeHeadingLevels } from './plugins/heading-levels.js';
 // #21: opt-in Enscribe inline markup in data-format table cells. Runs in the
@@ -771,6 +771,9 @@ export function enscribeRendering(options = {}) {
   // to article). The gate's book-context detection and the structuring plugins read the
   // resolved value rather than re-reading <meta type> ad-hoc (Slice A).
   this.use(enscribeDocTypeResolve);
+  // When a website's main file is read for its menu, its menu's text is its pages', and leaves the tree here, before the
+  // gate reads a word of it (#1104; website.md, "One reading of a page").
+  this.use(enscribeSiteMenuText);
   // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
   // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
   this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, readCellWords: makeCellWordsReader() });

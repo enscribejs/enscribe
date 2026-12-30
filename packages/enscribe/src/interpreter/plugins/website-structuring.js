@@ -141,23 +141,12 @@ const isEntry = (n) => isEnscribeTag(n, 'item') || isEnscribeTag(n, 'nav-group')
  * @param {(title: string, src: string|null) => string} assignSlug  slug allocator (dedup + diag)
  * @returns {Array} model entries (page / group nodes)
  */
-function walkEntries(content, assignSlug, file) {
+function walkEntries(content, assignSlug, file, menuText) {
   const entries = [];
   const nodes = content ?? [];
-  const taken = new Set();   // the menu's text given to a page: taken out of the menu's tree, below
-  // When the main file is read for its menu (a site's build, the live site: ENSCRIBE_SITE_MENU), the menu's text is its
-  // page's, read by its page's run (website.md, "One reading of a page"; #1082): each piece is taken out of the menu's
-  // tree, so the menu's later steps do not run it (the steps before this one do, #1104), and the main file's name
-  // is written into its places, so a message about it names the main file at its line (#974; master-document.md, "Each
-  // place says its file"). A render of the main file as one document keeps its text where it stands, and the model is
-  // given a copy (#440: the later steps change the tree's nodes in place), so no word of it is lost (#406).
-  const forSite = file?.data?.[ENSCRIBE_SITE_MENU] === true;
-  const mainName = forSite && file?.path ? `/${String(file.path).split('/').pop()}` : null;
-  const give = (node) => {
-    if (!forSite) return structuredClone(node);
-    taken.add(node);
-    return mainName ? placesInFile([node], mainName)[0] : node;
-  };
+  // The nodes after an item, up to the next entry: its menu's text, which `menuText` holds (menuTextOf). In a run that
+  // reads the main file for its menu they are gone from the tree already; in a render of it as one document they stand.
+  const pastText = (at) => { let j = at; while (j < nodes.length && !isEntry(nodes[j])) j += 1; return j; };
   let i = 0;
   while (i < nodes.length) {
     const node = nodes[i];
@@ -174,13 +163,8 @@ function walkEntries(content, assignSlug, file) {
         // nav entry, master-document.md §"Scope note: websites"). Empty when there is no
         // interstitial content, so a nav without it stays byte-identical.
         const slug = assignSlug(title, src);
-        const body = [];
-        i += 1;
-        while (i < nodes.length && !isEntry(nodes[i])) {
-          // #440: the page's run numbers and resolves this text in its own scope (give, above).
-          body.push(give(nodes[i]));
-          i += 1;
-        }
+        const body = menuText.get(node) ?? [];
+        i = pastText(i + 1);
         // A page is a part of the website (#1050, #1072; master-document.md, "A part is a file of the project", "A part's
         // name names a file"): one named by a web address, or by a name that names no file, is not read. The page carries
         // the reason (partNotRead), and every build shows its failed page with it.
@@ -188,15 +172,10 @@ function walkEntries(content, assignSlug, file) {
         const refused = why === null ? null : `could not load <item src=${src}>: ${why}`;
         entries.push({ kind: 'page', title, slug, src, body, ...(refused ? { refused } : {}) });
       } else {
-        // Inline page — open marker; gather following non-entry siblings as its body
-        // (peer-closed by the next <item>/<nav-group> or end of this array).
-        const body = [];
-        i += 1;
-        while (i < nodes.length && !isEntry(nodes[i])) {
-          // #440: the page's run numbers and resolves this text in its own scope (give, above).
-          body.push(give(nodes[i]));
-          i += 1;
-        }
+        // Inline page — open marker; its body is the following non-entry siblings (peer-closed by the next
+        // <item>/<nav-group> or end of this array), its menu's text.
+        const body = menuText.get(node) ?? [];
+        i = pastText(i + 1);
         entries.push({ kind: 'page', title, slug: assignSlug(title, null), body });
       }
     } else if (isEnscribeTag(node, 'nav-group')) {
@@ -222,7 +201,7 @@ function walkEntries(content, assignSlug, file) {
         );
       }
       const title = node.kwargs?.title ?? '';
-      entries.push({ kind: 'group', title, children: walkEntries(node.content, assignSlug, file) });
+      entries.push({ kind: 'group', title, children: walkEntries(node.content, assignSlug, file, menuText) });
       i += 1;
     } else {
       // A stray non-entry node (e.g. whitespace/text before the first entry) — skip it.
@@ -230,11 +209,62 @@ function walkEntries(content, assignSlug, file) {
       i += 1;
     }
   }
-  if (taken.size > 0) {
-    const kept = nodes.filter((node) => !taken.has(node));
-    nodes.splice(0, nodes.length, ...kept);
-  }
   return entries;
+}
+
+/**
+ * Each item's menu text (website.md, "One reading of a page"): the nodes after an `<item>`, up to the next entry, in the
+ * `<nav>`'s content and in each `<nav-group>`'s. It is its page's, read by its page's run (#1082).
+ *
+ * `take`: the run reads the main file for its menu (a site's build, the live site: ENSCRIBE_SITE_MENU). The text is then
+ * taken out of the menu's tree, and the main file's name is written into its places, so a message about it names the main
+ * file at its line (#974; master-document.md, "Each place says its file"). Otherwise (a render of the main file as one
+ * document) the text stands where it is, and each page is given a copy (#440: the later steps change the tree's nodes in
+ * place), so no word of it is lost (#406).
+ * @param {Array} content - the `<nav>`'s content
+ * @param {boolean} take
+ * @param {string|null} mainName - the main file's name, from the project's top (`/site.emd`)
+ * @returns {Map<object, Array>} each item's text, by the item's node
+ */
+function menuTextOf(content, take, mainName, into = new Map()) {
+  const nodes = content ?? [];
+  const kept = [];
+  let item = null;   // the item whose text the nodes stand in
+  for (const node of nodes) {
+    if (isEntry(node)) {
+      item = isEnscribeTag(node, 'item') ? node : null;
+      if (item) into.set(item, []);
+      else menuTextOf(node.content, take, mainName, into);   // a group's items
+      kept.push(node);
+    } else if (item && take) {
+      into.get(item).push(mainName ? placesInFile([node], mainName)[0] : node);
+    } else {
+      if (item) into.get(item).push(structuredClone(node));
+      kept.push(node);   // a node before the first entry, or after a group, is no page's
+    }
+  }
+  if (take) nodes.splice(0, nodes.length, ...kept);
+  return into;
+}
+
+// The menu's text a run that reads the main file for its menu took out, by the run's file (enscribeSiteMenuText).
+const TAKEN = new WeakMap();
+const readForItsMenu = (file) => file?.data?.[ENSCRIBE_SITE_MENU] === true;
+
+/**
+ * When the main file is read for its menu, take the menu's text out of the tree right after the reading, before the first
+ * step that reads its words (the gate, stage 1.5): the text is its page's, so no step of the menu's run reads it, and each
+ * message about it is said once, by its page (#1104; reply 77: "taking the menu's text out before any step runs is part of
+ * reading the main file for what is in the site"). The menu's step (enscribeWebsiteStructuring) gives it to its page. A
+ * render of the main file as one document keeps it (#406).
+ */
+export function enscribeSiteMenuText() {
+  return (tree, file) => {
+    if (!readForItsMenu(file) || (file.data[ENSCRIBE_DOC_TYPE] ?? 'article') !== 'website') return;
+    const nav = (tree.children ?? []).find((c) => isEnscribeTag(c, 'nav'));
+    const mainName = file.path ? `/${String(file.path).split('/').pop()}` : null;
+    TAKEN.set(file, nav ? menuTextOf(nav.content, true, mainName) : new Map());
+  };
 }
 
 export function enscribeWebsiteStructuring() {
@@ -277,7 +307,10 @@ export function enscribeWebsiteStructuring() {
       );
     }
 
-    const entries = nav ? walkEntries(nav.content, assignSlug, file) : [];
+    // Each item's menu text: taken out already when the main file is read for its menu (enscribeSiteMenuText), a copy of
+    // it otherwise.
+    const menuText = readForItsMenu(file) ? (TAKEN.get(file) ?? new Map()) : nav ? menuTextOf(nav.content, false, null) : new Map();
+    const entries = nav ? walkEntries(nav.content, assignSlug, file, menuText) : [];
     // #279 safety net: a <nav> that has content but yields zero entries is the worst failure
     // mode (the site builds to nothing, silently). The dedent fix above should prevent the
     // common cause (indentation swallowing items into a code block), but warn unconditionally
@@ -291,6 +324,6 @@ export function enscribeWebsiteStructuring() {
       );
     }
     file.data[ENSCRIBE_NAV_MODEL] = { entries };
-    // S1 builds the model: the <nav>'s entries stay in the tree, the menu's text has gone to its pages (walkEntries).
+    // S1 builds the model: the <nav>'s entries stay in the tree, the menu's text has gone to its pages (menuTextOf).
   };
 }

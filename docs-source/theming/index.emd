@@ -26,6 +26,8 @@ The text's width has two settings of its own, so an author needs no CSS for it: 
 
 No Sass, no build step, no layer-ordering to learn — the token <i | is> the override. This rung changes the whole feel of a document from a handful of lines, and is the <b | supported path> for most theming.
 
+Two outputs leave the stylesheet to you. A page you place inside a page of your own (<`enscribe render paper.emd --fragment`>) has no stylesheet, and a page that links a stylesheet of yours (<`--css house.css`>) has yours in place of Enscribe's. The tokens then come from your page or your stylesheet: load Enscribe's stylesheet, which <`enscribe render --emit-css > enscribe.css`> writes to a file, before your own rules. Without it, Enscribe's own parts of the page, such as a reference's hover preview and the margin notes, lose their colours.
+
 <b | 3\. Write a full theme — structural selectors allowed.> A theme that needs more than the tokens can express (a margin-note layout, an italic heading idiom) may also write structural CSS against the selector surface below. This is a real theme file; the shipped <`tufte`> theme is the worked example. Two rules bound it: <b | prefer the token rung> — structural CSS is for what tokens genuinely cannot reach, and each such rule should be justifiable as exactly that — and <b | style the document, not the chrome> (see The selector surface).
 
 <# The compatibility promise #>

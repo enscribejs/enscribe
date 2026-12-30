@@ -12,6 +12,10 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A table written in JSON or YAML shows each value as you wrote it, as a CSV table does: `5.0` shows as 5.0, `010` as
+  010, `1e3` as 1e3, `~` as ~, and a value with nothing written as an empty cell. Before, it showed the value as JSON or
+  YAML reads it: 5, 10, 1000 and "null", and a long number lost its last digits. Write a value as it should show. A
+  YAML table with a tag that asks for a type, such as `!!int`, is no longer read: it shows no rows, and says why.
 - A `<config>` written in a website's menu after a page's item sets that page's settings, not the site's: the menu's
   text is its page's. Write the site's settings (`editable`, `sidebar`) above the menu. Before, such a `<config>` set the
   site's settings too.

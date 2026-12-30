@@ -306,7 +306,9 @@ function marker(error) {
  * at a top-level block, the parser takes a quotation's or a list item's marks off as always. Only a flag that stands in a
  * paragraph is read again: in a heading or a table's cell, which are one line, it held nothing, and its flag keeps its
  * whole source. Where the text does not hold the opener where the flag says, the flag is left to the walk, which reads
- * again what the opener took.
+ * again what the opener took. An HTML opener left open is read again so too, wherever it stands in its block
+ * (`firstHtmlLeftOpen`; #1063): Markdown's reader looked past its line for its closer, so a tag after it written over
+ * lines did not hold its lines.
  *
  * @param {object} tree - a root, parsed from `source`
  * @param {import('unified').Processor} processor
@@ -319,7 +321,7 @@ export function readAgainFromBlock(tree, processor, source) {
   const skipped = new Set();
   for (let i = 0; i < tree.children.length; ) {
     const block = tree.children[i];
-    const error = firstEndedAtBlankLine(block, skipped);
+    const error = firstEndedAtBlankLine(block, skipped) ?? firstHtmlLeftOpen(block, source, skipped);
     if (!error) {
       i++;
       continue;
@@ -395,9 +397,92 @@ function byPlace(places) {
   };
 }
 
-/** The opener as typed: Markdown's `$$`, or a formula tag's opening tag. */
+/** The opener as typed: Markdown's `$$`, a formula tag's opening tag, or an HTML opener's characters. */
 function openerOf(error) {
+  if (error.htmlOpener) return error.source;
   return error.form === 'short' ? '$$' : error.opener;
+}
+
+// ─── An HTML opener left open (#1063) ────────────────────────────────────────────────────────────
+
+// The HTML openers of the table in shorthand-syntax.md ("An opener whose closer never comes"), each as it stands on its
+// one line, and the words of its warning. A comment's closer is looked for to the end of its paragraph, as Markdown's
+// reader looks for it; each of the others' on its own line, so its pattern holds only where its closer is not there.
+const HTML_OPENERS = [
+  { opener: /<!--/y, ownLine: false, error: 'opens an HTML comment with no closing `-->` in its paragraph' },
+  { opener: /<!\[CDATA\[(?![^\r\n]*\]\]>)/y, ownLine: true, error: 'opens a CDATA section with no closing `]]>` on its line' },
+  { opener: /<![A-Za-z]+(?![^\r\n]*>)/y, ownLine: true, error: 'opens a declaration with no closing `>` on its line' },
+  { opener: /<\?(?![^\r\n]*\?>)/y, ownLine: true, error: 'opens a processing instruction with no closing `?>` on its line' },
+  // A tag's name and settings up to the quote that opens a value, with no closing quote on its line.
+  { opener: /<[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[A-Za-z_:][\w.:-]*(?:[ \t]*=[ \t]*(?:[^\s"'=<>`]+|"[^"\r\n]*"|'[^'\r\n]*'))?)*[ \t]+[A-Za-z_:][\w.:-]*[ \t]*=[ \t]*(["'])(?![^\r\n]*\1)/y, ownLine: true, error: 'opens an HTML tag whose quoted value has no closing quote on its line' },
+];
+
+/**
+ * The first HTML opener left open in `node` (shorthand-syntax.md, "An HTML opener left open"), as an error read as
+ * words (`asWords`: the page shows its characters, and its warning says the rest). One stands in a line's words, where
+ * Markdown's reader left it because its closer never came; or it begins raw HTML in a line that Markdown's reader closed
+ * only on a later line of its paragraph, though its closer is looked for on its own line.
+ * @param {object} node - a top-level block
+ * @param {string} source - the words the tree was read from
+ * @param {Set<object>} skipped - errors whose place the words do not hold
+ */
+function firstHtmlLeftOpen(node, source, skipped) {
+  const passed = new Set([...skipped].map((error) => error.position?.start?.offset));
+  let found;
+  visit(node, (n, index, parent) => {
+    if (found) return false;
+    if (n.type === 'text') found = openerInWords(n, source, passed);
+    else if (n.type === 'html' && parent && !FLOW_PARENTS.has(parent.type) && /[\r\n]/.test(n.value ?? '')) {
+      const at = n.position?.start?.offset;
+      const kind = typeof at === 'number' && !passed.has(at) ? openerAt(n.value, 0, true) : null;
+      if (kind) found = leftOpen(kind, at, source);
+    }
+    return found ? false : undefined;
+  });
+  return found;
+}
+
+/** An HTML opener in a text node's words, not after a backslash, that the node's own words hold too. */
+function openerInWords(text, source, passed) {
+  const from = text.position?.start?.offset;
+  const to = text.position?.end?.offset;
+  if (typeof from !== 'number' || typeof to !== 'number' || typeof text.value !== 'string') return undefined;
+  const words = source.slice(from, to);
+  for (let k = words.indexOf('<'); k !== -1; k = words.indexOf('<', k + 1)) {
+    let backslashes = 0;
+    while (source[from + k - backslashes - 1] === '\\') backslashes++;
+    const kind = backslashes % 2 || passed.has(from + k) ? null : openerAt(words, k, false);
+    // Where a node's place is not in `source` (a tree some readings place before they recover it), its own words tell:
+    // the guard a `$$` flag has, by its opener's place.
+    if (kind && text.value.includes(kind.typed)) return leftOpen(kind, from + k, source);
+  }
+  return undefined;
+}
+
+/** The kind of HTML opener at index `k` of `words`, with its characters as typed; only one that looks on its own line. */
+function openerAt(words, k, ownLineOnly) {
+  for (const kind of HTML_OPENERS) {
+    if (ownLineOnly && !kind.ownLine) continue;
+    kind.opener.lastIndex = k;
+    const m = kind.opener.exec(words);
+    if (m) return { ...kind, typed: m[0] };
+  }
+  return null;
+}
+
+/** The error an HTML opener left open is: read as words, with its warning, where it stands in `source`. */
+function leftOpen(kind, at, source) {
+  return {
+    type: 'enscribeTagError', htmlOpener: true, asWords: true, source: kind.typed, error: kind.error,
+    position: { start: pointAt(source, at), end: pointAt(source, at + kind.typed.length) },
+  };
+}
+
+/** Line, column and offset of `offset` in `source`. */
+function pointAt(source, offset) {
+  const before = source.slice(0, offset);
+  const lastBreak = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r'));
+  return { line: before.split(/\r\n|\r|\n/).length, column: offset - lastBreak, offset };
 }
 
 /** The first unclosed error in `node`, in document order, that a blank line ended and that stands in a paragraph. */

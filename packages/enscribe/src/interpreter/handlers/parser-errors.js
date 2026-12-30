@@ -115,6 +115,9 @@ export function createParserErrorHandlers({ file } = {}) {
     enscribeTagError(_state, node) {
       const words = tagErrorWords(node);
       say(words, node, 'tag-error');
+      // An opener read as text (shorthand-syntax.md, "An opener whose closer never comes"; an HTML opener left open,
+      // recover-unclosed-tags.js): its characters are words of the page, as typed, and the warning says the rest.
+      if (node.asWords) return { type: 'text', value: node.source, ...(node.position ? { position: node.position } : {}) };
       return flag('tag-error', `??tag: ${words}??`, node);
     },
   };

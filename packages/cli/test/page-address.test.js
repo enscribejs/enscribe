@@ -64,14 +64,14 @@ const SITE = {
     '<item src="home.emd" | Home>',
     '<nav-group title="About">',
     '<item src="guide" | Guide>',
-    '<item src="notes/intro.emd" | Intro>',
+    '<item src="field/intro.emd" | Intro>',
     '</nav-group>',
     '<item | Contact>', '', 'Write to the shore.', '',
     '</nav>', '',
   ].join('\n'),
   'home.emd': '<section | Home>\n\nThe home page. <fig #fig:h src=/logo.png | The logo.>\n',
   'guide/index.emd': '<section | Guide>\n\nThe guide. See <a {intro} | the intro>.\n',
-  'notes/intro.emd': '<section | Intro>\n\nBack to <a {guide} | the guide>. <fig #fig:i src=../logo.png | The logo again.>\n',
+  'field/intro.emd': '<section | Intro>\n\nBack to <a {guide} | the guide>. <fig #fig:i src=../logo.png | The logo again.>\n',
   'logo.png': 'a logo',
 };
 
@@ -84,7 +84,7 @@ kase('a page in a menu group is built where its file stands, and the group makes
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
     assert.equal(r.code, 0, r.err);
     const pages = pagesOf(join(dir, 'out'));
-    for (const page of ['index.html', 'guide/index.html', 'notes/intro.html', 'contact.html']) assert.ok(pages.includes(page), `${page} is built:\n${pages.join('\n')}`);
+    for (const page of ['index.html', 'guide/index.html', 'field/intro.html', 'contact.html']) assert.ok(pages.includes(page), `${page} is built:\n${pages.join('\n')}`);
     assert.ok(!pages.some((p) => p.startsWith('about/')), `the group "About" makes no folder:\n${pages.join('\n')}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -94,12 +94,12 @@ kase('a link between pages, and the menu, lead to the pages where their files st
   try {
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
     assert.equal(r.code, 0, r.err);
-    const intro = readFileSync(join(dir, 'out', 'notes/intro.html'), 'utf8');
+    const intro = readFileSync(join(dir, 'out', 'field/intro.html'), 'utf8');
     assert.ok(hrefs(intro).includes('../guide/'), `the intro's link to the guide: ${hrefs(intro).join(' ')}`);
     const guide = readFileSync(join(dir, 'out', 'guide/index.html'), 'utf8');
-    assert.ok(hrefs(guide).includes('../notes/intro.html'), `the guide's link to the intro: ${hrefs(guide).join(' ')}`);
+    assert.ok(hrefs(guide).includes('../field/intro.html'), `the guide's link to the intro: ${hrefs(guide).join(' ')}`);
     const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
-    for (const to of ['guide/', 'notes/intro.html', 'contact.html']) assert.ok(hrefs(home).includes(to), `the home page's menu leads to ${to}: ${hrefs(home).join(' ')}`);
+    for (const to of ['guide/', 'field/intro.html', 'contact.html']) assert.ok(hrefs(home).includes(to), `the home page's menu leads to ${to}: ${hrefs(home).join(' ')}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -124,7 +124,7 @@ kase('`../logo.png` from a page in a folder and `/logo.png` from the home page a
     assert.equal(r.code, 0, r.err);
     const held = listing(join(dir, 'out'));
     assert.deepEqual(held.filter((f) => f.endsWith('logo.png')), ['logo.png'], `one logo, at the site's top:\n${held.join('\n')}`);
-    assert.match(readFileSync(join(dir, 'out', 'notes/intro.html'), 'utf8'), /src="\.\.\/logo\.png"/, 'the intro shows it by the name its author wrote');
+    assert.match(readFileSync(join(dir, 'out', 'field/intro.html'), 'utf8'), /src="\.\.\/logo\.png"/, 'the intro shows it by the name its author wrote');
     assert.doesNotMatch(r.err, /outside the built site/, r.err);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -175,10 +175,10 @@ kase("a page built from its own file: its editor's source and its one-file copy 
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'), '--site-url', 'https://example.org/shore/', '--one-file', 'intro');
     assert.equal(r.code, 0, r.err);
     const held = listing(join(dir, 'out'));
-    assert.ok(held.includes('notes/intro.enscribe-source.json'), `the intro's source beside it, named after it:\n${held.join('\n')}`);
+    assert.ok(held.includes('field/intro.enscribe-source.json'), `the intro's source beside it, named after it:\n${held.join('\n')}`);
     assert.ok(held.includes('guide/enscribe-source.json'), `the guide's source, beside a folder's page:\n${held.join('\n')}`);
-    assert.match(readFileSync(join(dir, 'out', 'notes/intro.html'), 'utf8'), /intro\.enscribe-source\.json/, "the intro's editor reads its own source");
-    assert.ok(held.includes('notes/intro.one-file.html'), `the intro's one-file copy, named after it:\n${held.join('\n')}`);
+    assert.match(readFileSync(join(dir, 'out', 'field/intro.html'), 'utf8'), /intro\.enscribe-source\.json/, "the intro's editor reads its own source");
+    assert.ok(held.includes('field/intro.one-file.html'), `the intro's one-file copy, named after it:\n${held.join('\n')}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

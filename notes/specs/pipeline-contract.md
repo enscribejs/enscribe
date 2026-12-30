@@ -115,7 +115,7 @@ new pass, and by review under this rule if it hides inside an existing one), and
 no shared hast walker exists yet, so the compile phase's walks are roster-and-
 review terrain. Order-dependences the wave-1 merges surfaced and honor are
 recorded in the merged rows above and at the merge sites in code: promotion
-before dispatch per node (pre-alias tagname semantics); citation before asset
+before dispatch per node (on the tag as written, its flags read by the tag the gate makes of it); citation before asset
 (error-unshift and message order); stamp-descend a `<list>` before lowering it;
 `injectMarginLayout` after `injectToc` (the margin marker co-marks the ToC's
 layout wrapper); host-format validation stays its own walk (its messages must

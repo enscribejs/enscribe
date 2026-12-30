@@ -2014,12 +2014,11 @@ function promoteNodeBareBooleans(node, file) {
 // only the node's own positional/kwargs/booleans; every NORMALIZATIONS rule reads only
 // the dispatched node), so one walk with an ordered promote-then-dispatch per-node hook
 // is byte-identical. Two order rules the pair encodes, both load-bearing:
-//   1. Promote BEFORE dispatch, per node — isKnownBoolean keys off the PRE-alias tagname
-//      (alias entries share the vocab target object, so `<figure …>` promotes like
-//      `<fig …>`, and a sign is asked as its element, so `<## listed | … ##>` promotes like
-//      `<sub-section listed | …>`, #554; but `<csv …>`-class shorthands have no vocab entry, and promoting
-//      after their expansion to `<table csv …>` would eat positionals against table's
-//      booleans — the eHTML attribute surface would change).
+//   1. Promote BEFORE dispatch, per node, on the tag as written — isKnownBoolean reads its flags
+//      by the tag the gate will make of it (canonicalTagnameIn: a sign's element, an alias's, a
+//      shorthand's host, so `<csv numbered>` is read as `<table numbered>`; reply 144 to session
+//      29), while its words are its own. Promoting after a shorthand's expansion would read the
+//      format word it injects (`<table csv …>`) among the author's words.
 //   2. Replacement nodes are never re-processed (walkNormalize's 1-to-1 path advances
 //      past them), so injected format positionals are never promotion candidates —
 //      unchanged from the two-walk shape, where walk 1 had already finished.

@@ -4,6 +4,7 @@ import * as numberingModule from '../../src/interpreter/plugins/numbering.js';
 import { enscribeXrefResolution } from '../../src/interpreter/plugins/xref-resolution.js';
 import { ensureRegistry } from '../../src/core/registry.js';
 import { makeTag } from '../../src/core/tag.js';
+import { liftToCanonicalMdast } from '../../src/interpreter/index.js';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -98,19 +99,26 @@ export function run() {
     console.log('PASS: numbering: -numbered suppresses equation number');
   }
 
-  // --- numbered=false (kwargs string form) also suppresses ---
+  // --- numbered=false is the flag: the gate keeps it with the node's flags, where numbering reads it
+  //     (shorthand-syntax.md, "Boolean argument naming"), so a labelled display written so has no number ---
   {
+    const findDisplay = (n) => (n?.tagname === 'display-math' ? n : (n?.children ?? []).map(findDisplay).find(Boolean) ?? null);
+    const written = findDisplay(liftToCanonicalMdast('<math #eqn:b numbered=false | x>'));
+    assert.deepEqual([written?.booleans?.numbered, Object.hasOwn(written?.kwargs ?? {}, 'numbered')], [false, false],
+      'the gate keeps numbered=false with the display\'s flags, not its settings');
     const eq1 = makeDisplayMath('eqn:a');
-    const eq2 = makeDisplayMath(null, {}, { numbered: 'false' });
-    const tree = makeArticleTree(eq1, eq2);
+    const eq2 = makeDisplayMath('eqn:b', { numbered: false });
+    const eq3 = makeDisplayMath('eqn:c');
+    const tree = makeArticleTree(eq1, eq2, eq3);
     const file = { data: {} };
     enscribeNumbering()(tree, file);
     ensureRegistry(file).numberRegistry();
     fillNumbering(file);
 
     assert.equal(eq1.computedNumber, 1);
-    assert.ok(eq2.computedNumber == null, 'no number (with no label it is not registered: #836)');
-    console.log('PASS: numbering: numbered=false string form also suppresses');
+    assert.ok(eq2.computedNumber == null, 'a labelled display whose flag is off has no number');
+    assert.equal(eq3.computedNumber, 2, 'and the counter skips it');
+    console.log('PASS: numbering: numbered=false, the flag the gate keeps, suppresses a labelled display');
   }
 
   // --- config number-equations=false suppresses all equations ---

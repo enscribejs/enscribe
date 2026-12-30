@@ -2,19 +2,19 @@
 //
 // An on/off setting is written `+key`, `-key`, `key=true` or `key=false` (shorthand-syntax.md, "Boolean argument
 // naming"). The gate keeps every one of those forms in node.booleans, true or false, for every flag the tag it makes
-// lists, a shorthand's host's included (reply 144 to session 29), so a flag is read there alone: every tag read here for
-// a flag lists it.
+// lists, a shorthand's host's included (reply 144 to session 29), so a flag is read there alone: every tag that reaches
+// here after the gate lists the flag it is read for.
 //
 // Priority: booleans > config > default.
 
 import { readConfigBool } from './config-helpers.js';
 
 /**
- * Read a boolean kwarg from a node, falling back to document config then a
+ * Read a flag of a node, falling back to the document's setting then a
  * hardcoded default.
  *
- * @param {object} node       - enscribeTag node
- * @param {string} key        - kwarg name (e.g. 'numbered')
+ * @param {object} node       - enscribeTag node, after the gate
+ * @param {string} key        - the flag's name (e.g. 'numbered')
  * @param {Map|null} config   - document config from file.data.enscribeConfig
  * @param {string} configKey  - config map key (e.g. 'number-equations')
  * @param {boolean} [defaultValue=true] - fallback if not set anywhere

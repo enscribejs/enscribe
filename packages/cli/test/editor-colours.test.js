@@ -255,7 +255,7 @@ export async function run_tests() {
     // text with LF line endings.)
     const site = join(dir, 'site'); const out = join(dir, 'out');
     const FILES = {
-      'index.emd': '<meta type=website>\n<title | Site>\n</meta>\n\n<config editable />\n\n<nav>\n<item src="bk" +homepage | Book>\n</nav>\n',
+      'index.emd': '<meta type=website>\n<title | Site>\n</meta>\n\n<config +editable />\n\n<nav>\n<item src="bk" +homepage | Book>\n</nav>\n',
       'bk/index.emd': '<meta type=book slug=bk>\n<title | Book>\n</meta>\n\n<config strict-mode=sigil />\n\n<chapter src=a.emd />\n',
       'bk/a.emd': '<meta title="First" />\r\n\r\nSome *x* and <i | y> here.\r\n\r\n<aside | A tag on line 5.>\r\n',
     };

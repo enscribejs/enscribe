@@ -10,9 +10,9 @@ All settings are `<config>` kwargs.
 
 A document gets **no** table of contents unless it asks for one — `toc` defaults off, for articles and
 books alike. Nothing is auto-inserted, so authoring stays clean and a document carries only the
-structure its author opted into. For a **book**, `<config toc>`'s meaning is per document class (see
+structure its author opted into. For a **book**, `<config +toc>`'s meaning is per document class (see
 `notes/decisions.md`, "Table of contents by document class"): the persistent **chapter rail is the
-book's table of contents**, and `<config toc>` adds a contents **overview on the cover / landing page**.
+book's table of contents**, and `<config +toc>` adds a contents **overview on the cover / landing page**.
 In the **single-page** build that overview is the inline `enscribe-contents` listing reflecting the
 whole-book structure; in the **default separate-pages build and the live render** the same whole-book
 overview is built at assembly time from the chapter/section tree and rendered on the **cover** (the
@@ -23,7 +23,7 @@ chapter-nav family; see `notes/specs/book-navigation.md`.)
 
 `number-sections` is likewise **off by default — for every document type, including books** (#246/core).
 Heading numbering is opt-in: a document (article, book, or website) that wants numbered headings sets
-`<config number-sections>`. The previous split-by-class default (on for books) was dropped because the
+`<config +number-sections>`. The previous split-by-class default (on for books) was dropped because the
 unnumbered reading is the cleaner baseline — auto-numbering every heading is a strong choice to impose by
 default, and the chapter rail already orders a book without numbers. (Quarto agrees — numbering off by
 default; LaTeX numbers automatically. Enscribe sides with the opt-in baseline.) When a heading is
@@ -122,12 +122,12 @@ written with no title is not a heading: it is neither listed nor numbered.
 
 The overrides are boolean attributes on the heading. `listed` and `numbered` default **on**, so the
 meaningful authored form is the opt-out — `<section -listed | …>`,
-`<book-part type="appendix" -numbered | …>`. The `+flag` / bare forms set the default (on) explicitly
-and are therefore redundant: a bare *known* boolean parses as `true`
-([#219](https://github.com/enscribejs/enscribe/issues/219)), and a bare unknown name stays
+`<book-part type="appendix" -numbered | …>`. The `+flag` form sets the default (on) explicitly
+and is therefore redundant; a bare known boolean sets nothing and is warned about (`shorthand-syntax.md`,
+"Boolean argument naming"), and a bare unknown name stays
 unrecognized, so a typo never becomes a phantom boolean. A sign is a spelling of its element, so
-it reads a bare known boolean as the named tag does: a heading's `<## listed | … ##>` is
-`<sub-section +listed | …>` ([#554](https://github.com/enscribejs/enscribe/issues/554)).
+it reads its words as the named tag does: a heading's `<## -listed | … ##>` is `<sub-section -listed | …>`, and a bare
+`listed` sets nothing in either ([#554](https://github.com/enscribejs/enscribe/issues/554)).
 
 ## eHTML form
 
@@ -136,7 +136,7 @@ settings do not expand into other elements the way the sectioning shorthands do 
 map one-to-one onto canonical HTML attributes on the same `<config>` element:
 
 ```
-Enscribe shorthand:  <config toc number-sections toc-depth=2 number-depth=3>
+Enscribe shorthand:  <config +toc +number-sections toc-depth=2 number-depth=3>
 eHTML:  <config toc number-sections toc-depth="2" number-depth="3">
 ```
 
@@ -250,9 +250,9 @@ the live one share that pass.
   abstract takes no number, as before. Like a box's heading, it has no address and no sign (§"A heading's
   address"), because the address is made for a heading that a list names. An id its author writes stays its id, so a
   reference reaches it.
-- `<config toc>` produces the **contents listing** only — for an article or a book. The book
+- `<config +toc>` produces the **contents listing** only — for an article or a book. The book
   **reading-interface chrome** (the chapter rail, prev/next, cover) is the separate, deferred
-  book-navigation concern (its own spec); a book that sets `<config toc>` gets the listing, and the
+  book-navigation concern (its own spec); a book that sets `<config +toc>` gets the listing, and the
   navigation chrome composes with it when book-navigation lands. The config listing is the source of
   truth: when present it supersedes the legacy build-passed `toc` render option (so there is never a
   double table of contents).
@@ -268,9 +268,8 @@ the live one share that pass.
 *Implementation status:* the **table-of-contents** half is wired (#218) — the config-driven contents
 listing, read in the shared compiler so the static build and the live render honor it identically.
 Authoring: valued kwargs take a value (`toc-depth=2 toc-location=right`); a boolean `<config>` kwarg
-takes the **bare** canonical form (`<config toc>`) or, equivalently, `=true` / `+flag`, and `-flag` is
-`=false` (`shorthand-syntax.md`, "Boolean argument naming"; [#977](https://github.com/enscribejs/enscribe/issues/977)) — the bare
-known-boolean form now parses ([#219](https://github.com/enscribejs/enscribe/issues/219)). The
+takes `+flag` or, equivalently, `=true`, and `-flag` is `=false` (`shorthand-syntax.md`, "Boolean argument naming";
+[#977](https://github.com/enscribejs/enscribe/issues/977)); a bare `<config toc>` sets nothing and is warned about. The
 per-heading `listed` override defaults on, so its authored form is the opt-out `<section -listed | …>`.
 The gate-tested behaviors — off-by-default,
 `toc-depth`, `toc-location` body/left/right, `toc-expand` initial expansion, `-listed`, and the
@@ -283,8 +282,8 @@ for ALL types — #246/core) stamps hierarchical 1 / 1.1 / 1.1.1; `number-depth`
 **independent of `toc-depth`**; `<section -numbered>` puts a heading outside the sequence (no number,
 the counter does not advance, the subtree is unnumbered). Numbered headings show their numbers in the
 contents listing (the un-glue path). Gate-tested in `packages/enscribe/test/config-numbering.test.js`
-(+ `document-65`). Authoring: `<config number-sections number-depth=2>` (the boolean `<config>` kwarg
-bare, the valued one `=`); the per-heading `numbered` override defaults on, so its authored form is the
+(+ `document-65`). Authoring: `<config +number-sections number-depth=2>` (the on/off setting with its
+sign, the valued one with `=`); the per-heading `numbered` override defaults on, so its authored form is the
 opt-out `<section -numbered | …>`.
 
 *Spec note for whoever wires this:* the user-facing docs (the authoring guide and the eHTML

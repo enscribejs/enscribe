@@ -1980,7 +1980,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "config",
           "from": "config",
-          "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
+          "example": "<config +number-sections />\n\n<section | One>\n\nText of one.",
           "disposition": "none",
           "message": "`<config>` is not written. Its settings act on the output (a numbered section gets a `<label>`), and are not kept.",
           "round-trip": "none",
@@ -1998,7 +1998,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "config",
           "variant": "in a book with no other back matter",
           "frame": "book",
-          "example": "<config number-sections />\n\n<chapter | Origins>\n\nText of the chapter.",
+          "example": "<config +number-sections />\n\n<chapter | Origins>\n\nText of the chapter.",
           "disposition": "none",
           "message": "`<config>` is not written. Its settings act on the output (a numbered chapter gets a `<label>`), and are not kept.",
           "round-trip": "none",
@@ -4488,11 +4488,11 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "list-ordered",
-          "from": "list[ordered=true]",
+          "from": "list[type=ordered]",
           "example": "1. alpha\n2. bravo",
           "disposition": "maps",
           "to": "list[list-type=order]",
-          "back": "list[ordered=true]",
+          "back": "list[type=ordered]",
           "round-trip": "maps",
           "frame": "body",
           "selectors": {
@@ -4501,9 +4501,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -4523,9 +4523,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -4533,7 +4533,7 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "list-start",
-          "from": "list[ordered=true]",
+          "from": "list[type=ordered]",
           "variant": "starting at 3",
           "example": "3. alpha\n4. bravo\n5. charlie",
           "disposition": "degrades",
@@ -4548,9 +4548,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -4609,9 +4609,9 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "list-reversed",
-          "from": "list[ordered=true]",
+          "from": "list[type=ordered]",
           "variant": "reversed",
-          "example": "<list ordered reversed>\n<li> alpha\n<li> bravo\n</list>",
+          "example": "<list ordered +reversed>\n<li> alpha\n<li> bravo\n</list>",
           "disposition": "degrades",
           "to": "list[list-type=order]",
           "message": "`reversed` is not written: the list counts up.",
@@ -4624,9 +4624,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -8477,7 +8477,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "list[list-type=order]",
           "example": "    <list list-type=\"order\"><list-item><p>alpha</p></list-item><list-item><p>bravo</p></list-item></list>",
           "disposition": "maps",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "frame": "body",
           "selectors": {
             "from": {
@@ -8496,9 +8496,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -12738,7 +12738,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "config",
           "from": "config",
-          "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
+          "example": "<config +number-sections />\n\n<section | One>\n\nText of one.",
           "disposition": "none",
           "message": "Enscribe's settings are not written, but those a choice of the format's table writes (whether sections are numbered; LaTeX's citation style): Pandoc's tree has none of the others.",
           "report": "summary",
@@ -13788,7 +13788,7 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "list-ordered",
-          "from": "list[ordered=true]",
+          "from": "list[type=ordered]",
           "example": "3. alpha\n4. bravo",
           "disposition": "maps",
           "to": "OrderedList[start][style]",
@@ -13802,9 +13802,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -19128,7 +19128,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList",
           "example": "3. three\n4. four",
           "disposition": "maps",
-          "to": "list[ordered=true][start]",
+          "to": "list[type=ordered][start]",
           "note": "Its start number is kept.",
           "frame": "body",
           "selectors": {
@@ -19142,9 +19142,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
                 {
                   "name": "start",
@@ -19161,7 +19161,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "numbered with letters or Roman numerals",
           "example": "a. one\nb. two",
           "disposition": "maps",
-          "to": "list[ordered=true][marker]",
+          "to": "list[type=ordered][marker]",
           "note": "The number style is written `marker=` (`lower-alpha`, `upper-roman`, …).",
           "frame": "body",
           "selectors": {
@@ -19175,9 +19175,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
                 {
                   "name": "marker",
@@ -19193,7 +19193,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[delim=OneParen]",
           "example": "1) one\n2) two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "A list's number delimiter, `1)`, is not kept.",
           "limit": "language",
           "frame": "body",
@@ -19214,9 +19214,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -19228,7 +19228,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[delim=TwoParens]",
           "example": "(1) one\n(2) two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "A list's number delimiter, `(1)`, is not kept.",
           "limit": "language",
           "frame": "body",
@@ -19249,9 +19249,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -19263,7 +19263,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[style=Example]",
           "example": "(@) First example.\n(@) Second example.",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "An example list's numbering across the document is not kept; the list counts from its own start.",
           "limit": "language",
           "frame": "body",
@@ -19284,9 +19284,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -19299,7 +19299,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "loose, with blank lines between its items",
           "example": "1. one\n\n2. two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
           "note": "A flag on `<list>` for it is ruled and not built (#484).",
@@ -19315,9 +19315,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -25865,7 +25865,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "config",
           "from": "config",
-          "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
+          "example": "<config +number-sections />\n\n<section | One>\n\nText of one.",
           "disposition": "none",
           "message": "Enscribe's settings are not written, but those a choice of the format's table writes (whether sections are numbered; LaTeX's citation style): Pandoc's tree has none of the others.",
           "report": "summary",
@@ -26985,7 +26985,7 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "list-ordered",
-          "from": "list[ordered=true]",
+          "from": "list[type=ordered]",
           "example": "3. alpha\n4. bravo",
           "disposition": "maps",
           "to": "OrderedList[start][style]",
@@ -26999,9 +26999,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -31695,7 +31695,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList",
           "example": "3. three\n4. four",
           "disposition": "maps",
-          "to": "list[ordered=true][start]",
+          "to": "list[type=ordered][start]",
           "note": "Its start number is kept.",
           "frame": "body",
           "selectors": {
@@ -31709,9 +31709,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
                 {
                   "name": "start",
@@ -31727,7 +31727,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "numbered with letters or Roman numerals",
           "example": "a. one\nb. two",
           "disposition": "maps",
-          "to": "list[ordered=true][marker]",
+          "to": "list[type=ordered][marker]",
           "note": "The number style is written `marker=` (`lower-alpha`, `upper-roman`, …).",
           "frame": "body",
           "selectors": {
@@ -31741,9 +31741,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
                 {
                   "name": "marker",
@@ -31758,7 +31758,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[delim=OneParen]",
           "example": "1) one\n2) two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "A list's number delimiter, `1)`, is not kept.",
           "limit": "language",
           "frame": "body",
@@ -31779,9 +31779,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -31792,7 +31792,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[delim=TwoParens]",
           "example": "(1) one\n(2) two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "A list's number delimiter, `(1)`, is not kept.",
           "limit": "language",
           "frame": "body",
@@ -31813,9 +31813,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -31826,7 +31826,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[style=Example]",
           "example": "(@) First example.\n(@) Second example.",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "An example list's numbering across the document is not kept; the list counts from its own start.",
           "limit": "language",
           "frame": "body",
@@ -31847,9 +31847,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -31861,7 +31861,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "loose, with blank lines between its items",
           "example": "1. one\n\n2. two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
           "note": "A flag on `<list>` for it is ruled and not built (#484).",
@@ -31877,9 +31877,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -36545,7 +36545,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "config",
           "from": "config",
-          "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
+          "example": "<config +number-sections />\n\n<section | One>\n\nText of one.",
           "disposition": "none",
           "message": "Enscribe's settings are not written, but those a choice of the format's table writes (whether sections are numbered; LaTeX's citation style): Pandoc's tree has none of the others.",
           "report": "summary",
@@ -37595,7 +37595,7 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "list-ordered",
-          "from": "list[ordered=true]",
+          "from": "list[type=ordered]",
           "example": "3. alpha\n4. bravo",
           "disposition": "maps",
           "to": "OrderedList[start][style]",
@@ -37609,9 +37609,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -43361,7 +43361,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList",
           "example": "3. three\n4. four",
           "disposition": "maps",
-          "to": "list[ordered=true][start]",
+          "to": "list[type=ordered][start]",
           "note": "Its start number is kept.",
           "frame": "body",
           "selectors": {
@@ -43375,9 +43375,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
                 {
                   "name": "start",
@@ -43394,7 +43394,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "numbered with letters or Roman numerals",
           "example": "a. one\nb. two",
           "disposition": "maps",
-          "to": "list[ordered=true][marker]",
+          "to": "list[type=ordered][marker]",
           "note": "The number style is written `marker=` (`lower-alpha`, `upper-roman`, …).",
           "frame": "body",
           "selectors": {
@@ -43408,9 +43408,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
                 {
                   "name": "marker",
@@ -43426,7 +43426,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[delim=OneParen]",
           "example": "1) one\n2) two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "A list's number delimiter, `1)`, is not kept.",
           "limit": "language",
           "frame": "body",
@@ -43447,9 +43447,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -43461,7 +43461,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[delim=TwoParens]",
           "example": "(1) one\n(2) two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "A list's number delimiter, `(1)`, is not kept.",
           "limit": "language",
           "frame": "body",
@@ -43482,9 +43482,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -43496,7 +43496,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[style=Example]",
           "example": "(@) First example.\n(@) Second example.",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "An example list's numbering across the document is not kept; the list counts from its own start.",
           "limit": "language",
           "frame": "body",
@@ -43517,9 +43517,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -43532,7 +43532,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "loose, with blank lines between its items",
           "example": "1. one\n\n2. two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
           "note": "A flag on `<list>` for it is ruled and not built (#484).",
@@ -43548,9 +43548,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -48646,7 +48646,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList",
           "example": "3. three\n4. four",
           "disposition": "maps",
-          "to": "list[ordered=true][start]",
+          "to": "list[type=ordered][start]",
           "note": "Its start number is kept.",
           "frame": "body",
           "selectors": {
@@ -48660,9 +48660,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
                 {
                   "name": "start",
@@ -48679,7 +48679,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "numbered with letters or Roman numerals",
           "example": "a. one\nb. two",
           "disposition": "maps",
-          "to": "list[ordered=true][marker]",
+          "to": "list[type=ordered][marker]",
           "note": "The number style is written `marker=` (`lower-alpha`, `upper-roman`, …).",
           "frame": "body",
           "selectors": {
@@ -48693,9 +48693,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
                 {
                   "name": "marker",
@@ -48711,7 +48711,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[delim=OneParen]",
           "example": "1) one\n2) two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "A list's number delimiter, `1)`, is not kept.",
           "limit": "language",
           "frame": "body",
@@ -48732,9 +48732,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -48746,7 +48746,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[delim=TwoParens]",
           "example": "(1) one\n(2) two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "A list's number delimiter, `(1)`, is not kept.",
           "limit": "language",
           "frame": "body",
@@ -48767,9 +48767,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -48781,7 +48781,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[style=Example]",
           "example": "(@) First example.\n(@) Second example.",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "An example list's numbering across the document is not kept; the list counts from its own start.",
           "limit": "language",
           "frame": "body",
@@ -48802,9 +48802,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -48817,7 +48817,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "loose, with blank lines between its items",
           "example": "1. one\n\n2. two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
           "note": "A flag on `<list>` for it is ruled and not built (#484).",
@@ -48833,9 +48833,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -54480,7 +54480,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList",
           "example": "3. three\n4. four",
           "disposition": "maps",
-          "to": "list[ordered=true][start]",
+          "to": "list[type=ordered][start]",
           "note": "Its start number is kept.",
           "frame": "body",
           "selectors": {
@@ -54494,9 +54494,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
                 {
                   "name": "start",
@@ -54513,7 +54513,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "numbered with letters or Roman numerals",
           "example": "a. one\nb. two",
           "disposition": "maps",
-          "to": "list[ordered=true][marker]",
+          "to": "list[type=ordered][marker]",
           "note": "The number style is written `marker=` (`lower-alpha`, `upper-roman`, …).",
           "frame": "body",
           "selectors": {
@@ -54527,9 +54527,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
                 {
                   "name": "marker",
@@ -54545,7 +54545,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[delim=OneParen]",
           "example": "1) one\n2) two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "A list's number delimiter, `1)`, is not kept.",
           "limit": "language",
           "frame": "body",
@@ -54566,9 +54566,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -54580,7 +54580,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[delim=TwoParens]",
           "example": "(1) one\n(2) two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "A list's number delimiter, `(1)`, is not kept.",
           "limit": "language",
           "frame": "body",
@@ -54601,9 +54601,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -54615,7 +54615,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList[style=Example]",
           "example": "(@) First example.\n(@) Second example.",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "An example list's numbering across the document is not kept; the list counts from its own start.",
           "limit": "language",
           "frame": "body",
@@ -54636,9 +54636,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },
@@ -54651,7 +54651,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "loose, with blank lines between its items",
           "example": "1. one\n\n2. two",
           "disposition": "degrades",
-          "to": "list[ordered=true]",
+          "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
           "note": "A flag on `<list>` for it is ruled and not built (#484).",
@@ -54667,9 +54667,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "ordered",
+                  "name": "type",
                   "op": "=",
-                  "value": "true",
+                  "value": "ordered",
                 },
               ],
             },

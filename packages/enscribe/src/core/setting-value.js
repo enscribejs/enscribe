@@ -1,5 +1,5 @@
-// How a setting's value is written in source (escape-rules-spec.md, "Writing a value back"; #573). The one writer of a
-// value: the converters' writer (packages/cli/src/serialize-canonical.js) and the settings panel's rewrite of a
+// How a setting's value is written in source (escape-rules-spec.md, "Writing a value back"; #573), and an on/off
+// setting's sign (flagSource). The one writer of a value and of a flag: the converters' writer (packages/cli/src/serialize-canonical.js) and the settings panel's rewrite of a
 // `<config>` (interpreter/lib/config-source-edit.js) both write through it (#1099). It lives in the engine so that the
 // panel, which runs in the browser, can use it.
 
@@ -33,6 +33,12 @@ export function grammarReads(source, field, expected) {
  */
 export const readsBareAfterEquals = (s) => grammarReads(`k=${s}`, 'kwargs', { k: s });
 export const kwargValue = (v) => bareOrQuoted(v, readsBareAfterEquals);
+
+/**
+ * An on/off setting as source: `+name` when it is on, `-name` when it is off (shorthand-syntax.md, "Boolean argument
+ * naming"). The writer of a flag for the converters' writer and the settings panel's rewrite alike.
+ */
+export const flagSource = (name, on) => `${on === false ? '-' : '+'}${name}`;
 
 /**
  * `v` bare where `readsBackBare` says it reads back so, else quoted (escape-rules-spec.md, "Writing a value back";

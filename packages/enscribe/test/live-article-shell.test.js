@@ -308,8 +308,8 @@ export async function run() {
       const showSel = docTier.querySelector('select[data-doc="show-source"]');
       showSel.value = 'true';
       showSel.dispatchEvent(new global.window.Event('change'));
-      assert.ok(/<config[^>]*\bshow-source=true\b/.test(s.lastValue),
-        'a standalone-corner control rewrites the article <config> through the editor buffer');
+      assert.ok(/<config[^>]*\s\+show-source\b/.test(s.lastValue),
+        'a standalone-corner control rewrites the article <config> through the editor buffer, a flag with its sign');
       assert.ok(/\bnumber-figures=false\b/.test(s.lastValue) && /\btheme=tufte\b/.test(s.lastValue),
         'the pre-existing pins are untouched by the write');
       console.log('PASS: #445 — standalone corner: the document tier initializes from the pinned <config> and rewrites it');
@@ -356,8 +356,8 @@ export async function run() {
       }
       sel('number-equations').value = 'true';
       sel('number-equations').dispatchEvent(new global.window.Event('change'));
-      assert.ok(/\bnumber-equations=true\b/.test(s.lastValue) && /\bnumber-boxes=labeled\b/.test(s.lastValue),
-        'picking On replaces labeled with true; the other pins are untouched');
+      assert.ok(/\s\+number-equations\b/.test(s.lastValue) && !/number-equations=/.test(s.lastValue) && /\bnumber-boxes=labeled\b/.test(s.lastValue),
+        'picking On replaces labeled with +number-equations; the other pins are untouched');
       console.log('PASS: #836 — the gear reads a retired labeled pin back as Default, offers Default / On / Off, and replaces it when asked');
     } finally { restoreDom(orig); }
   }

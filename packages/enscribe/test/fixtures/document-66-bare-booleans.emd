@@ -1,13 +1,13 @@
 <meta type=article>
-<title | Bare boolean authoring forms (#219)>
+<title | A bare flag sets nothing>
 <author | The Enscribe Team>
 </meta>
 
-<config toc number-sections />
+<config toc +number-sections />
 
-A bare boolean attribute means `true`, the same as the `=true` / `+flag` forms — and it is the
-canonical HTML / eHTML spelling. `<config toc number-sections>` ≡ `<config toc=true
-number-sections=true>`. Only a *known* boolean promotes; a bare typo stays unrecognized.
+An on/off setting is written with its sign, `+number-sections`, or with its value, `number-sections=true`. The bare
+`toc` above sets nothing: this page has no contents list, and the build says so once, naming the line and the
+spelling to write, `+toc`. The signed `+number-sections` is the setting, so the sections below are numbered.
 
 <section | Introduction>
 
@@ -19,15 +19,16 @@ A numbered sub-section (1.1).
 
 <section -listed | Colophon>
 
-`listed` defaults on, so its opt-out is the signed `-listed` — kept out of the contents listing, but
-still **numbered** (2) and rendered. (`listed` is listing-only; it does not affect numbering.)
+`listed` is on unless it is turned off, so its opt-out is the signed `-listed`. It would keep this section out of a
+contents list; the section is still **numbered** (2) and shown. (`listed` is about the list only; it does not change
+numbering.)
 
 <section -numbered | A Note on Method>
 
-`numbered` defaults on, so its opt-out is `-numbered` — outside the numbered sequence: no number,
-and the counter does not advance. (`numbered` is numbering-only; it is still *listed*.)
+`numbered` is on unless it is turned off, so its opt-out is `-numbered`. This section has no number, and the count
+does not move on. (`numbered` is about numbering only; the section would still be listed.)
 
 <section | Methods>
 
-A numbered section (3) — Colophon took 2 (a -listed section is still numbered); the -numbered note
-did not advance the counter.
+A numbered section (3). The Colophon took 2, since a `-listed` section is still numbered; the `-numbered` note did not
+move the count on.

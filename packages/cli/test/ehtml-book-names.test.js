@@ -104,7 +104,10 @@ export function run_tests() {
     says(entry.authoring === 'generated', 'Enscribe makes what it holds');
     says(entry.html_words === 'arguments', "Its citation items are the tag's words");
     const attrs = entry.enscribe_attributes ?? {};
-    const words = (attrs.positional ?? []).map((p) => p.name);
+    // A bare word whose values declare names of their own is written as that name (SPEC.md, `html_names`).
+    const items = attrs.positional ?? [];
+    const namedWords = items.filter((p) => p.html_names);
+    const words = items.filter((p) => !p.html_names).map((p) => p.name);
     for (const w of words) says(true, `The shorthand's bare word is the attribute ${w}.`);
     if (!words.length) says(false, '', "The shorthand's bare word");
     const key = `The id the reference points to is the attribute ${entry.html_key}.`;
@@ -113,12 +116,11 @@ export function run_tests() {
     for (const [, d] of children) says(true, `<${VOCABULARY[d.lifts_to_child].html_name}>`);
     says(children.length > 0, 'child tag');
     const flags = Object.keys(attrs.booleans ?? {});
-    // A flag that declares its own name is written as that name, not as an attribute (SPEC.md, `html_name`).
-    const namedFlags = flags.filter((f) => attrs.booleans[f].html_name);
-    const attributeFlags = flags.filter((f) => !attrs.booleans[f].html_name);
-    for (const f of namedFlags) says(true, `With its flag ${f} on, it is written <${attrs.booleans[f].html_name}>.`);
-    if (!namedFlags.length) says(false, '', 'With its flag');
-    says(attributeFlags.length > 0, `${attributeFlags[0]}="false"`, 'A flag that is off');
+    for (const p of namedWords) {
+      for (const [value, html] of Object.entries(p.html_names)) says(true, `With its word ${value}, it is written <${html}>.`);
+    }
+    if (!namedWords.length) says(false, '', 'With its word');
+    says(flags.length > 0, `${flags[0]}="false"`, 'A flag that is off');
     const kinds = (entry.shorthand_expansions ?? []).map((k) => [k, /^(\S+) (\S+)="([^"]*)"$/.exec(k.expands_to)])
       .filter(([, m]) => m);
     const named = kinds.filter(([k]) => k.html_name);
@@ -158,18 +160,19 @@ export function run_tests() {
         if (!tag || tag.kwargs?.[rootSays[1]] === 'zzz') fault(`in <${root}>, the reader keeps ${rootSays[1]}="zzz"`);
       }
     }
-    // A flag with its own name: the element written with that name reads back with the flag on.
-    for (const f of namedFlags) {
-      const html = attrs.booleans[f].html_name;
-      if (readBack(`<${html}>x</${html}>`, name)?.booleans?.[f] !== true) lost.add(`${name} ${f}`);
+    // A word whose value has a name of its own: the element written with that name reads back with the word.
+    for (const p of namedWords) {
+      for (const [value, html] of Object.entries(p.html_names)) {
+        if (!readBack(`<${html}>x</${html}>`, name)?.positional?.includes(value)) lost.add(`${name} ${value}`);
+      }
     }
     // Every other setting and flag keeps its name: written with it, it reads back under it.
-    const other = [...Object.keys(attrs.kwargs ?? {}), ...attributeFlags].filter((k) => !claimedWords.includes(k)
+    const other = [...Object.keys(attrs.kwargs ?? {}), ...flags].filter((k) => !claimedWords.includes(k) && !items.some((p) => p.name === k)
       && k !== claimedKey && !children.some(([c]) => c === k) && k !== rootSays?.[1]);
     if (other.length && !sameNames) fault(`it does not say that ${other.join(', ')} keep their names`);
     if (!other.length && sameNames) fault('it says settings keep their names, and the entry has none left');
     for (const k of other) {
-      const flag = attributeFlags.includes(k);
+      const flag = flags.includes(k);
       const tag = readBack(`<${entry.html_name} ${k}="${flag ? 'false' : 'v1'}">x</${entry.html_name}>`, name);
       const ok = flag ? tag?.booleans?.[k] === false : tag?.kwargs?.[k] === 'v1';
       if (!ok) lost.add(`${name} ${k}`);

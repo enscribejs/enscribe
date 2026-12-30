@@ -456,7 +456,7 @@ import:
       3. three
       4. four
     disposition: maps
-    to: list[ordered=true][start]
+    to: list[type=ordered][start]
     note: Its start number is kept.
   - id: ordered-list-style
     from: OrderedList
@@ -465,7 +465,7 @@ import:
       a. one
       b. two
     disposition: maps
-    to: list[ordered=true][marker]
+    to: list[type=ordered][marker]
     note: The number style is written `marker=` (`lower-alpha`, `upper-roman`, …).
   - id: ordered-list-one-paren
     from: OrderedList[delim=OneParen]
@@ -473,7 +473,7 @@ import:
       1) one
       2) two
     disposition: degrades
-    to: list[ordered=true]
+    to: list[type=ordered]
     message: A list's number delimiter, `1)`, is not kept.
     limit: language
   - id: ordered-list-two-parens
@@ -482,7 +482,7 @@ import:
       (1) one
       (2) two
     disposition: degrades
-    to: list[ordered=true]
+    to: list[type=ordered]
     message: A list's number delimiter, `(1)`, is not kept.
     limit: language
   - id: ordered-list-example
@@ -491,7 +491,7 @@ import:
       (@) First example.
       (@) Second example.
     disposition: degrades
-    to: list[ordered=true]
+    to: list[type=ordered]
     message: An example list's numbering across the document is not kept; the list counts from its own start.
     limit: language
   - id: ordered-list-loose
@@ -502,7 +502,7 @@ import:
 
       2. two
     disposition: degrades
-    to: list[ordered=true]
+    to: list[type=ordered]
     message: The space between a list's items is not kept.
     limit: language
     note: A flag on `<list>` for it is ruled and not built (#484).
@@ -2060,7 +2060,7 @@ export:
   - id: config
     from: config
     example: |-
-      <config number-sections />
+      <config +number-sections />
 
       <section | One>
 
@@ -2522,7 +2522,7 @@ export:
     round-trip: maps
     note: "An item of its list."
   - id: list-ordered
-    from: list[ordered=true]
+    from: list[type=ordered]
     example: |-
       3. alpha
       4. bravo

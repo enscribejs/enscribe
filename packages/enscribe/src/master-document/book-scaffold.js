@@ -304,7 +304,7 @@ export function resolveBookContentsConfig(file) {
   if (cfg && cfg.location !== 'body' && typeof file?.message === 'function') {
     file.message(
       `toc-location=${cfg.location} is not supported on a book — the chapter rail is the book's ` +
-      `sidebar table of contents; <config toc> renders a contents overview on the cover instead.`,
+      `sidebar table of contents; <config +toc> renders a contents overview on the cover instead.`,
       undefined,
       'book-navigation:toc-location-on-book',
     );

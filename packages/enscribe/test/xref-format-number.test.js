@@ -96,7 +96,7 @@ function everyKindPrintsItsNumberAlone() {
       { counter: 'section', id: 'sec:s', word: 'section', num: '1', src: '' },
     ];
     const { html, messages } = render([
-      '<config number-sections />', '',
+      '<config +number-sections />', '',
       '<section #sec:s | Targets>', '',
       ...cases.filter((c) => c.src).flatMap((c) => [c.src, '']),
       '<section | References>', '',
@@ -122,7 +122,7 @@ function everyKindPrintsItsNumberAlone() {
     ];
     const { html, messages } = render([
       '<meta type=book title="A book">', '</meta>', '',
-      '<config number-sections />', '',
+      '<config +number-sections />', '',
       '<chapter #chapter:one | First>', '',
       'Text.<note | The first note.>', '',
       '<chapter #chapter:two | Second>', '',
@@ -144,7 +144,7 @@ function everyKindPrintsItsNumberAlone() {
     // A part: whatever number it takes (#560), format=number prints that number without the word.
     const { html } = render([
       '<meta type=book title="A book">', '</meta>', '',
-      '<config number-sections />', '',
+      '<config +number-sections />', '',
       '<part #part:one | Part One>', '',
       '<chapter #chapter:one | First>', '',
       'R <xref @part:one> / <xref @part:one format=number>.', '',

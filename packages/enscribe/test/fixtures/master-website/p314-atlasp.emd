@@ -2,6 +2,6 @@
 <title | Atlas>
 </meta>
 
-<config number-sections />
+<config +number-sections />
 
 <chapter src="p314-am1.emd" | Maps>

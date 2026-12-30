@@ -667,7 +667,7 @@ const _aside = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this aside is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-boxes />`, or\n`number-boxes=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). A numbered aside counts in its\nOWN \"Box N\" series (the `box` counter, xref-prefix `box`), not the figure\ncounter.\n",
+          "notes": "Whether this aside is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-boxes />`, or\n`number-boxes=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). A numbered aside counts in its\nOWN \"Box N\" series (the `box` counter, xref-prefix `box`), not the figure\ncounter.\n",
         },
         "border": {
           "handled_by": "handler",
@@ -729,6 +729,15 @@ const _author = Object.freeze({
           "html": "class",
         },
       },
+      "booleans": {
+        "corresponding": {
+          "maps_to": {
+            "html": "corresponding",
+          },
+          "default": false,
+          "notes": "Marks this author as the corresponding author (JATS\ncontrib corresp=\"yes\"). A flag, kept with the tag's flags and\nwritten `corresponding` on the canonical eHTML <author>; never\nlifted to a child tag. Written +corresponding (or\ncorresponding=true); a bare corresponding sets nothing, and is\nsaid (shorthand-syntax.md, \"Boolean argument naming\").\n",
+        },
+      },
       "kwargs": {
         "name": {
           "lifts_to_child": "name",
@@ -745,16 +754,6 @@ const _author = Object.freeze({
         "email": {
           "lifts_to_child": "email",
           "notes": "Author's contact email address. Lifts to <email>.\n",
-        },
-        "corresponding": {
-          "maps_to": {
-            "html": "corresponding",
-          },
-          "values": [
-            "true",
-            "false",
-          ],
-          "notes": "Marks this author as the corresponding author (JATS\ncontrib corresp=\"yes\"). A scalar marker — stays as a kwarg/\nattribute on the canonical eHTML <author>; never lifted to\na child tag. Both surface forms are accepted: +corresponding\n(boolean shorthand) and corresponding=true (explicit kwarg)\nboth normalize to a `corresponding=\"true\"` attribute on the\ncanonical eHTML node. The structured-element gate promotes\nthe +form into the kwarg surface so the schema renderer's\nattribute mapping fires uniformly.\n",
         },
       },
     },
@@ -782,7 +781,7 @@ const _author = Object.freeze({
           "multiple": true,
         },
       ],
-      "notes": "<author> is a structured-data-container tag (parallel to <meta>;\nsee DESIGN.md §\"Structured-data-container tags\"). It accepts two\nequivalent authoring forms: kwargs (scalar fields) and child tags\n(structured fields). The normalize-to-canonical gate lifts the\nkwarg form to the canonical child-tag form per this element's lift\nspec (the shared mechanism: DESIGN.md §\"Structured-data-container\ntags\"). The eHTML canonical shape carries child tags plus the\n+corresponding boolean kwarg.\n\nAn author's own words are its name: everything it holds that is not\none of its fields (pipe content, `<author | Jane Goodall>`, or a\nparagraph of words in the long form). The gate puts them into a\n<name> child, as it does with name=, so every author's name is a\n<name>, whichever way it was written (#976, reply 71 to session\n39). The name stands first. An author that holds a <name> already\nkeeps any other words where they stand.\n\nAn unrecognized child tag inside <author> produces an informative\ndiagnostic (warn, not error — the always-renders pattern).\n",
+      "notes": "<author> is a structured-data-container tag (parallel to <meta>;\nsee DESIGN.md §\"Structured-data-container tags\"). It accepts two\nequivalent authoring forms: kwargs (scalar fields) and child tags\n(structured fields). The normalize-to-canonical gate lifts the\nkwarg form to the canonical child-tag form per this element's lift\nspec (the shared mechanism: DESIGN.md §\"Structured-data-container\ntags\"). The eHTML canonical shape carries child tags plus the\ncorresponding flag.\n\nAn author's own words are its name: everything it holds that is not\none of its fields (pipe content, `<author | Jane Goodall>`, or a\nparagraph of words in the long form). The gate puts them into a\n<name> child, as it does with name=, so every author's name is a\n<name>, whichever way it was written (#976, reply 71 to session\n39). The name stands first. An author that holds a <name> already\nkeeps any other words where they stand.\n\nAn unrecognized child tag inside <author> produces an informative\ndiagnostic (warn, not error — the always-renders pattern).\n",
     },
     "jats_counterpart": {
       "element": "contrib contrib-type=\"author\"",
@@ -797,7 +796,7 @@ const _author = Object.freeze({
       {
         "source": "<author name=\"Jane Goodall\" orcid=\"0000-0001-2345-6789\" affiliation=\"Cambridge University\" +corresponding />",
         "ehtml": "<author corresponding><name>Jane Goodall</name><orcid>0000-0001-2345-6789</orcid><affiliation>Cambridge University</affiliation></author>",
-        "notes": "Kwarg form. Each lifted kwarg becomes a child tag at the gate;\n+corresponding stays as a boolean kwarg on the canonical\neHTML <author>.\n",
+        "notes": "Kwarg form. Each lifted kwarg becomes a child tag at the gate;\n+corresponding stays a flag on the canonical eHTML <author>.\n",
       },
       {
         "source": "<author +corresponding>\n  <name | Jane Goodall>\n  <affiliation | Cambridge University>\n  <orcid | 0000-0001-2345-6789>\n  <email | jane@example.com>\n</author>\n",
@@ -2209,7 +2208,7 @@ const _config = Object.freeze({
         "notes": "More operational options, all from the live kwarg allowlist\n(citation-style, number-sections, number-figures, number-tables,\nnumber-equations, show-source, parse-data-tables, xref-prefix-*).\n",
       },
       {
-        "source": "<config number-theorems number-figures=false />",
+        "source": "<config +number-theorems number-figures=false />",
         "ehtml": "",
         "notes": "With no setting, an element is numbered when it carries a label\n(`<display-math #eqn:x>` … `</display-math>`), and one with no label is not. `true` numbers every\nelement of the kind, labelled or not: here every theorem, lemma, corollary\nand proposition. `false` numbers none, even one with a label, which a\nreference still reaches. A flag on the element (`+numbered`, `-numbered`)\nwins over both; the rule is in notes/specs/interpreter.md §3.7.\n",
       },
@@ -2257,7 +2256,7 @@ const _corollary = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this corollary is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with\ntheorem, lemma and proposition.\n",
+          "notes": "Whether this corollary is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with\ntheorem, lemma and proposition.\n",
         },
       },
     },
@@ -2630,7 +2629,7 @@ const _definition = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this definition is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-definitions />`, or\n`number-definitions=false`), then its label: the one rule of every\ncounted kind (notes/specs/interpreter.md §3.7). It runs on its own\ncount.\n",
+          "notes": "Whether this definition is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-definitions />`, or\n`number-definitions=false`), then its label: the one rule of every\ncounted kind (notes/specs/interpreter.md §3.7). It runs on its own\ncount.\n",
         },
       },
     },
@@ -2685,16 +2684,13 @@ const _details = Object.freeze({
           "html": "class",
         },
       },
-      "kwargs": {
+      "booleans": {
         "open": {
           "maps_to": {
             "html": "open",
           },
-          "values": [
-            "true",
-            "false",
-          ],
-          "notes": "HTML's open attribute on <details>. When present, the disclosure\nis expanded by default. Either +open or open=true form works;\nabsence (or -open / open=false) renders collapsed.\n",
+          "default": false,
+          "notes": "HTML's open attribute on <details>: the disclosure is expanded by\ndefault. Written +open (or open=true); -open, open=false or its\nabsence renders collapsed. A bare open sets nothing, and is said\n(shorthand-syntax.md, \"Boolean argument naming\").\n",
         },
       },
     },
@@ -2731,7 +2727,7 @@ const _details = Object.freeze({
       {
         "source": "<details +open>\n  <summary | Always-expanded section>\n  This disclosure is expanded by default.\n</details>\n",
         "ehtml": "<details open>\n  <summary>Always-expanded section</summary>\n  <p>This disclosure is expanded by default.</p>\n</details>\n",
-        "notes": "The +open boolean kwarg expands the disclosure by default.\nMaps to HTML's standard open attribute.\n",
+        "notes": "The +open flag expands the disclosure by default.\nMaps to HTML's standard open attribute.\n",
       },
     ],
     "interpreter_strategy": "schema",
@@ -2876,7 +2872,7 @@ const _display_math = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this equation is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-equations />`, or\n`number-equations=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It counts in the equation\nsequence; see \"Equation numbering\" below.\n",
+          "notes": "Whether this equation is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-equations />`, or\n`number-equations=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It counts in the equation\nsequence; see \"Equation numbering\" below.\n",
         },
       },
     },
@@ -3444,7 +3440,7 @@ const _example = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this example is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-examples />`, or\n`number-examples=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It runs on its own count.\n",
+          "notes": "Whether this example is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-examples />`, or\n`number-examples=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It runs on its own count.\n",
         },
       },
     },
@@ -3565,7 +3561,7 @@ const _fig = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this figure is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-figures />`, or\n`number-figures=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It counts in the document's\nfigure sequence.\n",
+          "notes": "Whether this figure is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-figures />`, or\n`number-figures=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It counts in the document's\nfigure sequence.\n",
         },
         "border": {
           "handled_by": "handler",
@@ -3686,7 +3682,7 @@ const _frame = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this frame is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-figures />`, or\n`number-figures=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares the figure count.\n",
+          "notes": "Whether this frame is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-figures />`, or\n`number-figures=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares the figure count.\n",
         },
         "border": {
           "handled_by": "handler",
@@ -4333,7 +4329,7 @@ const _lemma = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this lemma is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with\ntheorem, corollary and proposition.\n",
+          "notes": "Whether this lemma is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with\ntheorem, corollary and proposition.\n",
         },
       },
     },
@@ -4594,12 +4590,22 @@ const _list = Object.freeze({
           "html": "class",
         },
       },
-      "booleans": {
-        "ordered": {
-          "default": false,
-          "html_name": "ol",
-          "notes": "An ordered list: `<list ordered>`, or `+ordered`. In HTML the flag is the element's name: an\nordered list is <ol>, any other <ul> (packages/ehtml/SPEC.md, the html_name field).\n",
+      "positional": [
+        {
+          "name": "type",
+          "kind": "word",
+          "values": [
+            "unordered",
+            "ordered",
+          ],
+          "default": "unordered",
+          "html_names": {
+            "ordered": "ol",
+          },
+          "notes": "The list's kind: `<list ordered>`, or `type=ordered`, for an ordered list; `unordered`, the\ndefault, for any other (shorthand-syntax.md, \"A positional word's named spelling\", as `csv` is for\n`<table csv>`). In HTML the kind is the element's name: an ordered list is <ol>, any other <ul>\n(packages/ehtml/SPEC.md, the html_name field).\n",
         },
+      ],
+      "booleans": {
         "reversed": {
           "default": false,
           "notes": "An ordered list numbered downward. HTML's own boolean attribute on <ol>.\n",
@@ -4926,7 +4932,7 @@ const _minipage = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this minipage is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-minipages />`, or\n`number-minipages=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). A numbered minipage counts in\nits OWN \"Minipage N\" series (the `minipage` counter, xref-prefix `mp`),\nNOT the figure counter: a sealed sub- document is distinct from a\nfigure, and its private body numbering must not touch the document's\nfigure sequence (#115).\n",
+          "notes": "Whether this minipage is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-minipages />`, or\n`number-minipages=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). A numbered minipage counts in\nits OWN \"Minipage N\" series (the `minipage` counter, xref-prefix `mp`),\nNOT the figure counter: a sealed sub- document is distinct from a\nfigure, and its private body numbering must not touch the document's\nfigure sequence (#115).\n",
         },
         "border": {
           "handled_by": "handler",
@@ -4956,7 +4962,7 @@ const _minipage = Object.freeze({
         "notes": "Numbered by its label. It counts in its own\n\"Minipage N\" series — `<xref @mp:compare>` resolves to \"minipage 1\". The two\ninner figures number 1 and 2 in the minipage's PRIVATE figure counter, NOT\nthe document's: a document <fig> elsewhere is unaffected, and an outside\n`<xref @fig:left>` is a normal not-found xref-error (the seal forbids inbound\nreferences to the body).\n",
       },
       {
-        "source": "<minipage |\n<config number-figures />\n\n<fig src=\"left.png\" | A panel.>\n>\n",
+        "source": "<minipage |\n<config +number-figures />\n\n<fig src=\"left.png\" | A panel.>\n>\n",
         "ehtml": "<figure class=\"frameable-border\"><figure><img alt=\"A panel.\" src=\"left.png\"><figcaption><figure-label>Figure 1.</figure-label> A panel.</figcaption></figure></figure>",
         "notes": "A minipage numbers its contents by its own numbering settings. The\ndocument's numbering settings (`number-figures`, `number-equations`, …) do\nnot reach the contents of a box; a `<config>` written inside the box sets\nthem for its contents alone. Here the figure in the box is numbered, by the\nbox's own setting, though it has no label.\n",
       },
@@ -5572,7 +5578,7 @@ const _proposition = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this proposition is numbered; with no flag and no setting for\nits kind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with\ntheorem, lemma and corollary.\n",
+          "notes": "Whether this proposition is numbered; with no flag and no setting for\nits kind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with\ntheorem, lemma and corollary.\n",
         },
       },
     },
@@ -6872,7 +6878,7 @@ const _svg = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this SVG is numbered; with no flag and no setting for its kind,\nit is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-figures />`, or\n`number-figures=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares the figure count with\n<fig>, <mermaid> and <abc>.\n",
+          "notes": "Whether this SVG is numbered; with no flag and no setting for its kind,\nit is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-figures />`, or\n`number-figures=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares the figure count with\n<fig>, <mermaid> and <abc>.\n",
         },
         "border": {
           "handled_by": "handler",
@@ -6953,7 +6959,7 @@ const _table = Object.freeze({
             "yaml",
             "md",
           ],
-          "notes": "The format word names the language the rows are written in. `md` is a\nMarkdown pipe table: `<table md>…</table>` is the tagged spelling of the\nbare pipe table, and the two are one node. `csv`, `tsv`, `json` and\n`yaml` are data formats. When absent, content is treated as raw HTML\npass-through (escape-hatch form), except that a table whose `src=` names\na file takes the format its file's ending names (`.csv`, `.tsv`, `.json`,\n`.yaml`, `.yml`; \"Reading a data table\" below). The endings each format\nword owns stand beside it in the table host's format map, the one place\nthat says which format words a table takes.\n",
+          "notes": "The format word names the language the rows are written in, and it is\nthe short spelling of the named value `format`: `<table csv>` is\n`<table format=csv>` (shorthand-syntax.md, \"A positional word's named\nspelling\"). `md` is a\nMarkdown pipe table: `<table md>…</table>` is the tagged spelling of the\nbare pipe table, and the two are one node. `csv`, `tsv`, `json` and\n`yaml` are data formats. When absent, content is treated as raw HTML\npass-through (escape-hatch form), except that a table whose `src=` names\na file takes the format its file's ending names (`.csv`, `.tsv`, `.json`,\n`.yaml`, `.yml`; \"Reading a data table\" below). The endings each format\nword owns stand beside it in the table host's format map, the one place\nthat says which format words a table takes.\n",
         },
       ],
       "booleans": {
@@ -6964,7 +6970,7 @@ const _table = Object.freeze({
         },
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this table is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-tables />`, or\n`number-tables=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It counts in the table sequence,\nand a numbered table carries \"Table N.\" in its caption.\n",
+          "notes": "Whether this table is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-tables />`, or\n`number-tables=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It counts in the table sequence,\nand a numbered table carries \"Table N.\" in its caption.\n",
         },
         "parse-text": {
           "handled_by": "plugin",
@@ -7139,7 +7145,7 @@ const _theorem = Object.freeze({
       "booleans": {
         "numbered": {
           "handled_by": "handler",
-          "notes": "Whether this theorem is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with lemma,\ncorollary and proposition; see \"Numbering\" below.\n",
+          "notes": "Whether this theorem is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with lemma,\ncorollary and proposition; see \"Numbering\" below.\n",
         },
       },
     },

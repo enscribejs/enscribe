@@ -9,7 +9,7 @@
 // light or dark, one with a file missing, a book written wholly in its main file. The main file sets `wide`, which each
 // page takes from the site (page-columns.md, "The text's width"), so the page an editor draws keeps the site's look.
 //
-//   (1) `<config editable />` decides: with it, each page that has a source of its own has the control, and the
+//   (1) `<config +editable />` decides: with it, each page that has a source of its own has the control, and the
 //       source beside it; without it, nothing of an editor is in the site (#726).
 //   (2) THE LAW: on every page that can be edited, a change is shown, and the change undone gives back the page as
 //       it was built, its links and the lists beside it included. (jsdom, with a stand-in editor.)
@@ -36,11 +36,11 @@ const ENGINE = ['editor-codemirror.js', 'enscribe-shell.css', 'enscribe.browser.
 
 const FILES = {
   'index.emd': (config) => `<meta type=website>\n<title | Site>\n</meta>\n\n<config repo="https://example.org/r" ${config} />\n\n<nav>\n<item src="home" +homepage | Home>\n\nAdded by the main file, with <a about | a link> and <xref @sec:deep>.\n\n<fig #fig:added | src=pic.png caption="An added figure.">\n\n<section #sec:added | Added section>\n\nIts words. <note | An added note.>\n\n<nav-group title="Group">\n<item src="about" | About>\n<item src="guide" | Guide>\n\nAdded to the book.\n\n</nav-group>\n<item | Imprint>\n\nWritten in the main file.\n\n<item src="ghost" | Ghost>\n<item src="strict" | Strict>\n<item src="strict-parts" | Strict Parts>\n<item src="strict-book" | Strict Book>\n<item src="own" | Own>\n<item src="lacks" | Lacks>\n<item src="inbook" | In Book>\n<item src="top/deep" | Deep>\n</nav>\n`,
-  'home/index.emd': '<meta type=article slug=home>\n<title | Home>\n</meta>\n\n<config toc toc-location=right />\n\n<!-- a private remark -->\n\nSee <xref @sec:about-part>, <xref @sec:second-part>, <a guide> and <xref @fig:one>. Work: <cite @doe>.\n\n<include src="parts/more.emd" />\n\n<table csv src="data.csv" #tab:d caption="Data" />\n\n<section #sec:home-part numbered | A part>\n\nChange me.\n\n<bibliography>\n</bibliography>\n\n<data>\n<library src="refs.bib" />\n</data>\n',
+  'home/index.emd': '<meta type=article slug=home>\n<title | Home>\n</meta>\n\n<config +toc toc-location=right />\n\n<!-- a private remark -->\n\nSee <xref @sec:about-part>, <xref @sec:second-part>, <a guide> and <xref @fig:one>. Work: <cite @doe>.\n\n<include src="parts/more.emd" />\n\n<table csv src="data.csv" #tab:d caption="Data" />\n\n<section #sec:home-part +numbered | A part>\n\nChange me.\n\n<bibliography>\n</bibliography>\n\n<data>\n<library src="refs.bib" />\n</data>\n',
   'home/parts/more.emd': 'Words of an included file. <a home | Home itself>.\n',
   'home/data.csv': 'a,b\n1,2\n',
   'home/refs.bib': '@book{doe, title={A Work}, author={Doe, Jane}, year={2001}, publisher={P}}\n',
-  'about.emd': '<meta type=article slug=about>\n<title | About>\n</meta>\n\n<section #sec:about-part numbered | About part>\n\nChange me. Back to <a home>, and <xref @sec:home-part>. By route: <a href="?page=guide&chapter=first" | the first chapter>. <note | A note.>\n',
+  'about.emd': '<meta type=article slug=about>\n<title | About>\n</meta>\n\n<section #sec:about-part +numbered | About part>\n\nChange me. Back to <a home>, and <xref @sec:home-part>. By route: <a href="?page=guide&chapter=first" | the first chapter>. <note | A note.>\n',
   'strict.emd': '<meta type=article slug=strict>\n<title | Strict>\n</meta>\n\n<config strict-mode=sigil />\n\nChange me. *not emphasis*\n\n- not a list\n',
   'strict-parts/index.emd': '<meta type=article slug=strict-parts>\n<title | Strict Parts>\n</meta>\n\n<config strict-mode=sigil />\n\nChange me. *not emphasis*\n\n<include src="part.emd" />\n',
   'strict-parts/part.emd': 'Included, *not emphasis* either.\n',
@@ -49,7 +49,7 @@ const FILES = {
   'own.emd': '<meta type=article slug=own>\n<title | Own>\n</meta>\n\n<config theme-variant=dark theme=tufte />\n\nChange me.\n',
   'lacks.emd': '<meta type=article slug=lacks>\n<title | Lacks>\n</meta>\n\nChange me.\n\n<include src="gone.emd" />\n\n<data>\n<library src="gone.bib" />\n</data>\n\n<bibliography>\n</bibliography>\n',
   'inbook/index.emd': '<meta type=book slug=inbook>\n<title | In Book>\n</meta>\n\n<!-- kept private -->\n\n<chapter | All here>\n\nWords.\n',
-  'guide/index.emd': '<meta type=book slug=guide>\n<title | The Guide>\n</meta>\n\n<config back-to-top />\n\n<chapter src=first.emd />\n\n<chapter src=second.emd />\n\n<chapter | Inline>\n\nWritten in the book\'s main file.\n',
+  'guide/index.emd': '<meta type=book slug=guide>\n<title | The Guide>\n</meta>\n\n<config +back-to-top />\n\n<chapter src=first.emd />\n\n<chapter src=second.emd />\n\n<chapter | Inline>\n\nWritten in the book\'s main file.\n',
   'guide/first.emd': '<meta title="First" />\n\nSee <xref @sec:second-part>, <xref @sec:about-part> and <a about | about us>.\n\n<section #sec:first-part | Alpha>\n\nChange me.\n\n<fig #fig:one | src=pic.png caption="One.">\n\n<chapter #ch:extra | Extra>\n\nChange me. Written in the first chapter\'s file.\n',
   // A page whose folder is two below the top and which the menu places one below it: each name it writes from `/` is
   // read from the site's folder and written from the page's place in the built site (#625, reply 57).
@@ -120,7 +120,7 @@ const told = (html) => { const m = /<script data-enscribe-page-editor>[\s\S]*?\)
 export async function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-editable-'));
   try {
-    const site = writeSite(join(dir, 'src'), 'editable wide');
+    const site = writeSite(join(dir, 'src'), '+editable +wide');
     const built = build(site);
 
     // ── (1) which pages have the control, and what is published for them ───────────────────────────────
@@ -205,7 +205,7 @@ export async function run_tests() {
     {
       const from = mkdtempSync(join(dir, 'loop-'));
       for (const [name, text] of Object.entries({
-        'index.emd': '<meta type=website>\n<title | L>\n</meta>\n\n<config editable />\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="birds/heron" | Heron>\n</nav>\n',
+        'index.emd': '<meta type=website>\n<title | L>\n</meta>\n\n<config +editable />\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="birds/heron" | Heron>\n</nav>\n',
         'home.emd': '<meta type=article>\n<title | H>\n</meta>\n\nHome words.\n',
         'birds/heron/index.emd': '<meta type=article>\n<title | Heron>\n</meta>\n\nHeron lead. Change me.\n\n<include src=part.emd />\n',
         'birds/heron/part.emd': 'Part words.\n\n<include src=/birds/heron/index.emd />\n',
@@ -271,7 +271,7 @@ export async function run_tests() {
       const PUBLISHED = 'The pages can be edited in the browser. For that, the source of each page is published beside it, with the files it reads. Everyone can read them, comments included.';
       const count = (text, part) => text.split(part).length - 1;
 
-      const yes = run('editable');
+      const yes = run('+editable');
       assert.deepEqual(readdirSync(yes.to).filter((n) => ENGINE.includes(n) || n === 'default.css'), ENGINE, 'the engine, the editor and its styles stand once, at the root, and nothing the pages do not use');
       assert.ok(existsSync(join(yes.to, REFERENCES)) && existsSync(join(yes.to, 'guide', SOURCE)));
       assert.equal(count(yes.said, PUBLISHED), 1, `the build says once that the source is published, comments included: ${yes.said}`);
@@ -288,8 +288,8 @@ export async function run_tests() {
         for (const n of all.filter((x) => x.endsWith('.html'))) assert.ok(!/enscribe-modes"|data-enscribe-page-editor|Open in playground/.test(readFileSync(join(no.to, n), 'utf8')), `${n} has nothing of an editor`);
       }
 
-      assert.equal(run('editable', '--quiet').said, '', 'a quiet build says nothing');
-      console.log('PASS: editable website — the author decides: with `editable` the site holds one engine and the sources, without it nothing of an editor (#726)');
+      assert.equal(run('+editable', '--quiet').said, '', 'a quiet build says nothing');
+      console.log('PASS: editable website — the author decides: with `+editable` the site holds one engine and the sources, without it nothing of an editor (#726)');
     }
 
     // ── The docs site's old addresses, /live/…, lead to the pages themselves (scripts/forward-live.mjs) ─────
@@ -319,7 +319,7 @@ async function inBrowser(dir, from) {
   const driver = await detectDriver();
   if (!driver) {
     console.log('SKIP: editable website in a real browser — no playwright/puppeteer driver importable.');
-    console.log('      Human check: build a site with `<config editable />`, serve it, press Edit on a page at once and after a moment.');
+    console.log('      Human check: build a site with `<config +editable />`, serve it, press Edit on a page at once and after a moment.');
     return;
   }
   const out = join(dir, 'served');
@@ -484,14 +484,14 @@ async function inBrowser(dir, from) {
 async function besideItsSource(browser, base, out) {
   const BOOKS = {
     lists: '', 'no-chapters': 'chapter-nav=false', 'no-lists': 'chapter-nav=false on-this-page=false', notes: 'note-position=margin',
-    float: 'chapter-nav-side=right on-this-page-side=left', combined: 'combined-nav', 'notes-float': 'note-position=margin on-this-page-side=left',
+    float: 'chapter-nav-side=right on-this-page-side=left', combined: '+combined-nav', 'notes-float': 'note-position=margin on-this-page-side=left',
   };
   const WIDTHS = [960, 1000, 1200, 1440, 1920];
   const text = (name) => Array.from({ length: 24 }, (_, i) => `${i % 8 ? '' : `<section #sec:${name}-${i} | Part ${i / 8}>\n\n`}Paragraph ${i}. ${'Some words that fill a line or more of the page. '.repeat(6)}${i === 1 ? '<note | A note.>' : ''}`).join('\n\n');
   const src = join(out, '..', 'beside-src');
   const write = (name, source) => { mkdirSync(dirname(join(src, name)), { recursive: true }); writeFileSync(join(src, name), source, 'utf8'); };
-  write('index.emd', `<meta type=website>\n<title | Beside>\n</meta>\n\n<config editable />\n\n<nav>\n<item src="page" +homepage | Page>\n${Object.keys(BOOKS).map((b) => `<item src="${b}" | ${b}>`).join('\n')}\n</nav>\n`);
-  write('page/index.emd', `<meta type=article slug=page>\n<title | Page>\n</meta>\n\n<config toc toc-location=left />\n\n${text('page')}\n`);
+  write('index.emd', `<meta type=website>\n<title | Beside>\n</meta>\n\n<config +editable />\n\n<nav>\n<item src="page" +homepage | Page>\n${Object.keys(BOOKS).map((b) => `<item src="${b}" | ${b}>`).join('\n')}\n</nav>\n`);
+  write('page/index.emd', `<meta type=article slug=page>\n<title | Page>\n</meta>\n\n<config +toc toc-location=left />\n\n${text('page')}\n`);
   for (const [book, config] of Object.entries(BOOKS)) {
     write(`${book}/index.emd`, `<meta type=book slug=${book}>\n<title | Book>\n</meta>\n\n<config ${config} />\n\n<chapter src=one.emd />\n\n<chapter src=two.emd />\n\n<chapter src=three.emd />\n`);
     for (const c of ['one', 'two', 'three']) write(`${book}/${c}.emd`, `<meta title="${c}" />\n\n${text(`${book}-${c}`)}\n`);

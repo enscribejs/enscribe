@@ -13,7 +13,7 @@ import { buildEnscribePipeline, publishBookPages } from '../src/interpreter/inde
 import { collectFrontLoose } from '../src/master-document/publish-pages.js';
 
 const book = (cfg) =>
-  `<meta type=book title="Cover-off Front" />\n\n<config number-sections${cfg} />\n\n` +
+  `<meta type=book title="Cover-off Front" />\n\n<config +number-sections${cfg} />\n\n` +
   `Front prose before any chapter.\n\n<fig #fig:front src=front.png | A front-region figure.>\n\n` +
   `<chapter | First>\n\nChapter one body.\n\n<fig #fig:one src=one.png | A chapter-one figure.>\n\n` +
   `<chapter | Second>\n\nChapter two body.\n`;

@@ -18,7 +18,7 @@ const article = (side) => `<meta type=article>
 <title | Two parts>
 </meta>
 
-<config toc toc-location=${side} note-position=margin />
+<config +toc toc-location=${side} note-position=margin />
 
 <# The first part #>
 

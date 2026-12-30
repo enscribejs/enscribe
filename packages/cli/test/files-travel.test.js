@@ -619,7 +619,7 @@ export async function run_tests() {
   kase('a website\'s page reads and shows files by their web addresses (#625)', async () => {
     const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
     writeTree(root, {
-      'site/index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<config editable />\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds" | Birds>\n</nav>\n',
+      'site/index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<config +editable />\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds" | Birds>\n</nav>\n',
       'site/home.emd': '<meta type=article>\n<title | H>\n</meta>\n\n<include src="inc.emd?v=2" />\n\n<fig #fig:s src="my%20pic.png" | Spaced.>\n',
       'site/inc.emd': 'Included words.\n', 'site/my pic.png': PNG,
       'site/birds/index.emd': '<meta type=article>\n<title | B>\n</meta>\n\n<section src="my%20file.emd" | Part>\n\n<fig #fig:h src="my%20heron.png" | Heron.>\n',

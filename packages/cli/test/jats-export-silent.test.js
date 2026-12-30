@@ -154,12 +154,12 @@ export function run_tests() {
       assert.ok(/asset-not-copied/.test(k.err) && /gull\.png/.test(k.err), `the file that could not be copied is reported through the seam:\n${k.err}`);
       assert.ok(!/dangling-asset/.test(k.err), 'a package reports no dangling reference');
       assert.equal(invoke(['export-jats', p, '--package', '-o', join(dir, 'figures-pkg-q'), '--quiet']).err, '', '--quiet silences it');
-      // A document that opts out of its own messages (<config quiet />) opts out of these too: the export
+      // A document that opts out of its own messages (<config +quiet />) opts out of these too: the export
       // phase ends with the same clear the run's and the compiler's phases end with.
-      const quietDoc = write('figures-quiet.emd', '<config quiet />\n\nWords.\n\n<fig #fig:tern src=tern.png | A tern.>\n\n<fig #fig:gull src=gull.png | A gull.>\n');
-      assert.equal(invoke(['export-jats', quietDoc]).err, '', '<config quiet />: the lone file prints nothing');
-      assert.equal(invoke(['export-jats', quietDoc, '--package', '-o', join(dir, 'figures-pkg-cq')]).err, '', '<config quiet />: --package prints nothing');
-      console.log('PASS: the export\'s own warnings go on the file (jats-export:dangling-asset, jats-export:asset-not-copied); --quiet and <config quiet /> silence them');
+      const quietDoc = write('figures-quiet.emd', '<config +quiet />\n\nWords.\n\n<fig #fig:tern src=tern.png | A tern.>\n\n<fig #fig:gull src=gull.png | A gull.>\n');
+      assert.equal(invoke(['export-jats', quietDoc]).err, '', '<config +quiet />: the lone file prints nothing');
+      assert.equal(invoke(['export-jats', quietDoc, '--package', '-o', join(dir, 'figures-pkg-cq')]).err, '', '<config +quiet />: --package prints nothing');
+      console.log('PASS: the export\'s own warnings go on the file (jats-export:dangling-asset, jats-export:asset-not-copied); --quiet and <config +quiet /> silence them');
     });
 
     // ── #578: a settings block is in no region ──
@@ -172,7 +172,7 @@ export function run_tests() {
     };
 
     block('#578: a book whose only back matter is a settings block exports valid BITS, with no back region', () => {
-      const p = write('settings-book.emd', '<meta type=book title="Settings Book" />\n\n<config number-sections />\n\n<chapter | Otters>\n\nOtters swim.\n');
+      const p = write('settings-book.emd', '<meta type=book title="Settings Book" />\n\n<config +number-sections />\n\n<chapter | Otters>\n\nOtters swim.\n');
       const r = invoke(['render', p, '--fragment', '--no-embed', '--quiet']);
       const j = invoke(['export-jats', p, '--quiet']);
       assert.equal(j.code, 0);
@@ -184,7 +184,7 @@ export function run_tests() {
     });
 
     block('#578: an article whose only back matter is a settings block has no back region', () => {
-      const p = write('settings-article.emd', '<meta type=article title="Settings Article" />\n\n<config number-sections />\n\n# Herons\n\nHerons wade.\n');
+      const p = write('settings-article.emd', '<meta type=article title="Settings Article" />\n\n<config +number-sections />\n\n# Herons\n\nHerons wade.\n');
       const r = invoke(['render', p, '--fragment', '--no-embed', '--quiet']);
       const j = invoke(['export-jats', p, '--quiet']);
       assert.ok(!/<back>/.test(j.out), `no <back>:\n${squash(j.out)}`);
@@ -196,7 +196,7 @@ export function run_tests() {
 
     block('#578: a settings block written inside a book chapter does not end the chapter', () => {
       const p = write('settings-mid.emd',
-        '<meta type=book title="Probe Book" />\n\n<chapter | Otters>\n\nOtters swim.\n\n<config number-sections />\n\nOtters also dive.\n\n<chapter | Voles>\n\nVoles dig.\n');
+        '<meta type=book title="Probe Book" />\n\n<chapter | Otters>\n\nOtters swim.\n\n<config +number-sections />\n\nOtters also dive.\n\n<chapter | Voles>\n\nVoles dig.\n');
       const r = squash(invoke(['render', p, '--fragment', '--no-embed', '--quiet']).out);
       const j = invoke(['export-jats', p, '--quiet']);
       const chapter1 = (r.match(/<book-part book-part-type="chapter" id="sec:otters">.*?<\/book-part>/) ?? [''])[0];

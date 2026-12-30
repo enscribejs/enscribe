@@ -30,7 +30,7 @@ it with "figure 1", linked to the figure.
 A reference can come before or after the thing it refers to.
 
 Enscribe numbers every figure, table, equation or theorem that has a label. To number every figure,
-add <`<config number-figures />`>. To number none, add <`<config number-figures=false />`>. A
+add <`<config +number-figures />`>. To number none, add <`<config number-figures=false />`>. A
 <`<config>`> tag sets an option for the whole document; put it at the start or the end. The settings
 for the other kinds are listed in <xref @sec:config-options>.
 
@@ -125,7 +125,7 @@ label to a heading, write it this way.
 title, here "Method".
 </list>
 
-To number headings, add <`<config number-sections />`>. A reference to a heading then shows
+To number headings, add <`<config +number-sections />`>. A reference to a heading then shows
 "section 1".
 
 A figure or a table with <`-numbered`> in its tag has no number either, and no title of its own. A

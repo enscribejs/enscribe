@@ -41,11 +41,6 @@
  *                                   from kwarg to child-tag form. The rest of
  *                                   accepted stay as kwargs on the canonical
  *                                   eHTML node.
- *   booleanKwargs    Set<string>  — kwargs that are boolean markers (e.g.
- *                                   `+corresponding`); always stay as kwargs;
- *                                   never lifted to child tags. Boolean
- *                                   markers are also accepted (no need to
- *                                   re-list in acceptedKwargs).
  *   childAllowlist   Set<string>  — child tags the tag accepts under the
  *                                   child-tag form. Used only when
  *                                   `validateChildren` is true.
@@ -128,7 +123,6 @@ export const STRUCTURED_ELEMENTS = new Map([
         'author', 'date',
         'doi', 'license', 'lang', 'version', 'keywords',
       ]),
-      booleanKwargs: new Set(),
       childAllowlist: new Set([
         'title', 'subtitle', 'author', 'editor', 'date',
         'doi', 'license', 'lang', 'version', 'keywords',
@@ -161,7 +155,6 @@ export const STRUCTURED_ELEMENTS = new Map([
     {
       acceptedKwargs: new Set(['name', 'affiliation', 'orcid', 'email']),
       liftedKwargs: new Set(['name', 'affiliation', 'orcid', 'email']),
-      booleanKwargs: new Set(['corresponding']),
       childAllowlist: new Set(['name', 'affiliation', 'orcid', 'email']),
       validateChildren: true,
       wordsAre: 'name',
@@ -184,7 +177,6 @@ export const STRUCTURED_ELEMENTS = new Map([
     {
       acceptedKwargs: new Set(['name', 'affiliation', 'orcid', 'email', 'role']),
       liftedKwargs: new Set(['name', 'affiliation', 'orcid', 'email']),
-      booleanKwargs: new Set(),
       childAllowlist: new Set(['name', 'affiliation', 'orcid', 'email']),
       validateChildren: true,
       wordsAre: 'name',   // as <author>'s (editor.md; reply 71 to session 39)

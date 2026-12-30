@@ -1,7 +1,7 @@
 <meta type=article title="The number alone: format=number (#540)">
 </meta>
 
-<config number-sections />
+<config +number-sections />
 
 <section #sec:model | The model>
 

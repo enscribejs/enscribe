@@ -97,22 +97,12 @@ export function mapAttributes(node, vocab, target, emit) {
   // only when the value DEVIATES from the attribute's declared default (#230):
   // a deviating true → the bare presence form; a deviating false → the
   // transparent `name="false"` form. See the loop below for the polarity detail.
-  //
-  // #270: a boolean attribute may be declared either under enscribe_attributes.
-  // booleans (the common shape) OR as a boolean-VALUED kwarg — `values:
-  // ['true','false']`, e.g. <details>'s `open`, which also accepts the `open=true`
-  // kwarg form (mapped by the kwargs loop above). `boolDefOf` resolves a key to its
-  // declaration from either home, so the `+key` / `-key` form maps for both shapes
-  // without special-casing any tag.
+  // Every flag is declared under enscribe_attributes.booleans and kept in node.booleans (shorthand-syntax.md, "Boolean
+  // argument naming"), whichever way it was written (`+open`, `open=true`).
   const booleanDefs = vocab?.enscribe_attributes?.booleans ?? {};
-  const isBoolValuedKwarg = (d) =>
-    !!d && Array.isArray(d.values) && d.values.length === 2 &&
-    d.values.includes('true') && d.values.includes('false');
-  const boolDefOf = (key) =>
-    booleanDefs[key] ?? (isBoolValuedKwarg(kwargDefs[key]) ? kwargDefs[key] : undefined);
 
   for (const [key, value] of Object.entries(node.booleans ?? {})) {
-    const def = boolDefOf(key);
+    const def = booleanDefs[key];
     if (!def || def.handled_by === 'handler') continue;
     const name = def.maps_to?.[target];
     if (!name) continue;

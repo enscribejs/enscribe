@@ -177,6 +177,7 @@ import { run as runNumberingRule } from './numbering-rule.test.js';
 import { run as runFigureChapterNumber } from './figure-chapter-number.test.js';
 import { run as runScopedCellNumbering } from './scoped-cell-numbering.test.js';
 import { run as runBareBooleans } from './bare-booleans.test.js';
+import { run as runFlagsOneWay } from './flags-one-way.test.js';
 import { run as runVoidElements } from './void-elements.test.js';
 import { run as runTableCellPipe } from './table-cell-pipe.test.js';
 import { run as runTableHeaderCells } from './table-header-cells.test.js';
@@ -394,6 +395,7 @@ const suites = [
   ['figure-chapter-number',        runFigureChapterNumber],
   ['scoped-cell-numbering',        runScopedCellNumbering],
   ['bare-booleans',                runBareBooleans],
+  ['flags-one-way',                runFlagsOneWay],   // an on/off setting is set by its sign; a bare one is said (#985)
   ['void-elements',                runVoidElements],
   ['table-cell-pipe',              runTableCellPipe],
   ['table-header-cells',           runTableHeaderCells],

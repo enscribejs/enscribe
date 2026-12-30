@@ -104,7 +104,7 @@ as prose / block content.>
 </details>
 </minipage>
 
-<i | The +open boolean kwarg expands the disclosure by default.
+<i | The +open flag expands the disclosure by default.
 Maps to HTML's standard open attribute.>
 
 <## Arguments ##>
@@ -112,7 +112,7 @@ Maps to HTML's standard open attribute.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `open` | kwarg | `true` `false` | HTML's open attribute on &lt;details&gt;. |
+| `+open` / `-open` | flag | default off | HTML's open attribute on &lt;details&gt;: |
 </table>
 
 <# #sec:sh-endnotes | <`<endnotes>`> #>

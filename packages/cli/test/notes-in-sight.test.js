@@ -29,7 +29,7 @@ BLOCK note.
 const KINDS = ['MARGIN', 'END', 'FOOT', 'BLOCK', 'TABLE'];
 /** Where a note of this kind is in sight, where there is room for the margin. `all`: the document sets them all there. */
 const wide = (kind, all) => (kind === 'MARGIN' || (all && (kind === 'END' || kind === 'FOOT')) ? 'margin' : 'list');
-const ARTICLES = { single: '', all: '<config note-position=margin />', toc: '<config toc toc-location=left />' };
+const ARTICLES = { single: '', all: '<config note-position=margin />', toc: '<config +toc toc-location=left />' };
 const BOOKS = { chapter: '', box: '', all: 'note-position=margin', document: 'note-scope=document', section: 'note-scope=section', 'document-all': 'note-scope=document note-position=margin' };
 
 export async function run_tests() {

@@ -1025,7 +1025,7 @@
                   "type": "element",
                   "tagName": "details",
                   "properties": {
-                    "open": "true"
+                    "open": true
                   },
                   "children": [
                     {

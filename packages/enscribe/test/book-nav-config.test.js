@@ -161,7 +161,7 @@ export async function run() {
 
   // ── back-to-top: control + CSS in static; control in the live view ────────────────
   {
-    const { staticPage, chapterView } = chrome('<config back-to-top />');
+    const { staticPage, chapterView } = chrome('<config +back-to-top />');
     assert.ok(staticPage.includes(BACK_TO_TOP_BTN), 'back-to-top: static control present');
     assert.ok(staticPage.includes(BACK_TO_TOP_RULE), 'back-to-top: static CSS injected');
     assert.ok(chapterView.includes(BACK_TO_TOP_BTN), 'back-to-top: live control present in the view');
@@ -256,24 +256,24 @@ export async function run() {
     console.log('PASS: static ≡ live — one <config> drives an identical rail (hrefs aside)');
   }
 
-  // ── #226: `<config toc>` renders a whole-book contents OVERVIEW on the cover, in BOTH the
+  // ── #226: `<config +toc>` renders a whole-book contents OVERVIEW on the cover, in BOTH the
   //    separate-pages cover and the live cover view (the chapter rail is the book's sidebar
-  //    ToC; this is the landing index). No `<config toc>` ⇒ no overview (byte-identical cover). ─
+  //    ToC; this is the landing index). No `<config +toc>` ⇒ no overview (byte-identical cover). ─
   {
     const CONTENTS = '<nav class="enscribe-contents"';
 
-    // default book (no <config toc>): neither cover has the overview.
+    // default book (no <config +toc>): neither cover has the overview.
     const plain = chrome();
-    assert.ok(!plain.pages.get('index.html').includes(CONTENTS), 'no <config toc>: static cover has no overview');
-    assert.ok(!renderLiveCoverView(plain.model).includes(CONTENTS), 'no <config toc>: live cover has no overview');
+    assert.ok(!plain.pages.get('index.html').includes(CONTENTS), 'no <config +toc>: static cover has no overview');
+    assert.ok(!renderLiveCoverView(plain.model).includes(CONTENTS), 'no <config +toc>: live cover has no overview');
 
-    // <config toc>: the overview renders on BOTH covers.
-    const s = buildBook('<config toc />');
+    // <config +toc>: the overview renders on BOTH covers.
+    const s = buildBook('<config +toc />');
     const staticCover = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS }).get('index.html');
-    const l = buildBook('<config toc />');
+    const l = buildBook('<config +toc />');
     const liveCover = renderLiveCoverView(buildLiveBook({ numbered: l.numbered, file: l.file }));
-    assert.ok(staticCover.includes(CONTENTS), '<config toc>: static cover renders the contents overview');
-    assert.ok(liveCover.includes(CONTENTS), '<config toc>: live cover renders the contents overview');
+    assert.ok(staticCover.includes(CONTENTS), '<config +toc>: static cover renders the contents overview');
+    assert.ok(liveCover.includes(CONTENTS), '<config +toc>: live cover renders the contents overview');
     // cross-shape hrefs: static cross-page (`slug.html`, `slug.html#id`), live route (`?chapter=<stem>`).
     assert.ok(/href="counting-elephants\.html"/.test(staticCover), 'static overview: chapter href is the page URL');
     assert.ok(/href="counting-elephants\.html#/.test(staticCover), 'static overview: section href is page#anchor');
@@ -285,14 +285,14 @@ export async function run() {
     };
     assert.ok(listingOf(staticCover) && listingOf(liveCover), 'both covers emit the overview');
     assert.equal(listingOf(staticCover), listingOf(liveCover), 'static ≡ live: the cover overview is byte-identical once hrefs are normalised');
-    console.log('PASS: #226 — <config toc> renders the whole-book contents overview on the cover (static + live, parity)');
+    console.log('PASS: #226 — <config +toc> renders the whole-book contents overview on the cover (static + live, parity)');
   }
 
   // ── #226: `toc-location=left|right` on a book → a located non-fatal diagnostic (the rail is
   //    the book's sidebar ToC) and the overview still renders on the cover (always-renders). ──
   {
     const CONTENTS = '<nav class="enscribe-contents"';
-    const s = buildBook('<config toc toc-location=left />');
+    const s = buildBook('<config +toc toc-location=left />');
     const cover = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS }).get('index.html');
     assert.ok(cover.includes(CONTENTS), 'toc-location=left: the overview still renders on the cover');
     assert.ok(s.file.messages.some((m) => m.source === 'book-navigation' && m.ruleId === 'toc-location-on-book'),
@@ -302,7 +302,7 @@ export async function run() {
 
   // ── #459 part 2: the combined expanding nav — separate-pages + live (via chrome()) ─────────
   {
-    const { staticPage, chapterView } = chrome('<config combined-nav />');
+    const { staticPage, chapterView } = chrome('<config +combined-nav />');
     for (const [surface, html] of [['static', staticPage], ['live', chapterView]]) {
       // ONE combined panel absorbs both navs: the rail is `--combined`, and there is NO separate
       // on-this-page rail (its sections appear inline under the current chapter's entry).
@@ -329,7 +329,7 @@ export async function run() {
 
   // ── #459 part 2: chapter-nav-side=right places the single combined panel on the right ─────
   {
-    const { staticPage } = chrome('<config combined-nav chapter-nav-side=right />');
+    const { staticPage } = chrome('<config +combined-nav chapter-nav-side=right />');
     assert.ok(staticPage.includes(COMBINED_RAIL) && staticPage.includes(DOCK_RIGHT) && !staticPage.includes(DOCK_LEFT),
       'combined chapter-nav-side=right: the single panel stands in the right box');
     console.log('PASS: #459 part 2 — combined nav takes one configurable side (chapter-nav-side)');
@@ -337,7 +337,7 @@ export async function run() {
 
   // ── #459 part 2: combined-nav on-this-page=false → chapters only, no expansion ─────────────
   {
-    const { staticPage } = chrome('<config combined-nav on-this-page=false />');
+    const { staticPage } = chrome('<config +combined-nav on-this-page=false />');
     assert.ok(staticPage.includes(COMBINED_RAIL), 'combined on-this-page=false: still the combined nav');
     assert.ok(!staticPage.includes(RAIL_ITEM_OPEN) && !staticPage.includes(RAIL_SECTIONS),
       'combined on-this-page=false: chapters only — no current-chapter expansion, no section lists');
@@ -353,7 +353,7 @@ export async function run() {
       '<chapter #c3 | Three>', '', 'Body.', '', '<# #s3 | Gamma #>', '', 'c',
     ].join('\n');
     const render = (src) => String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(src));
-    const combined = render(BOOK.replace('</meta>', '</meta>\n\n<config combined-nav />'));
+    const combined = render(BOOK.replace('</meta>', '</meta>\n\n<config +combined-nav />'));
     assert.ok(combined.includes(COMBINED_RAIL), 'single-scroll combined: the combined nav renders');
     assert.ok(!combined.includes(ON_THIS_PAGE), 'single-scroll combined: on-this-page absorbed');
     assert.equal(combined.split(RAIL_ITEM_OPEN).length - 1, 1, 'single-scroll combined: exactly one chapter open (the first)');

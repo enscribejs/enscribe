@@ -56,7 +56,7 @@ import { TAGNAME_TO_SIGIL } from '@enscribejs/enscribe/core/tagname-sigil-map';
 // The grammar's generated parser: asked how a written sign or link reads back (signReadsAs, linkAddressFirst).
 import { parse as parseTag } from '@enscribejs/enscribe/parser/generated/parser';
 // The one writer of a setting's value, and the grammar's answer to "does this read back as written?" (#1099).
-import { kwargValue, bareOrQuoted, readsBareAfterEquals, grammarReads } from '@enscribejs/enscribe/core/setting-value';
+import { kwargValue, flagSource, bareOrQuoted, readsBareAfterEquals, grammarReads } from '@enscribejs/enscribe/core/setting-value';
 // The <cite> interior grammar's own writer (see ARGUMENT_INTERIORS).
 import { citeArgsSource } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 // The document's strict mode: which registers it reads (shortestRegisterRead). The reader's
@@ -66,6 +66,7 @@ import { detectStrictMode, buildEnscribePipeline, liftToCanonicalMdast, readLink
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { opensWithTag } from '@enscribejs/enscribe/core/tag';
 import { discover } from '@enscribejs/enscribe/core/walkers/discover';
+import { isOrderedList, isListKindWord } from '@enscribejs/enscribe/core/list-kind';
 // The Markdown half of writing text is the Markdown writer's own escape function (the engine
 // of remark-stringify). See writeText.
 import { toMarkdown } from 'mdast-util-to-markdown';
@@ -698,13 +699,9 @@ function genericAttrs(node) {
   for (const r of node.atRefs ?? []) s += ' @' + r;
   // A positional is a word, or a bracketed list of values (`[a, b]`).
   for (const p of node.positional ?? []) s += ' ' + (Array.isArray(p) ? `[${p.map((v) => listItem(oneLine(v))).join(', ')}]` : p);
-  for (const [k, v] of Object.entries(node.kwargs ?? {})) {
-    // The gate's second home for a flag: it keeps some flags in `kwargs` as real booleans
-    // (a structured child's `+corresponding`). Written back as the flag it was — the inverse
-    // of the gate's move, not a repair of it. TRACKED in #490 (finding F4): the gate has two
-    // homes for a flag; this line goes when it has one.
-    s += typeof v === 'boolean' ? flag(k, v) : ` ${k}=${kwargValue(oneLine(v))}`;
-  }
+  // A flag is kept with the flags, whichever way it was written, and written with its sign, below (shorthand-syntax.md,
+  // "Boolean argument naming").
+  for (const [k, v] of Object.entries(node.kwargs ?? {})) s += ` ${k}=${kwargValue(oneLine(v))}`;
   // What an element carries beside a body kept as written (a caption, a title read from an attribute: `parts`) is
   // written back as the attribute of its name, its content as text (lift-lower-round-trip.md, "Captions, titles and
   // names"), so that it reads back through both readings of such an attribute (escape-rules-spec.md).
@@ -759,7 +756,7 @@ function bodyChildSource(node, inside) {
   return children.map((child) => child.writtenAs ?? `<${child.tagname}>\n${serializeBlocks(child.content, PROSE)}\n</${child.tagname}>`).join('\n');
 }
 
-const flag = (name, on) => ` ${on === false ? '-' : '+'}${name}`;
+const flag = (name, on) => ` ${flagSource(name, on)}`;
 
 /**
  * The sigil spelling of a tag the cipher map has a sigil for: `<SIGIL attrs | content SIGIL>`.
@@ -790,21 +787,22 @@ const isListTag = (node) => node?.type === 'enscribeTag' && node.tagname === 'li
  * by markers (notes/specs/lists.md).
  */
 function serializeList(node, previousSibling, where = PROSE) {
-  const ordered = node.booleans?.ordered === true;
-  const followsItsOwnKind = isListTag(previousSibling) && (previousSibling.booleans?.ordered === true) === ordered;
+  const ordered = isOrderedList(node);
+  const followsItsOwnKind = isListTag(previousSibling) && isOrderedList(previousSibling) === ordered;
   if (CALL.target === 'markdown' && idiomHolds(node) && !followsItsOwnKind) return serializeMarkdownList(node, where);
   return listConstruct(node, where);
 }
 
 /**
- * Whether Markdown's idiom holds the list's attributes: at most its flag `ordered`, and an ordered list's start; and
+ * Whether Markdown's idiom holds the list's attributes: at most its kind (`ordered`), and an ordered list's start; and
  * no item's (an id or a class written on `<li | …>`).
  */
 function idiomHolds(node) {
-  const ordered = node.booleans?.ordered === true;
+  const ordered = isOrderedList(node);
   const { start, ...otherSettings } = node.kwargs ?? {};
-  const otherFlags = Object.entries(node.booleans ?? {}).filter(([name, on]) => name !== 'ordered' && on !== false);
-  return !node.id && !(node.classes?.length) && !(node.positional?.length) && !Object.keys(otherSettings).length
+  const otherFlags = Object.entries(node.booleans ?? {}).filter(([, on]) => on !== false);
+  const otherWords = (node.positional ?? []).filter((word) => !isListKindWord(word));
+  return !node.id && !(node.classes?.length) && !otherWords.length && !Object.keys(otherSettings).length
     && !otherFlags.length && (start == null || (ordered && /^\d+$/.test(String(start))))
     && (node.content ?? []).every((item) => !genericAttrs(item));
 }
@@ -817,7 +815,7 @@ function listConstruct(node, where = PROSE) {
 
 /** Markdown's list (`- item` / `N. item`), the `markdown` target, standing in `where`. */
 function serializeMarkdownList(node, where = PROSE) {
-  const ordered = node.booleans?.ordered === true;
+  const ordered = isOrderedList(node);
   let number = ordered ? Number.parseInt(String(node.kwargs?.start ?? 1), 10) : 0;
   const items = (node.content ?? []).filter((item) => item?.tagname === 'li').map((item) => {
     const marker = ordered ? `${number++}. ` : '- ';

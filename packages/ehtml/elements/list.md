@@ -12,13 +12,18 @@ enscribe_attributes:
     maps_to: id
   classes:
     maps_to: class
-  booleans:
-    ordered:
-      default: false
-      html_name: ol
+  positional:
+    - name: type
+      kind: word
+      values: [unordered, ordered]
+      default: unordered
+      html_names: { ordered: ol }
       notes: |
-        An ordered list: `<list ordered>`, or `+ordered`. In HTML the flag is the element's name: an
-        ordered list is <ol>, any other <ul> (packages/ehtml/SPEC.md, the html_name field).
+        The list's kind: `<list ordered>`, or `type=ordered`, for an ordered list; `unordered`, the
+        default, for any other (shorthand-syntax.md, "A positional word's named spelling", as `csv` is for
+        `<table csv>`). In HTML the kind is the element's name: an ordered list is <ol>, any other <ul>
+        (packages/ehtml/SPEC.md, the html_name field).
+  booleans:
     reversed:
       default: false
       notes: |

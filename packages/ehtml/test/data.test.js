@@ -202,13 +202,13 @@ const SEMANTIC_FAMILIES = new Set([
   check(`every html_name is emd- and the entry's own name, or a name with no hyphen (bad: ${badForm.join(', ') || 'none'})`, badForm.length === 0);
   check(`no entry an author never writes has an html_name (named: ${outputOnlyNamed.join(', ') || 'none'})`, outputOnlyNamed.length === 0);
   check(`no two entries share an html_name (shared: ${shared.join('; ') || 'none'})`, shared.length === 0);
-  // A flag may name the element (SPEC.md, the html_name field): `list` is <ul>, and <ol> when it is ordered.
+  // A positional value may name the element (SPEC.md, the html_name field): `list` is <ul>, and <ol> when it is ordered.
   // Such a name is HTML's own, and no other entry's.
-  const flagNamed = primaries.flatMap(([key, e]) => Object.entries(e.enscribe_attributes?.booleans ?? {}).filter(([, f]) => f?.html_name !== undefined).map(([name, f]) => [key, name, f.html_name]));
+  const flagNamed = primaries.flatMap(([key, e]) => (e.enscribe_attributes?.positional ?? []).flatMap((p) => Object.entries(p?.html_names ?? {}).map(([value, n]) => [key, `${p.name}=${value}`, n])));
   const flagBad = flagNamed.filter(([, , n]) => !/^[a-z][a-z0-9]*$/.test(n) || byName.has(n)).map(([key, name, n]) => `${key} ${name}=${n}`);
-  check(`every flag's html_name is HTML's own name and no entry's (bad: ${flagBad.join(', ') || 'none'})`, flagBad.length === 0);
+  check(`every positional value's html_name is HTML's own name and no entry's (bad: ${flagBad.join(', ') || 'none'})`, flagNamed.length > 0 && flagBad.length === 0);
   check('the list is written <ul>, and <ol> when it is ordered', VOCABULARY.list?.html_name === 'ul'
-    && VOCABULARY.list?.enscribe_attributes?.booleans?.ordered?.html_name === 'ol');
+    && VOCABULARY.list?.enscribe_attributes?.positional?.find((p) => p?.name === 'type')?.html_names?.ordered === 'ol');
   check('the two list tags an author may place have an html_name',
     VOCABULARY.endnotes?.html_name === 'emd-endnotes' && VOCABULARY.bibliography?.html_name === 'emd-bibliography');
 

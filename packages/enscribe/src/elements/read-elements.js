@@ -28,7 +28,7 @@ import { ejectsFromParagraph } from '../interpreter/lib/split-block-paragraphs.j
 import { keepsWhole } from './keeps-whole.js';
 import { APPARATUS_TAGS } from '../interpreter/lib/apparatus-allowlists.js';
 import { BACK_MATTER_TAGS, listStandsInBody } from '../interpreter/lib/back-matter.js';
-import { shorthandExpandsIn } from '../interpreter/plugins/normalize-to-canonical.js';
+import { shorthandExpandsIn, isKnownBoolean } from '../interpreter/plugins/normalize-to-canonical.js';
 
 // Rule 3 (ehtml-spelling.md, "Names"): a tag Enscribe acts on is written with this prefix.
 const OWN = 'emd-';
@@ -458,14 +458,14 @@ const DECLARED = new Map(Object.entries(VOCABULARY).map(([key, entry]) => {
 
 /**
  * An element's attributes as the shorthand's settings (ehtml-spelling.md, "What a tag carries"): its id, its classes,
- * its flags (an attribute the entry names as a boolean: present is on, `="false"` is off), its bare words (an
- * attribute the entry names as a positional word) and its settings (every other attribute). Each name is the entry's
- * own, whatever the capitals it reaches the reader with (`DECLARED`).
+ * its flags (an attribute that names one of the tag's on/off settings, by the gate's one answer, `isKnownBoolean`, a
+ * `<config>`'s included: present is on, `="false"` is off; #985), its bare words (an attribute the entry names as a
+ * positional word) and its settings (every other attribute). Each name is the entry's own, whatever the capitals it
+ * reaches the reader with (`DECLARED`).
  */
 function settingsOf(el, named, reader) {
   const attrs = VOCABULARY[named.key].enscribe_attributes ?? {};
   const words = (attrs.positional ?? []).map((p) => p.name);
-  const flags = attrs.booleans ?? {};
   const declared = DECLARED.get(named.key);
   const out = { id: null, classes: [], kwargs: { ...named.kwargs }, booleans: {}, positional: [] };
   for (const [property, value] of Object.entries(el.properties ?? {})) {
@@ -475,7 +475,7 @@ function settingsOf(el, named, reader) {
     if (name === 'slot' && reader.placed.has(el)) continue;   // a built file's, placing the tag in its host's slot
     if (name === 'id') out.id = text;
     else if (name === 'class') out.classes = text.split(/\s+/).filter(Boolean);
-    else if (Object.hasOwn(flags, name)) out.booleans[name] = text !== 'false';
+    else if (isKnownBoolean(named.key, name)) out.booleans[name] = text !== 'false';
     else if (words.includes(name)) out.positional[words.indexOf(name)] = text;
     else out.kwargs[name] = text;
   }

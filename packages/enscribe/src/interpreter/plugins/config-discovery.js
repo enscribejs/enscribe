@@ -26,7 +26,7 @@
 import { isEnscribeTag } from '../../core/tag.js';
 import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
-import { validateConfigValue, isRetiredConfigValue } from '../lib/apparatus-allowlists.js';
+import { validateConfigValue, isRetiredConfigValue, isBooleanConfigKwarg } from '../lib/apparatus-allowlists.js';
 
 // #251: "is this a <config>?" derives from the vocab `configuration` category —
 // the single source the #232 capstone established (normalize-to-canonical.js's
@@ -63,7 +63,11 @@ export function enscribeConfigDiscovery() {
     const config = new Map();
 
     visitConfigs(tree.children ?? [], (node) => {
-      const kwargs = node.kwargs ?? {};
+      // A flag is kept with the tag's flags (shorthand-syntax.md, "Boolean argument naming"), whichever way it was written
+      // (`+toc`, `toc=true`): it is the setting, `true` or `false`, as the text every reader of the settings reads. A
+      // signed name that is not one of <config>'s flags is no setting (`+flooble`).
+      const flags = Object.entries(node.booleans ?? {}).filter(([key]) => isBooleanConfigKwarg(key)).map(([key, on]) => [key, on ? 'true' : 'false']);
+      const kwargs = { ...(node.kwargs ?? {}), ...Object.fromEntries(flags) };
       for (const [key, value] of Object.entries(kwargs)) {
         // #836: a word the key once took and no longer means anything by (the numbering keys'
         // `labeled` and its spelling `labelled`) is accepted, says nothing, and is no setting:

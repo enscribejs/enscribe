@@ -20,7 +20,10 @@ enscribe_attributes:
       kind: word
       values: [csv, tsv, json, yaml, md]
       notes: |
-        The format word names the language the rows are written in. `md` is a
+        The format word names the language the rows are written in, and it is
+        the short spelling of the named value `format`: `<table csv>` is
+        `<table format=csv>` (shorthand-syntax.md, "A positional word's named
+        spelling"). `md` is a
         Markdown pipe table: `<table md>…</table>` is the tagged spelling of the
         bare pipe table, and the two are one node. `csv`, `tsv`, `json` and
         `yaml` are data formats. When absent, content is treated as raw HTML
@@ -42,7 +45,7 @@ enscribe_attributes:
         Whether this table is numbered; with no flag and no setting for its
         kind, it is numbered when it has a label. Its own flag decides first
         (+numbered / -numbered, or numbered=true / numbered=false), then the
-        document's setting for its kind (`<config number-tables />`, or
+        document's setting for its kind (`<config +number-tables />`, or
         `number-tables=false`), then its label: the one rule of every counted
         kind (notes/specs/interpreter.md §3.7). It counts in the table sequence,
         and a numbered table carries "Table N." in its caption.

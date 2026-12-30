@@ -551,7 +551,7 @@ export function run_tests() {
     const labels = [...book.matchAll(/Figure\s+([0-9.]+)/g)].map((m) => m[1]);
 
     // Cross-chapter resolution: the asset declared in ch1 places a data: URI figure in ch2 and adopts
-    // its id. The book is UNnumbered (no <config number-sections>), so floats number flat (#246/core) —
+    // its id. The book is UNnumbered (no <config +number-sections>), so floats number flat (#246/core) —
     // the two placed figures are "Figure 1" / "Figure 2", not chaptered "2.1 / 2.2". Cross-chapter
     // placement + id adoption are what this asserts; the figure number is incidental.
     assert.equal(imgs.length, 2, 'two placed images (both asset references resolved cross-file)');

@@ -46,10 +46,10 @@ const page = (title, body) => `<meta type=article title="${title}" />\n\n${body}
 function writeSite(dir, { sidebar, footer, footerSource = `${FOOTER_WORDS}: <a https://example.org | a web address>, *emphasis* and \`code\`.\n` }) {
   for (const d of ['home', 'tides', 'book']) mkdirSync(join(dir, d), { recursive: true });
   writeFileSync(join(dir, 'home', 'index.emd'), page('Home', 'Words on the home page.'));
-  writeFileSync(join(dir, 'tides', 'index.emd'), page('Tides', '<config toc toc-location=left />\n\n<# One #>\n\nWords about the tides.<note | A note.>\n\n<# Two #>\n\nMore words.'));
+  writeFileSync(join(dir, 'tides', 'index.emd'), page('Tides', '<config +toc toc-location=left />\n\n<# One #>\n\nWords about the tides.<note | A note.>\n\n<# Two #>\n\nMore words.'));
   writeFileSync(join(dir, 'book', 'index.emd'), '<meta type=book>\n<title | A book>\n</meta>\n\n<chapter | The first chapter>\n\nWords of the first chapter.\n\n<chapter | The second chapter>\n\nWords of the second.\n');
   if (footerSource != null) writeFileSync(join(dir, 'footer.emd'), footerSource);
-  writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n' + (sidebar ? '<config sidebar />\n\n' : '')
+  writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n' + (sidebar ? '<config +sidebar />\n\n' : '')
     + '<nav>\n<item src="home" +homepage | Home>\n<item src="tides" | Tides>\n<item src="book" | The book>\n</nav>\n'
     + (footer ? '\n<footer src="footer.emd" />\n' : ''));
 }

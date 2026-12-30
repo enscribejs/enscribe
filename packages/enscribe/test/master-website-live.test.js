@@ -159,7 +159,7 @@ export async function run() {
   // (Removed with the maintainer's nav-only decision: the shell's `buildOnThisPage` rail builder and its
   // frame/aside-skip unit test. The website shell no longer manufactures an on-this-page rail — it
   // renders the nav bar; the PAGE owns its layout, including whether it has a ToC. A page's rail comes
-  // only from the page itself: an article's `<config toc>`, a book's own chapter-rail + on-this-page.)
+  // only from the page itself: an article's `<config +toc>`, a book's own chapter-rail + on-this-page.)
 
   // (Retired with the old docs-site: the GENERATED Documentation catalog block — it imported
   // docs-site/gen-reference.js (buildLayer1Catalog/buildShorthandCatalog) to render the auto-built
@@ -181,7 +181,7 @@ export async function run() {
       const toggle = root.querySelector('.enscribe-site-dropdown-toggle');
       assert.ok(toggle && /Docs/.test(toggle.textContent), 'a <nav-group> renders a top-bar dropdown toggle');
       assert.strictEqual(toggle.tagName, 'SUMMARY', 'the dropdown toggle is a native <summary> (not a JS-wired <button>)');
-      // Sidebar (ON-path): the master opts in via <config sidebar> (S1.5 — default OFF). The group is
+      // Sidebar (ON-path): the master opts in via <config +sidebar> (S1.5 — default OFF). The group is
       // a NON-LINK label; its child pages are links.
       const sidebar = root.querySelector('.enscribe-site-sidebar');
       assert.ok(sidebar, 'the opted-in sidebar is mounted');
@@ -271,11 +271,11 @@ export async function run() {
     }
   }
 
-  // ── S1.5: the left sidebar is OFF by default — the off-path (no <config sidebar>) ──
+  // ── S1.5: the left sidebar is OFF by default — the off-path (no <config +sidebar>) ──
   {
     const { dom, orig } = installDom();
     try {
-      // A master WITHOUT <config sidebar> — the default. Same nav page (home.emd, served from FILES),
+      // A master WITHOUT <config +sidebar> — the default. Same nav page (home.emd, served from FILES),
       // no opt-in: the chrome must mount with NO left sidebar, the top bar carrying the nav.
       const offMaster = [
         '<meta type=website>', '<title | Off Site>', '</meta>', '',
@@ -284,10 +284,10 @@ export async function run() {
       const root = await mountLiveWebsite('#root', offMaster);
       assert.ok(root.querySelector('.enscribe-site-header'), 'the top bar (a website\'s primary nav) is always built');
       assert.ok(!root.querySelector('.enscribe-site-sidebar'),
-        'a default master (no <config sidebar>) mounts NO left sidebar — the top bar is the only nav');
+        'a default master (no <config +sidebar>) mounts NO left sidebar — the top bar is the only nav');
       assert.ok(root.querySelector('[data-enscribe-content]').innerHTML.includes('Welcome to the site'),
         'content still lands on the first page with the sidebar off');
-      console.log('PASS: S1.5 — the left sidebar is OFF by default (a master opts in via <config sidebar>)');
+      console.log('PASS: S1.5 — the left sidebar is OFF by default (a master opts in via <config +sidebar>)');
     } finally {
       restoreDom(orig);
     }
@@ -393,7 +393,7 @@ export async function run() {
       const root = await mountLiveWebsite('#root', FILES['numbering-site.emd']);
       const content = () => root.querySelector('[data-enscribe-content]');
 
-      // Page A (Alpha, first/default): sections are UNnumbered (no <config number-sections>; default OFF),
+      // Page A (Alpha, first/default): sections are UNnumbered (no <config +number-sections>; default OFF),
       // and the page title carries no number.
       assert.strictEqual(content().querySelectorAll('.section-number').length, 0,
         'page A: section headings are unnumbered by default (numbering is opt-in)');
@@ -588,8 +588,8 @@ export async function run() {
         const figSel = root.querySelector('.enscribe-settings-panel select[data-doc="number-figures"]');
         figSel.value = 'false';
         figSel.dispatchEvent(new dom.window.Event('change'));
-        assert.ok(/<config[^>]*\bnumber-figures=false\b/.test(stub.last.value),
-          'a numbering toggle writes number-figures=false into the page <config>');
+        assert.ok(/<config[^>]*\s-number-figures\b/.test(stub.last.value),
+          'a numbering toggle writes -number-figures into the page <config>, with its sign');
         const locSel = root.querySelector('.enscribe-settings-panel select[data-doc="toc-location"]');
         locSel.value = 'left';
         locSel.dispatchEvent(new dom.window.Event('change'));

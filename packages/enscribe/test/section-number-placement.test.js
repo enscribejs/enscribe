@@ -1,6 +1,6 @@
 // Section-number placement: the rule, over every rendered fixture (#497).
 //
-// With `<config number-sections>` the numbering pass numbers each OUTLINE CONTAINER
+// With `<config +number-sections>` the numbering pass numbers each OUTLINE CONTAINER
 // (section / sub-section / sub-sub-section / book-part), and the render shows that
 // number ONCE: a <section-number> at the start of the container's own title, inside
 // the title's heading (render-quality.md RQ-DOC-M4; the `html_output` notes of
@@ -112,11 +112,11 @@ export function checkSectionNumberPlacement(html) {
 const INLINE_CASES = [
   // The heading wrap off: the number is a direct child of the title element.
   ['inline: heading-tags=false',
-    '<config number-sections heading-tags=false />\n\n# Alpha\n\nText.\n\n## Beta\n\nMore.\n'],
+    '<config +number-sections heading-tags=false />\n\n# Alpha\n\nText.\n\n## Beta\n\nMore.\n'],
   // A numbered chapter with no title (#506): it has an empty title element, and its number
   // sits in that title's heading, as every other numbered container's does.
   ['inline: untitled numbered chapter (#506)',
-    '<meta type=book title="B">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:untitled />\n\n' +
+    '<meta type=book title="B">\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:untitled />\n\n' +
     'Body.\n\n<section | Named section>\n\nText.\n\n<chapter | Named chapter>\n\nText.\n'],
 ];
 

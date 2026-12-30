@@ -24,6 +24,7 @@ import yaml from 'js-yaml';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
+import { listKindWords } from '@enscribejs/enscribe/core/list-kind';
 import { FILE_NOT_FOUND, FOLDER_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { fromTheTop, lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
@@ -2818,16 +2819,17 @@ const BUILDERS = {
   },
   blockquote: (n) => ({ type: 'blockquote', children: mapBlocks(blocksOf(n), { ...FLOW, container: 'quote' }) }),
   // A list: the `<list>` tag, an `<li>` for each item, as every list is from the gate on (lists.md, "One shape";
-  // #484). `ordered` is its flag, and a start other than 1 and a number style (its marker) its settings. Each item
-  // holds its blocks; the gate decides its paragraphs, as for every list (shape-tokens.md, the tight/loose state).
+  // #484). Its kind is its row's `type` (`list[type=ordered]`), written as the list's word, and a start other than 1 and
+  // a number style (its marker) its settings. Each item holds its blocks; the gate decides its paragraphs, as for every
+  // list (shape-tokens.md, the tight/loose state).
   list(n, at, taken, attrs) {
     const items = n.t === 'BulletList' ? n.c : n.c[1];
-    const ordered = attrs.ordered === 'true';
+    const ordered = attrs.type === 'ordered';
     const kwargs = {};
     if (ordered && attrs.start != null && Number(attrs.start) !== 1) kwargs.start = String(attrs.start);
     if (attrs.marker) kwargs.marker = attrs.marker;
     return makeTag('list', items.map((blocks) => makeTag('li', mapBlocks(blocks, { ...FLOW, container: 'list' }))),
-      { booleans: ordered ? { ordered: true } : {}, kwargs });
+      { positional: listKindWords(ordered), kwargs });
   },
   // A definition list: built from its terms and definitions, as `<dt>` and `<dd>`.
   dl: (n) => makeTag('dl', n.c.flatMap(([term, defs]) => [

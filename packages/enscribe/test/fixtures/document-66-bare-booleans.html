@@ -8,55 +8,13 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<style>
-/* Body listing — an in-flow contents block, after the title block, shown in full. */
-.enscribe-contents {
-  font-family: var(--enscribe-font-sans);
-  font-size: var(--enscribe-text-sm);
-  line-height: var(--enscribe-line-height-tight);
-  margin: 0 0 var(--enscribe-space-8);
-  padding-bottom: var(--enscribe-space-6);
-  border-bottom: 1px solid var(--enscribe-border);
-}
-.enscribe-contents-heading {
-  margin: 0 0 var(--enscribe-space-2);
-  font-family: var(--enscribe-font-sans);
-  font-size: var(--enscribe-text-base);
-  font-weight: 700;
-  color: var(--enscribe-text-primary);
-}
-.enscribe-contents ul {
-  list-style: none;
-  margin: 0;
-  padding-left: var(--enscribe-space-4);
-}
-.enscribe-contents > ul { padding-left: 0; }
-.enscribe-contents li { margin: 0; }
-.enscribe-contents a {
-  color: var(--enscribe-text-secondary);
-  text-decoration: none;
-  padding: var(--enscribe-space-1) 0;
-}
-.enscribe-contents a:hover { color: var(--enscribe-link); }
-
-/* Collapsible sidebar (toc-expand): the per-parent nested <details> stay interactive on
- * desktop — their summaries keep the native disclosure marker, unlike the always-open top
- * summary (hidden on desktop). The initial open/closed state is baked at build time from
- * toc-expand; the reader can toggle deeper levels. The summary holds the link (click the
- * marker to expand, the link to navigate). */
-.enscribe-toc--collapsible .enscribe-toc-sub > summary.enscribe-toc-sub-summary {
-  cursor: pointer;
-  list-style-position: outside;
-}
-.enscribe-toc--collapsible .enscribe-toc-sub-summary a { display: inline; }
-</style>
 <div class="enscribe-layout enscribe-layout--columns">
   <main class="enscribe-body">
     <article>
       <article-front>
         <title-block data-document-type="article">
           <article-title>
-            <h1>Bare boolean authoring forms (#219)</h1>
+            <h1>A bare flag sets nothing</h1>
           </article-title>
           <author>
             <name>The Enscribe Team</name>
@@ -64,22 +22,10 @@
         </title-block>
       </article-front>
       <article-body>
-        <nav class="enscribe-contents" aria-label="Contents">
-          <p class="enscribe-contents-heading">Contents</p>
-          <ul>
-            <li><a href="#sec:introduction"><toc-num>1</toc-num><toc-title>Introduction</toc-title></a>
-              <ul>
-                <li><a href="#sec:background"><toc-num>1.1</toc-num><toc-title>Background</toc-title></a></li>
-              </ul>
-            </li>
-            <li><a href="#sec:a-note-on-method">A Note on Method</a></li>
-            <li><a href="#sec:methods"><toc-num>3</toc-num><toc-title>Methods</toc-title></a></li>
-          </ul>
-        </nav>
         <p>
-          A bare boolean attribute means <code>true</code>, the same as the <code>=true</code> / <code>+flag</code> forms — and it is the
-          canonical HTML / eHTML spelling. <code>&#x3C;config toc number-sections></code> ≡ <code>&#x3C;config toc=true
-number-sections=true></code>. Only a <i>known</i> boolean promotes; a bare typo stays unrecognized.
+          An on/off setting is written with its sign, <code>+number-sections</code>, or with its value, <code>number-sections=true</code>. The bare
+          <code>toc</code> above sets nothing: this page has no contents list, and the build says so once, naming the line and the
+          spelling to write, <code>+toc</code>. The signed <code>+number-sections</code> is the setting, so the sections below are numbered.
         </p>
         <section id="sec:introduction">
           <section-title>
@@ -98,8 +44,9 @@ number-sections=true></code>. Only a <i>known</i> boolean promotes; a bare typo 
             <h2><section-number>2</section-number>Colophon</h2><a class="enscribe-heading-link" href="#sec:colophon" aria-label="Link to this heading: Colophon"></a>
           </section-title>
           <p>
-            <code>listed</code> defaults on, so its opt-out is the signed <code>-listed</code> — kept out of the contents listing, but
-            still <b>numbered</b> (2) and rendered. (<code>listed</code> is listing-only; it does not affect numbering.)
+            <code>listed</code> is on unless it is turned off, so its opt-out is the signed <code>-listed</code>. It would keep this section out of a
+            contents list; the section is still <b>numbered</b> (2) and shown. (<code>listed</code> is about the list only; it does not change
+            numbering.)
           </p>
         </section>
         <section numbered="false" id="sec:a-note-on-method">
@@ -107,8 +54,8 @@ number-sections=true></code>. Only a <i>known</i> boolean promotes; a bare typo 
             <h2>A Note on Method</h2><a class="enscribe-heading-link" href="#sec:a-note-on-method" aria-label="Link to this heading: A Note on Method"></a>
           </section-title>
           <p>
-            <code>numbered</code> defaults on, so its opt-out is <code>-numbered</code> — outside the numbered sequence: no number,
-            and the counter does not advance. (<code>numbered</code> is numbering-only; it is still <i>listed</i>.)
+            <code>numbered</code> is on unless it is turned off, so its opt-out is <code>-numbered</code>. This section has no number, and the count
+            does not move on. (<code>numbered</code> is about numbering only; the section would still be listed.)
           </p>
         </section>
         <section id="sec:methods">
@@ -116,8 +63,8 @@ number-sections=true></code>. Only a <i>known</i> boolean promotes; a bare typo 
             <h2><section-number>3</section-number>Methods</h2><a class="enscribe-heading-link" href="#sec:methods" aria-label="Link to this heading: Methods"></a>
           </section-title>
           <p>
-            A numbered section (3) — Colophon took 2 (a -listed section is still numbered); the -numbered note
-            did not advance the counter.
+            A numbered section (3). The Colophon took 2, since a <code>-listed</code> section is still numbered; the <code>-numbered</code> note did not
+            move the count on.
           </p>
         </section>
       </article-body>

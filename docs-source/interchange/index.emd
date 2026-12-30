@@ -6,7 +6,7 @@
 <author | Generated from the disposition tables (docs-gen/generate-docs.mjs)>
 </meta>
 
-<config toc-location=right number-tables=false toc=true />
+<config toc-location=right +toc -number-tables />
 
 Import and export do not aim at complete fidelity. They aim at a practical level of function, and an honest list of what does not translate. This page is that list. It is generated from the disposition tables, one per format, and a test runs every row of them through its converter.
 
@@ -101,7 +101,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `list` |  | `list[list-type=bullet]` | `list` (maps) |
 | `list` | written as Markdown `-` bullets | `list[list-type=bullet]` | `list` (maps) |
 | `li` |  | `list-item` | `li` (maps) |
-| `list[ordered=true]` |  | `list[list-type=order]` | `list[ordered=true]` (maps) |
+| `list[type=ordered]` |  | `list[list-type=order]` | `list[type=ordered]` (maps) |
 | `list` | holding a list | `list` | `list` (maps) |
 | `list` | an item holding two paragraphs | `list-item` | `list` (maps) |
 | `list` | an item holding display math | `list-item` | `list` (maps) |
@@ -113,9 +113,9 @@ One row for each construct both sides have. A cell says what the plain case does
 | Enscribe | Case | JATS | Not working yet | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `p.lead[id]` |  | `p[id]` | a known problem | The class of a paragraph is not written: JATS has no class. (a limit of JATS) | `p` (degrades) |
-| `list[ordered=true]` | starting at 3 | `list[list-type=order]` |  | The start number of a list is not written. | `list` (degrades) |
+| `list[type=ordered]` | starting at 3 | `list[list-type=order]` |  | The start number of a list is not written. | `list` (degrades) |
 | `list` | with `marker=square` | `list[list-type=bullet]` |  | The marker of a list is not written. | `list` (degrades) |
-| `list[ordered=true]` | reversed | `list[list-type=order]` |  | `reversed` is not written: the list counts up. | `list` (degrades) |
+| `list[type=ordered]` | reversed | `list[list-type=order]` |  | `reversed` is not written: the list counts up. | `list` (degrades) |
 </table>
 
 <### Emphasis & marking ###>
@@ -624,7 +624,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `sec[sec-type]` |  | `section[sec-type=methods]` | a known problem |
 | `list` |  | `list` |  |
 | `list[list-type=bullet]` |  | `list` |  |
-| `list[list-type=order]` |  | `list[ordered=true]` |  |
+| `list[list-type=order]` |  | `list[type=ordered]` |  |
 | `list[list-type=alpha-lower]` |  | `list[marker=lower-alpha]` | a known problem |
 | `disp-quote` |  | `blockquote` |  |
 | `disp-formula` |  | `display-math` |  |
@@ -867,7 +867,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `p` | `Para` | `p` (maps) |
 | `list` | `BulletList` | `list` (maps) |
 | `li` | `BulletList` | `li` (maps) |
-| `list[ordered=true]` | `OrderedList[start][style]` | `list` (maps) |
+| `list[type=ordered]` | `OrderedList[start][style]` | `list` (maps) |
 </table>
 
 <b | Comes across changed (degrades)>
@@ -1370,8 +1370,8 @@ In a Markdown file, or a file of another format than LaTeX, LaTeX written in the
 | `RawBlock[format=html]` | holding only an HTML comment | `comment` |
 | `BlockQuote` |  | `blockquote` |
 | `BulletList` |  | `list` |
-| `OrderedList` |  | `list[ordered=true][start]` |
-| `OrderedList` | numbered with letters or Roman numerals | `list[ordered=true][marker]` |
+| `OrderedList` |  | `list[type=ordered][start]` |
+| `OrderedList` | numbered with letters or Roman numerals | `list[type=ordered][marker]` |
 | `DefinitionList` |  | `dl` |
 | `Header` |  | `section[id]` |
 | `Header[level=2]` |  | `sub-section` |
@@ -1424,10 +1424,10 @@ In a Markdown file, or a file of another format than LaTeX, LaTeX written in the
 | `LineBlock` |  | `p` | A line block's line breaks are not kept; its lines join into one paragraph. (a limit of Enscribe) | each time |
 | `CodeBlock` | with a key-value attribute that no row it meets keeps | `code-block` | A code block's key-value attributes are not kept; its classes are. (a limit of Enscribe) | each time |
 | `BulletList` | loose, with blank lines between its items | `list` | The space between a list's items is not kept. (a limit of Enscribe) | each time |
-| `OrderedList[delim=OneParen]` |  | `list[ordered=true]` | A list's number delimiter, `1)`, is not kept. (a limit of Enscribe) | each time |
-| `OrderedList[delim=TwoParens]` |  | `list[ordered=true]` | A list's number delimiter, `(1)`, is not kept. (a limit of Enscribe) | each time |
-| `OrderedList[style=Example]` |  | `list[ordered=true]` | An example list's numbering across the document is not kept; the list counts from its own start. (a limit of Enscribe) | each time |
-| `OrderedList` | loose, with blank lines between its items | `list[ordered=true]` | The space between a list's items is not kept. (a limit of Enscribe) | each time |
+| `OrderedList[delim=OneParen]` |  | `list[type=ordered]` | A list's number delimiter, `1)`, is not kept. (a limit of Enscribe) | each time |
+| `OrderedList[delim=TwoParens]` |  | `list[type=ordered]` | A list's number delimiter, `(1)`, is not kept. (a limit of Enscribe) | each time |
+| `OrderedList[style=Example]` |  | `list[type=ordered]` | An example list's numbering across the document is not kept; the list counts from its own start. (a limit of Enscribe) | each time |
+| `OrderedList` | loose, with blank lines between its items | `list[type=ordered]` | The space between a list's items is not kept. (a limit of Enscribe) | each time |
 | `DefinitionList` | loose, its definitions paragraphs | `dl` | The space between a definition list's items is not kept. (a limit of Enscribe) | each time |
 | `Header[level>=4]` |  | `sub-sub-section` | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
 | `Header` | inside a block quote, a list item, a definition, a note, an abstract or a statement | `p` | A heading inside a block quote, a list, a note, an abstract or a statement is imported as a paragraph; an imported document has sections only in the flow of the document. (a limit of Enscribe) | each time |
@@ -2488,7 +2488,7 @@ Word is read through Pandoc's tree (every format Pandoc reads and writes): every
 <li> Pandoc reads the caption of each table and figure in a Word file made by Quarto as an ordinary paragraph above it. Meanwhile, move those words into the table's or figure's caption in the Enscribe file.
 <li> Pandoc leaves out a Word file's charts, SmartArt diagrams and the words of some text boxes, such as one in a table cell, and the import warns for each. Meanwhile, save each chart or diagram as a picture and add it to the Enscribe file.
 <li> Pandoc does not read a Word document's automatic heading numbers, such as 1 and 1.1, and the import warns that they are lost. Meanwhile, write <`<config number-sections=true />`> in the Enscribe file, and Enscribe numbers the headings itself.
-<li> Enscribe's import makes a contents list made by Word into an ordinary section titled "Contents", though Pandoc marks it as a contents list, and each of its lines ends in a page number from the printed document. Meanwhile, delete that section, and write <`<config toc />`> for Enscribe's own contents list.
+<li> Enscribe's import makes a contents list made by Word into an ordinary section titled "Contents", though Pandoc marks it as a contents list, and each of its lines ends in a page number from the printed document. Meanwhile, delete that section, and write <`<config +toc />`> for Enscribe's own contents list.
 <li> Enscribe puts a raised number after an author's name in a Word file, which points to an affiliation, inside the name, and the run warns that the author does not take it. Meanwhile, delete the number, and write the affiliation with the author in the Enscribe file's <`<meta>`>.
 </list>
 

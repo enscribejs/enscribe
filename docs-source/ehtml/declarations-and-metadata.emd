@@ -173,12 +173,12 @@ In HTML: an author does not write it. Enscribe makes it.
 | `affiliation` | kwarg |  | Author's institutional affiliation. |
 | `orcid` | kwarg |  | Author's ORCID identifier (e.g., 0000-0000-0000-0000). |
 | `email` | kwarg |  | Author's contact email address. |
-| `corresponding` | kwarg | `true` `false` | Marks this author as the corresponding author (JATS contrib corresp="yes"). |
+| `+corresponding` / `-corresponding` | flag | default off | Marks this author as the corresponding author (JATS contrib corresp="yes"). |
 </table>
 
 Produced by: canonical <`<author>`>.
 
-In HTML: <`<emd-author>`>. Its settings are attributes of the same names.
+In HTML: <`<emd-author>`>. Its flags and settings are attributes of the same names. A flag that is off has the value false: <`corresponding="false"`>.
 
 <## Examples ##>
 
@@ -205,8 +205,7 @@ form.>
 </minipage>
 
 <i | Kwarg form. Each lifted kwarg becomes a child tag at the gate;
-+corresponding stays as a boolean kwarg on the canonical
-eHTML \<author\>.>
++corresponding stays a flag on the canonical eHTML \<author\>.>
 
 <``` #code:eh-author-3 enscribe |
 <author +corresponding>
@@ -352,11 +351,11 @@ produces no output: it renders nothing, on the page or in an export.>
 number-equations, show-source, parse-data-tables, xref-prefix->).\*
 
 <code #code:eh-config-3 language=enscribe>
-<config number-theorems number-figures=false />
+<config +number-theorems number-figures=false />
 </code>
 
 <minipage #mp:eh-config-3 -numbered>
-<config number-theorems number-figures=false />
+<config +number-theorems number-figures=false />
 </minipage>
 
 <i | With no setting, an element is numbered when it carries a label

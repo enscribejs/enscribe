@@ -278,11 +278,11 @@ note. The other columns show exactly what you wrote.
 <`parse-columns="note, crop"`>.
 <li> To show formatting in every column, add the flag <`+parse-text`> instead.
 <li> To show formatting in every data table of the document, write
-<`<config parse-data-tables />`> once, at the start or the end of the document. The <`<config>`>
+<`<config +parse-data-tables />`> once, at the start or the end of the document. The <`<config>`>
 tag sets an option for the whole document.
 </list>
 
-With <`+parse-text`>, or <`<config parse-data-tables />`>, the header row shows formatting too.
+With <`+parse-text`>, or <`<config +parse-data-tables />`>, the header row shows formatting too.
 With <`parse-columns`> alone, the header row shows exactly what you wrote: you name each column
 in <`parse-columns`> by the words of its heading.
 

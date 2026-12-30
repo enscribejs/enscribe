@@ -67,10 +67,10 @@ A closing paragraph after the tables.
 
 const DOCUMENTS = {
   'article.emd': `<meta type=article>\n<title | Wide tables in an article>\n</meta>\n\n${BODY}`,
-  'article-rail.emd': `<meta type=article>\n<title | Wide tables beside a contents rail>\n</meta>\n\n<config toc toc-location=right />\n\n${BODY}`,
+  'article-rail.emd': `<meta type=article>\n<title | Wide tables beside a contents rail>\n</meta>\n\n<config +toc toc-location=right />\n\n${BODY}`,
   'book.emd': `<meta type=book>\n<book-title | Wide tables in a book>\n</meta>\n\n<chapter | First chapter>\n\n${BODY}\n<chapter | Second chapter>\n\n<section | Only section>\n\nThe second chapter.\n`,
   'site/index.emd': `<meta type=website>\n<title>Tables</title>\n</meta>\n\n<nav>\n<item src="wide" +homepage | Wide tables>\n</nav>\n`,
-  'site/wide/index.emd': `<meta type=article slug=wide>\n<title | Wide tables on a website page>\n</meta>\n\n<config toc toc-location=right />\n\n${BODY}`,
+  'site/wide/index.emd': `<meta type=article slug=wide>\n<title | Wide tables on a website page>\n</meta>\n\n<config +toc toc-location=right />\n\n${BODY}`,
 };
 
 // [what a failure calls the page, the source to build, the output (a file, or a folder), the page to open]

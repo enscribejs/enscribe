@@ -244,7 +244,7 @@ there is the follow-on (#319).
 
 ### An editor on every page of a built site
 
-`<config editable />` in the site's main file gives every page that has a source of its own the control View, Edit,
+`<config +editable />` in the site's main file gives every page that has a source of its own the control View, Edit,
 Side by side. What is published for it, and how such a page behaves, is `delivery-modes.md`, "An editor on a built
 page".
 

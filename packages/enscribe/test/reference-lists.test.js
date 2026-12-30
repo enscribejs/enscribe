@@ -221,7 +221,7 @@ export function run() {
   /** The part of the type bibliography on a page: its HTML, from its tag to its end. */
   const listPart = (h) => (h.match(/<book-part book-part-type="bibliography"[\s\S]*?<\/book-part>/) ?? [null])[0];
   check('#994: a titled list the master writes between two chapter files is a part of the type bibliography, titled by the list\'s title, unnumbered, holding the list with no heading of its own, then the words after it', () => {
-    const { h } = bookRun(twoFileMaster('A closing paragraph about the rivers.\n\n', '<config number-sections />\n\n'), TWO_FILES);
+    const { h } = bookRun(twoFileMaster('A closing paragraph about the rivers.\n\n', '<config +number-sections />\n\n'), TWO_FILES);
     const part = listPart(h);
     assert.ok(part, `a part of the type bibliography: ${(h.match(/<book-part[^>]*>/g) ?? []).join(' ')}`);
     assert.match(part, /^<book-part book-part-type="bibliography" numbered="false" id="sec:references">/, 'unnumbered, with its address');
@@ -301,7 +301,7 @@ export function run() {
     assert.match(part, /<bibliography data-bibliography-type="full"[^>]*>\s*<div class="csl-bib-body">/, `the second has no heading either (reply 39-85):\n${part.slice(0, 600)}`);
   });
   check('#994, review: a part an author writes with the type bibliography is titled as written, holds the list, and has a number unless it carries -numbered', () => {
-    const body = (flag) => `<config number-sections />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<book-part type=bibliography ${flag}| Sources>\n\n<bibliography />\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.`;
+    const body = (flag) => `<config +number-sections />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<book-part type=bibliography ${flag}| Sources>\n\n<bibliography />\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.`;
     const numbered = oneFile(body(''));
     const part = listPart(numbered) ?? '';
     assert.match(part, /<book-part-title>\s*<h2><section-number>2<\/section-number>Sources<\/h2>/, `numbered as any part, titled as written:\n${part.slice(0, 400)}`);
@@ -311,7 +311,7 @@ export function run() {
     assert.match(listPart(oneFile(body('-numbered '))) ?? '', /<book-part-title>\s*<h2>Sources<\/h2>/, 'with -numbered, no number');
   });
   check('#994: the book on one page lists the list\'s part in its contents, with no number', () => {
-    const src = `<meta type=book title=B />\n\n<config number-sections />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons wade.\n\n<chapter | Three>\n\nCranes.\n\n<chapter | Four>\n\nStorks.\n\n${BOOK_LIST}\n\n${LIBRARY}`;
+    const src = `<meta type=book title=B />\n\n<config +number-sections />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons wade.\n\n<chapter | Three>\n\nCranes.\n\n<chapter | Four>\n\nStorks.\n\n${BOOK_LIST}\n\n${LIBRARY}`;
     const h = String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(src));
     const rail = (h.match(/<nav class="enscribe-toc[\s\S]*?<\/nav>/) ?? [''])[0];
     assert.ok(rail.includes('href="#sec:references">References</a>'), `the contents list it, with no number:\n${rail}`);

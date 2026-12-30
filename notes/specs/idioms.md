@@ -120,7 +120,7 @@ in each file, by the same rule. A form read twice (the gate runs
 again over a tree it has read) is counted once. What a tip suggests writing is written as Enscribe reads it: a `>`
 or a `\` in the author's words is escaped (`\>`, `\\`), so the short form does not end early
 (`escape-rules-spec.md`). Each tip goes through the one
-channel for warnings, so `<config quiet>` and `--quiet` silence it as they silence the others. In the default mode
+channel for warnings, so `<config +quiet>` and `--quiet` silence it as they silence the others. In the default mode
 the page itself gets no mark; in a strict mode the mark it gets today takes the tip as its hover text
 (`strict-mode.md`). The words, as Ariel approved them (2026-12-18, the design note of #817, with `<fig>`; the last
 row 2026-12-22):

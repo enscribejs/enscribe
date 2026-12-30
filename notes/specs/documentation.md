@@ -146,7 +146,8 @@ A reader who presses Edit on a page sees the notation the pages teach.
   `#558` as `\#558`, takes the quotes off `src="@harvest"`, and moves `name=eHTML` into a
   `<name>` tag. The site's main file, `docs-source/index.emd`, contains no Markdown.
 - **What `lower` writes that no reader needs.** A backslash before `#` at the start of a link's
-  words (`\#147`), a backslash before `_` inside a word (`html\_output`), and `toc=true` for `toc`.
+  words (`\#147`), and a backslash before `_` inside a word (`html\_output`). (`toc=true` for a bare `toc` went
+  when a bare word stopped being an on/off setting: `lower` writes `+toc`.)
   Ariel accepted them (2026-12-22): a page looks the same with them. They go when the writer is
   mended (#555, #490). The generated pages then lose them on the next `npm run docs:gen`, and
   `lower` is run again on the hand-written pages, which #879 lists.
@@ -468,12 +469,13 @@ rule that a hand-written chapter holds no raw HTML apply to the page's own prose
     sentence. An element with no HTML name is one Enscribe makes and no author writes, and says so. Any other gives its
     tag, `html_name` (`<emd-fig>`), and says: its second name, `html_name_whole`, and where it is written; that Enscribe
     makes what it holds, for an element an author places and Enscribe fills (`authoring: generated`); the name it is
-    written with when a flag that declares its own `html_name` is on (a list's `ordered`, `<ol>`; `SPEC.md`, "The name
-    an author writes in HTML"); that its other flags and its settings are attributes of the same names, and how a flag
-    that is off is written (`numbered="false"`); that the
+    written with when its bare word has a value that declares a name of its own (a list's kind `ordered`, `<ol>`: the
+    `html_names` of its entry in `positional`; `SPEC.md`, "The name an author writes in HTML"); that its flags and its
+    settings are attributes of the same names, and how a flag that is off is written (`numbered="false"`); that the
     document's root tag says `<meta>`'s `type`, naming the roots the reader knows; that each setting the engine calls
     content (`role: content` with `lifts_to_child`: a caption, a title, a name) is a child tag, naming it; the attribute
-    the shorthand's bare word is, the `name` of its entry in `positional`; the attribute a reference's key is,
+    the shorthand's bare word is, the `name` of its entry in `positional`, for a word whose values declare no names; the
+    attribute a reference's key is,
     `html_key`; for `html_words: arguments`, that its citation items are the tag's words; and, for each kind in
     `shorthand_expansions` that sets one setting (`book-part type="chapter"`), its tag, `html_name` (`<emd-chapter>`),
     or, for a kind with none, how it is written. The test `packages/cli/test/ehtml-book-names.test.js` holds the

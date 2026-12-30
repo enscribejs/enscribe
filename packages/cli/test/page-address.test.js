@@ -175,7 +175,7 @@ kase("a book page's chapter pages stand in the book's folder", () => {
 kase("a page built from its own file: its editor's source and its one-file copy are named after it", () => {
   const dir = siteOf({
     ...SITE,
-    'site.emd': SITE['site.emd'].replace('</meta>\n', '</meta>\n\n<config editable />\n'),
+    'site.emd': SITE['site.emd'].replace('</meta>\n', '</meta>\n\n<config +editable />\n'),
   });
   try {
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'), '--site-url', 'https://example.org/shore/', '--one-file', 'intro');
@@ -207,7 +207,7 @@ kase('two pages the build would write at one place stop it, naming both, and not
 kase("a page that fails while it is written ships its failed page at its own place, and the build goes on (#405)", () => {
   // A picture named by a folder: an editable page's mark reads it, and that fails.
   const dir = siteOf({
-    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<config editable />\n\n<nav>\n<item src="home.emd" | Home>\n<item src="about.emd" | About>\n</nav>\n',
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<config +editable />\n\n<nav>\n<item src="home.emd" | Home>\n<item src="about.emd" | About>\n</nav>\n',
     'home.emd': 'Home.\n',
     'about.emd': '<section | About>\n\n<fig #fig:x src=img.png | A picture.>\n',
     'img.png/keep.txt': 'a folder, not a picture',

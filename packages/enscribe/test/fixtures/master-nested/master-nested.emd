@@ -3,7 +3,7 @@
 <subtitle | A Book Whose Chapters Name Their Own Section Files>
 </meta>
 
-<config number-sections />
+<config +number-sections />
 
 <chapter src=./chapters/methods.emd | Methods>
 <chapter src="chapters/results.emd" | Results>

@@ -71,7 +71,7 @@ The value is the email address as text. It shows as a `mailto:` link to itself, 
 
 ## Corresponding-author marker
 
-A separate `+corresponding` boolean kwarg on `<author>` marks an author as the corresponding contact (the JATS `corresp="yes"` convention). The two are independent: an author may have an `<email>` without being the corresponding author, and vice versa.
+A separate `+corresponding` flag on `<author>` marks an author as the corresponding contact (the JATS `corresp="yes"` convention). The two are independent: an author may have an `<email>` without being the corresponding author, and vice versa.
 
 ## JATS mapping
 

@@ -10,7 +10,7 @@
 //     with the function that reads a body cell, so a header cell holds whatever a body cell
 //     can: emphasis, code, math, a tag, a link, a cross-reference, a footnote;
 //   - table-cell-parse, for a data-format table that opted its cells into markup. Its header
-//     cells read markup when every cell does (`+parse-text`, `<config parse-data-tables>`): a
+//     cells read markup when every cell does (`+parse-text`, `<config +parse-data-tables>`): a
 //     header cell is a cell, as in a Markdown table (#516). Under `parse-columns` alone they are
 //     `{ text }`: their words are the names that pick the columns.
 
@@ -77,13 +77,13 @@ export async function run() {
     const heads = (src) => [...String(buildEnscribePipeline({ embedResources: false }).processSync(src)).matchAll(/<th>([\s\S]*?)<\/th>/g)].map((m) => m[1]);
     assert.deepEqual(heads('<table csv +parse-text |\n*Crop*,Yield\nbarley,12\n>\n'), ['<i>Crop</i>', 'Yield'], 'csv, +parse-text: the header row shows its markup');
     assert.deepEqual(heads('<table json +parse-text |\n[{"*Crop*": "oat", "Yield": "3"}]\n>\n'), ['<i>Crop</i>', 'Yield'], 'json, +parse-text: a key shows its markup');
-    assert.deepEqual(heads('<config parse-data-tables />\n\n<table csv |\n*Crop*,Yield\nbarley,12\n>\n'), ['<i>Crop</i>', 'Yield'], 'parse-data-tables: the header row shows its markup');
+    assert.deepEqual(heads('<config +parse-data-tables />\n\n<table csv |\n*Crop*,Yield\nbarley,12\n>\n'), ['<i>Crop</i>', 'Yield'], 'parse-data-tables: the header row shows its markup');
     assert.deepEqual(heads('<table csv parse-columns="*Crop*" |\n*Crop*,Yield\n*barley*,12\n>\n'), ['*Crop*', 'Yield'], 'parse-columns: the header row shows what was typed');
     assert.deepEqual(heads('<table csv |\n*Crop*,Yield\nbarley,12\n>\n'), ['*Crop*', 'Yield'], 'no opt-in: the header row shows what was typed');
     assert.deepEqual(heads('<table yaml +parse-text |\n- "*Crop*": oat\n  Yield: 3\n>\n'), ['<i>Crop</i>', 'Yield'], 'yaml, +parse-text: a key shows its markup');
     // A header cell is read as the words of one line, as a body cell is (#990): a heading `# of plots` is words.
     assert.deepEqual(heads('<table csv +parse-text>\n# of plots,>65 years\n4,2\n</table>\n'), ['# of plots', '>65 years'], '+parse-text: a header that begins like a heading or a quotation shows as typed');
-    assert.deepEqual(heads('<config parse-data-tables />\n\n<table csv -parse-text |\n*Crop*,Yield\n*barley*,12\n>\n'), ['*Crop*', 'Yield'], 'parse-data-tables with -parse-text on the table: the header row shows what was typed');
+    assert.deepEqual(heads('<config +parse-data-tables />\n\n<table csv -parse-text |\n*Crop*,Yield\n*barley*,12\n>\n'), ['*Crop*', 'Yield'], 'parse-data-tables with -parse-text on the table: the header row shows what was typed');
   }
   console.log('PASS: header cells — a data table reads its header row when every cell is read (+parse-text, parse-data-tables), and keeps it as typed under parse-columns');
 

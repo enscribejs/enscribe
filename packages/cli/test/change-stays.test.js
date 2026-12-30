@@ -20,7 +20,7 @@ import { findChromium, detectDriver, openBrowser } from './delivery-browser.mjs'
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'enscribe.js');
 const PNG = (byte) => Buffer.concat([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), Buffer.from([byte])]);
 const FILES = {
-  'index.emd': '<meta type=website>\n<title | Site>\n</meta>\n\n<config editable />\n\n<nav>\n<item src="one" +homepage | One>\n<item src="two" | Two>\n<item src="tune" | Tune>\n<item src="plain" | Plain>\n<item src="bk" | Book>\n</nav>\n',
+  'index.emd': '<meta type=website>\n<title | Site>\n</meta>\n\n<config +editable />\n\n<nav>\n<item src="one" +homepage | One>\n<item src="two" | Two>\n<item src="tune" | Tune>\n<item src="plain" | Plain>\n<item src="bk" | Book>\n</nav>\n',
   'one/index.emd': '<meta type=article slug=one>\n<title | One>\n</meta>\n\n<!-- a remark -->\n\nWords of one, with a link to <xref @sec:b> and to <xref @tab:d>.\n\n<include src="part.emd" />\n\n<table csv src="data.csv" #tab:d caption="Data" />\n\n<fig #fig:p src=pic.png | A picture.>\n\n<fig #fig:q src="a%20b.png" | Another.>\n\n<svg width=9 height=9 | <image href="inside.png" width=9 height=9 />>\n',
   'one/part.emd': 'Words of an included file.\n', 'one/data.csv': 'a,b\n1,2\n', 'one/pic.png': PNG(0), 'one/a b.png': PNG(0), 'one/inside.png': PNG(0),
   'two/index.emd': '<meta type=article slug=two>\n<title | Two>\n</meta>\n\nWords of two.\n\n<section #sec:t | Part>\n\nText.\n',

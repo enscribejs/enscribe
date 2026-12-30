@@ -16,6 +16,14 @@ and the date. The commit log is the record of every change.
   010, `1e3` as 1e3, `~` as ~, and a value with nothing written as an empty cell. Before, it showed the value as JSON or
   YAML reads it: 5, 10, 1000 and "null", and a long number lost its last digits. Write a value as it should show. A
   YAML table with a tag that asks for a type, such as `!!int`, is no longer read: it shows no rows, and says why.
+- An on/off setting is written with its sign, `+toc` or `-toc`, or as `toc=true` or `toc=false`, on every tag,
+  `<config>` and HTML's own tags included. A bare name no longer sets anything: `<config toc />` shows no contents list,
+  `<details open>` is closed and `<section numbered>` is as if the word were not there, and each such word gets one
+  warning that names its line and the spelling to write. To keep a page as it was, add `+` before the word:
+  `<config +toc />`, `<details +open>`. `enscribe lift` and `lower` write the sign, and the settings panel writes
+  `+toc` or `-toc` where it wrote `toc=true` or `toc=false`. A list's kind is a word: `<list ordered>`, or
+  `<list type=ordered>`; `<list +ordered>` sets nothing and is said. A document written in HTML reads an attribute
+  that is present as on, so `<emd-config toc>` now shows the contents list.
 - A `<config>` written in a website's menu after a page's item sets that page's settings, not the site's: the menu's
   text is its page's. Write the site's settings (`editable`, `sidebar`) above the menu. Before, such a `<config>` set the
   site's settings too.
@@ -304,9 +312,9 @@ and the date. The commit log is the record of every change.
   read. Before, the entry was fetched while the page was made.
 - `@enscribejs/enscribe` no longer exports `enscribeListStructuring`. The gate makes every list the `<list>` tag
   holding `<li>` tags, and no step lowers it to Markdown's list any more. A script that imported it gets an error.
-- `enscribe lift` and `lower` write a list's flags as `+ordered` and `+reversed`, after its settings:
-  `<list ordered start=3>` is now written `<list start=3 +ordered>`. Before, the flags were written as bare words
-  first.
+- `enscribe lift` and `lower` write a list's flag `reversed` with its sign, after its settings:
+  `<list ordered start=3 +reversed>`. Before, the flag was written as a bare word first,
+  `<list ordered reversed start=3>`.
 - `--pandoc-time`, on `enscribe import` and `enscribe export`, takes a whole number of seconds from 1 to 86400, one
   day, and its message says so. Before, it took any whole number above zero: one of 16 digits or more could be read as
   another number, and one of 21 digits or more could stop the run with the line for a fault inside Enscribe.
@@ -356,6 +364,8 @@ and the date. The commit log is the record of every change.
 
 ### New
 
+- A word a tag takes in place of a setting can be written with the setting's name: `<table format=csv>` is
+  `<table csv>`, and `<list type=ordered>` is `<list ordered>`. `enscribe lift` writes the word.
 - A list of references names which works it holds with `references-from`: `anywhere`, the default, for every work the
   document cites; `@` and the label of a section, a chapter, a part or a titled list, for the works cited inside it,
   numbered from 1 there; `@` and the label of a library, `<library #mine>`, for every work of that library, each with
@@ -642,10 +652,9 @@ and the date. The commit log is the record of every change.
   has a page for `<list>`.
 - In the editor, `<chapter>` in an article has the dotted line of a tag Enscribe does not know, as the page says.
   Before, the editor read it as a book's part and drew no line.
-- `<list +ordered>` is an ordered list, as `<list ordered>` is: `ordered` and `reversed` are flags. Before,
-  `<list +ordered>` gave a bulleted list.
-- A bare on/off word in a sign is the flag, as in the named tag: `<## listed | Title ##>` is
-  `<sub-section +listed | Title>`. Before, the word was kept as a stray word, and `lift` wrote `<sub-section listed | Title>`.
+- A word in a sign is read as in the named tag: `<## +listed | Title ##>` is `<sub-section +listed | Title>`, and a bare
+  `listed` in either sets nothing and is said, so `lift` writes `<sub-section | Title>`. Before, a bare word in a sign
+  was kept as a stray word, and `lift` wrote `<sub-section listed | Title>`.
 - A book with no part of any kind yet (no chapter, preface or appendix), built as separate pages, is built as its
   cover, `index.html`, and the build warns once that the book has no chapters. Before, the build stopped and made nothing. A website's page that
   is such a book is built too; before, its address showed the page that says it failed.

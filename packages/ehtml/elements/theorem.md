@@ -32,7 +32,7 @@ enscribe_attributes:
         Whether this theorem is numbered; with no flag and no setting for its
         kind, it is numbered when it has a label. Its own flag decides first
         (+numbered / -numbered, or numbered=true / numbered=false), then the
-        document's setting for its kind (`<config number-theorems />`, or
+        document's setting for its kind (`<config +number-theorems />`, or
         `number-theorems=false`), then its label: the one rule of every counted
         kind (notes/specs/interpreter.md §3.7). It shares one count with lemma,
         corollary and proposition; see "Numbering" below.
@@ -115,7 +115,7 @@ The optional `name` kwarg becomes the "(Pythagoras)" suffix to the rendered labe
 
 ## Numbering
 
-`<theorem>` shares a counter with `<lemma>`, `<corollary>`, and `<proposition>` — the four propositional theorem-family elements run on one document-wide sequence. So a document reads "Theorem 1, Lemma 2, Corollary 3, Theorem 4, …" rather than each type starting from 1 independently. This matches the most common amsthm configuration (one shared counter for the propositional family); the rhetorically-distinct families (`<definition>`, `<example>`, `<remark>`, `<proof>`) get their own counters. Whether any statement is numbered is the one rule of every counted kind (`notes/specs/interpreter.md` §3.7): its flag, then the document's setting (`<config number-theorems />` numbers every theorem, lemma, corollary and proposition), then its label. A statement with no number still prints its word: "Theorem.".
+`<theorem>` shares a counter with `<lemma>`, `<corollary>`, and `<proposition>` — the four propositional theorem-family elements run on one document-wide sequence. So a document reads "Theorem 1, Lemma 2, Corollary 3, Theorem 4, …" rather than each type starting from 1 independently. This matches the most common amsthm configuration (one shared counter for the propositional family); the rhetorically-distinct families (`<definition>`, `<example>`, `<remark>`, `<proof>`) get their own counters. Whether any statement is numbered is the one rule of every counted kind (`notes/specs/interpreter.md` §3.7): its flag, then the document's setting (`<config +number-theorems />` numbers every theorem, lemma, corollary and proposition), then its label. A statement with no number still prints its word: "Theorem.".
 
 The shared-counter wiring is a Phase-2 handler concern (the vocab schema has no mechanism for declaring "shares a counter with these other elements" today; the convention is recorded in prose and the handler implements it). Per-instance suppression via `-numbered` is honored.
 

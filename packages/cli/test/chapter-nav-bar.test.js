@@ -16,7 +16,7 @@ import { browserToUse, openBrowser } from './delivery-browser.mjs';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'enscribe.js');
 const BOOK = (config) => '<meta type=book>\n<title | Field book>\n</meta>\n\n'
-  + `<config number-sections ${config}/>\n\n`
+  + `<config +number-sections ${config}/>\n\n`
   + '<chapter | Wells<note | Measured in spring.>>\n\nThe wells rise in spring.\n\n'
   + '<chapter | Rain>\n\nRain falls in autumn.\n\n'
   + '<chapter | Sand>\n\nSand dries in summer.\n';

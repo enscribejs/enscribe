@@ -578,7 +578,7 @@ indentation, bounds the group.
 
 The nav tree feeds **both** navigation surfaces: its top level becomes the top bar (a website's primary nav), and
 the tree as a whole feeds the left **sidebar**. The sidebar is an opt-in second surface — **off by default** (the
-top bar suffices for a small site); a master turns it on with `<config sidebar>`, and the layout reflows to give the
+top bar suffices for a small site); a master turns it on with `<config +sidebar>`, and the layout reflows to give the
 content the freed column when it is off. In a window 56.25em wide and up the sidebar stands at the window's left
 edge, a 14rem column with a 2rem gap beside it, and the page has the rest of the window as its room
 (`page-columns.md`, "When a page becomes one column"): the frame that holds them has no width of its own, so a page

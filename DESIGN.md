@@ -466,7 +466,7 @@ The lift gate consumes the spec generically in `normalize-to-canonical.js`'s `li
 
 ### `<author>`
 
-`<author>` is a structured-data-container, parallel to `<meta>`. Its allowlisted child elements: `<name>`, `<affiliation>`, `<orcid>`, `<email>`. Its boolean kwarg: `+corresponding` (a scalar marker; stays a kwarg on the canonical eHTML node, never lifted to a child tag).
+`<author>` is a structured-data-container, parallel to `<meta>`. Its allowlisted child elements: `<name>`, `<affiliation>`, `<orcid>`, `<email>`. Its flag: `+corresponding` (a scalar marker, kept with the tag's flags, never lifted to a child tag).
 
 Authored kwarg form (self-closing — see *Kwarg-form authoring* below):
 

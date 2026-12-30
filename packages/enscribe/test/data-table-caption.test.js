@@ -168,11 +168,11 @@ test('with CRLF line ends, the line said is the caption\'s line in the document 
 });
 
 test('a bare flag before the format word: the caption that opens the body is still the caption (review 3)', () => {
-  const r = render('<table numbered csv #tab:a>\n<caption | Flag first>\nA,B\n1,2\n</table>\n');
+  const r = render('<table +numbered csv #tab:a>\n<caption | Flag first>\nA,B\n1,2\n</table>\n');
   assert.equal(r.tables[0].caption, 'Table 1. Flag first');
   assert.deepEqual([r.tables[0].headers, r.tables[0].rows], [['A', 'B'], [['1', '2']]]);
   assert.deepEqual(captionAndTableMessages(r), []);
-  const html = render('<table numbered #tab:h>\n<caption | HTML, flag first>\n<tr><td>1</td></tr>\n</table>\n');
+  const html = render('<table +numbered #tab:h>\n<caption | HTML, flag first>\n<tr><td>1</td></tr>\n</table>\n');
   assert.equal(html.tables[0].caption, 'Table 1. HTML, flag first');
 });
 

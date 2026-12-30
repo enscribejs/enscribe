@@ -20,7 +20,7 @@ const article = (side) => `<meta type=article>
 <title | Two parts>
 </meta>
 
-<config toc toc-location=${side} />
+<config +toc toc-location=${side} />
 
 <# The first part #>
 

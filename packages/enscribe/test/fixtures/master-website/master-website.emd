@@ -2,7 +2,7 @@
 <title | Demo Site>
 </meta>
 
-<config sidebar />
+<config +sidebar />
 
 <nav>
 <item src="home.emd" | Home>

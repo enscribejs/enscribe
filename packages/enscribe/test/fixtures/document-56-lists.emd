@@ -86,7 +86,7 @@ ordered list's numbering.
 <li> then six.
 </list>
 
-<list ordered reversed>
+<list ordered +reversed>
 <li> This list counts
 <li> down.
 </list>

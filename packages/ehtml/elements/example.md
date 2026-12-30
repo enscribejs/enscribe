@@ -32,7 +32,7 @@ enscribe_attributes:
         Whether this example is numbered; with no flag and no setting for its
         kind, it is numbered when it has a label. Its own flag decides first
         (+numbered / -numbered, or numbered=true / numbered=false), then the
-        document's setting for its kind (`<config number-examples />`, or
+        document's setting for its kind (`<config +number-examples />`, or
         `number-examples=false`), then its label: the one rule of every counted
         kind (notes/specs/interpreter.md §3.7). It runs on its own count.
 content:

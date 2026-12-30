@@ -10,6 +10,7 @@ import { INTERCHANGE, loadRows, isMainRow, namedRows, ENSCRIBE_SIDE, labelRules 
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries, plainWords, languageOf, showsParagraphBare, tagsShownBare } from '@enscribejs/enscribe';
 import { referenceText, referenceAroundNumber } from '@enscribejs/enscribe/interpreter/plugins/xref-resolution';
 import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
+import { isOrderedList } from '@enscribejs/enscribe/core/list-kind';
 import { rawTableHtml } from '@enscribejs/enscribe/interpreter/handlers/table';
 import { keepAddressAsTyped } from '@enscribejs/enscribe/interpreter/handlers/a';
 import { pictureWidth } from '@enscribejs/enscribe/interpreter/lib/picture-width';
@@ -97,7 +98,7 @@ const CASES = {
   // A title outside `<meta>` is a box's (`<aside title=…>` lifts it to a child).
   'title-in-box': (n, at) => !at.inMeta,
   // A bullet list whose items have a marker of their own (`marker=square`, lists.md).
-  'list-marker': (n) => n.booleans?.ordered !== true && n.kwargs?.marker != null,
+  'list-marker': (n) => !isOrderedList(n) && n.kwargs?.marker != null,
   'comment-inline': (n, at) => at.inline,
   'xref-unresolved': (n, at) => at.doc.xrefWords(n) === null,
   // A reference whose target's form in LaTeX carries no number of LaTeX's, the render's (latexNumbers).
@@ -435,7 +436,7 @@ const PANDOC_STYLE = { decimal: 'Decimal', 'lower-alpha': 'LowerAlpha', 'upper-a
  */
 const VALUE_OF = {
   target: (n) => (n.tagname === 'xref' ? `#${n.atRefs?.[0] ?? n.kwargs?.target ?? ''}` : enscribeView(n)?.attrs.get('href') ?? null),
-  start: (n) => (isTagNamed(n, 'list') && n.booleans?.ordered === true ? String(n.kwargs?.start ?? 1) : null),
+  start: (n) => (isTagNamed(n, 'list') && isOrderedList(n) ? String(n.kwargs?.start ?? 1) : null),
   style: (n) => (isTagNamed(n, 'list') ? PANDOC_STYLE[n.kwargs?.marker] ?? null : null),
 };
 const valueOf = (n, name) => (VALUE_OF[name] ? VALUE_OF[name](n) : enscribeView(n)?.attrs.get(name) ?? null);

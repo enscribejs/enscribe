@@ -661,7 +661,7 @@ function buildInterchangeEmd() {
   let out = '<meta type=article slug=interchange>\n<title | What translates>\n';
   out += '<subtitle | Every construct, format by format: what it becomes, and what is lost>\n';
   out += '<author | Generated from the disposition tables (docs-gen/generate-docs.mjs)>\n</meta>\n\n';
-  out += '<config toc toc-location=right number-tables=false />\n\n';
+  out += '<config +toc toc-location=right number-tables=false />\n\n';
   out += 'Import and export do not aim at complete fidelity. They aim at a practical level of function, and an honest list of what does not translate. This page is that list. It is generated from the disposition tables, one per format, and a test runs every row of them through its converter.\n\n';
   // Why something did not come in or go out (replies 29-101 and 29-103; notes/specs/documentation.md, "What translates").
   out += 'If something in your file did not come in, or did not go out: Enscribe reads LaTeX, Markdown, Quarto and Word through Pandoc, and writes LaTeX and Quarto through it, so it goes as far as Pandoc goes. What Pandoc does not read or write is not planned. The problems known today are listed at the end of each format\'s section, the basic ones first. JATS is different: Enscribe reads and writes it with its own code.\n\n';
@@ -808,29 +808,30 @@ function ehtmlSection(name) {
 function inHtmlLine(el) {
   if (!el.html_name) return 'In HTML: an author does not write it. Enscribe makes it.';
   const attrs = el.enscribe_attributes ?? {};
-  const words = (attrs.positional ?? []).map((p) => p.name);
+  // A bare word whose values declare names of their own is written as that name, not as an attribute (SPEC.md,
+  // `html_names`): a list's kind `ordered` is `<ol>`. Any other bare word is an attribute of its entry's name.
+  const items = attrs.positional ?? [];
+  const namedWords = items.filter((p) => p.html_names);
+  const words = items.filter((p) => !p.html_names).map((p) => p.name);
   // A caption, a title or a name is always a child tag in HTML (ehtml-spelling.md, "What a tag carries"): the
   // settings the engine calls content (CONTENT_ATTRIBUTES' rule, `role: content` with `lifts_to_child`).
   const children = Object.entries(attrs.kwargs ?? {}).filter(([, d]) => d.role === 'content' && d.lifts_to_child);
   // The document's root tag says what `type=` on `<meta>` says in the shorthand (ehtml-spelling.md, "A document").
   const rootSays = el === VOCABULARY.meta ? 'type' : null;
-  const settings = Object.keys(attrs.kwargs ?? {}).filter((k) => !words.includes(k) && k !== el.html_key
+  const settings = Object.keys(attrs.kwargs ?? {}).filter((k) => !items.some((p) => p.name === k) && k !== el.html_key
     && k !== rootSays && !children.some(([c]) => c === k));
-  // A flag that declares its own name is written as that name, not as an attribute (SPEC.md, `html_name`): a list's
-  // `ordered` is `<ol>`.
-  const allFlags = Object.keys(attrs.booleans ?? {});
-  const namedFlags = allFlags.filter((f) => attrs.booleans[f].html_name);
-  const flags = allFlags.filter((f) => !attrs.booleans[f].html_name);
+  const flags = Object.keys(attrs.booleans ?? {});
   const said = [`In HTML: ${code('<' + el.html_name + '>')}.`];
   if (el.html_name_whole) {
     said.push(`Where HTML would end it before its closing tag, it is written ${code('<' + el.html_name_whole + '>')}.`);
   }
   if (el.authoring === 'generated') said.push('Enscribe makes what it holds.');
-  for (const f of namedFlags) {
-    said.push(`With its flag ${code(f)} on, it is written ${code('<' + attrs.booleans[f].html_name + '>')}.`);
+  for (const p of namedWords) {
+    for (const [value, name] of Object.entries(p.html_names)) {
+      said.push(`With its word ${code(value)}, it is written ${code('<' + name + '>')}.`);
+    }
   }
-  const nouns = [flags.length && (namedFlags.length ? 'other flags' : 'flags'), settings.length && 'settings']
-    .filter(Boolean);
+  const nouns = [flags.length && 'flags', settings.length && 'settings'].filter(Boolean);
   if (nouns.length) said.push(`Its ${nouns.join(' and ')} are attributes of the same names.`);
   if (flags.length) said.push(`A flag that is off has the value false: ${code(flags[0] + '="false"')}.`);
   if (rootSays) {

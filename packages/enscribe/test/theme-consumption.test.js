@@ -6,7 +6,7 @@
 //   - #452 cell E: a book's `<config theme>` reaches every separate-pages chapter page (pageShell) —
 //     the compiler injected it at the document root but renderChapter/extractBookPart discarded it.
 //   - #452 cell F: a website MASTER's `<config theme>` reaches every page's head (composeWebsiteShellPage).
-//   - #456:        a website master's `<config sidebar>` builds the static site sidebar (parity with live).
+//   - #456:        a website master's `<config +sidebar>` builds the static site sidebar (parity with live).
 // theme-variant is guarded by theme-variant-multipage.test.js (#431) + master-website-live.test.js (#443,
 // the live website); the live-book theme (applyDocumentTheme) rides the live mount, covered by
 // live-book-parity.test.js. Byte-stability of the DEFAULT (no theme / no sidebar) is asserted here too:
@@ -50,7 +50,7 @@ export function run() {
       return publishBookPages({ numbered, file, proc, defaultCss: '/*c*/' });
     };
 
-    const themed = buildPages(base.replace('<config number-sections />', '<config number-sections theme=tufte />'));
+    const themed = buildPages(base.replace('<config +number-sections />', '<config +number-sections theme=tufte />'));
     assert.ok(themed.size >= 2, `the book emits its chapter pages (got ${themed.size})`);
     for (const [name, html] of themed) {
       assert.ok(TUFTE_MARK.test(html), `#452 cell E: book chapter ${name} carries its <config theme=tufte> tokens`);
@@ -74,7 +74,7 @@ export function run() {
     console.log('PASS: #452 cell F — a website master <config theme> themes every page (composeWebsiteShellPage head)');
   }
 
-  // ── #456 — a website master's <config sidebar> builds the static site sidebar (parity with live) ───
+  // ── #456 — a website master's <config +sidebar> builds the static site sidebar (parity with live) ───
   {
     const entries = [
       { slug: 'one', title: 'One', kind: 'page', children: [] },
@@ -87,7 +87,7 @@ export function run() {
       defaultCss: '/*c*/', title: 'T', topBar: '', content: '<p>x</p>', sidebar,
     });
     assert.ok(/<div class="enscribe-site-withsidebar">/.test(withSidebar),
-      '#456: a static website page with <config sidebar> wraps content in .enscribe-site-withsidebar');
+      '#456: a static website page with <config +sidebar> wraps content in .enscribe-site-withsidebar');
     assert.ok(/<nav class="enscribe-site-sidebar"/.test(withSidebar),
       '#456: the sidebar nav element is present in the static page (the READ end the live site already had)');
 
@@ -96,6 +96,6 @@ export function run() {
     // `.enscribe-site-sidebar` rules) is always in the head; only the DOM nodes are gated on the opt-in.
     assert.ok(!/<div class="enscribe-site-withsidebar">/.test(noSidebar) && !/<nav class="enscribe-site-sidebar"/.test(noSidebar),
       'default (no sidebar) ⇒ the single-column body is byte-unchanged (no sidebar wrapper or nav element)');
-    console.log('PASS: #456 — <config sidebar> builds the static website sidebar; default stays single-column');
+    console.log('PASS: #456 — <config +sidebar> builds the static website sidebar; default stays single-column');
   }
 }

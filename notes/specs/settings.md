@@ -95,9 +95,9 @@ There are exactly two places a person changes display settings, and they are dif
 - **How it applies:** the control **rewrites the edited document's `<config>` tag** — the change is
   visible in the source pane (see-what-you-set), and the edit preview reflects it. Picking a
   control's **Default** removes the kwarg (the document falls back to its documented default); any
-  other pick writes the explicit value. A flag may be written bare or with its sign (`toc`, `+toc`, `-toc`) as well as
-  `toc=true`, and a flag wins over `=` (`shorthand-syntax.md`, "Boolean argument naming"), so the rewrite takes out every
-  form of the setting the `<config>` holds and writes the one value (#977).
+  other pick writes the explicit value. A flag may be written with its sign (`+toc`, `-toc`) as well as `toc=true`, and
+  the sign wins over `=` (`shorthand-syntax.md`, "Boolean argument naming"), so the rewrite takes out every form of the
+  setting the `<config>` holds, a bare `toc` included, and writes the one value, with its sign (#977).
   The rewrite finds each form where the parse found it, and keeps no pattern of its own for where a value ends
   (#1099). The parse records each part of a tag with its place in the file (`source-constructs.md`): a setting's name
   and value, a flag with its name, a bare word, and the tag's brackets. The rewrite changes the places of the setting's

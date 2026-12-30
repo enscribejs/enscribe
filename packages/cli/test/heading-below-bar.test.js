@@ -36,7 +36,7 @@ const NARROW = [700, 390];
 function writeSite(dir, name = 'Bar Test Site', more = ['Getting Started', 'Long Documents', 'Figures and Tables', 'Citations']) {
   writeFileSync(join(dir, 'index.emd'), [
     '<meta type=website>', `<title | ${name}>`, '</meta>', '',
-    '<config repo="https://example.org/repo" editable />', '',
+    '<config repo="https://example.org/repo" +editable />', '',
     '<nav>', '<item src="home" +homepage | Home>', '<item src="plain" | A Page Without a Rail>', '<item src="rail" | A Page With a Rail>',
     ...more.map((t, i) => `<item src="more${i}" | ${t}>`), '</nav>', '',
   ].join('\n'));
@@ -45,7 +45,7 @@ function writeSite(dir, name = 'Bar Test Site', more = ['Getting Started', 'Long
   const page = (title, extra = '') => `<meta type=article>\n<title | ${title}>\n</meta>\n\n${extra}${sections}\n`;
   writeFileSync(join(dir, 'home.emd'), '<meta type=article>\n<title | Home>\n</meta>\n\nThe home page.\n');
   writeFileSync(join(dir, 'plain.emd'), page('A Page Without a Rail'));
-  writeFileSync(join(dir, 'rail.emd'), page('A Page With a Rail', '<config toc toc-location=right />\n\n'));
+  writeFileSync(join(dir, 'rail.emd'), page('A Page With a Rail', '<config +toc toc-location=right />\n\n'));
   more.forEach((t, i) => writeFileSync(join(dir, `more${i}.emd`), `<meta type=article>\n<title | ${t}>\n</meta>\n\nA page.\n`));
 }
 

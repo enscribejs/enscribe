@@ -47,14 +47,14 @@ const KINDS = {
   'a book with both lists': { file: 'both.emd', source: book(''), page: 'both/the-second-chapter.html', left: LIST, right: LIST },
   'a book with no list': { file: 'none.emd', source: book('chapter-nav=false on-this-page=false'), page: 'none/the-second-chapter.html', left: LIST, right: LIST },
   'a book with margin notes': { file: 'with-notes.emd', source: book('note-position=margin'), page: 'with-notes/the-second-chapter.html', left: LIST, right: NOTES, notes: true },
-  'an article with contents': { file: 'contents.emd', source: article('toc toc-location=left'), page: 'contents.html', left: LIST, right: 0 },
-  'an article with contents on the right': { file: 'contents-right.emd', source: article('toc toc-location=right'), page: 'contents-right.html', left: 0, right: LIST },
+  'an article with contents': { file: 'contents.emd', source: article('+toc toc-location=left'), page: 'contents.html', left: LIST, right: 0 },
+  'an article with contents on the right': { file: 'contents-right.emd', source: article('+toc toc-location=right'), page: 'contents-right.html', left: 0, right: LIST },
   'an article with margin notes': { file: 'anotes.emd', source: article('note-position=margin'), page: 'anotes.html', left: 0, right: NOTES, notes: true },
-  'an article with contents and margin notes': { file: 'both-a.emd', source: article('toc toc-location=left note-position=margin'), page: 'both-a.html', left: LIST, right: NOTES, notes: true },
+  'an article with contents and margin notes': { file: 'both-a.emd', source: article('+toc toc-location=left note-position=margin'), page: 'both-a.html', left: LIST, right: NOTES, notes: true },
 };
 const WIDTHS = [1600, 1280, 1100, 950, 800];
 
-// A website with a sidebar (`<config sidebar />`; master-document.md): in a window 56.25em wide and up the sidebar
+// A website with a sidebar (`<config +sidebar />`; master-document.md): in a window 56.25em wide and up the sidebar
 // stands beside the page, at the window's left edge, and its column (14rem) and the gap beside it (2rem) are not the
 // page's; the frame that holds both is the whole window (reply 80: no 84rem limit). Below 56.25em the sidebar stands
 // above the page. So the page's room, in pixels, at a window's width and the browser's text size. Each kind below is the page of a website of its own (every book is
@@ -69,7 +69,7 @@ const ON_A_SITE = {
   'an article with contents': { built: 'contents.html', live: '?page=an-article' },
   'an article with contents and margin notes': { built: 'both-a.html', live: '?page=an-article' },
 };
-const siteSource = (stem) => '<meta type=website>\n<title | A site>\n</meta>\n\n<config sidebar />\n\n<nav>\n'
+const siteSource = (stem) => '<meta type=website>\n<title | A site>\n</meta>\n\n<config +sidebar />\n\n<nav>\n'
   + `<item src="home" +homepage | Home>\n<item src="${stem}" | The page>\n</nav>\n`;
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.emd': 'text/plain', '.json': 'application/json', '.svg': 'image/svg+xml' };

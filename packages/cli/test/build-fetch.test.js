@@ -346,7 +346,7 @@ test('a document that names no web address is read once, as before, and nothing 
 
 /** A website of two pages, each citing from the library at `base`; its main file names no library. */
 function website(dir, base, { editable = false } = {}) {
-  writeFileSync(join(dir, 'index.emd'), `<meta type=website>\n<title|Trees online>\n</meta>\n\n${editable ? '<config editable />\n\n' : ''}`
+  writeFileSync(join(dir, 'index.emd'), `<meta type=website>\n<title|Trees online>\n</meta>\n\n${editable ? '<config +editable />\n\n' : ''}`
     + '<nav>\n<item src="ash" +homepage | Ash>\n<item src="birch" | Birch>\n</nav>\n');
   for (const [name, key] of [['ash', 'ash2001'], ['birch', 'birch2002']]) {
     writeFileSync(join(dir, `${name}.emd`), `<meta type=article slug=${name}>\n<title|${name}>\n</meta>\n\nAs <cite @${key}> shows.\n\n`
@@ -399,7 +399,7 @@ test('a website page\'s own list shows the note, on the page that first read the
 test('a website whose first page keeps quiet: the note is said on the next page that read the address (review)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
   website(dir, server.base);
-  writeFileSync(join(dir, 'ash.emd'), readFileSync(join(dir, 'ash.emd'), 'utf8').replace('</meta>\n', '</meta>\n\n<config quiet />\n'));
+  writeFileSync(join(dir, 'ash.emd'), readFileSync(join(dir, 'ash.emd'), 'utf8').replace('</meta>\n', '</meta>\n\n<config +quiet />\n'));
   const r = await cli(['build', join(dir, 'index.emd'), '-o', join(dir, 'out')]);
   assert.equal(r.code, 0, r.err);
   assert.equal(fetchedNotes(r.err).length, 1, `the note, once, from the page that does not keep quiet:\n${r.err}`);
@@ -569,17 +569,17 @@ test('a live folder says each file it could not fetch, and its words name it (#1
   assert.match(r.said, new RegExp(`it needs the network for the 1 file it names on the web and does not hold: ${server.base}/gone\\.bib`), r.said);
 });
 
-test('a picture\'s note follows the document\'s <config quiet> (#1050, review)', async () => {
+test('a picture\'s note follows the document\'s <config +quiet> (#1050, review)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
-  writeFileSync(join(dir, 'doc.emd'), `<config quiet />\n\n<fig src="${server.base}/heron.png" | A heron.>\n`);
+  writeFileSync(join(dir, 'doc.emd'), `<config +quiet />\n\n<fig src="${server.base}/heron.png" | A heron.>\n`);
   const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '-o', join(dir, 'one.html')]);
   assert.equal(r.code, 0, r.said);
   assert.equal(fetchedNotes(r.err).length, 0, `a quiet document's build notes nothing: ${r.err}`);
 });
 
-test('the note follows the document\'s <config quiet>, in every command (review 3)', async () => {
+test('the note follows the document\'s <config +quiet>, in every command (review 3)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
-  writeFileSync(join(dir, 'doc.emd'), ARTICLE(server.base).replace('<config citation-style=', '<config quiet />\n\n<config citation-style='));
+  writeFileSync(join(dir, 'doc.emd'), ARTICLE(server.base).replace('<config citation-style=', '<config +quiet />\n\n<config citation-style='));
   for (const argv of [['render', join(dir, 'doc.emd'), '-o', join(dir, 'r.html')], ['build', join(dir, 'doc.emd'), '-o', join(dir, 'b.html')],
     ['export-jats', join(dir, 'doc.emd'), '-o', join(dir, 'j.xml')]]) {
     const r = await cli(argv);

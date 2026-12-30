@@ -503,7 +503,7 @@ export async function run_tests() {
     //   And the status is there for a screen reader before it has words, so that its first words are announced.
     {
       const failures = [];
-      for (const [name, config] of Object.entries({ 'contents left': 'toc toc-location=left', 'contents right': 'toc toc-location=right', 'margin notes': 'note-position=margin', 'contents and margin notes': 'toc toc-location=left note-position=margin' })) {
+      for (const [name, config] of Object.entries({ 'contents left': '+toc toc-location=left', 'contents right': '+toc toc-location=right', 'margin notes': 'note-position=margin', 'contents and margin notes': '+toc toc-location=left note-position=margin' })) {
         const source = join(dir, 'layout.emd');
         const paragraphs = Array.from({ length: 40 }, (_, i) => `${i % 8 ? '' : `<section #sec:s${i} | Part ${i / 8}>\n\n`}Paragraph ${i}. ${'Some words that fill a line or more of the page. '.repeat(6)}${i % 8 === 1 ? `<note | A note to paragraph ${i}.>` : ''}`);
         writeFileSync(source, `<meta type=article>\n<title | Layout>\n</meta>\n\n<config ${config} />\n\n${paragraphs.join('\n\n')}\n`, 'utf8');

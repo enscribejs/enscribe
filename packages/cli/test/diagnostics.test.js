@@ -6,7 +6,7 @@
 //      zero bytes when clean, absent from --fragment output)
 //
 // plus the quiet semantics: --quiet silences 1+2 only (the artifact keeps its record);
-// <config quiet> clears the stream in-pipeline, so ALL channels are silent.
+// <config +quiet> clears the stream in-pipeline, so ALL channels are silent.
 //
 // Tier 2 (opportunistic, the delivery-browser.mjs pattern): a REAL headless browser opens
 // the emitted page and the recap script's console.warn lines are captured via the driver's
@@ -29,7 +29,7 @@ import { findChromium, detectDriver, openBrowser } from './delivery-browser.mjs'
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(__dirname, 'fixtures');
 const WARNS = join(FIXTURES, 'warns.emd');          // two no-library cites → two messages
-const WARNS_QUIET = join(FIXTURES, 'warns-quiet.emd'); // same, with <config quiet />
+const WARNS_QUIET = join(FIXTURES, 'warns-quiet.emd'); // same, with <config +quiet />
 const CLEAN = join(FIXTURES, 'sample.emd');
 
 function sink() {
@@ -217,14 +217,14 @@ export async function run_tests() {
       '--quiet: channel 3 unaffected — the artifact keeps its record');
 
     const configQuiet = invoke(['render', WARNS_QUIET]);
-    assert.equal(configQuiet.err, '', '<config quiet>: terminal silent (stream cleared in-pipeline)');
+    assert.equal(configQuiet.err, '', '<config +quiet>: terminal silent (stream cleared in-pipeline)');
     assert.ok(!configQuiet.out.includes('data-enscribe-diagnostics'),
-      '<config quiet>: no recap script either — the document opted out entirely');
+      '<config +quiet>: no recap script either — the document opted out entirely');
 
     const clean = invoke(['render', CLEAN]);
     assert.equal(clean.err, '', 'a clean document: stderr empty');
     assert.ok(!clean.out.includes('data-enscribe-diagnostics'), 'a clean document: no script block');
-    console.log('PASS: diagnostics — render: three channels; --fragment/--quiet/<config quiet>/clean matrix');
+    console.log('PASS: diagnostics — render: three channels; --fragment/--quiet/<config +quiet>/clean matrix');
   }
 
   // ── CLI: an error the reading flags reaches every channel, with its line (#512; shorthand-syntax.md, "Error nodes") ──

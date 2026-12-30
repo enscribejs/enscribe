@@ -517,7 +517,7 @@ function structuralTitleText(node) {
 
 /**
  * Resolve whether section/heading numbering is on. **Default OFF for every document type**
- * (#246/core) — an author opts IN with `<config number-sections>` (or `=true`). Previously books
+ * (#246/core) — an author opts IN with `<config +number-sections>` (or `=true`). Previously books
  * defaulted ON via a `<book>` heuristic; that heuristic is removed, so a book now renders headings
  * unnumbered unless the document asks for numbers. Float numbering (figures / tables / equations) is
  * independent and stays ON. When a heading is unnumbered, a `<xref>` to it falls back to the heading's

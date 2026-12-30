@@ -369,7 +369,7 @@ is the chapter "Origins" with two paragraphs of text, and what follows `</chapte
 Write the tag with nothing in it, and the chapter's text after it:
 
 ```
-<config number-sections />
+<config +number-sections />
 
 <chapter #ch:start />
 The chapter content begins here.

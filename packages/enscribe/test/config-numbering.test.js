@@ -1,6 +1,6 @@
 // Section numbering — the sibling half of #218 (notes/specs/toc-and-numbering.md).
 //
-// Numbering is config-driven (`<config number-sections …>`), stamped in the shared `runSync`
+// Numbering is config-driven (`<config +number-sections …>`), stamped in the shared `runSync`
 // (numberSections), so the static build and the live render number identically. This gate covers:
 // hierarchical numbers (1 / 1.1 / 1.1.1), `number-depth` (the deepest numbered level), `-numbered`
 // (outside the sequence — no number AND no counter advance), independence from `toc-depth`, the
@@ -126,7 +126,7 @@ export async function run() {
   {
     const duplicatesIn = (file) => file.messages.filter((m) => m.ruleId === 'duplicate-id')
       .map((m) => `${m.line}:${m.column} ${m.reason}`);
-    const book = '<meta type=book>\n<title | A book>\n</meta>\n\n<config number-sections />\n\n'
+    const book = '<meta type=book>\n<title | A book>\n</meta>\n\n<config +number-sections />\n\n'
       + '<chapter #intro | Intro>\n\nSee <xref @chapter:two> and <xref @app:extra>.\n\n'
       + '<chapter #chapter:two | Two>\n\nText.\n\n'
       + '<appendix #notes | Notes>\n\nNotes.\n\n'
@@ -141,7 +141,7 @@ export async function run() {
     assert.ok(h.includes('<a href="#app:extra" class="xref">appendix B</a>'),
       'a cross-reference to an appendix shows its letter');
 
-    const article = META + '<config number-sections />\n\n<section | Body>\n\nSee <xref @app:extra>.\n\n'
+    const article = META + '<config +number-sections />\n\n<section | Body>\n\nSee <xref @app:extra>.\n\n'
       + '<appendix #notes | Notes>\n\nNotes.\n\n<appendix #app:extra | Extra>\n\nMore.\n';
     const articleFile = buildEnscribePipeline(BROWSER_DEFAULTS).processSync(article);
     assert.deepStrictEqual(duplicatesIn(articleFile), [], "an article's appendix with a plain id raises no duplicate-id warning");

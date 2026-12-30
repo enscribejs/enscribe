@@ -1,7 +1,7 @@
 // A space stands after a list entry's number, whatever its width (notes/specs/toc-and-numbering.md, "Scope and
 // links"; #509). In a real browser, on a chapter of a numbered book of the test's own: in the chapter list, the list
 // of the chapter's sections ("1.1" to "1.10") and the links to the next and previous chapters, the title starts at
-// least a space after the number's last character; and in an article's lists, its <config toc> list and the sidebar
+// least a space after the number's last character; and in an article's lists, its <config +toc> list and the sidebar
 // `--toc` puts beside it (#965). Skipped, by the one rule for a test with no browser (#874;
 // delivery-browser.mjs, browserToUse).
 
@@ -27,13 +27,13 @@ export async function run_tests() {
   let browser = null;
   try {
     writeFileSync(join(dir, 'book.emd'), '<meta type=book>\n<title | A book>\n</meta>\n\n'
-      + '<config number-sections />\n\n' + [chapter('first', 10), chapter('second', 2), chapter('third', 2)]
+      + '<config +number-sections />\n\n' + [chapter('first', 10), chapter('second', 2), chapter('third', 2)]
       .concat(['fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh'].map((n) => chapter(n, 1)))
       .join('\n'));
-    // An article's own list, with <config toc>: in the text and beside it.
+    // An article's own list, with <config +toc>: in the text and beside it.
     for (const location of ['body', 'left']) {
       writeFileSync(join(dir, `article-${location}.emd`), '<meta type=article>\n<title | A paper>\n</meta>\n\n'
-        + `<config number-sections toc toc-location=${location} />\n\n`
+        + `<config +number-sections +toc toc-location=${location} />\n\n`
         + Array.from({ length: 10 }, (_, i) => section(i)).join('\n'));
       const a = spawnSync(process.execPath, [CLI, 'build', `article-${location}.emd`, '-o', `article-${location}.html`],
         { encoding: 'utf8', cwd: dir });
@@ -41,7 +41,7 @@ export async function run_tests() {
     }
     // An article built with --toc: the sidebar beside it is its only list (#965).
     writeFileSync(join(dir, 'article-sidebar.emd'), '<meta type=article>\n<title | A paper>\n</meta>\n\n'
-      + '<config number-sections />\n\n' + Array.from({ length: 10 }, (_, i) => section(i)).join('\n'));
+      + '<config +number-sections />\n\n' + Array.from({ length: 10 }, (_, i) => section(i)).join('\n'));
     const t = spawnSync(process.execPath, [CLI, 'build', 'article-sidebar.emd', '--toc', '-o', 'article-sidebar.html'],
       { encoding: 'utf8', cwd: dir });
     assert.equal(t.status, 0, t.stderr);
@@ -90,7 +90,7 @@ export async function run_tests() {
     }
     assert.deepEqual(faults, [], `a list entry's number and its title:\n  ${faults.join('\n  ')}`);
     console.log('PASS: toc-num-gap — in the chapter list (a space each side of its dot), the list of a chapter\'s sections, '
-      + 'the foot links, an article\'s <config toc> list and the sidebar --toc puts beside an article, a space stands after every number, "1.10" and "10" included (Tier 2)');
+      + 'the foot links, an article\'s <config +toc> list and the sidebar --toc puts beside an article, a space stands after every number, "1.10" and "10" included (Tier 2)');
   } finally {
     if (browser) await browser.close();
     rmSync(dir, { recursive: true, force: true });

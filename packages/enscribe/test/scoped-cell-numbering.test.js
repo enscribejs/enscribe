@@ -46,7 +46,7 @@ export async function run() {
   // paragraph, then one in a pipe table's cell, then one in a cell of a table written in HTML, then one after: 2.1 to 2.4;
   // a reference from chapter 1 reads the cell's figure's number.
   {
-    const book = '<meta type=book>\n<book-title | Ponds>\n</meta>\n\n<config number-sections />\n\n'
+    const book = '<meta type=book>\n<book-title | Ponds>\n</meta>\n\n<config +number-sections />\n\n'
       + '<chapter | Ponds>\n\nSee <xref @fig:cell> and <xref @fig:html>.\n\n'
       + '<chapter | Lakes>\n\n<fig #fig:b src="pond.svg" />\n\n'
       + `| Picture | Words |\n|---|---|\n| <fig #fig:cell src="pond.svg" /> | A pond. |\n\n`

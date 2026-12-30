@@ -1,6 +1,6 @@
 <meta type=article />
 
-<config quiet />
+<config +quiet />
 
 # A config-quiet fixture
 

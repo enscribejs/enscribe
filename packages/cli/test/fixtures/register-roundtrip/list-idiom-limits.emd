@@ -1,4 +1,4 @@
-<list ordered marker=lower-roman start=3 reversed>
+<list ordered marker=lower-roman start=3 +reversed>
 <li> one
 <li> two
 </list>

@@ -1528,7 +1528,7 @@ ${dateXml}
 {
   const src = [
     '<meta type=book title="Probe Book" />', '',
-    '<config number-sections />', '',
+    '<config +number-sections />', '',
     '<chapter #ch:a />', '', 'Opening words.', '',
     '<part #part:p />', '',
     '<chapter #ch:b />', '',
@@ -1548,7 +1548,7 @@ ${dateXml}
 {
   const src = [
     '<meta type=book title="Probe Book" />', '',
-    '<config number-sections />', '',
+    '<config +number-sections />', '',
     '<part #part:p | Rivers>', '', 'Part text.', '',
     '<chapter #ch:one | Sources>', '', '<section #sec:springs | Springs>', '', 'Chapter text.', '',
     '<figure #fig:spring | A spring.>', '',

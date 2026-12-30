@@ -30,11 +30,11 @@ const TEXT = 760, PAD = 24, PHONE = 480, PHONE_PAD = 16, GAP = 48, LIST = 224, N
 // Each layout: its <config> words, and what stands in each margin.
 const LAYOUTS = {
   'one column': { config: '', left: false, right: null },
-  'contents left': { config: 'toc toc-location=left', left: true, right: null },
-  'contents right': { config: 'toc toc-location=right', left: false, right: 'list' },
+  'contents left': { config: '+toc toc-location=left', left: true, right: null },
+  'contents right': { config: '+toc toc-location=right', left: false, right: 'list' },
   'margin notes': { config: 'note-position=margin', left: false, right: 'notes' },
-  'contents left and margin notes': { config: 'toc toc-location=left note-position=margin', left: true, right: 'notes' },
-  'contents right and margin notes': { config: 'toc toc-location=right note-position=margin', left: false, right: 'notes' },
+  'contents left and margin notes': { config: '+toc toc-location=left note-position=margin', left: true, right: 'notes' },
+  'contents right and margin notes': { config: '+toc toc-location=right note-position=margin', left: false, right: 'notes' },
 };
 const WIDTHS = [1600, 1100, 950, 800, 390];
 

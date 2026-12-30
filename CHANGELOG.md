@@ -42,6 +42,9 @@ and the date. The commit log is the record of every change.
   (`duplicate page slug "notes" — "b/notes.emd" disambiguated; …`), and in the live page's console. The menu's line
   `website: duplicate page slug "…" — disambiguated, but two pages share a ?page= id; …` is gone: it was said as well,
   and it was said too when one file stands twice in the menu, which is one page.
+- In a website's build, a page that cannot be read keeps its own name, as on the live site: a later page of the same
+  label is named `-2`, and each menu item leads to its own page. Before, the later page took the same name, so both
+  items, and a link by that name, led to the later page.
 - In a website, a page whose file is not there is shown failed where its name points (`drafts/missing.html`), and a
   page whose file stands outside the site's folder is not built: it is shown failed beside the main file, and the build
   says why. Before, both stood in folders named after their titles, and the second was read from outside the site.

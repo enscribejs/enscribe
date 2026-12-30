@@ -183,8 +183,8 @@ function readSiteMenu(masterSource, masterDir, given = null, masterName = 'index
 /**
  * Every page of a website, read and named, and the place the build writes it at (#300; shared by #829). In the
  * menu's order, each page's source is found (a page written in the main file has none; a page whose source cannot
- * be read is `failed` and keeps its menu slug, as the build gives it an error page at its place); then its slug
- * is settled (settlePageSlug) and the nav model takes it; then each page's place is its file's (pagePlace), the home
+ * be read is `failed`, as the build gives it an error page at its place, and is named from the menu's title); then its
+ * slug is settled (settlePageSlug) and the nav model takes it; then each page's place is its file's (pagePlace), the home
  * page, the first, at the site's top where its text stands there. The build reads its pages through this, and
  * pageAddresses lists them through it, so the README's links to the site's pages and the built site cannot disagree.
  * What settling a slug says is handed back per page (`slugWarnings`), for the build to say where it always has. An item
@@ -201,18 +201,21 @@ function readSitePages(entries, masterDir) {
     page.slug = settled.slug;                      // remap the nav model → the unified slug is the page's identity
     return { page, resolved, source, failed: false, ...settled, slugWarnings };
   };
+  // A page that is not read is named as the others are, from the menu's title (it has no source), so that no other page
+  // takes its name, as the live page names it (website.md, "Page identity").
+  const unread = (page, more = {}) => ({ ...named(page, null, ''), source: null, failed: true, ...more });
   // An item that names a page's file again makes no page; it takes the page's slug, below (menuItems).
   const { items, resolvedOf, again } = menuItems(entries, masterDir);
   const pages = items.filter((page) => !again.has(page)).map((page) => {
     // #417: an inline `<item | Title>` page has no file: its body is in the main file; its slug derives from the nav title.
     if (page.src == null) return named(page, { sourcePath: join(masterDir, `${page.slug || 'index'}.emd`), pageDir: masterDir }, '');
     // A page named by a web address is not read (#1050): the website's step gave it the rule's sentence.
-    if (page.refused) return { page, resolved: null, source: null, failed: true, slugWarnings: [] };
+    if (page.refused) return unread(page);
     const resolved = resolvedOf.get(page);
-    if (!resolved) return { page, resolved: null, source: null, failed: true, slugWarnings: [] };
+    if (!resolved) return unread(page);
     // A page whose file stands outside the site's folder has no place in the built site (spec-internal-links.md, "Output
     // URLs"; a build writes only into its own output, #910), as the live copy does not hold it: it is not read.
-    if (landsOutside(fromTheProjectTop(masterDir, resolved.sourcePath))) return { page, resolved: null, source: null, failed: true, outside: true, slugWarnings: [] };
+    if (landsOutside(fromTheProjectTop(masterDir, resolved.sourcePath))) return unread(page, { outside: true });
     return named(page, resolved, readFileSync(resolved.sourcePath, 'utf8'));
   });
   // Each item named again takes the slug its page settled, so its link in the menu leads there.
@@ -579,10 +582,11 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const site = readSitePages(entries, masterDir);
   warnings.push(...site.said);   // an item that names a page's file again: the text after it is not shown
   for (const { page, resolved, source, failed, outside, slug, pinned, pageTitle, slugWarnings, at } of site.pages) {
+    warnings.push(...slugWarnings);   // what settling its name said, a page that cannot be read too
     if (page.src != null && failed) {
       // #405: the page cannot be read — it degrades to an ERROR PAGE AT ITS OWN ADDRESS
-      // (the decision: never a silent skip, never a chrome link into a 404). The nav
-      // entry keeps its structurer slug; the stub emits after the render loop.
+      // (the decision: never a silent skip, never a chrome link into a 404). Its name is settled
+      // from the menu's title (readSitePages); the stub emits after the render loop.
       // The page's file is not there: the one wording, as the live site says it (principles.md; #919). A page named by
       // a web address says the rule's sentence instead (#1050), and one whose file stands outside the site's folder says so.
       const reason = page.refused ?? (outside ? `could not load <item src=${page.src}>: its file stands outside the site's folder`
@@ -591,7 +595,6 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       failedPages.push({ slug: page.slug, title: page.title || page.slug, reason, at });
       continue;
     }
-    warnings.push(...slugWarnings);
     pageInfo.set(slug, { title: pageTitle, isDerived: !pinned, src: page.src });
     // Each phase reads the page anew through readPage (website.md, "One reading of a page").
     pageData.push({ page, resolved, source, slug, at });

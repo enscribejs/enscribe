@@ -198,7 +198,8 @@ Slug **collisions are governed by always-render, never a build error**:
 
 A menu item that names a page's file again is no second page, so it makes no collision: it takes that page's slug,
 and its link leads there (`spec-internal-links.md`, "A file is one page"). So a collision is said by the builds, once,
-where each page's slug is settled from its file (`settlePageSlug` in the site's build, `mountLiveWebsite` live). The
+where each page's slug is settled from its file (`settlePageSlug` in the site's build, `mountLiveWebsite` live). A page
+that cannot be read is named there too, from the menu's title, in the menu's order, so no other page takes its name. The
 menu's own step (`enscribeWebsiteStructuring`), which reads no page's file and cannot tell two items that name one file
 from two pages, gives each item a distinct slug and says nothing (before, it said each collision too, so a site's
 build said it twice).

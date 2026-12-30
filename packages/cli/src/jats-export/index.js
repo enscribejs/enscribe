@@ -627,7 +627,7 @@ function partContent(part) {
 }
 
 /** A part's `<back>`: its lists of notes and of references, in the order they stand; nothing where they write nothing
- *  (a chapter's own list writes nothing: emitBlock, `chapterScoped`). */
+ *  (a narrowed list writes nothing: emitBlock, `narrowed`). */
 function emitPartBack(lists, indent) {
   const pad = ' '.repeat(indent);
   const back = lists.map((list) => (isEnscribeTag(list, '__note-list') ? emitFnGroupJats(list, indent + 4) : emitBlock(list, indent + 4))).join('');
@@ -644,7 +644,7 @@ function emitPartBack(lists, indent) {
  * `<ref-list>`, and not its `<body>` (BITS-book-part2.ent, body-model and
  * back-model). The part that holds a book's list is such a part (#994):
  * its words in `<body>`, its list in `<back>`. A chapter's own list writes
- * nothing (emitBlock: `chapterScoped`), so it makes no `<back>`. A book part
+ * nothing (emitBlock: `narrowed`), so it makes no `<back>`. A book part
  * it holds (a chapter a part holds, #684) is a `<book-part>` of its own, at
  * the end of the `<body>`, after the part's own text, where BITS places it
  * (BITS-book-part2.ent: a body is para-level*, sec-level*, book-part.class*).
@@ -1054,13 +1054,13 @@ function emitBlock(node, indent) {
     // Phase 5 slice 5d: bibliography → JATS <ref-list> with structured
     // <element-citation> children built from the CSL-JSON entries
     // threaded through by `bibliography.js`.
-    // #190 split_bib: a per-chapter (chapterScoped) bibliography is HTML-only; JATS keeps
-    // a single document-wide <ref-list> (per-chapter JATS ref-lists are deferred), so skip it, and a second list of the
+    // A list narrowed to a place or a library (references-from=@…) is HTML-only; JATS keeps a single document-wide
+    // <ref-list> (per-place JATS ref-lists are deferred), so skip it, and a second list of the
     // whole document's works (`copy`, #989) too: JATS writes the first (reply 29-109, Q4).
     case '__bibliography':
       // A list JATS does not write (a chapter's, a second list of the whole document) still holds, where it is titled,
       // what follows its works (interpreter.md §3.12, "A titled list"): that stands where the list does.
-      return node.kwargs?.chapterScoped || node.kwargs?.copy ? emitListBody(node, indent) : emitRefListJats(node, indent);
+      return node.kwargs?.narrowed || node.kwargs?.copy ? emitListBody(node, indent) : emitRefListJats(node, indent);
     default: {
       // Unknown / out-of-scope-for-5b block — emit as <p> with the
       // node's text so the document still renders something.

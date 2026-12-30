@@ -31,19 +31,15 @@
 // injected into its div via a string replace. Each citation names the entry it goes to (`data-refs`), which the hover
 // preview shows; failing that, the work's first entry on the page, by its key (`data-csl-entry-id`).
 
-import { makeTag, makeInternalMarker } from '../../core/tag.js';
+import { makeInternalMarker } from '../../core/tag.js';
 import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
 import { plugins } from '../lib/citation-js.js';
 import { DEFAULT_CITATION_STYLE, citationFormOf, printsAuthorsAlone } from '../lib/citation-styles.js';
-import { findTag, isEnscribeTag } from '../lib/ast-helpers.js';
-import { eachList, findOrCreateBackMatter, isReferencesPart, listHeadingWords } from '../lib/back-matter.js'; // #264: shared home
-import { bookPartUnits, isHeldPart, ownContentEnd } from '../lib/book-regions.js';
-import { referencesPart, restructureBookPart } from './book-structuring.js';
-import { addressAddedPart } from './heading-addresses.js';
-import { stampHeadingLevels } from './heading-levels.js';
+import { isEnscribeTag } from '../lib/ast-helpers.js';
+import { eachList } from '../lib/back-matter.js'; // #264: shared home
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { markMadeFrom } from '../../core/emd-from.js';
-import { addressOf, isTitledList } from '../lib/section-kinds.js';
+import { addressOf, isHeadedContainer, isTitledList } from '../lib/section-kinds.js';
 
 // ─── Lists that stand in boxes, and the words for no list ────────────────────
 
@@ -91,17 +87,16 @@ const EMPTY_BIB_BODY = '<p><em>No citations resolved.</em></p>';
  * (`bibBodyHtml`, a placeholder where there are none), and the JATS path reads their fields (`cslEntries`), so
  * both list the same works. `full` says on the page that the list holds every work (`data-bibliography-type`).
  */
-function makeBibliographyNode({ cite, style, cslById }, works, { chapterScoped = false, full = false, copy = false, idOf } = {}) {
+function makeBibliographyNode({ cite, style, cslById }, works, { narrowed = false, full = false, copy = false, idOf } = {}) {
   return makeInternalMarker('__bibliography', {
     kwargs: {
       // No heading: a list has a heading only when its author writes one (reply 39-85; interpreter.md, "Placement").
       bibBodyHtml: works.length ? formatBibliography(cite, style, works, idOf) : EMPTY_BIB_BODY,
       cslEntries: works.map((key) => cslById.get(key)), // structured CSL-JSON entries (JATS path)
       ...(full ? { type: 'full' } : {}),
-      // #190 split_bib: a per-chapter bibliography is HTML-only — the JATS exporter
-      // emits a document-wide <ref-list> only (per-chapter JATS ref-lists are deferred),
-      // so it skips a chapterScoped node. The HTML handler ignores this flag.
-      ...(chapterScoped ? { chapterScoped: true } : {}),
+      // A list narrowed to a place or a library (references-from=@…) is HTML-only: the JATS exporter emits one
+      // document-wide <ref-list> (interpreter.md, "JATS"), so it skips a narrowed node. The HTML handler ignores this flag.
+      ...(narrowed ? { narrowed: true } : {}),
       // A second list of the whole document's works (#989): JATS writes one <ref-list>, the first (reply 29-109, Q4).
       ...(copy ? { copy: true } : {}),
     },
@@ -162,35 +157,72 @@ function formatBibliography(cite, style, entry, idOf) {
 
 /**
  * Every list the author wrote (#989; interpreter.md, "Placement"): each `<bibliography>` marker in document order, not
- * inside a box (eachList, the one walk that finds lists). Each comes with the part it stands in (`unit`): the innermost
- * book part of a book that holds it (a chapter, a preface, an appendix; a chapter a part holds is a unit of its own,
- * #684), or null outside every part: an article, a book's own list, and a chapter file built alone, which is the whole
- * of its document (#617), its notes standing beside it. The part of a book's list (of the type bibliography, #994) is that
- * list's own, so it counts as no part.
+ * inside a box (eachList, the one walk that finds lists), with the chapter around it (the innermost book part of a
+ * book), whose places its entries are (#764), or null.
  * @param {object[]} treeChildren
- * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null }[]}
+ * @returns {{ parent: object[], index: number, chapter: object|null }[]}
  */
 function findListMarkers(treeChildren) {
   const markers = [];
-  // `chapter`: the innermost book part around the list, which keeps its places, as a heading's (#764): the part of a
-  // book's list too.
   eachList(treeChildren, (parent, index, path) => {
     const book = path.findIndex((n) => isEnscribeTag(n, 'book'));
     const parts = book < 0 ? [] : path.slice(book + 1).filter((n) => isEnscribeTag(n, 'book-part'));
-    const unit = parts.filter((n) => !isReferencesPart(n)).at(-1) ?? null;
-    markers.push({ parent, index, unit, chapter: parts.at(-1) ?? null });
+    markers.push({ parent, index, chapter: parts.at(-1) ?? null });
   });
   return markers;
 }
 
-/** A book's parts, each a unit of findListMarkers: every book part, in reading order, a part before the chapters it
- *  holds (book-regions.js, bookPartUnits; #684), but the part of a book's list, which is the book's list's own (#994). */
-const bookParts = (treeChildren) => bookPartUnits(findTag(treeChildren, 'book')).filter((n) => !isReferencesPart(n));
+/** The key under which the first list of all that holds a work keeps its entry (Links). */
+const ALL = Symbol('every list');
+
+/** How a node is named in the run's words when a list names it by its label and it is no place nor library. */
+const KIND_WORDS = { fig: 'a figure', table: 'a table', 'display-math': 'an equation', 'code-block': 'a code block', svg: 'a drawing', diagram: 'a diagram' };
+const kindOf = (node) => KIND_WORDS[node.tagname] ?? `a <${node.tagname}>`;
+
+/**
+ * Where each list's works come from (interpreter.md §3.12, "What a list holds"; design-list-scope-1.md, reply 39-100):
+ * the list's `references-from`, read once for the run. `anywhere` (the default), every work cited; `@label` of a
+ * section, a chapter, a part or a titled list (isHeadedContainer), that `place`'s works; `@label` of a `<library>`, every
+ * work of that `library`; `library`, `every` work. `type=full`, the older spelling the gate writes as
+ * `references-from=library`, is read the same where no gate ran (a document written in HTML). Anything else names
+ * `none`, with the `words` the run says.
+ *
+ * @param {object} tree - the document, whose labelled nodes a list can name (their author's ids)
+ * @param {object[]} sources - the libraries the run read (library-load.js, `citations.sources`), each with its node
+ * @returns {(marker: object) => { anywhere?: true, every?: true, place?: object, library?: Set<string>, none?: true, words?: string }}
+ */
+function sourcesOf(tree, sources) {
+  const labelled = new Map();
+  (function walk(nodes) {
+    for (const node of Array.isArray(nodes) ? nodes : []) {
+      if (!node || typeof node !== 'object') continue;
+      if (node.type === 'enscribeTag' && node.id != null && !labelled.has(String(node.id))) labelled.set(String(node.id), node);
+      walk(node.content);
+      walk(node.children);
+      descendCarried(node, walk);
+    }
+  })(tree.children);
+  return (marker) => {
+    const written = marker?.kwargs?.['references-from'];
+    const value = written != null ? String(written).trim() : (marker?.kwargs?.type === 'full' ? 'library' : 'anywhere');
+    if (value === 'anywhere') return { anywhere: true };
+    if (value === 'library') return { every: true };
+    if (!value.startsWith('@')) return { none: true, words: `references-from=${value} is not a place: write anywhere, library, or @ and a label. The list shows no work.` };
+    const label = value.slice(1);
+    const library = sources.find((source) => source.node?.id != null && String(source.node.id) === label);
+    if (library) return { library: new Set((library.cite?.data ?? []).map((entry) => entry.id)) };
+    const node = labelled.get(label);
+    if (node && isHeadedContainer(node)) return { place: node };
+    return node
+      ? { none: true, words: `references-from=${value} names ${kindOf(node)}, not a section, a chapter, a part or a library, so the list shows no work.` }
+      : { none: true, words: `references-from=${value} names nothing in this document, so the list shows no work.` };
+  };
+}
 
 /**
  * The citations' markers inside a subtree, as it stands now: also in a table's cells and a box's body, which stand on
- * their node apart from its content, but not in a book part it holds, a unit of its own (#684). A chapter's group of the
- * record is the records whose markers it holds (#763).
+ * their node apart from its content, and in the chapters a part holds (interpreter.md, "What a list holds"). A named
+ * place's group of the record is the records whose markers it holds (#763).
  * @param {object} unit
  * @returns {object[]}
  */
@@ -199,7 +231,6 @@ function citeMarkersWithin(unit) {
   const visitAll = (nodes) => { for (const c of nodes) visit(c); };
   const visit = (node) => {
     if (node == null) return;
-    if (isHeldPart(unit, node)) return;   // a book part the unit holds is a unit of its own (#684)
     if (isEnscribeTag(node, '__cite-marker')) out.push(node);
     for (const held of [node.content, node.children, node.minipageResolved]) if (Array.isArray(held)) visitAll(held);
     descendCarried(node, visitAll);
@@ -210,15 +241,6 @@ function citeMarkersWithin(unit) {
 
 /** The works of a group of the record, in citing order, each once. */
 const worksOf = (group) => [...new Set(group.flatMap((r) => r.keys))];
-
-/** Whether a list's author asks for every work (`<bibliography type=full>`). */
-const isFullList = (marker) => (marker?.kwargs?.type ?? 'cited-only') === 'full';
-
-/**
- * The works a list holds (#155), the one rule for the list and for the citations its part words (#982): those cited
- * in its part; where its author asks for every work, the rest of the registry after them.
- */
-const worksOfList = (marker, citedHere, registry) => (isFullList(marker) ? [...new Set([...citedHere, ...registry.cslById.keys()])] : citedHere);
 
 /**
  * Format a group of the record with citation-js's own engine, the one its `citation` output uses, over the data
@@ -325,45 +347,47 @@ export function enscribeBibliography() {
       return;
     }
 
-    // Every list the author wrote, where it stands, with the part it stands in, and the book's parts (interpreter.md,
-    // "Placement"; #989).
+    // Every list the author wrote, where it stands (interpreter.md, "Placement"; #989), with the chapter around it.
     const markers = findListMarkers(tree.children);
     // A titled list in a line of text or a note is no section (section-nesting.js, titleListsInLines): said once each.
     for (const { parent, index } of markers) {
       if (parent[index]?.titleInLine) file?.message?.('bibliography: A list of references with a title stands in a line of text or a note, so it is not a section of its own: it shows its title over its works, and what follows it is not part of it.', parent[index], 'bibliography:title-in-line');
     }
-    // The lists the walk fills, as written: a list not among them stands in a box (below).
+    // The lists the walk fills, as written: a list not among them stands in a box or a cell (below).
     const found = new Set(markers.map(({ parent, index }) => parent[index]));
-
-    // A list has no heading of its own (reply 39-85). The words of the part around a list Enscribe adds to a book.
-    const partWords = listHeadingWords(file?.data?.[ENSCRIBE_CONFIG]);
 
     const { cite, style } = citations ?? {};
     const registry = { cite, style, cslById: new Map((cite?.data ?? []).map((e) => [e.id, e])) };
     const cited = citations?.order ?? [];
-
-    // The citations' words and the parts' lists, from one record in citing order (#763). A part's group is the records
-    // whose markers it holds now that the notes have moved: a note the page collects at the book's end has left its
-    // chapter. Each part that holds a list has one group, however many lists it holds.
     const record = file?.data?.[ENSCRIBE_CITING] ?? [];
-    const groupOf = (unit) => {
-      const held = new Set(citeMarkersWithin(unit));
+
+    // What each list holds is named on it (interpreter.md §3.12, "What a list holds"; references-from): no position
+    // decides it. A place's group is the records whose markers it holds now that the notes have moved.
+    const sourceOf = sourcesOf(tree, citations?.sources ?? []);
+    const groupOf = (place) => {
+      const held = new Set(citeMarkersWithin(place));
       return record.filter((r) => held.has(r.marker));
     };
-    const groups = new Map();
-    for (const { unit } of markers) if (unit != null && !groups.has(unit)) groups.set(unit, groupOf(unit));
-    // Rule 2 (reply 29-112; interpreter.md, "Placement"): where a part holds a list, as in LaTeX with refsection, every
-    // other part that cites gets a list of its own at its end, and the works cited outside every part a list at the
-    // book's end, unless a list stands at the book's level: that one holds every work.
-    const partsKeepLists = groups.size > 0;
-    const added = [];
-    for (const part of partsKeepLists ? bookParts(tree.children) : []) {
-      if (groups.has(part)) continue;
-      const group = groupOf(part);
-      if (group.length > 0) { groups.set(part, group); added.push(part); }
+    const lists = markers.map((found) => {
+      const marker = found.parent[found.index];
+      const source = sourceOf(marker);
+      if (source.words) file?.message?.(`bibliography: ${source.words}`, marker, 'bibliography:unknown-place');
+      return { ...found, marker, source };
+    });
+    // Each named place is a group (#763), taken widest first, so that a citation in two takes its words from the
+    // innermost (interpreter.md, "The groups"): the group formatted last words it.
+    const groups = new Map(lists.filter(({ source }) => source.place)
+      .map(({ source }) => [source.place, groupOf(source.place)])
+      .sort(([, x], [, y]) => y.length - x.length));
+    for (const item of lists) {
+      const { source } = item;
+      item.unit = source.place ?? null;
+      item.citedHere = source.place ? worksOf(groups.get(source.place))
+        : source.library ? [...cited.filter((key) => source.library.has(key)), ...[...source.library].filter((key) => !cited.includes(key))]
+        : source.none ? []
+        : source.every ? [...new Set([...cited, ...registry.cslById.keys()])]
+        : cited;
     }
-    const inParts = new Set([...groups.values()].flat());
-    const outside = partsKeepLists && !markers.some(({ unit }) => unit == null) ? record.filter((r) => !inParts.has(r)) : null;
 
     // Each entry's id (interpreter.md, "Placement"; reply 29-109, Q2): `ref-KEY` in the first list, in document order,
     // that holds the work; `ref-KEY-2`, `ref-KEY-3` in each later list that holds it, so no two elements share an id.
@@ -376,28 +400,22 @@ export function enscribeBibliography() {
       return n === 1 ? `ref-${key}` : `ref-${key}-${n}`;
     };
 
-    // A list of the works it holds (#155, worksOfList): those cited in its part; where its author asks for every work
-    // (`type=full`), the rest of the registry after them.
-    const listFor = (marker, citedHere, { chapterScoped = false, authored = true, copy = false } = {}) => {
-      const type = marker?.kwargs?.type ?? 'cited-only';
-      const full = isFullList(marker);
-      if (!full && type !== 'cited-only') {
-        file?.message?.(`bibliography: type=${type} is not a kind of list Enscribe has; the list holds the works cited. Its kinds are cited-only and full.`, marker, 'bibliography:unknown-type');
-      }
-      const works = worksOfList(marker, citedHere, registry);
-      // #413 L7: an authored list that holds no work is a "produces-nothing" placement element: a visible
-      // placeholder and a message (BOTH channels), never a silent splice-out.
-      if (authored && works.length === 0) {
-        file?.message?.(`bibliography: ${chapterScoped ? 'a chapter' : 'an authored'} <bibliography> resolved no citations — it shows a placeholder where it stands`);
+    // A list of the works it holds. An authored list that holds no work is a "produces-nothing" placement element (#413
+    // L7): a visible placeholder and a message (BOTH channels), never a silent splice-out; a list whose place is wrong
+    // has said so already.
+    const listFor = ({ marker, citedHere, source }, copy) => {
+      if (citedHere.length === 0 && !source.words) {
+        file?.message?.(`bibliography: ${source.place ? 'a list of a place' : 'an authored'} <bibliography> resolved no citations — it shows a placeholder where it stands`);
       }
       const ids = new Map();   // this list's entries: key → id
       const idOf = (key) => { const id = entryId(key); ids.set(key, id); return id; };
-      return { node: makeBibliographyNode(registry, works, { chapterScoped, full, copy, idOf }), works, ids };
+      const narrowed = Boolean(source.place || source.library);
+      return { node: makeBibliographyNode(registry, citedHere, { narrowed, full: Boolean(source.every), copy, idOf }), ids };
     };
     // Each list's entries are places (#764; spec-internal-links.md, "Where the places come from"), learned here as the
     // list is made, of the kind a heading's address is (Enscribe made them), under the chapter around the list, as a
-    // heading's are: a chapter's list, the chapter's; the book's list, the part of the type bibliography that holds it
-    // (#994); a list of an article, or of a chapter file built alone, the document's (null).
+    // heading's are: a chapter's list, the chapter's; a list of an article, or of a chapter file built alone, the
+    // document's (null).
     const places = file?.data?.[ENSCRIBE_PLACES];
     const learnPlaces = (list, chapter, ids) => {
       const scope = chapter ? addressOf(chapter) : null;
@@ -407,43 +425,14 @@ export function enscribeBibliography() {
       if (list.id != null && !held.has(list.id)) held.set(list.id, 'id');
       for (const id of ids.values()) if (!held.has(id)) held.set(id, 'address');
     };
-    // Where a citation goes (interpreter.md, "Placement", Links; Q2): the first list of each part, and of the whole
-    // document (null), that holds a work, by the work's key.
+    // Where a citation goes (interpreter.md, "Placement", Links; Q2): the first list of each named place, and the first
+    // list of all, that holds a work, by the work's key.
     const entriesIn = new Map();
     const keep = (scope, ids) => {
       if (!entriesIn.has(scope)) entriesIn.set(scope, new Map());
       for (const [key, id] of ids) if (!entriesIn.get(scope).has(key)) entriesIn.get(scope).set(key, id);
     };
 
-    // The lists Enscribe adds are written where an author would write them (interpreter.md, "A list Enscribe adds"):
-    // rule 2's, each part's at its end and the one of the works cited outside every part at the end of the book; else
-    // the document's list at the end, where no list is written (Q1). Then every list is filled in document order, so the
-    // first list that holds a work gives its entry the first id (Q2), whoever wrote the list.
-    const addedWorks = new Map(); // a list Enscribe writes → the works it holds, and the marker whose kind it takes
-    const write = (home, works, asks = null, at = home.length) => { const list = makeTag('bibliography'); addedWorks.set(list, { works, asks }); home.splice(at, 0, list); return list; };
-    // At a book's level, the list stands in a part of the type bibliography, made by book structuring's maker, the one
-    // place such a part is made (#994). This step runs after the headings' levels and addresses are given, so it gives
-    // the part its own by those steps' rules. A document with no book has no such part.
-    const book = findTag(tree.children, 'book');
-    const writeAtBookLevel = (works, asks = null) => {
-      const back = findOrCreateBackMatter(tree.children);
-      if (!book || !back) { write(back?.content ?? tree.children, works, asks); return; }
-      const part = referencesPart(write([], works, asks), partWords);
-      restructureBookPart(part);
-      back.content.push(part);
-      stampHeadingLevels([part], 0, file);   // a book's region is no outline container
-      addressAddedPart(part, file);
-    };
-    for (const part of added) {
-      // At the end of the part's own content, before any chapter it holds, as its notes (#684; ownContentEnd).
-      write(part.content, worksOf(groups.get(part)), null, ownContentEnd(part));
-      const kind = part.kwargs?.type ?? 'part';
-      file?.message?.(`bibliography: this ${kind} cites works but holds no list of references of its own. Other parts of the book hold their own lists, so Enscribe adds a list of this ${kind}'s works at the end of its own text.`, part, 'bibliography:list-added');
-    }
-    if (outside?.length > 0) {
-      writeAtBookLevel(worksOf(outside));
-      file?.message?.('bibliography: the book cites works outside its parts, and no list of references stands at the book\'s level. Some of its parts hold lists of their own, so Enscribe adds a list of those works at the end of the book.', outside[0].marker, 'bibliography:list-added');
-    }
     // A list in a box is an example (#521): it stays empty, and the run says so for each, with where to write the list
     // when none stands outside a box.
     // A list in a table's cell is not filled either: a cell begins no block (#990), and a list is one (#1090; the rule on
@@ -454,51 +443,46 @@ export function enscribeBibliography() {
       if (inCell) file?.message?.(`bibliography: A list of references cannot stand in a table's cell, so the cell shows none.${where}`, list, 'bibliography:in-a-cell');
       else file?.message?.(`bibliography: A list of references in a box is shown as an example, empty.${where}`, list, 'bibliography:in-a-box');
     }
-    // No list written (interpreter.md, "Placement", "No"; reply 39-87): where no part holds a list, every list written
-    // holds every work cited (Q1, reply 29-109), so a cited work stands in no list only where no list is written outside
-    // a box. Enscribe adds none. The run warns once, at the first citation, unless a box's words said it already; the
-    // works stay on the tree's root for a format that needs an entry for each citation (JATS).
-    if (!partsKeepLists && markers.length === 0 && cited.length > 0) {
-      if (boxed.length === 0) file?.message?.(noListWords(file, style), record[0]?.marker, 'bibliography:no-list');
+    // No list written (interpreter.md, "No list written"; reply 39-87): Enscribe adds none, in an article or a book. The
+    // run warns once, at the first citation, unless a box's words said it already. Where no list of every work cited is
+    // written ("The works no list of the whole document holds"), the works stay on the tree's root for a format that
+    // needs an entry for each citation (JATS).
+    if (markers.length === 0 && cited.length > 0 && boxed.length === 0) {
+      file?.message?.(noListWords(file, style), record[0]?.marker, 'bibliography:no-list');
+    }
+    if (cited.length > 0 && !lists.some(({ source }) => source.anywhere || source.every)) {
       tree.data = { ...(tree.data ?? {}), worksInNoList: cited.map((key) => registry.cslById.get(key)).filter(Boolean) };
     }
 
-    // Every list in its place (#989): a part's list holds the part's works (#628, #190 split_bib: drawn from the one
-    // merged registry, so a key cited in two chapters appears in each); a list outside every part holds the whole
-    // document's, or, written by Enscribe beside the parts' lists, the works cited outside every part. Each takes the
-    // kind of its marker, or, written by Enscribe, of the marker it was written for. JATS writes one <ref-list>: not a
-    // part's list, nor a second list of the whole document (Q4).
-    const lists = findListMarkers(tree.children).map((found) => {
-      const marker = found.parent[found.index];
-      const written = addedWorks.get(marker);
-      return { ...found, marker, written, asks: written ? written.asks : marker, citedHere: written?.works ?? (found.unit ? worksOf(groups.get(found.unit)) : cited) };
-    });
-
-    // The citations are worded against these lists, now that every one stands where it goes (#982): each part's group
-    // against the works its lists hold, the document's against those of the lists outside every part (null), by the
-    // rule that fills the lists (worksOfList).
+    // The citations are worded against these lists (#982): each place's group against the works its lists hold, the
+    // document's against those of the lists of no place (null), by the same works the lists hold.
     const held = new Map();
-    for (const { unit, asks, citedHere } of lists) held.set(unit, new Set([...(held.get(unit) ?? []), ...worksOfList(asks, citedHere, registry)]));
-    wordCitations(file, citations, outside ?? record, groups, held);
+    for (const { unit, citedHere } of lists) held.set(unit, new Set([...(held.get(unit) ?? []), ...citedHere]));
+    wordCitations(file, citations, record, groups, held);
 
+    // Every list in its place (#989). JATS writes one <ref-list>: the first list of every work cited, not a narrowed
+    // list nor a second list of the whole document (Q4).
     let documentLists = 0;
-    for (const { parent, index, unit, chapter, written, asks, citedHere } of lists) {
-      const { node, ids } = listFor(asks, citedHere, { chapterScoped: unit != null, authored: !written, copy: unit == null && documentLists > 0 });
-      if (unit == null) documentLists += 1;
+    for (const item of lists) {
+      const { parent, index, chapter, unit, source } = item;
+      const whole = Boolean(source.anywhere || source.every);
+      const { node, ids } = listFor(item, whole && documentLists > 0);
+      if (whole) documentLists += 1;
       keep(unit, ids);
+      keep(ALL, ids);
       replaceMarker(parent, index, node);
       learnPlaces(parent[index], chapter, ids);
     }
 
-    // Each citation names the entry it goes to, for each work it cites (`refs`, aligned with `keys`): in its own part's
-    // list (where it stands once the notes have moved), else in the list outside every part, which holds every work the
-    // parts' lists do not (reply 29-112); `-` where no list holds it, a key the libraries lack.
-    const partOf = new Map();
-    for (const [unit, group] of groups) for (const r of group) partOf.set(r.marker, unit);
+    // Each citation names the entry it goes to, for each work it cites (`refs`, aligned with `keys`): in the list of the
+    // innermost named place that holds it (where it stands once the notes have moved), else in the first list that holds
+    // the work; `-` where no list holds it.
+    const placeOf = new Map();
+    for (const [place, group] of groups) for (const r of group) placeOf.set(r.marker, place);   // widest first: the innermost stays
     for (const r of record) {
-      const own = entriesIn.get(partOf.get(r.marker) ?? null);
-      const whole = entriesIn.get(null);
-      if (r.marker?.kwargs && r.keys.length) r.marker.kwargs.refs = r.keys.map((k) => own?.get(k) ?? whole?.get(k) ?? '-').join(',');
+      const own = entriesIn.get(placeOf.get(r.marker) ?? null);
+      const any = entriesIn.get(ALL);
+      if (r.marker?.kwargs && r.keys.length) r.marker.kwargs.refs = r.keys.map((k) => own?.get(k) ?? any?.get(k) ?? '-').join(',');
     }
   };
 }

@@ -50,7 +50,8 @@ export function run() {
     // library: every work of every library; type=full is its older spelling, the same list.
     const full = render('Otters fish <cite @otter2020>.\n\n<bibliography references-from=library />');
     const old = render('Otters fish <cite @otter2020>.\n\n<bibliography type=full />');
-    assert.deepEqual(lists(full.h), [['otter2020', 'heron2021', 'owl2019']], `every work, the cited first: ${JSON.stringify(lists(full.h))}`);
+    // The style orders the list (apa, by author): the works, whatever their order.
+    assert.deepEqual(lists(full.h).map((l) => [...l].sort()), [['heron2021', 'otter2020', 'owl2019']], `every work: ${JSON.stringify(lists(full.h))}`);
     assert.deepEqual(lists(old.h), lists(full.h), 'type=full is the same list');
     assert.ok(/<bibliography data-bibliography-type="full">/.test(full.h), 'the list says it holds every work');
     console.log('PASS: references-from=library holds every work of the libraries, and type=full is its older spelling');
@@ -59,7 +60,7 @@ export function run() {
     // A named library: every work of it, and only of it.
     const two = `<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n<library #mine format=bibtex>\n@book{owl2019, author = {Moss, Cy}, title = {Owls}, publisher = {Wood Press}, year = {2019}}\n@book{heron2021, author = {Hale, Bo}, title = {Herons by Day}, publisher = {Marsh Press}, year = {2021}}\n</library>\n</data>`;
     const { h } = render('Otters fish <cite @otter2020>.\n\n<bibliography />\n\n<# My work #>\n\n<bibliography references-from=@mine />', two);
-    assert.deepEqual(lists(h), [['otter2020'], ['owl2019', 'heron2021']], `the named library's works alone: ${JSON.stringify(lists(h))}`);
+    assert.deepEqual(lists(h).map((l) => [...l].sort()), [['otter2020'], ['heron2021', 'owl2019']], `the named library's works alone: ${JSON.stringify(lists(h))}`);
     console.log('PASS: references-from=@name holds every work of the library with that label');
   }
   {

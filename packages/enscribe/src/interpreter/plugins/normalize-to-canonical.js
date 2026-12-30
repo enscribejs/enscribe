@@ -1566,6 +1566,17 @@ const NORMALIZATIONS = [
     predicate: (node) => isEnscribeTag(node) && CONFIGURATION_TAGS.has(node.tagname),
     normalize: (node, file) => liftConfigKwargs(node, file),
   },
+  // A list of references' older spelling of what it holds (interpreter.md §3.12, "What a list holds"; reply 39-100):
+  // `type=full` is `references-from=library`, and `type=cited-only` the default, so the source a writer gives back says
+  // the setting by its one name ("Accept standard spellings").
+  {
+    predicate: (node) => isEnscribeTag(node, 'bibliography') && node.kwargs?.type != null && node.kwargs['references-from'] == null,
+    normalize: (node) => {
+      const { type, ...kwargs } = node.kwargs;
+      node.kwargs = String(type) === 'full' ? { ...kwargs, 'references-from': 'library' } : String(type) === 'cited-only' ? kwargs : node.kwargs;
+      return node;
+    },
+  },
 
   // ─── Group A2.5: frameable element kwarg → child-tag lift ─────────────
   //

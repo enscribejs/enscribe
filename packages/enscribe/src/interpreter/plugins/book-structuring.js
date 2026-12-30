@@ -54,7 +54,7 @@ import { readConfigBool } from '../lib/config-helpers.js';   // #439: read the `
 // the back-matter tag set are single sources of truth in lib/. numbering.js
 // derives its chapter-counter gate from the same book-regions sets (F4).
 import { BOOK_PART_FRONT_TYPES, BOOK_PART_BACK_TYPES, COVER_OFF_LEAD_REGIONS, PART_DIVISION_TYPE, joinsAPart } from '../lib/book-regions.js';
-import { BACK_MATTER_TAGS, eachList, isComment, isReferencesPart, listHeadingWords, listStandsInBody, showsSomethingAfter, takeOutConfiguration } from '../lib/back-matter.js';
+import { BACK_MATTER_TAGS, endsABookPart, isComment, isReferencesPart, listStandsInBody, takeOutConfiguration } from '../lib/back-matter.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { markMadeFrom } from '../../core/emd-from.js';
 
@@ -76,16 +76,6 @@ export function isBookPartTag(node) {
 const isBackPart = (node) => isBookPartTag(node) && BOOK_PART_BACK_TYPES.has(bookPartType(node));
 
 /**
- * A list from a named file stands at the book's level (#620; reply 29-112, (b)): it loses the mark that keeps it in its
- * chapter (`chapter-scoped`, assemble.js), and so routes as back matter.
- */
-function standsAtBookLevel(list) {
-  if (!list.kwargs?.['chapter-scoped']) return;
-  const { 'chapter-scoped': _standsInPlace, ...kwargs } = list.kwargs;
-  list.kwargs = kwargs;
-}
-
-/**
  * How a sequence of top-level nodes groups into parts (interpreter.md, "Body absorption", "A part holds the chapters
  * after it" and "Book placement"), without changing a node. The parser gives `<chapter | Title>\nbody paragraph\n...\n
  * <chapter | Next>` as a flat list: the title is the chapter's pipe content, and the paragraphs after it are siblings
@@ -96,8 +86,10 @@ function standsAtBookLevel(list) {
  *     part, a part of the front or the back, a back-matter tag, or a part of the type bibliography; what stands between
  *     the part's tag and its first chapter is the part's own text (`held`). This is the one place that decides which
  *     chapters a part holds; the numbering, the lists and the pages read the tree;
- *   - `{ list, held }`, at a book's own level only (`atBookLevel`): a list of references, which opens a part of its
- *     own, of the type `bibliography`, holding it and what follows it up to the next part or the `<meta>` (#994);
+ *   - `{ list, held }`, at a book's own level only (`atBookLevel`): a titled list of references the main file writes
+ *     outside a part's own text, which opens a part of its own, of the type `bibliography`, holding it and what follows
+ *     it up to the next part or the `<meta>` (#994). A list with no title is a block where it is written (reply 39-90):
+ *     the part open there holds it, as the main file's other words there;
  *   - `{ node }`: a node in no part: the `<meta>`, what stands before the first part, an article's back matter, and
  *     what follows it.
  * The one grouping: book structuring builds a book from it (bookLayout), a chapter file built alone and an article's
@@ -106,22 +98,17 @@ function standsAtBookLevel(list) {
  *
  * @param {Array} children - the top-level nodes, in order
  * @param {object|null} metaNode - the document's <meta>, which ends the part before it
- * @param {{ inBook?: boolean, atBookLevel?: boolean }} [options] - `inBook`: the parts are a book's, whose chapters keep
- *   the lists written in them (#628), and whose closing list is the book's when no part holds another (reply 29-112,
- *   (b)); an article's appendices keep the article's rule, where a list after an appendix is back matter (#521).
- *   `atBookLevel`: the nodes stand at a book's own level, where a list opens a part of its own (#994); a chapter file
- *   built alone keeps its list its own (#617)
+ * @param {{ inBook?: boolean, atBookLevel?: boolean }} [options] - `inBook`: the parts are a book's, where a list stands
+ *   where it is written (interpreter.md, "Book placement"); an article's appendices keep the article's rule, where a
+ *   list after an appendix is back matter (#521). `atBookLevel`: the nodes stand at a book's own level, where a titled
+ *   list the main file writes opens a part of its own (#994); a chapter file built alone keeps its lists in its text
  * @returns {Array<{ part?: object, list?: object, node?: object, held?: Array, parts?: Array }>}
  */
 export function groupParts(children, metaNode, { inBook = false, atBookLevel = false } = {}) {
   const groups = [];
   let open = null;       // the group that takes what follows
   let openPart = null;   // the group of the part the parts of the body after it go into (#684)
-  // The lists that close the book (below), each kept in the part it is written in, as every list is: each with that
-  // part's group (`holder`) and the group at this level that holds it (`top`: a part around its chapter, #684, or the
-  // chapter).
-  const closing = new Map();
-  for (const [index, node] of children.entries()) {
+  for (const node of children) {
     if (node === metaNode) {
       groups.push({ node });
       open = null;
@@ -140,33 +127,23 @@ export function groupParts(children, metaNode, { inBook = false, atBookLevel = f
       open = group;
       continue;
     }
-    // A list stands in the chapter it is written in, a one-file book's too (#628); the chapter goes on after it. A
-    // chapter written as `<chapter src=… />` is a part closed at the end of its file (`_srcFile`, assemble.js): a list
-    // its file holds is marked `chapter-scoped`, and one its master writes after it is the book's, below (reply 29-110,
-    // (d); interpreter.md, "Book placement"). A list after the book's list stands in the book's list's part.
-    if (inBook && open && isEnscribeTag(node, 'bibliography') && (node.kwargs?.['chapter-scoped'] || open.list || open.part._srcFile == null)) {
-      // A list written at the level of a part of the book's own file, typed or pulled in by an <include>, closes the
-      // book when the book shows nothing after it but its back parts. A chapter file's list is that chapter's whatever
-      // follows it (reply 29-110, (d)).
-      if (open.part && !isReferencesPart(open.part) && open.part._srcFile == null && !showsSomethingAfter(children, index, isBackPart)) {
-        closing.set(node, { holder: open, top: openPart ?? open });
-      }
-      open.held.push(node);
-      continue;
-    }
-    // A `<bibliography>` from a named file is marked to stand where it is spliced (assemble.js; master-document.md
-    // §Citations): inside a chapter it is that chapter's list. One that stands outside every chapter — before the
-    // first, or after a back-matter boundary — stands at book level, so it is the book's list, and routes as back
-    // matter (#620): the builder drops its mark (standsAtBookLevel). It ends a part (#684).
-    if (isBackMatter(node) || (!open && isEnscribeTag(node, 'bibliography') && node.kwargs?.['chapter-scoped'])) {
-      openPart = null;
-      // At a book's own level, the list opens a part of its own, of the type bibliography, which holds what follows it
-      // (#994).
-      if (atBookLevel && isEnscribeTag(node, 'bibliography')) {
+    // In a book a list stands where it is written, at every level (reply 39-90; interpreter.md, "Book placement"). A
+    // titled list the main file writes outside a part's own text opens a part of its own (#994; endsABookPart: before
+    // the first part, or after a chapter file); a later titled list stands in that part, as in a chapter's text. Any
+    // other list is a block: the open part holds it, as the main file's other words there, or it stands alone.
+    if (inBook && isEnscribeTag(node, 'bibliography')) {
+      if (atBookLevel && endsABookPart(node) && (!open || (open.part && open.part._srcFile != null))) {
+        openPart = null;
         open = { list: node, held: [] };
         groups.push(open);
         continue;
       }
+      if (open) open.held.push(node);
+      else groups.push({ node });
+      continue;
+    }
+    if (isBackMatter(node)) {
+      openPart = null;
       groups.push({ node });
       open = null;
       continue;
@@ -174,30 +151,6 @@ export function groupParts(children, metaNode, { inBook = false, atBookLevel = f
     // Other content: an open part takes it; otherwise (no part yet seen, or after a back-matter tag) it stands alone.
     if (open) open.held.push(node);
     else groups.push({ node });
-  }
-  // (b), reply 29-112 (interpreter.md, "The list that closes a book"): where every list the parts hold, found by the
-  // walk the bibliography step fills them by (eachList), closes the book, the closing lists are the book's, as in LaTeX
-  // and Quarto. They leave the part they were written in, and stand right after the group at this level that holds it:
-  // a list in a chapter of a part stands after the part (#684). At a book's own level the first opens a part of the type
-  // bibliography there, and the others stand in that part (#994); in a chapter file built alone each stands alone, its
-  // document's own. Where a part holds another list, they stay in their parts, as every list does (LaTeX's refsection).
-  // The part of the book's list holds the book's list, not a part's.
-  const parts = groups.filter((g) => g.part && !isReferencesPart(g.part));
-  const contentOf = (g) => ({ content: [...(Array.isArray(g.part.content) ? g.part.content : []), ...g.held, ...g.parts.map(contentOf)] });
-  const held = [];
-  eachList(parts.map(contentOf), (parent, index) => held.push(parent[index]));
-  if (closing.size > 0 && held.every((list) => closing.has(list))) {
-    const after = new Map();   // a group at this level → the closing lists it holds, in order
-    for (const [list, { holder, top }] of closing) {
-      holder.held.splice(holder.held.indexOf(list), 1);
-      after.set(top, [...(after.get(top) ?? []), list]);
-    }
-    // Taken last to first, each goes in right after its group, so the lists keep their order.
-    for (const [top, lists] of [...after].reverse()) {
-      const at = groups.indexOf(top) + 1;
-      if (atBookLevel) groups.splice(at, 0, { list: lists[0], held: lists.slice(1) });
-      else groups.splice(at, 0, ...lists.map((node) => ({ node })));
-    }
   }
   return groups;
 }
@@ -212,7 +165,7 @@ const headOf = (group) => group.part ?? group.list ?? group.node;
  * Build each group of groupParts into the node it becomes, in order: a part with what follows it and the parts it holds
  * (its title made from its tag's own content first, the title rule, #506, so the title and the body never share one
  * array), or the node alone. A chapter file built alone and an article's appendices are built so; a book is built from
- * its layout (bookLayout), where a list also opens the part of a book's list (referencesPart, `listWords` its title).
+ * its layout (bookLayout), where a titled list also opens the part of a book's list (referencesPart).
  *
  * @param {Array} children - the top-level nodes (the parser's flat list)
  * @param {object|null} metaNode - the document's <meta> (kept at root)
@@ -223,57 +176,50 @@ export function assembleBookPartContents(children, metaNode, { inBook = false } 
   return groupParts(children, metaNode, { inBook }).map((group) => buildGroup(group));
 }
 
-function buildGroup(group, listWords = listHeadingWords(null)) {
+function buildGroup(group) {
   if (group.part) {
     // Its title first, from its tag's own content, then its body and the parts it holds (#684), each built so.
     takeOwnTitle(group.part);
-    group.part.content.push(...group.held, ...group.parts.map((child) => buildGroup(child, listWords)));   // an array since takeOwnTitle
+    group.part.content.push(...group.held, ...group.parts.map((child) => buildGroup(child)));   // an array since takeOwnTitle
     return group.part;
   }
-  if (group.list) return referencesPart(group.list, listWords, group.held);
-  if (isEnscribeTag(group.node, 'bibliography')) standsAtBookLevel(group.node);
+  if (group.list) return referencesPart(group.list, group.held);
   return group.node;
 }
 
 /**
- * The tag of the part that holds a book's list of references (#994), as if its author wrote `<book-part type=bibliography
- * -numbered | Cited Works>`: of the type `bibliography`, its own content the list's own title, its flags the list's
- * (interpreter.md, "Book placement"; design-list-title-2.md, point 3): no number unless the list carries `+numbered`, and
- * out of the contents where it carries `-listed`. A list with no title gives `words` instead ("References",
- * listHeadingWords: until the book's part of design-list-title-2.md says where a bare list stands in a book). Book
- * structuring's maker takes its title and puts the list in it (referencesPart); the Pandoc export writes it as it writes
- * every part's tag, followed by what the part holds (pandoc-export.js, inBookOrder).
+ * The tag of the part that holds a book's titled list of references (#994), as if its author wrote `<book-part
+ * type=bibliography -numbered | Cited Works>`: of the type `bibliography`, its own content the list's own title, its flags
+ * the list's (interpreter.md, "Book placement"; design-list-title-2.md, point 3): no number unless the list carries
+ * `+numbered`, and out of the contents where it carries `-listed`. Only a titled list makes such a part; a list with no
+ * title stands where it is written (groupParts). Book structuring's maker takes its title and puts the list in it
+ * (referencesPart); the Pandoc export writes it as it writes every part's tag, followed by what the part holds
+ * (pandoc-export.js, inBookOrder).
  *
- * @param {string} words - the words of a part around a list with no title (listHeadingWords)
- * @param {object} [list] - the `<bibliography>` tag, whose own content and flags a titled list gives the part
+ * @param {object} list - the titled `<bibliography>` tag, whose own content and flags the part takes
  * @returns {object} the `<book-part>` tag, holding only its words
  */
-export function referencesPartTag(words, list = null) {
-  const titled = isTitledList(list);
-  const own = titled ? [...list.content] : [{ type: 'text', value: words }];
+export function referencesPartTag(list) {
   const booleans = {
-    ...(titled && list.booleans?.numbered === true ? {} : { numbered: false }),
-    ...(titled && list.booleans?.listed === false ? { listed: false } : {}),
+    ...(list.booleans?.numbered === true ? {} : { numbered: false }),
+    ...(list.booleans?.listed === false ? { listed: false } : {}),
   };
-  return makeTag('book-part', own, { kwargs: { type: 'bibliography' }, booleans });
+  return makeTag('book-part', [...list.content], { kwargs: { type: 'bibliography' }, booleans });
 }
 
 /**
- * The part that holds a book's list of references at the book's level (#994; interpreter.md, "Book placement"): its tag
- * (referencesPartTag), its title made from the tag's words, then the list, then `held`, the words written after it. The
- * one maker of such a part: book structuring makes it around a list the author wrote, and the bibliography step around
- * a list Enscribe adds (bibliography.js). restructureBookPart gives it its <meta>, as every part.
+ * The part that holds a book's titled list of references at the book's level (#994; interpreter.md, "Book placement"):
+ * its tag (referencesPartTag), its title made from the tag's words, then the list, then `held`, the words written after
+ * it. The one maker of such a part. restructureBookPart gives it its <meta>, as every part.
  *
- * @param {object} list - the `<bibliography>` tag
- * @param {string} words - the list's heading (listHeadingWords)
+ * @param {object} list - the titled `<bibliography>` tag
  * @param {Array} [held] - what follows the list, up to the next part
  * @returns {object} the `<book-part>`
  */
-export function referencesPart(list, words, held = []) {
-  standsAtBookLevel(list);
-  const part = referencesPartTag(words, list);
+export function referencesPart(list, held = []) {
+  const part = referencesPartTag(list);
   // The list that opens the part shows no title of its own: its title is the part's (interpreter.md, "Book placement").
-  if (isTitledList(list)) list.content = [];
+  list.content = [];
   takeOwnTitle(part);
   part.content.push(list, ...held);
   return part;
@@ -429,11 +375,10 @@ function ownContentBesides(own, written) {
   return kept.some((n) => !isComment(n)) ? kept : [];
 }
 
+/** A back-matter tag: a list of notes, or of references (in an article, where a list after an appendix is back matter,
+ *  #521; a book's lists are placed before this is asked, groupParts). */
 function isBackMatter(node) {
-  // #190 split_bib: a chapter-scoped back-matter tag (the assembler stamps a <bibliography> from any
-  // named file with the `chapter-scoped` kwarg) is NOT back-matter — it stays inside its
-  // book-part so it renders that chapter's content only; an unmarked one routes to back-matter.
-  return isEnscribeTag(node) && BACK_MATTER_TAGS.has(node.tagname) && !node.kwargs?.['chapter-scoped'];
+  return isEnscribeTag(node) && BACK_MATTER_TAGS.has(node.tagname);
 }
 
 /**
@@ -616,10 +561,9 @@ export function enscribeBookStructuring() {
     // (COVER_OFF_LEAD_REGIONS, which the Pandoc export reads too). A book with no part at all keeps it in book-front,
     // where its cover shows it (#931).
     const cover = readConfigBool(file?.data?.[ENSCRIBE_CONFIG] ?? null, 'cover', true);
-    const listWords = listHeadingWords(file?.data?.[ENSCRIBE_CONFIG]);
     const layout = bookLayout(rest, metaNode, { cover });
     const build = (group) => {
-      const node = buildGroup(group, listWords);
+      const node = buildGroup(group);
       if (!isBookPartTag(node)) return node;
       // Restructure (synthesize meta if needed, promote titles), then lead with what stands before the first part,
       // right after the part's <meta>, where its title lives.

@@ -18,7 +18,7 @@ import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theo
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { isMetaBearing, bookLayout, referencesPartTag } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
 import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
-import { BACK_MATTER_TAGS, isReferencesPart, listHeadingWords, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
+import { BACK_MATTER_TAGS, isReferencesPart, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
 import { PART_DIVISION_TYPE } from '@enscribejs/enscribe/interpreter/lib/book-regions';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
@@ -716,12 +716,11 @@ function inBookOrder(children, config) {
   const metaNode = (children ?? []).find((node) => tagOf(node) === 'meta');
   const apart = (node) => node === metaNode || tagOf(node) === 'config' || tagOf(node) === 'data';
   const layout = bookLayout((children ?? []).filter((node) => tagOf(node) !== 'config'), metaNode, { cover: readConfigBool(config, 'cover', true) });
-  const words = listHeadingWords(config);
   // A part's chapters (#684) follow its own text, each with what it holds, as the export writes a book flat.
   const written = (group) => {
     // A titled list gives the part its title, and shows none of its own there (titleTheList).
     if (group.list && isTitledList(group.list)) OPENS_A_PART.add(group.list);
-    const head = group.part ?? (group.list ? referencesPartTag(words, group.list) : group.node);
+    const head = group.part ?? (group.list ? referencesPartTag(group.list) : group.node);
     return [head, ...(group.lead ?? []), ...(group.list ? [group.list] : []), ...(group.held ?? []), ...(group.parts ?? []).flatMap(written)];
   };
   const region = (tagname, content) => ({ type: 'enscribeTag', tagname, positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content });

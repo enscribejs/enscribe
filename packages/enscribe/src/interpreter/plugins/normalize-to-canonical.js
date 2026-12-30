@@ -2048,8 +2048,19 @@ function needsGateVisit(node) {
  * written with its bar or its slash (`<b | >`, `<b/>`) is whole as written. Asked of the tag's canonical name.
  */
 function leftWithoutCloser(node) {
-  if (!isEnscribeTag(node) || node.form !== 'short' || node.content != null || node.selfClosing) return false;
+  if (!isEnscribeTag(node) || node.form !== 'short' || node.content != null || node.selfClosing || endsInSlash(node)) return false;
   return !wholeWithoutCloser(canonicalTagname(node.tagname), node);
+}
+
+/**
+ * An opener whose last character before its `>` is a slash, as `<aside width=a/>`. The finder reads it as closing
+ * itself (parser/syntax.js, `scanOpenAttrs`: a slash before `>` leaves the tag to the named-tag tokenizer), while the
+ * grammar reads the slash as the end of the last value (`width` is `a/`), so the node does not say `selfClosing`
+ * (#962). It is written with its slash, as the finder read it. Lifespan: until #962 makes the two readings agree;
+ * then `selfClosing` says it, and this goes.
+ */
+function endsInSlash(node) {
+  return /\/\s*$/.test(node.rawArgs ?? '');
 }
 
 /** Such an opener as every opener left open is: its flag, with the one warning its handler says. */

@@ -6,7 +6,7 @@
 
 <config toc-location=right toc=true />
 
-<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-chapter-setting #472, rough-one-page-book-sidebar #925, rough-margin-note-in-quotation #971, rough-note-in-note #1020, rough-include-in-box #627, rough-closing-tag-in-code #984, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
+<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-chapter-setting #472, rough-one-page-book-sidebar #925, rough-margin-note-in-quotation #971, rough-note-in-note #1020, rough-include-in-box #627, rough-closing-tag-in-code #984, rough-box-open-in-quotation #1114, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
 
 A few combinations that most documents never use do not work well yet. This page lists the ones we know of, grouped by what you are writing. Each line says what you write, what you see, and how to avoid the problem when there is a way. Nobody is working on these now. When one is fixed, its line comes off this page.
 
@@ -31,6 +31,7 @@ For what works today, see <a what-works | What works today>. For what changes wh
 <list>
 <li> <a #rough-include-in-box />You put an include, <`<include src=part.emd />`>, inside a box, a quotation or a list item. An include brings the text of another file into the document. Inside these, Enscribe does not bring the file's text in: the page shows the tag as text, and the warning calls it an unknown tag. To avoid this, put the whole box, quotation or list in the included file, and put the include on a line of its own, outside any box.
 <li> <a #rough-closing-tag-in-code />Inside a box, you show the box's own closing tag in a code block, alone on its line, such as <`</minipage>`> inside a <`<minipage>`>. That line ends the box, even when it is indented. With a fenced code block, everything after it on the page then turns into one long code block. To avoid this, show the closing tag as code inside a sentence, as this line does, or put the example in a different kind of box, such as an <`<aside>`>.
+<li> <a #rough-box-open-in-quotation />You open a box inside a quotation and forget its closing tag: <`> <aside>`>, then a blank line and <`More.`>. Enscribe marks the box's opening tag as an error and gives a warning. Every word is kept, but the paragraph after the quotation shows inside the quotation. The same happens in a list item. To avoid this, give the box its closing tag, <`</aside>`>, inside the quotation.
 </list>
 
 <# Documents written in HTML #>

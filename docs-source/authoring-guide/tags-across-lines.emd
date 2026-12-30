@@ -154,10 +154,11 @@ The hidden text.
 
 A tag that sits in a line of text, written this way with its opening tag alone on its line,
 is part of a paragraph, as it is on one line: the bold below is a paragraph of its own,
-between two others. Written alone on its line with no closing tag, a citation or a link whose
-opening tag says what it means (<`<cite @key>`>, <`<a https://example.org>`>) holds nothing, as it
-does in a sentence; an opening tag with nothing after its name (<`<b>`>, <`<note>`>) is unfinished,
-and is flagged where it opens.
+between two others. Written alone on its line with no closing tag, an opening tag that names
+something to show is the whole tag, as it is written with its slash. A citation or a link
+(<`<cite @key>`>, <`<a https://example.org>`>) stands in its paragraph. A picture
+(<`<fig src=cup.png>`>) stands as a block of its own. An opening tag that names nothing else to show
+(<`<b>`>, <`<b .warn>`>, <`<note>`>) is unfinished, and is flagged where it opens.
 
 <``` #code:tal-long-form-line enscribe |
 Before.

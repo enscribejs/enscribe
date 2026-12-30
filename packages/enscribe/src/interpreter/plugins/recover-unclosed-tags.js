@@ -42,11 +42,12 @@ import { visit } from 'unist-util-visit';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { htmlFlow } from 'micromark-core-commonmark';
 import { ENSCRIBE_STRICT_MODE } from '../../core/file-data-keys.js';
-import { INLINE_TAGNAMES } from '../lib/content-model.js';
 import { getContentHandler } from '../../core/dsl-registry.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
 import { placeAt, placeIn } from '../../core/content-places.js';
 import { wholeWithoutCloser } from '../../core/opener-shows.js';
+import { NO_CLOSING_TAG } from '../../parser/from-markdown.js';
+import { VOCABULARY } from '@enscribejs/ehtml';
 
 /**
  * @param {object} opts
@@ -128,10 +129,11 @@ export function recoverUnclosed(tree, processor, source) {
   const flow = FLOW_PARENTS.has(tree.type);
   for (let i = 0; i < tree.children.length; i++) {
     const child = tree.children[i];
-    if (flow && isUnclosed(child)) {
-      // At block position: the flagged opener, then the recovered blocks.
+    if (flow && (isUnclosed(child) || isTagWithNoContent(child))) {
+      // At block position: the flagged opener, or the tag it stands for where it is whole with no closer (#1112), then
+      // the recovered blocks. On the document's last line such a tag took nothing, and nothing follows it.
       const { blocks } = reparse(child, processor, false);
-      tree.children.splice(i, 1, marker(child), ...blocks);
+      tree.children.splice(i, 1, isTagWithNoContent(child) ? withNoContent(child) : marker(child), ...blocks);
       i += blocks.length; // skip the just-spliced (already-recovered) flow
     } else if (flow && child?.type === 'paragraph' && isUnclosed(child.children?.[child.children.length - 1])) {
       // Inside a paragraph: the tag ran to the end of the paragraph, so it is its last child.
@@ -280,21 +282,23 @@ function takeOffOpener(tree, opener, length, inParagraph) {
 }
 
 /**
- * The long form of a tag that sits in a line of text, opened alone on its line with no closer, that is whole with no
- * closer (#596, reply 35-2; #1096; shorthand-syntax.md, "An opener with no closer"): its opener gives it an address or
- * a file, or it shows what it refers to, as `<a https://…>` and `<cite @key>` are written with no closer on purpose.
- * It is not a mistake to flag but the tag with no content, as it is in a line of text; its arguments are kept as
- * written. With nothing else to show (`<note>`, `<b>`, `<b .warn>`) it is unfinished, and flagged like any unclosed
- * tag. So is a tag whose content is a language of its own (a formula, code: its content handler is not the default
- * one), whatever follows its name: its words are its content, and no argument stands for them (#482). A tag that
- * stands as a block is not asked (#1112).
+ * The long form of a tag opened alone on its line with no closer, that is whole with no closer (#596, reply 35-2;
+ * #1096; #1112; shorthand-syntax.md, "An opener with no closer"): its tag holds no words, or its opener gives it an
+ * address or a file, or it shows what it refers to, as `<a https://…>`, `<cite @key>` and `<fig src=cup.png>` are
+ * written with no closer on purpose. It is not a mistake to flag but the tag with no content, as it is written with its
+ * slash, in a line of text or as a block; its arguments are kept as written. With nothing else to show (`<note>`, `<b>`,
+ * `<b .warn>`, `<aside .x>`) it is unfinished, and flagged like any unclosed tag. So is a tag whose content is a
+ * language of its own (a formula, code: its content handler is not the default one), whatever follows its name: its
+ * words are its content, and no argument stands for them (#482). The question is answered from the tag's entry in the
+ * vocabulary, by the name it is written with; a tag with no entry is not asked, and is flagged as an unclosed tag is.
  */
 function isTagWithNoContent(error) {
-  return error.form === 'long' && INLINE_TAGNAMES.has(error.tagname) && wholeWithoutCloser(error.tagname, error)
+  return error?.type === 'enscribeTagError' && error.error === NO_CLOSING_TAG && error.form === 'long'
+    && VOCABULARY[error.tagname] !== undefined && wholeWithoutCloser(error.tagname, error)
     && getContentHandler(error.tagname) === 'default';
 }
 
-/** The tag an unclosed error stood for, with no content: the node the opener gives in a line of text. */
+/** The tag an unclosed error stood for, with no content: the node the opener gives written with its slash. */
 function withNoContent(error) {
   const tag = { type: 'enscribeTag', form: 'short', tagname: error.tagname };
   for (const key of Object.keys(defaultEnscribeTagAttrs())) tag[key] = error[key] ?? defaultEnscribeTagAttrs()[key];

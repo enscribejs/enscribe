@@ -125,6 +125,22 @@ export function run() {
   }
   console.log("PASS: unclosed-html — cells that hold only words are warned; a refused block's line starts its own paragraph in a container; a strict file read as the browser reads it is recovered");
 
+  // A fence left open (#1097): code to the end of its container, as CommonMark reads it, with one warning at its fence.
+  {
+    const FENCE_WORDS = 'opens a code block with no closing fence: the rest of its container is code';
+    const top = render('Before.\n\n```js\ncode\n\nAfter.\n');
+    assert.deepEqual(top.warnings, [`3:1 \`\`\` — ${FENCE_WORDS}`], 'a fence left open at the top: one warning, at its fence');
+    assert.match(top.body, /<pre><code[^>]*>code\s+After\.\s*<\/code><\/pre>/, `the rest is code, as before — ${top.body}`);
+    assert.deepEqual(render('- a\n  ~~~\n  x\n- b\n').warnings, [`2:3 ~~~ — ${FENCE_WORDS}`], 'in a list item: one warning, at its fence');
+    for (const [what, source] of Object.entries({
+      'a closed fence': '```js\ncode\n```\n\nAfter.\n',
+      'a longer closing fence': '```\ncode\n`````\n',
+      'a tilde fence, closed': '~~~\ncode\n~~~\n',
+      'indented code': 'Words.\n\n    code\n',
+    })) assert.deepEqual(render(source).warnings, [], `${what}: no warning`);
+  }
+  console.log('PASS: unclosed-html — a fence left open is code to the end of its container, with one warning at its fence (#1097)');
+
   assert.ok(rules.includes('html-left-open') && !rules.includes('tag-error'), `the warnings are said by their own rule, not as a tag error: ${[...new Set(rules)]}`);
   console.log("PASS: unclosed-html — the opener is words for every step: a heading's address keeps them; its warning has its own rule");
 }

@@ -661,6 +661,8 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
   // pass changes its tree in place), as the book editor's rebuilder does. The master the caller parsed
   // for its gate is the master's kept parse, unless the document is strict (#460).
   const plain = masterTree ?? proc.parse(source);
+  // Recovered with its own text before anything looks for the parts it puts together (#1091).
+  proc.freeze().data('enscribeRecoverText')(plain, source);
   const strict = {};
   const { mode, parse: read } = resolveAssemblyStrict(proc, plain, undefined, strict);
   const parses = new Map(mode === 'off' ? [[source, plain]] : []);
@@ -1528,6 +1530,8 @@ function assembleLoaded(proc, source, loaded, masterName, here, masterTree = pro
  */
 function renderLoaded({ proc, source, masterName, loaded, trailing, data = {}, reader = null, path, said, here = null }) {
   const parsed = proc.parse(source);
+  // Recovered with its own text before anything looks for the parts it puts together (#1091).
+  proc.data('enscribeRecoverText')(parsed, source);
   const several = hasMasterSrcEntries(parsed);
   const { tree, data: strict } = several ? assembleLoaded(proc, source, loaded, masterName, here, parsed, reader) : { tree: parsed, data: {} };
   if (trailing) tree.children.push(...structuredClone(trailing));

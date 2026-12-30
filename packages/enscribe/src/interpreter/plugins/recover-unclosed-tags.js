@@ -55,17 +55,33 @@ import { placeAt, placeIn } from '../../core/content-places.js';
  *   In a strict mode the recovered flow must parse with the SAME register(s) off as the top-level
  *   document (resolveStrictMode uses these), so the recovery mirrors recursive-content's selection.
  */
-export default function remarkRecoverUnclosedTags({ processor, processorSigil, processorCanonical } = {}) {
+export default function remarkRecoverUnclosedTags(readers = {}) {
+  const recover = recoveryOf(readers);
+  return function transform(tree, file) {
+    recover(tree, file?.value === undefined ? undefined : String(file.value), file?.data?.[ENSCRIBE_STRICT_MODE]);
+  };
+}
+
+/**
+ * The recovery of a text (shorthand-syntax.md, "A tag that a blank line ends": each text is read again right after it
+ * is read, with its own characters). The one function every reader of a text calls on the tree it has just read from
+ * that text, before anything places the tree or puts it together with other files: the run's own step for the text it
+ * parses, the page reader and every assembly for each file (`resolveAssemblyStrict`), a box's run and the colours' reading
+ * of a box. The pipeline keeps it (`enscribeRecoverText`), with the readers the recovery reads again with, one for
+ * each strict mode.
+ * @param {{ processor: import('unified').Processor, processorSigil?: import('unified').Processor, processorCanonical?: import('unified').Processor }} readers
+ * @returns {(tree: object, text: string|undefined, mode?: string) => void}
+ */
+export function recoveryOf({ processor, processorSigil, processorCanonical } = {}) {
   if (!processor) {
     throw new Error('remarkRecoverUnclosedTags: a `processor` is required to re-parse recovered content.');
   }
-  return function transform(tree, file) {
-    const mode = file?.data?.[ENSCRIBE_STRICT_MODE];
+  return (tree, text, mode) => {
     const active =
       mode === 'canonical' && processorCanonical ? processorCanonical :
       mode === 'sigil' && processorSigil ? processorSigil :
       processor;
-    recoverUnclosed(tree, active, file?.value === undefined ? undefined : String(file.value));
+    recoverUnclosed(tree, active, text);
   };
 }
 
@@ -305,8 +321,8 @@ function marker(error) {
  * so the rest reads as it reads with the opener escaped (shorthand-syntax.md, "A tag that a blank line ends"). Starting
  * at a top-level block, the parser takes a quotation's or a list item's marks off as always. Only a flag that stands in a
  * paragraph is read again: in a heading, which is one line, it held nothing, and its flag keeps its
- * whole source. Where the text does not hold the opener where the flag says, the flag is left to the walk, which reads
- * again what the opener took.
+ * whole source. The tree was read from `source`: every reader of a text recovers it right after reading it
+ * (`recoveryOf`), so a flag's place is its opener's in `source`.
  *
  * @param {object} tree - a root, parsed from `source`
  * @param {import('unified').Processor} processor
@@ -336,8 +352,9 @@ export function readAgainFromBlock(tree, processor, source) {
 
 /**
  * Every flag in `tree` to read again, in the document's order, each with the index of the top-level block that holds
- * it. A flag is left to the walk (`skipped`) where the text does not hold its opener where it says (a tree some readings
- * place before they recover it), or where the reading was told of its place and left it open.
+ * it. The tree was read from `text` (every reader of a text recovers it right after reading it, `recoveryOf`), so a
+ * flag's place is its opener's in `text`. A flag is left to the walk (`skipped`) where the reading was told of its
+ * place and left it open, so the reading always ends.
  * @param {object} tree
  * @param {string} text - the characters the tree was read from
  * @param {Map<number, object>} told
@@ -350,7 +367,7 @@ function flagsToRead(tree, text, told, skipped) {
     for (const error of endedAtBlankLine(block, skipped)) {
       const at = error.position?.start?.offset;
       const opener = openerOf(error);
-      if (!block.position?.start || typeof at !== 'number' || text.slice(at, at + opener.length) !== opener || told.has(at)) {
+      if (!block.position?.start || typeof at !== 'number' || told.has(at)) {
         skipped.add(error);
         continue;
       }

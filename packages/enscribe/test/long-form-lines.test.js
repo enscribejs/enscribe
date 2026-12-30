@@ -224,11 +224,11 @@ check('a tag left without its closer in a line does not hold its paragraph: a no
   const notes = region(src, 'note-list');
   ok(/<p><sup>1<\/sup> one<\/p>/.test(notes) && /<p>two <a [^>]*>↩<\/a><\/p>/.test(notes), `the note holds both paragraphs, its number in the first and its arrow in the last (#816): ${notes}`);
 });
-check('in a line, a closer after a blank line is not reached (#669)', () => {
-  equal(body(L('A <b>words', '', 'more</b> end.')), '<p>A <b></b>words</p><p>more</b> end.</p>', 'the page');
+check('in a line, a closer after a blank line is not reached (#669): the opener is left open (#1096)', () => {
+  equal(body(L('A <b>words', '', 'more</b> end.')), '<p>A <tag-error>??tag: b — long-form tag has no closing tag??</tag-error>words</p><p>more</b> end.</p>', 'the page');
 });
-check('in a line, an opener with no closer in its paragraph is a tag with no content, as before', () => {
-  equal(body(L('Before <b>some text and the rest.')), '<p>Before <b></b>some text and the rest.</p>', 'the page');
+check('in a line, an opener with no closer in its paragraph is left open: its flag, then its words (#1096)', () => {
+  equal(body(L('Before <b>some text and the rest.')), '<p>Before <tag-error>??tag: b — long-form tag has no closing tag??</tag-error>some text and the rest.</p>', 'the page');
 });
 
 // #810 — an opener that ends its line in the middle of a paragraph (words before it, none after) holds everything up
@@ -247,8 +247,8 @@ check('#810: code whose opener ends its line inside a sentence holds its text', 
   // as it does for code whose opener has words after it (on main too): a reader sees one space, inside the code's box.
   ok(/^<p>Six<code>\s*a > b\s*<\/code> ?here\.<\/p>$/.test(page), `the code holds its text, the sentence goes on: ${page}`);
 });
-check('#810: with no closer in its paragraph, such an opener is a tag with no content, as before', () => {
-  equal(body(L('Text <b>', 'more words.')), '<p>Text <b></b>more words.</p>', 'an empty bold, the words after it (as on main)');
+check('#810: with no closer in its paragraph, such an opener is left open (#1096)', () => {
+  equal(body(L('Text <b>', 'more words.')), '<p>Text <tag-error>??tag: b — long-form tag has no closing tag??</tag-error> more words.</p>', 'its flag, the line break as a space, the words after it');
 });
 check('#810: the closer after a blank line is not reached (#669)', () => {
   const page = body(L('Four<note>', 'words', '', '</note> here.'));

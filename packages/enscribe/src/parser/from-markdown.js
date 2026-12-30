@@ -781,6 +781,10 @@ function exitEnscribeLongFormClose(token) {
   }
 }
 
+/** The error an opener left open carries: the words its warning says. The gate's flag for an opener with no closer
+ *  says the same (#1096; normalize-to-canonical.js, `asLeftOpen`). */
+export const NO_CLOSING_TAG = 'long-form tag has no closing tag'
+
 function exitEnscribeLongFormTag(token) {
   const node = this.stack[this.stack.length - 1]
   // Content with nothing in it stands where it would begin.
@@ -789,7 +793,7 @@ function exitEnscribeLongFormTag(token) {
     // EOF reached before `</tagname>` — the finder emitted no close token. `contentPlaces` says where the
     // content stands, for the recovery's positions (#562, #524).
     node.type = 'enscribeTagError'
-    node.error = 'long-form tag has no closing tag'
+    node.error = NO_CLOSING_TAG
     node.opener = node._opener
     // A formula tag opened in a line: a blank line ended it, so the recovery reads again from its top-level block (#1049).
     if (token._enscribeEndsAtBlankLine) node.endsAtBlankLine = true

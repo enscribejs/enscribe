@@ -110,9 +110,29 @@
                         },
                         {
                           "type": "element",
-                          "tagName": "title-block",
+                          "tagName": "tag-error",
                           "properties": {},
-                          "children": []
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "??tag: meta — long-form tag has no closing tag??",
+                              "data": {
+                                "verbatim": true
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 4,
+                              "column": 47,
+                              "offset": 140
+                            },
+                            "end": {
+                              "line": 4,
+                              "column": 53,
+                              "offset": 146
+                            }
+                          }
                         },
                         {
                           "type": "text",

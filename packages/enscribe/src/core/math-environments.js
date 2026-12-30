@@ -13,10 +13,13 @@
  *   - the four kept tags (MATH_ENVIRONMENT_TAGS) are the gate's shorthands and the parser's
  *     opaque rows (core/dsl-registry.js, through deriveMathShorthandLanguageEntries).
  *
- * Each row: the word; the environment KaTeX is given and JATS's <tex-math> holds; whether LaTeX
- * numbers the environment. A display has one number, Enscribe's (numbering its rows is a known problem: #541, closed as not planned), so
+ * Each row: the word; the math-mode form handed over, which KaTeX is given and JATS's <tex-math> and Pandoc's
+ * display math hold; whether LaTeX numbers the environment; and, where LaTeX's math-mode form does not set it as
+ * LaTeX sets the environment itself, the form KaTeX is given instead. A form is an environment's name
+ * (`aligned` is `\begin{aligned}` … `\end{aligned}`), or, where it needs more, the TeX before the body and the TeX
+ * after it. A display has one number, Enscribe's (numbering its rows is a known problem: #541, closed as not planned), so
  * a word LaTeX numbers is handed over in the math-mode form that prints no number of its own
- * (`align` as `aligned`: KaTeX gives byte-identical HTML for `aligned` and `align*`). The last
+ * (`align` as `aligned`: KaTeX gives byte-identical HTML for `aligned` and `align*`). The third
  * column decides the star: LaTeX's `align*` is `align` unnumbered, while a mathtools star
  * (`matrix*`, a column alignment) is not a star of this kind and is no word.
  *
@@ -28,12 +31,17 @@
  */
 
 const ROWS = [
-  //  word            handed to KaTeX and JATS   LaTeX numbers it
+  //  word            handed over                LaTeX numbers it   KaTeX's form, where it lacks that one
   ['equation',        null,                      true],   // the default: the body as written
   ['align',           'aligned',                 true],
   ['gather',          'gathered',                true],
   ['alignat',         'alignedat',               true],   // its column count opens the body: `{2} …`
-  ['eqnarray',        'aligned',                 true],   // KaTeX has no eqnarray; the <eqnarray> tag's substitute (#549)
+  // eqnarray (#549): LaTeX sets it in three columns, right, centre and left, the outer two in display style, with
+  // \jot between its rows. LaTeX's nearest math-mode form is an array of those columns, whose cells are in text style.
+  // The page gives KaTeX its array in display style, darray, which is no LaTeX, with the rows a quarter further apart,
+  // as \jot sets them (1.5em, as `aligned` stands).
+  ['eqnarray',        ['\\begin{array}{rcl}', '\\end{array}'], true,
+                      ['{\\def\\arraystretch{1.25}\\begin{darray}{rcl}', '\\end{darray}}']],
   ['cases',           'cases',                   false],
   ['dcases',          'dcases',                  false],
   ['rcases',          'rcases',                  false],
@@ -46,9 +54,9 @@ const ROWS = [
   ['smallmatrix',     'smallmatrix',             false],
 ];
 
-/** word → { tex: the environment handed over (null: none), latexNumbers: does LaTeX number it }. */
+/** word → { tex: the form handed over (null: none), katex: the form KaTeX is given, latexNumbers: does LaTeX number it }. */
 export const MATH_ENVIRONMENTS = new Map(
-  ROWS.map(([word, tex, latexNumbers]) => [word, Object.freeze({ tex, latexNumbers })]),
+  ROWS.map(([word, tex, latexNumbers, katex = tex]) => [word, Object.freeze({ tex, katex, latexNumbers })]),
 );
 
 /**
@@ -97,10 +105,19 @@ export function starredMathEnvironment(word) {
 /**
  * The TeX of a display: `body` set in the environment `word` names, or `body` alone when there
  * is no word, the word is `equation`, or the word is not in the table (the gate has warned, and
- * the handler renders its error block instead). The one writer of a display's TeX: the math
- * handler hands it to KaTeX and the JATS exporter puts it in <tex-math>.
+ * the handler renders its error block instead). The one writer of a display's TeX: the JATS exporter
+ * puts it in <tex-math> and the Pandoc export in its display math (`reader` 'tex'); the math handler
+ * hands KaTeX its own form (`reader` 'katex'), which differs only where the table says so (#549).
+ *
+ * @param {string|null} word - the display's environment word
+ * @param {string} body - the display's TeX, as the author wrote it
+ * @param {'tex'|'katex'} [reader] - who reads the TeX: a format that reads TeX, or KaTeX
  */
-export function displayMathTex(word, body) {
-  const env = isMathEnvironment(word) ? MATH_ENVIRONMENTS.get(word).tex : null;
-  return env ? `\\begin{${env}}\n${body}\n\\end{${env}}` : body;
+export function displayMathTex(word, body, reader = 'tex') {
+  if (reader !== 'tex' && reader !== 'katex') throw new Error(`displayMathTex: no reader "${reader}"`);
+  const row = isMathEnvironment(word) ? MATH_ENVIRONMENTS.get(word) : null;
+  const form = reader === 'katex' ? row?.katex : row?.tex;
+  if (!form) return body;
+  const [open, close] = Array.isArray(form) ? form : [`\\begin{${form}}`, `\\end{${form}}`];
+  return `${open}\n${body}\n${close}`;
 }

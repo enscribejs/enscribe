@@ -83,8 +83,8 @@ shorthand_expansions:
   - shorthand: eqnarray
     expands_to: display-math eqnarray
     notes: |
-      `<eqnarray>` is `<math eqnarray>`. KaTeX has no `eqnarray`; the table
-      names what it is set as (#549).
+      `<eqnarray>` is `<math eqnarray>`, set as LaTeX sets it: three columns,
+      right, centre and left (#549).
 shorthand_examples:
   - source: '<$$ \sum_{i=1}^{n} x_i = X $$>'
     ehtml: '<display-math><span class="katex-display">…</span></display-math>'

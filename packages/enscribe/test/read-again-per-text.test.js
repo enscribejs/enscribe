@@ -48,6 +48,15 @@ export function run() {
     assert.ok(warnings.some((w) => /^5:7 <b \| — tag has no closing/.test(w)), `the tag left open is flagged at its place — ${warnings}`);
     console.log("PASS: read-again-per-text — a tag left open in a book's main file keeps its chapters (#1091)");
   }
+  // An article standing alone, read as the live article reads it since copy-reads-as-built: through readPage, with its
+  // run's data given before the run. A flag in it is read again with its own text.
+  {
+    const proc = buildEnscribePipeline({});
+    const got = readPage(`Use $$ for a display:\n${FENCE}\nAfter.\n`, { name: 'alone.emd', here: '', reader: folder({}, []), pipelineFor: () => proc, data: { 'test:given': 1 } });
+    const page = String(proc.stringify(got.tree, got.file)).replace(/\s+/g, ' ').replace(/> </g, '><');
+    assert.ok(/<pre><code>code more ?<\/code><\/pre>/.test(page) && page.includes('<p>After.</p>'), `an article standing alone reads its fence whole — ${page}`);
+    console.log('PASS: read-again-per-text — an article standing alone, read as the live article reads it, is read again with its own text');
+  }
   // A flag in a box's words: read again in the box.
   {
     const { page, whole } = read(`<minipage | Use $$ for a display:\n${FENCE}>\n\nAfter.\n`);

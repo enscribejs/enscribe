@@ -1162,7 +1162,7 @@ export function siteAddress(given) {
  * site is published, so its links lead there from a downloaded copy.
  * @returns {Map<string, string>} outputPath → HTML
  */
-function oneFileCopies(opts, { references, sourceOf, look }, pages, given = null) {
+function oneFileCopies(opts, { references, sourceOf, look, trailingOf, footer }, pages, given = null) {
   const copies = new Map();
   // What the copies say of their pictures in PDF is said once, with the site's own (#907): the build reads it from here.
   copies.pdfSaid = pdfSayings();
@@ -1177,7 +1177,9 @@ function oneFileCopies(opts, { references, sourceOf, look }, pages, given = null
     if (pages.has(path)) throw new CliError(`--one-file ${slug}: the site has a page at ${path} already`);
     const res = buildSingleFile({
       // A name from `/` in the page is read in the site's folder (#625).
-      master: source, delivery: 'inlined', site: { slug, base: opts.siteUrl, references, look }, projectDir: dirname(resolve(opts.input)),
+      // The copy shows the menu's text after the page's item and the site's footer, as the built page does (reply 70).
+      master: source, delivery: 'inlined', projectDir: dirname(resolve(opts.input)),
+      site: { slug, base: opts.siteUrl, references, look, ...(trailingOf?.get(slug) ? { trailing: trailingOf.get(slug) } : {}), ...(footer ? { footer } : {}) },
       warn: (m) => console.warn(`enscribe build (website): ${m}`), pdfSaid: copies.pdfSaid,
       // The files the site's build fetched (#944): the copy carries each one its page read, fetched once for both.
       given,

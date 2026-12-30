@@ -1027,5 +1027,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   };
   if (files.size > 0) files.set(REFERENCES_FILE, JSON.stringify(references));
   const sourceOf = new Map(pageData.map((d) => [d.slug, d.page?.src != null ? d.resolved?.sourcePath ?? null : null]));
-  return { pages: pageMap, files, editable: files.size > 0, assets, siteAssets: siteAssets.dir, warnings, site: { references, sourceOf, look } };
+  // What a one-file copy of a page shows beside the page, as the built page does (the design's question 2, reply 70): the
+  // menu's text after the page's item, and the site's footer, as the main file names it.
+  const trailingOf = new Map(pageData.map((d) => [d.slug, d.page?.src != null && d.page.body?.length ? d.page.body : undefined]));
+  const footer = siteFooterSource(masterChildren) ?? null;
+  return { pages: pageMap, files, editable: files.size > 0, assets, siteAssets: siteAssets.dir, warnings, site: { references, sourceOf, look, trailingOf, footer } };
 }

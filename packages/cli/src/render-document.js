@@ -57,6 +57,8 @@ export function runArticleFile(source, pipeOpts = {}) {
     reader: diskReader(folder, top),
     pipelineFor: () => buildDocumentPipeline(pipeOpts),
     data: typeof source === 'object' ? source.data : undefined,
+    // A website's page read on its own (a one-file copy's build) ends with the menu's text after its item.
+    ...(typeof source === 'object' && source.trailing ? { trailing: source.trailing } : {}),
     strictMode: pipeOpts.strictMode,
   });
 }

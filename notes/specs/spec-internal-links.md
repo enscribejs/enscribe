@@ -93,9 +93,10 @@ on another.
   every chapter stands in a part of its own, of the type `bibliography` (`interpreter.md`, "Book placement"), so in a
   book cut into pages a link to one of its entries goes to that part's page; the list's own id, where its author wrote
   one, is that page's place too.
-  The page being rendered knows its own places from its own run; the other pages', from the website's Phase 1. (The
-  live surface's editors keep only a page's HTML, so they still route by what Phase 1 learned of the page being
-  edited: #920.) `#` and `#top` are a place on every page: a browser goes to the page's top for them.
+  The page being rendered knows its own places from its own run; the other pages', from the website's Phase 1. Every
+  surface routes by the page's own run, an edit's too: the live site's draws and editors, a built page's editor and a
+  one-file copy read each page through the one reading, which keeps its run (#920). `#` and `#top` are a place on
+  every page: a browser goes to the page's top for them.
 - **What is not a place.** What the render makes after the places are learned: a note's link and its way back
   (`#note-1`, `#noteref-1`). A note's link stays on its page, which lists every note it marks (`sidenotes.md`, "No
   note is hidden"). Its way back leads to its marker: on its page, or, in a book cut into pages or read live, on the

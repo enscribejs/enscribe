@@ -1477,8 +1477,8 @@ export:
     choice: math
     to: disp-formula
     back: display-math
-    round-trip: maps
-    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+    round-trip: degrades
+    note: 'The `environment` does not come back: `<tex-math>` holds the body in LaTeX''s math-mode array of three columns, `\begin{array}{rcl}` (#549), and it comes back as a `<display-math>` holding that array. It shows the same three columns, but with its cells in text style, so a fraction there is smaller than on the page, which sets the outer columns in display style as LaTeX sets an `eqnarray`.'
   - id: display-math-eqnarray-tag
     from: display-math[environment=eqnarray]
     variant: written as the `<eqnarray>` shorthand
@@ -1491,8 +1491,8 @@ export:
     choice: math
     to: disp-formula
     back: display-math
-    round-trip: maps
-    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+    round-trip: degrades
+    note: 'The `environment` does not come back: `<tex-math>` holds the body in LaTeX''s math-mode array of three columns, `\begin{array}{rcl}` (#549), and it comes back as a `<display-math>` holding that array. It shows the same three columns, but with its cells in text style, so a fraction there is smaller than on the page, which sets the outer columns in display style as LaTeX sets an `eqnarray`.'
   - id: display-math-matrix
     from: display-math[environment=matrix]
     example: |-

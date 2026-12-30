@@ -129,8 +129,8 @@ export function siteHoldsPlace(site, place, slug = null) {
  * (toc-and-numbering.md, "A heading's address"), so an id an author wrote outranks it. A book's page has sent a link to
  * its own chapters already (publish-pages.js, bookChapterOf). The one answer for the static build and the live one.
  * @param {{ idToOwner: Map<string, string>, site: ReturnType<typeof sitePlacesOf> }} o
- * @param {Map<string|null, Map<string, 'id'|'address'>>} [own] - this page's places, from its own run; without it, what
- *   Phase 1 learned of this page (the live surface's editors, which keep only the page's HTML: #920)
+ * @param {Map<string|null, Map<string, 'id'|'address'>>} [own] - this page's places, from its own run, which every surface
+ *   gives (#920); without it, what Phase 1 learned of this page
  * @returns {(anchor: string) => string|null} null leaves the link as written, on its page
  */
 export function siteOwnerOf({ idToOwner, site }, own) {

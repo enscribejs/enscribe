@@ -109,6 +109,7 @@ source.>
 | `caption` | kwarg |  | The diagram's caption, rendered in a &lt;figcaption&gt;; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (notes/specs/recursive-content-spec.md, "Attributes that are content"). |
 | `title` | kwarg |  | The diagram's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). |
 | `src` | kwarg |  | An @id reference (#313 consumer wiring) that pulls a stored &lt;dataset&gt; declared in &lt;data&gt; and feeds its opaque bytes as the diagram's engine source — e.g. |
+| `+numbered` / `-numbered` | flag |  | Whether this diagram is numbered; it counts in the document's figure sequence, as a figure does. |
 </table>
 
 <# #sec:sh-fig | <`<fig>`> #>

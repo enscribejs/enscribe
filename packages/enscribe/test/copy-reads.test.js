@@ -66,7 +66,7 @@ const SITE = {
   references: {
     pages: { paper: { title: 'Paper', isDerived: false, address: 'paper/' }, about: { title: 'About', isDerived: false, address: 'about/' } },
     targets: { 'fig:heron': { owner: 'about', number: '7', title: 'A heron', type: 'figure' } },
-    places: { paper: {}, about: { 'fig:heron': 'about' } },
+    places: { paper: {}, about: { 'fig:heron': { owner: 'about', kind: 'id' } } },
     linked: {},
   },
   look: { theme: null, variant: null },
@@ -129,6 +129,91 @@ export async function run() {
       const link = [...preview.querySelectorAll('a')].find((a) => /the results/.test(a.textContent));
       assert.ok(link, `the preview has the link:\n${preview.innerHTML.slice(0, 400)}`);
       assert.equal(link.getAttribute('href'), '#sec:results', `the link stays on the edited page (${link.getAttribute('href')})`);
+    } finally { restore(); }
+  });
+
+  kase("a copy's footer writes its pictures and links from its own folder on the published site, its carried picture from its bytes", async () => {
+    const source = '<meta type=article>\n<title | Paper>\n</meta>\n\nThe own words of the paper.\n';
+    const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const files = {
+      '/footer.emd': carry('The footer.\n\n<fig src=logo.png | The logo.>\n\nRead <a notes.pdf | the notes>.\n'),
+      '/logo.png': { mime: 'image/png', b64: PNG },
+    };
+    const { restore } = installDom();
+    try {
+      const root = document.getElementById('root');
+      await mountLiveDocument(root, source, { masterName: 'paper.emd', files, site: { ...SITE, footer: 'footer.emd' } });
+      await tick();
+      const footer = document.querySelector('.enscribe-site-footer');
+      const img = footer?.querySelector('img');
+      assert.ok(img && /^data:image\/png/.test(img.getAttribute('src')), `the footer's picture is shown from the bytes the copy carries (${img?.getAttribute('src')?.slice(0, 40)})`);
+      const link = [...footer.querySelectorAll('a')].find((a) => /the notes/.test(a.textContent));
+      assert.equal(link?.getAttribute('href'), 'https://example.org/site/notes.pdf', 'a file the footer links to is where the built footer leads, beside the footer on the published site');
+      assert.ok([...document.querySelectorAll('style')].some((st) => /\.enscribe-site-footer/.test(st.textContent)), "the footer has the site's styles");
+    } finally { restore(); }
+  });
+
+  kase('a page standing alone says the messages its writing makes (a link to a place no page holds)', async () => {
+    const { said, restore } = installDom();
+    try {
+      const root = document.getElementById('root');
+      await mountLiveDocument(root, '<meta type=article>\n<title | Alone>\n</meta>\n\nSee <a href="#nowhere" | there>.\n', { masterName: 'alone.emd' });
+      await tick();
+      assert.ok(said.some((m) => /nowhere/.test(m)), `the warning about #nowhere is said:\n${said.join('\n')}`);
+    } finally { restore(); }
+  });
+
+  kase("a strict mode given to the pipeline holds on a page standing alone, over the document's own", async () => {
+    const { restore } = installDom();
+    try {
+      const root = document.getElementById('root');
+      await mountLiveDocument(root, '<meta type=article>\n<title | Strict>\n</meta>\n\n<config strict-mode=sigil />\n\nSome *emphasis* here.\n', { masterName: 's.emd', strictMode: 'off' });
+      await tick();
+      assert.match(root.innerHTML, /<(i|em)>emphasis<\/(i|em)>/, 'the option, off, wins over the document\'s sigil mode');
+    } finally { restore(); }
+  });
+
+  kase("an edited copy numbers each draw afresh: a figure taken out is not referred to by its old number", async () => {
+    const source = '<meta type=article>\n<title | Paper>\n</meta>\n\n<fig #fig:own | Our figure.>\n\nSee <xref @fig:own>.\n';
+    const mounts = [];
+    const editor = { mount(el, { value, onChange }) { const h = { el, value, onChange, destroy() {} }; el.textContent = value; mounts.push(h); return h; } };
+    const { restore } = installDom({}, '?edit');
+    try {
+      const root = document.getElementById('root');
+      await mountLiveDocument(root, source, { masterName: 'paper.emd', files: {}, site: SITE, edit: true, editorFactory: () => editor, editDebounceMs: 5 });
+      await tick(60);
+      assert.ok(mounts.length > 0, 'the copy opens its editor');
+      mounts.at(-1).onChange('<meta type=article>\n<title | Paper>\n</meta>\n\nSee <xref @fig:own>.\n');
+      await tick(80);
+      const preview = root.querySelector('[data-edit-pane="preview"]') ?? root;
+      assert.doesNotMatch(text(preview), /Figure 1/i, `the reference no longer finds the figure taken out:\n${text(preview).slice(0, 300)}`);
+    } finally { restore(); }
+  });
+
+  kase("#920 — a book page on a live website: a link to a place its chapter has just been given stays in the book", async () => {
+    const LIVE = {
+      'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="bk.emd" +homepage | Book>\n<item src="about.emd" | About>\n</nav>\n',
+      'bk.emd': '<meta type=book>\n<title | Birds>\n</meta>\n\n<chapter src=one.emd | One>\n',
+      'one.emd': 'The chapter words.\n',
+      'about.emd': '<section #sec:results | Results>\n\nThe results of the count.\n',
+    };
+    const mounts = [];
+    const editor = { mount(el, { value, onChange }) { const h = { el, value, onChange, destroy() {} }; el.textContent = value; mounts.push(h); return h; } };
+    const { restore } = installDom(LIVE, '?page=birds&chapter=one');   // the book page's name is its title's
+    try {
+      const root = document.getElementById('root');
+      await mountLiveShell(root, 'site.emd', { edit: true, editorFactory: () => editor, editDebounceMs: 5 });
+      await tick(60);
+      document.querySelector('button[data-enscribe-mode="side"]').click();   // the editor beside the chapter
+      await tick(100);
+      const chapterEditor = mounts.find((m) => /The chapter words/.test(m.value));
+      assert.ok(chapterEditor, `the chapter's editor opens (${mounts.map((m) => m.value.slice(0, 30)).join(' | ')})`);
+      chapterEditor.onChange('The chapter words.\n\n<section #sec:results | Results>\n\nSee <a href="#sec:results" | the results>.\n');
+      await tick(100);
+      const preview = root.querySelector('[data-edit-pane="preview"]') ?? root.querySelector('[data-enscribe-content]');
+      const link = [...preview.querySelectorAll('a')].find((a) => /the results/.test(a.textContent));
+      assert.ok(link, `the preview has the link:\n${preview.innerHTML.slice(0, 400)}`);
+      assert.doesNotMatch(link.getAttribute('href'), /page=about/, `the link stays in the book (${link.getAttribute('href')})`);
     } finally { restore(); }
   });
 

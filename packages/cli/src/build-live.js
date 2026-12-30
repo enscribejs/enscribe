@@ -22,6 +22,7 @@ import { buildEnscribePipeline, assembleRecordingReads, namesFilesOfTheProject, 
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
+import { pathFromTheTop } from '@enscribejs/enscribe/core/paths';
 import { CliError } from './lib/cli-error.js';
 import { writeFileGuarded, copyFileGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
@@ -625,6 +626,27 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
     files[name] = { mime: FILE_MIME[extname(name).toLowerCase()] ?? 'application/octet-stream', b64: readFileSync(abs).toString('base64') };
     carried.push(name);
   }
+  // A one-file copy of a website's page carries the site's footer and the files the footer reads and shows, each under
+  // its name from the site's top (`/footer.emd`), by which the copy reads it (showCopyFooter, browser.js; the design's
+  // question 2, reply 70). A footer that is not there is said, and the copy shows the footer's marker.
+  const footerCarried = [];   // the footer's files, under their names from the site's top: said apart from the page's
+  if (site?.footer) {
+    const folder = footerFolderOf(site.footer);
+    const footerPath = fileAt(topDir, site.footer, topDir);
+    if (footerPath === null || !isFileOn(footerPath)) warn(`${masterName}: the site's footer ${site.footer} is not there: the copy shows the footer's marker`);
+    else {
+      const carry = (key, abs) => {
+        files[key] = { mime: FILE_MIME[extname(abs).toLowerCase()] ?? 'application/octet-stream', b64: readFileSync(abs).toString('base64') };
+        footerCarried.push(key);
+      };
+      carry(`/${pathFromTheTop(site.footer, '')}`, footerPath);
+      const footerDoc = documentFiles(footerPath, given, topDir);
+      for (const name of [...footerDoc.read, ...footerDoc.shown]) {
+        const at = fileAt(dirname(footerPath), name, topDir);
+        if (at !== null && isFileOn(at)) carry(`/${pathFromTheTop(name, folder)}`, at);
+      }
+    }
+  }
   // A file the command fetched (#944): carried under the address the document names, which the page's reader reads
   // first (delivery-modes.md, "What a page carries"), so the page shows it with no network.
   for (const [name, read] of doc ? doc.fetched : []) {
@@ -668,7 +690,7 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   // The page's shell written again with more files (#1050: the pictures it shows by a web address, once fetched); the
   // document is not read again, so its lines are said once.
   const emitWith = (more) => emitSingleFileShell({ ...shell, files: { ...files, ...more } });
-  return { html, master: masterName, editable, childSrcs: doc ? doc.documents : [], websitePages, type, carried, linked, missing, diagrams: doc ? doc.diagrams : null, delivery, file: doc?.file ?? null, web: doc ? doc.web : [], fromTheWeb, emitWith };
+  return { html, master: masterName, editable, childSrcs: doc ? doc.documents : [], websitePages, type, carried, footerCarried, linked, missing, diagrams: doc ? doc.diagrams : null, delivery, file: doc?.file ?? null, web: doc ? doc.web : [], fromTheWeb, emitWith };
 }
 
 /**
@@ -697,6 +719,7 @@ const networkNeeded = ({ diagrams, fromTheWeb = [] }) => {
  */
 export function singleFileWords(output, res) {
   const lines = [`Wrote ${output}. It holds ${res.master}${res.carried.length ? ` and ${listFiles(res.carried)}` : ''}.`];
+  if (res.footerCarried?.length) lines.push(`It holds the site's footer too: ${res.footerCarried.join(', ')}.`);
   if (res.editable) lines.push('It can be edited in a browser, and Save writes the page again, with the changes in it.');
   lines.push(res.delivery === 'inlined' ? `It needs ${networkNeeded(res)}.` : 'It loads Enscribe from the web when it is opened.');
   return lines;

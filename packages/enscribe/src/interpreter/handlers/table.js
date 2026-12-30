@@ -277,14 +277,14 @@ function readTsvText(text, { hasHeaders }) {
  * Records read by JSON's or YAML's reader: a list with one record (its keys are the columns, in the order first
  * met) or one list for each row.
  *
- * @param {*} data   - what the reader gave
+ * @param {*} data   - what the reader gave: every value its text as written (RECORDS_SCHEMA)
  * @param {string} what - 'JSON' or 'YAML', for the message
  */
 function recordsToRows(data, what, hasHeaders) {
   const notRows = { headers: null, rows: [], problems: [`Table: the ${what} is not a list of rows.`] };
   if (!Array.isArray(data)) return notRows;
   if (data.length === 0) return { headers: null, rows: [], problems: [] };
-  const cell = (value) => (value === undefined ? '' : String(value));   // as before: a missing key is empty, a null is 'null'
+  const cell = (value) => (value == null ? '' : String(value));   // a missing key, and a value with nothing written, are empty
   if (data.every((row) => row !== null && typeof row === 'object' && !Array.isArray(row))) {
     const keys = [...new Set(data.flatMap((row) => Object.keys(row)))];
     return { headers: hasHeaders ? keys : null, rows: data.map((row) => keys.map((k) => cell(row[k]))), problems: [] };
@@ -293,36 +293,40 @@ function recordsToRows(data, what, hasHeaders) {
   return notRows;
 }
 
-function readJsonText(text, { hasHeaders }) {
+// A value in a table is shown as its characters stand in the source, whatever the format (table.md, "Reading a data
+// table"; Ariel, 2026-12-30). js-yaml's failsafe schema keeps every value as its text (`5.0`, `010`, `1e3`, a date),
+// with the merge key (`<<: *anchor`) taken in. JSON is read by the same reader, as YAML 1.2 reads it, with JSON's rule
+// for a key written twice (`json: true`: the last one counts). A tag that asks for a type (`!!int`) is not one of the
+// schema's, and the reader's words say so.
+const RECORDS_SCHEMA = yaml.FAILSAFE_SCHEMA.extend({ implicit: [yaml.types.merge] });
+
+/** JSON's or YAML's records, each value its text as written; or the reader's words, in the table's problem. */
+function readRecords(text, what, { hasHeaders }) {
   let data;
   try {
-    data = JSON.parse(text.trim());   // the text around the data, as before (a pipe form's leading space)
+    data = yaml.load(text, { schema: RECORDS_SCHEMA, json: what === 'JSON' });
+  } catch (err) {
+    // js-yaml's message holds a picture of the lines over several lines; its reason and line are the words.
+    const where = err.mark ? `, at line ${err.mark.line + 1}` : '';
+    return { headers: null, rows: [], problems: [`Table: Enscribe cannot read the ${what}: ${err.reason ?? err.message}${where}`] };
+  }
+  return recordsToRows(data, what, hasHeaders);
+}
+
+function readJsonText(text, opts) {
+  // The platform's JSON reader says whether the text is JSON at all: js-yaml would read text JSON does not allow (a
+  // comment, a quote of ', a YAML list), and a table that says json is flagged then, with the JSON reader's reason.
+  try {
+    JSON.parse(text);
   } catch (err) {
     // The reader's reason on one line: it may quote the data, line breaks and all.
     return { headers: null, rows: [], problems: [`Table: Enscribe cannot read the JSON: ${err.message.replace(/\s+/g, ' ')}`] };
   }
-  return recordsToRows(data, 'JSON', hasHeaders);
+  return readRecords(text.trim(), 'JSON', opts);   // the text around the data, as before (a pipe form's leading space)
 }
 
-// js-yaml's default schema without its dates: its types but the timestamp (#980; table.md, "Reading a data table"). A
-// date is then the text the author wrote, where the default schema would make it a JavaScript date, shown in the time
-// zone of the computer that made the page. Every other value reads as the default schema reads it, a merge key
-// (`<<: *anchor`) included.
-const YAML_TABLE_SCHEMA = yaml.CORE_SCHEMA.extend({
-  implicit: [yaml.types.merge],
-  explicit: [yaml.types.binary, yaml.types.omap, yaml.types.pairs, yaml.types.set],
-});
-
-function readYamlText(text, { hasHeaders }) {
-  let data;
-  try {
-    data = yaml.load(text.trim(), { schema: YAML_TABLE_SCHEMA });   // as before: a pipe form's first line starts with a space
-  } catch (err) {
-    // js-yaml's message holds a picture of the lines over several lines; its reason and line are the words.
-    const where = err.mark ? `, at line ${err.mark.line + 1}` : '';
-    return { headers: null, rows: [], problems: [`Table: Enscribe cannot read the YAML: ${err.reason ?? err.message}${where}`] };
-  }
-  return recordsToRows(data, 'YAML', hasHeaders);
+function readYamlText(text, opts) {
+  return readRecords(text.trim(), 'YAML', opts);   // as before: a pipe form's first line starts with a space
 }
 
 /**

@@ -1243,7 +1243,9 @@ its cells (§3.1.5). A table with no format word and no file is the HTML escape 
    rows) becomes the store's asset warning (`notes/specs/data-store.md`, Piece 2) and is not read.
 2. **The reader** of its format: `csv-parse` for CSV and TSV (its browser entry,
    `csv-parse/browser/esm/sync`, which runs in Node and in a browser alike: the Node entry needs
-   Node's `Buffer`), the platform's JSON reader, js-yaml. A byte-order mark at the start of the data
+   Node's `Buffer`), and js-yaml with its failsafe schema and the merge key for JSON and YAML, so a value is
+   its text as written (`table.md`, "Reading a data table"); the platform's JSON reader only says whether a
+   JSON table's text is JSON. A byte-order mark at the start of the data
    is removed first. `csv-parse` is asked with `ltrim`, `rtrim`, `relax_quotes`, `skip_empty_lines`,
    `relax_column_count`, and `skip_records_with_error` with `on_skip`: a quote after a space
    quotes (#271); a blank line or one of spaces is not a row; a row of empty values is. At a quote

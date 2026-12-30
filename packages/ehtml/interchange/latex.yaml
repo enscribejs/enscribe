@@ -476,6 +476,8 @@ export:
 
       The story begins <cite @rivera2020>.
 
+      <book-part type=bibliography -numbered | References>
+
       <bibliography />
 
       <data>
@@ -487,7 +489,7 @@ export:
     to: Meta[key=biblio-title]
     back: bibliography
     round-trip: degrades
-    note: "The part that holds a book's list of references, which Enscribe makes around the list (#994): biblatex prints a book's list as an unnumbered chapter of its own, under the heading the metadata names, so the part's title is that heading, and the part writes no heading where it stands (a second chapter of that name). Pandoc's template prints the list at the end of the book, so words written after the list stand where they are written, without its heading: the known problem of the list's place (#983). It comes back as the list where `\\printbibliography` stands."
+    note: "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); biblatex prints a book's list as an unnumbered chapter of its own, under the heading the metadata names, so the part's title is that heading, and the part writes no heading where it stands (a second chapter of that name). Pandoc's template prints the list at the end of the book, so words written after the list stand where they are written, without its heading: the known problem of the list's place (#983). It comes back as the list where `\\printbibliography` stands."
 
   # ── A citation: biblatex's, in the style the choice `citation-style` names ──────────────────────
   - id: cite

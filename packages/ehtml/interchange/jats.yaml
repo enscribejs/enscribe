@@ -1036,6 +1036,8 @@ export:
 
       The story begins <cite @rivera2020>.
 
+      <book-part type=bibliography -numbered | References>
+
       <bibliography />
 
       <data>
@@ -1047,7 +1049,7 @@ export:
     to: book-part[book-part-type=bibliography]
     back: book-part
     round-trip: maps
-    note: "The part that holds a book's list of references, which Enscribe makes around the list (#994): its title is the list's heading; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`."
+    note: "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); its title is the part's; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`."
   - id: book-part-article-appendix
     from: book-part
     variant: an appendix of an article, with a reference to it

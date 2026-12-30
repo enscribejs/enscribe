@@ -3946,6 +3946,8 @@ export:
 
       The story begins <cite @rivera2020>.
 
+      <book-part type=bibliography -numbered | References>
+
       <bibliography />
 
       <data>
@@ -3957,7 +3959,7 @@ export:
     to: Header[level=1]
     back: bibliography
     round-trip: degrades
-    note: "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article."
+    note: "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); a first-level heading with its title, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article."
   - id: book-part-appendix
     from: book-part[type=appendix]
     example: |-

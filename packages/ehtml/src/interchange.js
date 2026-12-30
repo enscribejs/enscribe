@@ -2528,12 +2528,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "book-part-bibliography",
           "from": "book-part[type=bibliography]",
           "frame": "book",
-          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "book-part[book-part-type=bibliography]",
           "back": "book-part",
           "round-trip": "maps",
-          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): its title is the list's heading; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`.",
+          "note": "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); its title is the part's; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`.",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -16678,12 +16678,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "book-part-bibliography",
           "from": "book-part[type=bibliography]",
           "frame": "book",
-          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Meta[key=biblio-title]",
           "back": "bibliography",
           "round-trip": "degrades",
-          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): biblatex prints a book's list as an unnumbered chapter of its own, under the heading the metadata names, so the part's title is that heading, and the part writes no heading where it stands (a second chapter of that name). Pandoc's template prints the list at the end of the book, so words written after the list stand where they are written, without its heading: the known problem of the list's place (#983). It comes back as the list where `\\printbibliography` stands.",
+          "note": "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); biblatex prints a book's list as an unnumbered chapter of its own, under the heading the metadata names, so the part's title is that heading, and the part writes no heading where it stands (a second chapter of that name). Pandoc's template prints the list at the end of the book, so words written after the list stand where they are written, without its heading: the known problem of the list's place (#983). It comes back as the list where `\\printbibliography` stands.",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -30361,12 +30361,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "book-part-bibliography",
           "from": "book-part[type=bibliography]",
           "frame": "book",
-          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Header[level=1]",
           "back": "bibliography",
           "round-trip": "degrades",
-          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article.",
+          "note": "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); a first-level heading with its title, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article.",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -40127,12 +40127,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "book-part-bibliography",
           "from": "book-part[type=bibliography]",
           "frame": "book",
-          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Header[level=1]",
           "back": "bibliography",
           "round-trip": "degrades",
-          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article.",
+          "note": "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); a first-level heading with its title, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article.",
           "selectors": {
             "from": {
               "name": "book-part",

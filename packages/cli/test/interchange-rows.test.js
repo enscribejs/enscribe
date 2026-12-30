@@ -99,6 +99,7 @@ const WORD_RULE_LIST = {
   'jats export cite-unknown': { to: 'W1' },
   'jats export bibliography': { to: 'W1', back: 'W1' },
   'jats export bibliography-full': { to: 'W1', back: 'W1' },
+  'jats export bibliography-place': { to: 'W1', back: 'W1' },
   'jats export xref': { to: 'W1', back: 'W1' },
   'jats export xref-section': { to: 'W1', back: 'W1' },
   'jats export xref-table': { to: 'W1', back: 'W1' },
@@ -149,6 +150,7 @@ const WORD_RULE_LIST = {
   'jats export book-part': { to: 'W2' },
   'jats export book-part-part': { to: 'W2' },
   'jats export book-part-appendix': { to: 'W2' },
+  'jats export book-part-bibliography': { to: 'W2' },
   'jats export book-part-preface': { to: 'W2' },
   'jats export book-part-foreword': { to: 'W2' },
   'jats export book-part-dedication': { to: 'W2' },
@@ -209,12 +211,14 @@ const WORD_RULE_LIST = {
   'pandoc export cite-suppress-author': { to: 'W1', back: 'W1' },
   'pandoc export bibliography': { to: 'W1', back: 'W1' },
   'pandoc export bibliography-full': { to: 'W1', back: 'W1' },
+  'pandoc export bibliography-place': { to: 'W1', back: 'W1' },
   // The part that holds a book's list (#994): it comes back as the list, whose heading's words the setting holds.
   'pandoc export data': { to: 'W7', back: 'W7' },
   'pandoc export library': { to: 'W7', back: 'W7' },
   'pandoc export library-converted': { to: 'W7', back: 'W7' },
   'latex export bibliography': { to: 'W1', back: 'W1' },
   'latex export bibliography-full': { to: 'W1', back: 'W1' },
+  'latex export bibliography-place': { to: 'W1', back: 'W1' },
   'latex export bibliography-id': { to: 'W1', back: 'W1' },
   'latex export book-part-bibliography': { back: 'W6' },
   'latex export glossary': { to: 'W2' },
@@ -228,6 +232,7 @@ const WORD_RULE_LIST = {
   'quarto export xref-unresolved-quarto': { to: 'W1', back: 'W1' },
   'quarto export bibliography': { to: 'W1', back: 'W1' },
   'quarto export bibliography-full': { to: 'W1', back: 'W1' },
+  'quarto export bibliography-place': { to: 'W1', back: 'W1' },
   // Quarto's numbers (#536, reply 28-13): its figure, drawing and reference rows, as Pandoc's; LaTeX's list
   // before an appendix, as its list.
   'quarto export xref-numbered': { to: 'W1', back: 'W1' },

@@ -55,18 +55,16 @@
  },
  "A7_md_list_items": {
   "source": "- Use the <math> tag for formulas\n- Use the <code> tag for code\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><ul><li>Use the <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> tag for formulas</li><li>Use the <code></code>tag for code</li></ul></article-body></article>",
-  "warnings": [
-   "1:11 math — long-form tag has no closing tag"
-  ]
+  "reads": "as main",
+  "page": "<article><article-body><ul><li>Use the <display-math>{TEX:}</display-math>tag for formulas </li><li>Use the <code></code>tag for code</li></ul></article-body></article>",
+  "warnings": []
  },
  "A8_note_across_blank": {
   "source": "Words <math> x <note | first\n\nsecond> end.\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\"); it was what #1049 still held, an open formula tag that held no lines hiding a later footnote, which now reads whole",
-  "page": "<article><article-body><p>Words <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x<sup id=\"noteref-1\" data-note-id=\"note-1\"><a href=\"#note-1\">1</a></sup> end.</p></article-body><article-back><note-list class=\"endnotes\"><ol><li id=\"note-1\"><p><sup>1</sup> first</p><p>second <a href=\"#noteref-1\" class=\"note-backref\" aria-label=\"back to text\">↩</a></p></li></ol></note-list></article-back></article>",
+  "reads": "#1049: an open formula tag whose words stay on its line holds no lines, so it is not flagged or read again, and hides a later footnote from the line-by-line reading (not mended)",
+  "page": "<article><article-body><p>Words <display-math>{TEX:}</display-math>x <tag-error>??tag: &#x3C;note | — tag has no closing `>`??</tag-error> first </p><p>second> end.</p></article-body></article>",
   "warnings": [
-   "1:7 math — long-form tag has no closing tag"
+   "1:16 <note | — tag has no closing `>`"
   ]
  },
  "A9_aside_next": {
@@ -275,11 +273,9 @@
  },
  "C2_body_cell_no_pipe": {
   "source": "| A | B |\n|---|---|\n| <math> x | 2 |\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td><tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</td><td>2</td></tr></tbody></table></article-body></article>",
-  "warnings": [
-   "3:3 math — long-form tag has no closing tag"
-  ]
+  "reads": "as main",
+  "page": "<article><article-body><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td><display-math>{TEX:}</display-math>x </td><td>2</td></tr></tbody></table></article-body></article>",
+  "warnings": []
  },
  "C3_header_no_delim": {
   "source": "| <math \\| z=3> km | B |\nnext line\n- item\n",
@@ -405,19 +401,15 @@
  },
  "Q6_in_pipe_b": {
   "source": "<b | bold <math> x> y\n- item\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><p><b>bold <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</b> y</p><ul><li>item</li></ul></article-body></article>",
-  "warnings": [
-   "1:11 math — long-form tag has no closing tag"
-  ]
+  "reads": "as main",
+  "page": "<article><article-body><p><b>bold <display-math>{TEX:}</display-math>x</b> y</p><ul><li>item</li></ul></article-body></article>",
+  "warnings": []
  },
  "Q7_in_note_closed": {
   "source": "Text<note | a <math> x> end.\n- item\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><p>Text<sup id=\"noteref-1\" data-note-id=\"note-1\"><a href=\"#note-1\">1</a></sup> end.</p><ul><li>item</li></ul></article-body><article-back><note-list class=\"endnotes\"><ol><li id=\"note-1\"><p><sup>1</sup> a <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x <a href=\"#noteref-1\" class=\"note-backref\" aria-label=\"back to text\">↩</a></p></li></ol></note-list></article-back></article>",
-  "warnings": [
-   "1:15 math — long-form tag has no closing tag"
-  ]
+  "reads": "as main",
+  "page": "<article><article-body><p>Text<sup id=\"noteref-1\" data-note-id=\"note-1\"><a href=\"#note-1\">1</a></sup> end.</p><ul><li>item</li></ul></article-body><article-back><note-list class=\"endnotes\"><ol><li id=\"note-1\"><p><sup>1</sup> a <display-math>{TEX:}</display-math>x <a href=\"#noteref-1\" class=\"note-backref\" aria-label=\"back to text\">↩</a></p></li></ol></note-list></article-back></article>",
+  "warnings": []
  },
  "Q8_in_note_open_across": {
   "source": "Text<note | a <math> x\n- b> end.\n",
@@ -469,11 +461,10 @@
  },
  "Q15_two_unclosed": {
   "source": "A <math> x\nB <math> y\n\nC.\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><p> A <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x B <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> y </p><p>C.</p></article-body></article>",
+  "reads": "flagged by (d): the formula tag held lines and met no closer; the lines it held read again as on main",
+  "page": "<article><article-body><p> A <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x B <display-math>{TEX:}</display-math>y </p><p>C.</p></article-body></article>",
   "warnings": [
-   "1:3 math — long-form tag has no closing tag",
-   "2:3 math — long-form tag has no closing tag"
+   "1:3 math — long-form tag has no closing tag"
   ]
  },
  "Q16_closer_inside_inline_code_later": {
@@ -500,20 +491,18 @@
  },
  "Q19_unclosed_then_blank_then_closer_para": {
   "source": "A <math> x\n\n</math> B.\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><p>A <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</p><p></math> B.</p></article-body></article>",
+  "reads": "as main",
+  "page": "<article><article-body><p>A <display-math>{TEX:}</display-math>x </p><p></math> B.</p></article-body></article>",
   "warnings": [
-   "3:1 raw HTML passed through; eHTML round-trip not guaranteed for this fragment",
-   "1:3 math — long-form tag has no closing tag"
+   "3:1 raw HTML passed through; eHTML round-trip not guaranteed for this fragment"
   ]
  },
  "Q20_list_item_lazy_next": {
   "source": "- Words <math> a\n+ b\n</math> after.\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><ul><li>Words <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> a</li></ul><ul><li> b </math> after. </li></ul></article-body></article>",
+  "reads": "as main",
+  "page": "<article><article-body><ul><li>Words <display-math>{TEX:}</display-math>a </li></ul><ul><li> b </math> after. </li></ul></article-body></article>",
   "warnings": [
-   "3:1 raw HTML passed through; eHTML round-trip not guaranteed for this fragment",
-   "1:9 math — long-form tag has no closing tag"
+   "3:1 raw HTML passed through; eHTML round-trip not guaranteed for this fragment"
   ]
  },
  "Q21_html_block_next": {
@@ -533,11 +522,9 @@
  },
  "Q23_heading_atx_with_opener_and_next": {
   "source": "# The <math> x term\n- item\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><section id=\"sec:the-x-term\"><section-title><h2>The <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x term</h2><a class=\"enscribe-heading-link\" href=\"#sec:the-x-term\" aria-label=\"Link to this heading: The x term\"></a></section-title><ul><li>item</li></ul></section></article-body></article>",
-  "warnings": [
-   "1:7 math — long-form tag has no closing tag"
-  ]
+  "reads": "as main",
+  "page": "<article><article-body><section id=\"sec:the-x-term\"><section-title><h2>The <display-math>{TEX:}</display-math>x term </h2><a class=\"enscribe-heading-link\" href=\"#sec:the-x-term\" aria-label=\"Link to this heading: The x term\"></a></section-title><ul><li>item</li></ul></section></article-body></article>",
+  "warnings": []
  },
  "Q24_crlf": {
   "source": "Words <display-math> a\r\n+ b\r\n</display-math> after.\r\n",
@@ -583,11 +570,9 @@
  },
  "T3_para_then_table_opener": {
   "source": "Para.\n| a <math> x | b |\n|---|---|\n| 1 | 2 |\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><p>Para.</p><table><thead><tr><th>a <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></article-body></article>",
-  "warnings": [
-   "2:5 math — long-form tag has no closing tag"
-  ]
+  "reads": "as main",
+  "page": "<article><article-body><p>Para.</p><table><thead><tr><th>a <display-math>{TEX:}</display-math>x </th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></article-body></article>",
+  "warnings": []
  },
  "T4_header_cellform_then_body_list": {
   "source": "| <math \\| z=3> km | B |\n|---|---|\n| 1 | 2 |\n- item\n",
@@ -605,20 +590,18 @@
  },
  "T6_closed_two_lines_in_cell_row": {
   "source": "| A | B |\n|---|---|\n| <math> x | 2 |\n| y </math> | 3 |\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td><tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</td><td>2</td></tr><tr><td>y </math></td><td>3</td></tr></tbody></table></article-body></article>",
+  "reads": "as main",
+  "page": "<article><article-body><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td><display-math>{TEX:}</display-math>x </td><td>2</td></tr><tr><td>y </math></td><td>3</td></tr></tbody></table></article-body></article>",
   "warnings": [
-   "4:5 raw HTML passed through; eHTML round-trip not guaranteed for this fragment",
-   "3:3 math — long-form tag has no closing tag"
+   "4:5 raw HTML passed through; eHTML round-trip not guaranteed for this fragment"
   ]
  },
  "T7_header_formula_closed_next_row": {
   "source": "| <math> a | B |\n|---|---|\n| </math> | 2 |\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><table><thead><tr><th><tag-error>??tag: math — long-form tag has no closing tag??</tag-error> a</th><th>B</th></tr></thead><tbody><tr><td></math></td><td>2</td></tr></tbody></table></article-body></article>",
+  "reads": "as main",
+  "page": "<article><article-body><table><thead><tr><th><display-math>{TEX:}</display-math>a </th><th>B</th></tr></thead><tbody><tr><td></math></td><td>2</td></tr></tbody></table></article-body></article>",
   "warnings": [
-   "3:3 raw HTML passed through; eHTML round-trip not guaranteed for this fragment",
-   "1:3 math — long-form tag has no closing tag"
+   "3:3 raw HTML passed through; eHTML round-trip not guaranteed for this fragment"
   ]
  },
  "T8_header_cellform_two": {
@@ -635,11 +618,9 @@
  },
  "F1_opener_line_start_words_after": {
   "source": "Words\n<display-math> x\n\nNext.\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><p> Words <tag-error>??tag: display-math — long-form tag has no closing tag??</tag-error> x </p><p>Next.</p></article-body></article>",
-  "warnings": [
-   "2:1 display-math — long-form tag has no closing tag"
-  ]
+  "reads": "as main",
+  "page": "<article><article-body><p> Words <display-math>{TEX:}</display-math>x </p><p>Next.</p></article-body></article>",
+  "warnings": []
  },
  "F2_opener_alone_mid_para": {
   "source": "Words\n<display-math>\nx\n\nNext.\n",
@@ -667,35 +648,27 @@
  },
  "F5_quote_eof": {
   "source": "> Words <display-math> x\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><blockquote><p>Words <tag-error>??tag: display-math — long-form tag has no closing tag??</tag-error> x</p></blockquote></article-body></article>",
-  "warnings": [
-   "1:9 display-math — long-form tag has no closing tag"
-  ]
+  "reads": "as main",
+  "page": "<article><article-body><blockquote><p>Words <display-math>{TEX:}</display-math>x </p></blockquote></article-body></article>",
+  "warnings": []
  },
  "F6_list_eof": {
   "source": "- Words <align> x\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><ul><li>Words <tag-error>??tag: align — long-form tag has no closing tag??</tag-error> x</li></ul></article-body></article>",
-  "warnings": [
-   "1:9 align — long-form tag has no closing tag"
-  ]
+  "reads": "as main",
+  "page": "<article><article-body><ul><li>Words <display-math>{TEX:}</display-math> x </li></ul></article-body></article>",
+  "warnings": []
  },
  "F7_heading": {
   "source": "## A <align> b\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><sub-section id=\"sec:a-b\"><sub-section-title><h2>A <tag-error>??tag: align — long-form tag has no closing tag??</tag-error> b</h2><a class=\"enscribe-heading-link\" href=\"#sec:a-b\" aria-label=\"Link to this heading: A b\"></a></sub-section-title></sub-section></article-body></article>",
-  "warnings": [
-   "1:6 align — long-form tag has no closing tag"
-  ]
+  "reads": "as main",
+  "page": "<article><article-body><sub-section id=\"sec:a-b\"><sub-section-title><h2>A <display-math>{TEX:}</display-math> b </h2><a class=\"enscribe-heading-link\" href=\"#sec:a-b\" aria-label=\"Link to this heading: A b\"></a></sub-section-title></sub-section></article-body></article>",
+  "warnings": []
  },
  "F8_note_words": {
   "source": "Text<note | a <math> b> end.\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><p>Text<sup id=\"noteref-1\" data-note-id=\"note-1\"><a href=\"#note-1\">1</a></sup> end.</p></article-body><article-back><note-list class=\"endnotes\"><ol><li id=\"note-1\"><p><sup>1</sup> a <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> b <a href=\"#noteref-1\" class=\"note-backref\" aria-label=\"back to text\">↩</a></p></li></ol></note-list></article-back></article>",
-  "warnings": [
-   "1:15 math — long-form tag has no closing tag"
-  ]
+  "reads": "as main",
+  "page": "<article><article-body><p>Text<sup id=\"noteref-1\" data-note-id=\"note-1\"><a href=\"#note-1\">1</a></sup> end.</p></article-body><article-back><note-list class=\"endnotes\"><ol><li id=\"note-1\"><p><sup>1</sup> a <display-math>{TEX:}</display-math>b <a href=\"#noteref-1\" class=\"note-backref\" aria-label=\"back to text\">↩</a></p></li></ol></note-list></article-back></article>",
+  "warnings": []
  },
  "F9_fence_blank": {
   "source": "Words <math> x\n```\ncode\n\nmore\n```\n\nAfter.\n",

@@ -19,8 +19,9 @@
 //     chapter has its file's name; two books' chapters of one name; a space in a name
 //   - a file the menu names twice is one page at its file's address, which both items lead to; the text after the second
 //     item is not shown, and the build says so; nothing is said when no text is lost; the same label under two groups
-//     says nothing of a duplicate name, and two files under one label are said to collide once; one file that is not
-//     there, named twice, is one failed page (reply 82 to session 42)
+//     says nothing of a duplicate name, and two files under one label are said to collide once, as are a page whose
+//     file is not there and a page of its label; one file that is not there, named twice, is one failed page (reply 82
+//     to session 42)
 //
 // Every input is written here.
 
@@ -395,6 +396,23 @@ kase('two files under one label are two pages, and the build says their names co
     assert.equal(r.code, 0, r.err);
     assert.ok(pagesOf(join(dir, 'out')).includes('a/notes.html') && pagesOf(join(dir, 'out')).includes('b/notes.html'), 'each file is its own page');
     const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /duplicate page slug "notes"/.test(l));
+    assert.equal(said.length, 1, `the collision is said once:\n${r.out}\n${r.err}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a page whose file is not there and a page of the same label each keep their own address, and the collision is said once', () => {
+  // The failed page's name is settled with the others', as the live page settles it (website.md, "Page identity").
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="missing.emd" | Draft>\n<item src="real.emd" | Draft>\n</nav>\n',
+    'home.emd': 'Home.\n',
+    'real.emd': 'The real draft.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
+    assert.deepEqual([...home.matchAll(/<a [^>]*href="([^"]*)"[^>]*>Draft<\/a>/g)].map((m) => m[1]), ['missing.html', 'real.html'], 'each item leads to its own page');
+    const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /duplicate page slug "draft"/.test(l));
     assert.equal(said.length, 1, `the collision is said once:\n${r.out}\n${r.err}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

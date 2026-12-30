@@ -498,14 +498,20 @@ quote. JSON and YAML are read by js-yaml: a list with one record or one list for
 **A value is shown as its characters stand in the source, whatever format the table is written in**
 (Ariel, 2026-12-30). So in every format `5.0` shows as 5.0, `010` as 010, `1e3` as 1e3, `true` as true, `~`
 as ~, and a date such as `2024-01-01` or `2024-01-01T10:30:00Z` as written (#980: a date read as a moment
-showed in the time zone of the computer that made the page). Quotes around a value are not part of it, and
-a value with nothing written is an empty cell. js-yaml reads both formats with its failsafe schema, which
+showed in the time zone of the computer that made the page). Text is read by its format's own rules for
+text, with no type: quotes around a value are not part of it, an escape such as `\t` in double quotes is the
+character it names, and a YAML block (`|`, `>`) or a value over several lines is joined as YAML joins it. A
+value with nothing written is an empty cell. js-yaml reads both formats with its failsafe schema, which
 keeps every value as its text, and the merge key (`<<: *anchor`). A JSON table is read with JSON's rule for
 a key written twice, the last one counting; the platform's JSON reader says first whether the text is JSON
-at all, so a table that is not JSON is flagged with that reader's reason, as before. A tag that asks for a
-type (`!!int`, `!!timestamp`) is not one the table shows, and the table shows the reader's words ("unknown
-tag"). Nothing reads a cell as a number: no column sorts, aligns or rounds by its values. A byte-order mark
-at the start of the data is removed before any format is read.
+at all, so a table that is not JSON is flagged with that reader's reason, as before. js-yaml refuses a
+little JSON that JSON allows, such as a key's `:` on the line after the key, which no JSON writer makes;
+such a table is flagged with js-yaml's reason. A tag that asks for a type (`!!int`, `!!timestamp`,
+`!!set`) is not one the table shows: the reader refuses the whole data, and the table shows its reason and
+no rows. Nothing reads a cell as a number: no column sorts, aligns or rounds by its values. Open faults: a
+cell that holds a list or a map is not shown as written (#1116), and a column named like a whole number,
+such as a year, comes before the columns first met (#1115). A byte-order mark at the start of the data is
+removed before any format is read.
 
 What the author expects decides how a value is read, not what a CSV standard says (Ariel's rule for
 such choices). So:

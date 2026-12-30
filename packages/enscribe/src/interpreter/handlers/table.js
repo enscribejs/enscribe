@@ -295,16 +295,23 @@ function recordsToRows(data, what, hasHeaders) {
 
 // A value in a table is shown as its characters stand in the source, whatever the format (table.md, "Reading a data
 // table"; Ariel, 2026-12-30). js-yaml's failsafe schema keeps every value as its text (`5.0`, `010`, `1e3`, a date),
-// with the merge key (`<<: *anchor`) taken in. JSON is read by the same reader, as YAML 1.2 reads it, with JSON's rule
-// for a key written twice (`json: true`: the last one counts). A tag that asks for a type (`!!int`) is not one of the
-// schema's, and the reader's words say so.
+// with the merge key (`<<: *anchor`) taken in. JSON is read by the same reader, with JSON's rule for a key written twice
+// (`json: true`: the last one counts); js-yaml refuses a little JSON that JSON allows, such as a key's colon on the next
+// line, and the table then shows its reason. A tag that asks for a type (`!!int`) is not one of the schema's: the reader
+// refuses the whole data, and the table shows its words and no rows.
 const RECORDS_SCHEMA = yaml.FAILSAFE_SCHEMA.extend({ implicit: [yaml.types.merge] });
 
-/** JSON's or YAML's records, each value its text as written; or the reader's words, in the table's problem. */
-function readRecords(text, what, { hasHeaders }) {
+/**
+ * JSON's or YAML's records, each value its text as written; or the reader's words, in the table's problem.
+ *
+ * @param {string} text - the data, trimmed
+ * @param {string} what - 'JSON' or 'YAML', for the message
+ * @param {{ hasHeaders: boolean, json?: boolean }} opts - `json`: JSON's rule for a key written twice
+ */
+function readRecords(text, what, { hasHeaders, json = false }) {
   let data;
   try {
-    data = yaml.load(text, { schema: RECORDS_SCHEMA, json: what === 'JSON' });
+    data = yaml.load(text, { schema: RECORDS_SCHEMA, json });
   } catch (err) {
     // js-yaml's message holds a picture of the lines over several lines; its reason and line are the words.
     const where = err.mark ? `, at line ${err.mark.line + 1}` : '';
@@ -313,16 +320,17 @@ function readRecords(text, what, { hasHeaders }) {
   return recordsToRows(data, what, hasHeaders);
 }
 
-function readJsonText(text, opts) {
+function readJsonText(text, { hasHeaders }) {
+  const data = text.trim();   // the text around the data, as before (a pipe form's leading space)
   // The platform's JSON reader says whether the text is JSON at all: js-yaml would read text JSON does not allow (a
   // comment, a quote of ', a YAML list), and a table that says json is flagged then, with the JSON reader's reason.
   try {
-    JSON.parse(text);
+    JSON.parse(data);
   } catch (err) {
     // The reader's reason on one line: it may quote the data, line breaks and all.
     return { headers: null, rows: [], problems: [`Table: Enscribe cannot read the JSON: ${err.message.replace(/\s+/g, ' ')}`] };
   }
-  return readRecords(text.trim(), 'JSON', opts);   // the text around the data, as before (a pipe form's leading space)
+  return readRecords(data, 'JSON', { hasHeaders, json: true });
 }
 
 function readYamlText(text, opts) {

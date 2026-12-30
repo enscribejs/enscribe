@@ -191,6 +191,13 @@ test('a value in a JSON table is shown as written: each way JSON writes a number
   assert.deepEqual([tabs.tables[0].headers, tabs.tables[0].rows], [['crop', 'yield'], [['Rice', '4.50']]], 'a JSON file indented with tabs');
   const twice = render('<table json |\n[{"a": 1, "a": 2}]\n>\n');
   assert.deepEqual(twice.tables[0].rows, [['2']], 'a key written twice: the last one counts, as in JSON');
+  const space = render('<table json |\n[{"a": "1"}]\u00a0\n>\n');
+  assert.deepEqual(space.tables[0].rows, [['1']], 'a space around the data, such as one pasted from a web page, is not part of it');
+  // js-yaml refuses a little JSON that JSON allows: a key's colon on the next line. No JSON writer makes it; the table
+  // is flagged with js-yaml's reason (table.md, "Reading a data table").
+  const colon = render('<table json>\n[{"a"\n: 1}]\n</table>\n');
+  const flag = colon.tables[0].flags.find((f) => f.startsWith('Table: Enscribe cannot read the JSON: '));
+  assert.ok(flag && colon.tables[0].rows.length === 0, `a key's colon on the next line is flagged: ${JSON.stringify(colon.tables[0].flags)}`);
 });
 test('the same values in CSV, TSV, JSON and YAML make the same cells', () => {
   const cells = (body) => render(body).tables[0].rows;
@@ -200,10 +207,11 @@ test('the same values in CSV, TSV, JSON and YAML make the same cells', () => {
   assert.deepEqual(cells('<table json |\n[{"a": 1e3, "b": 5.0, "c": "010", "d": "2024-01-01"}]\n>\n'), want);
   assert.deepEqual(cells('<table yaml |\n- {a: 1e3, b: 5.0, c: 010, d: 2024-01-01}\n>\n'), want);
 });
-test('a YAML tag that asks for a type is not shown: the table shows the reader\'s words', () => {
-  const r = render('<table yaml |\n- {a: !!int 010}\n>\n');
-  const flag = r.tables[0].flags.find((f) => f.startsWith('Table: Enscribe cannot read the YAML: unknown tag'));
-  assert.ok(flag, `the reader's words are said: ${JSON.stringify(r.tables[0].flags)}`);
+test('a YAML tag that asks for a type is not shown: the table shows the reader\'s reason and no rows', () => {
+  const r = render('<table yaml |\n- {a: 1}\n- {a: !!int 010}\n>\n');
+  const flag = r.tables[0].flags.find((f) => f.startsWith('Table: Enscribe cannot read the YAML: '));
+  assert.ok(flag, `the reader's reason is said: ${JSON.stringify(r.tables[0].flags)}`);
+  assert.deepEqual(r.tables[0].rows, [], 'the reader refuses the whole data');
   saidTwice(r, flag);
 });
 

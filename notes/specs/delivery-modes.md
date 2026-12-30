@@ -160,10 +160,15 @@ default, the fragment is the opt-in). The frame is the minimal document shell
 carrying its own font/KaTeX assets per `--embed`/`--no-embed`, so the shell never double-loads
 them. The option surface:
 - `--fragment` — the bare eHTML fragment (no doctype/head/stylesheet), for embedding into a
-  host page or pipeline; the pre-#395 default, demoted to an explicit choice.
+  host page or pipeline; the pre-#395 default, demoted to an explicit choice. The CSS the
+  fragment carries (a hover preview's, margin notes', a contents list's, strict mode's flags)
+  reads `default.css`'s tokens with no fallback (theming, "The token reference"; #1106), so
+  the host page supplies them, as it supplies the stylesheet: it loads `default.css`
+  (`--emit-css`) or a stylesheet that defines them.
 - `--css <path-or-url>` — link the given stylesheet from `<head>` **instead of** inlining the
   default one (replace, not add: an author theming a document set wants one sheet, not N
   inlined copies). Incompatible with `--fragment` (no `<head>` to link from — the CLI errors).
+  The stylesheet given supplies the tokens the page's own CSS reads, as `default.css` does.
 - `--emit-css` — print the default stylesheet and exit, making the referenced sheet obtainable
   (the W3 gap); pairs with `--css` as the customize-from-default workflow.
 - The document stylesheet is inlined under BOTH embed modes (`--no-embed` governs the heavy

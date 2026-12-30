@@ -61,19 +61,18 @@ note-list > ol > li {
   color: var(--enscribe-text-secondary);   /* #438: dark-aware (was hardcoded #444) */
 }
 
-/* ── #438: dark-variant hover-preview tooltip ────────────────────────────────────────────────────
- * The Tippy `light-border` theme hardcodes a light box (#fff / #333 / a light border + a white arrow),
- * so a dark-mode reader who hovers a <xref>/<cite> gets a light tooltip on a dark page. We follow the
- * page variant WITHOUT re-implementing Tippy's per-placement arrow geometry: four tooltip-local custom
- * properties default to light-border's own values (so light mode is unchanged), and the two dark scopes
- * — mirroring default.css's `@media (prefers-color-scheme: dark) :root:not([data-theme-variant="light"])`
- * + `:root[data-theme-variant="dark"]` — flip just those four to the dark-aware --enscribe-* tokens. The
- * apply-rules carry a `:root` prefix so they outrank light-border regardless of stylesheet load order. */
+/* ── #438, #1106: the hover preview takes the page's colours ──────────────────────────────────────
+ * The Tippy `light-border` theme hardcodes a light box (#fff / #333 / a light border + a white arrow).
+ * Four tooltip-local custom properties give the box, its words, its border and its arrow the page's
+ * tokens instead, in light and dark mode alike, so a theme and dark mode reach the preview as they reach
+ * the page; the per-placement arrow rules below read them, so Tippy's arrow geometry is not
+ * re-implemented. The rules carry a `:root` prefix so they outrank light-border regardless of
+ * stylesheet load order. */
 :root .tippy-box[data-theme~="light-border"] {
-  --tt-bg: #fff;
-  --tt-fg: #333;
-  --tt-border: rgba(0, 8, 16, 0.15);
-  --tt-arrow-edge: rgba(0, 8, 16, 0.2);
+  --tt-bg: var(--enscribe-bg);
+  --tt-fg: var(--enscribe-text-primary);
+  --tt-border: var(--enscribe-border);
+  --tt-arrow-edge: var(--enscribe-border);
   background-color: var(--tt-bg);
   color: var(--tt-fg);
   border-color: var(--tt-border);
@@ -86,17 +85,3 @@ note-list > ol > li {
 :root .tippy-box[data-theme~="light-border"][data-placement^="bottom"] > .tippy-arrow::after { border-bottom-color: var(--tt-arrow-edge); }
 :root .tippy-box[data-theme~="light-border"][data-placement^="left"]   > .tippy-arrow::after { border-left-color: var(--tt-arrow-edge); }
 :root .tippy-box[data-theme~="light-border"][data-placement^="right"]  > .tippy-arrow::after { border-right-color: var(--tt-arrow-edge); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme-variant="light"]) .tippy-box[data-theme~="light-border"] {
-    --tt-bg: var(--enscribe-bg);
-    --tt-fg: var(--enscribe-text-primary);
-    --tt-border: var(--enscribe-border);
-    --tt-arrow-edge: var(--enscribe-border);
-  }
-}
-:root[data-theme-variant="dark"] .tippy-box[data-theme~="light-border"] {
-  --tt-bg: var(--enscribe-bg);
-  --tt-fg: var(--enscribe-text-primary);
-  --tt-border: var(--enscribe-border);
-  --tt-arrow-edge: var(--enscribe-border);
-}

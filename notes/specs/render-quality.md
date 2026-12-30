@@ -783,7 +783,7 @@ styling), and the external DSLs (§9, which share the figure counter).
   reader's dark setting (`prefers-color-scheme: dark`) when the root does not say
   `data-theme-variant="light"`. Those are the two scopes of the generated dark
   blocks; a filter is not a colour token, so the dark generator does not carry it,
-  and the rule restates the two scopes as `hover-preview.css` does. One colour
+  and the rule restates the two scopes. One colour
   inverted is one colour, so a mark drawn so comes out exact; a picture in several
   colours is not marked, since its colours would be inverted too. Unmarked
   pictures are drawn as they are, in light and in dark.
@@ -792,8 +792,9 @@ styling), and the external DSLs (§9, which share the figure counter).
   share of the box the figure stands in, which is the reading column. The picture takes it, not its
   caption, which keeps the column's width, as in LaTeX (`\includegraphics[width=…]`)
   and Quarto (`{width=50%}`). `figure[data-width] > img` takes
-  `width: var(--enscribe-picture-width, auto)`, so a width the handler did not write
-  leaves the picture its own size. `max-width: 100%` stays, so a length is never wider
+  `width: var(--enscribe-picture-width)`, and the same rule says `auto`; the width the
+  handler writes in the picture's style wins over it, so a width it did not write leaves
+  the picture its own size. `max-width: 100%` stays, so a length is never wider
   than the column and a phone's narrower column shrinks a share with it; nothing is
   drawn outside the column (`RQ-DOC-S6`). `align` places the picture in the column,
   with no text flowing beside it (that is wrapping, LaTeX's `wrapfigure`, which is not

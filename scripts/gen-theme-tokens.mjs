@@ -10,6 +10,12 @@
 //   node scripts/gen-theme-tokens.mjs           # regenerate the table region in the CONTRACT page
 //   node scripts/gen-theme-tokens.mjs --check    # verify it is fresh; non-zero + diff on drift
 //
+// The check also holds every stylesheet Enscribe ships to the tokens (docs-source/theming, "The token reference";
+// #1106): it reads the engine's list of them (scripts/lib/shipped-stylesheets.mjs), fails when a package holds a `.css`
+// file or exports a `…_CSS` string the list does not name, and fails on a token read with a fallback value, a token
+// no stylesheet but a theme defines, and a colour written anywhere but as a token's value in a :root block of
+// default.css or a theme.
+//
 // The one-line MEANING per token is curated here (meanings are stable prose; the generator
 // THROWS if default.css grows a token with no meaning, so a new token can't ship undocumented).
 // Everything else — the token set, defaults, and per-theme retune marks — is read from the CSS.
@@ -25,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 // accent/border/tint, alias/fixed) — is contract information, single-sourced in the
 // derivation lib so the table column and the derivation itself cannot drift apart.
 import { ROLES } from './lib/theme-token-roles.mjs';
+import { shippedStylesheets, stylesheetsInSource, unlistedStylesheets, tokenRuleFaults } from './lib/shipped-stylesheets.mjs';
 import { VFile } from 'vfile';
 import { rewriteSource } from '../packages/cli/src/cli.js';
 
@@ -62,7 +69,7 @@ const MEANING = {
   'border-accent': 'Frameable `border=accent` look — border colour.',
   'border-thick': 'Frameable `border=thick` look — border width.',
   'border-subtle': 'Frameable `border=subtle` look — border colour.',
-  'error': 'Error / flag colour — unresolved `??xref??` / `??cite??` markers.',
+  'error': 'Error / flag colour — unresolved `??xref??` / `??cite??` markers, the editor\'s messages of an error.',
   'source-tag-bg': 'The source in the editor: the grey behind each whole tag.',
   'source-bracket': 'The source in the editor: a tag\'s brackets, darker than the text (brighter in dark).',
   'source-sign': 'The source in the editor: signs, tag names, settings, the bar and Markdown\'s own marks.',
@@ -101,11 +108,16 @@ const MEANING = {
   'space-2': 'Spacing scale — step 2.',
   'space-3': 'Spacing scale — step 3.',
   'space-4': 'Spacing scale — step 4 (one line).',
+  'space-5': 'Spacing scale — step 5.',
   'space-6': 'Spacing scale — step 6.',
   'space-8': 'Spacing scale — step 8.',
   'space-12': 'Spacing scale — step 12 (largest — big structural gaps).',
   'content-width': 'Readable content column width.',
   'content-padding': 'Content horizontal padding.',
+  'radius': 'Corner radius of Enscribe\'s own controls — the chapter arrows, the bar\'s buttons and menus, the settings panel\'s notes.',
+  'radius-sm': 'Small corner radius — the active chapter in a book\'s rail, the editor\'s source pane, a flag of strict mode.',
+  'shadow': 'Shadow of a control that stands on the page — the chapter arrows, back to top, the floating actions.',
+  'shadow-raised': 'Shadow of a panel raised over the page — the bar\'s menus, the settings panel and its notes.',
 };
 
 /** The `--enscribe-*` tokens declared in a CSS string's first `:root { … }` block, in
@@ -193,7 +205,14 @@ if (check) {
     console.error('[theme-tokens] Run: node scripts/gen-theme-tokens.mjs');
     process.exit(1);
   }
-  // fresh — quiet success
+  const { sheets, listed } = await shippedStylesheets();
+  const faults = [...unlistedStylesheets(stylesheetsInSource(), listed), ...tokenRuleFaults(sheets)];
+  if (faults.length) {
+    console.error('[theme-tokens] a shipped stylesheet breaks the token rule (defined tokens only, no fallback value, every colour through a token):');
+    for (const f of faults) console.error(`  ✗ ${f}`);
+    process.exit(1);
+  }
+  // fresh, and every shipped stylesheet holds to the tokens — quiet success
 } else {
   if (next !== existing) {
     writeFileSync(CONTRACT, next, 'utf8');

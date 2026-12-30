@@ -568,6 +568,14 @@ and the date. The commit log is the record of every change.
 - In a book with its notes in the margin, the arrows to the next and the previous chapter are not drawn beside the
   text on a wide screen, as in a book whose lists float; the links at the chapter's foot lead on. Before, the arrows
   covered the text and its notes.
+- In dark mode and in every theme, a book's arrows to the next and the previous chapter and its button back to the top
+  have the page's background. Before, they stood white on a dark page, and on the cream page of the `tufte` theme.
+  Everything Enscribe draws around a page takes the theme's colours the same way: the focus ring of an arrow follows
+  the link colour, the editor's message of an error is in the theme's error colour (lighter on a dark page, where the
+  old red was hard to read), and the hover preview of a reference has the page's background, words and border in
+  light mode too. The bar's menus and the notes of the settings panel have the settings panel's shadow, a little
+  deeper than before, and the settings panel's "i" mark is in the theme's body font (a sans-serif in `modern`, where
+  it was Georgia).
 - A book built as one page with `--toc --chapter-nav`, which shows one chapter at a time, shows that chapter's own
   links to the previous and the next chapter once: "← 1 Wells". Before, a second bar stood under them, each number
   touching its title and a note in the title adding its number ("← 1Wells1"). With `page-navigation=false` the

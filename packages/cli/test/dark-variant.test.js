@@ -2,7 +2,8 @@
 //
 // Tier 1 (always): the baked dark blocks ride the emitted page (default + per-theme);
 // <config theme-variant=…> stamps the <html> hook (valid values), warns per #401 and
-// stamps nothing (invalid values), stays absent for auto.
+// stamps nothing (invalid values), stays absent for auto. And every kind of page that carries
+// a script's CSS loads default.css, whose tokens that CSS reads with no fallback (#1106).
 //
 // Tier 2 (opportunistic, the delivery-browser pattern): a REAL headless browser loads
 // the rendered sample under data-theme-variant="dark" for ALL FOUR themes and asserts
@@ -14,7 +15,7 @@
 import assert from 'node:assert';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
-import { writeFileSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { writeFileSync, readFileSync, readdirSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { run } from '../src/cli.js';
 import { buildStaticWebsite } from '../src/static-website.js';
@@ -205,6 +206,59 @@ export async function run_tests() {
         assert.equal(htmlTag(html), '<html lang="en" data-theme-variant="dark">', `cover-off: chapter ${f} is still pinned dark`);
       }
       console.log('PASS: #431 — `enscribe build` separate-pages book pins every chapter page + index (dark/light); absent → OS; cover-off redirect stub stays unstamped');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  // ── #1106: every kind of page that carries a script's CSS loads default.css ─────────────────────
+  // The CSS the scripts carry reads default.css's tokens with no fallback value (docs-source/theming, "The token
+  // reference"), so each kind of page must load default.css itself: a built article, a built book, a website and its
+  // book, inline; a live folder and a live website, beside the page; a one-file page, inline or from the web at the
+  // engine's own version. A fragment and a page given --css are not here: the host page, or the stylesheet given,
+  // supplies the tokens (delivery-modes.md, `--fragment` and `--css`).
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-loads-tokens-'));
+    try {
+      const defaultCss = readFileSync(fileURLToPath(import.meta.resolve('@enscribejs/enscribe/default.css')), 'utf8');
+      const engineVersion = JSON.parse(readFileSync(join(__dirname, '..', '..', 'enscribe', 'package.json'), 'utf8')).version;
+      const article = '<meta type=article>\n<title | An article>\n</meta>\n\n<config toc />\n\n<# One #>\n\nWords of the article.\n';
+      const book = '<meta type=book>\n<title | A book>\n</meta>\n\n<chapter | First>\n\nWords.\n\n<chapter | Second>\n\nMore words.\n';
+      writeFileSync(join(dir, 'article.emd'), article);
+      writeFileSync(join(dir, 'book.emd'), book);
+      mkdirSync(join(dir, 'site'));
+      writeFileSync(join(dir, 'site', 'index.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<nav>\n<item src="article.emd" | Article>\n<item src="book.emd" | Book>\n</nav>\n');
+      writeFileSync(join(dir, 'site', 'article.emd'), article);
+      writeFileSync(join(dir, 'site', 'book.emd'), book);
+      const build = (...argv) => {
+        const r = invoke(['build', ...argv]);
+        assert.equal(r.code, 0, `enscribe build ${argv.join(' ')} exits 0 (stderr: ${r.err})`);
+      };
+      const pagesIn = (folder) => readdirSync(folder, { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => join(folder, String(f)));
+      const inline = (label, file) => assert.ok(readFileSync(file, 'utf8').includes(defaultCss), `${label}: ${file} holds default.css`);
+      const beside = (label, file) => {
+        assert.ok(readFileSync(file, 'utf8').includes('<link rel="stylesheet" href="./default.css">'), `${label}: ${file} links ./default.css`);
+        assert.equal(readFileSync(join(dirname(file), 'default.css'), 'utf8'), defaultCss, `${label}: the default.css beside ${file} is the shipped one`);
+      };
+
+      build(join(dir, 'article.emd'), '-o', join(dir, 'article.html'));
+      inline('a built article', join(dir, 'article.html'));
+      build(join(dir, 'book.emd'), '-o', join(dir, 'book-out'));
+      for (const page of pagesIn(join(dir, 'book-out'))) inline('a built book', page);
+      build(join(dir, 'site', 'index.emd'), '-o', join(dir, 'site-out'));
+      const sitePages = pagesIn(join(dir, 'site-out'));
+      assert.ok(sitePages.length >= 4, `a website: its home, its book's cover and two chapters (${sitePages.join(', ')})`);
+      for (const page of sitePages) inline('a website', page);
+      build(join(dir, 'article.emd'), '--live', '-o', join(dir, 'live'));
+      beside('a live folder', join(dir, 'live', 'index.html'));
+      build(join(dir, 'site', 'index.emd'), '--live', '-o', join(dir, 'site-live'));
+      beside('a live website', join(dir, 'site-live', 'index.html'));
+      build(join(dir, 'article.emd'), '--single-file', '--assets', 'inlined', '-o', join(dir, 'one-inlined.html'));
+      inline('a one-file page with its files inside', join(dir, 'one-inlined.html'));
+      build(join(dir, 'article.emd'), '--single-file', '-o', join(dir, 'one-web.html'));
+      assert.ok(readFileSync(join(dir, 'one-web.html'), 'utf8').includes(`<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@enscribejs/enscribe@${engineVersion}/dist/default.css">`),
+        'a one-file page that loads Enscribe from the web loads default.css from it, at the engine\'s own version');
+      console.log('PASS: #1106 — every kind of page that carries a script\'s CSS loads default.css: built article, book and website inline, live folder and website beside, one-file page inline or from the web');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -404,6 +458,31 @@ export async function run_tests() {
         }
         assert.deepEqual(faults, [], `#775: the editor's own parts on a light and a dark page:\n  ${faults.join('\n  ')}`);
         console.log("PASS: #775 — on a light and a dark page the editor's own parts take the page's colours (its strip, current line, selection and its copies, cursor, outline, list of completions, search panel and matches): none stands out, every word and edge can be seen (Tier 2)");
+      }
+      // ── #1106: the chrome in dark takes the page's tokens: a book's chapter arrows and its back-to-top button ──
+      {
+        const faults = [];
+        for (const theme of ['default', 'modern', 'compact', 'tufte']) {
+          const book = join(dir, `book-${theme}`);
+          mkdirSync(book, { recursive: true });
+          writeFileSync(join(book, 'index.emd'), `<meta type=book>\n<title | A dark book>\n</meta>\n\n<config theme-variant=dark${theme === 'default' ? '' : ` theme=${theme}`} />\n\n<chapter src=one.emd | One>\n<chapter src=two.emd | Two>\n`, 'utf8');
+          writeFileSync(join(book, 'one.emd'), '<# Wells #>\n\nThe wells of the first chapter.\n', 'utf8');
+          writeFileSync(join(book, 'two.emd'), '<# Rivers #>\n\nThe rivers of the second chapter.\n', 'utf8');
+          const { code } = invoke(['build', join(book, 'index.emd'), '-o', join(book, 'out')]);
+          assert.equal(code, 0, `${theme}: the dark book builds`);
+          const pg = await browser.page(false);
+          await pg.setViewport({ width: 1400, height: 900 });
+          await pg.goto(pathToFileURL(join(book, 'out', 'one.html')).href);
+          const seen = await pg.eval(() => ({
+            page: getComputedStyle(document.body).backgroundColor,
+            parts: [...document.querySelectorAll('.enscribe-chapter-arrow, .enscribe-back-to-top')]
+              .map((el) => ({ what: el.className.split(' ')[0], bg: getComputedStyle(el).backgroundColor })),
+          }));
+          if (!seen.parts.some((x) => x.what === 'enscribe-chapter-arrow')) faults.push(`${theme}: the chapter page has no arrows to look at`);
+          for (const x of seen.parts) if (x.bg !== seen.page) faults.push(`${theme}: ${x.what} has the background ${x.bg} on a page of ${seen.page}`);
+        }
+        assert.deepEqual(faults, [], `#1106: in dark mode the chrome takes the page's background:\n  ${faults.join('\n  ')}`);
+        console.log("PASS: #1106 — in dark mode, in each of the four themes, a book's chapter arrows and its back-to-top button take the page's background");
       }
     } finally {
       if (browser) await browser.close();

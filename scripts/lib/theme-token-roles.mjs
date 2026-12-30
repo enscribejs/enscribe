@@ -98,12 +98,18 @@ export const ROLES = {
   'space-2': 'fixed',
   'space-3': 'fixed',
   'space-4': 'fixed',
+  'space-5': 'fixed',
   'space-6': 'fixed',
   'space-8': 'fixed',
   'space-12': 'fixed',
   'content-width': 'fixed',
   'content-padding': 'fixed',
   'border-thick': 'fixed', // a width, not a color — the "thick" look's border-width
+  'radius': 'fixed',
+  'radius-sm': 'fixed',
+
+  'shadow': 'shadow',
+  'shadow-raised': 'shadow',
 };
 
 // Roles whose tokens the derivation TRANSFORMS (everything else passes through / follows).

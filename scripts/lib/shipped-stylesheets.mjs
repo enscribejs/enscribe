@@ -13,14 +13,15 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ASSETS = join(ROOT, 'packages/enscribe/src/interpreter/assets');
 const SRC = join(ROOT, 'packages/enscribe/src');
 
-/** Every shipped stylesheet, `{ label, text }`, and the names of the scripts' CSS the list holds. */
+/** Every shipped stylesheet, `{ label, text, theme }`, and the names of the scripts' CSS the list holds. `theme` marks a
+ *  theme: it retunes default.css's tokens and defines none of its own, as a page may load no theme. */
 export async function shippedStylesheets() {
   const { STYLESHEET_FILES, SCRIPT_CSS } = await import(pathToFileURL(join(ASSETS, 'stylesheets.js')).href);
   const sheets = [];
   for (const entry of STYLESHEET_FILES) {
     if (entry.endsWith('/')) {
       for (const f of readdirSync(join(ASSETS, entry)).filter((n) => n.endsWith('.css')).sort()) {
-        sheets.push({ label: `${entry}${f}`, text: readFileSync(join(ASSETS, entry, f), 'utf8') });
+        sheets.push({ label: `${entry}${f}`, text: readFileSync(join(ASSETS, entry, f), 'utf8'), theme: true });
       }
     } else {
       sheets.push({ label: relative(SRC, join(ASSETS, entry)), text: readFileSync(join(ASSETS, entry), 'utf8') });
@@ -53,22 +54,25 @@ const lineAt = (text, index) => text.slice(0, index).split('\n').length;
 const LITERAL_COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(\s*\d|\b(?:white|black)\b/;
 
 /**
- * Where the stylesheets break the rule: a token read with a fallback value, a token no shipped stylesheet defines, and a
- * colour written as itself outside a token's own declaration (`--enscribe-…: #fff` is where a colour belongs).
+ * Where the stylesheets break the rule: a token read with a fallback value, a token no shipped stylesheet but a theme
+ * defines, and a colour written as itself outside a token's own declaration (`--enscribe-…: #fff` is where a colour
+ * belongs).
  *
- * @param {{ label: string, text: string }[]} sheets
+ * @param {{ label: string, text: string, theme?: boolean }[]} sheets
  * @returns {string[]}
  */
 export function tokenRuleFaults(sheets) {
   const defined = new Set();
-  for (const s of sheets) for (const m of withoutComments(s.text).matchAll(/--enscribe-([a-z0-9-]+)\s*:/g)) defined.add(m[1]);
+  for (const s of sheets.filter((sheet) => !sheet.theme)) {
+    for (const m of withoutComments(s.text).matchAll(/--enscribe-([a-z0-9-]+)\s*:/g)) defined.add(m[1]);
+  }
   const faults = [];
   for (const s of sheets) {
     const css = withoutComments(s.text);
     const at = (m) => `${s.label}:${lineAt(css, m.index)}`;
     for (const m of css.matchAll(/var\(\s*--enscribe-([a-z0-9-]+)\s*,/g)) faults.push(`${at(m)}: var(--enscribe-${m[1]}, …) has a fallback value`);
     for (const m of css.matchAll(/var\(\s*--enscribe-([a-z0-9-]+)\s*[,)]/g)) {
-      if (!defined.has(m[1])) faults.push(`${at(m)}: --enscribe-${m[1]} is defined in no shipped stylesheet`);
+      if (!defined.has(m[1])) faults.push(`${at(m)}: --enscribe-${m[1]} is defined in no shipped stylesheet (a theme does not count)`);
     }
     for (const m of css.matchAll(/(?:^|[;{])\s*(-?-?[a-zA-Z][\w-]*)\s*:\s*([^;{}]*)/g)) {
       if (m[1].startsWith('--enscribe-')) continue;

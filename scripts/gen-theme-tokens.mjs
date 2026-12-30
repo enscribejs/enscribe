@@ -68,7 +68,7 @@ const MEANING = {
   'border-accent': 'Frameable `border=accent` look — border colour.',
   'border-thick': 'Frameable `border=thick` look — border width.',
   'border-subtle': 'Frameable `border=subtle` look — border colour.',
-  'error': 'Error / flag colour — unresolved `??xref??` / `??cite??` markers.',
+  'error': 'Error / flag colour — unresolved `??xref??` / `??cite??` markers, the editor\'s messages of an error.',
   'source-tag-bg': 'The source in the editor: the grey behind each whole tag.',
   'source-bracket': 'The source in the editor: a tag\'s brackets, darker than the text (brighter in dark).',
   'source-sign': 'The source in the editor: signs, tag names, settings, the bar and Markdown\'s own marks.',
@@ -107,11 +107,16 @@ const MEANING = {
   'space-2': 'Spacing scale — step 2.',
   'space-3': 'Spacing scale — step 3.',
   'space-4': 'Spacing scale — step 4 (one line).',
+  'space-5': 'Spacing scale — step 5.',
   'space-6': 'Spacing scale — step 6.',
   'space-8': 'Spacing scale — step 8.',
   'space-12': 'Spacing scale — step 12 (largest — big structural gaps).',
   'content-width': 'Readable content column width.',
   'content-padding': 'Content horizontal padding.',
+  'radius': 'Corner radius of Enscribe\'s own controls — the chapter arrows.',
+  'radius-sm': 'Small corner radius — the active chapter in a book\'s rail, the editor\'s source pane.',
+  'shadow': 'Shadow of a control that stands on the page — the chapter arrows, back to top, the floating actions.',
+  'shadow-raised': 'Shadow of a panel raised over the page — the bar\'s menus, the settings panel and its notes.',
 };
 
 /** The `--enscribe-*` tokens declared in a CSS string's first `:root { … }` block, in

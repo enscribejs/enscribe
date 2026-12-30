@@ -80,7 +80,7 @@ The same tokens style Enscribe's own chrome: the bar and its menus, the settings
 | `--enscribe-border-accent` | alias | Frameable `border=accent` look — border colour. | `var(--enscribe-accent)` | — |
 | `--enscribe-border-thick` | fixed | Frameable `border=thick` look — border width. | `3px` | — |
 | `--enscribe-border-subtle` | border | Frameable `border=subtle` look — border colour. | `#e6e6e6` | — |
-| `--enscribe-error` | accent | Error / flag colour — unresolved `??xref??` / `??cite??` markers. | `#c0392b` | — |
+| `--enscribe-error` | accent | Error / flag colour — unresolved `??xref??` / `??cite??` markers, the editor's messages of an error. | `#c0392b` | — |
 | `--enscribe-source-tag-bg` | surface | The source in the editor: the grey behind each whole tag. | `#f4f4f4` | — |
 | `--enscribe-source-bracket` | text | The source in the editor: a tag's brackets, darker than the text (brighter in dark). | `#000000` | — |
 | `--enscribe-source-sign` | accent | The source in the editor: signs, tag names, settings, the bar and Markdown's own marks. | `#0f6b74` | — |
@@ -119,14 +119,19 @@ The same tokens style Enscribe's own chrome: the bar and its menus, the settings
 | `--enscribe-space-2` | fixed | Spacing scale — step 2. | `0.5rem` | — |
 | `--enscribe-space-3` | fixed | Spacing scale — step 3. | `0.75rem` | — |
 | `--enscribe-space-4` | fixed | Spacing scale — step 4 (one line). | `1rem` | — |
+| `--enscribe-space-5` | fixed | Spacing scale — step 5. | `1.25rem` | — |
 | `--enscribe-space-6` | fixed | Spacing scale — step 6. | `1.5rem` | `compact` |
 | `--enscribe-space-8` | fixed | Spacing scale — step 8. | `2rem` | `compact` |
 | `--enscribe-space-12` | fixed | Spacing scale — step 12 (largest — big structural gaps). | `3rem` | `compact` |
 | `--enscribe-content-width` | fixed | Readable content column width. | `760px` | `compact`, `modern`, `tufte` |
 | `--enscribe-content-padding` | fixed | Content horizontal padding. | `1.5rem` | — |
+| `--enscribe-radius` | fixed | Corner radius of Enscribe's own controls — the chapter arrows. | `6px` | — |
+| `--enscribe-radius-sm` | fixed | Small corner radius — the active chapter in a book's rail, the editor's source pane. | `2px` | — |
+| `--enscribe-shadow` | shadow | Shadow of a control that stands on the page — the chapter arrows, back to top, the floating actions. | `0 1px 4px rgba(0, 0, 0, 0.12)` | — |
+| `--enscribe-shadow-raised` | shadow | Shadow of a panel raised over the page — the bar's menus, the settings panel and its notes. | `0 4px 16px rgba(0, 0, 0, 0.14)` | — |
 </table>
 
-<i | 61 tokens. Generated from <`packages/enscribe/src/interpreter/assets/default.css`> and the shipped <`themes/*.css`> by <`scripts/gen-theme-tokens.mjs`>; guarded by <`npm run check:theme-tokens`>.>
+<i | 66 tokens. Generated from <`packages/enscribe/src/interpreter/assets/default.css`> and the shipped <`themes/*.css`> by <`scripts/gen-theme-tokens.mjs`>; guarded by <`npm run check:theme-tokens`>.>
 
 <!-- END generated: token table -->
 

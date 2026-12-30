@@ -29,14 +29,20 @@ const BREAKS = {
 const faults = tokenRuleFaults([DEFINES, BREAKS]);
 assert.ok(faults.includes('BREAKS_CSS:1: var(--enscribe-bg, …) has a fallback value'), 'a fallback value is a fault');
 assert.ok(faults.includes('BREAKS_CSS:1: color: var(--enscribe-bg, #fff) writes a colour outside a token'), 'the fallback\'s colour is a fault too');
-assert.ok(faults.includes('BREAKS_CSS:2: --enscribe-nowhere is defined in no shipped stylesheet'), 'an undefined token is a fault');
+assert.ok(faults.includes('BREAKS_CSS:2: --enscribe-nowhere is defined in no shipped stylesheet (a theme does not count)'), 'an undefined token is a fault');
 assert.ok(faults.includes('BREAKS_CSS:3: border-color: #b00020 writes a colour outside a token'), 'a hex colour is a fault');
 assert.ok(faults.includes('BREAKS_CSS:4: box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) writes a colour outside a token'), 'a shadow\'s colour is a fault');
 assert.ok(faults.includes('BREAKS_CSS:5: background: white writes a colour outside a token'), 'a colour by name is a fault');
 assert.equal(faults.length, 6, `six faults, one each: ${faults.join(' | ')}`);
 
-// A token one stylesheet defines is defined for every other: a script's CSS reads default.css's tokens.
+// A token one stylesheet defines is defined for every other: a script's CSS reads default.css's tokens. A theme defines
+// none: a page may load no theme.
 assert.deepEqual(tokenRuleFaults([{ label: 'READS_CSS', text: '.r { color: var(--enscribe-bg); }' }, DEFINES]), []);
+assert.deepEqual(
+  tokenRuleFaults([DEFINES, { label: 'themes/own.css', text: ':root { --enscribe-own: #123456; }', theme: true }, { label: 'READS_CSS', text: '.r { color: var(--enscribe-own); }' }]),
+  ['READS_CSS:1: --enscribe-own is defined in no shipped stylesheet (a theme does not count)'],
+  'a token only a theme declares is undefined',
+);
 
 // The engine's list names every `…_CSS` string its modules export, and reads each one.
 const { sheets, listed } = await shippedStylesheets();

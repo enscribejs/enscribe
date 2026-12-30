@@ -124,10 +124,10 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
   box-sizing: border-box;
   padding: var(--enscribe-space-2) var(--enscribe-space-3);
   border: 1px solid var(--enscribe-border);
-  border-radius: var(--enscribe-radius, 6px);
-  background: var(--enscribe-bg-raised, #fff);
+  border-radius: var(--enscribe-radius);
+  background: var(--enscribe-bg);
   color: var(--enscribe-text-secondary);
-  font-size: var(--enscribe-text-sm, 0.875rem);
+  font-size: var(--enscribe-text-sm);
   line-height: 1.2;
   text-decoration: none;
   transition: color 0.15s ease, border-color 0.15s ease;
@@ -137,7 +137,7 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
 .enscribe-chapter-arrow-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .enscribe-chapter-arrow:hover,
 .enscribe-chapter-arrow:focus-visible { color: var(--enscribe-link); border-color: var(--enscribe-link); }
-.enscribe-chapter-arrow:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.35); }
+.enscribe-chapter-arrow:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--enscribe-link) 35%, transparent); }
 @media (max-width: 61.49875em) {
   .enscribe-chapter-nav { display: none; }   /* on mobile the foot arrows REPLACE the text links (no stacking) */
 }
@@ -149,14 +149,14 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
      arrows stand beside the text wherever the text stands, beside a website's sidebar too (book-navigation.md,
      "The columns"; #970). */
   .enscribe-chapter-arrows {
-    margin-top: 0; display: var(--enscribe-arrows-display, none);
+    margin-top: 0; display: var(--enscribe-arrows-display);
     position: sticky; bottom: 50vh; height: 0; z-index: 20;
   }
   /* A chevron stands in the gap between the text and a margin. A margin that \`wide\` gives to the text has no gap, so
      no chevron stands on its side (default.css, "The page's columns": --enscribe-left-arrow, --enscribe-right-arrow;
      page-columns.md, "The text's width"); the chapter's foot links lead on. */
-  .enscribe-chapter-arrow--prev { display: var(--enscribe-left-arrow, inline-flex); }
-  .enscribe-chapter-arrow--next { display: var(--enscribe-right-arrow, inline-flex); }
+  .enscribe-chapter-arrow--prev { display: var(--enscribe-left-arrow); }
+  .enscribe-chapter-arrow--next { display: var(--enscribe-right-arrow); }
   .enscribe-layout--book {
     /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
        default.css, "The page's columns") between the text and a margin. It is two thirds of the gap wide, and
@@ -181,7 +181,7 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
     font-size: calc(var(--enscribe-book-arrow-size) * 0.7);   /* 1.4rem in a 2rem chevron: the glyph follows its size */
     line-height: 1;
     opacity: 0.5;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    box-shadow: var(--enscribe-shadow);
     transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
   .enscribe-chapter-arrow--next { margin-left: 0; }
@@ -240,7 +240,7 @@ export const COMBINED_NAV_CSS = `.enscribe-chapter-rail--combined .enscribe-rail
 .enscribe-chapter-rail--combined .enscribe-rail-item--open > .enscribe-rail-toggle { transform: rotate(90deg); }
 .enscribe-chapter-rail--combined .enscribe-rail-toggle:hover,
 .enscribe-chapter-rail--combined .enscribe-rail-toggle:focus-visible { color: var(--enscribe-link); }
-.enscribe-chapter-rail--combined .enscribe-rail-toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(0, 82, 204, 0.35); }`;
+.enscribe-chapter-rail--combined .enscribe-rail-toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--enscribe-link) 35%, transparent); }`;
 
 // #459 part 2 — the combined nav's click-to-expand (progressive enhancement). Pure layer over static
 // markup, mirroring ON_THIS_PAGE_JS: with JS off, the CURRENT chapter is expanded (CSS `--open` in the
@@ -285,12 +285,12 @@ export const BACK_TO_TOP_CSS = `.enscribe-back-to-top {
   padding: 0;
   border: 1px solid var(--enscribe-border);
   border-radius: 50%;
-  background: var(--enscribe-bg-raised, #fff);
+  background: var(--enscribe-bg);
   color: var(--enscribe-text-secondary);
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--enscribe-shadow);
 }
 .enscribe-back-to-top.enscribe-back-to-top--visible { display: flex; }
 .enscribe-back-to-top:hover { color: var(--enscribe-link); border-color: var(--enscribe-link); }`;

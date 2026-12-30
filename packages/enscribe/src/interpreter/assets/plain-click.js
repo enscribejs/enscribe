@@ -1,0 +1,15 @@
+// A plain click on a link (website.md, the live routing; #1110): the main button, with no key held. Any other click is
+// the browser's, as on every link: Ctrl or Cmd opens the page in a new tab, Shift in a new window, Alt saves it.
+//
+// The live router (browser.js, bindRouteNav) and the paging script of a book (chapter-nav-asset.js) take a plain click
+// only. The router imports this function, and the paging script, which a page carries as text, carries its source
+// (`isPlainClick.toString()`), so the two cannot differ. It is written for that: no closure, no newer syntax.
+
+/**
+ * Is `ev` a plain click: the main button, with no Ctrl, Cmd, Shift or Alt?
+ * @param {MouseEvent} ev
+ * @returns {boolean}
+ */
+export function isPlainClick(ev) {
+  return ev.button === 0 && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey;
+}

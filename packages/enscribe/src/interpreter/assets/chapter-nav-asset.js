@@ -24,7 +24,10 @@
 // (the SOLE highlighter, #20 / Slice C) — this script no longer writes its own
 // `.active`/aria-current onto ToC links, so the two never compete.
 
+import { isPlainClick } from './plain-click.js';
+
 export const CHAPTER_NAV_JS = `(function () {
+  var isPlainClick = ${isPlainClick.toString()};
   function init() {
   var parts = Array.prototype.slice.call(document.querySelectorAll('book-part'));
   if (parts.length < 2) return; // 0 or 1 chapter — nothing to navigate
@@ -86,7 +89,7 @@ export const CHAPTER_NAV_JS = `(function () {
   document.addEventListener('click', function (e) {
     if (showAll) return;
     var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
-    if (!a) return;
+    if (!a || !isPlainClick(e)) return; // a click with a key held is the browser's (#1110)
     var href = a.getAttribute('href');
     if (!href || href === '#') return;
     var targetId = decodeURIComponent(href.slice(1));

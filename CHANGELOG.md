@@ -658,6 +658,9 @@ and the date. The commit log is the record of every change.
   group with no title, links to the other pages from the folder it stands in, and the other pages link to it the same
   way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the
   server's root.
+- On a live website or book, a click on a link with Ctrl, Cmd, Shift or Alt held, or with the middle button, does what
+  the browser does with any link: Ctrl or Cmd opens the page in a new tab, Shift in a new window. The same holds for
+  the links of a book's paging view (`--chapter-nav`). Before, such a click opened the page in the same tab.
 - The live copy of a website (`build --live`) takes the theme, `text-width` and `wide` its main file sets, on every
   page that sets none of its own, as the built site does. Before, its pages kept the default theme.
 - A page of a website that sets its own theme shows that theme alone, on the built site, in the live copy, in the

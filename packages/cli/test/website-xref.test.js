@@ -41,19 +41,19 @@ const P314 = ['p314-master', 'p314-artp', 'p314-bookp', 'p314-bch1', 'p314-bch2'
 const FILES = Object.fromEntries(P314.map((n) => [`${n}.emd`, readFileSync(join(FX, `${n}.emd`), 'utf8')]));
 const MASTER = FILES['p314-master.emd'];
 
-// The nav pages (their `<meta slug>`s) and the home page (the first nav item). Used to normalize a static
-// href back to its owning nav-PAGE slug (see staticOwner): the URL scheme is the only allowed difference.
-const PAGE_SLUGS = new Set(['artp', 'bookp', 'atlasp']);
+// The home page (the first nav item). Used to normalize a static href back to its owning nav-PAGE slug (see staticOwner):
+// the URL scheme is the only allowed difference.
 const HOME_SLUG = 'artp';
 
 // ── scheme normalizers: a cross-page href → the OWNING nav-page slug, on each surface ─────────────────
-// Static: depth-relative `.html` path. The owner is the first path segment that is a known page slug
-// (`bookp/two.html` → bookp; `../atlasp/maps.html` → atlasp). No page segment means either the dist root
-// (`../` → the home page) or a sibling chapter file of the CURRENT book (`two.html` → the current page).
+// Static: depth-relative `.html` path. Each page stands where its file stands (spec-internal-links.md, "Output URLs";
+// #939): the home page at the dist root (`./`), a book written in a file of its own at that file's name
+// (`p314-bookp.html`), its chapter pages beside it (`two.html`). The owner is the page the file is built for.
+const STATIC_PAGE_OF = { 'p314-bookp.html': 'bookp', 'one.html': 'bookp', 'two.html': 'bookp', 'p314-atlasp.html': 'atlasp', 'maps.html': 'atlasp' };
 function staticOwner(href, currentSlug) {
-  const segs = String(href).replace(/#.*$/, '').split('/').filter((s) => s && s !== '..' && s !== '.');
-  for (const s of segs) { const slug = s.replace(/\.html$/, ''); if (PAGE_SLUGS.has(slug)) return slug; }
-  return segs.length === 0 ? HOME_SLUG : currentSlug;
+  const file = String(href).replace(/[#?].*$/, '').split('/').filter((s) => s && s !== '..' && s !== '.').pop();
+  if (!file) return HOME_SLUG;   // the dist root: the home page
+  return STATIC_PAGE_OF[file] ?? currentSlug;
 }
 // Live: the SPA route `?page=owner#anchor` → owner; a bare `#anchor` (intra-page / same-book) → the current page.
 function liveOwner(href, currentSlug) {
@@ -135,11 +135,11 @@ export async function run_tests() {
   // A flattened page-scope build would label this figure "Figure 1"; composition keeps the chapter-scoped
   // "Figure 2.1" (bookp ch2) / "Figure 1.1" (atlasp). Byte-identical static≡live.
   {
-    const sBook = figureLabel(S.get('bookp/two.html'));
+    const sBook = figureLabel(S.get('two.html'));
     const lBook = figureLabel(L.bookpTwo);
     assert.equal(sBook, '2.1', `static: the book figure's NATIVE label is chapter-scoped "2.1" (got "${sBook}")`);
     assert.equal(lBook, '2.1', `live: the book figure's NATIVE label is chapter-scoped "2.1" (got "${lBook}") — NOT a flattened "1"`);
-    const sAtlas = figureLabel(S.get('atlasp/maps.html'));
+    const sAtlas = figureLabel(S.get('maps.html'));
     const lAtlas = figureLabel(L.atlaspMaps);
     assert.equal(sAtlas, '1.1', `static: the atlas figure's NATIVE label is "1.1" (got "${sAtlas}")`);
     assert.equal(lAtlas, '1.1', `live: the atlas figure's NATIVE label is "1.1" (got "${lAtlas}")`);
@@ -169,13 +169,13 @@ export async function run_tests() {
   direction('article→book', 'fig:bookp', 'figure 2.1', 'bookp', S.get('index.html'), L.artp, 'artp');
   // (2) book→article: a book chapter's cross-reference to the ARTICLE figure → article "figure 1", owner artp (the
   //     home page — static collapses it to the dist root `../`, live keeps `?page=artp`; both normalize to artp).
-  direction('book→article', 'fig:artp', 'figure 1', 'artp', S.get('bookp/one.html'), L.bookpOne, 'bookp');
+  direction('book→article', 'fig:artp', 'figure 1', 'artp', S.get('one.html'), L.bookpOne, 'bookp');
   // (3) book→book: a book chapter's cross-reference to the OTHER book's figure → its native "figure 1.1", owner atlasp.
-  direction('book→book', 'fig:atlasp', 'figure 1.1', 'atlasp', S.get('bookp/one.html'), L.bookpOne, 'bookp');
+  direction('book→book', 'fig:atlasp', 'figure 1.1', 'atlasp', S.get('one.html'), L.bookpOne, 'bookp');
   // (4) within-book: a book chapter's cross-reference to a figure in the SAME book (cross-chapter: fig:bookp is in ch2)
   //     → "figure 2.1", owner the book page itself (static a sibling `two.html`, live `?page=bookp&chapter=two`
   //     — both stay within the bookp page; the owner normalizes to bookp on both surfaces).
-  direction('within-book', 'fig:bookp', 'figure 2.1', 'bookp', S.get('bookp/one.html'), L.bookpOne, 'bookp');
+  direction('within-book', 'fig:bookp', 'figure 2.1', 'bookp', S.get('one.html'), L.bookpOne, 'bookp');
 
   // ── #419: the live SPA renders an inline `<item | Title>` page — parity with the static build ──────────
   // The #417 acceptance shape: a site whose HOME is an INLINE page (its authored body IS the page — the
@@ -193,7 +193,7 @@ export async function run_tests() {
     const { pages: SI } = buildStaticWebsite({ masterSource: INLINE_MASTER, masterDir: idir, defaultCss: '' });
     const sInline = SI.get('index.html');
     assert.ok(sInline && /INLINEBODY419/.test(sInline), 'static: the inline home page renders its authored body');
-    assert.ok(SI.get('about/index.html')?.includes('ABOUTBODY419'), 'static: the external page renders too (nav both ways)');
+    assert.ok(SI.get('about.html')?.includes('ABOUTBODY419'), 'static: the external page renders too (nav both ways)');
 
     // LIVE: mount the SPA; the inline home is the first render; navigate to the external page and back.
     const { dom: idom, orig: iorig } = installDom('https://example.com/site/', inlineFiles);

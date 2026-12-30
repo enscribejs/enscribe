@@ -8,8 +8,9 @@
 //   - the home page, whose file stands beside the main file, is the site's top; a page written in the menu stands
 //     beside the main file, at <slug>.html
 //   - a link between pages, and the menu's links, lead to those places
+//   - a reference from a page at the site's top to a place on the home page leads to the home page
 //   - `../logo.png` from a page in a folder and `/logo.png` from the home page are one file, at its own place (#1089)
-//   - a home page whose file stands in a folder of its own is built there, and the site's top sends the reader to it
+//   - a home page whose file stands in a folder of its own is the site's top, and its files stay in its folder
 //   - a book page's chapter pages stand in the book's folder
 //   - a page built from its own file: its editor's source and its one-file copy are named after it
 //   - two pages the build would write at one place stop it, naming both, and nothing is written
@@ -102,6 +103,20 @@ kase('a link between pages, and the menu, lead to the pages where their files st
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+kase("a reference from a page at the site's top to a place on the home page leads to the home page", () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="about.emd" | About>\n</nav>\n',
+    'home.emd': '<section #sec:tide | Tides>\n\nThe home page.\n',
+    'about.emd': '<section | About>\n\nSee <xref @sec:tide>.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const about = readFileSync(join(dir, 'out', 'about.html'), 'utf8');
+    assert.ok(hrefs(about).includes('./#sec:tide'), `the reference leads to the home page, not to a place on about.html: ${hrefs(about).filter((h) => h.includes('tide')).join(' ')}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 kase('`../logo.png` from a page in a folder and `/logo.png` from the home page are one file, at its own place (#1089)', () => {
   const dir = siteOf(SITE);
   try {
@@ -114,19 +129,22 @@ kase('`../logo.png` from a page in a folder and `/logo.png` from the home page a
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-kase("a home page whose file stands in a folder of its own is built there, and the site's top sends the reader to it", () => {
+kase("a home page whose file stands in a folder of its own is the site's top, and its files stay in its folder", () => {
   const dir = siteOf({
     'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home" | Home>\n<item src="about.emd" | About>\n</nav>\n',
-    'home/index.emd': '<section | Home>\n\nThe home page.\n',
-    'about.emd': '<section | About>\n\nAbout.\n',
+    'home/index.emd': '<section | Home>\n\nThe home page. <fig #fig:h src=heron.png | A heron.>\n',
+    'home/heron.png': 'a heron',
+    'about.emd': '<section | About>\n\nAbout. <fig #fig:a src=home/heron.png | The same heron.>\n',
   });
   try {
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
     assert.equal(r.code, 0, r.err);
-    assert.match(readFileSync(join(dir, 'out', 'home/index.html'), 'utf8'), /The home page\./, 'the home page is built at its folder');
     const top = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
-    assert.match(top, /home\//, 'the top names the home page');
-    assert.doesNotMatch(top, /The home page\./, 'the top is not a second copy of the home page');
+    assert.match(top, /The home page\./, "the home page is the site's top");
+    assert.match(top, /src="home\/heron\.png"/, 'it shows its picture from its own folder');
+    const held = listing(join(dir, 'out'));
+    assert.deepEqual(held.filter((f) => f.endsWith('heron.png')), ['home/heron.png'], `one heron, in the home page's folder:\n${held.join('\n')}`);
+    assert.ok(!held.includes('home/index.html'), 'the home page is built once');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

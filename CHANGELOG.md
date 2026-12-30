@@ -12,6 +12,17 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A website's page is built where its file stands in the site's folder, as in Quarto: `guide/intro.emd` at
+  `guide/intro.html`, a folder's `index.emd` at the folder (`guide/`), and a page written in the menu at `<name>.html`
+  beside the main file; the home page stays at the site's top. Moving a page in the menu no longer changes its address.
+  Before, the address came from the page's place in the menu (`about/known-rough-edges/`), so each page in a menu group
+  moves once, to its file's address, and old links to those pages are not forwarded.
+- Beside a page built from its own file, the source published for its editor and its one-file copy (`--one-file`) are
+  named after it: `about.enscribe-source.json` and `about.one-file.html` beside `about.html`. Beside a folder's page they
+  keep their names (`enscribe-source.json`, `<slug>.html`).
+- A website's build stops, before it writes anything, when two of its pages would be written at one place, and names
+  both: a page written in the menu named `about` and a page's file `about.emd`. Before, each page stood in a folder named
+  after it.
 - `enscribe build --live --assets inlined` of a website says whether its pages draw a diagram: "(it needs no
   network)" or "(it needs no network, except to draw its diagrams)". Before, it said "(it needs no network, except to
   draw a diagram if a page has one)", as it read no page.
@@ -851,6 +862,9 @@ and the date. The commit log is the record of every change.
   asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
   pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,
   such a page showed each of those pictures broken, and each such link led nowhere, with no warning.
+- In a website, a picture a page in a folder names with `../` (`../logo.png`) is the file it names, on the built site as in
+  the source. Before, it was placed from where the menu put the page, so it could stand over another page's picture of
+  that name, or be left out as standing outside the built site.
 - A website's live folder (`enscribe build --live`) holds the files its pages and its footer read from the web, fetched
   once for the whole site, so its pages show them with no network, as an article's live folder does. Before, each page
   fetched them from the other site whenever it was opened.

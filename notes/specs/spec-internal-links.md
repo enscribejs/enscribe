@@ -163,17 +163,18 @@ address asks it:
   `index.html`);
 - a page written in the site's main file stands beside the main file, at `<slug>.html`;
 - the home page, the first page of the menu (`website.md`, "URL schemes and the parity contract"), is built at the
-  site's top, `index.html`, when its text stands in the site's top folder: written in the menu, or in a file beside
-  the main file. A home page whose file stands in a folder of its own is built at its file's place, and the site's
-  top holds a page that sends the reader to it;
+  site's top, `index.html`, wherever its file stands. A home page whose file stands in a folder of its own
+  (`home/index.emd`) is the one page built away from its folder: its files stand in that folder in the built site, as
+  in the site's folder, and it writes each name it shows or links to from the site's top to that folder
+  (`home/pic.png`), as the footer, shown on every page, does;
 - a book's chapter pages stand in the book's folder: `guide/first.html` beside `guide/index.html`, and beside
   `book.html` for a book written in `book.emd`;
 - a page whose file is not there is built where its name points: `<name>.html` for a name ending in `.emd`, else the
   folder `<name>/`.
 
 So a name a page writes means the same file in the source and in the built site: each file the page names stands at
-its own path, and a name written without `/` is written as the author wrote it (`delivery-modes.md`, "The files a
-static page shows travel beside it"). Moving a page in the menu keeps its address; moving or renaming its file changes
+its own path, and a name written without `/` is written as the author wrote it, but on a home page kept in a folder
+(above) (`delivery-modes.md`, "The files a static page shows travel beside it"). Moving a page in the menu keeps its address; moving or renaming its file changes
 it (#938: forwarding an old address). A slug stays a page's name, for `<a {slug}>` and the live copy's `?page=slug`
 route; it makes no address.
 

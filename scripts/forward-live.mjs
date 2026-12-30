@@ -2,9 +2,9 @@
 // pages could be edited. Each page now has its own editor, so /live/ is one small page that sends a reader on:
 //
 //   /live/                              → /
-//   /live/?page=design                  → /about/design/
+//   /live/?page=design                  → /design/
 //   /live/?page=try-it&edit             → /try-it/?edit
-//   /live/?page=ehtml&chapter=aside#x   → /usage/ehtml/aside.html#x
+//   /live/?page=ehtml&chapter=aside#x   → /ehtml/aside.html#x
 //   a page the site does not have       → /
 //
 // Run after the site is built (`npm run build:site-all`): the addresses are the ones the build wrote for its editors.
@@ -13,13 +13,15 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** The address an old one leads to, from /live/. A function of its own text: it runs in the page. */
+/** The address an old one leads to, from /live/. A function of its own text: it runs in the page. `addresses`: each
+ *  page's address and folder, by its slug (a book's chapter pages stand in its folder; spec-internal-links.md, "Output
+ *  URLs"). */
 export function forward(addresses, search, hash) {
   const query = new URLSearchParams(search);
-  const address = Object.prototype.hasOwnProperty.call(addresses, query.get('page')) ? addresses[query.get('page')] : null;
-  if (address == null) return '../';
+  const page = Object.prototype.hasOwnProperty.call(addresses, query.get('page')) ? addresses[query.get('page')] : null;
+  if (page == null) return '../';
   const chapter = query.get('chapter');
-  return `../${address}${chapter ? `${encodeURIComponent(chapter)}.html` : ''}${query.has('edit') ? '?edit' : ''}${hash}`;
+  return `../${chapter ? `${page.folder}${encodeURIComponent(chapter)}.html` : page.address}${query.has('edit') ? '?edit' : ''}${hash}`;
 }
 
 export function forwardingPage(addresses) {
@@ -40,6 +42,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const site = join(dirname(fileURLToPath(import.meta.url)), '..', 'site');
   const { pages } = JSON.parse(readFileSync(join(site, 'enscribe-references.json'), 'utf8'));
   mkdirSync(join(site, 'live'), { recursive: true });
-  writeFileSync(join(site, 'live', 'index.html'), forwardingPage(Object.fromEntries(Object.entries(pages).map(([slug, { address }]) => [slug, address]))), 'utf8');
+  writeFileSync(join(site, 'live', 'index.html'), forwardingPage(Object.fromEntries(Object.entries(pages).map(([slug, { address, folder }]) => [slug, { address, folder }]))), 'utf8');
   console.log('Wrote site/live/index.html, which forwards the old addresses of the live copy');
 }

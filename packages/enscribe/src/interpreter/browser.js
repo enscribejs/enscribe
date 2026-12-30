@@ -1560,7 +1560,7 @@ function showSiteArticle({ control, region, proc, file, changes, undrawn, render
  * @param {{main: string, files: Record<string, string>, trailing?: object[], chapters?: Array}} o.source - the page's
  *   main file's name and every file it reads, by its one name; what the site's main file adds to the page; a book's
  *   chapters' addresses (assignSlugStems)
- * @param {{pages: Record<string, {title, address, isDerived}>, targets: Record<string, {owner, number, title, type}>}} o.references
+ * @param {{pages: Record<string, {title, address, folder, isDerived}>, targets: Record<string, {owner, number, title, type}>}} o.references
  * @param {'view'|'edit'|'side'} o.mode - the reader's state; in View, to draw a change that was not drawn
  * @param {{text: string, html?: string}|null} [o.kept] - the change the page was opened with (readersChange), drawn or not
  * @param {boolean} [o.gone] - it had one, and was published anew
@@ -1571,10 +1571,10 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   const proc = getPipeline({ documentFontsCss: 'skip', katexCss: 'skip', dslMode: 'skip' });   // the page's head has the first two
   // The page stands where it was built: a name from `/` is written from there to the site's top (#625).
   const links = builtSiteLinks(references, (slug, stem) => {
-    if (slug === page.slug && page.chapter != null) return `${stem ?? 'index'}.html`;   // within this book
     const to = references.pages[slug];
-    return to ? `${page.up}${to.address}${stem ? `${stem}.html` : ''}` || './' : null;
-  }, page.look, { top: page.up });
+    if (slug === page.slug && page.chapter != null) return stem ? `${stem}.html` : coverFileOf(to);   // within this book
+    return to ? `${page.up}${builtAddress(to, stem)}` || './' : null;
+  }, page.look, { top: page.up, ...(page.here ? { here: page.here } : {}) });   // a home page kept in a folder writes its names from the top to it
   const loaded = Object.fromEntries(Object.entries(source.files).map(([name, file]) => [name, typeof file === 'string' ? { content: file } : file]));
   const region = document.querySelector('.enscribe-site .content');
   const control = createModeControl({ corner: document.querySelector('.enscribe-shell-actions'), editorFactory, up: page.up, mode });
@@ -1665,11 +1665,26 @@ function markUnbuiltPdfPictures(region) {
   }
 }
 
-/** Where a page of a site is published, for a one-file copy of one of its pages (#824): its folder, or a book's chapter. */
+/** Where a page of a site is published, for a one-file copy of one of its pages (#824): its address, or a book's chapter. */
 const publishedAt = (site, slug, stem = null) => {
   const page = site.references.pages[slug];
-  return page ? new URL(`${page.address}${stem ? `${stem}.html` : ''}`, site.base).href : null;
+  return page ? new URL(builtAddress(page, stem), site.base).href : null;
 };
+
+/**
+ * Where a built site's page, or one of its book's chapter pages, stands, from the site's top (spec-internal-links.md,
+ * "Output URLs — a page stands where its file stands"): the page at its address (`guide/`, `notes/intro.html`, '' for
+ * the home page), a chapter page in the page's folder. `to`: the page, as the site's references give it.
+ */
+function builtAddress(to, stem = null) {
+  return stem ? `${to.folder}${stem}.html` : to.address;
+}
+
+/** A book's cover, from one of its chapter pages beside it: `index.html`, or the file a book written in a file of its own
+ *  is built at (`thesis.html`). */
+function coverFileOf(to) {
+  return to.address.endsWith('.html') ? to.address.slice(to.folder.length) : 'index.html';
+}
 
 /**
  * What a page of a built site refers to in the others, from the site's references (`enscribe-references.json`: each
@@ -2008,7 +2023,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // from the files fetched for it at load.
   const { idToOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
     pages: pageData.filter((pd) => !pd.isError),
-    destPrefixOf: () => '',                    // the live owner→URL is the owner KEY (?page=slug), not a path prefix
+    pageAt: () => ({ folder: '', file: 'index.html' }),   // the live owner→URL is the owner KEY (?page=slug), not a path
     read: (pd) => {
       const loaded = loadedBySrc.get(pd.resolved.sourcePath) ?? {};
       return readOnePage(pd, {

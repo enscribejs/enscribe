@@ -1173,7 +1173,9 @@ function oneFileCopies(opts, { references, sourceOf, look, trailingOf, footer },
     if (!page) throw new CliError(`--one-file ${slug}: the site has no page of that name`);
     const source = sourceOf.get(slug);
     if (!source) throw new CliError(`--one-file ${slug}: that page is written in the site's main file, so it has no source of its own`);
-    const path = `${page.address}${slug}.html`;
+    // Beside the page, named after it (delivery-modes.md, "A page of a website, as one file"): `<slug>.html` beside a
+    // folder's page, `<name>.one-file.html` beside a page built from its own file at `<name>.html` (reply 80).
+    const path = page.address.endsWith('.html') ? page.address.replace(/\.html$/, '.one-file.html') : `${page.folder}${slug}.html`;
     if (pages.has(path)) throw new CliError(`--one-file ${slug}: the site has a page at ${path} already`);
     const res = buildSingleFile({
       // A name from `/` in the page is read in the site's folder (#625).

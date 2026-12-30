@@ -35,6 +35,7 @@ import { placeOf } from './lib/folder-names.js';
 import { fileAt, requireFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { buildLiveFolder, buildSingleFile, readLiveDocument, withPictures, copyShellAssets, singleFileWords, liveFolderWords, notThere } from './build-live.js';
 import { buildStaticWebsite, EDITOR_FILES } from './static-website.js';
+import { checkPlaces, filesOfTheAssetsFolder, ENSCRIBE_FILE_WORDS } from './lib/output-files.js';
 import { pdfSayings, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
@@ -1758,20 +1759,21 @@ export function run(argv, io = {}) {
           }
           // Website (#278): a dir-per-page static site — many files, so -o is required. Each page's
           // output path nests (a page → <slug>/index.html, a book-page's chapters deeper), so mkdir
-          // each parent. An editable site's engine lands at the dist root; co-located page assets travel with the
-          // page; a central author assets/ (if present) copies once to the root.
+          // each parent. An editable site's engine lands at the dist root; the files a page shows and links to travel
+          // with the page, and no other file of its folder (#1088); a central author assets/ (if present) copies once to
+          // the root.
           if (result.mode === 'website') {
             if (!opts.output) {
               throw new CliError('a website build writes many pages — give an output directory with -o <dir>');
             }
-            // A file the build copies beside a page, at a place where it writes a page, a copy or a file for the editors (an
-            // old built page left beside its source: guide/intro.html beside guide/intro.emd), stops the build before it
-            // writes anything, naming both (spec-internal-links.md, "Output URLs").
+            // Two different files at one place stop the build before it writes anything (website.md, "Two files at one place
+            // stop the build"; #1092): the files of the one list (the files the pages show and link to, the footer's, the
+            // icon, the assets/ folder's), and the places the build writes itself (each page, the editors' files, the
+            // one-file copies).
             const own = new Map(result.own);
             for (const path of result.copies.keys()) own.set(path, `the one-file copy ${path}`);
-            for (const a of result.assets) {
-              if (own.has(a.to)) throw new CliError(`${relative(dirname(resolve(opts.input)), a.from).split(sep).join('/')} (a file in the site's folder) and ${own.get(a.to)} would both be written at ${a.to}: remove the file, or rename it`);
-            }
+            if (result.editable) for (const name of Object.values(EDITOR_FILES)) own.set(name, ENSCRIBE_FILE_WORDS[name]);
+            checkPlaces([...result.assets, ...filesOfTheAssetsFolder(result.siteAssets)], own, dirname(resolve(opts.input)));
             for (const [rel, text] of [...result.pages, ...result.files, ...[...result.copies].map(([path, copy]) => [path, copy.html])]) {
               const dest = join(opts.output, rel);
               mkdirGuarded(dirname(dest));

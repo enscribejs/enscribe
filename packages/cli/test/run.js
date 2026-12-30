@@ -57,6 +57,7 @@ import { run_tests as runLiveChapterTopTests } from './live-chapter-top.test.js'
 import { run_tests as runWebsiteXrefTests } from './website-xref.test.js';
 import { run_tests as runLiveFolderReadsTests } from './live-folder-reads.test.js';
 import { run_tests as runFilesTravelTests } from './files-travel.test.js';
+import { run_tests as runOutputFilesTests } from './output-files.test.js';
 import { run_tests as runStaticPageFilesTests } from './static-page-files.test.js';
 import { run_tests as runNotFoundTests } from './not-found.test.js';
 import { run_tests as runWebsiteAssetLinksTests } from './website-asset-links.test.js';
@@ -165,6 +166,7 @@ try {
   await runWebsiteXrefTests(); // #320: static ≡ live website parity (real mountLiveWebsite, all 4 directions)
   await runLiveFolderReadsTests(); // #633: a live folder holds every file its live page reads
   await runFilesTravelTests(); // #626: what travels with a document — the live folder, the one-file page, the run's words
+  await runOutputFilesTests(); // #1088, #1092, #1093, #1104: what a website's outputs hold — the files its pages name, and the site's own
   await runStaticPageFilesTests(); // #626: a page built into another folder takes the files it shows
   await runNotFoundTests(); // #919, #930: a thing that is not there, files and folders alike
   await runDiagnosticsTests(); // #402/#415: the reporting seam (three channels; Tier 2 browser recap)

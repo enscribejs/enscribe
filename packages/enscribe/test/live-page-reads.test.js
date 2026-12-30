@@ -6,6 +6,7 @@
 //   - #1076: an <include> in the site's footer is followed
 //   - #1082: a page written in the menu says each of its warnings once
 //   - #974: a warning about the menu's text after a page's item names the site's main file, at its line
+//   - #1104: a warning one of the earliest steps makes about the menu's text is said once
 //   - #1095: an edit made on one page shows on another page that includes the edited file
 //
 // Every case runs the real browser entry in jsdom, with each file served by its full URL path under BASE, and every
@@ -131,6 +132,23 @@ export async function run() {
       assert.equal(about.length, 1, `the warning about <heronry> is said once:\n${said.join('\n')}`);
       const table = said.filter((m) => /counts\.csv/.test(m));
       assert.equal(table.length, 1, `the warning about the table's file is said once:\n${said.join('\n')}`);
+    } finally { restore(); }
+  });
+
+  kase("#1104 — a warning one of the earliest steps makes about the menu's text is said once", async () => {
+    // The width of a figure with no picture is said by the gate (stage 1.5), which runs before the menu's step.
+    const SITE = {
+      'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n\n<fig width=50% | A caption.>\n</nav>\n',
+      'home.emd': 'The home page.\n',
+    };
+    const { said, restore } = installDom(SITE);
+    try {
+      const root = document.getElementById('root');
+      await mountLiveShell(root, 'site.emd');
+      await tick();
+      assert.match(text(content(root)), /A caption/, "the menu's text is shown on its page");
+      const about = said.filter((m) => /sizes a picture/.test(m));
+      assert.equal(about.length, 1, `the warning about the figure's width is said once:\n${said.join('\n')}`);
     } finally { restore(); }
   });
 

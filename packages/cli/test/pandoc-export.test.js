@@ -1232,6 +1232,13 @@ function quartoForms() {
     assert.equal(none.meta['reference-section-title'], undefined);
     assert.equal(nodesNamed(none, 'Div').filter((d) => d.c[0][0] === 'refs').length, 0, 'no block');
   });
+  check('a page whose only list is narrowed to a place shows a list: the format is not asked to add none', () => {
+    // The list names its section (references-from=@…, reply 39-100): the page shows it, so the export writes its block
+    // and Pandoc fills it (interchange.md, "The list of references"), though no list of the whole document is written.
+    const { tree } = quarto(`<# #sec:field | Field #>\n\nCite <cite @g24>.\n\n<bibliography references-from=@sec:field />\n\n${LIBRARY}`);
+    assert.equal(tree.meta['suppress-bibliography'], undefined, 'the page shows a list');
+    assert.equal(nodesNamed(tree, 'Div').filter((d) => d.c[0][0] === 'refs').length, 1, 'its block');
+  });
   check('the list of references written before an appendix stands before it, as on the page; one written after it stands where it is', () => {
     const shape = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? b.c[1] : b.t === 'Div' ? `Div:${b.c[0][0]}` : b.t));
     const before = quarto(`Cite <cite @g24>.\n\n<bibliography />\n\nAfter the list.\n\n<appendix | Data>\n\nThe tables.\n\n${LIBRARY}`).tree;

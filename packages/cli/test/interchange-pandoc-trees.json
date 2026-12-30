@@ -21025,11 +21025,131 @@
    "log": []
   }
  },
+ "quarto row figure-alt": {
+  "pandoc": "3.10",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "164fa20eb97c39d7e0b7d5fd65776973aba4457d7016550cbad9ff7878eaf765",
+  "source-sha256": "14247d18b0033b790e31b4d1f740ae083712cc914a1dd3344ffe7c8c29cda9cd",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Figure",
+     "c": [
+      [
+       "fig-probe",
+       [],
+       []
+      ],
+      [
+       null,
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "A"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "cup."
+          }
+         ]
+        }
+       ]
+      ],
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Image",
+          "c": [
+           [
+            "",
+            [],
+            [
+             [
+              "fig-alt",
+              "A brown cup."
+             ]
+            ]
+           ],
+           [
+            {
+             "t": "Str",
+             "c": "A"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "cup."
+            }
+           ],
+           [
+            "probe.png",
+            ""
+           ]
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
  "quarto row quarto-image-alone": {
   "pandoc": "3.10",
   "from": "quarto.lua-smart",
   "reader-sha256": "164fa20eb97c39d7e0b7d5fd65776973aba4457d7016550cbad9ff7878eaf765",
-  "source-sha256": "cb8dac37d60a00de27ac598cf39821983a063d0b1349ca4b6f29b8db07febf79",
+  "source-sha256": "41d577299fbce1412601c01d828e243768ef472b98a2f096f74fdb32e51d5170",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -21068,6 +21188,10 @@
           [
            "width",
            "40%"
+          ],
+          [
+           "fig-alt",
+           "A brown cup."
           ]
          ]
         ],
@@ -21104,7 +21228,7 @@
   "pandoc": "3.10",
   "from": "quarto.lua-smart",
   "reader-sha256": "164fa20eb97c39d7e0b7d5fd65776973aba4457d7016550cbad9ff7878eaf765",
-  "source-sha256": "100c59b1c6aeb759a39f8c856b2ab05ed129d9ac55f610623189a79aa7936fd7",
+  "source-sha256": "83916465f1243a69d3c84829b2ddc481a3efd7239fec1b9bb756b1f6f1d7f3a9",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -21143,6 +21267,10 @@
           [
            "width",
            "40%"
+          ],
+          [
+           "fig-alt",
+           "A brown cup."
           ]
          ]
         ],

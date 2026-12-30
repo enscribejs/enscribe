@@ -700,7 +700,7 @@ export async function run_tests() {
 // ── #460 — the website surface applies document-wide strict to a multi-file ARTICLE page ─
 // A website page that is itself a multi-file article (a master with <config strict-mode> + an
 // <include>) is read through readPage (website.md, "One reading of a page"), which puts it together and
-// adds the menu's text in one tree — a different path than the standalone renderArticleFile. The
+// adds the menu's text in one tree — the reading every command uses for a document too. The
 // document-wide register must still reach the included child.
 {
   const d = mkdtempSync(join(tmpdir(), 'enscribe-460-web-'));

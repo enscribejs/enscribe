@@ -2081,7 +2081,8 @@ when the libraries are: it needs no citation in the text.
   takes only the id its author gave its marker.
 - **Links** (reply 29-109, Q2). Each citation names, for each work it cites, the entry it goes to: the work's entry in
   the first list named to the innermost place that holds the citation (where it stands once the notes have moved, #763)
-  that holds the work, else in the first list that holds the work in document order. The step that fills the lists
+  that holds the work; for a citation in no named place, in the first list of the whole document that holds it; else in
+  the first list that holds the work in document order. The step that fills the lists
   knows both, so it writes the targets on the citation's marker (`refs`, aligned with `keys`), and the page writes them
   as `data-refs`, `-` for a work no list holds (a key the libraries lack, or a work only a list narrowed elsewhere
   holds no place for). The hover preview shows each target where the
@@ -2093,16 +2094,16 @@ when the libraries are: it needs no citation in the text.
   page; a list of an article or of a chapter file built alone, the document's. The list's own id, where its author wrote
   one, is that part's place too: the address step found it there. A list elsewhere outside every part (in a `<div>`
   before the first chapter, which the cover shows) is the book's, as any content there is.
-- **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list outside every part. A part's list and a second
-  list of the whole document are not written (`chapterScoped`, `copy`), a known problem: a work that only a part's list
-  holds is not in the export, though its citations point to it. A part of the type `bibliography` is BITS's
+- **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list of the whole document (`anywhere` or
+  `library`). A narrowed list and a second list of the whole document are not written (`narrowed`, `copy`); the one
+  written holds every work cited, so no citation points outside it. A part of the type `bibliography` is BITS's
   `<book-part book-part-type="bibliography">`, with its title; its `<ref-list>` stands in the part's `<back>`, after the
   words written after the list, since BITS lets a part's `<back>` hold a `<ref-list>` and not its `<body>`. In
   `<book-front>` it is BITS's `<front-matter-part book-part-type="bibliography">`, as every part there but a preface, a
   foreword and a dedication, which have elements of their own: BITS's `<front-matter>` holds no `<book-part>`.
   A `<ref-list>` has a `<title>` only where the list has a title of its own (its `<bibliography-title>`), as the list on
   the page has a heading only then (reply 39-85). What a titled list holds after its works stands after the `<ref-list>`,
-  and where JATS writes no `<ref-list>` for the list (a chapter's, a second list of the whole document), where the list
+  and where JATS writes no `<ref-list>` for the list (a narrowed list, a second list of the whole document), where the list
   stands, so that no word is lost (LIFESPAN: until list-title-jats writes a titled list as a `<sec>`). **A document whose page shows
   no list of every work cited** (no list written outside a box, "No list written" above, or only lists narrowed to a place,
   "The works no list of the whole document holds"): JATS writes a `<ref-list>` in `<back>` all the same, holding the
@@ -2147,8 +2148,9 @@ another work's id) injected alongside its existing `data-csl-entry-id` attribute
 that key, the first on the page. This gives the hover-preview JavaScript something to look up via
 `document.getElementById('ref-KEY')`.
 
-**`__bibliography` kwargs:** `{ bibBodyHtml, cslEntries }`, with `type: 'full'`, `chapterScoped` (a
-part's list) and `copy` (a second list of the whole document) where they apply. No list has a heading of its own
+**`__bibliography` kwargs:** `{ bibBodyHtml, cslEntries }`, with `type: 'full'` (a list of every work of
+the libraries), `narrowed` (a list named to a place or one library) and `copy` (a second list of the whole document)
+where they apply. No list has a heading of its own
 (reply 39-85), so the node carries none. The handler (`cite.js`) writes the list as elements: `<bibliography>`, and in
 it the body's `<div class="csl-bib-body">` (or the empty list's placeholder paragraph), with the entries citation-js
 writes kept as its HTML inside. So the list is a block to the step that splits a paragraph around a block

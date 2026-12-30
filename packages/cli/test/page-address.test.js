@@ -233,8 +233,9 @@ kase("a page whose file stands outside the site's folder is not written outside 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-kase("a file beside a page that has the page's built name stops the build, naming both, and nothing is written", () => {
-  // An old built page, left beside its source.
+kase("an old built page left beside its source is not published: the page built from the source stands at its place", () => {
+  // A file a page does not name is not published (website.md, "What a website's outputs hold"; reply 76): before
+  // output-files, the sweep copied it over the new page (the review of page-address, H4).
   const dir = siteOf({
     'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="guide/intro.emd" | Intro>\n</nav>\n',
     'home.emd': 'Home.\n',
@@ -243,9 +244,9 @@ kase("a file beside a page that has the page's built name stops the build, namin
   });
   try {
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
-    assert.equal(r.code, 1, `the build stops:\n${r.out}\n${r.err}`);
-    assert.match(r.err, /guide\/intro\.html[^\n]*would both be written at guide\/intro\.html/, r.err);
-    assert.deepEqual(listing(join(dir, 'out')), [], 'nothing is written');
+    assert.equal(r.code, 0, r.err);
+    const page = readFileSync(join(dir, 'out', 'guide/intro.html'), 'utf8');
+    assert.ok(page.includes('The intro.') && !page.includes('STALE'), 'the page built from its source stands at its place');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

@@ -6,7 +6,7 @@
 //   - a file beside a page that nothing names is not published, built or live (#1088; reply 76's probe)
 //   - a file a page links to is published, whether the page is in a folder of its own or at the site's top
 //   - two different files at one place stop the build before it writes anything, naming both (#1092): a page's file
-//     and the page itself, two pages' files, a page's file and the live page's own file
+//     and the page itself, a page's file and the live page's own file; two pages' files each stay at their own place
 //   - a website's live folder holds the icon its main file names (#1093)
 //   - a website's live folder holds what a page written in the menu shows
 //   - a website's live folder goes on past a part that is not there, and says so, as the built site does
@@ -122,9 +122,9 @@ kase("a page's file at the page's own place stops the built site, naming both, a
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-kase('two different files at one place in the built site stop it, naming both (#1092, #1088)', () => {
-  // The home page is built at the site's top, so its folder's logo.png is placed at logo.png, where another page's
-  // `/logo.png` is placed too.
+kase('a home page kept in a folder and another page each name their own logo.png: each stays at its own place (#1092, #1088, #939)', () => {
+  // Two pages' files cannot meet: each stands at its own place (spec-internal-links.md, "Output URLs"). Before #939 the home
+  // page was built at the site's top with its files beside it, so its logo.png met the site's.
   const dir = siteOf({
     'site.emd': MAIN('<item src="pages/home" +homepage | Home>\n<item src="about.emd" | About>'),
     'pages/home/index.emd': '<fig #fig:a src=logo.png | The home logo.>\n',
@@ -134,11 +134,9 @@ kase('two different files at one place in the built site stop it, naming both (#
   });
   try {
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
-    assert.equal(r.code, 1, `the build stops:\n${r.out}\n${r.err}`);
-    assert.match(r.err, /would both be written at logo\.png/, r.err);
-    assert.match(r.err, /pages\/home\/logo\.png \(named by pages\/home\/index\.emd\)/, r.err);
-    assert.match(r.err, /logo\.png \(named by about\.emd\)/, r.err);
-    assert.deepEqual(listing(join(dir, 'out')), [], 'nothing is written');
+    assert.equal(r.code, 0, r.err);
+    const held = listing(join(dir, 'out'));
+    assert.deepEqual(held.filter((f) => f.endsWith('logo.png')), ['logo.png', 'pages/home/logo.png'], `two logos, each at its own place:\n${held.join('\n')}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

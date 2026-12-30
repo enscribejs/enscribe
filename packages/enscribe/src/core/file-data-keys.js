@@ -87,6 +87,10 @@ export const ENSCRIBE_NOTE_MARKS         = 'enscribeNoteMarks';
 // file.data, not as a <website> hast wrapper, so both the live render and the later
 // static projection consume a plain model rather than re-parsing hast.
 export const ENSCRIBE_NAV_MODEL          = 'enscribeNavModel';
+// A website's main file read for its menu (a site's build, the live site), not rendered as one document: the menu's
+// step gives the menu's text to its pages, out of the menu's tree (website-structuring.js; website.md, "One reading of a
+// page", #1082, #974).
+export const ENSCRIBE_SITE_MENU          = 'enscribeSiteMenu';
 // #643: with <config heading-links=false />, the addresses something outside the page names, which the page keeps
 // (toc.js dropUnlistedAddresses): a website's builder gives each page the places the site's links name on it
 // (compose-site.js, #915), and a book cut into pages adds those its lists and its other chapters' links name

@@ -6,7 +6,7 @@
 // cells are, and what it reads takes the place of the words the library kept there, which it does not read
 // (parser/index.js, tableKeepingWords): this is the only reading of a cell's words. The reading does this for the
 // document right after every tag's words are read (index.js, `enscribeMarkdownCells`), so each step after it, the
-// rebase of a `src` and the gate among them, sees a cell as it sees a paragraph. The gate does it for a `<table md>`'s
+// gate and each reader of a name in it among them, sees a cell as it sees a paragraph. The gate does it for a `<table md>`'s
 // rows, which it reads itself (normalize-to-canonical.js, readMarkdownRows).
 
 import { unwrapSingleParagraph } from '../../core/paragraph-unwrap.js';

@@ -11,14 +11,18 @@
 //   - a website's live folder holds what a page written in the menu shows
 //   - a website's live folder goes on past a part that is not there, and says so, as the built site does
 //   - a warning about the menu's text, made by one of the earliest steps, is said once (#1104)
+//   - the review's cases: a link to a page written in HTML; a <config> in the menu's text; a missing picture said
+//     whatever another page links; a data: icon; a live folder built with no read; clashes with the editor's file and
+//     the live page; two spellings of one file
 //
 // Every input is written here.
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { buildLiveFolder } from '../src/build-live.js';
 
 const CLI = join(import.meta.dirname, '..', 'bin', 'enscribe.js');
 
@@ -204,6 +208,107 @@ kase("a warning one of the earliest steps makes about the menu's text is said on
     assert.equal(r.code, 0, r.err);
     const said = (r.err.match(/the width "50%" sizes a picture/g) ?? []).length;
     assert.equal(said, 1, `the warning is said once:\n${r.err}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ── The review of output-files ──
+
+kase('a page links a page written in HTML by its address: the build goes on (the link is the page, not a file to copy)', () => {
+  const dir = siteOf({
+    'site.emd': MAIN('<item src="home.emd" +homepage | Home>\n<item src="about.html" | About>'),
+    'home.emd': 'See <a about.html | the about page>.\n',
+    'about.html': '<!DOCTYPE html>\n<html><head><title>About</title></head><body>\n<emd-article>\n<p>About words.</p>\n</emd-article>\n</body></html>\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    assert.match(readFileSync(join(dir, 'out', 'about.html'), 'utf8'), /About words\./, 'the page built from about.html stands there');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("a <config> written in the menu's text is its page's, not the site's", () => {
+  const dir = siteOf({
+    'site.emd': MAIN('<item src="home.emd" +homepage | Home>\n\n<config editable />\n\n<item src="b.emd" | B>'),
+    'home.emd': 'Home.\n',
+    'b.emd': 'B.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    assert.ok(!listing(join(dir, 'out')).some((f) => /enscribe\.browser\.global\.js|enscribe-source\.json/.test(f)), 'the site is not made editable by a page\'s text');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a picture a page shows that is not there is said, whatever another page links to by its name (#408)', () => {
+  const dir = siteOf({
+    'site.emd': MAIN('<item src="home.emd" +homepage | Home>\n<item src="chart.emd" | Chart>'),
+    'home.emd': 'See the <a chart.png | full chart>.\n',
+    'chart.emd': '<fig #fig:c src=chart.png | The chart.>\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    assert.match(r.err, /referenced asset "chart\.png" not found/, `the missing picture is said: ${r.err}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("a website's icon written as a data: address is no file: the live build says nothing of it", () => {
+  const dir = siteOf({
+    'site.emd': MAIN('<item src="home.emd" +homepage | Home>', ' icon="data:image/svg+xml,%3Csvg%2F%3E"'),
+    'home.emd': 'Home.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '--live', '-o', join(dir, 'live'));
+    assert.equal(r.code, 0, r.err);
+    assert.doesNotMatch(r.err, /icon/, r.err);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("a live folder built with no read given reads the site as the command does: a page written in the menu has its picture", () => {
+  const dir = siteOf({
+    'site.emd': MAIN('<item +homepage | Home>\n\n<fig #fig:h src=heron.png | A heron.>'),
+    'heron.png': 'a heron',
+  });
+  try {
+    const quiet = console.warn; console.warn = () => {};
+    try { buildLiveFolder({ master: join(dir, 'site.emd'), outDir: join(dir, 'live'), delivery: 'cdn' }); } finally { console.warn = quiet; }
+    assert.ok(listing(join(dir, 'live')).includes('heron.png'), `the picture is held:\n${listing(join(dir, 'live')).join('\n')}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("a file a page links to at the place of the editor's own file stops an editable site's build, naming both", () => {
+  const dir = siteOf({
+    'site.emd': MAIN('<item src="home.emd" +homepage | Home>').replace('</meta>\n', '</meta>\n\n<config editable />\n'),
+    'home.emd': 'With <a enscribe-shell.css | my styles>.\n',
+    'enscribe-shell.css': 'p { color: teal }\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 1, `the build stops:\n${r.out}\n${r.err}`);
+    assert.match(r.err, /enscribe-shell\.css \(named by home\.emd\) and the editor's style sheet would both be written at enscribe-shell\.css/, r.err);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("an article's live folder stops when the article links a file at the place of the live page, naming both", () => {
+  const dir = siteOf({ 'paper.emd': '<meta type=article>\n<title | P>\n</meta>\n\nAn <a index.html | old page>.\n', 'index.html': '<p>old</p>\n' });
+  try {
+    const r = enscribe('build', join(dir, 'paper.emd'), '--live', '-o', join(dir, 'live'));
+    assert.equal(r.code, 1, `the build stops:\n${r.out}\n${r.err}`);
+    assert.match(r.err, /index\.html \(named by paper\.emd\) and the live page would both be written at index\.html/, r.err);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('two spellings of one file, named by two pages, are one file at one place', () => {
+  const dir = siteOf({
+    'site.emd': MAIN('<item src="home.emd" +homepage | Home>\n<item src="b.emd" | B>'),
+    'home.emd': '<fig #fig:a src=logo.png | Logo.>\n',
+    'b.emd': '<fig #fig:b src=./logo.png | The same logo.>\n',
+    'logo.png': 'a logo',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    assert.deepEqual(listing(join(dir, 'out')).filter((f) => f.endsWith('logo.png')), ['logo.png'], 'one logo');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

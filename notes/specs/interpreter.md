@@ -1898,10 +1898,14 @@ the list names where its works come from, and no position decides it:
 - **`@label`**, a label the author wrote on a section, a chapter, a part or a titled list (`references-from=@sec:field`):
   the works cited inside it, its subsections and the chapters a part holds included, in a table's cell and a box too, in
   citing order (a note the page collects at the book's end is cited there, not in the chapter). A chapter kept in its own
-  file is named by the label on its tag in the main file (`<chapter #ch:one src=one.emd />`). A heading's address made
+  file is named by the label on its tag in the main file (`<chapter #ch:one src=one.emd />`). A titled list that opens
+  a part of a book of its own ("Book placement") names that part: its title is the part's. A heading's address made
   from its words is not a label: a place is named by a label its author wrote (reply 39-98).
 - **`@label` naming a library** (`<library #special-list>` in `<data>`): every work of that library, cited or not, the
-  cited ones first.
+  cited ones first. Its works are numbered among the document's, as biblatex numbers a list it filters: a numbered style
+  shows each cited work's number in the document, the one its citations show, and the list's works not cited come after
+  every work cited. A library the run could not read is no source: "references-from=@x names a library Enscribe could
+  not read, so the list shows no work."
 - **`library`**: every work of every library, the cited ones first, as Pandoc's `nocite: "@*"` and LaTeX's
   `\nocite{*}`; the list carries `data-bibliography-type="full"` on the page. `type=full` is its older spelling, which
   the gate writes as `references-from=library` ("Accept standard spellings"); `type=cited-only` is written as the
@@ -1953,7 +1957,8 @@ work's place in a list cannot disagree.
   their words from it, and its list holds the group's works in that order. A note the page collects at the book's end
   leaves its chapter, so its citation is in no chapter's group. The document's group is every record, and a citation in
   no named place takes its words from it. Where two lists name places one inside the other, a citation takes its words
-  from the innermost. A list never walks the tree for its order.
+  and its link from the innermost, the deeper in the tree, whichever holds more citations. A list never walks the tree
+  for its order.
 - **Formatting.** Citation-js's own engine formats a group: `plugins.config.get('@csl').engine(data, style, 'en-US',
   'html')`, from `lib/citation-js.js`, the engine its `citation` output uses, over the data `Cite#format` gives every
   output, `plugins.input.util.clean(cite.data)`. One `rebuildProcessorState` formats a group (and a second, for a style
@@ -1961,8 +1966,8 @@ work's place in a list cannot disagree.
   its words (the narrative form's two, joined by a space). So a numbered style that numbers in citing order numbers
   each work where it is first cited, one that sorts its list numbers each work by its place in the list, an
   author-date style tells two works of one author and year apart (2020a, 2020b) as the list does, and Enscribe keeps
-  no counter beside citeproc's. The step words the citations after it has written the lists it adds ("A list Enscribe
-  adds") and before it fills any list, so it knows each list's kind and works as the filling does. The works a group's
+  no counter beside citeproc's. The step words the citations before it fills any list, from what each list holds
+  ("What a list holds"), so it knows each list's kind and works as the filling does. The works a group's
   lists hold that no citation of the group names (a `references-from=library` list's other works, by the one rule of what a list
   holds, "What a list holds") are registered as works not cited (`updateUncitedItems`) on each run's engine before its
   `rebuildProcessorState`, so the citations see every work the lists do: a citation of one of two 2020 works by one
@@ -2084,8 +2089,7 @@ when the libraries are: it needs no citation in the text.
   that holds the work; for a citation in no named place, in the first list of the whole document that holds it; else in
   the first list that holds the work in document order. The step that fills the lists
   knows both, so it writes the targets on the citation's marker (`refs`, aligned with `keys`), and the page writes them
-  as `data-refs`, `-` for a work no list holds (a key the libraries lack, or a work only a list narrowed elsewhere
-  holds no place for). The hover preview shows each target where the
+  as `data-refs`, `-` for a work no list holds (a key the libraries lack). The hover preview shows each target where the
   page holds it, and otherwise the work's first entry on the page.
 - **Places** (#764). Each list's entries are places, and the step that fills the lists records them as it makes them
   (`spec-internal-links.md`, "Where the places come from"), under the chapter around the list, the innermost book part,
@@ -2095,8 +2099,9 @@ when the libraries are: it needs no citation in the text.
   one, is that part's place too: the address step found it there. A list elsewhere outside every part (in a `<div>`
   before the first chapter, which the cover shows) is the book's, as any content there is.
 - **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list of the whole document (`anywhere` or
-  `library`). A narrowed list and a second list of the whole document are not written (`narrowed`, `copy`); the one
-  written holds every work cited, so no citation points outside it. A part of the type `bibliography` is BITS's
+  `library`). A narrowed list (named to a place or a library, or naming nothing it can read) and a second list of the
+  whole document are not written (`narrowed`, `copy`); the one written holds every work cited, so no citation points
+  outside it. A part of the type `bibliography` is BITS's
   `<book-part book-part-type="bibliography">`, with its title; its `<ref-list>` stands in the part's `<back>`, after the
   words written after the list, since BITS lets a part's `<back>` hold a `<ref-list>` and not its `<body>`. In
   `<book-front>` it is BITS's `<front-matter-part book-part-type="bibliography">`, as every part there but a preface, a

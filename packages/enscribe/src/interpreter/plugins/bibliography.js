@@ -32,9 +32,11 @@ import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE
 import { plugins } from '../lib/citation-js.js';
 import { DEFAULT_CITATION_STYLE, citationFormOf, printsAuthorsAlone } from '../lib/citation-styles.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
-import { eachList } from '../lib/back-matter.js'; // #264: shared home
+import { eachList, isReferencesPart } from '../lib/back-matter.js'; // #264: shared home
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { markMadeFrom } from '../../core/emd-from.js';
+import { fromHtml } from 'hast-util-from-html';
+import { toHtml } from 'hast-util-to-html';
 import { addressOf, isHeadedContainer, isTitledList } from '../lib/section-kinds.js';
 
 // ─── Lists that stand in boxes, and the words for no list ────────────────────
@@ -83,15 +85,16 @@ const EMPTY_BIB_BODY = '<p><em>No citations resolved.</em></p>';
  * (`bibBodyHtml`, a placeholder where there are none), and the JATS path reads their fields (`cslEntries`), so
  * both list the same works. `full` says on the page that the list holds every work (`data-bibliography-type`).
  */
-function makeBibliographyNode({ cite, style, cslById }, works, { narrowed = false, full = false, copy = false, idOf } = {}) {
+function makeBibliographyNode({ cite, style, cslById }, works, { narrowed = false, full = false, copy = false, idOf, among = null } = {}) {
   return makeInternalMarker('__bibliography', {
     kwargs: {
       // No heading: a list has a heading only when its author writes one (reply 39-85; interpreter.md, "Placement").
-      bibBodyHtml: works.length ? formatBibliography(cite, style, works, idOf) : EMPTY_BIB_BODY,
+      bibBodyHtml: works.length ? formatBibliography(cite, style, works, idOf, among) : EMPTY_BIB_BODY,
       cslEntries: works.map((key) => cslById.get(key)), // structured CSL-JSON entries (JATS path)
       ...(full ? { type: 'full' } : {}),
-      // A list narrowed to a place or a library (references-from=@…) is HTML-only: the JATS exporter emits one
-      // document-wide <ref-list> (interpreter.md, "JATS"), so it skips a narrowed node. The HTML handler ignores this flag.
+      // A list that is no list of the whole document (narrowed to a place or a library, or naming nothing it can read) is
+      // HTML-only: the JATS exporter emits one document-wide <ref-list> (interpreter.md, "JATS"), so it skips a narrowed
+      // node. The HTML handler ignores this flag.
       ...(narrowed ? { narrowed: true } : {}),
       // A second list of the whole document's works (#989): JATS writes one <ref-list>, the first (reply 29-109, Q4).
       ...(copy ? { copy: true } : {}),
@@ -130,8 +133,8 @@ function replaceMarker(list, index, node) {
  *     <div id="ref-KEY" data-csl-entry-id="KEY" class="csl-entry">...</div>
  *   </div>
  */
-function formatBibliography(cite, style, entry, idOf) {
-  const html = cite.format('bibliography', {
+function formatBibliography(cite, style, entry, idOf, among = null) {
+  const made = cite.format('bibliography', {
     style,
     format: 'html',
     lang: 'en-US',
@@ -139,14 +142,29 @@ function formatBibliography(cite, style, entry, idOf) {
     // citation-js's option `hyperlinks` turns on citeproc's option `wrap_url_and_doi` for this list only:
     // citation-js turns it off each time it hands out its engine.
     hyperlinks: true,
-    entry, // the list's works, of the one merged registry (listFor); the style orders them
+    entry: among ?? entry, // the list's works, of the one merged registry (listFor); the style orders them
   });
+  // A list of one library is numbered among the document's works (`among`), as biblatex numbers a filtered list: the
+  // style formats them all, and the list keeps its own (interpreter.md, "What a list holds").
+  const html = among ? keepEntries(made, new Set(entry)) : made;
   // Inject the entry's id (`ref-KEY`; in a later list that holds the work too, `ref-KEY-2` and on: entryId) alongside
   // each data-csl-entry-id="KEY" attribute. BibTeX keys are alphanumeric + hyphens/underscores — safe for id attributes.
   return html.replace(
     /data-csl-entry-id="([^"]+)"/g,
     (_, key) => `id="${idOf(key)}" data-csl-entry-id="${key}"`,
   );
+}
+
+/** The entries of citation-js's list whose keys are in `keys`, the others left out, as HTML. */
+function keepEntries(html, keys) {
+  const tree = fromHtml(html, { fragment: true });
+  const keep = (node) => {
+    if (!Array.isArray(node.children)) return;
+    node.children = node.children.filter((c) => c.type !== 'element' || c.properties?.dataCslEntryId == null || keys.has(String(c.properties.dataCslEntryId)));
+    node.children.forEach(keep);
+  };
+  keep(tree);
+  return toHtml(tree);
 }
 
 // ─── Author-placement helpers ─────────────────────────────────────────────────
@@ -185,17 +203,17 @@ const kindOf = (node) => KIND_WORDS[node.tagname] ?? `a <${node.tagname}>`;
  *
  * @param {object} tree - the document, whose labelled nodes a list can name (their author's ids)
  * @param {object[]} sources - the libraries the run read (library-load.js, `citations.sources`), each with its node
- * @returns {(marker: object) => { anywhere?: true, every?: true, place?: object, library?: Set<string>, none?: true, words?: string }}
+ * @returns {(marker: object) => { anywhere?: true, every?: true, place?: object, depth?: number, library?: Set<string>, none?: true, words?: string }}
  */
 function sourcesOf(tree, sources) {
-  const labelled = new Map();
-  (function walk(nodes) {
+  const labelled = new Map();   // label → { node, parent, depth }
+  (function walk(nodes, parent = null, depth = 0) {
     for (const node of Array.isArray(nodes) ? nodes : []) {
       if (!node || typeof node !== 'object') continue;
-      if (node.type === 'enscribeTag' && node.id != null && !labelled.has(String(node.id))) labelled.set(String(node.id), node);
-      walk(node.content);
-      walk(node.children);
-      descendCarried(node, walk);
+      if (node.type === 'enscribeTag' && node.id != null && !labelled.has(String(node.id))) labelled.set(String(node.id), { node, parent, depth });
+      walk(node.content, node, depth + 1);
+      walk(node.children, node, depth + 1);
+      descendCarried(node, (held) => walk(held, node, depth + 1));
     }
   })(tree.children);
   return (marker) => {
@@ -212,8 +230,15 @@ function sourcesOf(tree, sources) {
     const label = value.slice(1);
     const library = sources.find((source) => source.node?.id != null && String(source.node.id) === label);
     if (library) return { library: new Set((library.cite?.data ?? []).map((entry) => entry.id)) };
-    const node = labelled.get(label);
-    if (node && isHeadedContainer(node)) return { place: node };
+    const { node, parent, depth } = labelled.get(label) ?? {};
+    if (node && isHeadedContainer(node)) return { place: node, depth };
+    // The list that opens a part of the type bibliography (a titled list at a book's level, book-structuring.js,
+    // referencesPart): its title is the part's, so its label names the part.
+    if (isEnscribeTag(node, 'bibliography') && isReferencesPart(parent) && parent.content.find((c) => isEnscribeTag(c, 'bibliography')) === node) {
+      return { place: parent, depth: depth - 1 };
+    }
+    // A library the run could not read (library-load.js has said why): it is no source.
+    if (isEnscribeTag(node, 'library')) return { none: true, words: `references-from=${value} names a library Enscribe could not read, so the list shows no work.` };
     return node
       ? { none: true, words: `references-from=${value} names ${kindOf(node)}, not a section, a chapter, a part or a library, so the list shows no work.` }
       : { none: true, words: `references-from=${value} names nothing in this document, so the list shows no work.` };
@@ -375,11 +400,12 @@ export function enscribeBibliography() {
       if (source.words) file?.message?.(`bibliography: ${source.words}`, marker, source.rule ?? 'bibliography:unknown-place');
       return { ...found, marker, source };
     });
-    // Each named place is a group (#763), taken widest first, so that a citation in two takes its words from the
-    // innermost (interpreter.md, "The groups"): the group formatted last words it.
+    // Each named place is a group (#763), taken outermost first (by its depth in the tree: a place inside another is
+    // deeper), so that a citation in two takes its words and its link from the innermost (interpreter.md, "The groups"):
+    // the group formatted last words it.
     const groups = new Map(lists.filter(({ source }) => source.place)
-      .map(({ source }) => [source.place, groupOf(source.place)])
-      .sort(([, x], [, y]) => y.length - x.length));
+      .sort((x, y) => x.source.depth - y.source.depth)
+      .map(({ source }) => [source.place, groupOf(source.place)]));
     for (const item of lists) {
       const { source } = item;
       item.unit = source.place ?? null;
@@ -410,8 +436,10 @@ export function enscribeBibliography() {
       }
       const ids = new Map();   // this list's entries: key → id
       const idOf = (key) => { const id = entryId(key); ids.set(key, id); return id; };
-      const narrowed = Boolean(source.place || source.library);
-      return { node: makeBibliographyNode(registry, citedHere, { narrowed, full: Boolean(source.every), copy, idOf }), ids };
+      const narrowed = !(source.anywhere || source.every);
+      // A list of one library: numbered among the works cited, then its own others (keepEntries).
+      const among = source.library ? [...cited, ...citedHere.filter((key) => !cited.includes(key))] : null;
+      return { node: makeBibliographyNode(registry, citedHere, { narrowed, full: Boolean(source.every), copy, idOf, among }), ids };
     };
     // Each list's entries are places (#764; spec-internal-links.md, "Where the places come from"), learned here as the
     // list is made, of the kind a heading's address is (Enscribe made them), under the chapter around the list, as a
@@ -465,11 +493,14 @@ export function enscribeBibliography() {
     // list nor a second list of the whole document (Q4).
     let documentLists = 0;
     for (const item of lists) {
-      const { parent, index, chapter, unit, source } = item;
+      const { parent, index, chapter, source } = item;
       const whole = Boolean(source.anywhere || source.every);
       const { node, ids } = listFor(item, whole && documentLists > 0);
       if (whole) documentLists += 1;
-      keep(unit, ids);
+      // Where a citation goes (Links): a named place's lists for its citations, the lists of the whole document for a
+      // citation in no named place, and else the first list that holds the work (ALL).
+      if (source.place) keep(source.place, ids);
+      else if (whole) keep(null, ids);
       keep(ALL, ids);
       replaceMarker(parent, index, node);
       learnPlaces(parent[index], chapter, ids);

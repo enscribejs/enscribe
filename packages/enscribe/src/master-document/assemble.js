@@ -269,11 +269,6 @@ function loadFileBody(src, chain, ctx) {
     }
     let node = c;
     if (isEnscribeTag(c, 'data')) node = rebaseChildData(c, src);
-    // A <bibliography> in any file the master names — by any route, at any depth — stands where that file is spliced
-    // (master-document.md §Citations): it says the file it is written in, as a part does, so that a titled list there
-    // stays a section of its part and opens no part of its own (back-matter.js, endsABookPart). What it holds is named
-    // on it (references-from), never by where it stands.
-    else if (isEnscribeTag(c, 'bibliography')) node = { ...c, _srcFile: src };
     // #408: stamp body nodes with the file's directory so the src-rebase pass
     // (interpreter/plugins/src-rebase.js) resolves body-level relative srcs
     // file-relative — the universal including-file rule. `src` is already
@@ -353,7 +348,13 @@ function spliceSource(node, baseSrc, chain, ctx) {
   // Title precedence (spec): inline pipe override > the file's own title > "Title Missing".
   const title = pipeTitle || metaTitle || 'Title Missing';
   const marker = { ...node, kwargs: stripSrc(node.kwargs), content: title };
-  return [isBookPartEntry(node) ? { ...marker, _srcFile: composed } : marker, ...body];
+  if (!isBookPartEntry(node)) return [marker, ...body];
+  // A part says the file it is written in (`_srcFile`), and so does each list of references its file writes, by any
+  // route (an <include> in it too): such a list stands in its part's own text, so a titled one is a section of the part
+  // and opens no part of its own (back-matter.js, endsABookPart). A list an <include> of the main file pulls in says
+  // none: it is the main file's, as if typed there (master-document.md §Citations).
+  const own = body.map((n) => (isEnscribeTag(n, 'bibliography') ? { ...n, _srcFile: composed } : n));
+  return [{ ...marker, _srcFile: composed }, ...own];
 }
 
 // A `src` value spelled as an author writes it in a tag: bare when it can be (`src=ch/one.emd`), quoted

@@ -1988,14 +1988,18 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     const here = inside || (x.type === 'enscribeTag' && x.tagname === 'data');
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach((c) => walk(c, here));
   })(canonical, false);
-  // The lists of references the page shows (the render's run): the first's request for every work.
+  // The lists of references the page shows (the render's run), and the request for every work of the first list of the
+  // whole document, the list JATS writes (interpreter.md, "JATS"): not a narrowed list nor a second list of it.
   let shown = 0;
-  let everyWork = false; // whether the list the export writes asks for every work of the libraries (`references-from=library`)
+  let whole = null;
+  let everyWork = false; // whether that list asks for every work of the libraries (`references-from=library`)
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
     if (x.type === 'enscribeTag' && x.tagname === '__bibliography') {
-      // The export writes one list, the first the page shows (below): the request for every work is that list's.
-      if (shown === 0) everyWork = x.kwargs?.type === 'full';
+      if (!whole && !x.kwargs?.narrowed && !x.kwargs?.copy) {
+        whole = x;
+        everyWork = x.kwargs?.type === 'full';
+      }
       shown += 1;
     }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);

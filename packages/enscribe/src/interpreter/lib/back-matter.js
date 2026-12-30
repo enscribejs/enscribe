@@ -34,15 +34,17 @@ export const isComment = (node) => node?.type === 'html' && /^\s*<!--/.test(node
  * Whether a node ends a part at a book's own level (interpreter.md, "Body absorption", "Book placement"): a list of
  * notes, or a titled list of references the main file writes, which opens a part of its own (#994). A list with no title
  * is a block the part before it holds (reply 39-90), and a list written in a part's own file (`_srcFile`, assemble.js)
- * stands in that part. Book structuring's grouping and the assembler's splice ask the same.
+ * stands in that part. Book structuring's grouping asks it, and also whether a part of the book's one file is open
+ * before the list (groupParts: there the list is that part's text); the assembler's splice of a website's words asks it
+ * alone (spliceBookInterstitial).
  */
 export const endsABookPart = (node) => isEnscribeTag(node) && BACK_MATTER_TAGS.has(node.tagname)
   && (node.tagname !== 'bibliography' || (isTitledList(node) && node._srcFile == null));
 
 /**
  * A part of the type `bibliography`: the part that holds a book's list of references at the book's level, and the words
- * written after it (#994; interpreter.md, "Book placement"). It is the book's list's own, so where a list's part is asked
- * (bibliography.js) it counts as no part, and where a book's chapters are asked (book-scaffold.js) as no chapter.
+ * written after it (#994; interpreter.md, "Book placement"). It is the book's list's own, so where a book's chapters are
+ * asked (book-scaffold.js) it counts as no chapter; a label on the list that opens it names it (bibliography.js).
  */
 export const isReferencesPart = (node) => isEnscribeTag(node, 'book-part') && node.kwargs?.type === 'bibliography';
 

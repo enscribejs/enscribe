@@ -18,8 +18,9 @@
 //     beside its source; a reference to a page whose slug another shares; a page that is not there; a book whose
 //     chapter has its file's name; two books' chapters of one name; a space in a name
 //   - a file the menu names twice is one page at its file's address, which both items lead to; the text after the second
-//     item is not shown, and the build says so; nothing is said when no text is lost; one file that is not there, named
-//     twice, is one failed page (reply 82 to session 42)
+//     item is not shown, and the build says so; nothing is said when no text is lost; the same label under two groups
+//     says nothing of a duplicate name, and two files under one label are said to collide once; one file that is not
+//     there, named twice, is one failed page (reply 82 to session 42)
 //
 // Every input is written here.
 
@@ -363,6 +364,38 @@ kase('a file named twice with no text after the second item: nothing is lost, an
     assert.equal(hrefOf(home, 'Guide'), 'guide/', 'the first item leads to the page');
     assert.equal(hrefOf(home, 'Guide again'), 'guide/', 'the second leads to the same page');
     assert.doesNotMatch(`${r.out}\n${r.err}`, /again|twice|duplicate/i, `nothing is said:\n${r.out}\n${r.err}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a file listed under two groups with the same label: one page, and no word of a duplicate name', () => {
+  // The way an author most likely writes it (the review of reply 82's branch): the same item, in two groups.
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<nav-group title="Start">\n<item src="guide/intro.emd" | Intro>\n</nav-group>\n<nav-group title="Reference">\n<item src="guide/intro.emd" | Intro>\n</nav-group>\n</nav>\n',
+    'home.emd': 'Home.\n',
+    'guide/intro.emd': 'The intro.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
+    assert.deepEqual([...home.matchAll(/<a [^>]*href="([^"]*)"[^>]*>Intro<\/a>/g)].map((m) => m[1]), ['guide/intro.html', 'guide/intro.html'], 'both items lead to the page');
+    assert.doesNotMatch(`${r.out}\n${r.err}`, /duplicate|collision|share a/i, `nothing is said of a duplicate name:\n${r.out}\n${r.err}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('two files under one label are two pages, and the build says their names collide once', () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="a/notes.emd" | Notes>\n<item src="b/notes.emd" | Notes>\n</nav>\n',
+    'home.emd': 'Home.\n',
+    'a/notes.emd': 'The first notes.\n',
+    'b/notes.emd': 'The second notes.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    assert.ok(pagesOf(join(dir, 'out')).includes('a/notes.html') && pagesOf(join(dir, 'out')).includes('b/notes.html'), 'each file is its own page');
+    const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /duplicate page slug "notes"/.test(l));
+    assert.equal(said.length, 1, `the collision is said once:\n${r.out}\n${r.err}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

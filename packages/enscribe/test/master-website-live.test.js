@@ -53,6 +53,7 @@ const FILES = {
   'pl-to': '<meta type=article slug=to>\n<title | To>\n</meta>\n\n| What | Today |\n|---|---|\n| <a #row-pdf />PDF | Works. |\n',
   // A file the menu names twice (spec-internal-links.md, "A file is one page").
   'twice-notes.emd': 'The notes, named twice.\n',
+  'twice-other.emd': 'Other notes, under the same label.\n',
   // #629: files the author names while editing a page, read next to it.
   'tide-gauges.emd': 'Words about tide gauges, from a file of their own.\n',
   'harbour-marks.emd': 'Words about harbour marks, from a file named just before leaving.\n',
@@ -834,6 +835,35 @@ export async function run() {
       assert.match(said[0], /"Notes again"/, 'it names the item');
       assert.match(said[0], /not shown/, 'it says the text is not shown');
       console.log("PASS: a file the menu names twice (live) — one page both items lead to, fetched once; the second item's text is said not to be shown");
+    } finally {
+      console.warn = consoleWarn;
+      restoreDom(orig);
+    }
+  }
+
+  // ── The same file under two groups with the same label says nothing of a duplicate name; two files under one label
+  //    are two pages, and the console says their names collide once (the review of reply 82's branch) ──
+  {
+    const { orig } = installDom();
+    const warned = [];
+    const consoleWarn = console.warn;
+    console.warn = (...a) => { warned.push(a.join(' ')); };
+    const site = (second) => [
+      '<meta type=website>', '<title | Twice>', '</meta>', '',
+      '<nav>', '<item src="home.emd" | Home>',
+      '<nav-group title="Start">', '<item src="twice-notes.emd" | Notes>', '</nav-group>',
+      '<nav-group title="Reference">', `<item src="${second}" | Notes>`, '</nav-group>',
+      '</nav>',
+    ].join('\n');
+    try {
+      const root = await mountLiveWebsite('#root', site('twice-notes.emd'));
+      assert.deepStrictEqual([...root.querySelectorAll('.enscribe-site-header a')].filter((a) => a.textContent === 'Notes').map((a) => a.getAttribute('href')),
+        ['?page=notes', '?page=notes'], 'both items lead to the page');
+      assert.deepStrictEqual(warned.filter((w) => /duplicate|collision/i.test(w)), [], 'nothing is said of a duplicate name');
+      warned.length = 0;
+      await mountLiveWebsite('#root', site('twice-other.emd'));
+      assert.equal(warned.filter((w) => /duplicate|collision/i.test(w)).length, 1, `two files under one label: said once: ${JSON.stringify(warned)}`);
+      console.log('PASS: the same file under one label twice (live) says nothing of a duplicate name; two files under one label are said once');
     } finally {
       console.warn = consoleWarn;
       restoreDom(orig);

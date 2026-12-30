@@ -163,10 +163,10 @@ address asks it:
   `index.html`);
 - a page written in the site's main file stands beside the main file, at `<slug>.html`;
 - the home page, the first page of the menu (`website.md`, "URL schemes and the parity contract"), is built at the
-  site's top, `index.html`, wherever its file stands. A home page whose file stands in a folder of its own
-  (`home/index.emd`) is the one page built away from its folder: its files stand in that folder in the built site, as
-  in the site's folder, and it writes each name it shows or links to from the site's top to that folder
-  (`home/pic.png`), as the footer, shown on every page, does;
+  site's top, `index.html`, wherever its file stands (the one exception, below). A home page whose file stands in a
+  folder of its own (`home/index.emd`) keeps its files in that folder in the built site, as in the site's folder, and
+  it writes each name it shows or links to from the site's top to that folder (`home/pic.png`), as the footer, shown
+  on every page, does;
 - a book's chapter pages stand in the book's folder: `guide/first.html` beside `guide/index.html`, and beside
   `book.html` for a book written in `book.emd`;
 - a page whose file is not there is built where its name points: `<name>.html` for a name ending in `.emd`, else the
@@ -175,6 +175,10 @@ address asks it:
   (#1050), and one whose file stands outside the site's folder, which has no place in the built site (a build writes
   only into its own output, #910; the live copy does not hold it either). Each shows the failed page, and the build
   says why.
+
+**The one exception: the home page.** The home page is the one page whose address is not its file's place. Every
+site needs something at `/`, the first page of the menu is the home page, and almost every site keeps that page in a
+folder of its own (reply 82 to session 42).
 
 A page's address is its place written as a web address: each name in it encoded, its slashes kept (`addressOfPath`,
 `core/paths.js`), so a file `field notes.emd` is linked as `field%20notes.html`. A chapter's page keeps the name its
@@ -196,8 +200,16 @@ page names that would stand where the build writes a page stops it too (`website
 build"). A book's chapter takes no name of its cover's (`index`, or `thesis` for a book written in `thesis.emd`): it moves to
 the next free name, as `render-quality.md`, `RQ-BOOK-M8`, says for `index`.
 
-**A file is one page.** A menu that names one file twice stops the build, naming the file: a file is one page, at one
-address, so the menu names it once.
+**A file is one page.** A menu that names one file twice makes one page of it, at its file's address, and both of
+its items lead there: an author may list one page under two groups (reply 82 to session 42; Ariel's rule for such a
+case is to warn and go on). The first item that names the file makes the page: the page takes its name (its slug),
+and it is read once, with the menu's text written after that item. A later item that names the file again keeps its
+own words in the menu, and its link leads to the page. The menu's text written after a later item is not shown: the
+build says so, naming the file and the item, and goes on (`pagesNamedAgain` and its words, `namedAgainWords`, in
+`master-document/live-website.js`). Nothing is said when no text is lost. Two items name one file when they lead to
+one file of the site's folder (`guide` and `guide/index.emd`), and also when they write one name for a file that is
+not there, or that stands outside the site's folder: that page is shown failed once, at its one place. The live
+website does the same: both items lead to the page (`?page=<slug>`), and its console says what the build says.
 
 ## Resolution — no router
 The builder, which already loads each page to render it:

@@ -196,6 +196,9 @@ Slug **collisions are governed by always-render, never a build error**:
   stands (`spec-internal-links.md`, "Output URLs"), but a link by that slug reaches only one of them. The
   build completes.
 
+A menu item that names a page's file again is no second page, so it makes no collision: it takes that page's slug,
+and its link leads there (`spec-internal-links.md`, "A file is one page").
+
 The full identity model and its collision rules are owned by `spec-internal-links.md`; this section
 states how the website build applies them.
 

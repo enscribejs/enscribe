@@ -57,12 +57,29 @@ import { descendCarried } from './walkers/cell-descent.js';
  * @returns {Array<{at: number, line: number, column: number, offset: number, file?: string}>}
  */
 export function placesOfWords(record, indexes) {
-  const entries = new Set(record.map((entry) => entry.at));
+  // The text's own entries among the words' characters. The indexes rise, so only entries from where the words begin to
+  // where they end can be among them: found from there, a cell's record costs its own lines, not the whole text's (a
+  // table of thousands of rows has as many cells, each cut from the one text; #968).
+  const entries = new Set();
+  const last = indexes[indexes.length - 1];
+  for (let k = firstEntryFrom(record, indexes[0]); k < record.length && record[k].at <= last; k++) entries.add(record[k].at);
   const places = [];
   indexes.forEach((index, at) => {
     if (at === 0 || index !== indexes[at - 1] + 1 || entries.has(index)) places.push({ ...placeAt(record, index), at });
   });
   return places;
+}
+
+/** The index of the record's first entry at or after `at` (the record's length when there is none). */
+function firstEntryFrom(record, at) {
+  let low = 0;
+  let high = record.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (record[middle].at < at) low = middle + 1;
+    else high = middle;
+  }
+  return low;
 }
 
 /**

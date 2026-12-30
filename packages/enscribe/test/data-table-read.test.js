@@ -168,14 +168,43 @@ test('an empty file is said; a header with no rows shows its header and says not
   saidTwice(t, 'Table: the table holds no rows.');
 });
 
-test('#980 — a date in a YAML table is shown as written, and so is a date with a time; other values read as before', () => {
-  const r = render('<table yaml |\n- {d: 2024-01-01, t: 2024-01-01T10:30:00Z, s: 2024-01-01 10:30:00, n: 5.0, b: true}\n>\n');
-  assert.deepEqual(r.tables[0].headers, ['d', 't', 's', 'n', 'b']);
-  assert.deepEqual(r.tables[0].rows, [['2024-01-01', '2024-01-01T10:30:00Z', '2024-01-01 10:30:00', '5', 'true']],
-    'the dates are the text the author wrote, not a moment in the reader\'s time zone; 5.0 is a number, as the guide says');
+// ── A value is shown as written, whatever the table's format (table.md, "Reading a data table"; Ariel, 2026-12-30) ──
+// The 27 values measured for #980, each one row of a YAML table: a date and a date with a time among them (#980's case).
+const AS_WRITTEN = ['2024-01-01', '2024-01-01T10:30:00Z', '2024-01-01 10:30:00', '12:30', '1:20', 'yes', 'no', 'on', 'off',
+  'y', '010', '0x1F', '0o17', '0b101', '+12', '1_000', '.5', '1e3', '5.0', 'true', 'True', 'null', 'NULL', '~', '.inf',
+  '-.inf', '.nan'];
+test('a value in a YAML table is shown as written: each of the 27, a quoted one, and nothing written', () => {
+  const r = render(`<table yaml |\n${AS_WRITTEN.map((v) => `- v: ${v}`).join('\n')}\n>\n`);
+  assert.deepEqual(r.tables[0].headers, ['v']);
+  assert.deepEqual(r.tables[0].rows.map(([v]) => v), AS_WRITTEN, 'every value is its characters, not what YAML would read it as');
   noTableMessages(r);
+  const quoted = render(`<table yaml |\n- {a: '010', b: "1e3", c: }\n>\n`);
+  assert.deepEqual(quoted.tables[0].rows, [['010', '1e3', '']], 'quotes are not part of a value, and a value with nothing written is empty');
   const merged = render('<table yaml |\n- &base {crop: Wheat, unit: t}\n- <<: *base\n  crop: Rice\n>\n');
   assert.deepEqual(merged.tables[0].rows, [['Wheat', 't'], ['Rice', 't']], 'a merge key still takes in the row it names');
+});
+test('a value in a JSON table is shown as written: each way JSON writes a number, true, null, a file indented with tabs', () => {
+  const r = render('<table json |\n[{"a": 1e3, "b": 5.0, "c": -0, "d": 1E+3, "e": 0.10, "f": 12345678901234567890, "g": true, "h": null, "i": "010"}]\n>\n');
+  assert.deepEqual(r.tables[0].rows, [['1e3', '5.0', '-0', '1E+3', '0.10', '12345678901234567890', 'true', 'null', '010']]);
+  noTableMessages(r);
+  const tabs = render('<table src=t.json />\n', { files: { 't.json': '[\n\t{\n\t\t"crop": "Rice",\n\t\t"yield": 4.50\n\t}\n]\n' } });
+  assert.deepEqual([tabs.tables[0].headers, tabs.tables[0].rows], [['crop', 'yield'], [['Rice', '4.50']]], 'a JSON file indented with tabs');
+  const twice = render('<table json |\n[{"a": 1, "a": 2}]\n>\n');
+  assert.deepEqual(twice.tables[0].rows, [['2']], 'a key written twice: the last one counts, as in JSON');
+});
+test('the same values in CSV, TSV, JSON and YAML make the same cells', () => {
+  const cells = (body) => render(body).tables[0].rows;
+  const want = [['1e3', '5.0', '010', '2024-01-01']];
+  assert.deepEqual(cells('<table csv |\na,b,c,d\n1e3,5.0,010,2024-01-01\n>\n'), want);
+  assert.deepEqual(cells('<table tsv |\na\tb\tc\td\n1e3\t5.0\t010\t2024-01-01\n>\n'), want);
+  assert.deepEqual(cells('<table json |\n[{"a": 1e3, "b": 5.0, "c": "010", "d": "2024-01-01"}]\n>\n'), want);
+  assert.deepEqual(cells('<table yaml |\n- {a: 1e3, b: 5.0, c: 010, d: 2024-01-01}\n>\n'), want);
+});
+test('a YAML tag that asks for a type is not shown: the table shows the reader\'s words', () => {
+  const r = render('<table yaml |\n- {a: !!int 010}\n>\n');
+  const flag = r.tables[0].flags.find((f) => f.startsWith('Table: Enscribe cannot read the YAML: unknown tag'));
+  assert.ok(flag, `the reader's words are said: ${JSON.stringify(r.tables[0].flags)}`);
+  saidTwice(r, flag);
 });
 
 // ── #860: a file's ending names its format ─────────────────────────────────────────────────

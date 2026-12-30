@@ -1,7 +1,7 @@
 // The README's words (#829; notes/specs/documentation.md, "The README's words").
 //
 // The repository's README and the docs site's home page say the same words, written once, in the home page
-// (docs-source/home/index.emd). `npm run docs:gen` writes them into README.md between two marked lines, in
+// (docs-source/home.emd). `npm run docs:gen` writes them into README.md between two marked lines, in
 // GitHub's Markdown; the freshness guard (docs:check) fails when the README is not what the home page makes.
 // Everything outside the marked lines is the README's own, written by hand.
 //
@@ -9,7 +9,7 @@
 // paragraphs, lists, emphasis, code, links — with each note as a footnote, numbered in order, its text at the
 // end of the marked part. A link to a page of the site is a reference link, and the marked part ends with one
 // definition for each page of the site: its address on the published site, the address the docs build is
-// given (--site-url) followed by the page's path, found by the site build's own rule (pageAddresses). The
+// given (--site-url) followed by the page's address, found by the site build's own rule (pageAddresses). The
 // README's hand-written parts link to the site's pages through the same definitions, so the site's address is
 // written in one place; each label they use must name a page. An address relative to the home page is made whole
 // against the home page's address on the site, as the one-file copy of a page does (#824). A note inside a link's
@@ -26,7 +26,7 @@ import { gfmToMarkdown } from 'mdast-util-gfm';
 import { pageAddresses } from '../packages/cli/src/static-website.js';
 import { siteAddress } from '../packages/cli/src/cli.js';
 
-export const README_BEGIN = '<!-- BEGIN made from the home page, docs-source/home/index.emd, by npm run docs:gen. Edit the words there, not here: this part is written again from the home page, and an edit made here is lost. -->';
+export const README_BEGIN = '<!-- BEGIN made from the home page, docs-source/home.emd, by npm run docs:gen. Edit the words there, not here: this part is written again from the home page, and an edit made here is lost. -->';
 export const README_END = '<!-- END made from the home page -->';
 const PAGES_NOTE = "<!-- The site's pages, for links in the words above and in the rest of this file: write [words][page name]. Their addresses are made from the address the docs build is given (--site-url, in the root package.json's build:site script). -->";
 
@@ -37,20 +37,20 @@ const EMPHASIS = { i: 'emphasis', em: 'emphasis', b: 'strong', strong: 'strong' 
 const nameOf = (n) => (n?.type === 'enscribeTag' ? `<${n.tagname}>` : `a ${n?.type ?? 'node'}`);
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 function refuse(what) {
-  throw new Error(`[docs-gen] The README's words: the home page (docs-source/home/index.emd) holds ${what}, which the README does not carry. Write it another way on the home page, or teach docs-gen/readme-words.mjs to carry it (notes/specs/documentation.md, "The README's words").`);
+  throw new Error(`[docs-gen] The README's words: the home page (docs-source/home.emd) holds ${what}, which the README does not carry. Write it another way on the home page, or teach docs-gen/readme-words.mjs to carry it (notes/specs/documentation.md, "The README's words").`);
 }
 
 /**
  * The README's marked part, made from the home page.
  *
- * @param {{ homeSource: string, pages: Array<{ slug: string, path: string }>, siteUrl: string }} o
- *   `pages`: every page of the site, in the menu's order, with its path ('' for the home page) — pageAddresses.
+ * @param {{ homeSource: string, pages: Array<{ slug: string, address: string }>, siteUrl: string }} o
+ *   `pages`: every page of the site, in the menu's order, with its address ('' for the home page) — pageAddresses.
  *   `siteUrl`: the site's address, ending in `/` — siteUrlOfBuild.
  * @returns {string} GitHub Markdown, ending in a newline
  */
 export function readmeWords({ homeSource, pages, siteUrl }) {
-  const addressOf = new Map(pages.map((p) => [p.slug, `${siteUrl}${p.path ? `${p.path}/` : ''}`]));
-  const homeAddress = siteUrl;   // the home page stands at the site's address (its path is '')
+  const addressOf = new Map(pages.map((p) => [p.slug, `${siteUrl}${p.address}`]));
+  const homeAddress = siteUrl;   // the home page stands at the site's address (its address is '')
   const notes = [];
   let inNote = false;
 
@@ -201,7 +201,7 @@ export function readmeRegion(readme) {
 export function readmeOfRepository(root) {
   const docs = join(root, 'docs-source');
   const words = readmeWords({
-    homeSource: readFileSync(join(docs, 'home', 'index.emd'), 'utf8'),
+    homeSource: readFileSync(join(docs, 'home.emd'), 'utf8'),
     pages: pageAddresses({ masterSource: readFileSync(join(docs, 'index.emd'), 'utf8'), masterDir: docs }),
     siteUrl: siteUrlOfBuild(readFileSync(join(root, 'package.json'), 'utf8')),
   });

@@ -1231,10 +1231,8 @@ references is rendered where it is written (in the back matter when written afte
 - **`RQ-BIB-S1`** — `.csl-bib-body` renders at small size; `.csl-entry`
   renders with a hanging indent and inter-entry spacing.
 
-**Out of spec.** Per-chapter (chapter-scoped) bibliographies in books (the
-per-chapter lists of a multi-file book are `master-document.md` §Citations; this
-standard has no predicate for them yet); CSL-driven multi-key citation ordering
-nuances.
+**Out of spec.** Lists narrowed to a place (`references-from=@label`; interpreter.md §3.12, "What a list holds"):
+this standard has no predicate for them yet; CSL-driven multi-key citation ordering nuances.
 
 ---
 
@@ -1331,7 +1329,9 @@ cross-references, and edited-volume (per-chapter) authorship.
   chapters from their type, so a titled chapter's address never depends on its untitled siblings and
   an id names its chapter before a type can take that name. `index` is the cover's page and never a
   chapter's: a chapter whose name comes out as `index` (from a title, an id or a type) alone moves,
-  last, to the next free name (`index-2.html` when that is free), so no other chapter's name moves.
+  last, to the next free name (`index-2.html` when that is free), so no other chapter's name moves. A
+  website's book written in a file of its own has its cover at that file's name (`thesis.html`;
+  `spec-internal-links.md`, "Output URLs"), which a chapter likewise never takes (`thesis-2.html`).
   A chapter's and a section's address on its page is the one rule of `toc-and-numbering.md`, "A heading's
   address", on the separate pages and the single scroll alike. Each
   page carries the same `RQ-BOOK-M7` chrome, but the chapter rail links to each

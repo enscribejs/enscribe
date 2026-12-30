@@ -1080,6 +1080,13 @@ const _bibliography = Object.freeze({
           "default": "alpha",
           "notes": "Future — not yet implemented: the interpreter does not read this kwarg\nor emit data-bibliography-sort. Planned: how bibliography entries are\nsorted. \"alpha\" is alphabetical by author surname (default for\nauthor-year styles); \"citation-order\" is the order in which entries are\nfirst cited (default for numbered styles).\n",
         },
+        "references-from": {
+          "maps_to": {
+            "html": "data-references-from",
+          },
+          "default": "anywhere",
+          "notes": "Where the list's works come from (interpreter.md §3.12, \"What a list\nholds\"; design-list-scope-1.md, reply 39-100). \"anywhere\", the default:\nevery work the document cites, wherever the list stands. \"@label\", a\nlabel written on a section, a chapter, a part or a titled list: the\nworks cited inside it, numbered from 1 in that list. \"@label\" naming a\nlibrary (<library #label>): every work of that library. \"library\":\nevery work of every library, cited or not, the cited ones first; the\nlist carries data-bibliography-type=\"full\". A label that names nothing,\nor something else, is said, and the list shows no work. The page\nwrites the value as written, where it is not the default.\n",
+        },
         "type": {
           "maps_to": {
             "html": "data-bibliography-type",
@@ -1087,10 +1094,9 @@ const _bibliography = Object.freeze({
           "values": [
             "cited-only",
             "full",
-            "hybrid",
           ],
           "default": "cited-only",
-          "notes": "Which works the list holds. \"cited-only\", the default, holds the works\ncited where the list stands: in the document, or in the chapter a\nchapter's list stands in. \"full\" holds every work of the document's\nlibraries, cited or not, and the list carries\ndata-bibliography-type=\"full\". \"hybrid\" is future — not yet implemented:\nplanned as the cited works and a separate \"Further Reading\" section.\nUntil then a list that asks for it, or for a type there is none of,\nshows the cited works, and the run says so.\n",
+          "notes": "The older spelling of references-from. \"full\" is\nreferences-from=library, and \"cited-only\" the default, anywhere; the\ngate writes it as references-from.\n",
         },
       },
       "booleans": {
@@ -2901,7 +2907,7 @@ const _display_math = Object.freeze({
       {
         "shorthand": "eqnarray",
         "expands_to": "display-math eqnarray",
-        "notes": "`<eqnarray>` is `<math eqnarray>`. KaTeX has no `eqnarray`; the table\nnames what it is set as (#549).\n",
+        "notes": "`<eqnarray>` is `<math eqnarray>`, set as LaTeX sets it: three columns,\nright, centre and left (#549).\n",
       },
     ],
     "shorthand_examples": [

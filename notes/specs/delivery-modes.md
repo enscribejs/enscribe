@@ -72,7 +72,9 @@ is published, no page has a button, and a visitor is sent nothing for an editor.
 With it:
 
 - **The source is published beside the page**, with every file the page reads (its included files, its libraries,
-  its tables' data), in one file, `enscribe-source.json`; a book has one for all its chapters. A book written wholly
+  its tables' data), in one file: `enscribe-source.json` beside a folder's page (`guide/index.html`), and
+  `<name>.enscribe-source.json` beside a page built from its own file (`guide/intro.html`), as several such pages can
+  share a folder (`spec-internal-links.md`, "Output URLs"); a book has one for all its chapters. A book written wholly
   in its main file has no chapter to edit, so its source is not published. The site has one
   more, `enscribe-references.json`: the numbers, titles and addresses of everything its pages can refer to. The
   source is then public, what the page does not show included, such as comments; the build says so. The engine, the
@@ -122,13 +124,14 @@ tables' data, its included files — but shows a picture by its name, so the pic
 build copies each file the page shows beside it, at its one name, and says what it copied; a file the page links to is
 not copied, and the run names it; each file the document names that is not there is named once (§What travels with a
 document). A file outside the document's folder is named and not copied (it would land outside the page's folder). A
-website's build copies each file a page shows or links to, to the same name beside the page's place in the site, and
-the site's icon to its name at the site's top; it copies no other file of a page's folder (`website.md`, "What a
-website's outputs hold"). A website's build places a page by its menu, not by its folder (`birds/heron/` is
-built at `heron/`), so a name from `/` that a page shows or links to is written from the page's place in the built
-site, and its file is copied from the site's folder to the same name at the built site's top: `/img/logo.png` in a
-page built at `heron/` is `../img/logo.png`, and the logo is copied to `img/logo.png`. A file whose place would stand
-outside the built site (a page shows `../../pics/a.png` from one folder deep) is named, with its page, and not copied.
+website's build places a page where its file stands in the site's folder (`birds/heron/index.emd` at `birds/heron/`;
+`spec-internal-links.md`, "Output URLs"), so it copies each file a page shows or links to to its own place in the built
+site, the place it has in the site's folder, and the site's icon to its name at the site's top; it copies no other file
+of a page's folder (`website.md`, "What a website's outputs hold"). A name written without `/` is written as the author
+wrote it. A name from `/` that a page shows or links to is written from the page's place in the built site, and its
+file is copied from the site's folder to the same name from the built site's top: `/img/logo.png` in a page built at
+`birds/heron/` is `../../img/logo.png`, and the logo is copied to `img/logo.png`. A file whose place would stand outside
+the built site (a page at the site's top shows `../pics/a.png`) is named, with its page, and not copied.
 A picture in PDF is not made there, and an icon there is not shown. A build writes only into its own output (#910).
 Whether a name lands outside a folder is read as every build places a file: the name read as a web address in the
 folder (§What travels with a document), so `./../a.png` and `img/../../a.png` climb out as `../a.png` does, and
@@ -556,7 +559,9 @@ instead of fetch) and forecloses the server.
   its `<config quiet>`.
 - **A page of a website, as one file (#824).** A website's build can make a one-file copy of one of its pages, from the
   same source as the page and each time the site is built, so the two cannot drift apart: `enscribe build <site.emd>
-  --site-url <address> --one-file <slug>` writes it beside the page, named after it (`<slug>.html`). The build command
+  --site-url <address> --one-file <slug>` writes it beside the page, named after it: `<slug>.html` beside a folder's
+  page (`try-it/try-it.html`), and `<name>.one-file.html` beside a page built from its own file at `<name>.html`, whose
+  own name `<slug>.html` could be (reply 80). The build command
   says where the site is published (`--site-url`: the folder its home page stands in), and every address the build
   writes uses it, the shared picture of the pages' link previews too; without it a copy cannot be made, and the
   pages name no shared picture (`website.md`, "Page head metadata": no default address, #727). The copy carries what the site holds of the page: the site's references (each page's place and each

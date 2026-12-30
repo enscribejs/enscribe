@@ -110,7 +110,8 @@ export async function run() {
     console.log('PASS: L1 — harvested registry number == the baked cross-reference text (consistent)');
   }
 
-  // ── (4) a list of references at the book's level stands in a part of its own, of the type bibliography (#764, #994):
+  // ── (4) a titled list of references at the book's level stands in a part of its own, of the type bibliography (#764, #994;
+  //    interpreter.md, "Book placement": only a titled list the main file writes makes such a part):
   //    the part's fragment, the list and the words after it, is its slice of the full render, in <book-back> (the
   //    book's list at the end) and in <book-body> (between two chapter files).
   {
@@ -118,10 +119,11 @@ export async function run() {
       + '@book{heron2019, author = {Okafor, Ben}, title = {Herons by Day}, publisher = {Marsh Books}, year = {2019}}\n</library>\n</data>';
     const files = { 'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n', 'c2.emd': '<meta type=book-part title="Two" />\n\nHerons wade <cite @heron2019>.\n' };
     const books = {
-      // The author writes the book's list on its last line: Enscribe adds none (reply 39-87).
-      'the book\'s list at the end': (p) => p.parse(`<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons wade <cite @heron2019>.\n\n<bibliography />\n\n${LIB}`),
-      'a list between two chapter files': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
-      'a list between two chapter files, with words after it': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\nA closing paragraph.\n\nAnd one more.\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
+      // The main file writes the book's titled list after the last chapter file (in a book in one file it would be the
+      // last chapter's text).
+      'the book\'s list at the end': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n\n<bibliography | References>\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
+      'a list between two chapter files': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography | References>\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
+      'a list between two chapter files, with words after it': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography | References>\n\nA closing paragraph.\n\nAnd one more.\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
     };
     for (const [label, make] of Object.entries(books)) {
       const p = buildEnscribePipeline({});

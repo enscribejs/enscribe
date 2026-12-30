@@ -38,22 +38,22 @@ const test = (name, fn) => CASES.push([name, fn]);
 
 test('<a page#place> goes to the page and lands on the place; nothing is said', () => {
   const r = site('<# #sec:start | Start #>\n\nSee <a b#sec:install | installing> and <a b#row-pdf | the PDF row>.', B);
-  assert.match(r.body, /<a href="b\/#sec:install">installing<\/a>/, r.body);
-  assert.match(r.body, /<a href="b\/#row-pdf">the PDF row<\/a>/, r.body);
+  assert.match(r.body, /<a href="b\.html#sec:install">installing<\/a>/, r.body);
+  assert.match(r.body, /<a href="b\.html#row-pdf">the PDF row<\/a>/, r.body);
   assert.deepEqual(r.said, []);
 });
 
 test('<a page#place> to a place the page does not hold: the link goes to the page, and one warning says so', () => {
   const r = site('See <a b#sec:nowhere | nowhere>.', B);
-  assert.match(r.body, /<a href="b\/#sec:nowhere">nowhere<\/a>/, r.body);
+  assert.match(r.body, /<a href="b\.html#sec:nowhere">nowhere<\/a>/, r.body);
   assert.equal(r.said.length, 1, JSON.stringify(r.said));
   assert.match(r.said[0], /the link to `#sec:nowhere` \(on the page `b`\) finds no such place/);
 });
 
 test('<a href=#place> to a place another page holds goes to that page, a table row\'s anchor too', () => {
   const r = site('See <a href=#row-pdf | the PDF row> and <a href=#sec:install | installing>.', B);
-  assert.match(r.body, /href="b\/#row-pdf"/, r.body);
-  assert.match(r.body, /href="b\/#sec:install"/, r.body);
+  assert.match(r.body, /href="b\.html#row-pdf"/, r.body);
+  assert.match(r.body, /href="b\.html#sec:install"/, r.body);
   assert.deepEqual(r.said, []);
 });
 
@@ -65,7 +65,7 @@ test('<a href=#place> to a place this page holds stays here, though another page
 
 test('an id another page\'s author wrote outranks an address this page made from a heading\'s words', () => {
   const r = site('<# Install #>\n\nSee <a href=#sec:install | installing>.', B);
-  assert.match(r.body, /<a href="b\/#sec:install">installing<\/a>/, r.body);
+  assert.match(r.body, /<a href="b\.html#sec:install">installing<\/a>/, r.body);
 });
 
 test('an id this page\'s author wrote keeps its links and references here, though a later page\'s author wrote it too', () => {
@@ -106,24 +106,24 @@ function siteWithBook() {
 
 test('a website\'s book: <a page#place> and <a href=#place> reach the chapter page, or the cover, that holds the place', () => {
   const { built, linkOf, said } = siteWithBook();
-  assert.ok(built.pages.has('guide/two.html') && built.pages.has('guide/index.html'), [...built.pages.keys()].join(' '));
-  assert.equal(linkOf('index.html', 'the deep part'), 'guide/two.html#sec:deep');
-  assert.equal(linkOf('index.html', 'the word before the chapters'), 'guide/index.html#front-word');
-  assert.equal(linkOf('index.html', 'it again'), 'guide/index.html#front-word');
+  assert.ok(built.pages.has('two.html') && built.pages.has('guide.html'), [...built.pages.keys()].join(' '));
+  assert.equal(linkOf('index.html', 'the deep part'), 'two.html#sec:deep');
+  assert.equal(linkOf('index.html', 'the word before the chapters'), 'guide.html#front-word');
+  assert.equal(linkOf('index.html', 'it again'), 'guide.html#front-word');
   assert.deepEqual(said, []);
 });
 
 test('a website\'s book is one page of it: an address the book made gives way to an id another page\'s author wrote, from every chapter alike', () => {
   const { linkOf } = siteWithBook();
-  assert.equal(linkOf('guide/one.html', 'installing'), '../setup/#sec:install', 'from chapter one');
-  assert.equal(linkOf('guide/two.html', 'installing here'), '../setup/#sec:install', 'from chapter two, which holds the address');
+  assert.equal(linkOf('one.html', 'installing'), 'setup.html#sec:install', 'from chapter one');
+  assert.equal(linkOf('two.html', 'installing here'), 'setup.html#sec:install', 'from chapter two, which holds the address');
 });
 
 test('a website\'s book: its list of references is a page of the book, and a link to an entry reaches it (#764)', () => {
   const d = mkdtempSync(join(tmpdir(), 'enscribe-places-list-'));
   writeFileSync(join(d, 'index.emd'), master('<item src="a" +homepage | Page A>\n<item src="tea" | Tea>'));
   writeFileSync(join(d, 'a.emd'), art('a', 'Page A', 'See <a tea#ref-otter2020 | the entry> and <a href=#ref-heron2019 | the other>.'));
-  writeFileSync(join(d, 'tea.emd'), '<meta type=book slug=tea>\n<title | Tea>\n</meta>\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />\n\n'
+  writeFileSync(join(d, 'tea.emd'), '<meta type=book slug=tea>\n<title | Tea>\n</meta>\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n'
     + '<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n'
     + '@book{heron2019, author = {Okafor, Ben}, title = {Herons by Day}, publisher = {Marsh Books}, year = {2019}}\n</library>\n</data>\n');
   const messages = [];
@@ -131,12 +131,12 @@ test('a website\'s book: its list of references is a page of the book, and a lin
     masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '',
     diagnostics: { report: (file) => messages.push(...file.messages) },
   });
-  const list = String(built.pages.get('tea/references.html') ?? '');
+  const list = String(built.pages.get('references.html') ?? '');
   assert.match(list, /id="ref-otter2020"/, [...built.pages.keys()].join(' '));
-  assert.match(String(built.pages.get('tea/two.html')), /href="references.html"/, 'chapter two leads to it');
+  assert.match(String(built.pages.get('two.html')), /href="references.html"/, 'chapter two leads to it');
   const linkOf = (words) => String(built.pages.get('index.html')).match(new RegExp(`<a href="([^"]*)">${words}</a>`))?.[1];
-  assert.equal(linkOf('the entry'), 'tea/references.html#ref-otter2020');
-  assert.equal(linkOf('the other'), 'tea/references.html#ref-heron2019');
+  assert.equal(linkOf('the entry'), 'references.html#ref-otter2020');
+  assert.equal(linkOf('the other'), 'references.html#ref-heron2019');
   assert.deepEqual(placeMissing(messages), []);
 });
 

@@ -53,7 +53,7 @@ The README's words are derived from the Home page, not hand-copied, so the two c
 ### The README's words (#829)
 
 The repository's `README.md` and the site's home page say the same words, written once, in the
-home page (`docs-source/home/index.emd`). `npm run docs:gen` writes them into `README.md` between
+home page (`docs-source/home.emd`). `npm run docs:gen` writes them into `README.md` between
 two marked lines, and the freshness guard (`docs:check`) fails when the README is not what the home
 page makes. Everything outside the marked lines is the README's own and is written by hand: the
 logo (the wordmark, with its light copy for a dark page, `brand/README.md`), the badges, the
@@ -400,10 +400,10 @@ rule that a hand-written chapter holds no raw HTML apply to the page's own prose
    reads citations through, so a `<cite>` example resolves against the page-level docs
    example library the generator appends to any chapter whose previews cite
    (`DOCS_EXAMPLE_LIBRARY` — its keys stay in sync with the vocabulary examples'). Such a
-   chapter ends with its own list of references, `<bibliography />` before the library, so
-   the works its previews cite are listed where they are cited. A book where one chapter
-   holds a list gives every other chapter that cites a list of its own, with a warning
-   (interpreter.md, "Placement"; reply 29-112), and the docs build with no warning. An
+   chapter ends with a list of references, `<bibliography />` before the library, which
+   holds every work its book cites (interpreter.md, "What a list holds"; reply 39-100), so
+   the works its previews cite are listed on its page. A chapter that cites and writes no
+   list gets none, and the docs build with no warning. An
    example whose source needs a *storage-side* document-scope counterpart (a `<data>`
    store, an `@`-src consumer) still shows source only, with a one-line stated reason —
    those pulls remain sealed out. Never a silently-broken preview, and never an

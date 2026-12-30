@@ -9,8 +9,8 @@
 //
 // __cite-marker kwargs: { keys, html, refs }
 //   Renders: <cite class="cite" data-keys="..." data-refs="...">FORMATTED HTML</cite>
-//   `refs`: the entry each work goes to, aligned with `keys` (bibliography.js: its own part's list, else a list of the
-//   whole document, else the first that holds it; `-` where no list holds it).
+//   `refs`: the entry each work goes to, aligned with `keys` (bibliography.js: the list of the named place it stands in,
+//   else a list of the whole document, else the first that holds it; `-` where no list holds it).
 //   The `html` string is citation-js output, e.g. "(Smith, 2020)".
 //   It is emitted via a raw node to preserve HTML entities and markup
 //   that citation-js may produce (e.g., <i> for journal names).
@@ -144,9 +144,10 @@ export function bibliographyHandler(state, node) {
     type: 'element',
     tagName: 'bibliography',
     // The id of the marker it replaced (plugins/bibliography.js, replaceMarker), so a link reaches it.
-    // `type=full`: the list says that it holds every work of the libraries (#155).
+    // A list of every work of the libraries (references-from=library) says so (#155), and a list says where its works come
+    // from where its author wrote it (data-references-from).
     // A titled list's address is its heading's, made from its words where its author wrote no id (heading-addresses.js).
-    properties: { ...((node.id ?? node.computedAddress) ? { id: node.id ?? node.computedAddress } : {}), ...(node.kwargs.type ? { dataBibliographyType: node.kwargs.type } : {}), ...flags },
+    properties: { ...((node.id ?? node.computedAddress) ? { id: node.id ?? node.computedAddress } : {}), ...(node.kwargs.type ? { dataBibliographyType: node.kwargs.type } : {}), ...(node.kwargs.referencesFrom ? { dataReferencesFrom: node.kwargs.referencesFrom } : {}), ...flags },
     children: [
       ...(title.length ? state.all({ type: 'root', children: title }) : []),
       ...works,

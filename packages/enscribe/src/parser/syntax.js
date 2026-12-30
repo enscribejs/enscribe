@@ -1491,9 +1491,9 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     let depth = 0
     // The opener's name, for the decline of a same-line tag that sits in a line of text (#483).
     let openName = ''
-    // Whether a long form opened in a line has read past a line ending: a formula tag that has holds those lines, and with
-    // no closer it is unclosed, so the recovery reads them again (#967, reply 57 to session 41).
-    let heldLines = false
+    // Whether a long form opened in a line has held words: a formula tag whose opener only ends its text (spaces at most
+    // after it) holds nothing, and is a tag with no content, as any long form's opener that ends its text is (#1096).
+    let heldWords = false
 
     /** A formula tag opened in a line is open from its opener, and a blank line ends it, as it ends a `$$` (#967). */
     function holdsItsParagraph() {
@@ -1647,11 +1647,10 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
           // A formula tag is open from its opener in a line too: no setting stands for its words, and the line-by-line
           // reading holds its paragraph to its closer; a blank line ends it, as it ends a `$$` (#967; shorthand-syntax.md,
           // "A long form whose closer starts a later line"). An opener that ends its text is rejected below, as any
-          // long form's is: in a table's cell that is a tag in its pipe form, whose bar `\|` the finder cannot see.
+          // long form's is (#1096).
           const formula = holdsMathematics(openName)
           if (formula) holdsItsParagraph()
           if (self._enscribeReadingLines && !formula) return nok(code)
-          heldLines = true
           effects.exit('enscribeLongFormOpen')
           effects.enter('lineEnding')
           effects.consume(code)
@@ -1748,6 +1747,7 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
 
     /** @param {Code} code — a char of same-line content */
     function sameLineContent(code) {
+      if (code !== null && !markdownLineEnding(code) && !markdownSpace(code)) heldWords = true
       if (code === null || markdownLineEnding(code)) {
         // No matching `</tagname>` on this line. At block position the content goes on to a closer at
         // the start of a later line, as the multi-line form's does; with none, the tag is unclosed (#596).
@@ -1759,20 +1759,17 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         // line-by-line reading that decides the paragraph's extent (held-paragraph.js) does not wait on
         // it: there the opener is a tag with no content, so the paragraph ends where it would without the
         // long form.
-        // A formula tag holds its paragraph from here on too (#967). With no closer by the end of its text, what it held
-        // decides: past a line ending it held lines, so it is unclosed, and the recovery reads them again; on its opener's
-        // line alone it held nothing, and it is rejected, as any long form in a line is, so the named-tag tokenizer claims
-        // its opener as a tag with no content: in a table's cell, which is one line, that is the tag in its pipe form,
-        // whose bar `\|` the finder cannot see (shorthand-syntax.md).
+        // A formula tag holds its paragraph from here on too (#967). With no closer by the end of its text it is
+        // unclosed, whether it held lines or only words on its opener's line, and the recovery flags it
+        // (shorthand-syntax.md, "A tag that sits in a line of text").
         const formula = holdsMathematics(openName)
         if (formula) holdsItsParagraph()
-        if (code === null && formula && heldLines) {
+        if (code === null && formula && heldWords) {
           effects.exit('enscribeLongFormContent')
           effects.exit('enscribeLongFormTag')
           return ok(code)
         }
         if (code !== null && (formula || !self._enscribeReadingLines)) {
-          heldLines = true
           effects.exit('enscribeLongFormContent')
           effects.enter('lineEnding')
           effects.consume(code)

@@ -304,10 +304,19 @@ function readJsonText(text, { hasHeaders }) {
   return recordsToRows(data, 'JSON', hasHeaders);
 }
 
+// js-yaml's default schema without its dates: its types but the timestamp (#980; table.md, "Reading a data table"). A
+// date is then the text the author wrote, where the default schema would make it a JavaScript date, shown in the time
+// zone of the computer that made the page. Every other value reads as the default schema reads it, a merge key
+// (`<<: *anchor`) included.
+const YAML_TABLE_SCHEMA = yaml.CORE_SCHEMA.extend({
+  implicit: [yaml.types.merge],
+  explicit: [yaml.types.binary, yaml.types.omap, yaml.types.pairs, yaml.types.set],
+});
+
 function readYamlText(text, { hasHeaders }) {
   let data;
   try {
-    data = yaml.load(text.trim());   // as before: a pipe form's first line starts with a space
+    data = yaml.load(text.trim(), { schema: YAML_TABLE_SCHEMA });   // as before: a pipe form's first line starts with a space
   } catch (err) {
     // js-yaml's message holds a picture of the lines over several lines; its reason and line are the words.
     const where = err.mark ? `, at line ${err.mark.line + 1}` : '';

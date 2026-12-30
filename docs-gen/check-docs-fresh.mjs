@@ -1,7 +1,7 @@
 // Freshness guard for the generated docs-source/ pages (#373) — the repo-level analogue of
 // packages/ehtml/build/check-data-fresh.js (which guards the committed src/data.js).
 //
-// docs-source/{enscribe_vocabulary,ehtml,authoring_guide,interchange}/ is EMITTED by docs-gen/generate-docs.mjs
+// docs-source/{enscribe-vocabulary,ehtml,authoring-guide,interchange}/ is EMITTED by docs-gen/generate-docs.mjs
 // (realizing notes/specs/documentation.md). Those generated pages are committed, which risks the exact
 // drift the generator exists to prevent: a hand-edit — or a spec change committed without regenerating —
 // silently diverges the pages from generator output. This guard, wired into the test/CI sequence, catches
@@ -28,7 +28,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = join(ROOT, 'docs-source');
 const GENERATOR = join(ROOT, 'docs-gen', 'generate-docs.mjs');
 // The surface dirs generate-docs.mjs emits (kept in sync with the generator's `surfaces`).
-const GENERATED_SURFACES = ['enscribe_vocabulary', 'ehtml', 'authoring_guide', 'interchange'];
+const GENERATED_SURFACES = ['enscribe-vocabulary', 'ehtml', 'authoring-guide', 'interchange'];
 
 /** Recursively snapshot `{ docs-source-relative path: bytes }` for the generated surface dirs.
  *  ONLY `.emd` pages — the generator writes/prunes exactly those; image assets (.png/.jpg) in the
@@ -85,7 +85,7 @@ for (const rel of after.keys()) {
   if (!before.has(rel)) drift.push(`  page the generator emits but is not committed: ${rel}`);
 }
 if (readFileSync(README, 'utf8') !== readmeBefore) {
-  drift.push('  README.md: the words between its marked lines are not what the home page (docs-source/home/index.emd) makes');
+  drift.push('  README.md: the words between its marked lines are not what the home page (docs-source/home.emd) makes');
 }
 
 restore(before, after);
@@ -102,7 +102,7 @@ if (drift.length > 0) {
   console.error('  To resolve: run `npm run docs:gen` from the repo root and commit the updated');
   console.error('  docs-source/ pages alongside your changes. (docs-source pages are GENERATED —');
   console.error('  edit the generator or the element specs, not the pages. The README\'s words are made');
-  console.error('  from the home page, docs-source/home/index.emd: edit them there.)');
+  console.error('  from the home page, docs-source/home.emd: edit them there.)');
   console.error('');
   process.exit(1);
 }

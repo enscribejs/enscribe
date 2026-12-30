@@ -547,24 +547,27 @@ function validateWithXmllint(fixtureName, jatsXml) {
 
 // ─── #994: the part that holds a book's list of references ──────────────────
 //
-// A list at a book's level stands in a part of its own, of the type bibliography (interpreter.md, "Book placement"):
-// BITS's <book-part book-part-type="bibliography">, titled by the list's heading. BITS lets a part's <back> hold a
+// A titled list at a book's level stands in a part of its own, of the type bibliography (interpreter.md, "Book
+// placement"), and so does a list in a part written with that type: BITS's <book-part book-part-type="bibliography">,
+// titled by the list's title. (A list with no title there stands with the book's words before its first chapter,
+// which the JATS file does not hold yet, #1015.) BITS lets a part's <back> hold a
 // <ref-list>, not its <body>: the words after the list are in the part's <body>, its list in its <back>, with no title
 // of its own, as the page gives it none.
 
 {
   const LIB = '<data>\n<library bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>\n';
   const proc = buildEnscribePipeline({});
-  const jats = enscribeToJats(proc.runSync(proc.parse(`<meta type=book title=Rivers />\n\nWords before the first chapter.\n\n<bibliography />\n\nA paragraph after the list.\n\n<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n${LIB}`)));
+  const jats = enscribeToJats(proc.runSync(proc.parse(`<meta type=book title=Rivers />\n\nWords before the first chapter.\n\n<bibliography | References>\n\nA paragraph after the list.\n\n<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n${LIB}`)));
   // Written before the first chapter, the part stands in the front, a page before it (reply 29-121, (b)): BITS's
   // <front-matter> holds no <book-part>, so it is a <front-matter-part>, its words in its <named-book-part-body>.
   const part = (jats.match(/<front-matter-part book-part-type="bibliography">[\s\S]*?<\/front-matter-part>/) ?? [''])[0];
-  check('#994: a book\'s list written before the first chapter stands in the front matter, in a <front-matter-part book-part-type="bibliography"> titled by its heading',
+  check('#994: a book\'s titled list written before the first chapter stands in the front matter, in a <front-matter-part book-part-type="bibliography"> titled by its heading',
     /<front-matter>[\s\S]*<front-matter-part/.test(jats) && /^<front-matter-part book-part-type="bibliography">\s*<book-part-meta>\s*<title-group>\s*<title>References<\/title>/.test(part));
   check('#994: the words after the list are in the part\'s body, its <ref-list> in its <back>, with no title of its own',
     /<named-book-part-body>\s*<p>A paragraph after the list\.<\/p>\s*<\/named-book-part-body>\s*<back>\s*<ref-list>\s*<ref id="ref-rivera2020">/.test(part));
-  // At the end of the book, after the last chapter, it is a <book-part> in <book-back>.
-  const atEnd = enscribeToJats(proc.runSync(proc.parse(`<meta type=book title=Rivers />\n\n<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<bibliography />\n\n${LIB}`)));
+  // At the end of the book, after the last chapter, it is a <book-part> in <book-back>. In a book in one file the part is
+  // written (a list after the last chapter's words is that chapter's, reply 39-100).
+  const atEnd = enscribeToJats(proc.runSync(proc.parse(`<meta type=book title=Rivers />\n\n<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n${LIB}`)));
   check('#994: a book\'s list after its last chapter stands in a <book-part book-part-type="bibliography"> in <book-back>, its <ref-list> in the part\'s <back>',
     /<book-back>\s*<book-part book-part-type="bibliography">[\s\S]*<back>\s*<ref-list>/.test(atEnd));
   validateWithXmllint('book-references-part', jats);
@@ -609,7 +612,7 @@ function validateWithXmllint(fixtureName, jatsXml) {
     let err = '';
     const code = run(['export-jats', join(FIXTURES_DIR, 'document-43-jats-bibliography-dsls.emd')], { stdout: { write: () => {} }, stderr: { write: (s) => { err += s; } } });
     check('doc43: the command says once that the JATS file holds the list the page does not show',
-      code === 0 && (err.match(/The page shows no list of references, so the JATS file holds one in <back>: JATS links each citation to its entry\./g) ?? []).length === 1);
+      code === 0 && (err.match(/The page shows no list of every work cited, so the JATS file holds one in <back>: JATS links each citation to its entry\./g) ?? []).length === 1);
   }
   check('doc43: <ref id="ref-Smith2020"> emitted',
     /<ref id="ref-Smith2020">/.test(jats));
@@ -1579,6 +1582,9 @@ ${dateXml}
   const ga = jatsOf('<display-math gather*>a \\\\ b</display-math>');
   check('#543 JATS: gather* is gathered, with no <label>',
     texOf(ga)[0] === '\\begin{gathered}\na \\\\ b\n\\end{gathered}' && !ga.includes('<label>'));
+  // #549: eqnarray's three columns, in LaTeX's math-mode array (KaTeX's darray, which the page uses, is no LaTeX).
+  check('#549 JATS: eqnarray writes an array of three columns, right, centre and left',
+    texOf(jatsOf('<display-math eqnarray>f &=& g</display-math>'))[0] === '\\begin{array}{rcl}\nf &=& g\n\\end{array}');
   check('#543 JATS: pmatrix writes its own name',
     texOf(jatsOf('<display-math pmatrix>1 & 2</display-math>'))[0] === '\\begin{pmatrix}\n1 & 2\n\\end{pmatrix}');
   check('#543 JATS: equation writes the body alone', texOf(jatsOf('<display-math equation>E = mc^2</display-math>'))[0] === 'E = mc^2');
@@ -1647,13 +1653,37 @@ ${dateXml}
   check('#613 JATS: of two spaces, one stays', /rivers <xref ref-type="fn"/.test(jatsOf('Its source rivers  <^ Mostly at night.> end.')));
 }
 
-// ─── A titled list's body (list-title-titled, review): JATS writes no <ref-list> for a chapter's list, and keeps what
-// the titled list holds after its works where the list stands, so that no word is lost (interpreter.md, "JATS"). ──
+// ─── A titled list's body (list-title-titled, review): JATS keeps what a chapter's titled list holds after its works,
+// so that no word is lost (interpreter.md, "JATS"). ──
 {
   const src = '<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography | Cited Works>\n\nA closing paragraph.\n\n<## Archives ##>\n\nKept in a river.\n\n<chapter | Two>\n\nHerons fish.\n\n<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>\n';
   const proc = buildEnscribePipeline({ embedResources: false });
   const jats = enscribeToJats(proc.runSync(proc.parse(src)));
   check('list-title-titled, review: a chapter\'s titled list keeps what it holds after its works in BITS', jats.includes('A closing paragraph.') && jats.includes('Kept in a river.'));
+}
+
+// ─── A page whose only list is narrowed to a place (list-scope; interpreter.md, "JATS"): JATS writes no <ref-list> for
+// that list, so the file holds one of every work cited in <back>, and the caller is told once. ──
+{
+  const src = '<meta type=article title=A />\n\n<# #sec:field | Field #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography references-from=@sec:field />\n\n<# Reading #>\n\nHerons fish <cite @heron2019>.\n\n<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n@book{heron2019, author = {Hale, Ben}, title = {Herons by Day}, publisher = {River Press}, year = {2019}}\n</library>\n</data>';
+  const proc = buildEnscribePipeline({ embedResources: false });
+  let told = 0;
+  const jats = enscribeToJats(proc.runSync(proc.parse(src)), { onListAdded: () => { told += 1; } });
+  const refs = [...jats.matchAll(/<ref id="([^"]+)">/g)].map((m) => m[1]);
+  check('list-scope: a page whose only list is narrowed gets one list of every work cited in <back>, said once',
+    (jats.match(/<ref-list>/g) ?? []).length === 1 && /<back>\s*<ref-list>/.test(jats) && refs.join(',') === 'ref-otter2020,ref-heron2019' && told === 1);
+  validateWithXmllint('list-scope-narrowed', jats);
+}
+
+// ─── A list whose label names nothing (list-scope, review): it shows no work, and JATS writes no <ref-list> for it,
+// in the body or elsewhere; the file holds one list of every work cited, in <back>. ──
+{
+  const src = '<meta type=article title=A />\n\n<# Field #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography references-from=@sec:nowhere />\n\n<# Reading #>\n\nMore.\n\n<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>';
+  const proc = buildEnscribePipeline({ embedResources: false });
+  const jats = enscribeToJats(proc.runSync(proc.parse(src)));
+  check('list-scope, review: a list whose label names nothing writes no <ref-list>; the one in <back> holds the works cited',
+    (jats.match(/<ref-list>/g) ?? []).length === 1 && /<back>\s*<ref-list>\s*<ref id="ref-otter2020">/.test(jats));
+  validateWithXmllint('list-scope-unknown-place', jats);
 }
 
 // ─── Summary ──────────────────────────────────────────────────────────────

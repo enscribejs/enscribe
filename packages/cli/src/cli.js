@@ -1174,7 +1174,9 @@ function oneFileCopies(opts, { references, sourceOf, look, trailingOf, footer },
     if (!page) throw new CliError(`--one-file ${slug}: the site has no page of that name`);
     const source = sourceOf.get(slug);
     if (!source) throw new CliError(`--one-file ${slug}: that page is written in the site's main file, so it has no source of its own`);
-    const path = `${page.address}${slug}.html`;
+    // Beside the page, named after it (delivery-modes.md, "A page of a website, as one file"): `<slug>.html` beside a
+    // folder's page, `<name>.one-file.html` beside a page built from its own file at `<name>.html` (reply 80).
+    const path = page.file === 'index.html' ? `${page.folder}${slug}.html` : `${page.folder}${page.file.replace(/\.html$/, '')}.one-file.html`;
     if (pages.has(path)) throw new CliError(`--one-file ${slug}: the site has a page at ${path} already`);
     const res = buildSingleFile({
       // A name from `/` in the page is read in the site's folder (#625).
@@ -1405,8 +1407,8 @@ function makeAssetPackage(rewrite) {
   return { byName: new Map(), bySrc: new Map(), rewrite };
 }
 
-// The page shows no list of references, so the JATS file holds one in <back> (interpreter.md, "JATS"; reply 39-91).
-const JATS_LIST_ADDED = 'The page shows no list of references, so the JATS file holds one in <back>: JATS links each citation to its entry.';
+// The page shows no list of every work cited, so the JATS file holds one in <back> (interpreter.md, "JATS"; reply 39-91).
+const JATS_LIST_ADDED = 'The page shows no list of every work cited, so the JATS file holds one in <back>: JATS links each citation to its entry.';
 
 function doExportJats(opts, diag) {
   // #944, #611: the read runs again with the files a fetch gave, when the document names a file on the web.

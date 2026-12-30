@@ -38,7 +38,7 @@ A construct is a kind of part of the source. Each has one name, used as the key 
 | `raw-html` | HTML that Enscribe passes through | the parse | `meta.embedded.html` | (injection) | `meta` |
 | `error` | an unclosed tag's opening; a tag the grammar cannot read; an escape the grammar refuses | the parse | `invalid.illegal` | `@error` | `invalid` |
 | `warning` | the name of a tag the vocabulary does not know | the vocabulary | `invalid.deprecated` | `@warning` | `invalid` |
-| `shown-as-typed` | `[text](url)`, Markdown that Enscribe shows as typed | nothing yet (#817) | `invalid.deprecated` | `@warning` | `invalid` |
+| `shown-as-typed` | `[text](url)`, Markdown that Enscribe shows as typed; an HTML opener left open (`<!--` with no `-->`), shown as typed with its warning | the recovery, for an HTML opener left open (`shorthand-syntax.md`, "An HTML opener left open"); nothing yet for Markdown (#817) | `invalid.deprecated` | `@warning` | `invalid` |
 
 A construct can hold others. A tag holds its brackets, its name and its words; its words hold other tags. Where two meet on a character, the one inside wins: a `<` of a tag inside an aside's words is a bracket, not the aside's words.
 

@@ -73,7 +73,7 @@ export function pathFromTheTop(name, here) {
   if (isWebAddress(name)) return name;
   if (partNotRead(name) !== null) return `\0${name}`;   // one "names no file" answer, the part's own (#1072)
   const top = fromTheTop(name);
-  const folder = top || !here ? COMPARED_TOP : `${COMPARED_TOP}${here.split('/').map(encodeURIComponent).join('/')}/`;
+  const folder = top || !here ? COMPARED_TOP : `${COMPARED_TOP}${addressOfPath(here)}/`;
   let url;
   try { url = new URL((top ? name.slice(1) : name).replace(STRAY_PERCENT, '%25'), folder); } catch { return `\0${name}`; }
   if (url.protocol !== 'file:' || /%2f/i.test(url.pathname)) return `\0${name}`;   // no file, or an escaped `/`
@@ -148,6 +148,17 @@ export function pageAddressOf(name, { here = '', top = '', carried = null } = {}
   if (onTheWeb || !namesAFile(name)) return name;
   if (fromTheTop(name)) return from(top, name.slice(1));
   return here === '' ? name : from(here, name);
+}
+
+/**
+ * A path from a folder's top (`guide/field notes.html`), written as a web address: each name in it encoded, its slashes
+ * kept (`guide/field%20notes.html`). A built page's address is its file's path so written (spec-internal-links.md,
+ * "Output URLs").
+ * @param {string} path
+ * @returns {string}
+ */
+export function addressOfPath(path) {
+  return String(path).split('/').map(encodeURIComponent).join('/');
 }
 
 /** A name written from a folder that is a way from the page ('' where it stands, `../`) or the address of one. */

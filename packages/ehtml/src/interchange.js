@@ -2528,12 +2528,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "book-part-bibliography",
           "from": "book-part[type=bibliography]",
           "frame": "book",
-          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "book-part[book-part-type=bibliography]",
           "back": "book-part",
           "round-trip": "maps",
-          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): its title is the list's heading; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`.",
+          "note": "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); its title is the part's; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`.",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -3454,8 +3454,8 @@ export const INTERCHANGE = deepFreeze({
           "choice": "math",
           "to": "disp-formula",
           "back": "display-math",
-          "round-trip": "maps",
-          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
+          "round-trip": "degrades",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body in LaTeX's math-mode array of three columns, `\\begin{array}{rcl}` (#549), and it comes back as a `<display-math>` holding that array. It shows the same three columns, but with its cells in text style, so a fraction there is smaller than on the page, which sets the outer columns in display style as LaTeX sets an `eqnarray`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3490,8 +3490,8 @@ export const INTERCHANGE = deepFreeze({
           "choice": "math",
           "to": "disp-formula",
           "back": "display-math",
-          "round-trip": "maps",
-          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
+          "round-trip": "degrades",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body in LaTeX's math-mode array of three columns, `\\begin{array}{rcl}` (#549), and it comes back as a `<display-math>` holding that array. It shows the same three columns, but with its cells in text style, so a fraction there is smaller than on the page, which sets the outer columns in display style as LaTeX sets an `eqnarray`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6125,12 +6125,12 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "bibliography-full",
-          "from": "bibliography[type=full]",
-          "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "from": "bibliography[references-from=library]",
+          "example": "Read on.\n\n<bibliography references-from=library />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "choice",
           "choice": "citation-form",
           "to": "ref-list",
-          "back": "bibliography[type=full]",
+          "back": "bibliography[references-from=library]",
           "round-trip": "degrades",
           "note": "A list that asks for every work: a `<ref>` for each, the cited ones first. It comes back as the same setting, since the list holds a work no citation names; the works have new keys.",
           "frame": "body",
@@ -6140,9 +6140,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -6156,11 +6156,46 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-place",
+          "from": "bibliography[references-from^=@]",
+          "example": "<# #sec:field | Field work #>\n\nSupported by data <cite @goodall2024>.\n\n<bibliography references-from=@sec:field />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "ref-list",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "message": "A list of one place's or one library's works (`references-from=@…`) is the page's alone; the JATS file holds one list of every work cited.",
+          "note": "A list narrowed to a place is the page's alone: JATS writes its one document-wide `<ref-list>` of every work cited in `<back>` (interpreter.md, \"JATS\"). It comes back as a list of every work.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "references-from",
+                  "op": "^=",
+                  "value": "@",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref-list",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -6227,7 +6262,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "Alpha bravo.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
           "disposition": "none",
           "message": "A library entry that the document's list of references does not hold is not written.",
-          "note": "The list holds the works the document cites, unless it asks for every work (`type=full`).",
+          "note": "The list holds the works the document cites, unless it asks for every work (`references-from=library`).",
           "round-trip": "none",
           "frame": "body",
           "selectors": {
@@ -9776,8 +9811,8 @@ export const INTERCHANGE = deepFreeze({
           "frame": "back",
           "example": "    <ref-list><title>References</title><ref id=\"r1\"><label>1</label><element-citation publication-type=\"journal\"><person-group person-group-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year><volume>12</volume><fpage>1</fpage><lpage>9</lpage><pub-id pub-id-type=\"doi\">10.1234/x</pub-id></element-citation></ref></ref-list>",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
-          "note": "An article lists what it lists, cited by name or not, so the list asks for every work of its library (`type=full`).",
+          "to": "bibliography[references-from=library]",
+          "note": "An article lists what it lists, cited by name or not, so the list asks for every work of its library (`references-from=library`).",
           "selectors": {
             "from": {
               "name": "ref-list",
@@ -9789,9 +9824,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -16643,12 +16678,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "book-part-bibliography",
           "from": "book-part[type=bibliography]",
           "frame": "book",
-          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Meta[key=biblio-title]",
           "back": "bibliography",
           "round-trip": "degrades",
-          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): biblatex prints a book's list as an unnumbered chapter of its own, under the heading the metadata names, so the part's title is that heading, and the part writes no heading where it stands (a second chapter of that name). Pandoc's template prints the list at the end of the book, so words written after the list stand where they are written, without its heading: the known problem of the list's place (#983). It comes back as the list where `\\printbibliography` stands.",
+          "note": "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); biblatex prints a book's list as an unnumbered chapter of its own, under the heading the metadata names, so the part's title is that heading, and the part writes no heading where it stands (a second chapter of that name). Pandoc's template prints the list at the end of the book, so words written after the list stand where they are written, without its heading: the known problem of the list's place (#983). It comes back as the list where `\\printbibliography` stands.",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -16746,12 +16781,12 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "bibliography-full",
-          "from": "bibliography[type=full]",
-          "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "from": "bibliography[references-from=library]",
+          "example": "Read on.\n\n<bibliography references-from=library />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "choice",
           "choice": "citation-style",
           "to": "Meta[key=bibliography]",
-          "back": "bibliography[type=full]",
+          "back": "bibliography[references-from=library]",
           "round-trip": "maps",
           "note": "A list that asks for every work: `\\nocite{*}` before `\\printbibliography`, which Pandoc's writer writes from the metadata's entry `nocite`.",
           "frame": "body",
@@ -16761,9 +16796,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -16783,11 +16818,53 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-place",
+          "from": "bibliography[references-from^=@]",
+          "example": "<# #sec:field | Field work #>\n\nSupported by data <cite @goodall2024>.\n\n<bibliography references-from=@sec:field />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Meta[key=bibliography]",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "message": "A list of one place's or one library's works (`references-from=@…`) is written as the format's list of every work cited.",
+          "limit": "language",
+          "note": "A list narrowed to a place: Pandoc's template prints one list of every work cited (biblatex's `refsection` and `refsegment` would print a place's, which the template does not write), and the run says so. It comes back as a list of every work.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "references-from",
+                  "op": "^=",
+                  "value": "@",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "bibliography",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -18761,7 +18838,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@probe2024\"",
           "disposition": "none",
-          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).",
+          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).",
           "report": "summary",
           "limit": "language",
           "selectors": {
@@ -18786,7 +18863,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@*\"\nbibliography: probe.bib",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
+          "to": "bibliography[references-from=library]",
           "note": "Every list the document places carries the setting; where it places none, a list is written at the end, where the page would add one (\"The list of references\"). A request that holds works by name as well asks for every work.",
           "selectors": {
             "from": {
@@ -18805,9 +18882,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -20738,7 +20815,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "display-math[environment=gather]",
           "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
           "limit": "language",
-          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "note": "Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\\begin{array}{rcl}` (#549).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -28702,11 +28779,11 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "bibliography-full",
-          "from": "bibliography[type=full]",
-          "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "from": "bibliography[references-from=library]",
+          "example": "Read on.\n\n<bibliography references-from=library />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Div[id=refs]",
-          "back": "bibliography[type=full]",
+          "back": "bibliography[references-from=library]",
           "round-trip": "maps",
           "note": "A list that asks for every work: the list's block, and the metadata's entry `nocite: \"@*\"`, the format's own request. It comes back as the same setting.",
           "frame": "body",
@@ -28716,9 +28793,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -28738,11 +28815,53 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-place",
+          "from": "bibliography[references-from^=@]",
+          "example": "<# #sec:field | Field work #>\n\nSupported by data <cite @goodall2024>.\n\n<bibliography references-from=@sec:field />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Div[id=refs]",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "message": "A list of one place's or one library's works (`references-from=@…`) is written as the format's list of every work cited.",
+          "limit": "language",
+          "note": "A list narrowed to a place (interpreter.md, \"What a list holds\"): Pandoc has no list of one place's works, so it fills the block with every work cited, and the run says so. Pandoc's extension `section-bibliographies` makes lists by heading level, not by name. It comes back as a list of every work.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "references-from",
+                  "op": "^=",
+                  "value": "@",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -30242,12 +30361,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "book-part-bibliography",
           "from": "book-part[type=bibliography]",
           "frame": "book",
-          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Header[level=1]",
           "back": "bibliography",
           "round-trip": "degrades",
-          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article.",
+          "note": "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); a first-level heading with its title, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article.",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -31298,7 +31417,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@probe2024\"",
           "disposition": "none",
-          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).",
+          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).",
           "report": "summary",
           "limit": "language",
           "selectors": {
@@ -31322,7 +31441,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@*\"\nbibliography: probe.bib",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
+          "to": "bibliography[references-from=library]",
           "note": "Every list the document places carries the setting; where it places none, a list is written at the end, where the page would add one (\"The list of references\"). A request that holds works by name as well asks for every work.",
           "selectors": {
             "from": {
@@ -31341,9 +31460,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -33199,7 +33318,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "display-math[environment=gather]",
           "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
           "limit": "language",
-          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "note": "Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\\begin{array}{rcl}` (#549).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -40008,12 +40127,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "book-part-bibliography",
           "from": "book-part[type=bibliography]",
           "frame": "book",
-          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Header[level=1]",
           "back": "bibliography",
           "round-trip": "degrades",
-          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article.",
+          "note": "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); a first-level heading with its title, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article.",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -42176,11 +42295,11 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "bibliography-full",
-          "from": "bibliography[type=full]",
-          "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "from": "bibliography[references-from=library]",
+          "example": "Read on.\n\n<bibliography references-from=library />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Div[id=refs]",
-          "back": "bibliography[type=full]",
+          "back": "bibliography[references-from=library]",
           "round-trip": "maps",
           "note": "A list that asks for every work: the block Quarto fills, with no heading, and the metadata's entry `nocite: \"@*\"`, Quarto's own request.",
           "frame": "body",
@@ -42190,9 +42309,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -42212,11 +42331,53 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-place",
+          "from": "bibliography[references-from^=@]",
+          "example": "<# #sec:field | Field work #>\n\nSupported by data <cite @goodall2024>.\n\n<bibliography references-from=@sec:field />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Div[id=refs]",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "message": "A list of one place's or one library's works (`references-from=@…`) is written as the format's list of every work cited.",
+          "limit": "language",
+          "note": "A list narrowed to a place: Quarto has no list of one place's works, so it fills the block with every work cited, and the run says so. It comes back as a list of every work.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "references-from",
+                  "op": "^=",
+                  "value": "@",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -42910,7 +43071,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@probe2024\"",
           "disposition": "none",
-          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).",
+          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).",
           "report": "summary",
           "limit": "language",
           "selectors": {
@@ -42935,7 +43096,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@*\"\nbibliography: probe.bib",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
+          "to": "bibliography[references-from=library]",
           "note": "Every list the document places carries the setting; where it places none, a list is written at the end, where the page would add one (\"The list of references\"). A request that holds works by name as well asks for every work.",
           "selectors": {
             "from": {
@@ -42954,9 +43115,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -44887,7 +45048,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "display-math[environment=gather]",
           "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
           "limit": "language",
-          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "note": "Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\\begin{array}{rcl}` (#549).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -45622,13 +45783,40 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "figure-alt",
+          "from": "Figure",
+          "variant": "whose picture has a `fig-alt` description",
+          "example": "![A cup.](probe.png){#fig-probe fig-alt=\"A brown cup.\"}",
+          "disposition": "maps",
+          "to": "fig[alt]",
+          "note": "Its picture's `fig-alt` supplies the text for screen readers, even when empty. Without it the picture's description still supplies the text. The caption is unchanged.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "alt",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "quarto-image-alone",
           "from": "Image",
           "variant": "alone in a paragraph or a tight block",
-          "example": "![](probe.png){width=40%}",
+          "example": "![](probe.png){width=40% fig-alt=\"A brown cup.\"}",
           "disposition": "maps",
-          "to": "fig[numbered=false][width]",
-          "note": "It takes in the paragraph it is alone in. Its description, if it has one, becomes the figure's `alt`. Pandoc's Markdown makes a figure of an image with a caption. One with a figure's label is `figure-bare`'s.",
+          "to": "fig[numbered=false][width][alt]",
+          "note": "It takes in the paragraph it is alone in. Its `fig-alt`, or its description if absent, becomes the figure's `alt`. Pandoc's Markdown makes a figure of an image with a caption. One with a figure's label is `figure-bare`'s.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -45649,6 +45837,10 @@ export const INTERCHANGE = deepFreeze({
                   "name": "width",
                   "op": "present",
                 },
+                {
+                  "name": "alt",
+                  "op": "present",
+                },
               ],
             },
           },
@@ -45657,9 +45849,9 @@ export const INTERCHANGE = deepFreeze({
           "id": "figure-bare",
           "from": "Image[id^=fig-]",
           "variant": "alone in a paragraph or a tight block, with a figure's label and no caption",
-          "example": "![](probe.png){#fig-probe width=40%}",
+          "example": "![](probe.png){#fig-probe width=40% fig-alt=\"A brown cup.\"}",
           "disposition": "maps",
-          "to": "fig[width]",
+          "to": "fig[width][alt]",
           "note": "It takes in the paragraph it is alone in, as `quarto-image-alone` does, and is numbered, as Quarto numbers it. A picture with another id, or none, is `quarto-image-alone`'s.",
           "frame": "body",
           "selectors": {
@@ -45680,6 +45872,10 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [
                 {
                   "name": "width",
+                  "op": "present",
+                },
+                {
+                  "name": "alt",
                   "op": "present",
                 },
               ],
@@ -48160,7 +48356,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@probe2024\"",
           "disposition": "none",
-          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).",
+          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).",
           "report": "summary",
           "limit": "language",
           "selectors": {
@@ -48185,7 +48381,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@*\"\nbibliography: probe.bib",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
+          "to": "bibliography[references-from=library]",
           "note": "Every list the document places carries the setting; where it places none, a list is written at the end, where the page would add one (\"The list of references\"). A request that holds works by name as well asks for every work.",
           "selectors": {
             "from": {
@@ -48204,9 +48400,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -50137,7 +50333,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "display-math[environment=gather]",
           "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
           "limit": "language",
-          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "note": "Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\\begin{array}{rcl}` (#549).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -50876,13 +51072,41 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "quarto",
         },
         {
+          "id": "figure-alt",
+          "from": "Figure",
+          "variant": "whose picture has a `fig-alt` description",
+          "example": "![A cup.](probe.png){#fig-probe fig-alt=\"A brown cup.\"}",
+          "disposition": "maps",
+          "to": "fig[alt]",
+          "note": "Its picture's `fig-alt` supplies the text for screen readers, even when empty. Without it the picture's description still supplies the text. The caption is unchanged.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "alt",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "quarto",
+        },
+        {
           "id": "quarto-image-alone",
           "from": "Image",
           "variant": "alone in a paragraph or a tight block",
-          "example": "![](probe.png){width=40%}",
+          "example": "![](probe.png){width=40% fig-alt=\"A brown cup.\"}",
           "disposition": "maps",
-          "to": "fig[numbered=false][width]",
-          "note": "It takes in the paragraph it is alone in. Its description, if it has one, becomes the figure's `alt`. Pandoc's Markdown makes a figure of an image with a caption. One with a figure's label is `figure-bare`'s.",
+          "to": "fig[numbered=false][width][alt]",
+          "note": "It takes in the paragraph it is alone in. Its `fig-alt`, or its description if absent, becomes the figure's `alt`. Pandoc's Markdown makes a figure of an image with a caption. One with a figure's label is `figure-bare`'s.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -50903,6 +51127,10 @@ export const INTERCHANGE = deepFreeze({
                   "name": "width",
                   "op": "present",
                 },
+                {
+                  "name": "alt",
+                  "op": "present",
+                },
               ],
             },
           },
@@ -50912,9 +51140,9 @@ export const INTERCHANGE = deepFreeze({
           "id": "figure-bare",
           "from": "Image[id^=fig-]",
           "variant": "alone in a paragraph or a tight block, with a figure's label and no caption",
-          "example": "![](probe.png){#fig-probe width=40%}",
+          "example": "![](probe.png){#fig-probe width=40% fig-alt=\"A brown cup.\"}",
           "disposition": "maps",
-          "to": "fig[width]",
+          "to": "fig[width][alt]",
           "note": "It takes in the paragraph it is alone in, as `quarto-image-alone` does, and is numbered, as Quarto numbers it. A picture with another id, or none, is `quarto-image-alone`'s.",
           "frame": "body",
           "selectors": {
@@ -50935,6 +51163,10 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [
                 {
                   "name": "width",
+                  "op": "present",
+                },
+                {
+                  "name": "alt",
                   "op": "present",
                 },
               ],
@@ -53958,7 +54190,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@probe2024\"",
           "disposition": "none",
-          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).",
+          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).",
           "report": "summary",
           "limit": "language",
           "selectors": {
@@ -53983,7 +54215,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@*\"\nbibliography: probe.bib",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
+          "to": "bibliography[references-from=library]",
           "note": "Every list the document places carries the setting; where it places none, a list is written at the end, where the page would add one (\"The list of references\"). A request that holds works by name as well asks for every work.",
           "selectors": {
             "from": {
@@ -54002,9 +54234,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -55935,7 +56167,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "display-math[environment=gather]",
           "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
           "limit": "language",
-          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "note": "Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\\begin{array}{rcl}` (#549).",
           "frame": "body",
           "selectors": {
             "from": {

@@ -55,9 +55,9 @@ export function run_tests() {
       const r = enscribe(['build', join(site, 'index.emd'), '-o', join(dir, 'built')]);
       assert.equal(r.code, 0, `the site builds (got ${r.code}: ${r.said})`);
       assert.equal(count(r.said, NO_CHAPTERS), 2, `each book page says it once (got: ${r.said})`);
-      // A page's address is made from its title: "Tea Shelf" is at tea-shelf/, "Tea Cellar" at tea-cellar/.
-      for (const [title, at] of [['Tea Shelf', 'tea-shelf'], ['Tea Cellar', 'tea-cellar']]) {
-        const page = join(dir, 'built', at, 'index.html');
+      // A page stands where its file stands (#939): the book written in shelf.emd at shelf.html, cellar.emd at cellar.html.
+      for (const [title, at] of [['Tea Shelf', 'shelf.html'], ['Tea Cellar', 'cellar.html']]) {
+        const page = join(dir, 'built', at);
         assert.ok(existsSync(page), `${title}: the book page is at its address`);
         const html = readFileSync(page, 'utf8');
         assert.ok(html.includes(title) && html.includes('This book has no chapters yet.'), `${title}: the page is the book's cover`);

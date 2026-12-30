@@ -163,7 +163,8 @@ Registers:
 |---|---|---|---|
 | `style` | kwarg | `author-year` `numbered` `footnote` `custom` | Future — not yet implemented: |
 | `sort` | kwarg | `alpha` `citation-order` `year` `none` (default `alpha`) | Future — not yet implemented: |
-| `type` | kwarg | `cited-only` `full` `hybrid` (default `cited-only`) | Which works the list holds. |
+| `references-from` | kwarg | (default `anywhere`) | Where the list's works come from (interpreter.md §3.12, "What a list holds"; design-list-scope-1.md, reply 39-100). |
+| `type` | kwarg | `cited-only` `full` (default `cited-only`) | The older spelling of references-from. |
 | `+numbered` / `-numbered` | flag | default off | Whether a titled list's title takes a number, as a section's does. |
 | `+listed` / `-listed` | flag | default on | Whether a titled list's title appears in the generated table of contents, as a section's does. |
 </table>

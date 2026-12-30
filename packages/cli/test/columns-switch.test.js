@@ -64,10 +64,10 @@ const SIDEBAR = 14 + 2, BESIDE = 56.25;
 const roomBeside = (width, size) => (width >= BESIDE * size ? width - SIDEBAR * size : width);
 const WIDE = 2400;   // wider than the old 84rem frame at 24 px too (2016 px)
 const ON_A_SITE = {
-  'a book with both lists': { built: 'a-book/the-second-chapter.html', live: '?page=a-book&chapter=the-second-chapter' },
-  'a book with margin notes': { built: 'a-book/the-second-chapter.html', live: '?page=a-book&chapter=the-second-chapter' },
-  'an article with contents': { built: 'an-article/index.html', live: '?page=an-article' },
-  'an article with contents and margin notes': { built: 'an-article/index.html', live: '?page=an-article' },
+  'a book with both lists': { built: 'the-second-chapter.html', live: '?page=a-book&chapter=the-second-chapter' },
+  'a book with margin notes': { built: 'the-second-chapter.html', live: '?page=a-book&chapter=the-second-chapter' },
+  'an article with contents': { built: 'contents.html', live: '?page=an-article' },
+  'an article with contents and margin notes': { built: 'both-a.html', live: '?page=an-article' },
 };
 const siteSource = (stem) => '<meta type=website>\n<title | A site>\n</meta>\n\n<config sidebar />\n\n<nav>\n'
   + `<item src="home" +homepage | Home>\n<item src="${stem}" | The page>\n</nav>\n`;

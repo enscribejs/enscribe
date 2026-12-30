@@ -116,7 +116,7 @@ import { enscribeParser } from '../parser/index.js';
 // Relative path import: @enscribejs/enscribe/parser does not re-export this module via
 // its package exports field; we access it directly within the workspace.
 import remarkRecursiveContent from '../parser/recursive-content.js';
-import remarkRecoverUnclosedTags, { recoverUnclosed } from './plugins/recover-unclosed-tags.js';
+import remarkRecoverUnclosedTags, { recoverUnclosed, recoveryOf } from './plugins/recover-unclosed-tags.js';
 import { FLOW_TAGNAMES, INLINE_TAGNAMES, languageParser } from './lib/content-model.js';
 import { paragraphHandler } from './handlers/paragraph.js';
 import { toHast, defaultHandlers } from 'mdast-util-to-hast';
@@ -700,7 +700,11 @@ export function enscribeReading(options = {}) {
   // enscribeParser()), so recovered blocks parse identically to top-level flow;
   // it runs BEFORE recursive-content so the recovered tags get their own content parsed normally.
   const recoveryProcessor = unified().use(remarkParse).use(languageParser());
-  this.use(remarkRecoverUnclosedTags, { processor: recoveryProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor });
+  const recoveryReaders = { processor: recoveryProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor };
+  this.use(remarkRecoverUnclosedTags, recoveryReaders);
+  // Kept with the pipeline: every other reader of a text recovers what it reads with it, right after reading it and
+  // before placing it or putting it together with other files (shorthand-syntax.md, "A tag that a blank line ends").
+  this.data('enscribeRecoverText', recoveryOf(recoveryReaders));
 
   // 1. Parse pipe-content strings into mdast children. In sigil/canonical mode the
   //    inner processor is the matching registers-off one (the register(s) stay off
@@ -985,6 +989,9 @@ export function enscribeRendering(options = {}) {
         // drawn only (`warnedAs`), so its warning is lost with that file (#958, the minipage line).
         // The box's words, read as a document, stand where they stand in the file (#524).
         const body = proc.parse(bodySource);
+        // Recovered with its own words, before it is placed in the file (shorthand-syntax.md, "A tag that a blank line
+        // ends"): its run has no text of its own to read again.
+        proc.data('enscribeRecoverText')(body, bodySource);
         if (node.contentPlaces) placeIn(body.children, node.contentPlaces);
         const resolved = proc.runSync(body, childFile);
         node.minipageResolved = projectMinipageBody(resolved);
@@ -1501,6 +1508,9 @@ export function readSourceConstructs(source, options = {}, processor = buildRead
   const read = (text, places, run) => {
     const file = new VFile({ value: text });
     const tree = (run === 'rows' ? processor.data('enscribeInnerReader') : processor).parse(file);
+    // A box's words and a `<table md>`'s rows are recovered with their own words before they are placed, as the
+    // render's box is; the run then leaves them recovered.
+    processor.data('enscribeRecoverText')(tree, text);
     placeIn(tree.children, places);
     const done = processor.runSync(tree, file);
     kinds.set(done, file.data[ENSCRIBE_DOC_TYPE]);

@@ -132,7 +132,7 @@ export async function run_tests() {
     });
     // Built.
     const { pages, warnings } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '' });
-    const page = pages.get('page/index.html') ?? '';
+    const page = pages.get('sub/page.html') ?? '';   // it stands where its file stands (#939)
     assert.ok(page.includes('Words beside the page.'), `#1068: the built page reads the file beside its own file (warnings: ${warnings.join(' | ')})`);
     assert.ok(!page.includes('Words at the top.'), '#1068: … not the one at the site\'s top');
     const book = [...pages].filter(([name]) => name.startsWith('a-book/')).map(([, html]) => html).join('');

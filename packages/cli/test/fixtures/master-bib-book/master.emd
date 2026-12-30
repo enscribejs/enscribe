@@ -4,7 +4,7 @@
 <library src="references.bib" />
 </data>
 
-<chapter src=ch1.emd />
-<chapter src=ch2.emd />
+<chapter #ch:ratios src=ch1.emd />
+<chapter #ch:burnout src=ch2.emd />
 
 <bibliography />

@@ -52,7 +52,8 @@ test('an author-date style is as before: no number, the list by name', () => {
 
 /** A book from its chapter files, rendered; the master's words stand before its chapters. */
 function renderBook(children, { before = '', config = '' } = {}) {
-  const chapters = Object.keys(children).map((name) => `<chapter src=${name} />`).join('\n');
+  // Each chapter is labelled by its file's name (`#ch:c1`), so that a list can name it (references-from=@ch:c1).
+  const chapters = Object.keys(children).map((name) => `<chapter #ch:${name.replace(/\.emd$/, '')} src=${name} />`).join('\n');
   const master = `<meta type=book title=B />\n\n<config citation-style=vancouver ${config}/>\n\n${before}${chapters}\n\n${LIBRARY}`;
   const proc = buildEnscribePipeline({ embedResources: false });
   const file = new VFile({ path: 'master.emd' });
@@ -66,12 +67,12 @@ function renderBook(children, { before = '', config = '' } = {}) {
   return { parts: chunks.filter((c) => !isList(c)), back: (back === -1 ? '' : html.slice(back)) + (chunks.find(isList) ?? '') };
 }
 
-test('a book whose chapters keep lists of their own numbers each chapter\'s works apart', () => {
+test('a book whose chapters keep lists of their own, each naming its chapter, numbers each chapter\'s works apart', () => {
   const children = {
-    'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @a2001> and <cite @c2003>.\n\n<bibliography />\n',
-    'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @c2003> and <cite @never1>.\n\n<bibliography />\n',
+    'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @a2001> and <cite @c2003>.\n\n<bibliography references-from=@ch:one />\n',
+    'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @c2003> and <cite @never1>.\n\n<bibliography references-from=@ch:two />\n',
   };
-  const master = `<meta type=book title=B />\n\n<config citation-style=vancouver />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${LIBRARY}`;
+  const master = `<meta type=book title=B />\n\n<config citation-style=vancouver />\n\n<chapter #ch:one src=c1.emd />\n<chapter #ch:two src=c2.emd />\n\n${LIBRARY}`;
   const proc = buildEnscribePipeline({ embedResources: false });
   const file = new VFile({ path: 'master.emd' });
   const tree = assembleMasterDocument({ source: master, readFile: (p) => children[p], resolve: (r) => r, parse: (s) => proc.parse(s) });
@@ -95,34 +96,36 @@ test('a citation in a footnote counts where the note is marked, in its chapter\'
 
 test('a note the page collects at the book\'s end is cited there: its citation is the book\'s, not its chapter\'s (review 1)', () => {
   const { parts, back } = renderBook(
-    { 'c1.emd': '<meta type=book-part title="One" />\n\nText<note | see <cite @never1>> then <cite @a2001>.\n\n<bibliography />\n' },
-    { before: '<bibliography />\n\n', config: 'note-scope=document ' });
+    { 'c1.emd': '<meta type=book-part title="One" />\n\nText<note | see <cite @never1>> then <cite @a2001>.\n\n<bibliography references-from=@ch:c1 />\n' },
+    { before: '<bibliography | Works>\n\n', config: 'note-scope=document ' });
   assert.deepEqual(citesOf(parts[0]), ['(1)'], 'Ash is the first work of its chapter\'s list');
   assert.deepEqual(listOf(parts[0]), [['Ash']]);
   assert.deepEqual(citesOf(back).slice(0, 1), ['(1)'], 'Birch is the first work of the book\'s list');
   assert.deepEqual(listOf(back), [['Birch', 'Ash']]);
 });
 
-test('beside the chapters\' own lists, a chapter that cites and holds no list gets its own, and takes its numbers from it (review 2; reply 29-112)', () => {
+test('beside a chapter\'s own list, a chapter that cites and holds no list gets none, and takes its numbers from the book\'s list (reply 39-100)', () => {
   const { parts, back } = renderBook({
-    'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @a2001> and <cite @never1>.\n\n<bibliography />\n',
+    'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @a2001> and <cite @never1>.\n\n<bibliography references-from=@ch:c1 />\n',
     'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @c2003> and <cite @a2001>.\n',
-  }, { before: '<bibliography />\n\n' });
+  }, { before: '<bibliography | Works>\n\n' });
   assert.deepEqual(citesOf(parts[0]), ['(1)', '(2)'], 'chapter one, by its own list');
-  assert.deepEqual(citesOf(parts[1]), ['(1)', '(2)'], 'chapter two, by the list added at its end');
-  assert.deepEqual(listOf(parts[1]), [['Cedar', 'Ash']]);
+  // The book's list numbers every work in the book's citing order: Ash 1, Birch 2, Cedar 3.
+  assert.deepEqual(citesOf(parts[1]), ['(3)', '(1)'], 'chapter two, by the book\'s list');
+  assert.deepEqual(listOf(parts[1]), [], 'no list is added to chapter two');
   assert.deepEqual(listOf(back), [['Ash', 'Birch', 'Cedar']], 'the book\'s list, which the master writes, holds every work');
 });
 
-test('beside the chapters\' own lists, the works cited outside every chapter get a list at the book\'s end, which numbers them (reply 29-112)', () => {
-  // The note's citation comes after chapter one's: numbered by every record it would be (2); its own list makes it (1).
+test('a citation outside every named place takes its number from the book\'s list (reply 39-100)', () => {
+  // The note the page collects at the book's end leaves chapter one, so its citation is the book's: Birch, the book's
+  // second work in citing order.
   const { parts, back } = renderBook(
-    { 'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @a2001> then text<note | see <cite @never1>>.\n\n<bibliography />\n' },
-    { config: 'note-scope=document ' });
+    { 'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @a2001> then text<note | see <cite @never1>>.\n\n<bibliography references-from=@ch:c1 />\n' },
+    { before: '<bibliography | Works>\n\n', config: 'note-scope=document ' });
   assert.deepEqual(citesOf(parts[0]), ['(1)'], 'Ash, by its chapter\'s list');
   assert.deepEqual(listOf(parts[0]), [['Ash']]);
-  assert.deepEqual(listOf(back), [['Birch']], 'the list at the book\'s end holds only the work cited outside every chapter');
-  assert.deepEqual(citesOf(back), ['(1)'], 'and the note\'s citation is its first work');
+  assert.deepEqual(listOf(back), [['Ash', 'Birch']], 'the book\'s list holds every work');
+  assert.deepEqual(citesOf(back), ['(2)'], 'and the note\'s citation is numbered by it');
 });
 
 test('a citation in a box\'s note counts where the note is marked (review 4)', () => {
@@ -185,20 +188,20 @@ test('with a list of the cited works, the one work of that year needs no letter'
   assert.ok(/Smith, J\. \(2020\)\. First book/.test(r.list) && !/2020b/.test(r.list), `the list: ${r.list}`);
 });
 
-test('in a book, a chapter\'s own list of every work gives its citations their letters, and a chapter\'s list of its cited works none', () => {
+test('in a book, a list of every work gives letters to the citations outside every named place, and a chapter\'s list of its cited works none', () => {
   const children = {
-    'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @smith2020a>.\n\n<bibliography type=full />\n',
-    'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @smith2020b>.\n\n<bibliography />\n',
+    'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @smith2020a>.\n\n<bibliography references-from=library />\n',
+    'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @smith2020b>.\n\n<bibliography references-from=@ch:two />\n',
     'c3.emd': '<meta type=book-part title="Three" />\n\nCites <cite @smith2020a>.\n',
   };
-  const master = `<meta type=book title=B />\n\n<config citation-style=apa />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n<chapter src=c3.emd />\n\n${TWINS}`;
+  const master = `<meta type=book title=B />\n\n<config citation-style=apa />\n\n<chapter src=c1.emd />\n<chapter #ch:two src=c2.emd />\n<chapter src=c3.emd />\n\n${TWINS}`;
   const proc = buildEnscribePipeline({ embedResources: false });
   const file = new VFile({ path: 'master.emd' });
   const tree = assembleMasterDocument({ source: master, readFile: (p) => children[p], resolve: (r) => r, parse: (src) => proc.parse(src) });
   const parts = String(proc.stringify(proc.runSync(tree, file), file)).split(/<book-part[ >]/).slice(1);
   assert.deepEqual(citesOf(parts[0]), ['(Smith, 2020a)'], 'chapter one, whose list holds both works');
   assert.deepEqual(citesOf(parts[1]), ['(Smith, 2020)'], 'chapter two, whose list holds its one work');
-  assert.deepEqual(citesOf(parts[2]), ['(Smith, 2020)'], 'chapter three, whose list Enscribe adds and which holds its one work');
+  assert.deepEqual(citesOf(parts[2]), ['(Smith, 2020a)'], 'chapter three, in no named place, worded against the list of every work');
 });
 
 test('a marker the page does not fill (in a box) adds no list, and the citation is worded against none', () => {
@@ -233,8 +236,8 @@ test('in a numbered style, a narrative citation tells two authors of one name ap
 });
 
 test('in a book, a list of every work at the book\'s level gives letters to the citations outside the chapters, and each chapter\'s own list of its cited works none', () => {
-  const children = { 'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @smith2020a>.\n\n<bibliography />\n' };
-  const master = `<meta type=book title=B />\n\n<config citation-style=apa />\n\nOn the cover, <cite @smith2020b>.\n\n<chapter src=c1.emd />\n\n<bibliography type=full />\n\n${TWINS}`;
+  const children = { 'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @smith2020a>.\n\n<bibliography references-from=@ch:one />\n' };
+  const master = `<meta type=book title=B />\n\n<config citation-style=apa />\n\nOn the cover, <cite @smith2020b>.\n\n<chapter #ch:one src=c1.emd />\n\n<bibliography type=full />\n\n${TWINS}`;
   const proc = buildEnscribePipeline({ embedResources: false });
   const file = new VFile({ path: 'master.emd' });
   const tree = assembleMasterDocument({ source: master, readFile: (p) => children[p], resolve: (r) => r, parse: (src) => proc.parse(src) });

@@ -491,10 +491,14 @@ nothing else, and says nothing:
 </table>
 ```
 
-**Its readers.** CSV and TSV are read by `csv-parse` (the delegation principle,
-`notes/specs/idioms.md`; ruled 2026-12-22, reply 7): a value in double quotes may hold the delimiter, a
-line break, or a doubled quote. JSON is read by the platform's JSON reader and YAML by js-yaml: a list
-with one record or one list for each row. A byte-order mark at the start of the data is removed before
+**Its readers.** CSV and TSV are read by `csv-parse` (the delegation principle, `notes/specs/idioms.md`;
+ruled 2026-12-22, reply 7): a value in double quotes may hold the delimiter, a line break, or a doubled
+quote. JSON is read by the platform's JSON reader and YAML by js-yaml: a list with one record or one list
+for each row. js-yaml reads with its default schema without its dates (#980). So Enscribe shows a date in
+YAML, such as `2024-01-01` or `2024-01-01T10:30:00Z`, as the author wrote it. The default schema would
+make it a moment, shown in the time zone of the computer that made the page. Every other value is read as
+the default schema reads it: a number, `true` and `false`, `null`, and a merge key (`<<: *anchor`). So
+`5.0` shows as 5, as a number in JSON does. A byte-order mark at the start of the data is removed before
 any format is read.
 
 What the author expects decides how a value is read, not what a CSV standard says (Ariel's rule for

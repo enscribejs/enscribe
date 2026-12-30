@@ -71,7 +71,7 @@ export async function run_tests() {
     const out = join(dir, 'out');
     const r = spawnSync(process.execPath, [CLI, 'build', join(dir, 'index.emd'), '-o', out], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr || r.stdout);
-    const pages = { plain: join(out, 'a-page-without-a-rail', 'index.html'), rail: join(out, 'a-page-with-a-rail', 'index.html') };
+    const pages = { plain: join(out, 'plain.html'), rail: join(out, 'rail.html') };
     // Two sites with long names: a name that leaves the menu little room, and one that leaves it less than its widest
     // entry (the review's sizes: 65 and 104 characters).
     const named = {};
@@ -87,7 +87,7 @@ export async function run_tests() {
       writeSite(sub, name, more);
       const built = spawnSync(process.execPath, [CLI, 'build', join(sub, 'index.emd'), '-o', join(sub, 'out')], { encoding: 'utf8' });
       assert.equal(built.status, 0, built.stderr || built.stdout);
-      named[key] = join(sub, 'out', 'a-page-without-a-rail', 'index.html');
+      named[key] = join(sub, 'out', 'plain.html');
     }
 
     // ── Tier 1: the height, said once ─────────────────────────────────────────────────────────────────

@@ -57,6 +57,9 @@ export function readPage(source, { name = '', here = null, path, reader, pipelin
   }
   const parser = pipelineFor(false);
   const parsed = parser.parse(source);
+  // Recovered with its own text before anything looks for the parts it puts together: a tag left open gives back the
+  // entries it took (#1091; shorthand-syntax.md, "A tag that a blank line ends").
+  parser.data('enscribeRecoverText')(parsed, source);
   const isBook = classifyDocType(parsed).type === 'book';
   const proc = isBook ? pipelineFor(true) : parser;
   const several = hasMasterSrcEntries(parsed);

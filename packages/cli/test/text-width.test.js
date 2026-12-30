@@ -317,7 +317,7 @@ export async function run_tests() {
         const seen = [];
         for (const [surface, url] of Object.entries({
           'on its own': pathToFileURL(join(dir, `${stem}.html`)).href,
-          'on a website': pathToFileURL(join(site, 'out', stem, 'index.html')).href,
+          'on a website': pathToFileURL(join(site, 'out', `${stem}.html`)).href,
           'in a live folder': `http://127.0.0.1:${port}/${stem}-live/`,
         })) {
           await open(url, surface === 'in a live folder');
@@ -333,7 +333,7 @@ export async function run_tests() {
         for (const [page, chapterStem] of Object.entries(PAGES)) {
           const urls = {
             'on its own pages': pathToFileURL(join(dir, rel, 'own', `${chapterStem ?? 'index'}.html`)).href,
-            'on a website': pathToFileURL(join(dir, rel, 'site', 'out', 'a-book', `${chapterStem ?? 'index'}.html`)).href,
+            'on a website': pathToFileURL(join(dir, rel, 'site', 'out', chapterStem ? `${chapterStem}.html` : 'book.html')).href,
             'in the live folder': `http://127.0.0.1:${port}/${rel}/live/${chapterStem ? `?chapter=${chapterStem}` : ''}`,
           };
           if (chapterStem === 'the-first-chapter') urls['on one page'] = pathToFileURL(join(dir, rel, 'one.html')).href;
@@ -377,13 +377,13 @@ export async function run_tests() {
     const TUFTE = 672 - 2 * PAD;   // tufte's text, 42rem
     const sitePages = [
       ['a website with text-width=40rem in its main file', 'width-site', [
-        ['the page plain', 'index.html', 'page=plain', 640], ['the page own', 'own/index.html', 'page=own', 480],
-        ['the page themed', 'themed/index.html', 'page=themed', 640],
-        ['a chapter of a book with its own text-width=30rem', 'a-book/the-second-chapter.html', 'page=a-book&chapter=the-second-chapter', 480]]],
+        ['the page plain', 'index.html', 'page=plain', 640], ['the page own', 'own.html', 'page=own', 480],
+        ['the page themed', 'themed.html', 'page=themed', 640],
+        ['a chapter of a book with its own text-width=30rem', 'the-second-chapter.html', 'page=a-book&chapter=the-second-chapter', 480]]],
       ['a website with theme=compact in its main file', 'theme-site', [
-        ['the page plain', 'index.html', 'page=plain', 640 - 2 * PAD], ['the page themed', 'themed/index.html', 'page=themed', TUFTE],
-        ['the page unthemed, with theme=default', 'unthemed/index.html', 'page=unthemed', TEXT],
-        ['a chapter of a book with its own theme=tufte', 'a-book/the-second-chapter.html', 'page=a-book&chapter=the-second-chapter', TUFTE]]],
+        ['the page plain', 'index.html', 'page=plain', 640 - 2 * PAD], ['the page themed', 'themed.html', 'page=themed', TUFTE],
+        ['the page unthemed, with theme=default', 'unthemed.html', 'page=unthemed', TEXT],
+        ['a chapter of a book with its own theme=tufte', 'the-second-chapter.html', 'page=a-book&chapter=the-second-chapter', TUFTE]]],
     ];
     const lookOf = () => { const t = document.querySelector('.enscribe-body p'); return t ? `${getComputedStyle(t).fontSize} on ${getComputedStyle(document.body).backgroundColor}` : null; };
     const looks = {};
@@ -426,7 +426,7 @@ export async function run_tests() {
     if (!away.text || !near(away.text.right - away.text.left, 640 - 2 * PAD)) faults.push(`the live copy of a website with theme=compact: from the tufte book's page to the page plain, the text is ${away.text ? px(away.text.right - away.text.left) : 'not'} px wide, not ${640 - 2 * PAD}`);
     if (!back.text || !near(back.text.right - back.text.left, TUFTE)) faults.push(`the live copy of a website with theme=compact: back to the tufte book's page, the text is ${back.text ? px(back.text.right - back.text.left) : 'not'} px wide, not ${TUFTE}`);
     // A one-file copy of the book's page keeps the book's theme too.
-    await open(`${pathToFileURL(join(themeSite, 'out', 'a-book', 'a-book.html')).href}?chapter=the-second-chapter`, true, 'Words of the second chapter');
+    await open(`${pathToFileURL(join(themeSite, 'out', 'book.one-file.html')).href}?chapter=the-second-chapter`, true, 'Words of the second chapter');
     const copy = await p.eval(measure);
     looked++;
     if (!copy.text || !near(copy.text.right - copy.text.left, TUFTE)) faults.push(`a website with theme=compact in its main file, a one-file copy of the book with its own theme=tufte, its second chapter: the text is ${copy.text ? px(copy.text.right - copy.text.left) : 'not'} px wide, not ${TUFTE}`);
@@ -435,12 +435,12 @@ export async function run_tests() {
     for (const [folder, { book }] of Object.entries(WIDE_SITE)) {
       const out = join(dir, folder, 'out');
       const pages = {
-        'the page plain': [pathToFileURL(join(out, 'plain', 'index.html')).href, { left: 0, right: 0, free: 2 * LIST }],
-        'a one-file copy of the page plain': [pathToFileURL(join(out, 'plain', 'plain.html')).href, { left: 0, right: 0, free: 2 * LIST }, true],
-        'the page narrow, with wide=false': [pathToFileURL(join(out, 'narrow', 'index.html')).href, { left: 0, right: 0, free: 0 }],
-        'a one-file copy of the page narrow': [pathToFileURL(join(out, 'narrow', 'narrow.html')).href, { left: 0, right: 0, free: 0 }, true],
-        'the page listed, with a contents list on the left': [pathToFileURL(join(out, 'listed', 'index.html')).href, { left: LIST, right: 0, free: LIST }],
-        [`a chapter of the book, with <config ${WIDE_SITE[folder].bookConfig}>`]: [pathToFileURL(join(out, 'a-book', 'the-second-chapter.html')).href, book],
+        'the page plain': [pathToFileURL(join(out, 'plain.html')).href, { left: 0, right: 0, free: 2 * LIST }],
+        'a one-file copy of the page plain': [pathToFileURL(join(out, 'plain.one-file.html')).href, { left: 0, right: 0, free: 2 * LIST }, true],
+        'the page narrow, with wide=false': [pathToFileURL(join(out, 'narrow.html')).href, { left: 0, right: 0, free: 0 }],
+        'a one-file copy of the page narrow': [pathToFileURL(join(out, 'narrow.one-file.html')).href, { left: 0, right: 0, free: 0 }, true],
+        'the page listed, with a contents list on the left': [pathToFileURL(join(out, 'listed.html')).href, { left: LIST, right: 0, free: LIST }],
+        [`a chapter of the book, with <config ${WIDE_SITE[folder].bookConfig}>`]: [pathToFileURL(join(out, 'the-second-chapter.html')).href, book],
       };
       // The live copy of the site (#993).
       const live = `http://127.0.0.1:${port}/${folder}/live/`;

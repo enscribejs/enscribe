@@ -9,7 +9,7 @@
 [![npm](https://img.shields.io/npm/v/%40enscribejs%2Fenscribe?label=%40enscribejs%2Fenscribe)](https://www.npmjs.com/package/@enscribejs/enscribe)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-<!-- BEGIN made from the home page, docs-source/home/index.emd, by npm run docs:gen. Edit the words there, not here: this part is written again from the home page, and an edit made here is lost. -->
+<!-- BEGIN made from the home page, docs-source/home.emd, by npm run docs:gen. Edit the words there, not here: this part is written again from the home page, and an edit made here is lost. -->
 
 Enscribe is a new concept in document authoring and publishing: auto-rendering, source-based authoring in an app everyone already has—the web browser.
 
@@ -64,37 +64,37 @@ If you try Enscribe, you can say what you think, or ask a question, in [the proj
 
 [home]: https://enscribe.org/
 
-[authoring-guide]: https://enscribe.org/usage/authoring-guide/
+[authoring-guide]: https://enscribe.org/authoring-guide/
 
-[html-documents]: https://enscribe.org/usage/html-documents/
+[html-documents]: https://enscribe.org/html-documents/
 
-[theming]: https://enscribe.org/usage/theming/
+[theming]: https://enscribe.org/theming/
 
-[enscribe-vocabulary]: https://enscribe.org/usage/enscribe-vocabulary/
+[enscribe-vocabulary]: https://enscribe.org/enscribe-vocabulary/
 
-[ehtml]: https://enscribe.org/usage/ehtml/
+[ehtml]: https://enscribe.org/ehtml/
 
-[bring-your-document]: https://enscribe.org/import-and-export/bring-your-document/
+[bring-your-document]: https://enscribe.org/bring-your-document/
 
-[import-export]: https://enscribe.org/import-and-export/import-export/
+[import-export]: https://enscribe.org/import-export/
 
-[interchange]: https://enscribe.org/import-and-export/interchange/
+[interchange]: https://enscribe.org/interchange/
 
-[jats]: https://enscribe.org/import-and-export/jats/
+[jats]: https://enscribe.org/jats/
 
-[sample-longevity]: https://enscribe.org/import-and-export/sample-longevity/
+[sample-longevity]: https://enscribe.org/sample-longevity/
 
 [try-it]: https://enscribe.org/try-it/
 
-[compare]: https://enscribe.org/about/compare/
+[compare]: https://enscribe.org/compare/
 
-[what-works]: https://enscribe.org/about/what-works/
+[what-works]: https://enscribe.org/what-works/
 
-[known-rough-edges]: https://enscribe.org/about/known-rough-edges/
+[known-rough-edges]: https://enscribe.org/known-rough-edges/
 
-[design]: https://enscribe.org/about/design/
+[design]: https://enscribe.org/design/
 
-[contributors]: https://enscribe.org/about/contributors/
+[contributors]: https://enscribe.org/contributors/
 
 <!-- END made from the home page -->
 

@@ -348,7 +348,7 @@ import:
     frame: meta
     example: 'nocite: "@probe2024"'
     disposition: none
-    message: '`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).'
+    message: '`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).'
     report: summary
     limit: language
   - id: meta-nocite-all
@@ -359,7 +359,7 @@ import:
       nocite: "@*"
       bibliography: probe.bib
     disposition: maps
-    to: bibliography[type=full]
+    to: bibliography[references-from=library]
     note: "Every list the document places carries the setting; where it places none, a list is written at the end, where the page would add one (\"The list of references\"). A request that holds works by name as well asks for every work."
 
   # ── Blocks ────────────────────────────────────────────────────────────────
@@ -1030,7 +1030,7 @@ import:
     to: display-math[environment=gather]
     message: A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.
     limit: language
-    note: Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.
+    note: Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\begin{array}{rcl}` (#549).
   # A `\label` in a display's TeX, in whatever format it was written (ruled 2026-12-17 on #822): a label written in
   # LaTeX, renamed as one ("LaTeX written in Markdown", Labels). Every table that extends this one has these rows,
   # LaTeX's among them.
@@ -3216,11 +3216,11 @@ export:
     round-trip: maps
     note: "Pandoc places the list of references in the block whose id is `refs`; the block holds no heading, as the page gives the list none. It comes back as the list, where the block stands."
   - id: bibliography-full
-    from: bibliography[type=full]
+    from: bibliography[references-from=library]
     example: |-
       Read on.
 
-      <bibliography type=full />
+      <bibliography references-from=library />
 
       <data>
       <library format=bibtex>
@@ -3234,9 +3234,35 @@ export:
       </data>
     disposition: maps
     to: Div[id=refs]
-    back: bibliography[type=full]
+    back: bibliography[references-from=library]
     round-trip: maps
     note: "A list that asks for every work: the list's block, and the metadata's entry `nocite: \"@*\"`, the format's own request. It comes back as the same setting."
+  - id: bibliography-place
+    from: bibliography[references-from^=@]
+    example: |-
+      <# #sec:field | Field work #>
+
+      Supported by data <cite @goodall2024>.
+
+      <bibliography references-from=@sec:field />
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: degrades
+    to: Div[id=refs]
+    back: bibliography
+    round-trip: degrades
+    message: A list of one place's or one library's works (`references-from=@…`) is written as the format's list of every work cited.
+    limit: language
+    note: "A list narrowed to a place (interpreter.md, \"What a list holds\"): Pandoc has no list of one place's works, so it fills the block with every work cited, and the run says so. Pandoc's extension `section-bibliographies` makes lists by heading level, not by name. It comes back as a list of every work."
   - id: bibliography-title
     from: bibliography-title
     example: |-
@@ -3920,6 +3946,8 @@ export:
 
       The story begins <cite @rivera2020>.
 
+      <book-part type=bibliography -numbered | References>
+
       <bibliography />
 
       <data>
@@ -3931,7 +3959,7 @@ export:
     to: Header[level=1]
     back: bibliography
     round-trip: degrades
-    note: "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article."
+    note: "The part that holds a book's list of references (#994): one Enscribe makes around a titled list the main file writes outside a chapter, or one written with this type, as a book in one file writes it after its last chapter (here); a first-level heading with its title, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article."
   - id: book-part-appendix
     from: book-part[type=appendix]
     example: |-

@@ -70,7 +70,7 @@ ${library('ash', 'birch', 'cedar', 'elm', 'fir', 'gorse', 'ivy', 'yew')}`));
   {
     const { lists, page, messages } = render(article(`Text <cite @birch>.\n\n<bibliography type=full />\n\n${library('ash', 'birch', 'yew')}`));
     assert.deepEqual([...lists[0]].sort(), ['ash', 'birch', 'yew']);
-    assert.ok(page.includes('<bibliography data-bibliography-type="full">'), 'the page says what the list is');
+    assert.ok(/<bibliography data-bibliography-type="full"[\s>]/.test(page), 'the page says what the list is');
     assert.deepEqual(messages, []);
     console.log('PASS: #155 — `type=full` lists every work of the libraries');
   }
@@ -115,5 +115,5 @@ ${library('ash', 'birch', 'cedar', 'elm', 'fir', 'gorse', 'ivy', 'yew')}`));
     const { lists, messages } = render(article(`Text <cite @birch>.\n\n<bibliography type=cited-only />\n\n${library('ash', 'birch')}`));
     assert.deepEqual([lists, messages], [[['birch']], []]);
   }
-  console.log('PASS: #155 — `type=hybrid`, which is planned, and a type that is none list the cited works and say so; `cited-only` is the default by name');
+  console.log('PASS: #155 — `type=hybrid`, which is gone, and a type that is none list the cited works and say so; `cited-only` is the default by name');
 }

@@ -141,7 +141,10 @@ function collectWebsitePageSrcs(navModel, onRefused = () => {}) {
 export function discoverWebsitePages(masterSource) {
   const proc = buildEnscribePipeline({});
   const file = { data: {} };
-  proc.runSync(proc.parse(masterSource), file);
+  // Recovered with its own text as it is read: a tag or an HTML block left open hides no page from the menu.
+  const tree = proc.parse(masterSource);
+  proc.data('enscribeRecoverText')(tree, masterSource);
+  proc.runSync(tree, file);
   return collectWebsitePageSrcs(file.data[ENSCRIBE_NAV_MODEL]);
 }
 

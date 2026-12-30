@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { boxesWithoutLanguage } from '../../../docs-gen/check-code-languages.mjs';
 
-const PAGE = 'authoring_guide/sample.emd';
+const PAGE = 'authoring-guide/sample.emd';
 
 /** The lines the check names on a page, as numbers. */
 const linesNamed = (text) => boxesWithoutLanguage(PAGE, text).map((m) => Number(/, line (\d+):/.exec(m)[1]));
@@ -30,7 +30,7 @@ export function run_tests() {
       assert.deepEqual(linesNamed(`Words.\n\n${box}\n`), [3], `${spelling}: the check names its line`);
     }
     const [message] = boxesWithoutLanguage(PAGE, 'Words.\n\n<```\nls -l\n```>\n');
-    assert.equal(message, 'docs-source/authoring_guide/sample.emd, line 3: a code box with no language, ls -l', 'the message names the page, the line and the box\'s first line');
+    assert.equal(message, 'docs-source/authoring-guide/sample.emd, line 3: a code box with no language, ls -l', 'the message names the page, the line and the box\'s first line');
     console.log(`PASS: code languages check — a box with no language fails in each of ${Object.keys(boxes).length} spellings, naming the page, the line and its first line`);
   }
 

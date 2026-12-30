@@ -209,7 +209,7 @@ function build(sample, out) {
   }
 }
 
-/** A sample's docs page as the site's menu names it (pageAddresses): its title and its path on the built site. */
+/** A sample's docs page as the site's menu names it (pageAddresses): its title, and its address and folder on the built site. */
 function docsPage(sample) {
   const pages = pageAddresses({ masterSource: readFileSync(join(DOCS, 'index.emd'), 'utf8'), masterDir: DOCS });
   const page = pages.find((p) => p.slug === pageSlug(sample));
@@ -222,8 +222,9 @@ function docsPage(sample) {
  * so the page's link `paper/` reaches the paper. The site must be built, and the page must be in its menu.
  */
 function builtPageFolder(sample, site) {
-  const folder = join(site, docsPage(sample).path);
-  if (!existsSync(join(folder, 'index.html'))) throw new Error(`gen-samples: ${join(folder, 'index.html')} is not there: build the site first`);
+  const page = docsPage(sample);
+  const folder = join(site, page.folder);
+  if (!existsSync(join(folder, page.file))) throw new Error(`gen-samples: ${join(folder, page.file)} is not there: build the site first`);
   return folder;
 }
 

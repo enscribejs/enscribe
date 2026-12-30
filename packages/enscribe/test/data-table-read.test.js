@@ -168,6 +168,16 @@ test('an empty file is said; a header with no rows shows its header and says not
   saidTwice(t, 'Table: the table holds no rows.');
 });
 
+test('#980 — a date in a YAML table is shown as written, and so is a date with a time; other values read as before', () => {
+  const r = render('<table yaml |\n- {d: 2024-01-01, t: 2024-01-01T10:30:00Z, s: 2024-01-01 10:30:00, n: 5.0, b: true}\n>\n');
+  assert.deepEqual(r.tables[0].headers, ['d', 't', 's', 'n', 'b']);
+  assert.deepEqual(r.tables[0].rows, [['2024-01-01', '2024-01-01T10:30:00Z', '2024-01-01 10:30:00', '5', 'true']],
+    'the dates are the text the author wrote, not a moment in the reader\'s time zone; 5.0 is a number, as the guide says');
+  noTableMessages(r);
+  const merged = render('<table yaml |\n- &base {crop: Wheat, unit: t}\n- <<: *base\n  crop: Rice\n>\n');
+  assert.deepEqual(merged.tables[0].rows, [['Wheat', 't'], ['Rice', 't']], 'a merge key still takes in the row it names');
+});
+
 // ── #860: a file's ending names its format ─────────────────────────────────────────────────
 test('#860 — a table with no format word reads its file by the ending (.csv .tsv .json .yaml .yml, any case)', () => {
   const files = {
@@ -291,14 +301,6 @@ test('review 10 — a table with a src= and words of its own says the words are 
 test('review 11 — JSON that holds only empty rows holds no rows', () => {
   saidTwice(render('<table json>\n[[]]\n</table>\n'), 'Table: the table holds no rows.');
   saidTwice(render('<table json>\n[{}]\n</table>\n'), 'Table: the table holds no rows.');
-});
-
-test('#980 — a date in a YAML table is shown as written, and so is a date with a time; other values read as before', () => {
-  const r = render('<table yaml |\n- {d: 2024-01-01, t: 2024-01-01T10:30:00Z, s: 2024-01-01 10:30:00, n: 5.0, b: true}\n>\n');
-  assert.deepEqual(r.tables[0].headers, ['d', 't', 's', 'n', 'b']);
-  assert.deepEqual(r.tables[0].rows, [['2024-01-01', '2024-01-01T10:30:00Z', '2024-01-01 10:30:00', '5', 'true']],
-    'the dates are the text the author wrote, not a moment in the reader\'s time zone; 5.0 is a number, as the guide says');
-  noTableMessages(r);
 });
 
 // ── One rule for row lengths, shared with the Markdown table (condition 3) ─────────────────

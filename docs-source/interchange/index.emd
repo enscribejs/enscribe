@@ -1966,7 +1966,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-cite> | maps; of its 5 cases, 2 degrade | maps | maps; of its 4 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-q> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-xref> | maps | maps; of its 6 cases, 3 degrade | degrades | not measured yet |
-| <xref @sec:sh-fig> | maps; of its 12 cases, 4 degrade | maps; of its 8 cases, 4 degrade and 1 is lost | maps; of its 8 cases, 4 degrade and 1 is lost | not measured yet |
+| <xref @sec:sh-fig> | maps; of its 13 cases, 4 degrade | maps; of its 8 cases, 4 degrade and 1 is lost | maps; of its 8 cases, 4 degrade and 1 is lost | not measured yet |
 | <xref @sec:sh-table> | maps; of its 14 cases, 10 degrade | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 1 degrades and 1 is lost | not measured yet |
 | <xref @sec:sh-corollary> | maps; of its 2 cases, 1 degrades | maps; of its 4 cases, 2 degrade | maps; of its 4 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-definition> | maps; of its 2 cases, 1 degrades | maps; of its 4 cases, 2 degrade | maps; of its 4 cases, 2 degrade | not measured yet |
@@ -2206,8 +2206,9 @@ LaTeX written in the document (an environment, a command in a sentence, or a blo
 |---|---|---|
 | `Pandoc` |  | `config[xref-prefix-fig=Figure][xref-prefix-tab=Table][xref-prefix-eqn=Equation][xref-prefix-sec=Section][xref-prefix-thm=Theorem][xref-prefix-lem=Lemma][xref-prefix-cor=Corollary][xref-prefix-prop=Proposition][xref-prefix-def=Definition][xref-prefix-ex=Example][xref-prefix-prf=Proof][xref-prefix-rem=Remark][xref-prefix-box=Box]` |
 | `Math[type=DisplayMath]` | followed by a label, `{#eq-…}`, with only spaces between | `display-math[id]` |
-| `Image` | alone in a paragraph or a tight block | `fig[numbered=false][width]` |
-| `Image[id^=fig-]` | alone in a paragraph or a tight block, with a figure's label and no caption | `fig[width]` |
+| `Figure` | whose picture has a `fig-alt` description | `fig[alt]` |
+| `Image` | alone in a paragraph or a tight block | `fig[numbered=false][width][alt]` |
+| `Image[id^=fig-]` | alone in a paragraph or a tight block, with a figure's label and no caption | `fig[width][alt]` |
 | `Figure` | with an id that is not a figure's label | `fig[numbered=false][width][id]` |
 | `Table` | with an id that is not a table's label | `table[numbered=false][parse-columns][caption]` |
 | `Div[id^=fig-]` | framing a figure, as Quarto reads a block labelled `fig-` | `fig[id]` |
@@ -2317,7 +2318,6 @@ These hold for R Markdown too, which the import reads as it reads Quarto.
 <li> Enscribe's export writes a book written in one file as one long Quarto document, not a Quarto book project with a file for each chapter, and it does not export a book written as chapter files. Meanwhile, split the exported file into chapter files and list them in a <`_quarto.yml`> yourself.
 <li> Enscribe's import joins a Quarto document split into several files into one Enscribe file, and does not keep the split; Enscribe's export refuses a document of several files and writes nothing. Meanwhile, keep a document you need to export in one file.
 <li> Exported to Quarto, a document's request for a table of contents is left out, though Quarto has the same setting.
-<li> A Quarto figure's text for screen readers, written with <`fig-alt`>, is not read on import, and the picture gets the caption's words instead.
 <li> Enscribe does not keep HTML written inside a Quarto or R Markdown document, such as a table or a line break, though Pandoc passes each tag over as written: each tag comes in as a red error mark. Meanwhile, write the table as a Markdown table, and the line break as a new paragraph, before the import.
 <li> Enscribe's import keeps a Mermaid diagram from a Quarto or R Markdown document as a box of its code, though Enscribe can draw it, and references to it show an error mark. Meanwhile, put the code in Enscribe's <`<diagram mermaid | …>`>, which draws it.
 <li> Quarto's own program turns <`date: today`> into the day's date, and the import keeps the word "today", which the page prints. Meanwhile, replace "today" in the Enscribe file's <`<meta>`> with the date.

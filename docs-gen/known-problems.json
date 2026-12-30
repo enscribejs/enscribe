@@ -156,11 +156,6 @@
    "group": "basic"
   },
   {
-   "issue": 693,
-   "line": "A Quarto figure's text for screen readers, written with `fig-alt`, is not read on import, and the picture gets the caption's words instead.",
-   "group": "basic"
-  },
-  {
    "issue": 700,
    "line": "In an R Markdown file, an aligned display with a label on each row is numbered as one display, not row by row as bookdown numbers it.",
    "group": "rare"

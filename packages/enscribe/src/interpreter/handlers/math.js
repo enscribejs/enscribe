@@ -133,7 +133,7 @@ export function mathHandler(_state, node) {
   if (word !== null && !isMathEnvironment(word)) {
     return mathElement(node, [unknownEnvironmentBlock(word, rawLatex)]);
   }
-  return mathElement(node, renderToHast(displayMathTex(word, rawLatex), spec.displayMode));
+  return mathElement(node, renderToHast(displayMathTex(word, rawLatex, 'katex'), spec.displayMode));
 }
 
 /**

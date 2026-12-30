@@ -2901,7 +2901,7 @@ const _display_math = Object.freeze({
       {
         "shorthand": "eqnarray",
         "expands_to": "display-math eqnarray",
-        "notes": "`<eqnarray>` is `<math eqnarray>`. KaTeX has no `eqnarray`; the table\nnames what it is set as (#549).\n",
+        "notes": "`<eqnarray>` is `<math eqnarray>`, set as LaTeX sets it: three columns,\nright, centre and left (#549).\n",
       },
     ],
     "shorthand_examples": [

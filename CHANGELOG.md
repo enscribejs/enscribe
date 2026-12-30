@@ -620,6 +620,8 @@ and the date. The commit log is the record of every change.
   its list item, quotation or document: its characters show as words with a warning that names it and its line, and
   what follows reads, headings, boxes and included parts among it. Before, everything after it was shown as typed, as
   raw HTML, with only the warning that raw HTML is passed through.
+- A code block whose closing fence never comes gets a warning at its opening fence; the rest of its list item,
+  quotation or document is still code, as Markdown reads it. Before, nothing said so.
 - A tag left open in a book's main file, or a `$$` left open in a main file before an included part, no longer leaves
   out the chapters or the part after it: Enscribe reads each file, and gives back what a tag left open took, before it
   puts the files together. Before, the chapters after such a tag were empty, and the include showed as an unknown tag.

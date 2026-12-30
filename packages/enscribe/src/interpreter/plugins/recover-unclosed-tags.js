@@ -119,7 +119,10 @@ const ASCII_PUNCTUATION = /[!-/:-@[-`{-~]/g;
  */
 export function recoverUnclosed(tree, processor, source) {
   if (!tree || !Array.isArray(tree.children)) return;
-  if (tree.type === 'root' && typeof source === 'string') readAgainFromBlock(tree, processor, source);
+  if (tree.type === 'root' && typeof source === 'string') {
+    readAgainFromBlock(tree, processor, source);
+    fencesLeftOpen(tree, source);
+  }
   const flow = FLOW_PARENTS.has(tree.type);
   for (let i = 0; i < tree.children.length; i++) {
     const child = tree.children[i];
@@ -590,13 +593,38 @@ function closerOnItsLine(text, k, kind) {
 function leftOpenWords(opener, position) {
   return {
     type: 'text', value: opener.typed, position,
-    data: { enscribeLeftOpen: opener.words },
+    data: { enscribeLeftOpen: { words: opener.words, rule: 'html-left-open' } },
     ...(position ? { constructs: [{ kind: 'shown-as-typed', start: position.start, end: position.end }] } : {}),
   };
 }
 
+// ─── A fence left open (#1097) ─────────────────────────────────────────────────────────────────
+
 /**
- * Say each HTML opener left open, once, at its words (rule `enscribe:html-left-open`): through a tag's words too.
+ * Each fenced code block in `tree` that ran to the end of its container, its closing fence never come (shorthand-syntax.md,
+ * "A fence left open"): code to the end, as CommonMark reads it, and its block carries its warning. Its last line, in
+ * `text`, is not a closing fence: the fence's character, at least as many, and nothing else (a container's marks before).
+ * @param {object} tree - a root read from `text`
+ * @param {string} text
+ */
+function fencesLeftOpen(tree, text) {
+  visit(tree, 'code', (node) => {
+    const from = node.position?.start?.offset;
+    const to = node.position?.end?.offset;
+    if (typeof from !== 'number' || typeof to !== 'number') return;
+    const block = text.slice(from, to).replace(/\r?\n$|\r$/, '');
+    const fence = /^(`{3,}|~{3,})/.exec(block);
+    if (!fence) return;   // an indented code block has no fence
+    const lines = block.split(/\r\n|\r|\n/);
+    const closer = new RegExp(`^[ \\t>]*\\${fence[1][0]}{${fence[1].length},}[ \\t]*$`);
+    if (lines.length > 1 && closer.test(lines[lines.length - 1])) return;
+    node.data = { ...node.data, enscribeLeftOpen: { words: `${fence[1]} — opens a code block with no closing fence: the rest of its container is code`, rule: 'fence-left-open' } };
+  });
+}
+
+/**
+ * Say each opener left open that carries its warning, once, where it stands, by its own rule: an HTML opener's words
+ * (`enscribe:html-left-open`), a fence's block (`enscribe:fence-left-open`); through a tag's words too.
  * @param {object} tree - the gate's tree
  * @param {import('vfile').VFile} file
  */
@@ -604,9 +632,10 @@ export function sayLeftOpen(tree, file) {
   if (typeof file?.message !== 'function') return;
   const walk = (node) => {
     if (!node || typeof node !== 'object') return;
-    if (node.type === 'text' && node.data?.enscribeLeftOpen && !node.data.enscribeLeftOpenSaid) {
+    const left = node.data?.enscribeLeftOpen;
+    if (left && !node.data.enscribeLeftOpenSaid) {
       node.data.enscribeLeftOpenSaid = true;
-      file.message(node.data.enscribeLeftOpen, node, 'enscribe:html-left-open');
+      file.message(left.words, node, `enscribe:${left.rule}`);
     }
     for (const child of node.children ?? []) walk(child);
     if (Array.isArray(node.content)) for (const child of node.content) walk(child);

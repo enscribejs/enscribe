@@ -312,7 +312,8 @@ named for the file it reads, at its path in the site's folder (a page given as a
 `index.emd`, one given by a bare name from the file the site holds, `sub/page.emd`; #1069). So each line names the
 file it is about. The menu's run does not read a page written in the site's main file, nor text written
 after an item: that text is its page's, and its page's run says its messages once, each naming the site's
-main file and its line (#974, #1082; `website.md`, "One reading of a page"), on the built site too.
+main file and its line (#974, #1082; `website.md`, "One reading of a page"), on the built site too. A message
+made by a step that runs before the menu's step is still said by both runs (#1104).
 The live-shell **router/edit-loop** paths (chapter routers, the
 debounced editor re-render) are deliberately not yet wired: a per-keystroke re-render would
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out

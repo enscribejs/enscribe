@@ -38,7 +38,7 @@
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { slugifyPage, titleName, uniqueId } from '../lib/slugs.js';
 import { extractDocumentTitle } from '../index.js';
-import { ENSCRIBE_DOC_TYPE, ENSCRIBE_NAV_MODEL } from '../../core/file-data-keys.js';
+import { ENSCRIBE_DOC_TYPE, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU } from '../../core/file-data-keys.js';
 import { partNotRead } from '../../core/paths.js';
 import { placesInFile } from '../../core/content-places.js';
 
@@ -145,12 +145,19 @@ function walkEntries(content, assignSlug, file) {
   const entries = [];
   const nodes = content ?? [];
   const taken = new Set();   // the menu's text given to a page: taken out of the menu's tree, below
-  // The menu's text is its page's, read by its page's run alone (website.md, "One reading of a page"; #1082): each
-  // piece is taken out of the menu's tree, so the menu's own run does not run it, and the main file's name is written
-  // into its places, so a message about it names the main file at its line (#974; master-document.md, "Each place says
-  // its file"). A run file with no name (a test's) leaves the places as they are.
-  const mainName = file?.path ? `/${String(file.path).split('/').pop()}` : null;
-  const give = (node) => { taken.add(node); return mainName ? placesInFile([node], mainName)[0] : node; };
+  // When the main file is read for its menu (a site's build, the live site: ENSCRIBE_SITE_MENU), the menu's text is its
+  // page's, read by its page's run (website.md, "One reading of a page"; #1082): each piece is taken out of the menu's
+  // tree, so the menu's later steps do not run it (the steps before this one do, #1104), and the main file's name
+  // is written into its places, so a message about it names the main file at its line (#974; master-document.md, "Each
+  // place says its file"). A render of the main file as one document keeps its text where it stands, and the model is
+  // given a copy (#440: the later steps change the tree's nodes in place), so no word of it is lost (#406).
+  const forSite = file?.data?.[ENSCRIBE_SITE_MENU] === true;
+  const mainName = forSite && file?.path ? `/${String(file.path).split('/').pop()}` : null;
+  const give = (node) => {
+    if (!forSite) return structuredClone(node);
+    taken.add(node);
+    return mainName ? placesInFile([node], mainName)[0] : node;
+  };
   let i = 0;
   while (i < nodes.length) {
     const node = nodes[i];
@@ -170,8 +177,7 @@ function walkEntries(content, assignSlug, file) {
         const body = [];
         i += 1;
         while (i < nodes.length && !isEntry(nodes[i])) {
-          // #440: the page's run numbers and resolves this text in its own scope. It is taken out of the menu's tree at
-          // stage 2.4, before numbering (7-8) and xref-resolution (9), so no stage of the menu's run reaches it.
+          // #440: the page's run numbers and resolves this text in its own scope (give, above).
           body.push(give(nodes[i]));
           i += 1;
         }
@@ -187,8 +193,7 @@ function walkEntries(content, assignSlug, file) {
         const body = [];
         i += 1;
         while (i < nodes.length && !isEntry(nodes[i])) {
-          // #440: the page's run numbers and resolves this text in its own scope. It is taken out of the menu's tree at
-          // stage 2.4, before numbering (7-8) and xref-resolution (9), so no stage of the menu's run reaches it.
+          // #440: the page's run numbers and resolves this text in its own scope (give, above).
           body.push(give(nodes[i]));
           i += 1;
         }

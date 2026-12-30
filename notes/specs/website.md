@@ -57,10 +57,14 @@ accepted in reply 70 to session 42). A read:
 2. puts the page together through the page's reader: an article's included files, a book's chapter files. A
    page of one file is read as it is (#783);
 3. adds the menu's text that belongs to the page (§Page identity, marker 7): at the end of an article, in a
-   book's last chapter. A page written in the menu (`<item | Title>`) is that text alone. The menu's own run
-   does not run that text: the menu's step takes it out of the menu's tree as it gives it to its page, so its
-   messages are its page's, said once (#1082), and writes the main file's name into its places, so a message
-   about it names the main file at its line (#974; `master-document.md`, "Each place says its file");
+   book's last chapter. A page written in the menu (`<item | Title>`) is that text alone. When the main file
+   is read for its menu (a site's build, the live site), its run does not run that text past the menu's step,
+   which takes it out of the menu's tree as it gives it to its page (a render of the main file as one document
+   keeps it where it stands, #406), so its messages are its page's, said once (#1082), and writes the main
+   file's name into its places,
+   so a message about it names the main file at its line (#974; `master-document.md`, "Each place says its
+   file"). The steps that run before the menu's step still read it in the menu's run, so a message one of them
+   makes is said twice (#1104);
 4. runs the page once, with the data it is given before the run: none in Phase 1; in Phase 2 the
    read-through seed, the page-link resolver, the site's places and the places the site's links name
    on the page (#915), its look, the page's place, and the files the command fetched;
@@ -80,8 +84,8 @@ the disk: `render`, `build`, `export` and
 too, when the page is first shown** (way B of the design, reply 70): the read is wrapped in `readFetching`
 with the page's reader, which reads an edited text first (`master-document.md`, "The editors"), then the files
 fetched so far, so the page's parts, libraries and tables' data are fetched then, and the page is shown
-when nothing is missing (#1070). A book page is read so once, its chapters with it; a chapter shown later
-reads nothing more. The footer is read so as the site loads (#1076). At load the live page reads every page
+when nothing is missing (#1070). A book page is read so each time it is shown, its chapters with it; a chapter
+the reader turns to while the book is shown reads nothing more. The footer is read so as the site loads (#1076). At load the live page reads every page
 once with no site data (Phase 1), from the files it fetched for it, as the built site does. A one-file copy
 does not read through `readPage` yet (the design's branch 3).
 

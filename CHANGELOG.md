@@ -801,9 +801,9 @@ and the date. The commit log is the record of every change.
 - The footer of a live website follows an `<include>`, as the built site does. Before, it showed the tag as text.
 - On a live website, an edit made on one page shows on every page that reads the edited file. Before, another page
   that included it showed the old words until the site was loaded again.
-- A warning about text written in a website's menu (a page written there, or text after a page's item) is said once,
-  and names the website's main file at its line. Before, the live site said it twice, and the warning named the page's
-  file, or no file.
+- A warning about text written in a website's menu (a page written there, or text after a page's item) names the
+  website's main file at its line, and is said once, but for a few warnings the earliest steps make. Before, the live
+  site said each twice, and the warning named the page's file, or no file.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.

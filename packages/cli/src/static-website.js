@@ -69,7 +69,7 @@ import {
   EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { pageAddressOf, fromTheTop, lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -162,7 +162,7 @@ function settlePageSlug(page, source, usedSlugs, warnings) {
 function readSiteMenu(masterSource, masterDir, given = null, masterName = 'index.emd') {
   const proc = buildDocumentPipeline({ assetsDir: masterDir });
   // Named for the site's main file, which the menu's text given to a page names in its places (#974).
-  const file = new VFile({ path: masterName, value: masterSource, ...(given ? { data: { [ENSCRIBE_LOADED_SOURCES]: given } } : {}) });
+  const file = new VFile({ path: join(masterDir, masterName), value: masterSource, data: { [ENSCRIBE_SITE_MENU]: true, ...(given ? { [ENSCRIBE_LOADED_SOURCES]: given } : {}) } });
   proc.runSync(proc.parse(masterSource), file);
   return { proc, file, entries: file.data?.[ENSCRIBE_NAV_MODEL]?.entries ?? [] };
 }

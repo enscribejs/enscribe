@@ -1245,6 +1245,7 @@ function doBuild(opts, diag) {
         const built = buildStaticWebsite({
           masterSource: source,
           masterDir,
+          masterName: basename(opts.input ?? 'index.emd'),   // the menu's text names it in its places (#974)
           defaultCss: readDefaultCss(),
           diagnostics: held,
           siteBaseUrl: opts.siteUrl ?? null,

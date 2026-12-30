@@ -650,10 +650,11 @@ export async function run_tests() {
   writeFileSync(join(d, 'c.emd'), '<meta type=article>\n<title|Real>\n</meta>\n\nbody');
   const { pages, warnings } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
   assert.ok(pages.has('index.html') && pages.has('c.html'), 'the two healthy pages render');
-  // A page that is not read stands at its name beside the main file (spec-internal-links.md, "Output URLs").
-  assert.ok(pages.has('ghost.html'), 'the failed page ships a page AT ITS OWN ADDRESS');
-  assert.ok(pages.get('ghost.html').includes('enscribe-website-pageerror'), 'the stub is the shared failed-page view');
-  assert.ok(pages.get('index.html').includes('href="ghost.html"'), 'the chrome still links the page — and now lands on a real, explicable landing');
+  // A page whose file is not there stands where its name points (spec-internal-links.md, "Output URLs"): `ghost` names a
+  // folder's page, ghost/.
+  assert.ok(pages.has('ghost/index.html'), 'the failed page ships a page AT ITS OWN ADDRESS');
+  assert.ok(pages.get('ghost/index.html').includes('enscribe-website-pageerror'), 'the stub is the shared failed-page view');
+  assert.ok(pages.get('index.html').includes('href="ghost/"'), 'the chrome still links the page — and now lands on a real, explicable landing');
   assert.ok(warnings.some((w) => w.includes('ghost') && /failed-page view/.test(w)), 'a warning names the failed page and why');
   assert.ok(warnings.some((w) => w.includes('1 of 3 pages failed')), 'the loud summary counts the failures');
   console.log('PASS: #405 — a failed page ships the failed-page view at its address (chrome routes, build succeeds)');

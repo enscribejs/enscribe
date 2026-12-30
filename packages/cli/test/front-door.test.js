@@ -197,12 +197,13 @@ export async function run_tests() {
   {
     const masterSource = readFileSync(join(WEBSITE_MINI, 'index.emd'), 'utf8');
     const listed = pageAddresses({ masterSource, masterDir: WEBSITE_MINI });
-    const { pages } = buildStaticWebsite({ masterSource, masterDir: WEBSITE_MINI, defaultCss: '' });
-    // A page's file in the built site, from its address: a folder's page is its `index.html` (#939).
-    const fileOf = (p) => (p.address === '' ? 'index.html' : p.address.endsWith('/') ? `${p.address}index.html` : p.address);
-    const said = listed.map(fileOf).sort();
-    assert.ok(said.every((f) => pages.has(f)), `every page is where the build writes it: ${said.join(', ')}`);
-    assert.equal(new Set(said).size, said.length, 'no two pages at one place');
+    const { pages, site } = buildStaticWebsite({ masterSource, masterDir: WEBSITE_MINI, defaultCss: '' });
+    // Each page as the build writes it (its references) is each page as pageAddresses lists it, and no other; a page's
+    // file is among the built pages (#939).
+    const built = Object.entries(site.references.pages).map(([slug, p]) => `${slug} ${p.address} ${p.folder}${p.file}`).sort();
+    const said = listed.map((p) => `${p.slug} ${p.address} ${p.folder}${p.file}`).sort();
+    assert.deepEqual(said, built, 'every page is where the build writes it');
+    assert.ok(listed.every((p) => pages.has(`${p.folder}${p.file}`)), 'and each page\'s file is a page the build writes');
     assert.ok(listed.every((p) => !p.address.startsWith('resources/')), 'a page in a menu group stands where its file stands: the group makes no folder');
     assert.equal(listed[0].address, '', 'the home page is the site\'s address itself');
     console.log(`PASS: front-door — pageAddresses gives the build's paths (${said.join(', ')})`);
@@ -215,7 +216,7 @@ export async function run_tests() {
       for (const f of ['home', 'a', 'b']) writeFileSync(join(dir, `${f}.emd`), `Words of ${f}.\n`);
       const listed2 = pageAddresses({ masterSource: edge, masterDir: dir });
       const built2 = buildStaticWebsite({ masterSource: edge, masterDir: dir, defaultCss: '' }).pages;
-      const said2 = listed2.map(fileOf).sort();
+      const said2 = listed2.map((p) => `${p.folder}${p.file}`).sort();
       assert.ok(said2.every((f) => built2.has(f)) && new Set(said2).size === said2.length,
         `every page, written in the main file, missing or named twice, is where the build writes it: ${said2.join(', ')}`);
       assert.equal(new Set(listed2.map((p) => p.slug)).size, listed2.length, 'two pages with one title have two names');

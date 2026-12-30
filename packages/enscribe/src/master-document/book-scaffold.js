@@ -125,8 +125,10 @@ export const COVER_PAGE_STEM = 'index';
  *
  *  `kept` holds the stems given before. A book that is being edited passes the same map to each build, so a
  *  chapter keeps its address while its title changes (#718). A chapter is known there by its file, and by which
- *  of that file's chapters it is. */
-export function assignSlugStems(parts, kept = new Map()) {
+ *  of that file's chapters it is. `cover`: the cover's stem, which no chapter takes either: `index`, or for a website's
+ *  book written in a file of its own the file's (`thesis`, whose cover is `thesis.html`; spec-internal-links.md, "Output
+ *  URLs"). */
+export function assignSlugStems(parts, kept = new Map(), cover = COVER_PAGE_STEM) {
   const used = new Set(kept.values());
   const inFile = new Map();
   let lists = 0;
@@ -166,10 +168,10 @@ export function assignSlugStems(parts, kept = new Map()) {
     return name;
   };
   for (const p of order) p.stem = kept.get(keyOf.get(p)) ?? uniqueId(nameMadeOf(p) || 'section', used);
-  // `index` is the cover's page (COVER_PAGE_STEM). A chapter whose name came out as `index` — from its
-  // title, its id or its type — would be overwritten by the cover and lost (#506), so it alone moves,
-  // last, to the next free name; every other chapter keeps the name it was given above.
-  for (const p of order) if (p.stem === COVER_PAGE_STEM) p.stem = uniqueId(COVER_PAGE_STEM, used);
+  // `index` is the cover's page (COVER_PAGE_STEM), and so is `cover`. A chapter whose name came out as the cover's — from
+  // its title, its id or its type — would be overwritten by the cover and lost (#506), so it alone moves, last, to the
+  // next free name; every other chapter keeps the name it was given above.
+  for (const p of order) if (p.stem === COVER_PAGE_STEM || p.stem === cover) p.stem = uniqueId(p.stem, used);
   for (const p of parts) kept.set(keyOf.get(p), p.stem);
 }
 

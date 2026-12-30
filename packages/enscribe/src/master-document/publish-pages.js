@@ -79,8 +79,8 @@ import { MARGIN_CSS } from '../interpreter/assets/margin-css.js';   // #467 — 
  *  number-free, so the URL is stable whether or not numbering is on). The stem is the byte-stable,
  *  collision-deduped slug computed in book-scaffold; the `.html` suffix is this static
  *  target's own concern (the live path prepends `#` instead). */
-function computeSlugs(parts, addresses) {
-  assignSlugStems(parts, addresses);
+function computeSlugs(parts, addresses, cover = INDEX_PAGE) {
+  assignSlugStems(parts, addresses, cover.replace(/\.html$/, ''));
   for (const p of parts) p.slug = `${p.stem}.html`;
 }
 
@@ -382,7 +382,7 @@ export function prepareBook(numbered, file, addresses, cover = INDEX_PAGE) {
   // the throw above stays a fault.)
   coverWhenNoChapters(parts, bookNav, file, bookEl);
 
-  computeSlugs(parts, addresses);
+  computeSlugs(parts, addresses, cover);
   sayCutNames(parts, file, '.html');
   tellListedAddresses(file, parts, bookNav);
   const registry = harvestXrefRegistry(numbered, file);

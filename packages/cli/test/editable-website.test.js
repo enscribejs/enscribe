@@ -82,7 +82,7 @@ const EDITABLE = {
   'lacks.html': 'lacks.emd',
   'top/deep/index.html': 'top/deep/index.emd',
 };
-const NOT_EDITABLE = ['guide/index.html', 'guide/inline.html', 'imprint.html', 'ghost.html', 'inbook/index.html', 'inbook/all-here.html'];
+const NOT_EDITABLE = ['guide/index.html', 'guide/inline.html', 'imprint.html', 'ghost/index.html', 'inbook/index.html', 'inbook/all-here.html'];
 
 /** The page in jsdom, at its address in the site. */
 async function inPage(html, path, body) {

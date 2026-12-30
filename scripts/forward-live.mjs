@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { addressOfPath } from '../packages/enscribe/src/core/paths.js';
 
 /** The address an old one leads to, from /live/. A function of its own text: it runs in the page. `addresses`: each
  *  page's address and folder, by its slug (a book's chapter pages stand in its folder; spec-internal-links.md, "Output
@@ -42,6 +43,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const site = join(dirname(fileURLToPath(import.meta.url)), '..', 'site');
   const { pages } = JSON.parse(readFileSync(join(site, 'enscribe-references.json'), 'utf8'));
   mkdirSync(join(site, 'live'), { recursive: true });
-  writeFileSync(join(site, 'live', 'index.html'), forwardingPage(Object.fromEntries(Object.entries(pages).map(([slug, { address, folder }]) => [slug, { address, folder }]))), 'utf8');
+  writeFileSync(join(site, 'live', 'index.html'), forwardingPage(Object.fromEntries(Object.entries(pages).map(([slug, { address, folder }]) => [slug, { address, folder: addressOfPath(folder) }]))), 'utf8');
   console.log('Wrote site/live/index.html, which forwards the old addresses of the live copy');
 }

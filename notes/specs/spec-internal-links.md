@@ -77,7 +77,7 @@ rules. It should be something global and consistent." So there is one rule for e
 on another.
 
 - **`<a page#place | words>`** (a website): the part before `#` is a page's slug, resolved as `<a page>` is; the part
-  after it is kept. `<a page#>` is `<a page>`: `#` alone is the page's top. The static build writes `page/#place`, at the page's path; the live surface writes its route and
+  after it is kept. `<a page#>` is `<a page>`: `#` alone is the page's top. The static build writes the page's address and the place (`about.html#place`, `guide/#place`; "Output URLs"); the live surface writes its route and
   the place.
 - **`<a href=#place | words>`**: a place on this page. On a website, a place that another page holds: the link goes to
   that page, as a cross-reference to it already does. In a book cut into pages, a place in another chapter: the link
@@ -170,7 +170,15 @@ address asks it:
 - a book's chapter pages stand in the book's folder: `guide/first.html` beside `guide/index.html`, and beside
   `book.html` for a book written in `book.emd`;
 - a page whose file is not there is built where its name points: `<name>.html` for a name ending in `.emd`, else the
-  folder `<name>/`.
+  folder `<name>/`; so it meets no other page, and keeps its address when its file comes;
+- a page that is not read for another reason stands at `<slug>.html` beside the main file: one named by a web address
+  (#1050), and one whose file stands outside the site's folder, which has no place in the built site (a build writes
+  only into its own output, #910; the live copy does not hold it either). Each shows the failed page, and the build
+  says why.
+
+A page's address is its place written as a web address: each name in it encoded, its slashes kept (`addressOfPath`,
+`core/paths.js`), so a file `field notes.emd` is linked as `field%20notes.html`. A chapter's page keeps the name its
+book gives it.
 
 So a name a page writes means the same file in the source and in the built site: each file the page names stands at
 its own path, and a name written without `/` is written as the author wrote it, but on a home page kept in a folder
@@ -179,9 +187,17 @@ it (#938: forwarding an old address). A slug stays a page's name, for `<a {slug}
 route; it makes no address.
 
 **One file at one place.** Two pages, chapter pages, one-file copies or files published for a page's editor that the
-build would write at one place stop the build before it writes anything, naming both (as reply 75 rules for two
-files at one place, #1092): a page written in the menu named `about` and a page's file `about.emd` would both be
-`about.html`. Two pages' files cannot: a path holds one file.
+build would write at one place stop the build before it writes anything, naming both and what the author can do (as
+reply 75 rules for two files at one place, #1092). Such places meet where a page's name is made from a title: a page
+written in the menu named `about` and a page's file `about.emd` (rename the file, or the page in the menu); two books
+written in files beside each other whose chapters share a title (give one chapter another title, or keep the book in a
+folder of its own); or where two names give one place (`intro.emd` and `intro.html`, a page written in HTML). A file
+the build copies beside a page at a place where it writes a page (an old built page left beside its source) stops it
+too. A book's chapter takes no name of its cover's (`index`, or `thesis` for a book written in `thesis.emd`): it moves to
+the next free name, as `render-quality.md`, `RQ-BOOK-M8`, says for `index`.
+
+**A file is one page.** A menu that names one file twice stops the build, naming the file: a file is one page, at one
+address, so the menu names it once.
 
 ## Resolution — no router
 The builder, which already loads each page to render it:

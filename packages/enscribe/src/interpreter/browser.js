@@ -64,7 +64,7 @@ import { VFile } from 'vfile';
 export { defineElements } from '../elements/library.js';
 import { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES } from '../core/file-data-keys.js';
-import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop } from '../core/paths.js';
+import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
@@ -1677,13 +1677,13 @@ const publishedAt = (site, slug, stem = null) => {
  * the home page), a chapter page in the page's folder. `to`: the page, as the site's references give it.
  */
 function builtAddress(to, stem = null) {
-  return stem ? `${to.folder}${stem}.html` : to.address;
+  return stem ? `${addressOfPath(to.folder)}${stem}.html` : to.address;
 }
 
-/** A book's cover, from one of its chapter pages beside it: `index.html`, or the file a book written in a file of its own
- *  is built at (`thesis.html`). */
+/** A book's cover, from one of its chapter pages beside it: its file, `index.html` or, for a book written in a file of its
+ *  own, that file's (`thesis.html`), as a web address. */
 function coverFileOf(to) {
-  return to.address.endsWith('.html') ? to.address.slice(to.folder.length) : 'index.html';
+  return addressOfPath(to.file);
 }
 
 /**
@@ -1720,7 +1720,10 @@ function builtSiteLinks(references, pageAddress, look, place = {}) {
 function linksOfCopy(site, files = null) {
   const carried = files ? { carried: files } : {};
   if (!site) return { data: () => ({ [ENSCRIBE_PAGE_PLACE]: carried }), finish: (html) => html };
-  const place = { ...carried, here: publishedAt(site, site.slug), top: site.base };
+  // The copy's names are written from the folder its page's files stand in on the published site: the page's own, or for a
+  // home page kept in a folder of its own, that folder (`here`; spec-internal-links.md, "Output URLs").
+  const at = site.references.pages[site.slug];
+  const place = { ...carried, here: new URL(addressOfPath(at.here ?? at.folder), site.base).href, top: site.base };
   const links = builtSiteLinks(site.references, (slug, stem) => (slug === site.slug ? null : publishedAt(site, slug, stem)), site.look, place);
   return { data: () => links.data(site.slug), finish: (html, own) => links.finish(html, site.slug, own) };
 }

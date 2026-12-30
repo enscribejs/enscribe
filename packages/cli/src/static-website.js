@@ -31,7 +31,7 @@
 import { CliError } from './lib/cli-error.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync, lstatSync, readdirSync } from 'node:fs';
-import { join, dirname, extname, basename } from 'node:path';
+import { join, dirname, extname, basename, posix } from 'node:path';
 import { VFile } from 'vfile';
 import {
   publishBookPageBodies,
@@ -70,13 +70,13 @@ import {
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
-import { pageAddressOf, fromTheTop, lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
+import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { buildDocumentPipeline, fromTheProjectTop } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
 import { isMadeSvg } from './pdf-pictures.js';
-import { placeOf } from './lib/folder-names.js';
+import { placeOf, landsOutside } from './lib/folder-names.js';
 import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 
 /**
@@ -87,8 +87,10 @@ import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at
  *   - a folder's page, `guide/index.emd`, at `guide/index.html`, whose address is `guide/`;
  *   - a page's own file, `guide/intro.emd`, at `guide/intro.html`;
  *   - the home page (the first of the menu) at the site's top, `index.html`, wherever its file stands;
- *   - a page written in the menu, or one that is not read (not there, named by a web address), at `<slug>.html` beside
- *     the main file.
+ *   - a page written in the menu, or one named by a web address or whose file stands outside the site's folder (neither
+ *     is read), at `<slug>.html` beside the main file;
+ *   - a page whose file is not there where its name points: `drafts/missing.emd` at `drafts/missing.html`, `drafts` at
+ *     `drafts/`, so that it meets no other page and keeps its address when its file comes.
  * The menu makes no folder: a page's place is its file's. A home page whose file stands in a folder of its own
  * (`home/index.emd`) is the one page built away from its folder: `here` is that folder (`home/`), whose files stand there
  * in the built site as in the site's folder, and the page writes each name from the site's top to it, as the footer
@@ -100,15 +102,25 @@ import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at
  */
 function pagePlace({ page, resolved }, siteDir, home) {
   const top = { folder: '', file: 'index.html' };
-  if (page.src == null || !resolved) return home ? top : { folder: '', file: `${page.slug}.html` };
+  const besideTheMain = { folder: '', file: `${page.slug}.html` };
+  if (home && (page.src == null || !resolved)) return top;   // written in the menu, or not read: the site's top
+  if (page.src == null || page.refused) return besideTheMain;
+  if (!resolved) {
+    const name = posix.normalize(String(page.src)).replace(/\/+$/, '');
+    if (landsOutside(name) || name === '.') return besideTheMain;
+    if (!/\.emd$/i.test(name)) return { folder: `${name}/`, file: 'index.html' };
+    const at = posix.dirname(name);
+    return { folder: at === '.' ? '' : `${at}/`, file: `${posix.basename(name, posix.extname(name))}.html` };
+  }
   const folder = fromTheProjectTop(siteDir, resolved.pageDir);
   if (home) return folder === '' ? top : { ...top, here: `${folder}/` };
   const stem = basename(resolved.sourcePath).replace(/\.[^.]*$/, '');
   return { folder: folder ? `${folder}/` : '', file: stem === 'index' ? 'index.html' : `${stem}.html` };
 }
 
-/** A page's address from the folder it is built in: a folder's page by the folder (`guide/`, '' at the top). */
-const addressAt = ({ folder, file }) => (file === 'index.html' ? folder : `${folder}${file}`);
+/** A page's address from the folder it is built in, written as a web address (addressOfPath): a folder's page by the
+ *  folder (`guide/`, '' at the top), a page's file by its name (`field%20notes.html`). */
+const addressAt = ({ folder, file }) => addressOfPath(file === 'index.html' ? folder : `${folder}${file}`);
 
 /**
  * A page's slug, settled the one way (#300): the three-tier resolver (resolvePageSlug: `<meta slug>`, else
@@ -180,6 +192,7 @@ function readSiteMenu(masterSource, masterDir, given = null, masterName = 'index
  */
 function readSitePages(entries, masterDir) {
   const usedSlugs = new Set([NOT_FOUND_SLUG]);   // #404: `not-found` is reserved for the not-found page
+  const menuOf = new Map();   // each page's file → the menu's title for it
   const named = (page, resolved, source) => {
     const slugWarnings = [];
     const settled = settlePageSlug(page, source, usedSlugs, slugWarnings);
@@ -193,6 +206,14 @@ function readSitePages(entries, masterDir) {
     if (page.refused) return { page, resolved: null, source: null, failed: true, slugWarnings: [] };
     const resolved = resolvePageSource(masterDir, page.src);
     if (!resolved) return { page, resolved: null, source: null, failed: true, slugWarnings: [] };
+    // A page whose file stands outside the site's folder has no place in the built site (spec-internal-links.md, "Output
+    // URLs"; a build writes only into its own output, #910), as the live copy does not hold it: it is not read.
+    if (landsOutside(fromTheProjectTop(masterDir, resolved.sourcePath))) return { page, resolved: null, source: null, failed: true, outside: true, slugWarnings: [] };
+    // A file is one page, at one address: a menu that names it twice stops the build, naming it (a page's place is its
+    // file's, so the two entries would be one page written twice).
+    const file = fromTheProjectTop(masterDir, resolved.sourcePath);
+    if (menuOf.has(file)) throw new CliError(`the site's menu names ${file} twice ("${menuOf.get(file)}" and "${page.title}"): a file is one page, at one address; name it once in the menu`);
+    menuOf.set(file, page.title);
     return named(page, resolved, readFileSync(resolved.sourcePath, 'utf8'));
   });
   const homeSlug = pages[0]?.page.slug;
@@ -209,13 +230,13 @@ function readSitePages(entries, masterDir) {
  * `notes/intro.html`); `folder`: the folder it stands in ('' at the top).
  *
  * @param {{ masterSource: string, masterDir: string }} o
- * @returns {Array<{ slug: string, title: string, address: string, folder: string }>}
+ * @returns {Array<{ slug: string, title: string, address: string, folder: string, file: string }>}
  */
 export function pageAddresses({ masterSource, masterDir }) {
   const { entries } = readSiteMenu(masterSource, masterDir);
   if (flattenNavPages(entries).length === 0) throw new CliError('website master has a <meta type=website> but no nav pages');
   const { pages } = readSitePages(entries, masterDir);
-  return pages.map(({ page, pageTitle, at }) => ({ slug: page.slug, title: pageTitle ?? page.title ?? page.slug, address: addressAt(at), folder: at.folder }));
+  return pages.map(({ page, pageTitle, at }) => ({ slug: page.slug, title: pageTitle ?? page.title ?? page.slug, address: addressAt(at), folder: at.folder, file: at.file }));
 }
 
 /**
@@ -366,9 +387,10 @@ function auditReferencedAssets(names, baseDir, siteDir, destPrefix, shipped, war
  * @param {string} [opts.siteBaseUrl] - where the site is published (#824: `--site-url`), ending in `/` (the command's
  *   siteAddress adds it); with it, and the site's assets/icon-512.png, a shared page names its picture (#727: no
  *   default address)
- * @returns {{ pages: Map<string,string>, files: Map<string,string>, editable: boolean, assets: Array<{from,to}>, warnings: string[], site: object }}
+ * @returns {{ pages: Map<string,string>, files: Map<string,string>, editable: boolean, assets: Array<{from,to}>, own: Map<string,string>, warnings: string[], site: object }}
  *   pages: outputPath → HTML; editable: the author asks for an editor on the pages (#719), and files: what is written
- *   beside them for it, outputPath → text; assets: co-located files to copy; warnings: non-fatal diagnostics;
+ *   beside them for it, outputPath → text; assets: co-located files to copy; own: each place the build writes itself (a
+ *   page, a chapter page, a file for the editors) → what it is, in words; warnings: non-fatal diagnostics;
  *   site: what a one-file copy of a page carries of the site (#824): its references (each page's place and each
  *   target's), the source each page is written in, and its look (theme, light or dark, the width and `wide` its main file sets).
  */
@@ -550,14 +572,15 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // (else the framing pass would clobber the user's page with the not-found view); readSitePages seeds it, so a
   // page titled "Not Found" is uniquified to `not-found-2` etc.
   const site = readSitePages(entries, masterDir);
-  for (const { page, resolved, source, failed, slug, pinned, pageTitle, slugWarnings, at } of site.pages) {
+  for (const { page, resolved, source, failed, outside, slug, pinned, pageTitle, slugWarnings, at } of site.pages) {
     if (page.src != null && failed) {
       // #405: the page cannot be read — it degrades to an ERROR PAGE AT ITS OWN ADDRESS
       // (the decision: never a silent skip, never a chrome link into a 404). The nav
       // entry keeps its structurer slug; the stub emits after the render loop.
       // The page's file is not there: the one wording, as the live site says it (principles.md; #919). A page named by
-      // a web address says the rule's sentence instead (#1050).
-      const reason = page.refused ?? `could not load "${page.src}": ${FILE_NOT_FOUND}`;
+      // a web address says the rule's sentence instead (#1050), and one whose file stands outside the site's folder says so.
+      const reason = page.refused ?? (outside ? `could not load <item src=${page.src}>: its file stands outside the site's folder`
+        : `could not load "${page.src}": ${FILE_NOT_FOUND}`);
       warnings.push(`${reason} — its address ships the failed-page view`);
       failedPages.push({ slug: page.slug, title: page.title || page.slug, reason, at });
       continue;
@@ -600,7 +623,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     const up = upFrom(outPath);
     return (slug, stem = null) => {
       const at = pageAt(slug);
-      const to = stem ? `${at.folder}${stem}.html` : addressAt(at);
+      const to = stem ? `${addressOfPath(at.folder)}${stem}.html` : addressAt(at);
       return to === '' ? (up || './') : `${up}${to}`;
     };
   };
@@ -819,7 +842,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   };
   const { siteHarvest, idToOwner, ownerToUrl, bookFnameOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
     pages: pageData,
-    pageAt,
+    pageAt: (page) => page.at,   // each page's own place (two pages may share a pinned slug)
     // Phase 1: each page read with no site data. What its assembly says is said once, here, under the page's name as
     // the main file writes it (a book's, its slug).
     read: (data) => readOf(data, {
@@ -868,6 +891,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   };
   for (const data of pageData) {
     const { page, resolved, slug, at } = data;
+    const renderedBefore = rendered.length;   // what the page adds, which a page that fails takes back (below)
     // Where the page is built (pagePlace): its folder, and its file there; a book's chapter pages stand in its folder.
     // `filesAt`: the folder its files stand in, its own; for a home page kept in a folder of its own, that folder (`here`).
     const { folder: destPrefix, file: pageFile, here = null } = at;
@@ -964,7 +988,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     } catch (err) {
       // #405: a page that fails to parse/render degrades the same way — error page at its address.
       warnings.push(`page "${slug}" failed to render: ${err.message} — its address ships the failed-page view`);
-      failedPages.push({ slug, title: page.title || slug, reason: err.message });
+      // What the page had added before it failed is taken back: its failed page stands at its place alone.
+      rendered.length = renderedBefore;
+      failedPages.push({ slug, title: page.title || slug, reason: err.message, at });
       continue;
     }
     assets.push(...colocatedAssets);
@@ -1003,18 +1029,26 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // One file at one place (spec-internal-links.md, "Output URLs"): two pages, chapter pages or files published for the
   // pages' editors that the build would write at one place stop it before it writes anything, naming both. Two pages'
   // files cannot meet: a path holds one file; a page written in the menu, a chapter page or a page that is not read can.
-  const written = new Map();
-  const claim = (path, what) => {
-    if (written.has(path)) throw new CliError(`${written.get(path)} and ${what} would both be written at ${path}: rename the file, or the page in the menu`);
+  const written = new Map();   // each place → what is written there, in words
+  const chapterAt = new Set();   // the places of chapter pages
+  const claim = (path, what, chapter = false) => {
+    if (written.has(path)) {
+      // What the author can do: a chapter's page is named from its title, and a book in a folder of its own keeps its
+      // chapters' pages there; any other page is named from its file, or from its title in the menu.
+      const remedy = chapter || chapterAt.has(path) ? 'give one of the chapters another title, or keep the book in a folder of its own'
+        : 'rename the file, or the page in the menu';
+      throw new CliError(`${written.get(path)} and ${what} would both be written at ${path}: ${remedy}`);
+    }
     written.set(path, what);
+    if (chapter) chapterAt.add(path);
   };
-  const wordsOf = (slug, at, outPath) => {
-    if (!at) return 'the page shown for a page that is not found';
+  for (const { outPath, slug, at } of rendered) {
+    if (!at) { claim(outPath, 'the page shown for a page that is not found'); continue; }
     const src = site.pages.find((p) => p.at === at)?.page.src;
     const page = `the page ${slug} (${src == null ? 'written in the menu' : src})`;
-    return outPath === `${at.folder}${at.file}` ? page : `a chapter page of ${page}`;
-  };
-  for (const { outPath, slug, at } of rendered) claim(outPath, wordsOf(slug, at, outPath));
+    const chapter = outPath !== `${at.folder}${at.file}`;
+    claim(outPath, chapter ? `a chapter page of ${page}` : page, chapter);
+  }
   for (const path of files.keys()) claim(path, path === REFERENCES_FILE ? "the site's references, for its pages' editors" : "the source published for a page's editor");
 
   // FRAMING PASS — frame each rendered fragment in the universal shell, with the runtime of the diagrams
@@ -1053,7 +1087,13 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // and the site's look.
   const references = {
     // Each page's address and folder (pagePlace), which a built page's editor and a one-file copy link it by.
-    pages: Object.fromEntries([...pageInfo].map(([slug, { title, isDerived }]) => [slug, { title, isDerived, address: addressAt(pageAt(slug)), folder: pageAt(slug).folder }])),
+    // Each page's place (pagePlace) and address: its folder and its file there, and for a home page kept in a folder of
+    // its own the folder its files stand in (`here`), so that a built page's editor and a one-file copy write each address
+    // from it, a chapter's page in the folder too.
+    pages: Object.fromEntries([...pageInfo].map(([slug, { title, isDerived }]) => {
+      const at = pageAt(slug);
+      return [slug, { title, isDerived, address: addressAt(at), folder: at.folder, file: at.file, ...(at.here ? { here: at.here } : {}) }];
+    })),
     targets: Object.fromEntries([...idToOwner].map(([anchor, owner]) => [anchor, { owner, ...siteHarvest.get(anchor) }])),
     // Each page's places, each → the owner it renders on (spec-internal-links.md, "A link to a place").
     places: Object.fromEntries([...places].map(([slug, held]) => [slug, Object.fromEntries(held)])),
@@ -1066,5 +1106,5 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // menu's text after the page's item, and the site's footer, as the main file names it.
   const trailingOf = new Map(pageData.map((d) => [d.slug, d.page?.src != null && d.page.body?.length ? d.page.body : undefined]));
   const footer = siteFooterSource(masterChildren) ?? null;
-  return { pages: pageMap, files, editable: files.size > 0, assets, siteAssets: siteAssets.dir, warnings, site: { references, sourceOf, look, trailingOf, footer } };
+  return { pages: pageMap, files, editable: files.size > 0, assets, own: written, siteAssets: siteAssets.dir, warnings, site: { references, sourceOf, look, trailingOf, footer } };
 }

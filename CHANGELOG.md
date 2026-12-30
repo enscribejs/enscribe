@@ -21,8 +21,13 @@ and the date. The commit log is the record of every change.
   named after it: `about.enscribe-source.json` and `about.one-file.html` beside `about.html`. Beside a folder's page they
   keep their names (`enscribe-source.json`, `<slug>.html`).
 - A website's build stops, before it writes anything, when two of its pages would be written at one place, and names
-  both: a page written in the menu named `about` and a page's file `about.emd`. Before, each page stood in a folder named
-  after it.
+  both and what can be done: a page written in the menu named `about` and a page's file `about.emd`; two books written in
+  files beside each other whose chapters share a title; an old built page left beside its source (`guide/intro.html`
+  beside `guide/intro.emd`). It also stops when the menu names one file twice. Before, each page stood in a folder named
+  after it, and a page named twice was built twice.
+- In a website, a page whose file is not there is shown failed where its name points (`drafts/missing.html`), and a
+  page whose file stands outside the site's folder is not built: it is shown failed beside the main file, and the build
+  says why. Before, both stood in folders named after their titles, and the second was read from outside the site.
 - `enscribe build --live --assets inlined` of a website says whether its pages draw a diagram: "(it needs no
   network)" or "(it needs no network, except to draw its diagrams)". Before, it said "(it needs no network, except to
   draw a diagram if a page has one)", as it read no page.

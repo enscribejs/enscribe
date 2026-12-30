@@ -227,8 +227,10 @@ export async function run() {
       await tick(60);
       popTo(dom, '?page=other&edit');
       await tick(60);
-      const again = [...root.querySelectorAll('.enscribe-site-header a')].find((a) => a.textContent === 'Again');
+      const menuLink = (words) => [...root.querySelectorAll('.enscribe-site-header a')].find((a) => a.textContent === words);
+      const again = menuLink('Again');
       assert.ok(again, 'the menu shows the second item');
+      assert.equal(again.getAttribute('href'), menuLink('Home').getAttribute('href'), 'the second item leads to the page the first makes');
       popTo(dom, `${again.getAttribute('href')}&edit`);
       await tick(60);
       const page = () => root.querySelector('[data-edit-pane="preview"]') ?? content(root);

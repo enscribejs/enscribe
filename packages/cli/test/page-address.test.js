@@ -414,6 +414,40 @@ kase('a page whose file is not there and a page of the same label each keep thei
     assert.deepEqual([...home.matchAll(/<a [^>]*href="([^"]*)"[^>]*>Draft<\/a>/g)].map((m) => m[1]), ['missing.html', 'real.html'], 'each item leads to its own page');
     const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /duplicate page slug "draft"/.test(l));
     assert.equal(said.length, 1, `the collision is said once:\n${r.out}\n${r.err}`);
+    assert.match(said[0], /"real\.emd" disambiguated; give it a distinct <meta slug/, `the readable page is renamed, with advice it can take: ${said[0]}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a page whose file is not there is named by its label in the menu\'s order, as on the live site', () => {
+  // The first page of the label names itself by its <meta slug>: the names come from the pages, in the menu's order.
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="alpha.emd" | Draft>\n<item src="gone.emd" | Draft>\n<item src="real.emd" | Draft>\n</nav>\n',
+    'home.emd': 'Home. See <a draft | the draft>.\n',
+    'alpha.emd': '<meta type=article slug=alpha>\n<title | Alpha>\n</meta>\n\nA draft with a name of its own.\n',
+    'real.emd': 'The real draft.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
+    assert.equal(hrefOf(home, 'the draft'), 'gone.html', '<a draft> is the page whose file is not there, as the live site names it');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a page that is not read, renamed for a collision, is told to take another label in the menu, not a <meta slug>', () => {
+  // A page named by a web address is never read (#1050): only its label in the menu names it.
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="notes.emd" | Notes>\n<item src="https://example.com/notes.emd" | Notes>\n</nav>\n',
+    'home.emd': 'Home.\n',
+    'notes.emd': 'The notes.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /duplicate page slug "notes"/.test(l));
+    assert.equal(said.length, 1, `the collision is said once:\n${r.out}\n${r.err}`);
+    assert.match(said[0], /another label in the menu/, `the advice: ${said[0]}`);
+    assert.doesNotMatch(said[0], /<meta slug/, `no <meta slug> for a page that is not read: ${said[0]}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

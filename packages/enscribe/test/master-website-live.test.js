@@ -54,6 +54,8 @@ const FILES = {
   // A file the menu names twice (spec-internal-links.md, "A file is one page").
   'twice-notes.emd': 'The notes, named twice.\n',
   'twice-other.emd': 'Other notes, under the same label.\n',
+  'twice-real.emd': 'The real draft.\n',
+  'twice-alpha.emd': '<meta type=article slug=alpha>\n<title | Alpha>\n</meta>\n\nA draft with a name of its own.\n',
   // #629: files the author names while editing a page, read next to it.
   'tide-gauges.emd': 'Words about tide gauges, from a file of their own.\n',
   'harbour-marks.emd': 'Words about harbour marks, from a file named just before leaving.\n',
@@ -864,6 +866,31 @@ export async function run() {
       await mountLiveWebsite('#root', site('twice-other.emd'));
       assert.equal(warned.filter((w) => /duplicate|collision/i.test(w)).length, 1, `two files under one label: said once: ${JSON.stringify(warned)}`);
       console.log('PASS: the same file under one label twice (live) says nothing of a duplicate name; two files under one label are said once');
+    } finally {
+      console.warn = consoleWarn;
+      restoreDom(orig);
+    }
+  }
+
+  // ── A page that cannot be loaded is named by its label in the menu's order, as the site's build names it: a later
+  //    page of the same label is named `-2`, each item leads to its own page, and the console says the collision once ──
+  {
+    const { orig } = installDom();
+    const warned = [];
+    const consoleWarn = console.warn;
+    console.warn = (...a) => { warned.push(a.join(' ')); };
+    try {
+      const master = [
+        '<meta type=website>', '<title | Drafts>', '</meta>', '',
+        // The first item of the label names its page by its own <meta slug>, so the menu's step counted a name the page
+        // does not take: the names come from the pages, in the menu's order.
+        '<nav>', '<item src="home.emd" | Home>', '<item src="twice-alpha.emd" | Draft>', '<item src="twice-gone.emd" | Draft>', '<item src="twice-real.emd" | Draft>', '</nav>',
+      ].join('\n');
+      const root = await mountLiveWebsite('#root', master);
+      assert.deepStrictEqual([...root.querySelectorAll('.enscribe-site-header a')].filter((a) => a.textContent === 'Draft').map((a) => a.getAttribute('href')),
+        ['?page=alpha', '?page=draft', '?page=draft-2'], 'the page that cannot be loaded takes the name its label gives; the later page takes -2');
+      assert.equal(warned.filter((w) => /collision/.test(w)).length, 1, `the collision is said once: ${JSON.stringify(warned)}`);
+      console.log('PASS: a page that cannot be loaded (live) is named by its label, as the build names it; the collision is said once');
     } finally {
       console.warn = consoleWarn;
       restoreDom(orig);

@@ -11,6 +11,7 @@ import { TAGNAME_TO_SIGIL } from '@enscribejs/enscribe/core/tagname-sigil-map';
 import { parse as parseTag } from '@enscribejs/enscribe/parser/generated/parser';
 import { parseCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
+import { isOrderedList } from '@enscribejs/enscribe/core/list-kind';
 // The targets are the serializer's own list: a target added there is tested here.
 import { serializeCanonical, inlineToCanonicalSource, SERIALIZER_TARGETS as TARGETS } from '../src/serialize-canonical.js';
 // The round-trip law as the guards state it.
@@ -801,7 +802,7 @@ function listsSurviveWhateverTheyCarry() {
     if (!node || typeof node !== 'object') return out;
     const isList = isListTag(node);
     if (isList) {
-      out.push({ depth, ordered: node.booleans?.ordered === true, start: node.kwargs?.start ?? null, marker: node.kwargs?.marker ?? null,
+      out.push({ depth, ordered: isOrderedList(node), start: node.kwargs?.start ?? null, marker: node.kwargs?.marker ?? null,
         reversed: node.booleans?.reversed === true, items: node.content.map(ownText) });
     }
     for (const key of ['children', 'content']) if (Array.isArray(node[key])) node[key].forEach((child) => signature(child, depth + (isList ? 1 : 0), out));

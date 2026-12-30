@@ -147,6 +147,8 @@ export async function run_tests() {
     const page = (body) => `<meta type=article slug=home>\n  <title | Home>\n</meta>\n\n${body}\n`;
     const words = (body) => readmeWords({ homeSource: page(body), pages: PAGES, siteUrl: SITE });
     throwsNaming(() => words('<theorem | A claim.>'), /<theorem>/, 'a form the README does not carry fails, naming it');
+    // A list's kind is its word (lists.md): an ordered list is GitHub's numbered list.
+    assert.match(words('<list ordered>\n<li> one\n<li> two\n</list>'), /1\. one\n2\. two/, 'an ordered list is a numbered list');
     throwsNaming(() => words('<fig src="p.png" alt="A picture" />'), /picture.*words|description/i, 'a picture with words is not decoration: it fails');
     throwsNaming(() => words('See <a try-it>.'), /no words/i, 'a page link with no words fails');
     throwsNaming(() => words('See <a nowhere | there>.'), /nowhere/, 'a link naming no page of the site fails, naming it');

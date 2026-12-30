@@ -15,7 +15,7 @@
 
 import assert from 'node:assert/strict';
 import { VFile } from 'vfile';
-import { buildEnscribePipeline, readHtmlDocument, buildRenderingPipeline } from '../src/interpreter/index.js';
+import { buildEnscribePipeline, readHtmlDocument, buildRenderingPipeline, liftToCanonicalMdast } from '../src/interpreter/index.js';
 
 const run1 = (src) => {
   const file = buildEnscribePipeline({ embedResources: false }).processSync(src);
@@ -84,6 +84,27 @@ export async function run() {
     assert.match(reversed.html, /<ol[^>]* reversed/, 'reversed stays an on/off setting: +reversed');
   }
   console.log('PASS: flags-one-way — <table format=csv> is <table csv>, <list type=ordered> is <list ordered>; +ordered is said; +reversed stays');
+
+  // ── The review of hand-over 1: a kind written as a flag in either spelling, a wrong value, a shorthand's own words ──
+  {
+    const reasons = (r) => r.said.map((m) => m.reason).join(' | ');
+    const off = run1('<list -ordered>\n<li> one\n</list>\n');
+    const offSaid = off.said.find((m) => m.reason.includes('`ordered` is a value of `type`'))?.reason ?? '';
+    assert.ok(offSaid.includes('`<list>`') && !offSaid.includes('`<list ordered>`'), `<list -ordered>: the message says to write <list>, the default: ${reasons(off)}`);
+    const valued = run1('<list ordered=true>\n<li> one\n</list>\n');
+    assert.ok(valued.said.some((m) => m.reason.includes('`ordered` is a value of `type`')), `<list ordered=true> is said, as +ordered is: ${reasons(valued)}`);
+    const xml = run1('<table format=xml>\na\n</table>\n');
+    assert.ok(xml.said.some((m) => /"xml" is not an accepted table format/.test(m.reason)), `<table format=xml> is said, as <table xml> is: ${reasons(xml)}`);
+    const letter = run1('<list type=a>\n<li> one\n</list>\n');
+    assert.ok(letter.said.some((m) => m.reason.includes('not a kind of list') && m.reason.includes('marker=lower-alpha')),
+      `<list type=a> names no kind, and the message names marker=lower-alpha: ${reasons(letter)}`);
+    const word = run1('<list bogus>\n<li> one\n</list>\n');
+    assert.ok(word.said.some((m) => m.reason.includes('not a kind of list')), `<list bogus> names no kind, and is said: ${reasons(word)}`);
+    // A shorthand's words are its own: the named spelling of its host's word is not read through it.
+    const csv = liftToCanonicalMdast('<csv format=tsv>\na,b\n</csv>\n').children.find((n) => n.type === 'enscribeTag');
+    assert.deepEqual(csv?.positional, ['csv'], `<csv format=tsv> is no <table csv tsv>: ${JSON.stringify(csv?.positional)}`);
+  }
+  console.log('PASS: flags-one-way — -ordered and ordered=true are said with the right advice; a wrong value of a named spelling is said; a shorthand keeps its own words');
 
   // ── A document written in HTML: an attribute present is on (#985) ──
   {

@@ -379,6 +379,8 @@ export async function run() {
     assert.deepEqual(parts(rows, kinds), ['warning:numbered', 'format-word:md'], 'a table\'s bare flag, then its format word');
     assert.ok(parts(rows, new Set(['md-mark'])).includes('md-mark:|'), 'and its rows are read as Markdown rows');
     assert.deepEqual(parts('<table +numbered md>\n| a |\n|---|\n</table>\n', kinds), ['flag:+numbered', 'format-word:md'], 'a signed flag is a flag');
+    // The format word written with its name is the word, as the gate reads it: `<table format=md>`'s rows are Markdown rows.
+    assert.ok(parts('<table format=md>\n| a |\n|---|\n</table>\n', new Set(['md-mark'])).includes('md-mark:|'), 'a format word written with its name: its rows are read as Markdown rows');
     console.log('PASS: source-constructs — a tag\'s flags and format word as the gate reads the tag as written');
   }
 

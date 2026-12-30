@@ -2072,6 +2072,12 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   `cite-markup` and `cite-mixed` said of that run). `;` and a space stand between the
   runs, as typed (`[@fig-a; @smith2020]` is "Figure 1; (Smith 2020)"). Nothing else is
   lost: Quarto itself prints the references and drops the works without a word.
+- **A picture's description for screen readers** (`fig-alt`) supplies the figure's `alt`, leaving
+  the caption unchanged. A captioned figure takes it from its picture (`figure-alt`). A
+  picture alone, with or without a label, reads it directly (`figure-bare`, `quarto-image-alone`).
+  An empty description stays empty. Without the attribute the picture's words supply the
+  description as before. A picture in running text still becomes a link and reports the lost
+  attribute. R Markdown inherits these rows.
 - **A picture with a figure's label and no caption** (`![](a.png){#fig-a}`) is a numbered
   figure, as Quarto numbers it by its label (#187): one row (`figure-bare`), a picture
   alone in its paragraph whose id starts `fig-`, taking the paragraph in as the row of
@@ -2080,8 +2086,8 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   a paragraph. A picture with another id, or none, is that row's: a figure not numbered,
   as Quarto leaves it. The two cases would tie ("Cases decided together"), and the row of
   Pandoc's tree keeps its own case there; so the Quarto table overrides `image-alone` with a
-  row of its own of the same `from` and variant (`quarto-image-alone`, which says what
-  `image-alone` says), and one decider decides it and `figure-bare` together. A table with a
+  row of its own of the same `from` and variant (`quarto-image-alone`, which adds the
+  picture's `fig-alt` to what `image-alone` reads), and one decider decides it and `figure-bare` together. A table with a
   label and no caption (`: {#tbl-a}`) is already a numbered table: Pandoc gives it its id.
 - **A figure or a table whose id is not its kind's label** (`![A heron.](a.png){#heron}`,
   `: Counts. {#counts}`) is not numbered, as Quarto numbers a figure or a table only by its

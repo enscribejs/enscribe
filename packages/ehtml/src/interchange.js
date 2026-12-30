@@ -45622,13 +45622,40 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "figure-alt",
+          "from": "Figure",
+          "variant": "whose picture has a `fig-alt` description",
+          "example": "![A cup.](probe.png){#fig-probe fig-alt=\"A brown cup.\"}",
+          "disposition": "maps",
+          "to": "fig[alt]",
+          "note": "Its picture's `fig-alt` supplies the text for screen readers, even when empty. Without it the picture's description still supplies the text. The caption is unchanged.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "alt",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "quarto-image-alone",
           "from": "Image",
           "variant": "alone in a paragraph or a tight block",
-          "example": "![](probe.png){width=40%}",
+          "example": "![](probe.png){width=40% fig-alt=\"A brown cup.\"}",
           "disposition": "maps",
-          "to": "fig[numbered=false][width]",
-          "note": "It takes in the paragraph it is alone in. Its description, if it has one, becomes the figure's `alt`. Pandoc's Markdown makes a figure of an image with a caption. One with a figure's label is `figure-bare`'s.",
+          "to": "fig[numbered=false][width][alt]",
+          "note": "It takes in the paragraph it is alone in. Its `fig-alt`, or its description if absent, becomes the figure's `alt`. Pandoc's Markdown makes a figure of an image with a caption. One with a figure's label is `figure-bare`'s.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -45649,6 +45676,10 @@ export const INTERCHANGE = deepFreeze({
                   "name": "width",
                   "op": "present",
                 },
+                {
+                  "name": "alt",
+                  "op": "present",
+                },
               ],
             },
           },
@@ -45657,9 +45688,9 @@ export const INTERCHANGE = deepFreeze({
           "id": "figure-bare",
           "from": "Image[id^=fig-]",
           "variant": "alone in a paragraph or a tight block, with a figure's label and no caption",
-          "example": "![](probe.png){#fig-probe width=40%}",
+          "example": "![](probe.png){#fig-probe width=40% fig-alt=\"A brown cup.\"}",
           "disposition": "maps",
-          "to": "fig[width]",
+          "to": "fig[width][alt]",
           "note": "It takes in the paragraph it is alone in, as `quarto-image-alone` does, and is numbered, as Quarto numbers it. A picture with another id, or none, is `quarto-image-alone`'s.",
           "frame": "body",
           "selectors": {
@@ -45680,6 +45711,10 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [
                 {
                   "name": "width",
+                  "op": "present",
+                },
+                {
+                  "name": "alt",
                   "op": "present",
                 },
               ],
@@ -50876,13 +50911,41 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "quarto",
         },
         {
+          "id": "figure-alt",
+          "from": "Figure",
+          "variant": "whose picture has a `fig-alt` description",
+          "example": "![A cup.](probe.png){#fig-probe fig-alt=\"A brown cup.\"}",
+          "disposition": "maps",
+          "to": "fig[alt]",
+          "note": "Its picture's `fig-alt` supplies the text for screen readers, even when empty. Without it the picture's description still supplies the text. The caption is unchanged.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "alt",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "quarto",
+        },
+        {
           "id": "quarto-image-alone",
           "from": "Image",
           "variant": "alone in a paragraph or a tight block",
-          "example": "![](probe.png){width=40%}",
+          "example": "![](probe.png){width=40% fig-alt=\"A brown cup.\"}",
           "disposition": "maps",
-          "to": "fig[numbered=false][width]",
-          "note": "It takes in the paragraph it is alone in. Its description, if it has one, becomes the figure's `alt`. Pandoc's Markdown makes a figure of an image with a caption. One with a figure's label is `figure-bare`'s.",
+          "to": "fig[numbered=false][width][alt]",
+          "note": "It takes in the paragraph it is alone in. Its `fig-alt`, or its description if absent, becomes the figure's `alt`. Pandoc's Markdown makes a figure of an image with a caption. One with a figure's label is `figure-bare`'s.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -50903,6 +50966,10 @@ export const INTERCHANGE = deepFreeze({
                   "name": "width",
                   "op": "present",
                 },
+                {
+                  "name": "alt",
+                  "op": "present",
+                },
               ],
             },
           },
@@ -50912,9 +50979,9 @@ export const INTERCHANGE = deepFreeze({
           "id": "figure-bare",
           "from": "Image[id^=fig-]",
           "variant": "alone in a paragraph or a tight block, with a figure's label and no caption",
-          "example": "![](probe.png){#fig-probe width=40%}",
+          "example": "![](probe.png){#fig-probe width=40% fig-alt=\"A brown cup.\"}",
           "disposition": "maps",
-          "to": "fig[width]",
+          "to": "fig[width][alt]",
           "note": "It takes in the paragraph it is alone in, as `quarto-image-alone` does, and is numbered, as Quarto numbers it. A picture with another id, or none, is `quarto-image-alone`'s.",
           "frame": "body",
           "selectors": {
@@ -50935,6 +51002,10 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [
                 {
                   "name": "width",
+                  "op": "present",
+                },
+                {
+                  "name": "alt",
                   "op": "present",
                 },
               ],

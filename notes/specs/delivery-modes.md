@@ -847,9 +847,12 @@ is read once, as before. Design: `design-build-fetch-1.md`, accepted in reply 27
   other site lets a page read it. A file the command could not fetch is said once, in the reader's words, and the page
   fetches it when it is opened. A live folder holds no picture: the reader's browser loads each picture the page shows
   by a web address. Its words with Enscribe inside (`--assets inlined`) name each file the page needs the network
-  for, as a one-file page's do. Not yet: the live copy of a website, whose build reads no page and so fetches
-  nothing (its pages fetch the address when they are opened, where the other site allows it), and `import` and
-  `import-jats`, whose page fetches nothing yet (import and export are on hold, 2026-12-23).
+  for, as a one-file page's do. **The live copy of a website holds them too (#1066):** its build reads each of the
+  site's pages and its footer first, as the built site reads them (the one reading, `website.md`, "One reading of a
+  page"), fetching what their runs missed once for the whole site, and its `index.html` holds each fetched text in
+  the block of held files. Every page's reader, and the footer's, reads a name from that block before it fetches
+  one. Not yet: `import` and `import-jats`, whose page fetches nothing yet (import and export are on hold,
+  2026-12-23).
 - **The run says it reached out.** For each address it fetched, the run says so once, as a note, not a warning:
   "fetched from the web: https://…" (`read:fetched`, a message with no `fatal`). So an author can see that a build
   used the network. It is a note on every channel: the terminal prints it as `info`, and the page's own list shows
@@ -881,8 +884,9 @@ will fetch a file named by a web address when it is opened, because the build co
 was not the file (#1050), needs the network for it, and the line names each: "It needs the network for the 1 file it
 names on the web and does not hold: https://…".
 The build knows it from the one render that lists the files a document names (§"What travels with a
-document"), by the marker every diagram carries in the page (`collectDslNames`), not from the source. It
-renders none of a website's pages, so for a website it says "except to draw a diagram if a page has one".
+document"), by the marker every diagram carries in the page (`collectDslNames`), not from the source. For a
+website it knows it from the reading of each page and of the footer, which its live build makes to learn what
+to hold (#1066): a site says the exception when one of them draws a diagram.
 
 | Value | Who admits it | Shape |
 |---|---|---|

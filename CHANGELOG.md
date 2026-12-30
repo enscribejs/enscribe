@@ -12,6 +12,9 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- `enscribe build --live --assets inlined` of a website says whether its pages draw a diagram: "(it needs no
+  network)" or "(it needs no network, except to draw its diagrams)". Before, it said "(it needs no network, except to
+  draw a diagram if a page has one)", as it read no page.
 - A box (`<minipage>`) with no id of its own in a cell of a table written in HTML is named by where it stands, as a
   box in a paragraph is, so the ids of its notes change (`mp-l4c9-note-1`). Before, such boxes were named by their
   order (`mp-note-1`, `mp-2-note-1`).
@@ -821,6 +824,9 @@ and the date. The commit log is the record of every change.
   asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
   pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,
   such a page showed each of those pictures broken, and each such link led nowhere, with no warning.
+- A website's live folder (`enscribe build --live`) holds the files its pages and its footer read from the web, fetched
+  once for the whole site, so its pages show them with no network, as an article's live folder does. Before, each page
+  fetched them from the other site whenever it was opened.
 - A page of a live website shows its library and its tables' data when it is first shown, whether or not it includes
   another file. Before, a page that included none showed its citations as `??cite` and its tables as not loaded.
 - The footer of a live website follows an `<include>`, as the built site does. Before, it showed the tag as text.

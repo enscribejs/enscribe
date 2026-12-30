@@ -53,12 +53,13 @@ export async function run_tests() {
       const fsrc = join(dir, 'footer-src');
       const more = {
         ...FILES,
-        'index.emd': FILES['index.emd'].replace('<item src="paper" | Paper>\n', '<item src="paper" | Paper>\n\nWords after the paper in the menu.\n\n').replace('<nav>', '<footer src="footer.emd" />\n\n<nav>'),
+        'index.emd': FILES['index.emd'].replace('<item src="paper" | Paper>\n', '<item src="paper" | Paper>\n\nWords after the paper in the menu.\n\n<fig src=menu.png | The menu\'s picture.>\n\n').replace('<nav>', '<footer src="footer.emd" />\n\n<nav>'),
         'footer.emd': 'The footer of the site.\n\n<include src="credits.emd" />\n',
         'credits.emd': 'Photographs by the plover society.\n',
       };
       for (const [name, text] of Object.entries(more)) { mkdirSync(dirname(join(fsrc, name)), { recursive: true }); writeFileSync(join(fsrc, name), text); }
       writeFileSync(join(fsrc, 'paper/pic.png'), Buffer.from(PNG, 'base64'));
+      writeFileSync(join(fsrc, 'menu.png'), Buffer.from(PNG, 'base64'));
       const fout = join(dir, 'footer-out');
       const rf = build(fsrc, fout, '--site-url', SITE, '--one-file', 'paper');
       assert.equal(rf.status, 0, rf.stderr);
@@ -67,7 +68,8 @@ export async function run_tests() {
       assert.equal(site.footer, 'footer.emd', "the copy carries the site's footer, as the main file names it");
       assert.match(JSON.stringify(site.trailing ?? []), /Words after the paper in the menu/, "and the menu's text after the page's item");
       const finside = JSON.parse(/<script type="application\/json" id="enscribe-files">([^<]*)<\/script>/.exec(fhtml)?.[1] ?? '{}');
-      assert.deepEqual(Object.keys(finside).sort(), ['/credits.emd', '/footer.emd', 'pic.png'], 'the footer and the file it includes, under their names from the site\'s top');
+      assert.deepEqual(Object.keys(finside).filter((k) => k !== '/menu.png').sort(), ['/credits.emd', '/footer.emd', 'pic.png'], 'the footer and the file it includes, under their names from the site\'s top');
+      assert.ok(Object.keys(finside).includes('/menu.png'), `the picture in the menu's text is carried too (${Object.keys(finside).join(', ')})`);
       assert.ok(rf.stdout.includes("It holds the site's footer too: /footer.emd, /credits.emd."), `the run says it holds the footer: ${rf.stdout}`);
       console.log("PASS: a copy carries the menu's text after its item and the site's footer with the file it includes, and says so");
     }

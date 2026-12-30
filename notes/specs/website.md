@@ -88,7 +88,8 @@ when nothing is missing (#1070). A book page is read so each time it is shown, i
 the reader turns to while the book is shown reads nothing more. The footer is read so as the site loads (#1076). At load the live page reads every page
 once with no site data (Phase 1), from the files it fetched for it, as the built site does. **A one-file
 copy of a page reads through it too, when it is opened, and so do a live article or book standing alone**
-(`build --live`, `build --single-file`) and a built page's editor, each with its own reader: the files it
+(`build --live`, `build --single-file`) and a built page's editor (an article page's; a book's chapters are drawn
+by the book's rebuilder), each with its own reader: the files it
 carries, the live folder's files. A copy is given the site's links before the run, so a reference in a file
 the page includes shows the other page's number (#1081). It reads the page with the menu's text after its
 item, and shows the site's footer, read as a page with no menu text from the files it carries, as the built

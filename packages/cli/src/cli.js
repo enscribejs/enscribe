@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync, existsSync, copyFileSync, cpSync, statSync, lstatSync, unlinkSync, rmdirSync } from 'node:fs';
 import { dirname, resolve, join, basename, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, readNamedFile, readFetching as readFetchingLoop, notAFooterFile, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_TREE, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL, writeBuiltFile, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, readNamedFile, readFetching as readFetchingLoop, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_TREE, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL, writeBuiltFile, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText } from '@enscribejs/enscribe';
 import { ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
@@ -1179,7 +1179,7 @@ function oneFileCopies(opts, { references, sourceOf, look, trailingOf, footer },
       // A name from `/` in the page is read in the site's folder (#625).
       // The copy shows the menu's text after the page's item and the site's footer, as the built page does (reply 70).
       master: source, delivery: 'inlined', projectDir: dirname(resolve(opts.input)),
-      site: { slug, base: opts.siteUrl, references, look, ...(trailingOf?.get(slug) ? { trailing: trailingOf.get(slug) } : {}), ...(footer && !notAFooterFile(footer) ? { footer } : {}) },
+      site: { slug, base: opts.siteUrl, references, look, ...(trailingOf?.get(slug) ? { trailing: trailingOf.get(slug) } : {}), ...(footer ? { footer } : {}) },
       warn: (m) => console.warn(`enscribe build (website): ${m}`), pdfSaid: copies.pdfSaid,
       // The files the site's build fetched (#944): the copy carries each one its page read, fetched once for both.
       given,

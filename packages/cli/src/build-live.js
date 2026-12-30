@@ -182,8 +182,9 @@ export function discoverWebsitePages(masterSource) {
 // relative to the master's folder, or from `/`. The same page says whether it holds a diagram (`diagrams`), whose
 // library no delivery puts inside (#715). `file` is the run's file, whose record says what the run missed.
 // `projectDir`: the project's folder, the site's for a website's page (#625).
-function documentFiles(masterPath, given = null, projectDir = dirname(masterPath)) {
-  const file = renderArticleFile({ value: readFileSync(masterPath, 'utf8'), path: masterPath, ...(given ? { data: { [ENSCRIBE_LOADED_SOURCES]: given } } : {}) },
+function documentFiles(masterPath, given = null, projectDir = dirname(masterPath), trailing = undefined) {
+  // `trailing`: a website's page is read with the menu's text after its item, which a one-file copy shows (#824).
+  const file = renderArticleFile({ value: readFileSync(masterPath, 'utf8'), path: masterPath, ...(given ? { data: { [ENSCRIBE_LOADED_SOURCES]: given } } : {}), ...(trailing ? { trailing } : {}) },
     { assetsDir: dirname(masterPath), projectDir });
   const record = file.data[ENSCRIBE_FILES_READ] instanceof Map ? [...file.data[ENSCRIBE_FILES_READ]] : [];
   const documents = record.filter(([, r]) => r.document).map(([name]) => name);
@@ -603,7 +604,7 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   const editable = !several && type !== 'book' && websitePages.length === 0;
 
   // #626: the files the document reads and shows are carried; a file it only links to is not.
-  const doc = type === 'website' ? null : documentFiles(masterPath, given, topDir);
+  const doc = type === 'website' ? null : documentFiles(masterPath, given, topDir, site?.trailing);
   const files = {};
   const carried = [];
   const missing = [];
@@ -628,24 +629,29 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   }
   // A one-file copy of a website's page carries the site's footer and the files the footer reads and shows, each under
   // its name from the site's top (`/footer.emd`), by which the copy reads it (showCopyFooter, browser.js; the design's
-  // question 2, reply 70). A footer that is not there is said, and the copy shows the footer's marker.
+  // question 2, reply 70); a picture in PDF as the SVG made of it, a file fetched from the web under its address. A
+  // footer that is not there, or names no file, the site's build has said; the copy shows the footer's marker.
   const footerCarried = [];   // the footer's files, under their names from the site's top: said apart from the page's
-  if (site?.footer) {
-    const folder = footerFolderOf(site.footer);
-    const footerPath = fileAt(topDir, site.footer, topDir);
-    if (footerPath === null || !isFileOn(footerPath)) warn(`${masterName}: the site's footer ${site.footer} is not there: the copy shows the footer's marker`);
-    else {
-      const carry = (key, abs) => {
-        files[key] = { mime: FILE_MIME[extname(abs).toLowerCase()] ?? 'application/octet-stream', b64: readFileSync(abs).toString('base64') };
-        footerCarried.push(key);
-      };
-      carry(`/${pathFromTheTop(site.footer, '')}`, footerPath);
-      const footerDoc = documentFiles(footerPath, given, topDir);
-      for (const name of [...footerDoc.read, ...footerDoc.shown]) {
-        const at = fileAt(dirname(footerPath), name, topDir);
-        if (at !== null && isFileOn(at)) carry(`/${pathFromTheTop(name, folder)}`, at);
-      }
+  const footerPath = site?.footer && !notAFooterFile(site.footer) ? fileAt(topDir, site.footer, topDir) : null;
+  if (footerPath !== null && isFileOn(footerPath)) {
+    const folder = footerFolderOf(site.footer).replace(/\/$/, '');   // its folder from the site's top
+    const keep = (key, file) => { files[key] = file; footerCarried.push(key); };
+    const fileOf = (abs) => ({ mime: FILE_MIME[extname(abs).toLowerCase()] ?? 'application/octet-stream', b64: readFileSync(abs).toString('base64') });
+    keep(`/${pathFromTheTop(site.footer, '')}`, fileOf(footerPath));
+    let footerDoc = null;
+    try { footerDoc = documentFiles(footerPath, given, topDir); } catch (err) {
+      warn(`${masterName}: the site's footer ${site.footer} could not be read for the files it names (${err.message}): the copy holds only the footer`);
     }
+    for (const name of footerDoc ? [...footerDoc.read, ...footerDoc.shown] : []) {
+      const pdf = footerDoc.pdfs.get(name) ?? null;
+      const at = fileAt(dirname(footerPath), pdf ?? name, topDir);
+      if (at === null || !isFileOn(at)) continue;
+      if (pdf !== null) {
+        const svg = pdfSvg(at, pdf, said);
+        if (svg) keep(`/${pathFromTheTop(name, folder)}`, { mime: 'image/svg+xml', b64: svg.toString('base64') });
+      } else keep(`/${pathFromTheTop(name, folder)}`, fileOf(at));
+    }
+    for (const [name, read] of footerDoc ? footerDoc.fetched : []) keep(name, fetchedFile(name, read.content));
   }
   // A file the command fetched (#944): carried under the address the document names, which the page's reader reads
   // first (delivery-modes.md, "What a page carries"), so the page shows it with no network.

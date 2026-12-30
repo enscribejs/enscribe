@@ -146,6 +146,24 @@ export async function run() {
     console.log(`PASS: a Markdown table's cell reads as a paragraph's words do (${Object.keys(asInParagraph).length + 1} cases), and a message about it keeps its place, in both spellings (#1077, #898)`);
   }
 
+  // The library keeps a cell's words and does not read them in place (markdown-cell-in-place; interpreter.md, "The
+  // library does not read a cell's words in place"): after the parse a cell holds its words as typed and no tag, so the
+  // one cell reader is the only reading of them.
+  {
+    const source = '| A | B |\n|---|---|\n| <b \\| x> and *y* | see <xref @nope> |\n';
+    const tree = buildEnscribePipeline({ embedResources: false }).parse(new VFile({ path: '/tmp/in-place.emd', value: source }));
+    const cells = [];
+    const walk = (node) => { if (node.type === 'tableCell') cells.push(node); (node.children ?? []).forEach(walk); };
+    walk(tree);
+    const body = cells.slice(2);
+    assert.deepEqual(body.map((cell) => cell.words), ['<b | x> and *y*', 'see <xref @nope>'], 'each cell keeps its words, the table\'s escape taken off');
+    const read = [];
+    const visit = (node) => { if (node !== tree && node.type !== 'text' && node.type !== 'tableCell' && node.type !== 'tableRow') read.push(node.type); (node.children ?? []).forEach(visit); };
+    body.forEach(visit);
+    assert.deepEqual(read, [], 'nothing in a cell is read at the parse: no tag, no emphasis');
+    console.log('PASS: the table library keeps a cell\'s words and reads nothing in them; the one cell reader reads them (markdown-cell-in-place)');
+  }
+
   // Where the designs meet (reply 72 to session 41): a book whose chapter is kept in a folder, with a Markdown table and
   // a data table whose rows are in a file in a subfolder of that folder. A later change to how files are found must not
   // break cells unseen: the picture in a Markdown cell is the chapter's, the data file is found beside the chapter, its

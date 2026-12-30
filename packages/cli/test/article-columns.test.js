@@ -131,7 +131,7 @@ export async function run_tests() {
         const stem = pages[name];
         const urls = {
           'on its own': pathToFileURL(join(dir, `${stem}.html`)).href,
-          'website': pathToFileURL(join(site, 'out', stem, 'index.html')).href,
+          'website': pathToFileURL(join(site, 'out', `${stem}.html`)).href,
           'live folder': `http://127.0.0.1:${port}/${stem}-live/`,
         };
         const seen = {};

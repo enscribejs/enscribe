@@ -222,7 +222,7 @@ test('a website\'s page named by a web address shows the failed page with the ru
   const built = await cli(['build', join(dir, 'index.emd'), '-o', join(dir, 'site')]);
   assert.equal(built.code, 0, built.err);
   assert.equal(server.hits.get('/page.emd') ?? 0, 0, 'the page is not asked for');
-  const failed = readFileSync(join(dir, 'site', 'from-the-web', 'index.html'), 'utf8');
+  const failed = readFileSync(join(dir, 'site', 'from-the-web.html'), 'utf8');
   assert.match(failed, new RegExp(PART_NOT_READ), `the failed page says the rule:\n${failed.slice(0, 400)}`);
   assert.doesNotMatch(built.err, /file not found/, built.err);
   // A live folder's build says its lines with console.warn, as it says a file that is not there.
@@ -368,7 +368,7 @@ test('a website\'s build fetches for every page, each address once for the whole
   assert.equal(r.code, 0, r.err);
   assert.equal(r.promised, true, 'the build waits for its fetch');
   assert.deepEqual(pageCites(readFileSync(join(dir, 'out', 'index.html'), 'utf8')), ['(Ash, 2001)'], `the home page's citation, from the fetched library\n${r.err}`);
-  assert.deepEqual(pageCites(readFileSync(join(dir, 'out', 'birch', 'index.html'), 'utf8')), ['(Birch, 2002)'], 'the second page\'s too');
+  assert.deepEqual(pageCites(readFileSync(join(dir, 'out', 'birch.html'), 'utf8')), ['(Birch, 2002)'], 'the second page\'s too');
   assert.equal(server.hits.get('/refs.bib'), 1, 'one fetch for the two pages');
   assert.equal(fetchedNotes(r.err).length, 1, `one note for the address, for the whole site:\n${r.err}`);
   assert.doesNotMatch(r.err, /async render|could not load/, 'no page says the library could not be loaded');
@@ -393,7 +393,7 @@ test('a website page\'s own list shows the note, on the page that first read the
   assert.equal(r.code, 0, r.err);
   const listOf = (path) => (readFileSync(path, 'utf8').match(/<script data-enscribe-diagnostics>[\s\S]*?<\/script>/) ?? [''])[0];
   assert.match(listOf(join(dir, 'out', 'index.html')), /"kind":"read:fetched","info":true/, 'the home page, which read it first, lists the note');
-  assert.doesNotMatch(listOf(join(dir, 'out', 'birch', 'index.html')), /read:fetched/, 'the second page does not: the note is said once for the site');
+  assert.doesNotMatch(listOf(join(dir, 'out', 'birch.html')), /read:fetched/, 'the second page does not: the note is said once for the site');
 });
 
 test('a website whose first page keeps quiet: the note is said on the next page that read the address (review)', async () => {
@@ -422,7 +422,7 @@ test('an editable website publishes the fetched text with each page\'s other fil
   website(dir, server.base, { editable: true });
   const r = await cli(['build', join(dir, 'index.emd'), '-o', join(dir, 'out')]);
   assert.equal(r.code, 0, r.err);
-  const published = JSON.parse(readFileSync(join(dir, 'out', 'birch', 'enscribe-source.json'), 'utf8'));
+  const published = JSON.parse(readFileSync(join(dir, 'out', 'birch.enscribe-source.json'), 'utf8'));
   assert.equal(published.files[`${server.base}/refs.bib`], BIB, 'the page\'s published files hold the fetched text, by its address');
 });
 
@@ -515,7 +515,7 @@ test('a website\'s one-file copy carries the fetched text too, fetched once for 
   server.hits.clear();
   const r = await cli(['build', join(dir, 'index.emd'), '-o', join(dir, 'out'), '--site-url', 'https://trees.example', '--one-file', 'birch']);
   assert.equal(r.code, 0, r.err);
-  const copy = readdirSync(join(dir, 'out'), { recursive: true }).find((p) => /birch.*\.html$/.test(p) && !/index\.html$/.test(p));
+  const copy = readdirSync(join(dir, 'out'), { recursive: true }).find((p) => p === 'birch.one-file.html');
   assert.ok(copy, `the copy is written: ${readdirSync(join(dir, 'out'), { recursive: true }).join(', ')}`);
   assert.equal(carriedOf(readFileSync(join(dir, 'out', copy), 'utf8'))[`${server.base}/refs.bib`], BIB, 'the copy carries the library');
   assert.equal(server.hits.get('/refs.bib'), 1, 'one fetch for the site and its copy');
@@ -529,7 +529,7 @@ test('a website\'s one-file copy carries a picture its page shows by a web addre
   server.hits.clear();
   const r = await cliHeard(['build', join(dir, 'index.emd'), '-o', join(dir, 'out'), '--site-url', 'https://herons.example', '--one-file', 'heron']);
   assert.equal(r.code, 0, r.said);
-  const copy = readdirSync(join(dir, 'out'), { recursive: true }).find((p) => /heron.*\.html$/.test(p) && !/index\.html$/.test(p));
+  const copy = readdirSync(join(dir, 'out'), { recursive: true }).find((p) => p === 'heron.one-file.html');
   assert.ok(copy, `the copy is written: ${readdirSync(join(dir, 'out'), { recursive: true }).join(', ')}`);
   const carried = blockOf(readFileSync(join(dir, 'out', copy), 'utf8'), 'enscribe-files') ?? {};
   assert.equal(carried[`${server.base}/heron.png`]?.b64, PNG.toString('base64'), `the copy carries the picture: ${Object.keys(carried)}`);

@@ -439,7 +439,10 @@ function byPlace(places, blocks = new Set()) {
     ...htmlFlow,
     name: 'htmlFlowExceptAtAPlace',
     tokenize(effects, ok, nok) {
-      return blocks.has(this.now().offset) ? nok : htmlFlow.tokenize.call(this, effects, ok, nok);
+      // At a marked place the block is refused, but it still ends the paragraph above it, so its line starts a
+      // paragraph of its own (asked whether it may interrupt one, it may; asked to start a block, it does not).
+      if (blocks.has(this.now().offset)) return this.interrupt ? ok : nok;
+      return htmlFlow.tokenize.call(this, effects, ok, nok);
     },
     add: 'after',   // where Markdown's own HTML block stands: after Enscribe's constructs for a line that opens a tag
   };
@@ -509,7 +512,7 @@ function putFlagsBack(tree, openers) {
 // reader looks for it; each of the others' on its own line (`closer`; for a quoted value, its quote).
 const HTML_OPENERS = [
   { opener: /<!--/y, closer: null, words: 'opens an HTML comment with no closing `-->` in its paragraph',
-    block: { closer: '-->', words: 'opens an HTML comment with no closing `-->`' } },
+    block: { closer: '-->', from: 2, words: 'opens an HTML comment with no closing `-->`' } },   // `<!-->` closes
   { opener: /<!\[CDATA\[/y, closer: ']]>', words: 'opens a CDATA section with no closing `]]>` on its line',
     block: { closer: ']]>', words: 'opens a CDATA section with no closing `]]>`' } },
   { opener: /<![A-Za-z]+/y, closer: '>', words: 'opens a declaration with no closing `>` on its line',
@@ -517,7 +520,7 @@ const HTML_OPENERS = [
   { opener: /<\?/y, closer: '?>', words: 'opens a processing instruction with no closing `?>` on its line',
     block: { closer: '?>', words: 'opens a processing instruction with no closing `?>`' } },
   // A tag's name and settings up to the quote that opens a value.
-  { opener: /<[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[A-Za-z_:][\w.:-]*(?:[ \t]*=[ \t]*(?:[^\s"'=<>`]+|"[^"\r\n]*"|'[^'\r\n]*'))?)*[ \t]+[A-Za-z_:][\w.:-]*[ \t]*=[ \t]*["']/y, closer: 'quote', words: 'opens an HTML tag whose quoted value has no closing quote on its line' },
+  { opener: /<[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[A-Za-z_:][\w.:-]*(?:[ \t]*=[ \t]*(?:[^\s"'=<>`]+|"[^"\r\n]*"|'[^'\r\n]*'))?)*[ \t]+[A-Za-z_:][\w.:-]*[ \t]*=[ \t]*["']/y, closer: 'quote', words: 'opens a tag whose quoted value has no closing quote on its line' },
 ];
 
 /**
@@ -554,7 +557,7 @@ function htmlLeftOpen(block, text, told) {
       // An HTML block (Markdown's types 2 to 5) that ran to the end of its container: its closer never came.
       const at = from + node.value.length - node.value.trimStart().length;
       const kind = kindAt(text, at);
-      if (kind?.block && !node.value.slice(kind.typed.length).includes(kind.block.closer)) add({ words: kind.block.words, htmlBlock: true }, at, kind.typed);
+      if (kind?.block && !node.value.trimStart().includes(kind.block.closer, kind.block.from ?? kind.typed.length)) add({ words: kind.block.words, htmlBlock: true }, at, kind.typed);
     }
     return undefined;
   });

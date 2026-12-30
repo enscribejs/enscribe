@@ -609,16 +609,17 @@ and the date. The commit log is the record of every change.
   paragraph, in the code, even when they begin like a list item, as Pandoc reads them; before, such a line could start
   a list.
 - A `$$` left without its partner, or a formula tag opened in a line and never closed, no longer cuts a code block, a
-  box or a list written in the lines after it: the page shows the flag where it stands, and the rest as it reads with
-  the `$$` written `\$\$`, a footnote after it on its line included, and emphasis written around it. Before, such a
-  block was cut at its first blank line, and what followed was misread.
+  box or a list written in the lines after it, in any file of a document: the page shows the flag where it stands, and
+  the rest as it reads with the `$$` written `\$\$`, a footnote after it on its line included, and emphasis written
+  around it. Before, such a block was cut at its first blank line, and what followed was misread.
 - An HTML opener left open in a line of text, `<!--` with no `-->` in its paragraph, or `<!DOCTYPE`, `<?`,
   `<![CDATA[` or a tag's quoted value with no closer on its line, gets a warning that names it and its line; the page
   shows its characters, as before. A tag written over lines after it, such as a footnote that holds a list, now reads
   whole. Before, nothing warned, and such a footnote was cut and flagged, with its list outside it.
-  box or a list written in the lines after it, in any file of a document: the page shows the flag where it stands, and
-  the rest as it reads with the `$$` written `\$\$`, a footnote after it on its line included, and emphasis written
-  around it. Before, such a block was cut at its first blank line, and what followed was misread.
+- A line that begins with `<!--`, `<?`, `<!DOCTYPE` or `<![CDATA[` and is never closed no longer hides the rest of
+  its list item, quotation or document: its characters show as words with a warning that names it and its line, and
+  what follows reads, headings, boxes and included parts among it. Before, everything after it was shown as typed, as
+  raw HTML, with only the warning that raw HTML is passed through.
 - A tag left open in a book's main file, or a `$$` left open in a main file before an included part, no longer leaves
   out the chapters or the part after it: Enscribe reads each file, and gives back what a tag left open took, before it
   puts the files together. Before, the chapters after such a tag were empty, and the include showed as an unknown tag.

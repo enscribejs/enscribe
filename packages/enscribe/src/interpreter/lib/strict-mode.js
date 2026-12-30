@@ -197,6 +197,9 @@ export function resolveStrictMode({ sigilProcessor, canonicalProcessor, option }
     // faithfulness guard (#451) remains the backstop against a master-only reparse dropping children.
     if (reparsedTree && isFaithfulReparse(reparsedTree, source)) {
       tree.children = reparsedTree.children;
+      // The run read the text again itself, so its own recovery step recovers this reading: a recovery its reader made
+      // of the first reading no longer holds (shorthand-syntax.md, "A tag that a blank line ends").
+      if (tree.data) delete tree.data.enscribeRecovered;
     }
     if (file) {
       file.data ??= {};

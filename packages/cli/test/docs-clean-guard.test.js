@@ -20,7 +20,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 void __dirname; void join; // (kept for parity with sibling tests that read fixtures)
 
 // A legitimate survivor the real allowlist carries (the #395 bateson failure demo).
-const ALLOWLIST = { 'authoring_guide/index.emd': { 'cite-resolution': { count: 1, why: 'bateson demo' } } };
+const ALLOWLIST = { 'authoring-guide/index.emd': { 'cite-resolution': { count: 1, why: 'bateson demo' } } };
 
 export function run_tests() {
   // ── RED: the exact pre-#426 summary — 19 anonymous `(input)` messages + the 1 survivor ──
@@ -30,7 +30,7 @@ export function run_tests() {
         'message': 5, 'cite-resolution': 8, 'raw-html-passthrough': 3, 'config:invalid-value': 1,
         'normalize-to-canonical:meta-kwarg-in-config': 1, 'normalize-to-canonical:config-kwarg-in-meta': 1,
       },
-      'authoring_guide/index.emd': { 'cite-resolution': 1 },
+      'authoring-guide/index.emd': { 'cite-resolution': 1 },
     };
     const v = evaluateSummary(pre426, ALLOWLIST);
     const anon = v.filter((x) => /ANONYMOUS \(un-allowlistable\)/.test(x));
@@ -52,7 +52,7 @@ export function run_tests() {
 
   // ── GREEN: the post-#426 clean tree — only the allowlisted survivor, zero anonymous ──
   {
-    const post426 = { 'authoring_guide/index.emd': { 'cite-resolution': 1 } };
+    const post426 = { 'authoring-guide/index.emd': { 'cite-resolution': 1 } };
     const v = evaluateSummary(post426, ALLOWLIST);
     assert.equal(v.length, 0, 'the guard is GREEN after #426 (only the allowlisted bateson survivor remains)');
     console.log('PASS: #427 — the docs-clean guard is GREEN post-#426 (zero anonymous; one allowlisted survivor)');

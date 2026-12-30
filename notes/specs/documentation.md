@@ -53,7 +53,7 @@ The README's words are derived from the Home page, not hand-copied, so the two c
 ### The README's words (#829)
 
 The repository's `README.md` and the site's home page say the same words, written once, in the
-home page (`docs-source/home/index.emd`). `npm run docs:gen` writes them into `README.md` between
+home page (`docs-source/home.emd`). `npm run docs:gen` writes them into `README.md` between
 two marked lines, and the freshness guard (`docs:check`) fails when the README is not what the home
 page makes. Everything outside the marked lines is the README's own and is written by hand: the
 logo (the wordmark, with its light copy for a dark page, `brand/README.md`), the badges, the

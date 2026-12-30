@@ -103,7 +103,7 @@ test('the settings gear offers the styles citation-js has', () => {
 test('every docs passage that names the styles names citation-js\'s own, and no other', () => {
   const names = (text) => [...new Set([...text.matchAll(/`([a-z0-9-]+)`/g)].map((m) => m[1]))].sort();
   const want = [...register().list()].sort();
-  const chapter = read('docs-source/authoring_guide/citations.emd');
+  const chapter = read('docs-source/authoring-guide/citations.emd');
   const sentence = chapter.slice(chapter.indexOf('Enscribe uses the citation styles'), chapter.indexOf('If you name another style'));
   assert.deepEqual(names(sentence), want, 'the Citations chapter');
   const row = read('docs-source/what-works/index.emd').split('\n').find((l) => l.includes('#ww-citations'));

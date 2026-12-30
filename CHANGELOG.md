@@ -541,7 +541,8 @@ and the date. The commit log is the record of every change.
   the link colour, the editor's message of an error is in the theme's error colour (lighter on a dark page, where the
   old red was hard to read), and the hover preview of a reference has the page's background, words and border in
   light mode too. The bar's menus and the notes of the settings panel have the settings panel's shadow, a little
-  deeper than before.
+  deeper than before, and the settings panel's "i" mark is in the theme's body font (a sans-serif in `modern`, where
+  it was Georgia).
 - A book built as one page with `--toc --chapter-nav`, which shows one chapter at a time, shows that chapter's own
   links to the previous and the next chapter once: "← 1 Wells". Before, a second bar stood under them, each number
   touching its title and a note in the title adding its number ("← 1Wells1"). With `page-navigation=false` the

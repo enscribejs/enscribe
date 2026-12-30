@@ -85,7 +85,7 @@ export const SHELL_ACTIONS_CSS = `
 .enscribe-shell-actions { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--enscribe-space-2); }
 .enscribe-shell-action {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 2rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: 6px;
+  min-width: 2rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: var(--enscribe-radius);
   color: var(--enscribe-text-muted); background: none; border: none; cursor: pointer;
   font-family: var(--enscribe-font-sans); font-size: 0.9rem; font-weight: 600; text-decoration: none;
 }
@@ -104,7 +104,7 @@ export const SHELL_ACTIONS_CSS = `
 .enscribe-mode:hover { color: var(--enscribe-text-primary); background: var(--enscribe-bg-subtle); }
 .enscribe-mode[aria-pressed="true"] { color: var(--enscribe-bg); background: var(--enscribe-link); }
 @media print { .enscribe-modes.enscribe-modes, .enscribe-edit-says { display: none; } }
-.enscribe-edit-save { appearance: none; min-height: 2rem; padding: 0.25rem 0.75rem; border: 0; border-radius: 6px; background: var(--enscribe-link); color: var(--enscribe-bg); cursor: pointer; font-family: var(--enscribe-font-sans); font-size: 0.85rem; font-weight: 600; }
+.enscribe-edit-save { appearance: none; min-height: 2rem; padding: 0.25rem 0.75rem; border: 0; border-radius: var(--enscribe-radius); background: var(--enscribe-link); color: var(--enscribe-bg); cursor: pointer; font-family: var(--enscribe-font-sans); font-size: 0.85rem; font-weight: 600; }
 .enscribe-edit-save[hidden] { display: none; }
 .enscribe-edit-save:hover { filter: brightness(0.94); }
 .enscribe-edit-save:disabled { opacity: 0.6; cursor: default; }
@@ -170,7 +170,7 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
   :root[data-enscribe-bar-folds] .enscribe-site-header { column-gap: var(--enscribe-space-3); row-gap: 0; }
   :root[data-enscribe-bar-folds] .enscribe-site-menu-toggle {
     display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
-    padding: 0; border: 1px solid var(--enscribe-border); border-radius: 6px; background: none;
+    padding: 0; border: 1px solid var(--enscribe-border); border-radius: var(--enscribe-radius); background: none;
     color: var(--enscribe-text-primary); cursor: pointer;
   }
   :root[data-enscribe-bar-folds] .enscribe-site-menu-toggle svg { width: 1.25rem; height: 1.25rem; }
@@ -205,7 +205,7 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
   display: none;
   position: absolute; top: 100%; left: var(--enscribe-space-5); right: var(--enscribe-space-5);
   margin-top: 0.4rem; padding: 0.3rem 0;
-  border: 1px solid var(--enscribe-border); border-radius: 6px;
+  border: 1px solid var(--enscribe-border); border-radius: var(--enscribe-radius);
   background: var(--enscribe-bg); box-shadow: var(--enscribe-shadow-raised); z-index: 110;
 }
 .enscribe-site-dropdown[open] > .enscribe-site-dropdown-panel { display: block; }

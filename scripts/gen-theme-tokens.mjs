@@ -11,9 +11,10 @@
 //   node scripts/gen-theme-tokens.mjs --check    # verify it is fresh; non-zero + diff on drift
 //
 // The check also holds every stylesheet Enscribe ships to the tokens (docs-source/theming, "The token reference";
-// #1106): it reads the engine's list of them (scripts/lib/shipped-stylesheets.mjs), fails when a module exports a
-// `…_CSS` string the list does not name, and fails on a token read with a fallback value, a token no shipped
-// stylesheet defines, and a colour written outside a token.
+// #1106): it reads the engine's list of them (scripts/lib/shipped-stylesheets.mjs), fails when a package holds a `.css`
+// file or exports a `…_CSS` string the list does not name, and fails on a token read with a fallback value, a token
+// no stylesheet but a theme defines, and a colour written anywhere but as a token's value in a :root block of
+// default.css or a theme.
 //
 // The one-line MEANING per token is curated here (meanings are stable prose; the generator
 // THROWS if default.css grows a token with no meaning, so a new token can't ship undocumented).
@@ -30,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 // accent/border/tint, alias/fixed) — is contract information, single-sourced in the
 // derivation lib so the table column and the derivation itself cannot drift apart.
 import { ROLES } from './lib/theme-token-roles.mjs';
-import { shippedStylesheets, exportedCss, tokenRuleFaults } from './lib/shipped-stylesheets.mjs';
+import { shippedStylesheets, stylesheetsInSource, unlistedStylesheets, tokenRuleFaults } from './lib/shipped-stylesheets.mjs';
 import { VFile } from 'vfile';
 import { rewriteSource } from '../packages/cli/src/cli.js';
 
@@ -113,8 +114,8 @@ const MEANING = {
   'space-12': 'Spacing scale — step 12 (largest — big structural gaps).',
   'content-width': 'Readable content column width.',
   'content-padding': 'Content horizontal padding.',
-  'radius': 'Corner radius of Enscribe\'s own controls — the chapter arrows.',
-  'radius-sm': 'Small corner radius — the active chapter in a book\'s rail, the editor\'s source pane.',
+  'radius': 'Corner radius of Enscribe\'s own controls — the chapter arrows, the bar\'s buttons and menus, the settings panel\'s notes.',
+  'radius-sm': 'Small corner radius — the active chapter in a book\'s rail, the editor\'s source pane, a flag of strict mode.',
   'shadow': 'Shadow of a control that stands on the page — the chapter arrows, back to top, the floating actions.',
   'shadow-raised': 'Shadow of a panel raised over the page — the bar\'s menus, the settings panel and its notes.',
 };
@@ -205,11 +206,7 @@ if (check) {
     process.exit(1);
   }
   const { sheets, listed } = await shippedStylesheets();
-  const unlisted = exportedCss().filter(({ name }) => !listed.has(name));
-  const faults = [
-    ...unlisted.map(({ name, file }) => `${file}: exports ${name}, which the list of shipped stylesheets does not name (packages/enscribe/src/interpreter/assets/stylesheets.js)`),
-    ...tokenRuleFaults(sheets),
-  ];
+  const faults = [...unlistedStylesheets(stylesheetsInSource(), listed), ...tokenRuleFaults(sheets)];
   if (faults.length) {
     console.error('[theme-tokens] a shipped stylesheet breaks the token rule (defined tokens only, no fallback value, every colour through a token):');
     for (const f of faults) console.error(`  ✗ ${f}`);

@@ -125,8 +125,8 @@ The same tokens style Enscribe's own chrome: the bar and its menus, the settings
 | `--enscribe-space-12` | fixed | Spacing scale — step 12 (largest — big structural gaps). | `3rem` | `compact` |
 | `--enscribe-content-width` | fixed | Readable content column width. | `760px` | `compact`, `modern`, `tufte` |
 | `--enscribe-content-padding` | fixed | Content horizontal padding. | `1.5rem` | — |
-| `--enscribe-radius` | fixed | Corner radius of Enscribe's own controls — the chapter arrows. | `6px` | — |
-| `--enscribe-radius-sm` | fixed | Small corner radius — the active chapter in a book's rail, the editor's source pane. | `2px` | — |
+| `--enscribe-radius` | fixed | Corner radius of Enscribe's own controls — the chapter arrows, the bar's buttons and menus, the settings panel's notes. | `6px` | — |
+| `--enscribe-radius-sm` | fixed | Small corner radius — the active chapter in a book's rail, the editor's source pane, a flag of strict mode. | `2px` | — |
 | `--enscribe-shadow` | shadow | Shadow of a control that stands on the page — the chapter arrows, back to top, the floating actions. | `0 1px 4px rgba(0, 0, 0, 0.12)` | — |
 | `--enscribe-shadow-raised` | shadow | Shadow of a panel raised over the page — the bar's menus, the settings panel and its notes. | `0 4px 16px rgba(0, 0, 0, 0.14)` | — |
 </table>

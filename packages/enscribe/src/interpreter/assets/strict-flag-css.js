@@ -12,7 +12,7 @@ md-flag {
   background: var(--enscribe-callout-warning-bg);
   color: var(--enscribe-callout-warning-accent);
   border-bottom: 1px dotted var(--enscribe-callout-warning-accent);
-  border-radius: 2px;
+  border-radius: var(--enscribe-radius-sm);
   cursor: help;
 }
 `;

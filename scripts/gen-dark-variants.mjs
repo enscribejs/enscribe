@@ -146,8 +146,9 @@ function computeFor(fileLabel, cssText, { isDefault, defaultDark }) {
   const dark = new Map();
   for (const [name, value] of effectiveLight) {
     if (ROLES[name] === 'shadow') {
-      // Never derived: a shadow keeps its light value in dark, unless this stylesheet gives it a dark value by hand.
-      if (explicit.has(name)) dark.set(name, explicit.get(name));
+      // Not derived from a colour: a shadow's dark value is its light value, unless this stylesheet gives one by hand.
+      // In the dark palette like every other, so a theme's own shadow is carried into its dark block when it differs.
+      dark.set(name, explicit.get(name) ?? value);
       continue;
     }
     if (!DERIVED_ROLES.has(ROLES[name])) continue;

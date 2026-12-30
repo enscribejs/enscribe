@@ -1911,6 +1911,8 @@ pre:has(> code.language-enscribe), code.language-enscribe { background: var(--en
     --enscribe-callout-warning-bg: #2c2614;
     --enscribe-callout-caution-accent: #e36f5e;
     --enscribe-callout-caution-bg: #2f2322;
+    --enscribe-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    --enscribe-shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.14);
   }
 }
 :root[data-theme-variant="dark"] {
@@ -1944,5 +1946,7 @@ pre:has(> code.language-enscribe), code.language-enscribe { background: var(--en
   --enscribe-callout-warning-bg: #2c2614;
   --enscribe-callout-caution-accent: #e36f5e;
   --enscribe-callout-caution-bg: #2f2322;
+  --enscribe-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  --enscribe-shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.14);
 }
 /* ── END generated: dark variant ── */

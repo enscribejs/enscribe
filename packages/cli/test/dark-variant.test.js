@@ -215,7 +215,8 @@ export async function run_tests() {
   // The CSS the scripts carry reads default.css's tokens with no fallback value (docs-source/theming, "The token
   // reference"), so each kind of page must load default.css itself: a built article, a built book, a website and its
   // book, inline; a live folder and a live website, beside the page; a one-file page, inline or from the web at the
-  // engine's own version.
+  // engine's own version. A fragment and a page given --css are not here: the host page, or the stylesheet given,
+  // supplies the tokens (delivery-modes.md, `--fragment` and `--css`).
   {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-loads-tokens-'));
     try {

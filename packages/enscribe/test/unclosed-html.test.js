@@ -125,6 +125,19 @@ export function run() {
   }
   console.log("PASS: unclosed-html — cells that hold only words are warned; a refused block's line starts its own paragraph in a container; a strict file read as the browser reads it is recovered");
 
+  // A tree is recovered once, by the reader that read it: handed to a second reader (readMaster, then
+  // loadAndAssembleMaster, in the browser), it is left as it is.
+  {
+    const source = 'Text <!-- a <note | x\n- y>\n\nAfter.\n';
+    const proc = buildEnscribePipeline({});
+    const tree = proc.parse(source);
+    proc.data('enscribeRecoverText')(tree, source);
+    const once = JSON.stringify(tree);
+    proc.data('enscribeRecoverText')(tree, source);
+    assert.equal(JSON.stringify(tree), once, 'a second recovery of the same tree changes nothing');
+  }
+  console.log('PASS: unclosed-html — a tree recovered once is left as it is by a second reader');
+
   // A fence left open (#1097): code to the end of its container, as CommonMark reads it, with one warning at its fence.
   {
     const FENCE_WORDS = 'opens a code block with no closing fence: the rest of its container is code';

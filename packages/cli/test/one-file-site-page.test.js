@@ -47,6 +47,32 @@ export async function run_tests() {
     assert.deepEqual(Object.keys(inside), ['pic.png'], 'and the picture it shows (that it needs no network is a browser\'s to show, below)');
     assert.ok(!/notes\.txt/.test(r.stdout + r.stderr), `a file the page links to is on the site, so the run names none: ${r.stdout}`);
     assert.ok(r.stdout.includes(`Wrote ${copy}. It holds index.emd and the file it names: pic.png.\nIt can be edited in a browser, and Save writes the page again, with the changes in it.\nIt needs no network.\nIts links to the site lead to ${SITE}.`), `the run says what it wrote, as for any one-file page: ${r.stdout}`);
+    // ── the copy carries the menu's text after its item and the site's footer, with the file the footer includes ─────
+    // (the design's question 2, reply 70: a copy shows both, as the built page does; the browser draws them, copy-reads.test.js)
+    {
+      const fsrc = join(dir, 'footer-src');
+      const more = {
+        ...FILES,
+        'index.emd': FILES['index.emd'].replace('<item src="paper" | Paper>\n', '<item src="paper" | Paper>\n\nWords after the paper in the menu.\n\n<fig src=menu.png | The menu\'s picture.>\n\n').replace('<nav>', '<footer src="footer.emd" />\n\n<nav>'),
+        'footer.emd': 'The footer of the site.\n\n<include src="credits.emd" />\n',
+        'credits.emd': 'Photographs by the plover society.\n',
+      };
+      for (const [name, text] of Object.entries(more)) { mkdirSync(dirname(join(fsrc, name)), { recursive: true }); writeFileSync(join(fsrc, name), text); }
+      writeFileSync(join(fsrc, 'paper/pic.png'), Buffer.from(PNG, 'base64'));
+      writeFileSync(join(fsrc, 'menu.png'), Buffer.from(PNG, 'base64'));
+      const fout = join(dir, 'footer-out');
+      const rf = build(fsrc, fout, '--site-url', SITE, '--one-file', 'paper');
+      assert.equal(rf.status, 0, rf.stderr);
+      const fhtml = readFileSync(join(fout, 'paper', 'paper.html'), 'utf8');
+      const site = JSON.parse(/<script type="application\/json" id="enscribe-site">([^<]*)<\/script>/.exec(fhtml)?.[1].replace(/\\u003c/g, '<') ?? '{}');
+      assert.equal(site.footer, 'footer.emd', "the copy carries the site's footer, as the main file names it");
+      assert.match(JSON.stringify(site.trailing ?? []), /Words after the paper in the menu/, "and the menu's text after the page's item");
+      const finside = JSON.parse(/<script type="application\/json" id="enscribe-files">([^<]*)<\/script>/.exec(fhtml)?.[1] ?? '{}');
+      assert.deepEqual(Object.keys(finside).filter((k) => k !== '/menu.png').sort(), ['/credits.emd', '/footer.emd', 'pic.png'], 'the footer and the file it includes, under their names from the site\'s top');
+      assert.ok(Object.keys(finside).includes('/menu.png'), `the picture in the menu's text is carried too (${Object.keys(finside).join(', ')})`);
+      assert.ok(rf.stdout.includes("It holds the site's footer too: /footer.emd, /credits.emd."), `the run says it holds the footer: ${rf.stdout}`);
+      console.log("PASS: a copy carries the menu's text after its item and the site's footer with the file it includes, and says so");
+    }
     const again = join(dir, 'again');
     assert.equal(build(src, again, '--site-url', SITE, '--one-file', 'paper').status, 0);
     assert.equal(readFileSync(join(again, 'paper', 'paper.html'), 'utf8'), html, 'built again, the same file: it cannot drift from the page');

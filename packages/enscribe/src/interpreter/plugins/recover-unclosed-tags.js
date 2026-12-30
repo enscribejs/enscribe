@@ -314,31 +314,50 @@ function marker(error) {
  */
 export function readAgainFromBlock(tree, processor, source) {
   if (!tree || tree.type !== 'root' || !Array.isArray(tree.children) || typeof source !== 'string') return;
-  /** @type {Array<{ at: number, length: number, error: object }>} */
-  const flags = [];
+  // The characters micromark read: it does not count a byte order mark at the start, and so neither do the tree's places.
+  const text = source.charCodeAt(0) === 0xfeff ? source.slice(1) : source;
+  /** @type {Map<number, { length: number, error: object }>} each flag the reading has been told of, by its place */
+  const told = new Map();
   const skipped = new Set();
-  for (let i = 0; i < tree.children.length; ) {
-    const block = tree.children[i];
-    const error = firstEndedAtBlankLine(block, skipped);
-    if (!error) {
-      i++;
-      continue;
-    }
-    const start = block.position?.start;
-    const at = error.position?.start?.offset;
-    const opener = openerOf(error);
-    if (!start || typeof at !== 'number' || source.slice(at, at + opener.length) !== opener) {
-      skipped.add(error);
-      continue;
-    }
-    flags.push({ at, length: opener.length, error });
-    const here = flags.filter((flag) => flag.at >= start.offset);
-    const read = freshReader(processor, byPlace(new Map(here.map((flag) => [flag.at - start.offset, flag.length]))))
-      .parse(source.slice(start.offset));
-    placeIn(read.children, lineRecord(source, start));
-    putFlagsBack(read, new Map(here.map((flag) => [flag.at - start.offset, flag.error])));
-    tree.children.splice(i, tree.children.length - i, ...read.children);
+  // Every flag first, then one reading from the block that holds the first of them, told all their places; again only
+  // for a flag that reading finds and was not told of. Each round tells the reading of a new place, so it ends.
+  for (let found = flagsToRead(tree, text, told, skipped); found.length; found = flagsToRead(tree, text, told, skipped)) {
+    for (const flag of found) told.set(flag.at, flag);
+    const first = found[0].block;
+    const start = tree.children[first].position.start;
+    const here = [...told].filter(([at]) => at >= start.offset);
+    const read = freshReader(processor, byPlace(new Map(here.map(([at, flag]) => [at - start.offset, flag.length]))))
+      .parse(text.slice(start.offset));
+    placeIn(read.children, lineRecord(text, start));
+    putFlagsBack(read, new Map(here.map(([at, flag]) => [at - start.offset, flag.error])));
+    tree.children.splice(first, tree.children.length - first, ...read.children);
   }
+}
+
+/**
+ * Every flag in `tree` to read again, in the document's order, each with the index of the top-level block that holds
+ * it. A flag is left to the walk (`skipped`) where the text does not hold its opener where it says (a tree some readings
+ * place before they recover it), or where the reading was told of its place and left it open.
+ * @param {object} tree
+ * @param {string} text - the characters the tree was read from
+ * @param {Map<number, object>} told
+ * @param {Set<object>} skipped
+ * @returns {Array<{ at: number, length: number, error: object, block: number }>}
+ */
+function flagsToRead(tree, text, told, skipped) {
+  const found = [];
+  tree.children.forEach((block, index) => {
+    for (const error of endedAtBlankLine(block, skipped)) {
+      const at = error.position?.start?.offset;
+      const opener = openerOf(error);
+      if (!block.position?.start || typeof at !== 'number' || text.slice(at, at + opener.length) !== opener || told.has(at)) {
+        skipped.add(error);
+        continue;
+      }
+      found.push({ at, length: opener.length, error, block: index });
+    }
+  });
+  return found;
 }
 
 /**
@@ -400,15 +419,14 @@ function openerOf(error) {
   return error.form === 'short' ? '$$' : error.opener;
 }
 
-/** The first unclosed error in `node`, in document order, that a blank line ended and that stands in a paragraph. */
-function firstEndedAtBlankLine(node, skipped) {
-  let found;
+/** The unclosed errors in `node`, in document order, that a blank line ended and that stand in a paragraph. */
+function endedAtBlankLine(node, skipped) {
+  const found = [];
   visit(node, (n, index, parent) => {
-    if (found) return false;
     if (n.endsAtBlankLine && isUnclosed(n) && !skipped.has(n) && parent?.type === 'paragraph'
       && (n.form === 'short' || typeof n.opener === 'string')) {
-      found = n;
-      return false;
+      found.push(n);
+      return 'skip';
     }
     return undefined;
   });

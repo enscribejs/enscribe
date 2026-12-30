@@ -1579,6 +1579,9 @@ ${dateXml}
   const ga = jatsOf('<display-math gather*>a \\\\ b</display-math>');
   check('#543 JATS: gather* is gathered, with no <label>',
     texOf(ga)[0] === '\\begin{gathered}\na \\\\ b\n\\end{gathered}' && !ga.includes('<label>'));
+  // #549: eqnarray's three columns, in LaTeX's math-mode array (KaTeX's darray, which the page uses, is no LaTeX).
+  check('#549 JATS: eqnarray writes an array of three columns, right, centre and left',
+    texOf(jatsOf('<display-math eqnarray>f &=& g</display-math>'))[0] === '\\begin{array}{rcl}\nf &=& g\n\\end{array}');
   check('#543 JATS: pmatrix writes its own name',
     texOf(jatsOf('<display-math pmatrix>1 & 2</display-math>'))[0] === '\\begin{pmatrix}\n1 & 2\n\\end{pmatrix}');
   check('#543 JATS: equation writes the body alone', texOf(jatsOf('<display-math equation>E = mc^2</display-math>'))[0] === 'E = mc^2');

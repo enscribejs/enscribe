@@ -65,7 +65,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-glossary> | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-theorem> | maps; of its 3 cases, 2 degrade | maps | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-code-block> | maps; **not working yet** in some cases (a known problem) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (a known problem) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (a known problem) | not measured yet |
-| <xref @sec:sh-display-math> | maps | maps with a choice | maps; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-display-math> | maps | maps with a choice | maps; of its 11 cases, 2 degrade; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-inline-code> | maps | maps | maps | not measured yet |
 | <xref @sec:sh-inline-math> | maps | maps with a choice | maps | not measured yet |
 | <xref @sec:sh-library> | maps; of its 2 cases, 1 degrades | does not translate | does not come back | not measured yet |
@@ -365,8 +365,8 @@ One row for each construct both sides have. A cell says what the plain case does
 | `display-math[environment=align]` | written as the `<align>` shorthand | `disp-formula` | `display-math` (maps) |
 | `display-math[environment=cases]` |  | `disp-formula` | `display-math` (maps) |
 | `display-math[environment=cases]` | written as the `<cases>` shorthand | `disp-formula` | `display-math` (maps) |
-| `display-math[environment=eqnarray]` |  | `disp-formula` | `display-math` (maps) |
-| `display-math[environment=eqnarray]` | written as the `<eqnarray>` shorthand | `disp-formula` | `display-math` (maps) |
+| `display-math[environment=eqnarray]` |  | `disp-formula` | `display-math` (degrades) |
+| `display-math[environment=eqnarray]` | written as the `<eqnarray>` shorthand | `disp-formula` | `display-math` (degrades) |
 | `display-math[environment=matrix]` |  | `disp-formula` | `display-math` (maps) |
 | `display-math[environment=matrix]` | written as the `<matrix>` shorthand | `disp-formula` | `display-math` (maps) |
 </table>

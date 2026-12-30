@@ -3454,8 +3454,8 @@ export const INTERCHANGE = deepFreeze({
           "choice": "math",
           "to": "disp-formula",
           "back": "display-math",
-          "round-trip": "maps",
-          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
+          "round-trip": "degrades",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body in LaTeX's math-mode array of three columns, `\\begin{array}{rcl}` (#549), and it comes back as a `<display-math>` holding that array. It shows the same three columns, but with its cells in text style, so a fraction there is smaller than on the page, which sets the outer columns in display style as LaTeX sets an `eqnarray`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3490,8 +3490,8 @@ export const INTERCHANGE = deepFreeze({
           "choice": "math",
           "to": "disp-formula",
           "back": "display-math",
-          "round-trip": "maps",
-          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
+          "round-trip": "degrades",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body in LaTeX's math-mode array of three columns, `\\begin{array}{rcl}` (#549), and it comes back as a `<display-math>` holding that array. It shows the same three columns, but with its cells in text style, so a fraction there is smaller than on the page, which sets the outer columns in display style as LaTeX sets an `eqnarray`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -20738,7 +20738,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "display-math[environment=gather]",
           "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
           "limit": "language",
-          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "note": "Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\\begin{array}{rcl}` (#549).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -33199,7 +33199,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "display-math[environment=gather]",
           "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
           "limit": "language",
-          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "note": "Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\\begin{array}{rcl}` (#549).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -44887,7 +44887,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "display-math[environment=gather]",
           "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
           "limit": "language",
-          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "note": "Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\\begin{array}{rcl}` (#549).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -50137,7 +50137,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "display-math[environment=gather]",
           "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
           "limit": "language",
-          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "note": "Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\\begin{array}{rcl}` (#549).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -55935,7 +55935,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "display-math[environment=gather]",
           "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
           "limit": "language",
-          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "note": "Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\\begin{array}{rcl}` (#549).",
           "frame": "body",
           "selectors": {
             "from": {

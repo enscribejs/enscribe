@@ -86,8 +86,14 @@ with the page's reader, which reads an edited text first (`master-document.md`, 
 fetched so far, so the page's parts, libraries and tables' data are fetched then, and the page is shown
 when nothing is missing (#1070). A book page is read so each time it is shown, its chapters with it; a chapter
 the reader turns to while the book is shown reads nothing more. The footer is read so as the site loads (#1076). At load the live page reads every page
-once with no site data (Phase 1), from the files it fetched for it, as the built site does. A one-file copy
-does not read through `readPage` yet (the design's branch 3).
+once with no site data (Phase 1), from the files it fetched for it, as the built site does. **A one-file
+copy of a page reads through it too, when it is opened, and so do a live article or book standing alone**
+(`build --live`, `build --single-file`) and a built page's editor (an article page's; a book's chapters are drawn
+by the book's rebuilder), each with its own reader: the files it
+carries, the live folder's files. A copy is given the site's links before the run, so a reference in a file
+the page includes shows the other page's number (#1081). It reads the page with the menu's text after its
+item, and shows the site's footer, read as a page with no menu text from the files it carries, as the built
+page does (the design's question 2, reply 70).
 
 > **The effect (the rebuild check).** A cross-page `<xref>` resolves to its target's **native**
 > number and links to the page (or book chapter-page) that owns it, in **all four directions**:

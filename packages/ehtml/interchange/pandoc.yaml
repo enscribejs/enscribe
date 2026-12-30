@@ -1030,7 +1030,7 @@ import:
     to: display-math[environment=gather]
     message: A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.
     limit: language
-    note: Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.
+    note: Ruled 2026-12-12 (#188, Q1). In Pandoc's display math, Enscribe writes `eqnarray` as LaTeX's math-mode array of its three columns, `\begin{array}{rcl}` (#549).
   # A `\label` in a display's TeX, in whatever format it was written (ruled 2026-12-17 on #822): a label written in
   # LaTeX, renamed as one ("LaTeX written in Markdown", Labels). Every table that extends this one has these rows,
   # LaTeX's among them.

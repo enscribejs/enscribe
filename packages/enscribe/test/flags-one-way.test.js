@@ -139,6 +139,15 @@ export async function run() {
     assert.equal(toc.said.filter((m) => /toc/.test(m) && /value|sets nothing/.test(m)).length, 0, `and nothing is said about it: ${toc.said.join(' | ')}`);
     const author = readHtml(doc('<emd-meta><emd-author corresponding><emd-name>Ada</emd-name></emd-author></emd-meta>\n<p>x.</p>'));
     assert.match(author.html, /<author[^>]* corresponding(?![=-])/, '<emd-author corresponding> is the corresponding author');
+    // In a book written in HTML, a book part's kind reads its flags as the gate does in a book (reply 144 to session 29):
+    // `<emd-glossary numbered>` is a glossary part whose flag is on, not a setting holding nothing.
+    const bookHtml = '<!DOCTYPE html>\n<html lang="en">\n<head><title>T</title></head>\n<body>\n<emd-book>\n<emd-meta><emd-title>B</emd-title></emd-meta>\n'
+      + '<emd-chapter id="ch:a"><emd-title>A</emd-title>\n<p>x.</p>\n</emd-chapter>\n<emd-glossary numbered><emd-title>G</emd-title>\n<p>y.</p>\n</emd-glossary>\n</emd-book>\n</body>\n</html>\n';
+    const { tree: bookTree } = readHtmlDocument(bookHtml, { file: new VFile({ path: 'b.html', value: bookHtml }) });
+    const findGlossary = (n) => { if (n?.type === 'enscribeTag' && n.tagname === 'glossary') return n; for (const c of [...(n?.children ?? []), ...(Array.isArray(n?.content) ? n.content : [])]) { const f = findGlossary(c); if (f) return f; } return null; };
+    const glossary = findGlossary(bookTree);
+    assert.deepEqual([glossary?.booleans?.numbered, Object.hasOwn(glossary?.kwargs ?? {}, 'numbered')], [true, false],
+      `in a book written in HTML, <emd-glossary numbered> is the flag on: ${JSON.stringify({ booleans: glossary?.booleans, kwargs: glossary?.kwargs })}`);
   }
   console.log('PASS: flags-one-way — in a document written in HTML, <emd-config toc> and <emd-author corresponding> are on (#985)');
 }

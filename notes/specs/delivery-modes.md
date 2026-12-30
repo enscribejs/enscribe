@@ -558,7 +558,10 @@ instead of fetch) and forecloses the server.
   pages name no shared picture (`website.md`, "Page head metadata": no default address, #727). The copy carries what the site holds of the page: the site's references (each page's place and each
   target's, as the editor on a built page reads them) and its look (its theme, its light or dark, its text width and
   `wide`), which the copy shows as the page does: the site's light or dark, and the page's own theme, text width and
-  `wide`, else the site's. A downloaded copy has
+  `wide`, else the site's. It carries the menu's text after the page's item, and the site's footer with the files the
+  footer reads and shows (each under its name from the site's top), and shows both as the built page does: the
+  menu's text at the page's end, the footer under the page. It reads the page through the one reading
+  (`website.md`, "One reading of a page"), with the site's links given before the run (#1081). A downloaded copy has
   no site around it, so in it a link written by a page's name (`<a design>`) and a reference to another page lead to
   that page on the published site, and a link to a file beside the page leads to that file there; the run names no
   such file. Everything else is as in any one-file page, and the run says what it wrote in the same words. The docs

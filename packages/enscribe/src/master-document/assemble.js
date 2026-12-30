@@ -20,7 +20,8 @@
 // unresolved cross-reference renders a visible marker).
 //
 // Cross-file citation registry merge IS done here (#190): a child's <data><library>
-// survives assembly (hoisted, not stripped) and its src is rewritten master-relative,
+// survives assembly (hoisted, not stripped), its src kept as written and read from the
+// child's folder (master-document.md §Path resolution, "A name is read where it stands"),
 // so every library — the master's and any per-chapter ones — joins the ONE project-wide
 // registry buildCitationIndex builds over the assembled tree (master-document.md §Citations).
 //
@@ -29,9 +30,8 @@
 // <toc> placement marker, which leaves a placeholder (DEFERRED_MARKERS, below).
 
 import { isEnscribeTag } from '../core/tag.js';
-import { composeRel, dirOf, lookedForFromTheTop, partNotRead, pathFromTheTop } from '../core/paths.js';
-import { QUOTED_VALUE } from '../core/quoted-value.js';
-import { placesSpliced, placesInFile } from '../core/content-places.js';
+import { composeRel, lookedForFromTheTop, partNotRead, pathFromTheTop } from '../core/paths.js';
+import { placesInFile } from '../core/content-places.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { endsABookPart } from '../interpreter/lib/back-matter.js';
@@ -163,11 +163,6 @@ const DEFERRED_MARKERS = new Set(['toc']);
 // so its <library> sources join the project-wide citation registry (#190).
 const CHILD_STRIP_APPARATUS = new Set(['meta', 'config']);
 
-// Src-bearing apparatus inside a <data> block, for the master-relative rewrite (below).
-// Anchored to the opening tag and stopping at the first `|`, so a `src=` inside an inline
-// `<library bibtex | …>` body (e.g. a bibtex `url={…src=…}`) is never matched.
-const DATA_SRC_RE = new RegExp(String.raw`(<(?:library|fig|figure|table|csv|tsv|dataset)\b[^>|]*?\bsrc\s*=\s*)(${QUOTED_VALUE}|[^\s/>|]+)`, 'gi');
-
 /**
  * Assemble a master document into a single flat mdast tree (the document-class
  * wrapper is imposed downstream by the structuring plugins, not here).
@@ -230,11 +225,11 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  * Load a file and prepare its top-level body for splicing (#190 structural children,
  * #424 includes — one loader, so the sugar and the primitive cannot diverge):
  * strip the file's own <meta>/<config> (document-wide apparatus only the master
- * declares), hoist + rebase its <data>, resolve its own source entries
- * recursively (paths composed file-relative — §Path resolution), and stamp every
- * body node with the file's directory for the #408 src-rebase pass. Every place of
+ * declares), hoist its <data>, and resolve its own source entries
+ * recursively (paths composed file-relative — §Path resolution). Every place of
  * what was read says the file's one name (#619; §The files assembly reads), so a
- * message about any of it names the file.
+ * message about any of it names the file, and a reader of a name it writes reads it
+ * from the file's folder (§Path resolution, "A name is read where it stands").
  *
  * @param {string}   src   - the file's master-relative path
  * @param {{name: string, file: string}[]} chain - the include chain that led here (for cycle detection)
@@ -247,7 +242,6 @@ function loadFileBody(src, chain, ctx) {
   const kids = placesInFile(tree.children ?? [], src);
   const meta = kids.find((c) => isEnscribeTag(c, 'meta'));
   const metaTitle = meta?.kwargs?.title ?? '';
-  const srcDir = dirOf(src);
 
   const body = [];
   for (const c of kids) {
@@ -268,13 +262,10 @@ function loadFileBody(src, chain, ctx) {
       continue;
     }
     let node = c;
-    if (isEnscribeTag(c, 'data')) node = rebaseChildData(c, src);
-    // #408: stamp body nodes with the file's directory so the src-rebase pass
-    // (interpreter/plugins/src-rebase.js) resolves body-level relative srcs
-    // file-relative — the universal including-file rule. `src` is already
-    // master-relative here (composed up the chain), so the stamp is too. A node
-    // spliced from a DEEPER include already carries its own (deeper) stamp — keep it.
-    if (srcDir && node._srcDir === undefined) node = { ...node, _srcDir: srcDir };
+    // #408: a name the file writes (a picture's, a table's data, a library's, in its <data> too) is kept as written:
+    // each place of the file says its file (placesInFile, above), and each reader of a name reads it from that file's
+    // folder (master-document.md §Path resolution, "A name is read where it stands"; core/content-places.js
+    // `nameAsRead`).
     if (isBookPartEntry(node)) node = { ...node, _srcFile: src };
     body.push(node);
   }
@@ -406,30 +397,6 @@ function stripSrc(kwargs) {
   if (!kwargs) return {};
   const { src, ...rest } = kwargs;
   return rest;
-}
-
-// A hoisted child <data>'s `src`s are authored relative to the child; rewrite them
-// master-relative (#190), in the one spelling (composeRel — the same composition every named
-// file gets). At parse stage <data> content is a raw string (the recursive
-// parser structures it later), so the rewrite is a string transform over the src
-// ATTRIBUTES of src-bearing apparatus only (DATA_SRC_RE's pipe guard skips inline content).
-// The words change, so their record of where they stand changes with them (#524;
-// recursive-content-spec.md, "Where a node stands"): each value written in place of another
-// stands where that one stood, and everything after it stands where it stood.
-function rebaseChildData(dataNode, childSrc) {
-  if (typeof dataNode.content !== 'string') return dataNode;
-  let places = dataNode.contentPlaces;
-  let shift = 0;
-  const content = dataNode.content.replace(DATA_SRC_RE, (_m, pre, val, at) => {
-    const q = (val[0] === '"' || val[0] === "'") ? val[0] : '';
-    const raw = q ? val.slice(1, -1) : val;
-    const written = `${q}${composeRel(childSrc, raw)}${q}`;
-    if (places) places = placesSpliced(places, at + shift + pre.length, val.length, written.length);
-    shift += written.length - val.length;
-    return `${pre}${written}`;
-  });
-  if (content === dataNode.content) return dataNode;
-  return places ? { ...dataNode, content, contentPlaces: places } : { ...dataNode, content };
 }
 
 /**

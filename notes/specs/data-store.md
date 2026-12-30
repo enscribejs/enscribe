@@ -110,7 +110,7 @@ The neutral hand-off, in three steps that no consumer-type branch may contaminat
   returns the raw store entry + status: `{ ref, id, found, entry }` (or `null` for a non-`@` src). It
   makes **no media assumption** — no `data:` URI, no `<img>`, no grid, no parse. `entry` is the raw,
   uninterpreted record: `{ format, base64 }` (embedded image asset) | `{ src }` (external asset) |
-  `{ format, content }` (dataset) | `{ format, file }` (a dataset kept in a file, #860: a key of its own, so that no consumer takes it for an external picture's `{ src }`). The reusable parts the audit named (F2.2) — the registry
+  `{ format, content }` (dataset) | `{ format, file }` (a dataset kept in a file, #860: a key of its own, so that no consumer takes it for an external picture's `{ src }`). A stored path (`src`, `file`) is the name as its declaration writes it, with `places`, the record of where that name stands, where it has one: a consumer reads the name from the folder of the file the record says (`master-document.md` §Path resolution, "A name is read where it stands"; #968), and `resolveFig` puts the record in the figure with the name. The reusable parts the audit named (F2.2) — the registry
   (`buildAssetIndex` → `file.data.enscribeAssets`) and the `@`-prefix lookup — ARE this function.
 - **Each consumer interprets the entry.** `resolveFig` builds the fig's image (external → path; embedded
   → `data:<mime>;base64,…`), **byte-identical** to before — the image construction (the F2.3 fig-specific

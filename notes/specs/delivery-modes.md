@@ -303,15 +303,17 @@ prints the messages of the run that loads it, once: an article's, a split one's 
 and a book's reading of its whole text (`mountLiveBook`). What drawing a book's chapter says (an unknown
 tag, the tip on an HTML tag) waits, with the routers, for #402. A live website prints the messages of
 the runs that load it, once each (#995). The site reads its menu and its footer as it loads, so the
-messages of those runs print then. A page's messages print the first time the page is drawn to be read: an
+messages of those runs print then. A page's messages print the first time the page is drawn to be read, from
+the read that has every file the page names (`readFetching`; a read that still lacks a file prints nothing): an
 article page's run, and a book page's reading of its whole text. A page drawn again prints nothing more, and
 neither do the editor's draws. The pass that numbers every page to collect the site's ids prints nothing: it
 reads each page without the other pages' ids, so a reference to another page is not found there. Each run is
 named for the file it reads, at its path in the site's folder (a page given as a folder is read from its
 `index.emd`, one given by a bare name from the file the site holds, `sub/page.emd`; #1069). So each line names the
-file it is about. The menu's run also reads a page written in the site's main file, and text written after
-an item, without the other pages' ids. So it can warn of a reference that the page finds; the build prints
-the same line (#974).
+file it is about. The menu's run does not read a page written in the site's main file, nor text written
+after an item: that text is its page's, and its page's run says its messages once, each naming the site's
+main file and its line (#974, #1082; `website.md`, "One reading of a page"), on the built site too. A message
+made by a step that runs before the menu's step is still said by both runs (#1104).
 The live-shell **router/edit-loop** paths (chapter routers, the
 debounced editor re-render) are deliberately not yet wired: a per-keystroke re-render would
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out
@@ -1047,7 +1049,8 @@ chrome's corner, **View**, **Edit**, **Side by side**, the one in force filled i
   published page back.
 - **A change stays when the reader goes to another page and comes back (#469).** A live page holds every change in its
   memory, an article's and a book's alike, until it is loaded again; a built page, §"An editor on a built page". A
-  page that is shown with a change in it says so, in every state.
+  page that is shown with a change in it says so, in every state. On a live website a change is the site's: it shows
+  on every page that reads the changed file (#1095; `master-document.md`, "The editors").
 - **The status never promises what the browser refused.** A browser may store nothing for a site, or have no room left.
   A built page knows it from the first change on, and then says `Changed here, until you leave`. Its sentence begins
   "This browser could not keep the change.", which is true in both cases, and says no more than is known (#469, reply

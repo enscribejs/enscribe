@@ -419,7 +419,7 @@ export function resolveRoute(chapter, hash, model) {
  * @param {string|null} here - the book's folder from the project's top
  * @returns {string|undefined}
  */
-function editedText(sources, name, here) {
+export function editedText(sources, name, here) {
   if (sources.has(name) || here == null) return sources.get(name);
   const path = pathFromTheTop(name, here);
   for (const [other, text] of sources) if (pathFromTheTop(other, here) === path) return text;

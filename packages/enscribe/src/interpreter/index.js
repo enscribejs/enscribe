@@ -142,7 +142,6 @@ import { enscribeBookStructuring } from './plugins/book-structuring.js';
 import { enscribeWebsiteStructuring } from './plugins/website-structuring.js';
 import { enscribeSectionNesting } from './plugins/section-nesting.js';
 import { enscribeHeadingLevels } from './plugins/heading-levels.js';
-import { enscribeSrcRebase } from './plugins/src-rebase.js';
 // #21: opt-in Enscribe inline markup in data-format table cells. Runs in the
 // mdast phase so cell <xref>/<cite> become tree-resident before resolution.
 import { enscribeTableCellParse } from './plugins/table-cell-parse.js';
@@ -756,11 +755,6 @@ export function enscribeRendering(options = {}) {
   // The gate reads a tagged Markdown table's rows with the inner reader (#478), as the reading reads a tag's words.
   const innerProcessor = innerReader();
 
-
-  // 1.2 (#408): the universal child-relative src rebase. Runs after recursive-content
-  //     (a child's nested tags exist as nodes) and before the gate (nothing downstream
-  //     sees a child-relative path). A no-op on every non-assembled document.
-  this.use(enscribeSrcRebase);
 
   // 1.5. The normalize-to-canonical gate. Runs after step 1 so both outer
   //      and inner processor runs have completed. Runs before step 2 so no
@@ -1629,7 +1623,7 @@ export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
  * recursive content; `enscribe import --emd` and `enscribe import-jats --emd` run them over the
  * importer's tree before the serializer writes it (#187, slice 3; notes/specs/lift-lower-round-trip.md,
  * "Imported trees"). The render pipeline runs the same plugins in its own order, after recursive
- * content and the src rebase. The tree is changed in place and returned; what the steps say goes on
+ * content. The tree is changed in place and returned; what the steps say goes on
  * `file` (a fresh one when none is given).
  *
  * @param {import('mdast').Root} tree - a tree in the parser's shapes, its tag content already parsed.

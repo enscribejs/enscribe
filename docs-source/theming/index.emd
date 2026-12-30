@@ -56,7 +56,7 @@ Rung-3 structural CSS targets the <b | eHTML rendering surface>, whose stable, c
 
 Every <`--enscribe-*`> token a theme may retune, its default, and which shipped theme(s) retune it. This table is <b | generated from the engine's <`default.css`>> and guarded against drift (<`npm run check:theme-tokens`>), so it cannot silently fall out of step with the stylesheet.
 
-The same tokens style Enscribe's own chrome: the bar and its menus, the settings panel, the chapter arrows and the editor. Every stylesheet Enscribe ships uses defined tokens only, with no fallback value, and gives every colour and shadow through a token: <`default.css`>, the themes, and the CSS its scripts carry. The same check reads all of them, so a theme's token, and dark mode, reach the chrome too (#1106).
+The same tokens style Enscribe's own chrome: the bar and its menus, the settings panel, the chapter arrows, the hover previews and the editor. Every stylesheet Enscribe writes uses defined tokens only, with no fallback value, and gives every colour and shadow through a token: <`default.css`>, the themes, and the CSS its scripts carry. Only <`default.css`> and the themes write a colour or a shadow, and only as a token's value in a <`:root`> block. The same check reads all of them, so a theme's token, and dark mode, reach the chrome too (#1106). The stylesheets of KaTeX and Tippy, which Enscribe carries as they come, are not held to this; Enscribe's own rules give a hover preview the page's colours over Tippy's.
 
 <!-- BEGIN generated: token table (scripts/gen-theme-tokens.mjs) -->
 
@@ -194,7 +194,7 @@ The <b | document-tier default> is <`<config theme-variant=light|dark|auto>`> (d
 
 <## Testing your theme in dark ##>
 
-Three ways, no tooling required: flip your OS appearance (the auto path); add <`data-theme-variant="dark"`> to <`<html>`> in the rendered file (the explicit path); or set <`<config theme-variant=dark />`> while iterating. To check the derived values themselves, <`npm run dark:gen -- --report`> prints every theme's contrast table. One known boundary: hover-preview tooltips keep their light styling in dark for now (the tooltip layer sits on a vendored stylesheet) — a known boundary of the settings panel (below).
+Three ways, no tooling required: flip your OS appearance (the auto path); add <`data-theme-variant="dark"`> to <`<html>`> in the rendered file (the explicit path); or set <`<config theme-variant=dark />`> while iterating. To check the derived values themselves, <`npm run dark:gen -- --report`> prints every theme's contrast table.
 
 <# The settings panel #>
 

@@ -909,7 +909,7 @@ figure > svg {
  * `.logo` anywhere else draws nothing differently. The two scopes are those of the generated dark blocks
  * at the end of this file: the site's switch says dark, or the reader's setting is dark and the switch
  * does not say light. A filter is not a colour token, so the dark generator does not carry it and the
- * scopes are restated here, as hover-preview.css restates them. One colour inverted is one colour, so
+ * scopes are restated here. One colour inverted is one colour, so
  * the mark comes out exact; a picture in several colours is not marked. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme-variant="light"]) :is(figure.logo, .enscribe-site-brand.logo) img {

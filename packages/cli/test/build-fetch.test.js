@@ -480,6 +480,21 @@ test('a one-file page whose fetch fails says so once, and carries nothing for it
   assert.deepEqual(Object.keys(carriedOf(readFileSync(join(dir, 'one.html'), 'utf8'))), [], 'nothing is carried for an address it could not fetch');
 });
 
+test('a website\'s live folder holds the fetched text, fetched once for the site, which every page reads first (#1066)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  website(dir, server.base);
+  server.hits.clear();
+  const r = await cli(['build', join(dir, 'index.emd'), '--live', '-o', join(dir, 'live')]);
+  assert.equal(r.code, 0, r.err);
+  const shell = readFileSync(join(dir, 'live', 'index.html'), 'utf8');
+  const block = /<script type="application\/json" id="enscribe-held">([\s\S]*?)<\/script>/.exec(shell);
+  assert.ok(block, `the folder's page has a block of held files:\n${shell.slice(0, 300)}`);
+  const held = Object.fromEntries(Object.entries(JSON.parse(block[1])).map(([name, f]) => [name, Buffer.from(f.b64, 'base64').toString('utf8')]));
+  assert.equal(held[`${server.base}/refs.bib`], BIB, 'it holds the library its pages fetched, under the address they name');
+  assert.equal(server.hits.get('/refs.bib'), 1, 'one fetch for the two pages');
+  assert.equal(fetchedNotes(r.err).length, 1, `one note for the address, for the whole site:\n${r.err}`);
+});
+
 test('a website\'s one-file copy carries the fetched text too, fetched once for the site and the copy', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
   website(dir, server.base);

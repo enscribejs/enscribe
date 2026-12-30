@@ -291,6 +291,22 @@ export async function run() {
     console.log("PASS: #1050 — a live folder's page reads a held file before it fetches it, and fetches the folder's own");
   });
 
+  kase("a live website's page reads a held file before it fetches it (#1066)", async () => {
+    const bib = '@article{k1, author={Doe, Jo}, title={Held Words}, journal={J}, year={2001}}\n';
+    const master = ['<meta type=website>', '<title | Web site>', '</meta>', '', '<nav>', '<item src="home.emd" +homepage | Home>', '</nav>', ''].join('\n');
+    const page = `Cites <cite @k1>.\n\n<bibliography />\n\n<data>\n<library src=${WEB}refs.bib />\n</data>\n`;
+    const { dom, requests, restore } = installDom({ [`${BASE}site.emd`]: { type: 'text/plain', text: master }, [`${BASE}home.emd`]: { type: 'text/plain', text: page } });
+    try {
+      const root = dom.window.document.getElementById('root');
+      await mountLiveShell(root, 'site.emd', { held: { [`${WEB}refs.bib`]: { mime: 'text/plain', b64: Buffer.from(bib).toString('base64') } } });
+      await tick(50);
+      assert.deepEqual(requests.filter((r) => r.startsWith(WEB)), [], `the site asks the web for nothing it holds: ${JSON.stringify(requests)}`);
+      assert.match(text(root), /Held Words/, `the page's library comes from the held block:\n${text(root).slice(0, 400)}`);
+      assert.ok(requests.includes(`${BASE}home.emd`), "the page's own file is still fetched from the folder");
+    } finally { restore(); }
+    console.log("PASS: #1066 — a live website's page reads a held file before it fetches it, and fetches the folder's own");
+  });
+
   kase('a live page fetches no part whose name names no file (#1072)', async () => {
     const source = 'The words before.\n\n<include src="#x" />\n\nThe words after.\n';
     const { dom, requests, restore } = installDom({ [`${BASE}paper.emd`]: { type: 'text/plain', text: source } });

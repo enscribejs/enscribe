@@ -31,7 +31,7 @@
 import { CliError } from './lib/cli-error.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync, lstatSync, readdirSync } from 'node:fs';
-import { join, dirname, extname, basename } from 'node:path';
+import { join, dirname, basename } from 'node:path';
 import { VFile } from 'vfile';
 import {
   publishBookPageBodies,
@@ -75,8 +75,7 @@ import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/rea
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { buildDocumentPipeline, fromTheProjectTop } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
-import { isMadeSvg } from './pdf-pictures.js';
-import { placeOf } from './lib/folder-names.js';
+import { filesOfReading, fileOfTheSite } from './lib/output-files.js';
 import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 
 /**
@@ -255,39 +254,12 @@ export function pageReading(masterDir, resolved) {
   return { main: basename(resolved.sourcePath), folder: fromTheProjectTop(masterDir, resolved.pageDir) };
 }
 
-/**
- * Co-located, non-source files in a page-directory (images, data) that travel with the page — e.g. a
- * `<fig src=elephant.jpg>` example image sitting beside the chapter that references it. The figure
- * handler emits `<img src="elephant.jpg">` verbatim, so the asset must ship at the page's own depth or
- * it 404s (#fig-404). Returns `{from, to}` pairs (`to` = `destPrefix` + filename). The `pageDir ===
- * masterDir` guard is deliberate: a flat page shares the master directory, and scanning that would copy
- * unrelated top-level files (built site chrome, READMEs) — only a page with its OWN subdirectory has a
- * private asset set. SINGLE AUTHORITY for "what co-located files travel with a page": the live build
- * (build-live.js) calls this with `destPrefix` the page's folder, to hold the SAME set at their own paths (#352,
- * #1069 — the live SPA resolves a page's `<img src>` against the page's folder).
- */
-export function pageDirAssets(pageDir, masterDir, destPrefix) {
-  if (pageDir === masterDir) return []; // a flat page has no private dir of its own
-  const out = [];
-  for (const name of readdirSync(pageDir)) {
-    const full = join(pageDir, name);
-    if (!statSync(full).isFile()) continue;
-    if (extname(name) === '.emd') continue; // sources are rendered, not copied
-    if (isMadeSvg(full)) continue; // the SVG a build made of the PDF beside it: each build makes it again (#907)
-    out.push({ from: full, to: `${destPrefix}${name}` });
-  }
-  return out;
-}
-
-// #408: the referenced-vs-shipped audit (+ referenced-subdirectory shipping). pageDirAssets
-// ships a page dir's TOP-LEVEL files; nothing verified that what a page's markup actually
-// REFERENCES exists and ships — a renamed image broke silently, and a child-subdirectory
-// asset (now read from its child's folder, master-document.md §Path resolution, "A name is
-// read where it stands") could never ship at its referenced path. This audit closes both: every file a page shows either ships at its place
-// (so the URL-depth resolution is correct by construction — the file lands exactly where the
-// page's address points) or produces a visible build warning. The files a page shows are the
-// names its page writer wrote as a `src` (the run's ENSCRIBE_PAGE_NAMES, #625): each read from
-// the page's folder, or the site's for a name from `/`, and placed by `placeOf`.
+// #408, #1088: what a built page names is what the built site holds of it (website.md, "What a website's outputs hold"):
+// every file a page shows or links to either ships at its place (so the URL-depth resolution is correct by construction —
+// the file lands exactly where the page's address points) or produces a visible build warning, and no other file of its
+// folder ships. The files a page shows and links to are the names its page writer wrote as a `src` and an `href` (the
+// run's ENSCRIBE_PAGE_NAMES, #625), in the one list (lib/output-files.js): each read from the page's folder, or the
+// site's for a name from `/`, and placed by `placeOf`.
 
 const PICTURE = /\.(?:png|jpe?g|gif|svg|webp|avif)$/i;
 
@@ -314,36 +286,43 @@ function markOf(html, names, baseDir, siteDir) {
 }
 
 /**
- * The files a page shows, to copy into the built site: each one there at its place, beside the page, or from the built
- * site's top for a name from `/`; each one not there, or with no place inside the built site, said.
- * @param {{ shown: string[], pdfs: Map<string, string> }} names - the files the page shows, as its page writer listed them
+ * The files a page shows and links to, to copy into the built site (the one list, lib/output-files.js): each one there at
+ * its place, beside the page, or from the built site's top for a name from `/`; each one not there, or with no place
+ * inside the built site, said. What a page reads is in the page.
+ * @param {{ shown: string[], linked: string[], pdfs: Map<string, string> }} names - as its page writer listed them
  * @param {string} baseDir - the page's folder
  * @param {string} siteDir - the site's folder, where a name from `/` is read
+ * @param {string} destPrefix - the page's folder in the built site
+ * @param {Set<string>} shipped - each place and file listed already: a file is listed once for a place, and said once
+ * @param {string[]} warnings
+ * @param {string} label - the page, as a warning names it
+ * @param {string} by - the file that names them, from the site's folder
+ * @returns {import('./lib/output-files.js').OutputFile[]}
  */
-function auditReferencedAssets(names, baseDir, siteDir, destPrefix, shipped, warnings, label) {
+function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, warnings, label, by) {
   const out = [];
-  const { shown, pdfs } = names;
-  for (const src of shown) {
+  for (const f of filesOfReading(names, { dir: baseDir, top: siteDir, folder: destPrefix, by, kinds: ['shown', 'linked'] })) {
     // Each name is a web address (#625): read in the page's folder (the site's, for a name from `/`), and placed where a
     // browser asks for it, the name read in the page's place in the site (lib/folder-names.js). Null: a place outside the
-    // built site.
-    const to = placeOf(src, destPrefix);
-    const key = to ?? `${destPrefix}${src}`;
+    // built site. Two different files at one place stay two entries, so that the command stops on them (checkPlaces).
+    const key = `${f.to ?? `${destPrefix}${f.name}`}\0${f.from}`;
     if (shipped.has(key)) continue;
     shipped.add(key);
+    const named = f.pdf ?? f.name;
     // A picture in PDF (#907, "A picture in PDF"): its SVG is made where the page is placed, of the PDF, and within the
     // site, as any file the page shows is placed.
-    const pdf = pdfs.get(src);
-    const from = fileAt(baseDir, pdf ?? src, siteDir);
-    let there = false;
-    try { there = from !== null && statSync(from).isFile(); } catch { /* missing */ }
-    // #408: a referenced asset that is not there is said, never a silent 404.
+    // A name a page links to that is no file of the site's folder is left as it is: it may be a page's address, which the
+    // build writes (`exhibit.html`, a book's chapter page; `paper/`, a page).
+    if (f.kind === 'linked' && f.there !== 'file') continue;
+    // #408: a file shown that is not there is said, never a silent 404.
     // One named from `/` is said with where it was looked for, and what the author can do (#625).
-    if (!there) warnings.push(`page "${label}": referenced asset "${pdf ?? src}" not found under ${fromTheTop(pdf ?? src) ? siteDir : baseDir}${lookedForFromTheTop(pdf ?? src)} — the emitted page will 404 ${pdf === undefined ? 'it' : 'its picture'}`);
+    if (f.there !== 'file') {
+      warnings.push(`page "${label}": referenced asset "${named}" not found under ${fromTheTop(named) ? siteDir : baseDir}${lookedForFromTheTop(named)} — the emitted page will 404 ${f.pdf === undefined ? 'it' : 'its picture'}`);
     // A file whose place would stand outside the built site is said and not placed: a build writes only into its own
     // output (delivery-modes.md, "The files a static page shows travel beside it"; #910).
-    else if (to === null) warnings.push(`page "${label}" names ${pdf ?? src}, which would stand outside the built site: ${pdf === undefined ? 'it is not copied' : 'its picture is not made'}`);
-    else out.push(pdf === undefined ? { from, to } : { from, to, pdf });
+    } else if (f.to === null) {
+      warnings.push(`page "${label}" names ${named}, which would stand outside the built site: ${f.pdf === undefined ? 'it is not copied' : 'its picture is not made'}`);
+    } else out.push(f);
   }
   return out;
 }
@@ -363,9 +342,10 @@ function auditReferencedAssets(names, baseDir, siteDir, destPrefix, shipped, war
  * @param {string} [opts.siteBaseUrl] - where the site is published (#824: `--site-url`), ending in `/` (the command's
  *   siteAddress adds it); with it, and the site's assets/icon-512.png, a shared page names its picture (#727: no
  *   default address)
- * @returns {{ pages: Map<string,string>, files: Map<string,string>, editable: boolean, assets: Array<{from,to}>, warnings: string[], site: object }}
+ * @returns {{ pages: Map<string,string>, files: Map<string,string>, editable: boolean, assets: import('./lib/output-files.js').OutputFile[], own: Map<string,string>, warnings: string[], site: object }}
  *   pages: outputPath → HTML; editable: the author asks for an editor on the pages (#719), and files: what is written
- *   beside them for it, outputPath → text; assets: co-located files to copy; warnings: non-fatal diagnostics;
+ *   beside them for it, outputPath → text; assets: the files to copy, of the one list (the files the pages show and link
+ *   to, the footer's, the icon); own: the places the build writes itself, each → what it is; warnings: non-fatal diagnostics;
  *   site: what a one-file copy of a page carries of the site (#824): its references (each page's place and each
  *   target's), the source each page is written in, and its look (theme, light or dark, the width and `wide` its main file sets).
  */
@@ -639,7 +619,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const editable = readConfigBool(siteConfig, 'editable', false);
   const pageMap = new Map();
   const assets = [];
-  const shippedAssetDests = new Set(); // #408: dedupe referenced-asset shipping across pages
+  const shippedAssetDests = new Set(); // #408: a file is listed once for a place, across pages (filesToCopy)
 
   // #405 (surface parity): the live top bar renders `<meta icon>`; the static build discarded
   //   it. Read it from the parsed nav master, ship the file, and render it PER PAGE with the
@@ -654,19 +634,17 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     if (!icon || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(icon)) return icon; // a URL: use verbatim, ship nothing
     // A web address, as every name a document writes (#625): read in the site's folder, placed where a browser asks for it,
     // and one from `/` from the site's top, which is the folder the main file names it in.
-    const from = fileAt(masterDir, icon, masterDir);
-    try {
-      if (from !== null && statSync(from).isFile()) {
-        // The icon is placed at its name at the site's top; one that would stand outside the built site is not (#910).
-        const to = placeOf(icon);
-        if (to === null) {
-          warnings.push(`<meta icon="${icon}"> would stand outside the built site: it is not copied, and the top bar renders without it`);
-          return null;
-        }
-        assets.push({ from, to });
-        return icon;
+    // The icon is one of the site's own files (website.md, "What a website's outputs hold"), placed at its name at the
+    // site's top; one that would stand outside the built site is not (#910).
+    const iconFile = fileOfTheSite(icon, 'site', masterDir, masterName);
+    if (iconFile.there === 'file') {
+      if (iconFile.to === null) {
+        warnings.push(`<meta icon="${icon}"> would stand outside the built site: it is not copied, and the top bar renders without it`);
+        return null;
       }
-    } catch { /* missing */ }
+      assets.push(iconFile);
+      return icon;
+    }
     // #405: a missing icon is said; the top bar renders without it.
     warnings.push(`<meta icon="${icon}"> not found under ${masterDir} — the top bar renders without it`);
     return null;
@@ -675,7 +653,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // alone, made into the footer by siteFooter as the live copy makes it. It is rendered for each page's place, as the page
   // is (#1062): a link to a page written from that page by the page-link resolver a page has, the footer's other names
   // read in its own folder and written from the page's place (`here`, beside `top`), and the pictures it shows copied
-  // once, to their names in the footer's folder in the built site (auditReferencedAssets), as a page's are beside it.
+  // once, to their names in the footer's folder in the built site (filesToCopy), as a page's are beside it, with the files
+  // it links to.
   // Its messages and what it holds of a page are said once. A file that cannot be read shows the footer's marker, with a
   // warning, as the live copy does.
   const footerFor = (() => {
@@ -727,7 +706,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         });
         const footer = siteFooter(html);
         if (footer.said) sayOnce(footer.said);
-        assets.push(...auditReferencedAssets(footerFile.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer'));
+        assets.push(...filesToCopy(footerFile.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer', fromTheProjectTop(masterDir, footerPath)));
         return footer.html;
       } catch (err) {
         // A footer that fails to render degrades as a page does (#405): its marker, and a warning; the build goes on.
@@ -856,8 +835,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   for (const data of pageData) {
     const { page, resolved, slug } = data;
     const destPrefix = destPrefixOf(slug);
-    const colocatedAssets = pageDirAssets(resolved.pageDir, masterDir, destPrefix);
-    for (const a of colocatedAssets) shippedAssetDests.add(a.to); // seed BEFORE the audit (no dup ships)
+    // The file that names the page's files, from the site's folder: its own, or the main file for a page written in it.
+    const by = page.src != null ? fromTheProjectTop(masterDir, resolved.sourcePath) : masterName;
     try {
       // Phase 2: the page read anew (readPage), its run given the site's data before it: the read-through seed, so that
       // its OUTBOUND cross-page cross-references resolve to native numbers; the authored `<a {slug}>` resolver (#318),
@@ -921,7 +900,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             const chapterStem = fname === 'index.html' ? null : fname.replace(/\.html$/, '');
             const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, entry.names, resolved.pageDir, masterDir) } : null;
             rendered.push({ outPath, slug, title: entry.title, content: body + bookRecap, editor, themeCss: bookThemeCss });
-            assets.push(...auditReferencedAssets(entry.names, resolved.pageDir, masterDir, destPrefix, shippedAssetDests, warnings, slug));
+            assets.push(...filesToCopy(entry.names, resolved.pageDir, masterDir, destPrefix, shippedAssetDests, warnings, slug, by));
           }
         }
       } else {
@@ -942,7 +921,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
         rendered.push({ outPath, slug, title: page.title, content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
-        assets.push(...auditReferencedAssets(pageNames, resolved.pageDir, masterDir, destPrefix, shippedAssetDests, warnings, slug));
+        assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, destPrefix, shippedAssetDests, warnings, slug, by));
       }
     } catch (err) {
       // #405: a page that fails to parse/render degrades the same way — error page at its address.
@@ -950,7 +929,6 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       failedPages.push({ slug, title: page.title || slug, reason: err.message });
       continue;
     }
-    assets.push(...colocatedAssets);
   }
 
   // #404 routing invariant, point 3 (lazy emission): if any cross-page cross-reference routed to the not-found view,
@@ -1031,5 +1009,11 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // menu's text after the page's item, and the site's footer, as the main file names it.
   const trailingOf = new Map(pageData.map((d) => [d.slug, d.page?.src != null && d.page.body?.length ? d.page.body : undefined]));
   const footer = siteFooterSource(masterChildren) ?? null;
-  return { pages: pageMap, files, editable: files.size > 0, assets, siteAssets: siteAssets.dir, warnings, site: { references, sourceOf, look, trailingOf, footer } };
+  // The places the build writes itself, each with what it is (website.md, "Two files at one place stop the build"): each
+  // page, and what is published beside the pages for their editors. The command adds its own: the one-file copies and the
+  // editor's files.
+  const own = new Map();
+  for (const { outPath, slug } of rendered) own.set(outPath, slug === NOT_FOUND_SLUG ? 'the page shown for a page that is not found' : `the page ${slug}`);
+  for (const path of files.keys()) own.set(path, path === REFERENCES_FILE ? "the site's references, for its pages' editors" : "the source published for its page's editor");
+  return { pages: pageMap, files, editable: files.size > 0, assets, own, siteAssets: siteAssets.dir, warnings, site: { references, sourceOf, look, trailingOf, footer } };
 }

@@ -12,6 +12,13 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A website's build publishes only the files its pages name, and the site's own: a file in a page's folder that no
+  page shows or links to is no longer published. A file to publish that no page names goes in the site's `assets/`
+  folder, which the build publishes whole. Before, a page kept in a folder of its own took every file of that folder
+  with it, in the built site and in the live folder.
+- A website's build stops, before it writes anything, when two different files would be written at one place, and
+  names both: a file a page names and a page, two files of one name that two pages name, or, in a live folder, a file a
+  page names and one of Enscribe's own (`default.css`). Before, one was written over the other, with no word.
 - `enscribe build --live --assets inlined` of a website says whether its pages draw a diagram: "(it needs no
   network)" or "(it needs no network, except to draw its diagrams)". Before, it said "(it needs no network, except to
   draw a diagram if a page has one)", as it read no page.
@@ -818,14 +825,23 @@ and the date. The commit log is the record of every change.
 - A website's live folder (`enscribe build --live`) holds the files its pages and its footer read from the web, fetched
   once for the whole site, so its pages show them with no network, as an article's live folder does. Before, each page
   fetched them from the other site whenever it was opened.
+- A website's built site holds the files its pages link to (`<a report.pdf | the report>`), from a page at the site's
+  top too. Before, only a page in a folder of its own took them, with the rest of its folder.
+- A website's live folder holds the icon its main file names (`<meta type=website icon=logo.png>`), as the built site
+  does, and the files a page written in the menu shows and reads. Before, the live site showed no icon, and such a page
+  showed its pictures broken.
+- A website's live folder says each file a page puts together, reads or shows that is not there, and goes on; the live
+  page shows it missing, as the built site does. Before, it said nothing of such a file, and stopped at a part (an
+  included file, a book's chapter) that was not there.
 - A page of a live website shows its library and its tables' data when it is first shown, whether or not it includes
   another file. Before, a page that included none showed its citations as `??cite` and its tables as not loaded.
 - The footer of a live website follows an `<include>`, as the built site does. Before, it showed the tag as text.
 - On a live website, an edit made on one page shows on every page that reads the edited file. Before, another page
   that included it showed the old words until the site was loaded again.
 - A warning about text written in a website's menu (a page written there, or text after a page's item) names the
-  website's main file at its line, and is said once, but for a few warnings the earliest steps make. Before, the live
-  site said each twice, and the warning named the page's file, or no file.
+  website's main file at its line, and is said once, built and live. Before, the live site said each twice, the built
+  site said twice those its earliest steps make (the width of a figure that has no picture), and the warning named the
+  page's file, or no file.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.

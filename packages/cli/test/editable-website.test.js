@@ -275,7 +275,10 @@ export async function run_tests() {
       for (const config of ['', 'editable=false']) {
         const no = run(config);
         const all = readdirSync(no.to, { recursive: true }).map(String);
-        assert.deepEqual(all.filter((n) => /enscribe|editor|default\.css|\.emd$|\.json$/.test(n)), [], `#726: a site whose author did not ask ("${config}") holds nothing of an editor, and no file no page uses`);
+        // The one source file it holds is the file a page links to (top/deep/index.emd's `<a /home/parts/more.emd>`): a site
+        // holds the files its pages name (website.md, "What a website's outputs hold"; #1088).
+        const found = all.filter((n) => /enscribe|editor|default\.css|\.emd$|\.json$/.test(n)).map((n) => n.split('\\').join('/'));
+        assert.deepEqual(found, ['home/parts/more.emd'], `#726: a site whose author did not ask ("${config}") holds nothing of an editor, and no file no page names: ${found.join(', ')}`);
         assert.ok(!no.said.includes('edited'), no.said);
         for (const n of all.filter((x) => x.endsWith('.html'))) assert.ok(!/enscribe-modes"|data-enscribe-page-editor|Open in playground/.test(readFileSync(join(no.to, n), 'utf8')), `${n} has nothing of an editor`);
       }

@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { VFile } from 'vfile';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, assembleRecordingReads, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf, flattenNavPages } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf, flattenNavPages } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
@@ -27,10 +27,11 @@ import { pathFromTheTop } from '@enscribejs/enscribe/core/paths';
 import { CliError } from './lib/cli-error.js';
 import { writeFileGuarded, copyFileGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
-import { resolvePageSource, pageDirAssets, pageReading } from './static-website.js';
+import { resolvePageSource, pageReading } from './static-website.js';
+import { filesOfReading, fileOfTheSite, checkPlaces, ENSCRIBE_FILE_WORDS } from './lib/output-files.js';
 import { renderArticleFile, fromTheProjectTop } from './render-document.js';
 import { landsOutside, placeOf } from './lib/folder-names.js';
-import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
+import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { isWebAddress } from '@enscribejs/enscribe/core/web-address';
 
 const require = createRequire(import.meta.url);
@@ -110,36 +111,6 @@ function readInlineChrome() {
 // The asset-delivery values the CLI `--assets` option exposes (delivery-modes.md §"Asset delivery").
 const DELIVERY_VALUES = new Set(['siblings', 'cdn', 'inlined']);
 
-/**
- * The files a master pulls in — its section and chapter files and its included files, at any depth —
- * are exactly the files assembly reads for it (#633; master-document.md §"The files assembly reads"):
- * assemble once, reading from the master's folder, and take the names assembly asked for. `read` is
- * every file, each once (the live folder's copy list); `named` is the files the master names itself.
- * A file that is not there is listed too (assembly asked for it); nothing parses a file only to find
- * the files it names. Assembly's own warnings are not said here: the page says them when it renders.
- * The chain begins with the master's own name and compares names from the master's folder, as the live
- * page's does: the live build tells the live page each page's file (`enscribe-pages`), so a loop back to
- * the page is caught at its first return in both, and no second name of the page is copied (#1060; it
- * was not seeded while the live page named a page's own file by a rule of its own, #633's comment, item 4).
- *
- * @param {object} proc - the pipeline whose parser assembly uses.
- * @param {string} source - the master's source.
- * @param {string} dir - the master's folder.
- * @param {string} [projectDir] - the project's folder, where a name from `/` is read: the master's, or the site's for a
- *   website's page (#625).
- * @param {string} [selfSrc] - the master's own file name, which heads the include chain (#630).
- * @returns {{ read: string[], named: string[] }}
- */
-function filesAssemblyReads(proc, source, dir, projectDir = dir, selfSrc = '') {
-  const { read, named } = assembleRecordingReads({
-    source, selfSrc,
-    parse: (s) => proc.parse(s),
-    readFile: (name) => readFileAt(dir, name, projectDir),   // a web address, read in the master's folder (#625)
-    here: fromTheProjectTop(projectDir, dir),   // the include chain compares paths from the project's top (#1060)
-  });
-  return { read, named };
-}
-
 /** The external page `src`s of a website nav model (descending `<nav-group>`s), deduped, document order.
  *  The per-nav-model core (#316/1-E), reused by buildLiveFolder's single pass. A page named by a web address has no
  *  file to hold: `onRefused` is told the rule's sentence the website's step gave it (#1050). */
@@ -203,7 +174,6 @@ function documentFiles(masterPath, given = null, projectDir = dirname(masterPath
 }
 
 const isFileOn = (path) => { try { return statSync(path).isFile(); } catch { return false; } };
-const existsOn = (path) => { try { statSync(path); return true; } catch { return false; } };
 // A name is a web address (#625): read in the document's folder (`fileAt`), and held in the live folder where the page asks
 // for it, the name read in the live folder (`placeOf`, lib/folder-names.js); a name from `/` is read in the project's
 // folder and held from the live folder's top. A name with no place inside (one that climbs out of the folder, however it
@@ -235,7 +205,8 @@ const linkNotThere = (master, name) => `${master} links to ${name}: ${FILE_NOT_F
  *   folder needs no network. The document `.emd` content is copied flat in every mode (it is fetched).
  * @param {object|null} [opts.given] - the files the command fetched, by address (#944): a read made here is given them
  * @param {object|null} [opts.read] - the read the command made already (readLiveDocument), which the folder is written
- *   from: an article's or a book's run; a website's pages' and footer's reads, and what they fetched, which it holds
+ *   from: an article's or a book's run; a website's pages' (those written in the menu too) and footer's reads, and what
+ *   they fetched, which it holds
  * @returns {{ outDir: string, master: string, children: string[], assets: string[], delivery: string, held: string[],
  *   fromTheWeb: string[] }} `held`: the addresses of the texts the page holds; `fromTheWeb`: what the page fetches from
  *   the web when it is opened
@@ -246,13 +217,15 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   }
   const masterPath = resolve(master);
   const out = resolve(outDir);
-  mkdirGuarded(out);
   const masterName = basename(masterPath);
   const masterDir = dirname(masterPath);
 
-  // Copy `srcPath` into the folder as `name`, skipping a self-copy (the source may already be there,
-  // e.g. when building in place over a committed example folder).
+  // What the folder holds is listed first, as one list (lib/output-files.js; website.md, "What a website's outputs hold"),
+  // and written once no two of its files, or one of them and one of the folder's own, stand at one place (#1092). Each
+  // file is copied to its place, skipping a self-copy (the source may already be there, e.g. when building in place over a
+  // committed example folder); a picture in PDF has its SVG made there.
   const said = pdfSayings();
+  const plan = [];
   const copyInto = (srcPath, name) => {
     const dest = join(out, name);
     if (resolve(srcPath) !== dest) {
@@ -272,7 +245,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   //    readLiveDocument, #1050). For a website that read is each page's and the footer's (#1066), which the
   //    pages and the footer below take rather than reading them again.
   const masterSource = readFileSync(masterPath, 'utf8');
-  copyInto(masterPath, masterName);
+  plan.push({ name: masterName, kind: 'page', by: masterName, from: masterPath, to: masterName, there: 'file' });
   const proc = buildEnscribePipeline({});
   const tree = proc.parse(masterSource);
   const isWebsite = classifyDocType(tree).type === 'website';
@@ -282,6 +255,17 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   let diagrams = null;  // whether it draws a diagram; for a website, whether a page does, from the read (null without it)
   const held = {};      // the texts the command fetched, by address, which the page holds (#1050)
   const fromTheWeb = [];  // what the page fetches from the web when it is opened (#1050)
+  // The files a website's reading names (a page's, a page written in the menu, the footer), from the one list: each held
+  // at its place; each one not there said, as the page shows it missing, but a name it links to, which may be a page's
+  // address; each one outside the site's folder said and not held. `label`: the reading, as a line names it.
+  const holdSiteFiles = (entries, label) => {
+    for (const f of entries) {
+      if (f.kind === 'linked' && f.there !== 'file') continue;
+      if (f.there !== 'file') console.warn(notThere(label, f.pdf ?? f.name));
+      else if (f.to === null) console.warn(`${label} names ${f.pdf ?? f.name}, which is outside the site's folder: the live folder does not hold ${f.pdf ? 'its picture' : 'it'}`);
+      else plan.push(f);
+    }
+  };
   if (isWebsite) {
     // What the site's pages and footer fetched from the web (readLiveDocument, #1066): held in the page, under its address,
     // which every page's reader reads before it fetches; one the command could not fetch is said once, and the page
@@ -298,43 +282,40 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     proc.runSync(tree, file);
     // A page named by a web address is not held, and the live page shows its failed page with the rule (#1050).
     children = collectWebsitePageSrcs(file.data[ENSCRIBE_NAV_MODEL], (why) => console.warn(`enscribe build (--live): ${why} — skipped`));
+    // The site's icon (#1093), one of its own files: held at its name from the live folder's top, as the built site holds
+    // it, where the live page's top bar shows it.
+    const icon = tree.children.find((n) => n?.type === 'enscribeTag' && n.tagname === 'meta')?.kwargs?.icon ?? null;
+    if (icon && !isWebAddress(icon)) {
+      const iconFile = fileOfTheSite(icon, 'site', masterDir, masterName);
+      if (iconFile.there !== 'file') console.warn(`${masterName} names the icon ${icon}: ${FILE_NOT_FOUND}; the live folder does not hold it`);
+      else if (iconFile.to === null) console.warn(`${masterName} names the icon ${icon}, which is outside its folder: the live folder does not hold it`);
+      else plan.push(iconFile);
+    }
     const footerNotAFile = footerSrc ? notAFooterFile(footerSrc) : null;
     if (footerNotAFile) console.warn(`${masterName}: <footer src="${footerSrc}">: ${footerNotAFile} — every page shows the footer's marker`);
     else if (footerSrc) {
-      const from = fileAt(masterDir, footerSrc, masterDir);
-      const to = from === null ? null : placeOf(footerSrc);
-      if (from === null || to === null) console.warn(`${masterName} names the footer ${footerSrc}, which is not a file in its folder: the live folder does not hold it`);
-      else if (!isFileOn(from)) console.warn(`${masterName} names the footer ${footerSrc}: ${FILE_NOT_FOUND}; the live folder does not hold it`);
+      const footer = fileOfTheSite(footerSrc, 'site', masterDir, masterName);
+      if (footer.from === null || footer.to === null) console.warn(`${masterName} names the footer ${footerSrc}, which is not a file in its folder: the live folder does not hold it`);
+      else if (footer.there !== 'file') console.warn(`${masterName} names the footer ${footerSrc}: ${FILE_NOT_FOUND}; the live folder does not hold it`);
       else {
-        copyInto(from, to);
+        plan.push(footer);
         // The files the footer reads, shows and links to, held where the live page asks for them, as a page's are (#1062):
         // read in the footer's folder, held in its folder in the live folder.
-        const folder = footerFolderOf(footerSrc);
         let footerDoc = null;
-        try { footerDoc = read?.footer ?? documentFiles(from, null, masterDir); } catch (err) {
+        try { footerDoc = read?.footer ?? documentFiles(footer.from, null, masterDir); } catch (err) {
           console.warn(`${masterName}: the footer ${footerSrc} could not be read for the files it names (${err.message}): the live folder holds only the footer`);
         }
-        for (const name of footerDoc ? [...footerDoc.read, ...footerDoc.shown, ...footerDoc.linked] : []) {
-          if (isWebAddress(name) || footerDoc.pdfs.has(name)) continue;
-          const at = fileAt(dirname(from), name, masterDir);
-          const there = at === null ? null : placeOf(name, folder);
-          if (at === null || !isFileOn(at)) continue;
-          if (there === null) console.warn(`${masterName}: the footer names ${name}, which is outside the site's folder: the live folder does not hold it`);
-          else copyInto(at, there);
-        }
-        // A picture in PDF the footer shows: its SVG made in the footer's folder, as a page's is in the page's (#907).
-        for (const [name, pdf] of footerDoc?.pdfs ?? []) {
-          const at = fileAt(dirname(from), pdf, masterDir);
-          const there = placeOf(name, folder);
-          if (at !== null && there !== null && isFileOn(at) && !landsOutside(relative(masterDir, at))) {
-            makePdfPicture(at, join(out, there), relative(masterDir, at).split(sep).join('/'), said);
-          }
+        if (footerDoc) {
+          holdSiteFiles(filesOfReading(footerDoc, { dir: dirname(footer.from), top: masterDir, folder: footerFolderOf(footerSrc), by: footer.to }),
+            `${masterName}: the footer`);
         }
       }
     }
+    // A page written in the menu (#1066, read by the command): the files it names, read in the main file's folder.
+    for (const doc of read?.inline ?? []) holdSiteFiles(filesOfReading(doc, { dir: masterDir, top: masterDir, by: masterName }), masterName);
   } else {
-    // #626: a book or an article: every file it reads, shows or links to (documentFiles) is copied to its
-    // one name; one it names that is not there is said, once — the page shows it missing.
+    // #626: a book or an article: every file it reads, shows or links to (documentFiles) is held at its one name; one it
+    // names that is not there is said, once — the page shows it missing.
     const doc = read ?? documentFiles(masterPath, given);   // the read the command made already (readLiveDocument)
     children = doc.documents;
     diagrams = doc.diagrams;
@@ -345,26 +326,18 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     for (const [name, got] of doc.fetched) held[name] = fetchedFile(name, got.content);
     for (const [name, got] of doc.unfetched) console.warn(`${masterName} names ${name}: ${got.error}; the folder does not hold it, and the page fetches it when it is opened`);
     fromTheWeb.push(...doc.unfetched.map(([name]) => name), ...doc.web);
-    for (const name of [...doc.read, ...doc.shown, ...doc.linked]) {
+    for (const f of filesOfReading(doc, { dir: masterDir, top: masterDir, by: masterName })) {
       // A picture in PDF (#907, "A picture in PDF"): the page shows the SVG of the PDF, made in the live folder, a build's
       // output. The PDF is the file the checks read.
-      const pdf = doc.pdfs.get(name) ?? null;
-      const source = pdf ?? name;
-      const from = fileAt(masterDir, source, masterDir);
-      const linkedOnly = doc.linked.includes(name);
-      if (from === null || !(linkedOnly ? existsOn(from) : isFileOn(from))) {
+      const source = f.pdf ?? f.name;
+      if (f.there === 'missing' || (f.there === 'folder' && f.kind !== 'linked')) {
         missing.push(source);
-        console.warn(linkedOnly ? linkNotThere(masterName, source) : notThere(masterName, source));
-      } else if (placeOf(source) === null) {
-        console.warn(`${masterName} names ${source}, which is outside its folder: the live folder does not hold ${pdf ? 'its picture' : 'it'}`);
-      } else if (!isFileOn(from)) {
-        console.warn(`${masterName} links to ${name}, a folder: the live folder does not copy it`);
-      } else if (pdf !== null) {
-        if (makePdfPicture(from, join(out, placeOf(name)), pdf, said)) files.push(name);
-      } else {
-        copyInto(from, placeOf(name));
-        files.push(name);
-      }
+        console.warn(f.kind === 'linked' ? linkNotThere(masterName, source) : notThere(masterName, source));
+      } else if (f.to === null) {
+        console.warn(`${masterName} names ${source}, which is outside its folder: the live folder does not hold ${f.pdf ? 'its picture' : 'it'}`);
+      } else if (f.there === 'folder') {
+        console.warn(`${masterName} links to ${f.name}, a folder: the live folder does not copy it`);
+      } else plan.push({ ...f, listed: true, ...(f.pdf ? { sayAs: f.pdf } : {}) });   // listed among the files it holds, once written
     }
   }
   // A live website's pages, by the `src` the main file gives each: its main file and its folder (#1060; emitLiveShell).
@@ -374,91 +347,53 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     // home/index.emd, the #278 page-body model). Map it to its entry FILE via the SAME resolver the
     // static build uses (resolvePageSource — one shared resolver, not a fork) so copyFileSync gets a
     // file, not a directory (the EISDIR crash, #286). The file is held at its own path (#1069, below), which the
-    // live page fetches from the page list. Book/article children are always flat `.emd` files, so they skip the
-    // resolver and copy as before (byte-identical). An unresolvable website page is skipped (warn), not a crash.
-    const resolved = isWebsite ? resolvePageSource(masterDir, src) : null;
-    if (isWebsite && !resolved) {
+    // live page fetches from the page list. An unresolvable website page is skipped (warn), not a crash.
+    const resolved = resolvePageSource(masterDir, src);
+    if (!resolved) {
       console.warn(`enscribe build (--live): could not load "${src}": ${FILE_NOT_FOUND} — skipped`);
       continue;
     }
     // A page the main file names outside the site's folder is not held: its folder would stand outside the live folder
     // (#910, #625). The live page shows it as a page that could not be loaded.
-    if (isWebsite && landsOutside(src)) {
+    if (landsOutside(src)) {
       console.warn(`${masterName} names the page ${src}, which is outside its folder: the live folder does not hold it`);
       continue;
     }
-    const pageSourcePath = resolved ? resolved.sourcePath : join(masterDir, src);
     // #1069: a live copy holds each file at its own path, as the site's folder holds it (delivery-modes.md, Mode: Live).
     // A website's page is held at its file's path (`pageReading`: its folder from the site's top, and its file), and
     // every file it reads, shows or links to at its path too, read from the page's folder; the live page fetches the
     // page there and reads its names from its folder with the one `new URL(rel, base)` rule. A path holds one file, so
     // two books' chapters of one name (#331) stay apart, and a page that names another page's file from `/` reads it.
-    // A book's or an article's live folder holds its files beside its main file, as its folder does.
-    const reading = isWebsite ? pageReading(masterDir, resolved) : null;
-    const pageDest = reading ? (reading.folder ? `${reading.folder}/${reading.main}` : reading.main) : src;
-    copyInto(pageSourcePath, pageDest);
+    // Where the page's include chain begins and what it compares names from, as the site's build has them, for this
+    // reading and for the live page (pageReading, #1060).
+    const reading = pageReading(masterDir, resolved);
+    pages[src] = reading;
+    const pageDest = reading.folder ? `${reading.folder}/${reading.main}` : reading.main;
+    plan.push({ name: src, kind: 'page', by: masterName, from: resolved.sourcePath, to: pageDest, there: 'file' });
+    // The files the page names, from its reading (the one list; #1066: the read the command made, readLiveDocument): the
+    // files it puts together (a book page's chapters, an included file), the libraries and tables' data its run reads,
+    // the pictures it shows and the files it links to, each held at its own path, where the live page asks for it (#625;
+    // delivery-modes.md, "A name is a web address"); a picture in PDF as the SVG made of it in the page's folder (#907).
+    // No other file of the page's folder is held (#1088). A part that is not there is said, and the live page shows its
+    // box, as the built site does.
+    const pageDoc = read?.pages?.get(resolved.sourcePath) ?? documentFiles(resolved.sourcePath, null, masterDir);
+    holdSiteFiles(filesOfReading(pageDoc, { dir: resolved.pageDir, top: masterDir, folder: reading.folder, by: pageDest }), `the page ${src}`);
+  }
 
-    // A website PAGE may itself be a MULTI-FILE master — a book (`<meta type=book>` with `<chapter src>` /
-    // `<appendix src>` children). Those children are NOT website pages, so collectWebsitePageSrcs never sees
-    // them; without this they 404. Copy each child BESIDE the page master, under the page's own dir, so the
-    // master-relative runtime fetch finds it there (and two books' same-named children stay distinct). The
-    // SAME list the standalone-book path (the `else` branch) uses: the files the page's assembly reads (#633).
-    if (isWebsite) {
-      // Where the page's include chain begins and what it compares names from, as the site's build has them, for this
-      // reading and for the live page (pageReading, #1060).
-      pages[src] = reading;
-      const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir, masterDir, pages[src].main);
-      const held = new Set();   // the places this page's files are held at
-      for (const childSrc of pageFiles.read) {
-        // The assembler reads no part named by a web address (#1050), so each name here is a file of the site. Each is
-        // read as a web address reads (#625): in the page's folder, held at its own path, where the live page asks for
-        // it; one from `/`, read in the site's folder and held from the live folder's top.
-        const from = fileAt(resolved.pageDir, childSrc, masterDir);
-        const to = from === null ? null : placeOf(childSrc, reading.folder);
-        if (from !== null && to === null) {
-          console.warn(`the page ${src} names ${childSrc}, which is outside the site's folder: the live folder does not hold it`);
-          continue;
-        }
-        // A file that is not there stops this build, in the copy's words (#941), and so does a name that addresses no file
-        // on this computer (`a%2Fb.emd`), read as written; when #941 says a missing file and goes on, both go with it.
-        copyInto(from ?? join(resolved.pageDir, childSrc), to ?? join(reading.folder, childSrc));
-        if (to !== null) held.add(to);
-      }
-
-      // #352, #1069: the files of a page's own folder (pageDirAssets; which travel is #1088's question) are held in that
-      // folder, at their own paths, as the source holds them. A `<fig src=elephant.jpg>` is written
-      // `<img src="<folder>/elephant.jpg">` by the live page's page writer (the page stands at the live folder's top;
-      // lib/page-addresses.js, #625), so the copy is exactly where it looks.
-      for (const { from, to } of pageDirAssets(resolved.pageDir, masterDir, reading.folder ? `${reading.folder}/` : '')) {
-        copyInto(from, to);
-        held.add(to);
-      }
-      // Every other file the page reads, shows or links to, where the live page asks for it (#625; delivery-modes.md, "A
-      // name is a web address"): a library or a table's data, a picture, a linked file, named from `/` or from outside the
-      // page's folder, as an article's live folder holds them. One the folder would hold outside itself is said and not
-      // held; one that is not there (or a folder), the live page shows missing.
-      const pageDoc = read?.pages?.get(pageSourcePath) ?? documentFiles(pageSourcePath, null, masterDir);   // the read the command made
-      for (const name of [...pageDoc.read, ...pageDoc.shown, ...pageDoc.linked]) {
-        if (isWebAddress(name) || pageDoc.pdfs.has(name)) continue;
-        const from = fileAt(resolved.pageDir, name, masterDir);
-        const to = from === null ? null : placeOf(name, reading.folder);
-        if (from === null || !isFileOn(from) || (to !== null && held.has(to))) continue;
-        if (to === null) {
-          console.warn(`the page ${src} names ${name}, which is outside the site's folder: the live folder does not hold it`);
-          continue;
-        }
-        copyInto(from, to);
-        held.add(to);
-      }
-      // A picture in PDF the page shows (#907): its SVG is made in the page's folder, of the PDF, by the page's own list of
-      // the files it shows, as an article's live folder is.
-      for (const [name, pdf] of pageDoc.pdfs) {
-        const from = fileAt(resolved.pageDir, pdf, masterDir);
-        const to = placeOf(name, reading.folder);
-        if (from !== null && to !== null && isFileOn(from) && !landsOutside(relative(masterDir, from))) {
-          makePdfPicture(from, join(out, to), relative(masterDir, from).split(sep).join('/'), said);
-        }
-      }
+  // The folder's own files: the live page, `index.html`, and with `siblings` its four files of Enscribe (below, 2).
+  const chrome = delivery === 'siblings' ? Object.keys(SHELL_ASSET_SPECS) : [];
+  // Two different files at one place stop the build before it writes anything (#1092): the files listed above, and the
+  // folder's own, the live page (`index.html`) and its files of Enscribe.
+  checkPlaces(plan, new Map(['index.html', ...chrome].map((name) => [name, ENSCRIBE_FILE_WORDS[name]])), masterDir);
+  mkdirGuarded(out);
+  for (const f of plan) {
+    if (f.pdf) {
+      // Said by the PDF's name as an article writes it, or by its path in the site's folder, so that two pages' files of
+      // one name stay two.
+      if (makePdfPicture(f.from, join(out, f.to), f.sayAs ?? relative(masterDir, f.from).split(sep).join('/'), said) && f.listed) files.push(f.name);
+    } else {
+      copyInto(f.from, f.to);
+      if (f.listed) files.push(f.name);
     }
   }
 
@@ -516,12 +451,17 @@ export function readLiveDocument(master, given = null) {
   proc.runSync(proc.parse(masterSource), menu);
   const docs = [];
   const pages = new Map();   // a page's file → its read, which the folder's build takes rather than reading it again
+  const inline = [];         // the reads of the pages written in the menu, whose files the folder holds too
   // Each page is read once here, as the folder's build will hold it; one it will not hold (not there, outside the site's
   // folder, named by a web address) it says, and this read leaves. One that cannot be read is read by the folder's
   // build again, which says why (as it always has): this read only learns what to hold.
   const tryRead = (...args) => { try { const doc = documentFiles(...args); docs.push(doc); return doc; } catch { return null; } };
   for (const page of flattenNavPages(menu.data[ENSCRIBE_NAV_MODEL]?.entries ?? [])) {
-    if (page.src == null) { tryRead(masterPath, given, masterDir, page.body, ''); continue; }   // written in the menu
+    if (page.src == null) {   // written in the menu
+      const doc = tryRead(masterPath, given, masterDir, page.body, '');
+      if (doc) inline.push(doc);
+      continue;
+    }
     if (page.refused || landsOutside(page.src)) continue;
     const resolved = resolvePageSource(masterDir, page.src);
     if (!resolved) continue;
@@ -535,7 +475,7 @@ export function readLiveDocument(master, given = null) {
   // A file it could not fetch, with the file that names it, to be said once.
   const unfetched = once(docs.flatMap((doc) => doc.unfetched.map(([name, got]) => [name, { ...got, by: relative(masterDir, doc.file.path).split(sep).join('/') }])));
   return {
-    file: null, files: docs.map((doc) => doc.file), pages, footer,
+    file: null, files: docs.map((doc) => doc.file), pages, inline, footer,
     fetched: once(docs.flatMap((doc) => doc.fetched)), unfetched,
     web: [...new Set(docs.flatMap((doc) => doc.web))], diagrams: docs.some((doc) => doc.diagrams),
   };
@@ -654,22 +594,19 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   const missing = [];
   // The website build that makes this copy says the run's lines of its pictures in PDF once, with its own (`pdfSaid`).
   const said = pdfSaid ?? pdfSayings();
-  for (const name of doc ? [...doc.read, ...doc.shown] : []) {
+  // The files it reads and shows, from the one list (lib/output-files.js): each carried by its name, wherever it lives —
+  // the page's reader reads it by that name. The file is the one the name addresses, read as a web address in the master's
+  // folder (#625).
+  for (const f of doc ? filesOfReading(doc, { dir: masterDir, top: topDir, by: masterName, kinds: ['part', 'read', 'shown'] }) : []) {
+    if (f.there !== 'file') { missing.push(f.pdf ?? f.name); continue; }
     // A picture in PDF (#907, "A picture in PDF"): the page carries the SVG made of it, not the PDF.
-    const pdf = doc.pdfs.get(name) ?? null;
-    if (pdf !== null) {
-      const at = fileAt(masterDir, pdf, topDir);
-      if (at === null || !isFileOn(at)) { missing.push(pdf); continue; }
-      const svg = pdfSvg(at, pdf, said);
-      if (svg) { files[name] = { mime: 'image/svg+xml', b64: svg.toString('base64') }; carried.push(name); }
+    if (f.pdf) {
+      const svg = pdfSvg(f.from, f.pdf, said);
+      if (svg) { files[f.name] = { mime: 'image/svg+xml', b64: svg.toString('base64') }; carried.push(f.name); }
       continue;
     }
-    // Carried by its name, wherever it lives — the page's reader reads it by that name. The file is the one the name
-    // addresses, read as a web address in the master's folder (#625).
-    const abs = fileAt(masterDir, name, topDir);
-    if (abs === null || !isFileOn(abs)) { missing.push(name); continue; }
-    files[name] = { mime: FILE_MIME[extname(name).toLowerCase()] ?? 'application/octet-stream', b64: readFileSync(abs).toString('base64') };
-    carried.push(name);
+    files[f.name] = { mime: FILE_MIME[extname(f.name).toLowerCase()] ?? 'application/octet-stream', b64: readFileSync(f.from).toString('base64') };
+    carried.push(f.name);
   }
   // A one-file copy of a website's page carries the site's footer and the files the footer reads and shows, each under
   // its name from the site's top (`/footer.emd`), by which the copy reads it (showCopyFooter, browser.js; the design's
@@ -686,14 +623,12 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
     try { footerDoc = documentFiles(footerPath, given, topDir); } catch (err) {
       warn(`${masterName}: the site's footer ${site.footer} could not be read for the files it names (${err.message}): the copy holds only the footer`);
     }
-    for (const name of footerDoc ? [...footerDoc.read, ...footerDoc.shown] : []) {
-      const pdf = footerDoc.pdfs.get(name) ?? null;
-      const at = fileAt(dirname(footerPath), pdf ?? name, topDir);
-      if (at === null || !isFileOn(at)) continue;
-      if (pdf !== null) {
-        const svg = pdfSvg(at, pdf, said);
-        if (svg) keep(`/${pathFromTheTop(name, folder)}`, { mime: 'image/svg+xml', b64: svg.toString('base64') });
-      } else keep(`/${pathFromTheTop(name, folder)}`, fileOf(at));
+    for (const f of footerDoc ? filesOfReading(footerDoc, { dir: dirname(footerPath), top: topDir, by: site.footer, kinds: ['part', 'read', 'shown'] }) : []) {
+      if (f.there !== 'file') continue;
+      if (f.pdf) {
+        const svg = pdfSvg(f.from, f.pdf, said);
+        if (svg) keep(`/${pathFromTheTop(f.name, folder)}`, { mime: 'image/svg+xml', b64: svg.toString('base64') });
+      } else keep(`/${pathFromTheTop(f.name, folder)}`, fileOf(f.from));
     }
     for (const [name, read] of footerDoc ? footerDoc.fetched : []) keep(name, fetchedFile(name, read.content));
   }
@@ -712,10 +647,9 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   if (!pdfSaid) for (const line of pdfLines(said)) warn(line);
   // In a one-file copy of a website's page, a file it links to is where the page is published (#824), the site's to hold.
   const linked = [];
-  for (const name of doc && !site ? doc.linked : []) {
-    const at = fileAt(masterDir, name, topDir);
-    if (at !== null && existsOn(at)) linked.push(name);
-    else { missing.push(name); warn(linkNotThere(masterName, name)); }
+  for (const f of doc && !site ? filesOfReading(doc, { dir: masterDir, top: topDir, by: masterName, kinds: ['linked'] }) : []) {
+    if (f.there !== 'missing') linked.push(f.name);
+    else { missing.push(f.name); warn(linkNotThere(masterName, f.name)); }
   }
 
   for (const name of missing) if (!doc?.linked.includes(name)) warn(notThere(masterName, name));

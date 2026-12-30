@@ -8,6 +8,7 @@
 //   - two different files at one place stop the build before it writes anything, naming both (#1092): a page's file
 //     and the page itself, two pages' files, a page's file and the live page's own file
 //   - a website's live folder holds the icon its main file names (#1093)
+//   - a website's live folder holds what a page written in the menu shows
 //   - a website's live folder goes on past a part that is not there, and says so, as the built site does
 //   - a warning about the menu's text, made by one of the earliest steps, is said once (#1104)
 //
@@ -165,6 +166,18 @@ kase("a website's live folder holds the icon its main file names (#1093)", () =>
     const r = enscribe('build', join(dir, 'site.emd'), '--live', '-o', join(dir, 'live'));
     assert.equal(r.code, 0, r.err);
     assert.ok(listing(join(dir, 'live')).includes('logo.png'), `the icon is held:\n${listing(join(dir, 'live')).join('\n')}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("a website's live folder holds the picture a page written in the menu shows", () => {
+  const dir = siteOf({
+    'site.emd': MAIN('<item +homepage | Home>\n\n<fig #fig:h src=heron.png | A heron.>'),
+    'heron.png': 'a heron',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '--live', '-o', join(dir, 'live'));
+    assert.equal(r.code, 0, r.err);
+    assert.ok(listing(join(dir, 'live')).includes('heron.png'), `the picture is held:\n${listing(join(dir, 'live')).join('\n')}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

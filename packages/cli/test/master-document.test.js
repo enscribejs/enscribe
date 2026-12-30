@@ -393,13 +393,13 @@ export function run_tests() {
   }
 
   // ── #190: per-chapter bibliography (split_bib) ──────────────────────────────
-  // A <bibliography> at a chapter's end lists ONLY that chapter's cited references
+  // A <bibliography> named to its chapter (references-from=@ch:…) lists ONLY that chapter's cited references
   // (drawn from the one merged registry, so a reference cited in two chapters appears in
-  // each); a book-level <bibliography> lists the references the book cites (#155). Default + JATS stay document-wide
+  // each); a <bibliography> with no setting lists the references the book cites (#155). Default + JATS stay document-wide
   // (asserted by the byte-identical existing goldens). master-document.md §Citations.
   {
     const { html: book, warnings } = renderBibBook();
-    const bibs = [...book.matchAll(/<bibliography>[\s\S]*?<\/bibliography>/g)].map((m) => m[0]);
+    const bibs = [...book.matchAll(/<bibliography(?=[\s>])[^>]*>[\s\S]*?<\/bibliography>/g)].map((m) => m[0]);
     // The works a list holds, by each entry's key: a work's id is `ref-KEY` in the first list that holds it and
     // `ref-KEY-2` in a later one (#989), so the key is read from `data-csl-entry-id`, which every copy keeps.
     const keysOf = (b) => [...b.matchAll(/data-csl-entry-id="([^"]+)"/g)].map((m) => m[1]);

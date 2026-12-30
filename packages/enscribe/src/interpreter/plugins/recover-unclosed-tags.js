@@ -40,6 +40,7 @@
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
+import { htmlFlow } from 'micromark-core-commonmark';
 import { ENSCRIBE_STRICT_MODE } from '../../core/file-data-keys.js';
 import { INLINE_TAGNAMES } from '../lib/content-model.js';
 import { getContentHandler } from '../../core/dsl-registry.js';
@@ -348,7 +349,8 @@ export function readAgainFromBlock(tree, processor, source) {
     const first = found[0].block;
     const start = tree.children[first].position.start;
     const here = [...told].filter(([at]) => at >= start.offset);
-    const read = freshReader(processor, byPlace(new Map(here.map(([at, flag]) => [at - start.offset, flag.length]))))
+    const blocks = new Set(here.filter(([, flag]) => flag.htmlBlock).map(([at]) => at - start.offset));
+    const read = freshReader(processor, byPlace(new Map(here.map(([at, flag]) => [at - start.offset, flag.length])), blocks))
       .parse(text.slice(start.offset));
     placeIn(read.children, lineRecord(text, start));
     putFlagsBack(read, new Map(here.map(([at, flag]) => [at - start.offset, flag])));
@@ -404,7 +406,7 @@ function freshReader(processor, plugin) {
  * the opener whole as one token, `enscribeFlaggedOpener`, which becomes a node marking the flag's place.
  * @param {Map<number, number>} places - each opener's offset in the words read, and its length
  */
-function byPlace(places) {
+function byPlace(places, blocks = new Set()) {
   /** @type {import('micromark-util-types').Construct} */
   const flaggedOpener = {
     tokenize(effects, ok, nok) {
@@ -427,10 +429,25 @@ function byPlace(places) {
       }
     },
   };
+  // Markdown's HTML block, except where a place is marked: an HTML block left open is refused there, so its line reads
+  // as words, and the text mark above takes its opener (shorthand-syntax.md, "An HTML opener left open").
+  const htmlFlowElsewhere = {
+    ...htmlFlow,
+    name: 'htmlFlowExceptAtAPlace',
+    tokenize(effects, ok, nok) {
+      return blocks.has(this.now().offset) ? nok : htmlFlow.tokenize.call(this, effects, ok, nok);
+    },
+    add: 'after',   // where Markdown's own HTML block stands: after Enscribe's constructs for a line that opens a tag
+  };
   return function () {
     const data = this.data();
+    // Only a reading that refuses an HTML block changes it; where the reader has it off already (a table's cell), it stays off.
+    const htmlFlowOff = blocks.size === 0 || (data.micromarkExtensions ?? []).flat(Infinity).some((ext) => ext?.disable?.null?.includes('htmlFlow'));
     // Combined last, so tried first: micromark tries a later extension's constructs first (parser/index.js).
-    data.micromarkExtensions = [...(data.micromarkExtensions ?? []), { text: { 36: flaggedOpener, 60: flaggedOpener } }];
+    data.micromarkExtensions = [...(data.micromarkExtensions ?? []), {
+      text: { 36: flaggedOpener, 60: flaggedOpener },
+      ...(htmlFlowOff ? {} : { disable: { null: ['htmlFlow'] }, flow: { 60: htmlFlowElsewhere } }),
+    }];
     data.fromMarkdownExtensions = [...(data.fromMarkdownExtensions ?? []), {
       enter: { enscribeFlaggedOpener(token) { this.enter({ type: 'enscribeFlaggedOpener', at: token.start.offset, children: [] }, token); } },
       exit: { enscribeFlaggedOpener(token) { this.exit(token); } },
@@ -487,10 +504,14 @@ function putFlagsBack(tree, openers) {
 // one line, and the words of its warning. A comment's closer is looked for to the end of its paragraph, as Markdown's
 // reader looks for it; each of the others' on its own line (`closer`; for a quoted value, its quote).
 const HTML_OPENERS = [
-  { opener: /<!--/y, closer: null, words: 'opens an HTML comment with no closing `-->` in its paragraph' },
-  { opener: /<!\[CDATA\[/y, closer: ']]>', words: 'opens a CDATA section with no closing `]]>` on its line' },
-  { opener: /<![A-Za-z]+/y, closer: '>', words: 'opens a declaration with no closing `>` on its line' },
-  { opener: /<\?/y, closer: '?>', words: 'opens a processing instruction with no closing `?>` on its line' },
+  { opener: /<!--/y, closer: null, words: 'opens an HTML comment with no closing `-->` in its paragraph',
+    block: { closer: '-->', words: 'opens an HTML comment with no closing `-->`' } },
+  { opener: /<!\[CDATA\[/y, closer: ']]>', words: 'opens a CDATA section with no closing `]]>` on its line',
+    block: { closer: ']]>', words: 'opens a CDATA section with no closing `]]>`' } },
+  { opener: /<![A-Za-z]+/y, closer: '>', words: 'opens a declaration with no closing `>` on its line',
+    block: { closer: '>', words: 'opens a declaration with no closing `>`' } },
+  { opener: /<\?/y, closer: '?>', words: 'opens a processing instruction with no closing `?>` on its line',
+    block: { closer: '?>', words: 'opens a processing instruction with no closing `?>`' } },
   // A tag's name and settings up to the quote that opens a value.
   { opener: /<[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[A-Za-z_:][\w.:-]*(?:[ \t]*=[ \t]*(?:[^\s"'=<>`]+|"[^"\r\n]*"|'[^'\r\n]*'))?)*[ \t]+[A-Za-z_:][\w.:-]*[ \t]*=[ \t]*["']/y, closer: 'quote', words: 'opens an HTML tag whose quoted value has no closing quote on its line' },
 ];
@@ -508,10 +529,11 @@ const HTML_OPENERS = [
  */
 function htmlLeftOpen(block, text, told) {
   const found = [];
-  const add = (kind, at, typed) => { if (!told.has(at) && !/[\r\n]/.test(typed)) found.push({ at, length: typed.length, typed, words: `${typed} — ${kind.words}` }); };
-  visit(block, (node, index, parent) => {
+  const add = (kind, at, typed) => { if (!told.has(at) && !/[\r\n]/.test(typed)) found.push({ at, length: typed.length, typed, words: `${typed} — ${kind.words}`, ...(kind.htmlBlock ? { htmlBlock: true } : {}) }); };
+  visit(block, (node, index, within) => {
     const from = node.position?.start?.offset;
     if (typeof from !== 'number') return undefined;
+    const parent = within ?? (node === block ? { type: 'root' } : undefined);   // a top-level block stands in the root
     if (node.type === 'text') {
       const to = node.position.end.offset;
       for (let k = text.indexOf('<', from); k !== -1 && k < to; k = text.indexOf('<', k + 1)) {
@@ -524,6 +546,11 @@ function htmlLeftOpen(block, text, told) {
     } else if (node.type === 'html' && parent && !FLOW_PARENTS.has(parent.type)) {
       const kind = kindAt(text, from);
       if (kind && kind.closer !== null && !closerOnItsLine(text, from, kind)) add(kind, from, kind.typed);
+    } else if (node.type === 'html' && parent && FLOW_PARENTS.has(parent.type) && typeof node.value === 'string') {
+      // An HTML block (Markdown's types 2 to 5) that ran to the end of its container: its closer never came.
+      const at = from + node.value.length - node.value.trimStart().length;
+      const kind = kindAt(text, at);
+      if (kind?.block && !node.value.slice(kind.typed.length).includes(kind.block.closer)) add({ words: kind.block.words, htmlBlock: true }, at, kind.typed);
     }
     return undefined;
   });

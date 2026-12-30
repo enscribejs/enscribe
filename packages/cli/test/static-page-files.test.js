@@ -7,7 +7,7 @@
 // built as separate pages.
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, openSync, closeSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, openSync, closeSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -85,6 +85,21 @@ export async function run_tests() {
     assert.equal(code, 0, said);
     assert.ok(existsSync(join(dir, 'site', 'ch', 'fig.png')), 'the chapter\'s picture is copied beside its page, at its name');
     assert.match(said, /ch\/fig\.png/, `the run says what it copied:\n${said}`);
+  });
+
+  kase('#1086: a chapter\'s link to a file beside it is read from the chapter\'s folder, and the file is not copied', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-static-'));
+    writeTree(dir, {
+      'book.emd': '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=ch/one.emd | One>\n',
+      'ch/one.emd': 'Read <a notes.pdf | the notes>, or see <fig src=p.png />.\n',
+      'ch/notes.pdf': '%PDF-1.4\n',
+      'ch/p.png': PNG,
+    });
+    const { code, said } = enscribe(dir, ['build', 'book.emd', '-o', 'site']);
+    assert.equal(code, 0, said);
+    assert.doesNotMatch(said, /notes\.pdf: file not found/, `the file the chapter links to is found:\n${said}`);
+    assert.match(readFileSync(join(dir, 'site', 'one.html'), 'utf8'), /<a href="ch\/notes\.pdf">the notes<\/a>/, 'the page links to the file in the chapter\'s folder');
+    assert.match(said, /the page links to ch\/notes\.pdf, which is not beside it/, `the build copies no file a page only links to, and says where the link works:\n${said}`);
   });
 
   kase('written to stdout, as a fragment, or with its own stylesheet, a page copies and says nothing extra', () => {

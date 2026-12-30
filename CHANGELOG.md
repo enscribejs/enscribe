@@ -39,6 +39,12 @@ and the date. The commit log is the record of every change.
 - In a website, a page whose file is not there is shown failed where its name points (`drafts/missing.html`), and a
   page whose file stands outside the site's folder is not built: it is shown failed beside the main file, and the build
   says why. Before, both stood in folders named after their titles, and the second was read from outside the site.
+- A link to a file, in a chapter or any other file kept in a folder, leads to the file in that folder, as a picture's
+  name does: `<a notes.pdf | the notes>` in `ch/one.emd` links to `ch/notes.pdf`, on the page and in the JATS export.
+  Before, the link was read from the book's main file's folder, and the build said "file not found". A link to a page
+  of a website, to a place, to a web address or to a file from `/` is as before. A chapter's link to a page the build
+  writes (`<a two.html>`) is read from the chapter's folder too, so it no longer reaches the built page: link to a
+  chapter with `<xref @ch:two>`.
 - `enscribe build --live --assets inlined` of a website says whether its pages draw a diagram: "(it needs no
   network)" or "(it needs no network, except to draw its diagrams)". Before, it said "(it needs no network, except to
   draw a diagram if a page has one)", as it read no page.

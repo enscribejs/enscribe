@@ -184,7 +184,10 @@ read: into each point of each node's `position` and `constructs`, and into each 
 `valuePlaces`, as `file` (`master-document.md`, "The files assembly reads"). A place in the master's own text carries
 no `file`: it stands in the file the run was given. The one function that moves places takes the file with the rest of
 the place, so a node read from a tag's words, at any depth, says the file its words stand in. A message made with the
-node names that file (`delivery-modes.md`, "Diagnostics").
+node names that file (`delivery-modes.md`, "Diagnostics"). Beside `file`, in the same walk, assembly writes `partFile`:
+the part's own file whose settings hold at the place (`master-document.md`, §`<config>`). In a part's own file it is
+that file. In a file an `<include>` brings in it is the including place's, so a file brought in at two places takes
+each place's settings. A place whose settings are the main file's carries none.
 
 **A point made from another keeps everything the first says about where it is.** A step that makes a point from
 another changes its line, its column and its offset, and copies the rest: the file too. The one function that moves

@@ -4,7 +4,7 @@
 // the settings a part may set (`holdsFor: 'part'` in the list of settings) hold for what it holds, and win over the
 // main file's. A file an `<include>` brings in is the including file's. Any other setting written in a part's own file
 // is said at its line (`config:not-in-part`) and not used. Every document here is read as every way of building reads
-// it (readPage), and the browser's reading gives the same.
+// it (readPage), and the browser's reading gives the same. A file brought in at two places takes each place's settings.
 
 import assert from 'node:assert/strict';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
@@ -163,6 +163,20 @@ export async function run() {
     passed++;
   }
 
-  console.log(`part-settings: ${passed}/9 passed`);
-  assert.equal(passed, 9, 'every case ran');
+  // 10. One file brought in by two chapters takes, at each place, the settings of the chapter it is brought into.
+  {
+    const { html } = read({
+      'main.emd': BOOK('<config +number-sections />'),
+      'one.emd': `<meta title="Herons" />\n\n<config -number-sections />\n\n<include src=shared.emd />\n`,
+      'two.emd': `<meta title="Owls" />\n\n<include src=shared.emd />\n`,
+      'shared.emd': '<# Feathers #>\n\nEvery bird has them.\n',
+    });
+    const found = [...html.matchAll(/<h3>([\s\S]*?)Feathers<\/h3>/g)].map((m) => m[1].match(/<section-number>([^<]*)</)?.[1] ?? null);
+    assert.deepEqual(found, [null, '2.1'], `the shared section: unnumbered in chapter one, numbered in chapter two: ${JSON.stringify(found)}`);
+    console.log('PASS: one file brought in by two chapters takes each chapter\'s settings');
+    passed++;
+  }
+
+  console.log(`part-settings: ${passed}/10 passed`);
+  assert.equal(passed, 10, 'every case ran');
 }

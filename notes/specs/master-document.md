@@ -155,9 +155,10 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    **Settings tell the two apart.** A file that a part names keeps its own `<config>`, which holds
    for what that file holds (§`<config>`). A file that an `<include>` names is read as if typed
    where it stands, its `<config>` too, so its settings are those of the file that includes it.
-   Assembly records each file it reads, the file that names it, and whether a part or an
-   `<include>` names it, on the tree it gives (`data.enscribeFiles`), so every caller of assembly
-   hands the run the same record.
+   Assembly writes into every place it reads the part's own file whose settings hold there
+   (`partFile`, beside the place's `file`; `recursive-content-spec.md`, "A place says its file"),
+   and records on the tree it gives which file names each part's own file (`data.enscribeParts`),
+   so every caller of assembly hands the run the same record.
 
 ### Path resolution
 

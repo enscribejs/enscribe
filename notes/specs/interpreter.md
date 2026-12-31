@@ -506,10 +506,11 @@ record at `file.data.enscribePartSettings`, which `settingAt`
 `enscribeTag` `content` — so deeply-nested `<config>` blocks are read, not
 only root-level ones. For each `enscribeTag` with `tagname === 'config'`, it reads all
 kwargs and adds them to the map of the file the tag is written in: the place
-of the tag names its file (#619), and the record of the files assembly read
-(`data.enscribeFiles` on the tree) says whether that file is a part's own file
-or one an `<include>` brought in, which is the file that includes it. Within a
-file, later `<config>` blocks override earlier ones for the same key. A setting
+of the tag says the part's own file whose settings hold there (`partFile`,
+which assembly writes beside the place's file; none for the main file's), and
+the record on the tree (`data.enscribeParts`) says which file names each part's
+own file, for `settingAt` to go outward. Within a file, later `<config>` blocks
+override earlier ones for the same key. A setting
 that a part's own file may not set (its entry in the list of settings has no
 `holdsFor: 'part'`) is said there, `config:not-in-part`, and enters no map.
 

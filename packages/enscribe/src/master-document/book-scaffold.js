@@ -38,6 +38,7 @@ import { isReferencesPart } from '../interpreter/lib/back-matter.js';
 import { escapeHtml } from '../core/escape-html.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_LINKED_PLACES, ENSCRIBE_LISTED_ADDRESSES } from '../core/file-data-keys.js';
 import { KNOWN_THEMES } from '../interpreter/assets/theme-css.js';
+import { nameWhereNeeded, UNTITLED } from '../core/name-where-needed.js';
 
 /** A section's / book-part's number, or '' when it has none. The numbering pass stamps the
  *  number on the TITLE node and nowhere else (numbering.js stampSection, #497), so it is read
@@ -49,7 +50,7 @@ function collectSections(node) {
   const out = [];
   for (const c of (Array.isArray(node.content) ? node.content : [])) {
     if (isEnscribeTag(c) && isSectionTagname(c.tagname)) {
-      out.push({ node: c, number: numberOf(c), clean: titleTextOf(c), id: addressOf(c), children: collectSections(c) });
+      out.push({ node: c, number: numberOf(c), clean: titleTextOf(c), id: addressOf(c), ownFile: c._ownFile ?? null, children: collectSections(c) });
     }
   }
   return out;
@@ -60,6 +61,11 @@ export function findBook(tree) {
   for (const c of (tree?.children ?? [])) if (isEnscribeTag(c, 'book')) return c;
   return null;
 }
+
+/** The book's name where a name is needed (title.md, "Names where they are needed"): its title, else its main file's
+ *  name. The link back to its cover and the cover's entry in its order of pages take it; its cover shows `bookTitleOf`
+ *  alone (rule 1). Every surface asks this one place, built and live. */
+export const bookNameOf = (bookTitle, bookFile) => nameWhereNeeded({ title: bookTitle, file: bookFile, fixed: UNTITLED });
 
 /** The book's title (from `<meta><book-title>`), for its cover, its chapter list's link to the cover, the cover's entry
  *  in its reading order (the first chapter's "previous" link) and its pages' tabs; '' when the book has none, which then
@@ -100,6 +106,7 @@ export function collectBookParts(bookEl) {
       number: numberOf(node),
       clean: titleTextOf(node),
       src: node._srcFile ?? null,
+      ownFile: node._ownFile ?? null,   // the file it is kept in as its own, which names it where needed (toc.js, entryLabel)
       id: addressOf(node),
       stem: null,
       sections: collectSections(node),

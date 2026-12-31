@@ -48,7 +48,9 @@ when it has one; the cover's tab, and a cover-off book's opening page, is the bo
 `split-by` sets the granularity at which the book becomes navigable units:
 
 - `chapter` (default) — each chapter is its own page/route; the rail and prev/next move between
-  chapters. This is what the live render and the static separate-pages build do today. The chapter is an
+  chapters. This is what the live render and the static separate-pages build do today. It stays the
+  default until Enscribe makes paged output (Ariel, 31 December, Q10: "Yes, until we implement paged
+  output."; reply 36-8; `principles.md`, principle 5). The chapter is an
   **addressable page**: static a per-chapter file (`<book-dir>/<stem>.html`), live a query route
   (`?chapter=<stem>`, or `?page=<slug>&chapter=<stem>` inside a website) — analogous forms of the same
   unit. A section WITHIN a chapter is the URL **hash** (`…#<id>`), so a section is independently

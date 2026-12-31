@@ -2,12 +2,14 @@
 
 **Scope:** the two registration subsystems of the interpreter — the **handler registry** (tag → handler
 function, the host/role axis) and the **DSL/processor registry** (content-language → processor + assets, the
-language axis). It spans `interpret-plugin.js` (`HANDLER_REGISTRY`), `core/dsl-registry.js` (`LANGUAGES`),
-`interpreter/dsl/registry.js` (`DSL_REGISTRY`), and `lib/host-accept-sets.js` — not any single file.
+language axis). It spans `interpreter/handler-registrations.js` (`HANDLER_REGISTRY`), `core/dsl-registry.js`
+(`LANGUAGES`, and `HANDLER_WORDS`, what each content handler's words are), `interpreter/dsl/registry.js`
+(`DSL_REGISTRY`), and `lib/host-accept-sets.js` — not any single file.
 
 Both registries are **explicit tables externalized from the handlers**, not logic baked into code — **two
 separate tables, same format**, each with a single source per entry that the code derives its indices from,
-plus a load-time guard. They are **not** merged into one table: the handler axis (host/role) and the DSL axis
+plus a guard that the test suite runs (`packages/enscribe/test/registries-guard.test.js`). "The problem, from
+the code" below records the state of July 2026 that this design replaced. They are **not** merged into one table: the handler axis (host/role) and the DSL axis
 (language) are the two disjoint lookups of the processing taxonomy and DESIGN.md's host/language model; merging
 them would flatten that. Same *pattern*, two *registries*.
 
@@ -89,27 +91,34 @@ views. That is the anti-drift win: the four can no longer disagree, because they
 
 ## The handler registry (parallel structure, separate table)
 
-`HANDLER_REGISTRY` (`interpret-plugin.js`) maps a vocab tag's `handler_module` → handler function — the
-host/role axis ("which function turns a `<table>` / `<theorem>` / `<figure>` tag into output"). ~13 handlers,
-covering tags that are mostly **not** DSLs. It is a separate concern from the DSL/processor registry and stays
-a separate table.
+`HANDLER_REGISTRY` maps a vocab tag's `handler_module` → handler function — the host/role axis ("which
+function turns a `<table>` / `<theorem>` / `<figure>` tag into output"), for tags that are mostly **not**
+DSLs. It is a separate concern from the DSL/processor registry and stays a separate table.
 
-Today it has the same co-edit drift: adding a handler means hand-editing (a) the vocab file's `handler_module`,
-(b) a `HANDLER_REGISTRY` entry, and (c) the handler file — three lists that must agree, unguarded. **They
-already disagree:** `xref.md` / `cite.md` declare `handler_module: ./handlers/{xref,cite}.js` with no matching
-`HANDLER_REGISTRY` entry (their real handling is plugin → internal-node via `INTERNAL_REGISTRY`), producing a
-silent runtime "unknown handler" warn-and-fallthrough. (Filed separately; the guard below catches it.)
+It has the same record format as the DSL registry. `interpreter/handler-registrations.js` holds one record for
+each handler, `HANDLER_REGISTRATIONS`: the `handler_module` id that the vocab entries declare, and the handler
+function. `HANDLER_REGISTRY` is made from those records, and `interpret-plugin.js` asks it
+(`HANDLER_REGISTRY.get(vocab.handler_module)`). So the vocab's `handler_module` values and the registry's keys
+share one source, and the guard below checks them against each other. The internal nodes that plugins make
+(`__xref-marker`, `__note-list`, …) have no vocab entry, and a different table dispatches them
+(`INTERNAL_REGISTRY`, `interpret-plugin.js`).
 
-Same treatment as the DSL registry, **same record format**: a single source per handler (the handler declares
-its own vocab key / `handler_module` id), the `HANDLER_REGISTRY` table is derived from those, and consumers keep
-their accessor (`HANDLER_REGISTRY.get(vocab.handler_module)` unchanged). The externalization is: the registry
-table stops being a hand-written literal in `interpret-plugin.js` and becomes a derivation over the registered
-handlers, so the vocab `handler_module` values and the registry keys share a source.
+**What each handler's words are** is a fact of the same registry. `HANDLER_WORDS` (`core/dsl-registry.js`)
+says, for each content handler, whether its words are the author's own writing, code, math, data or another
+language, and which run reads them. The editor's colours ask it (`lib/source-constructs.js`;
+`source-constructs.md`, "The list the editor gets"), and so do `keepsWordsAsWritten` and `holdsMathematics`
+in `core/dsl-registry.js`. Every handler has an entry, and an entry for a handler
+that no tag uses is refused; `core/dsl-registry.js` checks both when it loads.
+
+*Before this design (July 2026):* `HANDLER_REGISTRY` was a hand-written literal in `interpret-plugin.js`, and
+adding a handler meant editing three lists that nothing checked. `xref.md` and `cite.md` declared handler
+modules with no registry entry, and fell through to an "unknown handler" warning at run time.
 
 ## The load-time consistency guard (one mechanism, both registries)
 
 Mirror the existing single-source guards (`check-data-fresh`, the `normalize-to-canonical` module-load
-assertions). One guard mechanism serves both registries:
+assertions). One guard mechanism serves both registries. It is the test
+`packages/enscribe/test/registries-guard.test.js`, which the `enscribe` suite runs:
 
 - **DSL registry:** for every registration, its derived presence in each index is consistent — a `view`-bearing
   DSL has a `LANGUAGES` entry, a `DSL_REGISTRY` record, and an accept-set membership on its host. A

@@ -182,9 +182,12 @@ export async function run_tests() {
       'with-include.emd': '<meta type=article>\n</meta>\n\n<include src=intro.emd />\n\nWords after.\n',
       'intro.emd': '<title | Introduction>\n\nIntro words.\n',
       // Review 4's site: its main file opens an HTML comment and never closes it. The run reads on after it.
-      'site.emd': '<!-- the main file of the site, a draft\n\n<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds.emd" | Birds>\n</nav>\n',
+      'site.emd': '<!-- the main file of the site, a draft\n\n<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds.emd" | Birds>\n<item src="fish.emd" | Fish of the lake>\n</nav>\n',
       'home.emd': 'Home.\n',
-      'birds.emd': 'Birds.\n',
+      // A page whose title an include brings in (the review's example), and a page with no title.
+      'birds.emd': '<include src=head.emd />\n\nBirds.\n',
+      'head.emd': '<title | Shore Birds>\n',
+      'fish.emd': 'Fish of the lake.\n',
     });
     try {
       const page = enscribe('render', join(dir, 'with-include.emd'), '-o', join(dir, 'with-include.html'));
@@ -203,6 +206,10 @@ export async function run_tests() {
       const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
       assert.match(home, /<a class="enscribe-site-brand"[^>]*>Shore<\/a>/, 'the site with the comment left open: its bar shows its title, read by the run that reads its menu');
       assert.equal(tabOf(home), 'Shore', 'and its home page\'s tab');
+      assert.equal(tabOf(readFileSync(join(dir, 'out', 'birds.html'), 'utf8')), 'Shore Birds — Shore', 'a page\'s tab repeats the title its run read, one an include brings in too');
+      // With no title of its own, a page's tab takes its menu label: one line, which reply 93 puts to Ariel
+      // (static-website.js, "the tab's title").
+      assert.equal(tabOf(readFileSync(join(dir, 'out', 'fish.html'), 'utf8')), 'Fish of the lake — Shore', 'a page with no title: its menu label, as before');
       // Not built live here: `build --live` tells the site's kind from a reading with no recovery, so it takes this site
       // for an article (review 4, shape 7; "Seen and left" of title-from-the-reading-1).
       console.log('PASS: the tab and the site\'s name come from the run that shows the page: a title an include brings in, a title after a comment left open');

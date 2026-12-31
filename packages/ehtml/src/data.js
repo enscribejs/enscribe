@@ -2786,6 +2786,12 @@ const _diagram = Object.freeze({
           "notes": "An @id reference (#313 consumer wiring) that pulls a stored <dataset>\ndeclared in <data> and feeds its opaque bytes as the diagram's engine\nsource — e.g. <diagram mermaid src=\"@flow\"> renders the\n<dataset #flow mermaid>…</dataset> as a Mermaid diagram. The bytes travel\nstraight from the store into the wrapper, verbatim (the engine renders\nthem at view time; enscribe never re-interprets them). Because enscribe\ncannot re-read the source, the dataset's format hint is the only guard: a\nhint that disagrees with the named engine (e.g. a csv dataset fed into a\nmermaid diagram) is a visible asset-error, not a silently-broken render.\nAn unresolved id — or a wrong-kind id (an image or external asset, not a\n<dataset>) — is a visible asset-error too (never a silently-empty diagram).\nInline source (<diagram engine | …> / <diagram engine>…</diagram>) is\nunaffected. A file-path src is not read here (the diagram handler reads no\nfiles); source a <dataset> instead. Note: because the engine source is\nopaque bytes with no </dataset> terminator in pipe form, a dataset whose\nsource contains `>` (Mermaid's `-->`) must be authored in the long form\n<dataset mermaid>…</dataset> — see notes/specs/data-store.md.\n",
         },
       },
+      "booleans": {
+        "numbered": {
+          "handled_by": "handler",
+          "notes": "Whether this diagram is numbered; it counts in the document's figure\nsequence, as a figure does. Its own flag decides first (+numbered /\n-numbered, or numbered=true / numbered=false), then the document's\nsetting for figures (`<config +number-figures />`), then its label:\nthe one rule of every counted kind (notes/specs/interpreter.md §3.7).\n`<mermaid>` and `<abc>` take it as diagrams (shorthand-syntax.md,\n\"Boolean argument naming\").\n",
+        },
+      },
     },
     "content": {
       "notes": "Author writes the engine's diagram source verbatim. Enscribe preserves\nthe content unmodified inside the wrapper element; the engine's library\n(loaded from CDN at view time, or run at build time) parses the source.\n",

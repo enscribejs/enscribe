@@ -1820,19 +1820,29 @@ function booleanHome(tagname) {
 const elementAsWritten = (tagname) => (isSigilTagname(tagname) ? SIGIL_TO_TAGNAME[tagname] : tagname);
 
 /**
- * The vocabulary entry's attributes of a tag as written (elementAsWritten), the one lookup the gate's reading of a tag's
- * flags and words asks: a shorthand (`<csv>`, `<appendix>`) has none, so its words stay its own.
+ * The vocabulary entry's attributes of a tag as written (elementAsWritten), the lookup the gate's reading of a tag's
+ * words asks: a shorthand (`<csv>`, `<appendix>`) has none, so its words stay its own.
  */
 const attributesAsWritten = (tagname) => VOCABULARY?.[elementAsWritten(tagname)]?.enscribe_attributes;
 
+/** A document read as an article: the kind a reader of a tag gives when it knows no other. */
+const IN_AN_ARTICLE = Object.freeze({ isBook: false });
+
 /**
- * Is `name` one of `tagname`'s on/off settings, as written? The one answer, which the gate, the settings panel's rewrite
- * and the reader of a document written in HTML ask: a `<config>`'s flags are its `boolean()` settings (CONFIG_KWARGS),
- * an element's its vocabulary entry's `booleans:` (shorthand-syntax.md, "Boolean argument naming").
+ * Is `name` one of `tagname`'s on/off settings? The one answer, which the gate, the walk of the source's parts, the
+ * settings panel's rewrite and the reader of a document written in HTML ask: a `<config>`'s flags are its `boolean()`
+ * settings (CONFIG_KWARGS), an element's its vocabulary entry's `booleans:` (shorthand-syntax.md, "Boolean argument
+ * naming"). A tag's flags are those of the tag the gate makes of it in a document of this kind (canonicalTagnameIn, the
+ * gate's own registry of shorthands; reply 144 to session 29): a sign's element, an alias's, a shorthand's host where it
+ * expands. A shorthand that does not expand here (`<chapter>` in an article) has no entry, and no flags.
+ * @param {string} tagname - as written
+ * @param {string} name
+ * @param {{ isBook: boolean }} [ctx] - the kind of document; with none, an article's
  */
-export function isKnownBoolean(tagname, name) {
-  if (booleanHome(elementAsWritten(tagname)) === 'config') return isBooleanConfigKwarg(name);
-  return Boolean(attributesAsWritten(tagname)?.booleans?.[name]);
+export function isKnownBoolean(tagname, name, ctx = IN_AN_ARTICLE) {
+  const element = canonicalTagnameIn(tagname, ctx);
+  if (booleanHome(element) === 'config') return isBooleanConfigKwarg(name);
+  return Boolean(VOCABULARY?.[element]?.enscribe_attributes?.booleans?.[name]);
 }
 
 /**
@@ -1860,18 +1870,19 @@ export function readLinkTarget(node) {
 }
 
 /**
- * Whether the bare word `word`, one of `node`'s positionals, is one of its flags (#219): the tag lists it as a flag,
- * by the tag's name as written (a sign's by its element's, elementAsWritten), before a shorthand becomes its host (a
- * `<csv …>` has no entry, so its words stay words). A link's first word is where it leads (linkTarget), never a flag: `<a download>` is a link to the page named
- * download, and the flag is written `+download` (#824). The gate's promotion asks it; so does the walk of the
- * source's parts (lib/source-constructs.js), which reads a tag before the gate does.
+ * Whether the bare word `word`, one of `node`'s positionals, names one of its flags (#219): the tag the gate makes of it
+ * lists it as a flag (isKnownBoolean, in a document of this kind: `<csv numbered>`'s is `<table>`'s). A link's first word
+ * is where it leads (linkTarget), never a flag: `<a download>` is a link to the page named download, and the flag is
+ * written `+download` (#824). The gate's promotion asks it; so does the walk of the source's parts
+ * (lib/source-constructs.js), which reads a tag before the gate does.
  *
  * @param {object} node - an enscribeTag as written
  * @param {unknown} word
+ * @param {{ isBook: boolean }} [ctx] - the kind of document; with none, an article's
  * @returns {boolean}
  */
-export function isBareFlag(node, word) {
-  return typeof word === 'string' && word !== linkTarget(node) && isKnownBoolean(node.tagname, word);
+export function isBareFlag(node, word, ctx = IN_AN_ARTICLE) {
+  return typeof word === 'string' && word !== linkTarget(node) && isKnownBoolean(node.tagname, word, ctx);
 }
 
 /**
@@ -1946,7 +1957,8 @@ function readPositionalNames(node) {
 /**
  * Put a node's on/off settings in their one place, `node.booleans`, `true` or `false`, on every tag, a `<config>`'s
  * included (shorthand-syntax.md, "Boolean argument naming"; Ariel, 29 December 2026). A flag is a name the tag lists as
- * one (isKnownBoolean). `name=true` and `name=false` are the flag, and a sign written beside them wins. A bare word that
+ * one (isKnownBoolean), by the tag the gate makes of it in this kind of document (`_bookContextFlag`): a shorthand's
+ * host's (`<appendix numbered=false>`). `name=true` and `name=false` are the flag, and a sign written beside them wins. A bare word that
  * names one of the tag's flags is never the flag: it sets nothing, and one warning names the tag, its line and the
  * spelling to write. A signed name that is a value of one of the tag's positional words (`<list +ordered>`) is not a
  * flag either: it sets nothing, and is said. Any other signed name is kept as it was written.
@@ -1957,7 +1969,7 @@ function readPositionalNames(node) {
 function promoteNodeBareBooleans(node, file) {
   for (const [name, value] of Object.entries(node.kwargs ?? {})) {
     if (value !== 'true' && value !== 'false' && typeof value !== 'boolean') continue;
-    if (!isKnownBoolean(node.tagname, name)) continue;
+    if (!isKnownBoolean(node.tagname, name, _bookContextFlag)) continue;
     node.booleans = node.booleans ?? {};
     if (!Object.hasOwn(node.booleans, name)) node.booleans[name] = value === true || value === 'true';
     delete node.kwargs[name];
@@ -1970,7 +1982,7 @@ function promoteNodeBareBooleans(node, file) {
       .map(([name, value]) => ({ name, on: value === 'true', home: 'kwargs', written: `${name}=${value}` })),
   ];
   for (const { name, on, home, written } of asFlags) {
-    if (isKnownBoolean(node.tagname, name)) continue;
+    if (isKnownBoolean(node.tagname, name, _bookContextFlag)) continue;
     const item = positionalItemListing(node.tagname, name);
     if (!item) continue;
     const tag = node.tagname;
@@ -1986,7 +1998,7 @@ function promoteNodeBareBooleans(node, file) {
   if (!Array.isArray(positional) || positional.length === 0) return;
   const remaining = [];
   for (const p of positional) {
-    if (isBareFlag(node, p)) {
+    if (isBareFlag(node, p, _bookContextFlag)) {
       file?.message?.(`\`<${node.tagname} ${p}>\`: a bare \`${p}\` sets nothing; write \`+${p}\`, or \`${p}=true\`.`, node, 'normalize-to-canonical:bare-flag');
     } else {
       remaining.push(p);
@@ -2002,12 +2014,11 @@ function promoteNodeBareBooleans(node, file) {
 // only the node's own positional/kwargs/booleans; every NORMALIZATIONS rule reads only
 // the dispatched node), so one walk with an ordered promote-then-dispatch per-node hook
 // is byte-identical. Two order rules the pair encodes, both load-bearing:
-//   1. Promote BEFORE dispatch, per node — isKnownBoolean keys off the PRE-alias tagname
-//      (alias entries share the vocab target object, so `<figure …>` promotes like
-//      `<fig …>`, and a sign is asked as its element, so `<## listed | … ##>` promotes like
-//      `<sub-section listed | …>`, #554; but `<csv …>`-class shorthands have no vocab entry, and promoting
-//      after their expansion to `<table csv …>` would eat positionals against table's
-//      booleans — the eHTML attribute surface would change).
+//   1. Promote BEFORE dispatch, per node, on the tag as written — isKnownBoolean reads its flags
+//      by the tag the gate will make of it (canonicalTagnameIn: a sign's element, an alias's, a
+//      shorthand's host, so `<csv numbered>` is read as `<table numbered>`; reply 144 to session
+//      29), while its words are its own. Promoting after a shorthand's expansion would read the
+//      format word it injects (`<table csv …>`) among the author's words.
 //   2. Replacement nodes are never re-processed (walkNormalize's 1-to-1 path advances
 //      past them), so injected format positionals are never promotion candidates —
 //      unchanged from the two-walk shape, where walk 1 had already finished.

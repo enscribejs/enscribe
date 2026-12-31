@@ -106,6 +106,30 @@ export async function run() {
   }
   console.log('PASS: flags-one-way — -ordered and ordered=true are said with the right advice; a wrong value of a named spelling is said; a shorthand keeps its own words');
 
+  // ── A shorthand's flags are those of the tag it becomes (reply 144 to session 29, way A) ──
+  {
+    const numbers = (html) => [...html.matchAll(/<section-number>([^<]*)<\/section-number>/g)].map((m) => m[1]);
+    const article = `${META}<config +number-sections />\n\n<section | One>\n\nx.\n\n`;
+    assert.deepEqual(numbers(run1(`${article}<appendix numbered=false | Extra>\n\ny.\n`).html), ['1'],
+      '<appendix numbered=false> has no number, as <appendix -numbered> has none');
+    const book = '<meta type=book>\n<title | B>\n</meta>\n\n<config +number-sections />\n\n';
+    assert.deepEqual(numbers(run1(`${book}<chapter numbered=false | One>\n\nx.\n\n<chapter | Two>\n\ny.\n`).html), ['1'],
+      'in a book, <chapter numbered=false> has no number, and the next chapter is 1');
+    assert.equal(bareWarning(run1(`${book}<chapter listed | One>\n\nx.\n`).said, 'listed').length, 1, 'in a book, a bare listed on <chapter> is said, as on <book-part>');
+    assert.equal(bareWarning(run1('<csv numbered>\na,b\n1,2\n</csv>\n').said, 'numbered').length, 1, 'a bare numbered on <csv> is said, as on <table>');
+    const tagOf = (src, name) => {
+      const find = (n) => { if (n?.type === 'enscribeTag' && n.tagname === name) return n; for (const c of n?.children ?? []) { const f = find(c); if (f) return f; } return null; };
+      return find(liftToCanonicalMdast(src));
+    };
+    const mermaid = tagOf('<mermaid numbered=false>\ngraph TD\n</mermaid>\n', 'diagram');
+    assert.deepEqual([mermaid?.booleans?.numbered, Object.hasOwn(mermaid?.kwargs ?? {}, 'numbered')], [false, false], '<mermaid numbered=false> is a diagram whose flag is off, kept with its flags');
+    // A shorthand that does not expand in this kind of document is a tag Enscribe does not know: its flags as written.
+    const kept = tagOf(`${META}<chapter numbered=false | One>\n\nx.\n`, 'chapter');
+    assert.equal(kept?.kwargs?.numbered, 'false', '<chapter numbered=false> in an article stays as written');
+    assert.equal(bareWarning(run1(`${META}<chapter listed | One>\n\nx.\n`).said, 'listed').length, 0, 'and a bare word on it is not said as a flag');
+  }
+  console.log('PASS: flags-one-way — a shorthand\'s flags are its host\'s: <appendix numbered=false>, <chapter numbered=false>, a bare word said; <chapter> in an article as written');
+
   // ── A document written in HTML: an attribute present is on (#985) ──
   {
     const doc = (body) => `<!DOCTYPE html>\n<html lang="en">\n<head><title>T</title></head>\n<body>\n<emd-article>\n${body}\n</emd-article>\n</body>\n</html>\n`;
@@ -115,6 +139,15 @@ export async function run() {
     assert.equal(toc.said.filter((m) => /toc/.test(m) && /value|sets nothing/.test(m)).length, 0, `and nothing is said about it: ${toc.said.join(' | ')}`);
     const author = readHtml(doc('<emd-meta><emd-author corresponding><emd-name>Ada</emd-name></emd-author></emd-meta>\n<p>x.</p>'));
     assert.match(author.html, /<author[^>]* corresponding(?![=-])/, '<emd-author corresponding> is the corresponding author');
+    // In a book written in HTML, a book part's kind reads its flags as the gate does in a book (reply 144 to session 29):
+    // `<emd-glossary numbered>` is a glossary part whose flag is on, not a setting holding nothing.
+    const bookHtml = '<!DOCTYPE html>\n<html lang="en">\n<head><title>T</title></head>\n<body>\n<emd-book>\n<emd-meta><emd-title>B</emd-title></emd-meta>\n'
+      + '<emd-chapter id="ch:a"><emd-title>A</emd-title>\n<p>x.</p>\n</emd-chapter>\n<emd-glossary numbered><emd-title>G</emd-title>\n<p>y.</p>\n</emd-glossary>\n</emd-book>\n</body>\n</html>\n';
+    const { tree: bookTree } = readHtmlDocument(bookHtml, { file: new VFile({ path: 'b.html', value: bookHtml }) });
+    const findGlossary = (n) => { if (n?.type === 'enscribeTag' && n.tagname === 'glossary') return n; for (const c of [...(n?.children ?? []), ...(Array.isArray(n?.content) ? n.content : [])]) { const f = findGlossary(c); if (f) return f; } return null; };
+    const glossary = findGlossary(bookTree);
+    assert.deepEqual([glossary?.booleans?.numbered, Object.hasOwn(glossary?.kwargs ?? {}, 'numbered')], [true, false],
+      `in a book written in HTML, <emd-glossary numbered> is the flag on: ${JSON.stringify({ booleans: glossary?.booleans, kwargs: glossary?.kwargs })}`);
   }
   console.log('PASS: flags-one-way — in a document written in HTML, <emd-config toc> and <emd-author corresponding> are on (#985)');
 }

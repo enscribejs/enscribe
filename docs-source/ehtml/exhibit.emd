@@ -39,11 +39,12 @@ minipage take their caption the same way (ruled 2026-12-22, #676).>
 | `caption` | kwarg |  | The diagram's caption, rendered in a &lt;figcaption&gt;; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (notes/specs/recursive-content-spec.md, "Attributes that are content"). |
 | `title` | kwarg |  | The diagram's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). |
 | `src` | kwarg |  | An @id reference (#313 consumer wiring) that pulls a stored &lt;dataset&gt; declared in &lt;data&gt; and feeds its opaque bytes as the diagram's engine source — e.g. |
+| `+numbered` / `-numbered` | flag |  | Whether this diagram is numbered; it counts in the document's figure sequence, as a figure does. |
 </table>
 
 Produced by: canonical <`<diagram>`>.
 
-In HTML: <`<emd-diagram>`>. Its settings are attributes of the same names. Its caption and title are child tags, <`<emd-caption>`> and <`<emd-title>`>. The shorthand's bare word is the attribute <`engine`>.
+In HTML: <`<emd-diagram>`>. Its flags and settings are attributes of the same names. A flag that is off has the value false: <`numbered="false"`>. Its caption and title are child tags, <`<emd-caption>`> and <`<emd-title>`>. The shorthand's bare word is the attribute <`engine`>.
 
 <## Examples ##>
 

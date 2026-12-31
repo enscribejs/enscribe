@@ -365,9 +365,9 @@ export async function run() {
   // ── A tag's words as the gate reads the tag as written (the second review, hand-over 4) ──
   {
     const kinds = new Set(['flag', 'address', 'format-word', 'warning']);
-    // The gate reads a bare word that names a flag by the tag's name as written, before a shorthand becomes its host:
-    // `<csv …>` has no entry, so its words stay words.
-    assert.deepEqual(parts('<csv numbered | a,b>', kinds), ['format-word:numbered'], 'a shorthand\'s word is not its host\'s flag');
+    // The gate reads a bare word that names a flag by the tag it makes of the tag as written: a shorthand's host's flag,
+    // as on the host (reply 144 to session 29), a warning.
+    assert.deepEqual(parts('<csv numbered | a,b>', kinds), ['warning:numbered'], 'a shorthand\'s bare word that names its host\'s flag is a warning, as on the host');
     // A sign is a spelling of its element, so its bare word is read as in the named tag (#554): one that names a flag
     // sets nothing, and is marked as the page says, a warning.
     assert.deepEqual(parts('<## listed | U ##>', kinds), parts('<sub-section listed | U>', kinds), 'a heading sign\'s bare word is marked as the named tag\'s');

@@ -248,6 +248,16 @@ export function run_tests() {
     console.log('PASS: lift writes a positional word for its named spelling: <list ordered>, <table csv>');
   }
 
+  // A shorthand's flags are those of the tag it becomes (shorthand-syntax.md, "Boolean argument naming"; reply 144 to
+  // session 29): the lifted file shows the page its source shows, and the flag is written with its sign.
+  {
+    const source = '<meta type=article>\n<title | T>\n</meta>\n\n<config +number-sections />\n\n<section | One>\n\nx.\n\n<appendix numbered=false | Extra>\n\ny.\n';
+    const lifted = lift(source);
+    assert.equal(render(lifted, 'appendix.emd'), render(source, 'appendix.emd'), `the lifted file shows the page its source shows: ${JSON.stringify(lifted)}`);
+    assert.ok(/-numbered/.test(lifted) && !/numbered=false/.test(lifted), `the flag is written with its sign: ${JSON.stringify(lifted)}`);
+    console.log('PASS: lift of <appendix numbered=false> shows the same page, and writes -numbered');
+  }
+
   // #543: a display's environment word, which the gate puts in canonical form: the default `equation` is not written,
   // a starred word is the word with -numbered. A math sign takes no settings (#482, ruled 2026-12-24), so a display
   // with a word, a label or a flag is written as the named tag, and one with none as the sign; a bar in a sign is the

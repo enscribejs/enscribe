@@ -24,7 +24,7 @@
 //   -parse-text                 force all literal (overrides a global default)
 //   parse-columns="a, b"        parse only the named columns
 // or a doc-wide <config parse-data-tables=true /> default (per-table wins); the precedence falls out of
-// readBoolKwarg's (booleans > kwargs > config > default). A header cell is parsed as markup when every cell is
+// readBoolKwarg's (the flag > config > default). A header cell is parsed as markup when every cell is
 // (parse-text or the config default): it is a cell, as in a Markdown table (#516). Under parse-columns alone it stays
 // literal: the author names each column there by the words of its heading.
 //

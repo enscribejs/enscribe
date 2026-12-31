@@ -475,7 +475,7 @@ function settingsOf(el, named, reader) {
     if (name === 'slot' && reader.placed.has(el)) continue;   // a built file's, placing the tag in its host's slot
     if (name === 'id') out.id = text;
     else if (name === 'class') out.classes = text.split(/\s+/).filter(Boolean);
-    else if (isKnownBoolean(named.key, name)) out.booleans[name] = text !== 'false';
+    else if (isKnownBoolean(named.key, name, { isBook: reader.docClass === 'book' })) out.booleans[name] = text !== 'false';
     else if (words.includes(name)) out.positional[words.indexOf(name)] = text;
     else out.kwargs[name] = text;
   }

@@ -12,6 +12,11 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A shorthand tag's on/off settings are those of the tag it becomes: `numbered=false` and `listed=false` on
+  `<appendix>`, and in a book on `<chapter>`, `<part>` or another book part's name, now take the part out of the
+  numbering or the contents list, as `-numbered` and `-listed` do. Before, they were not read there, and `lift` wrote a
+  file that showed another page. A bare `listed` or `numbered` on a shorthand (`<csv numbered>`) now sets nothing and is
+  said, as on the tag it becomes; before, it was said nowhere.
 - A table written in JSON or YAML shows each value as you wrote it, as a CSV table does: `5.0` shows as 5.0, `010` as
   010, `1e3` as 1e3, `~` as ~, and a value with nothing written as an empty cell. Before, it showed the value as JSON or
   YAML reads it: 5, 10, 1000 and "null", and a long number lost its last digits. Write a value as it should show. A

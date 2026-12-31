@@ -483,6 +483,7 @@ export function run_tests() {
         };
         const a = surfaces(inline, `${slug}-inline-site`);
         const b = surfaces(kept, `${slug}-kept-site`);
+        assert.equal(b.said, '', `${name}: nothing is said`);
         for (const key of ['document', 'toc', 'jats', 'said']) {
           assert.ok(!b[key].includes('Title Missing'), `${name}: nothing prints "Title Missing" (${key})`);
           assert.equal(b[key], a[key], `${name}: the ${key} surface of the part kept in its own file is the one written in the main file`);
@@ -503,15 +504,21 @@ export function run_tests() {
       writeFileSync(join(sub, 'long.emd'), '<meta>\n<title>Long Form</title>\n</meta>\n\nWords of b.\n', 'utf8');
       writeFileSync(join(sub, 'both.emd'), '<meta title="Both Kw">\n<title | Both Child>\n</meta>\n\nWords of c.\n', 'utf8');
       writeFileSync(join(sub, 'kw.emd'), '<meta title="Kw *Emphasis*" />\n\nWords of d.\n', 'utf8');
-      writeFileSync(join(sub, 'master.emd'), '<meta type=book title="Titles" />\n\n<chapter src=short.emd />\n<chapter src=long.emd />\n<chapter src=both.emd />\n<chapter src=kw.emd />\n', 'utf8');
+      // Written several to a line, as interpreter.md's title rule allows (the review of #587's branch), and the part's own
+      // title tag.
+      writeFileSync(join(sub, 'oneline.emd'), '<meta>\n<title | Origins> <author | Ann>\n</meta>\n\nWords of e.\n', 'utf8');
+      writeFileSync(join(sub, 'part-title.emd'), '<meta>\n<book-part-title | Its Own Title>\n</meta>\n\nWords of f.\n', 'utf8');
+      writeFileSync(join(sub, 'master.emd'), '<meta type=book title="Titles" />\n\n<chapter src=short.emd />\n<chapter src=long.emd />\n<chapter src=both.emd />\n<chapter src=kw.emd />\n<chapter src=oneline.emd />\n<chapter src=part-title.emd />\n', 'utf8');
       const r = invoke(['render', join(sub, 'master.emd'), '--fragment', '--no-embed']);
       const html = squash(r.out);
       assert.ok(html.includes('<h2>Child <i>Emphasis</i></h2>'), `a <title | …> in the file's <meta> is the chapter's title, read as a pipe's words are — got:\n${html.match(/<h2>.*?<\/h2>/g)}`);
       assert.ok(html.includes('<h2>Long Form</h2>'), 'a <title>…</title> in the file\'s <meta> is its title');
       assert.ok(html.includes('<h2>Both Kw</h2>') && !html.includes('Both Child'), 'with both, title= is the title, as where an attribute and its child are both written');
       assert.ok(html.includes('<h2>Kw <i>Emphasis</i></h2>'), 'title= is read as before');
+      assert.ok(html.includes('<h2>Origins</h2>'), 'a <title> written on one line with an <author> is the title');
+      assert.ok(html.includes('<h2>Its Own Title</h2>'), 'a <book-part-title> in the file\'s <meta> is the title, as in a part\'s own content');
       assert.equal(r.err, '', `nothing is said: ${r.err}`);
-      console.log('PASS: #587 — a chapter file\'s <title> inside its <meta> is its title (short and long form), title= first, as title= is');
+      console.log('PASS: #587 — a chapter file\'s <title> inside its <meta> is its title (short and long form, on a line with an <author>, a <book-part-title>), title= first, as title= is');
     });
 
     // ── Every surface, for a numbered chapter with no title ──

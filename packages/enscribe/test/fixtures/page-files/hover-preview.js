@@ -96,6 +96,18 @@
     return clone.outerHTML;
   }
 
+  // The widest a preview may be, in pixels, by what it shows: a box over the text no wider than about one line of
+  // reading text (45 to 75 characters, the measure typographers give a line) where it holds words that wrap (a note, a
+  // citation's reference, a figure's caption), and wider where what it holds does not wrap (a displayed formula, a
+  // table). The values were set by eye against the default theme's body size.
+  var PREVIEW_WIDTH = {
+    note: 400,       // a note's words
+    citation: 500,   // a citation's reference
+    target: 420,     // what a cross-reference leads to: a heading, a figure's caption, a statement
+    formula: 500,    // a displayed formula, which does not wrap
+    table: 600,      // a table, whose columns do not wrap
+  };
+
   /**
    * Attach a Tippy tooltip to a note marker <sup> element.
    *
@@ -112,7 +124,7 @@
       interactive: true,
       placement: 'top',
       theme: 'light-border',
-      maxWidth: 400,
+      maxWidth: PREVIEW_WIDTH.note,
       appendTo: document.body,
     });
   }
@@ -137,9 +149,9 @@
     if (!content) return;
     var maxWidth = (function() {
       var t = targetEl.tagName.toLowerCase();
-      if (t === 'display-math') return 500;
-      if (t === 'table') return 600;
-      return 420;
+      if (t === 'display-math') return PREVIEW_WIDTH.formula;
+      if (t === 'table') return PREVIEW_WIDTH.table;
+      return PREVIEW_WIDTH.target;
     })();
     tippy(linkEl, {
       content: content,
@@ -202,7 +214,7 @@
       interactive: true,
       placement: 'top',
       theme: 'light-border',
-      maxWidth: 500,
+      maxWidth: PREVIEW_WIDTH.citation,
       appendTo: document.body,
     });
   }

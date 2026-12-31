@@ -174,7 +174,8 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A caption keeps both spellings, the words after the bar and a `<caption>` tag: "Both." (`frameable.md`).
 - An ORCID keeps both spellings, its number and its web address: "Both." (`orcid.md`).
 - A document's title: "Title goes in `<meta>` and should be able to have whatever characters you want in it, math, etc." (`title.md`; `interpreter.md`, "Title promotion").
-- Two are not ruled yet, and no document answers them: the divider's `ornamental` and `decorative`, and whether the `title="…"` setting on `<meta>` stays.
+- The `title="…"` setting on `<meta>` goes, and a title is always written as a `<title>` tag. To "Should the `title="…"` setting on `<meta>` be dropped, so that a title is always written as a `<title>` tag?", Ariel answered "Yes" (31 December, 13:34; reply 36-10).
+- A divider stays as it is: `<hr>` and its five words, `decorative` included. It is not a second spelling to take out. A semantic divider or break is planned for the vocabulary instead: "A proper semantic divider or break should become part of the vocabulary with necessary options." (31 December, 13:40; reply 36-10; #1139).
 
 **Not yet:**
 - The vocabulary's name for a figure is `fig`, and `<figure>` is an alias that the gate writes as `fig` (`fig.md`). The specs and the docs write `<fig>`.
@@ -183,6 +184,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - `iso` is the date's word, and `ymd` is an alias of it (`date.md`, `publication-date.md`).
 - `target=` is accepted on a cross-reference, and the gate writes it as `@` (`interpreter.md`; `xref.md`).
 - A title is also taken from two places outside `<meta>`: after the bar of `<article | …>` (`interpreter.md`, "Title-after-pipe"; its tab shows the file's name, #1136), and from a `<title>` at a file's top level (`title.md`, "Semantic intent"). The second was built on "If the author writes a title tag, then the rendering program must display a title. Period." (principle 1). Whether each is a second spelling to take out, or a title the author wrote that the page must show, is not ruled yet.
+- `<meta title="…">` is accepted, and gives the page its title (`tag-forms-reference.md`, the row of `<meta>`).
 - A caption has a third spelling, the `caption=` setting (`frameable.md`), which no ruling covers yet.
 
 ## How the older principles sit with Ariel's

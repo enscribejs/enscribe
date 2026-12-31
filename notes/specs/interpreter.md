@@ -604,7 +604,9 @@ in it, math, etc." (Ariel, 31 December; reply 36-9; `principles.md`, principle 1
 a formula today: the heading shows it, and the tab shows its plain words. A title is also taken from after
 the bar of `<article | …>` (above; its tab shows the file's name, #1136) and from a `<title>` at a file's top
 level (`title.md`, "Semantic intent"). Whether each is a second spelling to take out, or a title the author
-wrote that the page must show (`principles.md`, principle 1), is not ruled yet.
+wrote that the page must show (`principles.md`, principle 1), is not ruled yet. The `title="…"` setting on
+`<meta>` goes: a title is always written as a `<title>` tag (Ariel, 31 December: "Yes"; reply 36-10). *Not
+yet:* `<meta title="…">` is accepted, and gives the page its title.
 
 **Region classification:** Each root child is assigned to one of four buckets:
 

@@ -1752,8 +1752,8 @@ export { buildWebsiteTopBar, buildWebsiteSidebar, websiteNavCss, buildShellActio
 // per-page-type composition (decorateBookPage / composeArticlePage) so the book top nav is visible
 // by construction. composeWebsiteShellPage is the full-document builder the static build calls.
 export { composeWebsiteShellPage, collectDslNames, buildWebsiteDslHead } from '../master-document/website-shell.js';
-// A website's footer, on both shells (site-footer.js; #1052): the built site and the live build find and make it so.
-export { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';
+// A website's footer, made once for every surface (site-footer.js; #1052): the built site, the live build and a copy.
+export { makeFooter, footerNotShown, FOOTER_NOT_SHOWN, FOOTER_OUTSIDE_THE_SITE, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';
 // The pinned external-DSL CDN URLs — re-exported (symmetry with KATEX_CDN_URL above) so the static-website
 // page shell's runtime-script assertions can reference the same versioned URLs the shell emits (#298).
 export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';

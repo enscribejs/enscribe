@@ -40,6 +40,7 @@ import { buildWebsiteDslHead, collectDslNames } from './website-shell.js';
 import { resolveAssemblyStrict } from '../interpreter/lib/strict-mode.js';
 import { makeTag } from '../core/tag.js';
 import { VFile } from 'vfile';
+import { nameWhereNeeded, UNTITLED } from '../core/name-where-needed.js';
 import { ENSCRIBE_LOADED_SOURCES } from '../core/file-data-keys.js';
 import {
   collectBookParts,
@@ -134,6 +135,8 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses }) {
   if (!bookEl) throw new Error('buildLiveBook: no <book> element — the live app-shell render is a book-only path');
 
   const bookTitle = bookTitleOf(bookEl);
+  // The book's name where a name is needed: its title, else its main file's name (title.md, "Names where they are needed").
+  const bookName = nameWhereNeeded({ title: bookTitle, file: file?.path, fixed: UNTITLED });
   const parts = collectBookParts(bookEl);
 
   assignSlugStems(parts, addresses);
@@ -189,7 +192,7 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses }) {
   coverWhenNoChapters(parts, bookNav, file, bookEl);   // a book with no part yet is its cover alone (#931)
   tellListedAddresses(file, parts, bookNav);
   bookNav.margin = isMarginBook(numbered, file);   // #467 — composeBookBody stamps --margin + injectBookNavStyles ships page-parts/margin.css
-  return { parts, bookTitle, registry, marks, places, site: file?.data?.[ENSCRIBE_SITE_PLACES], numbered, stemToIndex, idToStem, pageSlug, bookNav, contents: resolveBookContentsConfig(file), frontLoose: withItsNotes(collectFrontLoose(bookEl), numbered) };
+  return { parts, bookTitle, bookName, registry, marks, places, site: file?.data?.[ENSCRIBE_SITE_PLACES], numbered, stemToIndex, idToStem, pageSlug, bookNav, contents: resolveBookContentsConfig(file), frontLoose: withItsNotes(collectFrontLoose(bookEl), numbered) };
 }
 
 /**
@@ -273,19 +276,19 @@ function rewriteCrossChapterXrefs(html, currentOwnerId, model) {
 /** The "previous" and "next" links and arrows of one view of the live book, the cover (`page` null) or a part, by the
  *  book's reading order (bookPageLinks, toc.js; #960), the one helper the static build asks too (publish-pages.js
  *  pageLinks), so static≡live: a part's address is its route, the cover's is the cover route. */
-function livePageLinks({ parts, bookTitle, bookNav, pageSlug }, page) {
-  const { navBar, arrows } = bookPageLinks(parts, page, { cover: bookNav.cover, title: bookTitle, pageNavigation: bookNav.pageNavigation },
+function livePageLinks({ parts, bookName, bookNav, pageSlug }, page) {
+  const { navBar, arrows } = bookPageLinks(parts, page, { cover: bookNav.cover, name: bookName, pageNavigation: bookNav.pageNavigation },
     (p) => (p.cover ? coverHref(pageSlug) : chapterHref(p, pageSlug)));
   return { prevNext: navBar ? toHtml(navBar) : '', arrows: arrows ? toHtml(arrows) : '' };
 }
 
 export function renderLiveChapterView(model, idx, ctx) {
-  const { parts, bookTitle, bookNav, pageSlug } = model;
+  const { parts, bookName, bookNav, pageSlug } = model;
   const part = parts[idx];
 
   const content = rewriteCrossChapterXrefs(renderLiveChapterContent(part, model, ctx), part.id, model);
   // cover off → the masthead 'home' points at the first chapter (the landing), not the cover.
-  const home = { href: bookNav.cover ? coverHref(pageSlug) : chapterHref(parts[0], pageSlug), title: bookTitle };
+  const home = { href: bookNav.cover ? coverHref(pageSlug) : chapterHref(parts[0], pageSlug), title: bookName };
   const rail = liveRail(parts, part.id, home, bookNav, pageSlug);
   const onThisPageNav = (!bookNav.combined && bookNav.onThisPage) ? buildOnThisPage([part]) : null; // #248 (#459 part 2: absorbed when combined)
   const onThisPage = onThisPageNav ? toHtml(onThisPageNav) : '';
@@ -325,8 +328,8 @@ function renderLiveFrontLoose(model, ctx) {
 }
 
 export function renderLiveCoverView(model, ctx) {
-  const { parts, bookTitle, bookNav, contents, pageSlug } = model;
-  const home = { href: coverHref(pageSlug), title: bookTitle, current: true };
+  const { parts, bookTitle, bookName, bookNav, contents, pageSlug } = model;
+  const home = { href: coverHref(pageSlug), title: bookName, current: true };
   const rail = liveRail(parts, null, home, bookNav, pageSlug);
   // #226: a `<config toc>` book renders its whole-book contents overview on the cover view —
   // the live counterpart of the separate-pages cover, structurally identical (static≡live),

@@ -452,20 +452,20 @@ export function run_tests() {
       const OPENING = 'Opening words of the chapter.\n\n<section />\n\nWords under the section.\n';
       const ENTRIES = '<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n';
       const cases = {
-        'numbered chapter': { file: OPENING, inline: '<chapter #ch:a />', kept: '<chapter #ch:a src=part.emd />',
+        'numbered chapter': { file: OPENING, inline: '<chapter #ch:a />', kept: '<chapter #ch:a src=thefile.emd />',
           head: HEAD + NUMBERED, rest: '\n\n<chapter #ch:b | Second Chapter>\n\nSee <xref @ch:a> for the start.\n' },
-        'chapter with neither number nor id': { file: OPENING, inline: '<chapter />', kept: '<chapter src=part.emd />',
+        'chapter with neither number nor id': { file: OPENING, inline: '<chapter />', kept: '<chapter src=thefile.emd />',
           head: HEAD, rest: '\n\n<chapter | Second Chapter>\n\nMore words.\n' },
-        'section of an article': { file: 'Words of a section kept in its own file.\n', inline: '<section />', kept: '<section src=part.emd />',
+        'section of an article': { file: 'Words of a section kept in its own file.\n', inline: '<section />', kept: '<section src=thefile.emd />',
           head: '<meta type=article title="Probe Article" />\n\n' + NUMBERED, rest: '\n\n<section | Second>\n\nMore words.\n' },
-        'part': { file: '<chapter | Inside>\n\nWords of a chapter inside the part.\n', inline: '<part />', kept: '<part src=part.emd />',
+        'part': { file: '<chapter | Inside>\n\nWords of a chapter inside the part.\n', inline: '<part />', kept: '<part src=thefile.emd />',
           head: HEAD + NUMBERED, rest: '\n\n<part | Second Part>\n\n<chapter | Later>\n\nMore words.\n' },
-        'glossary': { file: ENTRIES, inline: '<glossary #gl:terms />', kept: '<glossary #gl:terms src=part.emd />',
+        'glossary': { file: ENTRIES, inline: '<glossary #gl:terms />', kept: '<glossary #gl:terms src=thefile.emd />',
           head: HEAD + '<chapter | One>\n\nText.\n\n', rest: '\n' },
       };
       for (const [name, c] of Object.entries(cases)) {
         const slug = name.replace(/\W+/g, '-');
-        writeFileSync(join(sub, 'part.emd'), c.file, 'utf8');
+        writeFileSync(join(sub, 'thefile.emd'), c.file, 'utf8');
         const inline = join(sub, `${slug}-inline.emd`);
         const kept = join(sub, `${slug}-kept.emd`);
         writeFileSync(inline, `${c.head}${c.inline}\n\n${c.file}${c.rest}`, 'utf8');
@@ -485,16 +485,16 @@ export function run_tests() {
         const b = surfaces(kept, `${slug}-kept-site`);
         assert.equal(b.said, '', `${name}: nothing is said`);
         // Where a name is needed for it (a list's entry, a link, a tab), a part with no number and no title is named by
-        // its file's name, `part`, where the one written in the main file, which has no file of its own, is "Untitled"
+        // its file's name, `thefile`, where the one written in the main file, which has no file of its own, is "Untitled"
         // (title.md, "Names where they are needed"; reply 97). Every other word of every surface is the same.
-        const named = (text) => text.replaceAll('Untitled', 'part');
+        const unnamed = (text) => text.replaceAll('thefile', 'Untitled');
         for (const key of ['document', 'toc', 'jats', 'said']) {
           assert.ok(!b[key].includes('Title Missing'), `${name}: nothing prints "Title Missing" (${key})`);
-          assert.equal(b[key], named(a[key]), `${name}: the ${key} surface of the part kept in its own file is the one written in the main file, named by its file`);
+          assert.equal(unnamed(b[key]), a[key], `${name}: the ${key} surface of the part kept in its own file is the one written in the main file, named by its file`);
         }
         assert.ok(Object.keys(a.pages).length > 0, `${name}: the build writes its pages`);
         assert.deepStrictEqual(Object.keys(b.pages), Object.keys(a.pages), `${name}: the same pages, by the same names`);
-        for (const page of Object.keys(a.pages)) assert.equal(b.pages[page], named(a.pages[page]), `${name}: the page ${page} is the same, the part named by its file`);
+        for (const page of Object.keys(a.pages)) assert.equal(unnamed(b.pages[page]), a.pages[page], `${name}: the page ${page} is the same, the part named by its file`);
       }
       console.log('PASS: #587 — a chapter, a section, a part and a glossary kept in their own files with no title are parts with no title, on every surface, as written in the main file, where a name is needed named by their file; nothing is said');
     });

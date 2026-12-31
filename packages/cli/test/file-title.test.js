@@ -337,10 +337,10 @@ export async function run_tests() {
 
   await block('The one resolver of a page\'s name reads the title block', () => {
     const name = (source, navTitle) => resolvePageSlug({ source, navTitle, src: 'page.emd' });
-    assert.deepEqual(name('Show `<meta slug=intro>` in a code span.\n', 'Notes'), { slug: 'notes', pinned: false, title: 'Notes', rawMetaSlug: null, cutFrom: null },
+    assert.deepEqual(name('Show `<meta slug=intro>` in a code span.\n', 'Notes'), { slug: 'notes', pinned: false, title: 'Notes', ownTitle: '', rawMetaSlug: null, cutFrom: null },
       'a code span is the page\'s words');
     assert.deepEqual(name('```\n<meta slug=intro>\n```\n', 'Notes').slug, 'notes', 'a code block is the page\'s words');
-    assert.deepEqual(name('<meta slug=intro />\n\nWords.\n', 'Notes'), { slug: 'intro', pinned: true, title: 'Notes', rawMetaSlug: 'intro', cutFrom: null },
+    assert.deepEqual(name('<meta slug=intro />\n\nWords.\n', 'Notes'), { slug: 'intro', pinned: true, title: 'Notes', ownTitle: '', rawMetaSlug: 'intro', cutFrom: null },
       'the title block\'s slug pins the name');
     assert.deepEqual(name('<meta slug="My Page" />\n\nWords.\n', 'Notes').slug, 'my-page', 'a quoted slug is read whole, as the reader reads it');
     assert.deepEqual(name('Words.\n\n<aside title="A box title" | In a box.>\n', 'Notes').slug, 'notes', 'a box\'s title is not the page\'s');

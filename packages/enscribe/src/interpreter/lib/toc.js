@@ -26,6 +26,7 @@
 // `.enscribe-layout--book` for the book chrome).
 
 import { NAV_ITEM_TAGNAMES } from './section-kinds.js';
+import { nameWhereNeeded, UNTITLED } from '../../core/name-where-needed.js';
 import { BOOK_REGIONS, PART_DIVISION_TYPE, bookPartsInOrder } from './book-regions.js';
 import { readConfigBool } from './config-helpers.js';
 import { placeOfHref, spellingsOf } from './places.js';
@@ -147,16 +148,20 @@ function collectEntries(container) {
 /**
  * The label of a listed heading — the ONE rule every list reads (#506;
  * toc-and-numbering.md §"Scope and links"): its number and its title; an untitled heading
- * (an empty title element) by its number alone; and "Untitled" only when it has neither, so
- * no link is ever empty. Read by the contents listing, the sidebar and the rails (entryLink),
- * the prev/next link and arrow, and a separate-pages chapter's `<title>` (publish-pages.js).
+ * (an empty title element) by its number alone; with neither, by its file's name when it is kept in a file of its own,
+ * and "Untitled" only with no file either (nameWhereNeeded; title.md, "Names where they are needed"), so no link is ever
+ * empty. Read by the contents listing, the sidebar and the rails (entryLink), the prev/next link and arrow, and a
+ * separate-pages chapter's `<title>` (publish-pages.js).
  *
- * @param {{number?: string, clean?: string}} e - an entry: `number` and the number-less `clean` title
+ * @param {{number?: string, clean?: string, src?: string|null}} e - an entry: `number`, the number-less `clean` title,
+ *   and the file it is kept in (`src`, a book's part; none for one written in the main file)
  * @returns {{number: string, title: string}} either may be '' — never both
  */
 export function entryLabel(e) {
   const number = e.number || '';
-  return { number, title: e.clean || (number ? '' : 'Untitled') };
+  const name = nameWhereNeeded({ title: e.clean, other: number, file: e.src, fixed: UNTITLED });
+  // The number stands in a column of its own (#965), so a name that is the number is no title beside it.
+  return { number, title: e.clean || (name === number ? '' : name) };
 }
 
 // The words of a contents list's link to an entry, in every contents list (#965): the number
@@ -226,6 +231,7 @@ function collectBookParts(bookEl) {
       number,
       clean: cleanTitle,
       id: node.properties?.id ?? null,
+      src: node.data?.srcFile ?? null,   // the file the part is kept in (interpret-plugin.js), which names it where needed
       sections: collectEntries(node).filter((e) => e.el.tagName !== 'book-part'),   // its own; a part's chapters are entries of their own
       within: within ? entryOf.get(within) : null,
     };
@@ -410,16 +416,16 @@ function chapterLink(dir, part, chapterHref = (p) => `#${p.id}`) {
  * A book's pages in reading order (#960; book-navigation.md, `page-navigation`): its cover first, where the book has
  * one, then its parts. Every surface builds the order with this, and reads the pages beside a page with
  * prevNextParts, so the cover leads to the first part and the first part back to the cover whether or not the chapter
- * list is shown. The cover's entry is named by the book's title (entryLabel); a book with no title gives it none, so
- * entryLabel names it "Untitled", as any entry with neither number nor title (#506). Each surface's address function gives
+ * list is shown. The cover's entry is named by the book's name where a name is needed: its title, else its main file's
+ * name (nameWhereNeeded; title.md, "Names where they are needed"). Each surface's address function gives
  * `cover` entries the cover's own address.
  *
  * @param {object[]} parts - the book's parts, in order
- * @param {{ cover: boolean, title: string }} book - whether the book has a cover, and its title
+ * @param {{ cover: boolean, name: string }} book - whether the book has a cover, and the book's name where needed
  * @returns {object[]}
  */
-export function readingOrder(parts, { cover, title }) {
-  return cover ? [{ cover: true, clean: title }, ...parts] : parts;
+export function readingOrder(parts, { cover, name }) {
+  return cover ? [{ cover: true, clean: name }, ...parts] : parts;
 }
 
 /**
@@ -430,13 +436,13 @@ export function readingOrder(parts, { cover, title }) {
  *
  * @param {object[]} parts - the book's parts, in order
  * @param {object|null} page - the part the page shows, or null for the cover
- * @param {{ cover: boolean, title: string, pageNavigation: boolean }} book
+ * @param {{ cover: boolean, name: string, pageNavigation: boolean }} book - `name`: the book's name where needed
  * @param {(entry: object) => string} href - an entry's address; a `cover` entry is the cover
  * @returns {{ navBar: object|null, arrows: object|null }} hast nodes
  */
-export function bookPageLinks(parts, page, { cover, title, pageNavigation }, href) {
+export function bookPageLinks(parts, page, { cover, name, pageNavigation }, href) {
   if (!pageNavigation) return { navBar: null, arrows: null };
-  const order = readingOrder(parts, { cover, title });
+  const order = readingOrder(parts, { cover, name });
   const at = page ? order.indexOf(page) : 0;
   return { navBar: chapterNavBar(order, at, href), arrows: chapterNavArrows(order, at, href) };
 }
@@ -717,7 +723,7 @@ export function buildContentsListing(parts, { chapterHref, sectionHref, title = 
   const entryOf = (p) => {
     hrefById.set(p.id, chapterHref(p));
     const held = parts.filter((q) => q.within === p).map(entryOf);
-    return { id: p.id, clean: p.clean, number: p.number, children: [...sectionEntries(p, p.sections, 2), ...held] };
+    return { id: p.id, clean: p.clean, number: p.number, src: p.src, children: [...sectionEntries(p, p.sections, 2), ...held] };
   };
   const entries = parts.filter((p) => !p.within).map(entryOf);
   return contentsNav(entries, title, (e) => hrefById.get(e.id) ?? `#${e.id}`);

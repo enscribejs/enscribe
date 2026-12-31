@@ -22,7 +22,7 @@
 // seam below) is specced in `notes/specs/delivery-modes.md`.
 
 import { escapeHtml } from '../core/escape-html.js';
-import { tabTitle } from '../core/tab-title.js';
+import { tabTitle } from '../core/name-where-needed.js';
 import { HEAD_ASSET_LINKS } from '../interpreter/assets/font-loader.js';
 
 // Document-display CDN assets (fonts + KaTeX, 'link' form) come from the SINGLE SOURCE HEAD_ASSET_LINKS in

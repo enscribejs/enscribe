@@ -1764,8 +1764,9 @@ export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // always-render collision allocator, reused by the static build so both builders compute the same slug.
 export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';
 export { slugifyPage, titleName } from './lib/slugs.js';
-// The browser's tab (core/tab-title.js; title.md, "Semantic intent"): the one place every surface asks.
-export { tabTitle } from '../core/tab-title.js';
+// A name where a name is needed (core/name-where-needed.js; title.md, "Names where they are needed"): the one order every
+// place that needs a name asks, and the tab's form of it.
+export { nameWhereNeeded, tabTitle, NO_FILE_TAB, UNTITLED } from '../core/name-where-needed.js';
 // The editor's frame and words (#216/#718): the source pane beside the page, one for article, chapter and
 // website page. browser.js fills it and wires the one control.
 export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.js';

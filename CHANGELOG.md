@@ -12,6 +12,15 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- Where something needs a name to work, a thing with no title takes one by one order: the words written for that
+  place, its title, another name you gave it (a menu label, its number), its file's name, then one fixed word. A
+  website's menu entry with no label shows its page's title, else its file's name; before, it was an empty link. A
+  website page with no title and no label takes its own file's name in its tab; before, the tab began with " — " or
+  said the site's main file. A book with no title keeps the link back to its cover above its chapters, and the first
+  chapter's "previous" link names the cover, both by the book's file name; before, the link was gone and the "previous"
+  link said "Untitled". A chapter, a part or a glossary kept in its own file, with no number and no title, is listed by
+  its file's name; before, "Untitled". Only a book's cover takes a website's name in its tab when the book is the home
+  page; before, its chapters did too. The page itself shows no title it was not given.
 - Every warning a command prints now comes from the run's list of messages, in the same format as the rest: the
   terminal shows each under its file, the summary at the end counts it, and a page's own record holds what was said
   before the page was written. This covers a picture or another file a page names that is not there, a file outside the

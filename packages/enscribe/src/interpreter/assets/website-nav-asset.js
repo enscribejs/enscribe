@@ -11,6 +11,7 @@
 
 import { toHtml } from 'hast-util-to-html';
 import { buildList } from '../lib/toc.js';
+import { nameWhereNeeded, UNTITLED } from '../../core/name-where-needed.js';
 import { escapeHtmlAttr } from '../../core/escape-html.js';
 import { buildSettingsPanel } from './settings-panel.js';
 import { pagePart } from './page-parts.js';
@@ -112,15 +113,22 @@ function topItemHtml(entry) {
   if (entry.kind === 'group') {
     const items = (entry.children || [])
       .filter((c) => c.kind === 'page')
-      .map((c) => `<a class="enscribe-site-dropdown-item" href="?page=${esc(c.slug)}">${esc(c.title)}</a>`)
+      .map((c) => `<a class="enscribe-site-dropdown-item" href="?page=${esc(c.slug)}">${esc(menuName(c))}</a>`)
       .join('');
     return (
       `<details class="enscribe-site-dropdown">` +
-      `<summary class="enscribe-site-dropdown-toggle">${esc(entry.title)}</summary>` +
+      `<summary class="enscribe-site-dropdown-toggle">${esc(menuName(entry))}</summary>` +
       `<div class="enscribe-site-dropdown-panel">${items}</div></details>`
     );
   }
-  return `<a class="enscribe-site-nav-link" href="?page=${esc(entry.slug)}">${esc(entry.title)}</a>`;
+  return `<a class="enscribe-site-nav-link" href="?page=${esc(entry.slug)}">${esc(menuName(entry))}</a>`;
+}
+
+// A menu entry's words, where a name is needed (title.md, "Names where they are needed"): the label the menu writes for
+// it, else its page's title as the page's reading found it (`pageTitle`, which each site's naming of its pages puts
+// beside the label), else its file's name. Never an empty link.
+function menuName(entry) {
+  return nameWhereNeeded({ written: entry.title, title: entry.pageTitle, file: entry.src, fixed: UNTITLED });
 }
 
 /** The sticky top bar: brand (`<meta>` title + optional icon, linking to the home page, homePage) + the nav
@@ -154,8 +162,8 @@ const MENU_TOGGLE = `<button type="button" class="enscribe-site-menu-toggle" ari
 function navToListEntries(entries) {
   return (entries || []).map((e) =>
     e.kind === 'group'
-      ? { id: null, clean: e.title, children: navToListEntries(e.children) }
-      : { id: e.slug, clean: e.title, children: navToListEntries(e.children) },
+      ? { id: null, clean: menuName(e), children: navToListEntries(e.children) }
+      : { id: e.slug, clean: menuName(e), children: navToListEntries(e.children) },
   );
 }
 

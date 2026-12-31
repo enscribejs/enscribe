@@ -1997,7 +1997,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
         title: title || p.title || slug, isDerived: true,
       };
     }
-    const { slug: baseSlug, pinned, title, cutFrom } = resolvePageSlug({ source: src, navTitle: p.title || p.slug, src: p.src });
+    const { slug: baseSlug, pinned, title, ownTitle, cutFrom } = resolvePageSlug({ source: src, navTitle: p.title || p.slug, src: p.src });
+    p.pageTitle = ownTitle;                    // the menu's entry shows it where the menu writes no label (menuName)
     // #403 (deferred row): the live surface now passes the allocator's collision callback —
     // a pinned <meta slug> duplicate warns instead of silently colliding (static parity).
     const slug = allocatePageSlug(baseSlug, pinned, usedSlugs,
@@ -2018,7 +2019,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     return { resolved: { sourcePath: p.src, pageDir: dirOfSrc(p.src) }, source: src, slug, isBook, bookTrailing, trailing, title: title || p.title || slug, isDerived: !pinned };
   });
   // Each item that names a page's file again takes the slug its page settled, so its link in the menu leads there.
-  for (const [p, { first }] of again) p.slug = first.slug;
+  for (const [p, { first }] of again) Object.assign(p, { slug: first.slug, pageTitle: first.pageTitle });
 
   // A page read once (readPage; website.md, "One reading of a page"): its main file, or its text in the menu, put together
   // from the files `reader` has, with the menu's text after its item, in the pipeline `pipe`. Every read of a page is

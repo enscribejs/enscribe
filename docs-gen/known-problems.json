@@ -6,6 +6,12 @@
  },
  "jats": [
   {
+   "issue": 116,
+   "line": "Enscribe's JATS import makes the panels of a figure group into separate figures without their letters, and the group's caption into a paragraph, and no warning is shown. Meanwhile, add each panel's letter to its caption in the Enscribe file.",
+   "group": "rare",
+   "upstream": "enscribe"
+  },
+  {
    "issue": 119,
    "line": "Enscribe's JATS import leaves out a JATS article's author notes, such as competing interests or contributions, when no footnote mark points to them, and no warning is shown. Meanwhile, copy the notes from the JATS file into the Enscribe file by hand.",
    "group": "basic",
@@ -23,6 +29,18 @@
    "group": "rare",
    "upstream": "enscribe",
    "key": "jats-layout-spaces"
+  },
+  {
+   "issue": 480,
+   "line": "Enscribe's JATS export leaves out a quotation written the Markdown way, with `>`, and no warning is shown. Meanwhile, write the quotation as a `<blockquote>` tag.",
+   "group": "basic",
+   "upstream": "enscribe"
+  },
+  {
+   "issue": 481,
+   "line": "Exported to JATS, a heading of the fourth level or deeper, written `####`, becomes a paragraph, though the page shows it as a heading, and the warning says it was kept as a heading. Meanwhile, use three levels of headings at most, or write the words in bold, `<b | …>`.",
+   "group": "rare",
+   "upstream": "enscribe"
   },
   {
    "issue": 496,
@@ -46,7 +64,7 @@
   },
   {
    "issue": 615,
-   "line": "Exported to JATS, a misspelled or unknown tag is written as plain words, and unlike the page, the export shows no warning about it.",
+   "line": "Exported to JATS, a misspelled or unknown tag is written as plain words, and unlike the page, the export shows no warning about it. An address in angle brackets, such as `<user@example.com>` or `<https://example.org/page>`, is not: Enscribe reads it as a tag whose address is a setting, so the page shows only `<user>` or `<https ://example.org/page>`, and the JATS export leaves the address out with no warning. Meanwhile, write the address without angle brackets, `user@example.com` or `https://example.org/page`, and Enscribe makes it a link.",
    "group": "rare"
   },
   {
@@ -57,12 +75,6 @@
   {
    "issue": 667,
    "line": "Enscribe's JATS export drops a figure's other words when the figure has a picture and its caption is given apart, and writes the words of a figure with no picture as its body, with no caption; no warning is shown. Meanwhile, give the caption with `caption=\"…\"`, and put no other words in the figure.",
-   "group": "basic",
-   "upstream": "enscribe"
-  },
-  {
-   "issue": 762,
-   "line": "Enscribe's JATS export leaves out a quotation written the Markdown way, with `>`, and no warning is shown. Meanwhile, write the quotation as a `<blockquote>` tag.",
    "group": "basic",
    "upstream": "enscribe"
   },
@@ -80,6 +92,18 @@
    "issue": 989,
    "line": "Exported to JATS, a document holds one list of references: the first list that stands outside every chapter. A chapter's own list, and a list written a second time, are not written, so a work that only a chapter's list holds is missing from the export.",
    "group": "rare"
+  },
+  {
+   "issue": 1015,
+   "line": "Exported to JATS, a book loses the words written before its first chapter outside a preface, and every note when its list of notes stands there too; the file is not valid, and no warning is shown. Meanwhile, put those words in a `<preface | …>`, and the list of notes, `<endnotes />`, after the last chapter.",
+   "group": "basic",
+   "upstream": "enscribe"
+  },
+  {
+   "issue": 1048,
+   "line": "Exported to JATS, a backslash before a character that needs none, such as `\\q`, is left out with that character, and a tag left open, such as `<b | words` with no closing `>`, loses its opener; the page marks both, and the export says nothing. Meanwhile, mend what the page marks before you export.",
+   "group": "rare",
+   "upstream": "enscribe"
   },
   {
    "issue": 1057,
@@ -534,6 +558,12 @@
    "issue": 1001,
    "line": "An export to Quarto or LaTeX keeps whether sections are numbered, but not how many levels of headings get numbers.",
    "group": "basic"
+  },
+  {
+   "issue": 961,
+   "line": "Exported to JATS, Quarto or LaTeX, a cross-reference with words of its own, such as `<xref @sec:soil | the soil chapter>`, is written with the words the page would print without them: the target's title, such as \"Soil samples\", or its word and number, such as \"section 1\". No warning is shown. Meanwhile, write it as a link to the place, `<a href=#sec:soil | the soil chapter>`, which keeps its words in every export.",
+   "group": "basic",
+   "upstream": "enscribe"
   },
   {
    "issue": 546,

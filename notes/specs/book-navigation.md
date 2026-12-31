@@ -37,11 +37,11 @@ first chapter. The page shows the part's heading ("Part I Foundations") and its 
 and its first chapter, as LaTeX's part page shows its heading alone; its chapters are not on it. The chapter list
 beside it shows them, under the part's entry.
 
-**A book with no title** (Ariel, 31 December 2026: the page shows a title only when the author wrote one; reply 93).
-Its cover shows no title, built and live, and its chapter list has no link to the cover above the chapters, which
-names the book with its title (`book-home-title`). A chapter's page's tab names the chapter, then the book's title
-when it has one; the cover's tab, and a cover-off book's opening page, is the book's title, else its main file's name
-(`tabTitle`, `title.md`, "Semantic intent"). No word stands in for the title: before, the book was called "Book".
+**A book with no title** (Ariel, 31 December 2026: `title.md`, "Names where they are needed"; replies 93 and 97). Its
+cover shows no title, built and live (rule 1). Where a name is needed for the book (rule 2), it is its main file's name:
+the link back to the cover above the chapter list (`book-home-title`), the cover's entry in the book's order of pages
+(the first chapter's "previous" link and arrow), the cover's tab and a cover-off book's opening page. A chapter's
+page's tab names the chapter, then the book's title when it has one.
 
 ## Pagination (`split-by`)
 

@@ -484,15 +484,19 @@ export function run_tests() {
         const a = surfaces(inline, `${slug}-inline-site`);
         const b = surfaces(kept, `${slug}-kept-site`);
         assert.equal(b.said, '', `${name}: nothing is said`);
+        // Where a name is needed for it (a list's entry, a link, a tab), a part with no number and no title is named by
+        // its file's name, `part`, where the one written in the main file, which has no file of its own, is "Untitled"
+        // (title.md, "Names where they are needed"; reply 97). Every other word of every surface is the same.
+        const named = (text) => text.replaceAll('Untitled', 'part');
         for (const key of ['document', 'toc', 'jats', 'said']) {
           assert.ok(!b[key].includes('Title Missing'), `${name}: nothing prints "Title Missing" (${key})`);
-          assert.equal(b[key], a[key], `${name}: the ${key} surface of the part kept in its own file is the one written in the main file`);
+          assert.equal(b[key], named(a[key]), `${name}: the ${key} surface of the part kept in its own file is the one written in the main file, named by its file`);
         }
         assert.ok(Object.keys(a.pages).length > 0, `${name}: the build writes its pages`);
         assert.deepStrictEqual(Object.keys(b.pages), Object.keys(a.pages), `${name}: the same pages, by the same names`);
-        for (const page of Object.keys(a.pages)) assert.equal(b.pages[page], a.pages[page], `${name}: the page ${page} is the same`);
+        for (const page of Object.keys(a.pages)) assert.equal(b.pages[page], named(a.pages[page]), `${name}: the page ${page} is the same, the part named by its file`);
       }
-      console.log('PASS: #587 — a chapter, a section, a part and a glossary kept in their own files with no title are parts with no title, on every surface, as written in the main file; nothing is said');
+      console.log('PASS: #587 — a chapter, a section, a part and a glossary kept in their own files with no title are parts with no title, on every surface, as written in the main file, where a name is needed named by their file; nothing is said');
     });
 
     // ── A chapter file's title, written as a <title> inside its <meta> (as `lift` writes it), is its title (#587: once

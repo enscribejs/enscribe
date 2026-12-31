@@ -992,7 +992,7 @@ phrase alone in its long form, or a `<title>` written for it — as JATS's `<glo
 title and an article has a title only from its `<meta>`
 (`alwaysHasTitleElement`); with neither, it has no title element (a
 glossary is never numbered, so no number needs a home), and lists name
-it "Untitled".
+it by its file's name, when it is kept in its own file, else "Untitled" (`title.md`, "Names where they are needed").
 
 | tagname | title element |
 |---------|---------------|

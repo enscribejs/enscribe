@@ -1,7 +1,7 @@
-// A book with no title shows none (book-navigation.md, "A book with no title"; reply 93): its cover has no title and its
-// chapter list no link to the cover above the chapters, on its separate pages and in the live book; a chapter's page's
-// tab names the chapter alone, and the cover's tab is the main file's name. A titled book is as before. Every input is
-// written here.
+// A book with no title shows none (book-navigation.md, "A book with no title"; reply 93): its cover has no title. Where a
+// name is needed for it (title.md, "Names where they are needed"; reply 97, rule 2), it is its main file's name: the
+// link back to the cover above the chapter list, the first chapter's "previous" link and arrow, the cover's tab. A
+// chapter's page's tab names the chapter alone. A titled book is as before. Every input is written here.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -33,13 +33,15 @@ export function run() {
     assert.ok(!/>\s*Book\s*</.test(cover), 'and no word stands in for it');
     assert.equal(tabOf(cover), 'shelf', 'the cover\'s tab is the main file\'s name');
     const chapter = pages.get('steeping.html');
-    assert.ok(!chapter.includes(MASTHEAD), 'a chapter\'s page: no link to the cover above the chapters, which would have no words');
+    assert.match(chapter, /<book-home-title>shelf<\/book-home-title>/, 'a chapter\'s page: the link back to the cover, named by the book\'s file (#1130)');
+    assert.match(chapter, /enscribe-chapter-prev[^>]*>(?:<[^>]+>)*[^<]*<\/[^>]+>(?:<[^>]+>)*shelf</, 'the first chapter\'s "previous" link names the cover by the book\'s file, not "Untitled"');
+    assert.ok(!chapter.includes('Untitled'), 'no "Untitled" on the page');
     assert.equal(tabOf(chapter), 'Steeping', 'a chapter\'s tab names the chapter alone, with no " — " after it');
     const off = read(BOOK(UNTITLED, 'cover=false'));
     const offPages = publishBookPages({ numbered: off.numbered, file: off.file, proc: off.proc, defaultCss: DEFAULT_CSS });
     assert.match(offPages.get('index.html'), /http-equiv="refresh"/, 'cover off: index.html is the redirect to the first page');
     assert.equal(tabOf(offPages.get('index.html')), 'shelf', 'cover off: the book\'s opening page names the main file');
-    console.log('PASS: a book with no title: its cover shows none, its chapters\' list no empty link, its tabs no "Book"');
+    console.log('PASS: a book with no title: its cover shows none; the link back to it and the first chapter\'s "previous" link name it by its file');
   }
   // ── The live book, a book with no title ──
   {
@@ -47,11 +49,11 @@ export function run() {
     const model = buildLiveBook({ numbered: l.numbered, file: l.file });
     const cover = renderLiveCoverView(model, { proc: l.proc, file: l.file });
     const coverHtml = typeof cover === 'string' ? cover : JSON.stringify(cover);
-    assert.ok(!coverHtml.includes('<book-title>') && !coverHtml.includes(MASTHEAD), 'live: the cover shows no title, and no link to it above the chapters');
+    assert.ok(!coverHtml.includes('<book-title>'), 'live: the cover shows no title');
     const chapter = renderLiveChapterView(model, 0, { proc: l.proc, file: l.file });
     const chapterHtml = typeof chapter === 'string' ? chapter : JSON.stringify(chapter);
-    assert.ok(!chapterHtml.includes(MASTHEAD), 'live: a chapter\'s rail has no link to the cover above the chapters');
-    console.log('PASS: the live book with no title: no title on its cover, no empty link in its rail');
+    assert.ok(/<book-home-title>shelf<\/book-home-title>/.test(chapterHtml), 'live: a chapter\'s rail links back to the cover, named by the book\'s file');
+    console.log('PASS: the live book with no title: no title on its cover; its rail links back to it by the book\'s file');
   }
   // ── A titled book is as before ──
   {

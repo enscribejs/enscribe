@@ -92,17 +92,32 @@ A `<title>` anywhere else belongs to the tag it stands in: a figure's, a box's o
 (#1117). The page's tab, a website page's name, a website's name and the assembler of a part's file ask this one title
 (`titleOfMeta`, `packages/enscribe/src/interpreter/lib/section-kinds.js`).
 
-The browser's tab repeats the title the page shows (Ariel: "I see the browser page title as recapitulating the
-document title, not the other way around."). With no title, the tab says the file's name without its ending
-(`field-notes.emd` gives `field-notes`). With no file behind the text, as in the editor in the browser, it says
-`Enscribe Document`. One function gives these words (`tabTitle`, `packages/enscribe/src/core/tab-title.js`), and a page
-rendered alone, a built website, a live folder and a one-file copy ask it. For a page rendered alone, built as one page
-or live, a one-file copy and a website's name, the title it is given is the one the run that shows the page read: the
-step that settles the title block writes it on the run's file (`file.data.enscribeTitle`), so a title an include brings
-in, or one after a tag left open, is the tab's as it is the page's, and none of them reads the file again for it. A
-website page's tab takes the title its page is named with (`website.md`, "Page identity"), read from the page's file
-before any run of it. The page itself shows no title when the
-document has none: the file's name and `Enscribe Document` are for the tab only.
+### Names where they are needed
+
+A thing with no title has two rules (Ariel, 31 December 2026: "I agree with your rules for missing titles"; on the tab,
+"I see the browser page title as recapitulating the document title, not the other way around"):
+
+1. **On the page, nothing is invented.** A thing with no title shows no title: no heading, no cover's title, no words
+   in a website's bar.
+2. **Where a name is needed for something to work, one order is used everywhere.** A browser's tab, a menu entry, a
+   link's words, a "previous" or "next" link and an entry in a list of chapters or contents cannot be blank. Each takes
+   the first of these that exists:
+   1. the words the author wrote for that exact place (a menu label in the menu, a link's own words);
+   2. the thing's own title;
+   3. another name the author gave it: its menu label, or its number;
+   4. its file's name, without its ending (`field-notes.emd` gives `field-notes`);
+   5. one fixed word, only when none of the above exists: `Enscribe Document` for a tab with no file behind it, as in
+      the editor in the browser; "Untitled" for an entry in a list that has no number, no title and no file of its own.
+
+   Every step but the last is something the author wrote ("That would be using something the author actually wrote").
+
+One function gives these names (`nameWhereNeeded`, `packages/enscribe/src/core/name-where-needed.js`; `tabTitle` is
+the tab's form of it), and every place that needs one asks it: a page's tab rendered alone, built or live, and a
+one-file copy's; a website's page tabs and its menu entries; a book's lists of chapters and contents, its "previous"
+and "next" links, the link back to its cover and the cover's tab. A name from it goes only where something cannot work
+without one; it never becomes a heading, a cover's title or the bar's words. A tab names the page's title as the run
+that shows the page read it (`file.data.enscribeTitle`), so a title an include brings in, or one after a tag left open,
+is the tab's as it is the page's.
 
 This element is distinct from HTML's `<title>`, despite sharing a name. HTML's `<title>` sits in `<head>` and represents the browser tab text. Enscribe's `<title>` is a metadata field; the render-mode plugin maps it to HTML's `<title>` for browser rendering.
 

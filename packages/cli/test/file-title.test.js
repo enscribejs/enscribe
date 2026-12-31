@@ -259,6 +259,42 @@ export async function run_tests() {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
+  await block('A name where a name is needed: a website\'s tabs and menu entries (reply 97, rule 2)', async () => {
+    const pond = (title) => folderOf({
+      'index.emd': `<meta type=website>\n${title}</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds.emd">\n<item src="fish.emd">\n<item src="frogs.emd" | Frogs of the pond>\n</nav>\n`,
+      'home.emd': 'Home.\n',
+      'birds.emd': '<meta>\n<title | All the birds>\n</meta>\n\nBirds.\n',
+      'fish.emd': 'Fish.\n',
+      'frogs.emd': 'Frogs.\n',
+    });
+    const menu = (html) => [...html.matchAll(/<a class="enscribe-site-nav-link"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
+    const titled = pond('<title | Pond>\n');
+    try {
+      const r = enscribe('build', join(titled, 'index.emd'), '-o', join(titled, 'out'));
+      assert.equal(r.code, 0, `build exits 0: ${r.err}`);
+      assert.deepEqual(menu(readFileSync(join(titled, 'out', 'index.html'), 'utf8')), ['Home', 'All the birds', 'fish', 'Frogs of the pond'],
+        'a menu entry: its label, else the page\'s title, else its file\'s name; never an empty link');
+      const tab = (page) => tabOf(readFileSync(join(titled, 'out', `${page}.html`), 'utf8'));
+      assert.equal(tab('birds'), 'All the birds — Pond', 'a page\'s tab: its title');
+      assert.equal(tab('fish'), 'fish — Pond', 'with no title and no label: its own file\'s name, and no stray dash');
+      assert.equal(tab('frogs'), 'Frogs of the pond — Pond', 'with no title: its label');
+    } finally { rmSync(titled, { recursive: true, force: true }); }
+    const bare = pond('');
+    try {
+      const r = enscribe('build', join(bare, 'index.emd'), '-o', join(bare, 'out'));
+      assert.equal(r.code, 0, `build exits 0: ${r.err}`);
+      assert.equal(tabOf(readFileSync(join(bare, 'out', 'fish.html'), 'utf8')), 'fish', 'a site with no title: the page\'s own file\'s name, not the main file\'s');
+    } finally { rmSync(bare, { recursive: true, force: true }); }
+    // The live site builds its bar with the same builder, from the same model.
+    const { buildWebsiteTopBar } = await import('@enscribejs/enscribe');
+    const bar = buildWebsiteTopBar({ title: 'Pond', icon: null, homeSlug: 'home' }, [
+      { kind: 'page', slug: 'birds', title: '', pageTitle: 'All the birds', src: 'birds.emd' },
+      { kind: 'page', slug: 'fish', title: '', pageTitle: '', src: 'fish.emd' },
+    ]);
+    assert.deepEqual(menu(bar), ['All the birds', 'fish'], 'the bar\'s builder, which both sites ask, names each entry so');
+    console.log('PASS: rule 2 on a website: a menu entry is its label, else the page\'s title, else its file\'s name; a page\'s tab its title, else its label, else its own file\'s name');
+  });
+
   await block('A website with no title shows no title in its bar, built and live (reply 92)', async () => {
     const dir = folderOf({
       'site.emd': '<meta type=website>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds.emd" | Birds>\n</nav>\n',

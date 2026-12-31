@@ -234,8 +234,9 @@ the live one share that pass.
   stands in a column of its own, so that short numbers' titles line up,
   and a space stands after it whatever its width: "1.1 Aerial Transects", not "1.1Aerial Transects" (#509).
 - **An untitled heading** (a section or book part whose title element is empty — `interpreter.md`
-  §3.4) is listed by its number alone ("1", "1.1"). Only an entry with neither a number nor a title
-  is listed as "Untitled", so no link is ever empty. One rule, read by every list that names a
+  §3.4) is listed by its number alone ("1", "1.1"). An entry with neither a number nor a title is
+  listed by its file's name, when it is a part kept in its own file, and "Untitled" only with no file
+  either, so no link is ever empty (`title.md`, "Names where they are needed"). One rule, read by every list that names a
   heading: the contents listing, an article's sidebar, the book's chapter rail, the on-this-page rail,
   the prev/next links and arrows, and a separate-pages chapter's `<title>` ("1 — Book", "Untitled — Book").
 - **A note in a heading is no word of its title** (#791), as a caption's plain words leave a note

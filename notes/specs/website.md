@@ -354,11 +354,15 @@ of per-page discovery/social metadata so a shared link unfurls richly rather tha
 
 - a **`<title>` suffixed with the site name** — `"<page> — <site>"`, except the home page, which is
   the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`. `<page>` is the
-  title the page shows, as the page's run read it (`file.data.enscribeTitle`; `title.md`, "Semantic intent": the tab
-  repeats the title the page shows), an include's title among them; with none, its menu label. That last step waits for
-  Ariel (reply 93) and is one line, `static-website.js`, `untitledTab`, which a book's cover with no title asks too. A site whose main file has no title has no name: its bar shows no title and no empty link,
-  built and live (Ariel, 31 December 2026); a page's tab is the page's title alone, and the home page's is its own
-  title, else the main file's name.
+  page's name where a name is needed (`title.md`, "Names where they are needed"): its title as the page's run read it
+  (`file.data.enscribeTitle`), an include's title among them, else its menu label, else its own file's name. A site
+  whose main file has no title has no name: its bar shows no title and no empty link, built and live (Ariel, 31
+  December 2026); a page's tab is then the page's name alone, and the home page's too. Only a book's cover is its home
+  page's page: the book's chapters, at the home page's place too, each have their own tab.
+- **a menu entry's words** are the item's name where a name is needed (`title.md`, "Names where they are needed"): the
+  label the menu writes for it, else the page's title as the page's reading found it, else its file's name. A menu
+  entry is never an empty link. The built site and the live site ask the one function (`nameWhereNeeded`), given the
+  menu's model, where each page's title is put beside its label (`pageTitle`).
 - a **`<meta name="description">`** derived from the page's **first prose paragraph** (tags stripped,
   whitespace collapsed, truncated at a word boundary); omitted when the page has no paragraph. A paragraph
   inside an exhibit is the exhibit's, not the page's prose: a figure's title or words, a box's, a table's

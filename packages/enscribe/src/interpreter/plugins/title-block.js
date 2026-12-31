@@ -7,14 +7,15 @@
 // gathered into the title block, which is made at the top when there is none, after the block's own title tags. A line
 // of the <meta> that holds a title is read as its tags, so the structuring finds the title among the <meta>'s own tags. A
 // title block holds one title: each title tag after the first is shown under it and said here, at its place. The title's
-// plain words go on the run's file (ENSCRIBE_TITLE), which the tab and a website's name read after the run.
+// plain words go on the run's file (ENSCRIBE_TITLE), which the tab and a website's name read after the run, and beside
+// them the title block's `slug`, a website page's fixed name (ENSCRIBE_SLUG), which its name reads (resolvePageSlug).
 //
 // The rule is each file's: the assembler has already taken a part's file's own <title> as that part's title (assemble.js,
 // loadFileBody), so what reaches this step at the top level is the document's. A box's words, read in a run of their own,
 // are no document; nor is a table's cell, whose reading runs the gate alone (parse-inline.js, cellReaderOf).
 
 import { isEnscribeTag, makeTag } from '../../core/tag.js';
-import { ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_TITLE } from '../../core/file-data-keys.js';
+import { ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../../core/file-data-keys.js';
 import { titleBlockOf } from '../lib/classify-doc-type.js';
 import { isTitleTag, takeOwnTitles, titleLinesAsTags, titleOfMeta } from '../lib/section-kinds.js';
 import { plainWords } from '../lib/plain-words.js';
@@ -36,6 +37,7 @@ export function enscribeTitleBlock() {
       }
       if (!Array.isArray(block.content)) block.content = [];   // `<meta … />` written with no words
     }
+    file.data[ENSCRIBE_SLUG] = block?.kwargs.slug ?? null;
     if (!block || !Array.isArray(block.content)) {
       file.data[ENSCRIBE_TITLE] = '';
       return;

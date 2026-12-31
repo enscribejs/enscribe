@@ -38,9 +38,9 @@
 
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { slugifyPage, titleName, uniqueId } from '../lib/slugs.js';
-import { extractTitleFromTree, liftToCanonicalMdast } from '../index.js';
-import { titleBlockOf } from '../lib/classify-doc-type.js';
-import { ENSCRIBE_DOC_TYPE, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU } from '../../core/file-data-keys.js';
+import { VFile } from 'vfile';
+import { liftToCanonicalMdast } from '../index.js';
+import { ENSCRIBE_DOC_TYPE, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../../core/file-data-keys.js';
 import { fileStem, partNotRead } from '../../core/paths.js';
 import { placesInFile } from '../../core/content-places.js';
 
@@ -49,8 +49,8 @@ import { placesInFile } from '../../core/content-places.js';
  * spec-internal-links.md; #300/#299). The slug is the first that yields a non-empty slugifyPage:
  *   (1) `<meta slug>`  → PINNED identity;  (2) `<meta title>`;  (3) the menu/nav title;
  * with the `src` filename stem and then `"page"` as last resorts. Tiers 1–2 read the page's own
- * loaded `source`, once, and ask its title block (titleBlockOf: its `slug`; extractTitleFromTree: its title), where they
- * stand: a `<meta slug=…>` in a code block or a code span is the page's words, and a box's title is the box's (#1117,
+ * loaded `source`, once, and ask what its title block's step recorded (ENSCRIBE_SLUG: its `slug`; ENSCRIBE_TITLE: its
+ * title), by where they stand: a `<meta slug=…>` in a code block or a code span is the page's words, and a box's title is the box's (#1117,
  * #1118). Pass `source: null` (the live nav-model pass, which has no external sources) to
  * resolve at tier 3. Returns the display `title` too (tier 2 else tier 3), so a caller that needs
  * the page title does not re-parse.
@@ -66,9 +66,12 @@ import { placesInFile } from '../../core/content-places.js';
  *   a caller can say so; null otherwise. A `<meta slug>` and a file's name are the author's, and are not cut.
  */
 export function resolvePageSlug({ source = null, navTitle = '', src = null } = {}) {
-  const tree = source ? liftToCanonicalMdast(source) : null;
-  const metaSlug = titleBlockOf(tree)?.kwargs.slug ?? null;
-  const metaTitle = tree ? extractTitleFromTree(tree) : '';
+  // The page's fixed name and title as its reading's title-block step records them (ENSCRIBE_SLUG, ENSCRIBE_TITLE). A run
+  // of the page records them with the same step, after following an include and reading on past a tag left open.
+  const read = source ? new VFile() : null;
+  if (read) liftToCanonicalMdast(source, { file: read });
+  const metaSlug = read?.data[ENSCRIBE_SLUG] ?? null;
+  const metaTitle = read?.data[ENSCRIBE_TITLE] ?? '';
   let slug = '';
   let pinned = false;
   if (metaSlug) {

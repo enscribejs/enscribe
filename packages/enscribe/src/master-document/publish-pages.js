@@ -138,7 +138,7 @@ function pageShell(body, title, defaultCss, bookNav, themeVariant, themeCss = ''
   if (bookNav.backToTop) extraCss.push(pagePart('back-to-top.css'));
   if (bookNav.pageNavigation) extraCss.push(pagePart('chapter-arrows.css'));   // #293 — same gate as the bottom prev/next bar
   if (bookNav.combined) extraCss.push(pagePart('combined-nav.css'));   // #459 part 2 — the expand/collapse layer
-  if (bookNav.margin) extraCss.push(pagePart('margin.css'));   // #467 — the book+margin layering (extractBookPart stripped the compiler's copy)
+  if (bookNav.margin) extraCss.push(pagePart('margin.css'));   // #467 — the book+margin layering (renderChapter keeps the chapter alone, not the compiler's copy)
   const css = extraCss.length ? `\n${extraCss.join('\n')}` : '';
   const extraJs = (bookNav.backToTop ? `\n<script>${BACK_TO_TOP_JS}</script>` : '')
     + (bookNav.combined ? `\n<script>${COMBINED_NAV_JS}</script>` : '');   // #459 part 2 — click-to-expand
@@ -146,7 +146,7 @@ function pageShell(body, title, defaultCss, bookNav, themeVariant, themeCss = ''
     ? ` data-theme-variant="${themeVariant}"` : '';
   // #452: the book's `<config theme>` tokens — a separate <style> AFTER default.css so its `:root`
   // overrides win the cascade, mirroring the compiler's injectTheme. The compiler injected this at the
-  // document root, but renderChapter's extractBookPart discarded it (it kept only the <book-part>), so a
+  // document root, but renderChapter keeps only the chapter's <book-part>, so a
   // default-book byte-stays identical (themeCss '') while a themed book now carries its tokens on every page.
   const themeStyle = themeCss ? `\n<style>\n${themeCss}\n</style>` : '';
   return `<!DOCTYPE html>
@@ -387,7 +387,7 @@ export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }
   // untouched. pageShell guards the value (light/dark only), so a book with no pin stays byte-identical.
   const themeVariant = resolveBookThemeVariant(file);
   // #452: the book's <config theme> tokens ride the standalone shell too — the compiler injected them at
-  // the document root, but extractBookPart discarded them per chapter. A default/unknown theme → '' → the
+  // the document root, but renderChapter keeps only each chapter. A default/unknown theme → '' → the
   // shell stays byte-identical. (publishBookPageBodies, the website-embedded path, writes no head: the website's build
   // puts each book page's look in the website shell's head, the book's own theme and width else the site's (pageLook,
   // static-website.js); light or dark is the site's.)

@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { VFile } from 'vfile';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf, tabTitle } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
@@ -421,9 +421,9 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     shellAssetOpts = { assetBase: './' };
   }
 
-  // 3. the emitted live shell. Title default (#228): explicit `title` → the document's own `<title>` →
-  //    the filename. The delivery-specific asset options select siblings / cdn / inlined.
-  const shellTitle = title ?? (extractDocumentTitle(masterSource) || masterName);
+  // 3. the emitted live shell. Title default (#228): explicit `title` → the tab (tabTitle: the document's own title,
+  //    else the main file's name without its ending). The delivery-specific asset options select siblings / cdn / inlined.
+  const shellTitle = title ?? tabTitle(extractDocumentTitle(masterSource), masterName);
   writeFileGuarded(
     join(out, 'index.html'),
     emitLiveShell({ master: masterName, title: shellTitle, edit, ...shellAssetOpts, held, ...(isWebsite && { pages }) }),
@@ -672,7 +672,7 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
     warn(`${masterName} is a book written in one file: its chapters have no file of their own, so the page opens read-only (the editor edits a chapter's file)`);
   }
 
-  const fileTitle = title ?? (extractDocumentTitle(masterSource) || masterName);
+  const fileTitle = title ?? tabTitle(extractDocumentTitle(masterSource), masterName);
   // INLINED delivery (#364): embed the chrome + display bytes so the file needs no network (but to draw a
   // diagram, #715).
   const inline = delivery === 'inlined' ? readInlineChrome() : undefined;

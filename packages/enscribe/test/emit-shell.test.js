@@ -23,7 +23,7 @@ export async function run() {
     assert.throws(() => emitLiveShell({}), /master/, 'emitLiveShell requires a master filename');
     const html = emitLiveShell({ master: 'book.emd' });
     assert.ok(html.startsWith('<!DOCTYPE html>') && html.includes('</html>'), 'emits a full HTML document');
-    assert.ok(html.includes('<title>book.emd</title>'), 'title defaults to the master filename');
+    assert.ok(html.includes('<title>book</title>'), 'title defaults to the master\'s name without its ending (tabTitle)');
     assert.ok(html.includes("mountLiveShell('#enscribe-book-root', 'book.emd', opts)"),
       'the bootstrap mounts the given master via mountLiveShell (type-agnostic dispatch, #216)');
     console.log('PASS: #215 — emitLiveShell requires `master`, defaults title, mounts the master');
@@ -45,7 +45,9 @@ export async function run() {
     for (const [label, html] of Object.entries(cases)) {
       assert.strictEqual(html.split('<noscript>').length - 1, 1, `${label}: exactly one <noscript> notice`);
       assert.ok(html.includes('Please enable JavaScript'), `${label}: the notice names the JavaScript requirement`);
-      assert.ok(!html.includes('Enscribe'), `${label}: the notice is brand-free (engine code ships in every user's build)`);
+      // The notice itself: a shell with no file behind it has the tab `Enscribe Document` (core/tab-title.js).
+      const notice = html.match(/<noscript>[\s\S]*?<\/noscript>/)?.[0] ?? '';
+      assert.ok(!notice.includes('Enscribe'), `${label}: the notice is brand-free (engine code ships in every user's build)`);
       assert.ok(noscriptRe.test(html), `${label}: the notice sits immediately before the mount <div> (the blank it replaces)`);
     }
     console.log('PASS: #396 — every JS-mounted shell (live + single-file, both deliveries) carries the brand-free <noscript> fallback');

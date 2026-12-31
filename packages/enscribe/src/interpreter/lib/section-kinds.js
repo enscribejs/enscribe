@@ -150,12 +150,18 @@ export function isMetaBearing(node) {
 /** Metadata written in a structural tag's own content (interpreter.md §3.3.5): a meta-bearing tag, or a whole <meta>. */
 export const isWrittenMetadata = (node) => isMetaBearing(node) || isEnscribeTag(node, 'meta');
 const isBlankText = (node) => node?.type === 'text' && !/\S/.test(node.value ?? '');
+/** A line of `isItem`: a paragraph the reader made of such nodes written several to a line, with spaces and comments
+ *  between. */
+const lineOf = (isItem) => (node) => node?.type === 'paragraph' && (node.children ?? []).some(isItem)
+  && node.children.every((child) => isItem(child) || isComment(child) || isBlankText(child));
 /** A line of metadata: a paragraph that holds only metadata, comments and spaces (`<title | T> <author | A>`). */
-export const isMetadataLine = (node) => node?.type === 'paragraph' && (node.children ?? []).some(isWrittenMetadata)
-  && node.children.every((child) => isWrittenMetadata(child) || isComment(child) || isBlankText(child));
-/** Whether metadata names the tag's title: a <title> written for it, or one inside a whole <meta>. The assembler asks it
- *  of the metadata in a part's file's <meta> too (assemble.js, fileTitle). */
-export const namesTitle = (node) => isEnscribeTag(node, 'title') || isEnscribeTag(node, 'book-part-title')
+export const isMetadataLine = lineOf(isWrittenMetadata);
+/** A line of tags: a paragraph of tags written several to a line (`<title | Origins> <date | 2024>` in a `<meta>`). */
+export const isLineOfTags = lineOf((node) => isEnscribeTag(node));
+/** A title tag: a `<title>`, or a part's own `<book-part-title>`. */
+export const isTitleTag = (node) => isEnscribeTag(node, 'title') || isEnscribeTag(node, 'book-part-title');
+/** Whether metadata names the tag's title: a <title> written for it, or one inside a whole <meta>. */
+const namesTitle = (node) => isTitleTag(node)
   || (isEnscribeTag(node, 'meta') && (Array.isArray(node.content) ? node.content : []).some(namesTitle));
 
 /**
@@ -175,6 +181,63 @@ export function ownContentParts(node) {
     else if (!isComment(child) && !isBlankText(child)) rest.push(child);
   }
   return { metadata, rest };
+}
+
+/**
+ * The title written in a `<meta>`: its first title tag (a `<title>` or a `<book-part-title>`). A `<meta>` holds tags
+ * only, so each of its lines is read tag by tag: a title on a line with other tags (`<title | Origins> <date | 2024>`)
+ * is its title, as on a line of its own (title.md, "Semantic intent"). The one reader of a file's title: the step that
+ * settles the title block asks it for the run's title (title-block.js), a website page's name asks it of the page's
+ * reading (extractTitleFromTree), and the assembler asks it of a part's file's `<meta>` (assemble.js, fileTitle). Null
+ * when the `<meta>` holds none.
+ * @param {{ content?: object[] }} meta - a `<meta>`, its content read
+ * @returns {object|null} the title tag
+ */
+export function titleOfMeta(meta) {
+  return childrenOf(meta).flatMap((node) => (isLineOfTags(node) ? node.children : [node])).find(isTitleTag) ?? null;
+}
+
+/**
+ * The `<title>`s a file writes for itself outside its `<meta>`: at its top level, before its first part (`isPart`), on a
+ * line of their own or on a line of tags (title.md, "Semantic intent"). They are taken out of the blocks; the rest of a
+ * line stays where it was written, its other tags and comments, the spaces at its ends aside. The step after the gate
+ * gathers a document's into its title block (title-block.js); the assembler takes the first of a part's file as that
+ * file's title (assemble.js, loadFileBody).
+ * @param {object[]} blocks - the file's top-level blocks
+ * @param {(node: object) => boolean} isPart - what ends the file's top level
+ * @param {{ limit?: number }} [o] - take at most this many
+ * @returns {{ titles: object[], rest: object[] }}
+ */
+export function takeOwnTitles(blocks, isPart, { limit = Infinity } = {}) {
+  const titles = [];
+  let atTheTop = true;
+  const rest = blocks.flatMap((node) => {
+    if (atTheTop && isPart(node)) atTheTop = false;
+    if (!atTheTop || titles.length >= limit) return [node];
+    if (isEnscribeTag(node, 'title')) { titles.push(node); return []; }
+    if (!isLineOfTags(node)) return [node];
+    const taken = node.children.filter((child) => isEnscribeTag(child, 'title')).slice(0, limit - titles.length);
+    if (taken.length === 0) return [node];
+    titles.push(...taken);
+    const left = trimBlank(node.children.filter((child) => !taken.includes(child)));
+    return left.length > 0 ? [{ ...node, children: left }] : [];
+  });
+  return { titles, rest };
+}
+
+/** The lines of a `<meta>` that hold a title tag, read as their tags (spaces aside), so the structuring finds the title
+ *  among the `<meta>`'s own tags; a line with no title stays as written. */
+export function titleLinesAsTags(nodes) {
+  return nodes.flatMap((node) => (isLineOfTags(node) && node.children.some(isTitleTag) ? node.children.filter((child) => !isBlankText(child)) : [node]));
+}
+
+// The nodes, the spaces at their two ends aside.
+function trimBlank(nodes) {
+  let start = 0;
+  let end = nodes.length;
+  while (start < end && isBlankText(nodes[start])) start++;
+  while (end > start && isBlankText(nodes[end - 1])) end--;
+  return nodes.slice(start, end);
 }
 
 /**

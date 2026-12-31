@@ -23,6 +23,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "The kind of work the entry describes, which decides its fields and how the list of references shows it."
       maps_to: data-bib-type
       values: [article, book, chapter, thesis, proceedings, report, webpage, other]
       required: true

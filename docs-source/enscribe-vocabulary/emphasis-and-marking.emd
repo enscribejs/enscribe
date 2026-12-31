@@ -39,7 +39,7 @@ has already been introduced earlier in the document.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `title` | kwarg |  | The abbreviation's expansion. |
+| `title` | kwarg |  | The abbreviation spelled out, shown when the reader rests the pointer on it. |
 </table>
 
 <# #sec:sh-b | <`<b>`> #>
@@ -76,7 +76,7 @@ Use <b type=product-name | Acrobat> to read the file.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `keyword` `product-name` `lead` `offset` `other` |  |
+| `type` | kwarg | `keyword` `product-name` `lead` `offset` `other` | Why the words are bold, where they are no more important than the text around them. |
 </table>
 
 <# #sec:sh-em | <`<em>`> #>
@@ -163,7 +163,7 @@ The technical term <i type=technical | mitochondria> refers to organelles.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `foreign` `taxonomic` `technical` `thought` `ship-name` `other` | Optional classification of the italic's role. |
+| `type` | kwarg | `foreign` `taxonomic` `technical` `thought` `ship-name` `other` | Why the words are in italics, such as a foreign word or a species name, for screen readers and stylesheets. |
 </table>
 
 <# #sec:sh-kbd | <`<kbd>`> #>
@@ -230,8 +230,8 @@ and the italic goes on after it.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `what` | kwarg |  | What was lost, as the importer names it. |
-| `line` | kwarg |  | The line of the source the lost thing stood on, where the importer's reader gives one (the JATS importer's XML parser does; Pandoc's tree has no positions). |
+| `what` | kwarg |  | What the import could not bring in, as the importer names it. |
+| `line` | kwarg |  | The line of the imported file the lost thing stood on, where the importer knows it: a JATS import gives one, a Pandoc import does not. |
 </table>
 
 <# #sec:sh-output | <`<output>`> #>
@@ -298,7 +298,7 @@ The claim <s type=retracted | was unsupported> has been corrected.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `outdated` `retracted` `deleted` `other` |  |
+| `type` | kwarg | `outdated` `retracted` `deleted` `other` | Why the words are struck through. |
 </table>
 
 <# #sec:sh-samp | <`<samp>`> #>
@@ -511,7 +511,7 @@ The Chinese name <u type=proper-name | 王明> appears here.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `misspelling` `proper-name` `editorial-correction` `other` |  |
+| `type` | kwarg | `misspelling` `proper-name` `editorial-correction` `other` | Why the words are underlined. |
 </table>
 
 <# #sec:sh-var | <`<var>`> #>

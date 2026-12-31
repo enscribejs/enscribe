@@ -137,8 +137,11 @@ export function run_tests() {
     }
     if (!namedWords.length) says(false, '', 'With its word');
     says(flags.length > 0, `${flags[0]}="false"`, 'A flag that is off');
-    const kinds = (entry.shorthand_expansions ?? []).map((k) => [k, /^(\S+) (\S+)="([^"]*)"$/.exec(k.expands_to)])
-      .filter(([, m]) => m);
+    // A kind: an expansion that gives one setting and no word, read from its fields (`expands_to: { tagname, kwargs }`),
+    // as [the expansion, [, its tag, the setting, its value]].
+    const kinds = (entry.shorthand_expansions ?? [])
+      .filter((k) => !k.expands_to.positional && Object.keys(k.expands_to.kwargs ?? {}).length === 1)
+      .map((k) => [k, [null, k.expands_to.tagname, ...Object.entries(k.expands_to.kwargs)[0]]]);
     const named = kinds.filter(([k]) => k.html_name);
     says(named.length > 0, `Its kinds have tags of their own: ${named.map(([k]) => `<${k.html_name}>`).join(', ')}.`,
       'Its kinds have tags');
@@ -198,7 +201,7 @@ export function run_tests() {
       const html = k.html_name ? `<${k.html_name}><emd-title>T</emd-title><p>x</p></${k.html_name}>`
         : `<${entry.html_name} ${m[2]}="${m[3]}"><emd-title>T</emd-title><p>x</p></${entry.html_name}>`;
       if (readBack(html, m[1], 'emd-book')?.kwargs?.[m[2]] !== m[3]) {
-        fault(`the reader does not read ${html} as ${k.expands_to}`);
+        fault(`the reader does not read ${html} as ${m[1]} ${m[2]}="${m[3]}"`);
       }
     }
     if (entry.html_words === 'arguments') {

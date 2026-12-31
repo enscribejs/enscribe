@@ -7,7 +7,8 @@
 //      link as a reference link with one definition for each page of the site, an address as written, the
 //      decorative picture left out, characters as typed. A form it does not know, a picture with words, a link
 //      with no words or one naming no page make it fail, naming what it met.
-//   2. The site's address is the one the docs build is given: the root `build:site` script's --site-url.
+//   2. The site's address is the one the docs build is given: the root package.json's `config.siteUrl`, which its
+//      `build:site` script passes as --site-url.
 //   3. pageAddresses() gives each page the path the static build writes it at (one rule, the build's).
 //   4. The committed README: its marked lines say where to edit, the docs site's home page as the site's build finds
 //      it (#833), and what stands between them is what the home page makes.
@@ -93,7 +94,7 @@ Last [home][home].
 
 [^2]: Second note.
 
-<!-- The site's pages, for links in the words above and in the rest of this file: write [words][page name]. Their addresses are made from the address the docs build is given (--site-url, in the root package.json's build:site script). -->
+<!-- The site's pages, for links in the words above and in the rest of this file: write [words][page name]. Their addresses are made from the address the docs build is given (config.siteUrl, in the root package.json). -->
 
 [home]: https://example.org/site/
 
@@ -183,16 +184,21 @@ export async function run_tests() {
 
   // ── 2. The site's address is the docs build's ──────────────────────────────────────────────────
   {
-    const pkg = (script) => JSON.stringify({ scripts: { 'build:site': script } });
-    assert.equal(siteUrlOfBuild(pkg('x && node enscribe.js build docs-source/index.emd -o site --site-url https://a.example/b/ --one-file try-it')), 'https://a.example/b/');
-    assert.equal(siteUrlOfBuild(pkg('node enscribe.js build i.emd --site-url https://a.example/b')), 'https://a.example/b/', 'the folder\'s address ends in /');
-    // Read as the command reads it (finding 9): the command takes `--site-url <address>` only, and refuses an address with a query.
-    throwsNaming(() => siteUrlOfBuild(pkg('node enscribe.js build i.emd --site-url=https://a.example/b')), /--site-url/, 'a form the command does not read: it fails');
-    throwsNaming(() => siteUrlOfBuild(pkg('node enscribe.js build i.emd --site-url https://a.example/b/?x=1')), /--site-url needs/, 'an address the command refuses: it fails');
-    throwsNaming(() => siteUrlOfBuild(pkg('node enscribe.js build i.emd -o site')), /--site-url/, 'a build with no address: it fails');
-    const real = siteUrlOfBuild(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-    assert.match(real, /^https:\/\/.+\/$/, `the docs build names the site's address (${real})`);
-    console.log(`PASS: front-door — the site's address is the docs build's --site-url (${real})`);
+    // The address is data (review 4, row 18.6): the root package.json's `config.siteUrl`, read through the command's
+    // own reader of the address, which refuses what the command refuses.
+    const pkg = (siteUrl) => JSON.stringify({ ...(siteUrl === undefined ? {} : { config: { siteUrl } }), scripts: { 'build:site': 'x' } });
+    assert.equal(siteUrlOfBuild(pkg('https://a.example/b/')), 'https://a.example/b/');
+    assert.equal(siteUrlOfBuild(pkg('https://a.example/b')), 'https://a.example/b/', 'the folder\'s address ends in /');
+    throwsNaming(() => siteUrlOfBuild(pkg('https://a.example/b/?x=1')), /--site-url needs/, 'an address the command refuses: it fails');
+    throwsNaming(() => siteUrlOfBuild(pkg(undefined)), /config\.siteUrl/, 'a package with no address: it fails');
+    throwsNaming(() => siteUrlOfBuild(pkg('')), /config\.siteUrl/, 'an empty address: it fails');
+    const root = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+    const real = siteUrlOfBuild(JSON.stringify(root));
+    assert.match(real, /^https:\/\/.+\/$/, `the root package.json names the site's address (${real})`);
+    // The docs build is given that address, and no other: its script passes the package's own value (npm gives a script
+    // each `config` value as npm_package_config_<name>).
+    assert.ok(root.scripts['build:site'].includes('--site-url $npm_package_config_siteUrl '), `build:site passes config.siteUrl as --site-url (${root.scripts['build:site']})`);
+    console.log(`PASS: front-door — the site's address is the root package.json's config.siteUrl, which the docs build is given (${real})`);
   }
 
   // ── 3. Each page's address, by the build's own rule ────────────────────────────────────────────
@@ -257,6 +263,20 @@ export async function run_tests() {
     assert.ok(siteLinks.length > 0, 'the command package\'s README links to pages of the site');
     for (const { u, page } of siteLinks) assert.equal(u, `${site}${page.address}`, `the command package's README links to "${page.title}" at the build's address`);
     throwsNaming(() => checkReferenceLabels(`${readme}\nSee [the guide][no-such-page].\n`), /no-such-page/, 'a hand-written link to no page: it fails, naming it');
+    // The README is read as GitHub reads it (review 4, row 18.5): code, a code block and a comment are not text, and a
+    // definition inside one defines nothing.
+    const labelled = (body) => `${readme}\n${body}\n`;
+    for (const [body, what] of [
+      ['~~~\nSee [the guide][no-such-page].\n~~~', 'inside a ~~~ code block'],
+      ['```\nSee [the guide][no-such-page].\n```', 'inside a ``` code block'],
+      ['Before.\n\n    See [the guide][no-such-page].', 'inside an indented code block'],
+      ['Write `[the guide][no-such-page]` for a link.', 'in code'],
+      ['<!-- See [the guide][no-such-page]. -->', 'in a comment'],
+    ]) assert.doesNotThrow(() => checkReferenceLabels(labelled(body)), `a link to no page ${what} is no link: it passes`);
+    throwsNaming(() => checkReferenceLabels(labelled('~~~\n[no-such-page]: https://example.org/\n~~~\n\nSee [the guide][no-such-page].')), /no-such-page/,
+      'a definition inside a code block defines nothing: the link to it fails');
+    throwsNaming(() => checkReferenceLabels(labelled('See [the *whole* guide][no-such-page].')), /no-such-page/, 'a link whose words hold emphasis is read too');
+    assert.doesNotThrow(() => checkReferenceLabels(labelled('[Elsewhere]: https://example.org/\n\nSee [the guide][ELSEWHERE].')), 'a label matches its definition whatever its letters\' case, as GitHub reads it');
     const outside = readme.replace(readmeRegion(readme), '');
     assert.ok(!outside.includes(siteUrlOfBuild(readFileSync(join(ROOT, 'package.json'), 'utf8'))),
       'the site\'s address is not written by hand outside the marked part: the hand-written parts link through its definitions');

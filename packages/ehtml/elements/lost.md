@@ -21,6 +21,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     what:
+      summary: "What the import could not bring in, as the importer names it."
       maps_to: data-what
       required: true
       notes: |
@@ -28,6 +29,7 @@ enscribe_attributes:
         kind of node, with a raw node's format (`RawInline(html)`); for JATS,
         the XML element.
     line:
+      summary: "The line of the imported file the lost thing stood on, where the importer knows it: a JATS import gives one, a Pandoc import does not."
       maps_to: data-source-line
       required: false
       notes: |

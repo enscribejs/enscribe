@@ -107,15 +107,15 @@ const CONFIGURATION_TAGS = tagnamesInCategory('configuration');
 // read from `book-part.md`'s `shorthand_expansions` block, the one list of a
 // book part's kinds and their names (ehtml-spelling.md, "A book's parts"; the
 // vocabulary's test holds it to the kinds). The build-time vocab generator
-// skips these (they have spaces in their expands_to values) so the expansion
-// has to happen at the gate.
+// skips these (each expansion gives a setting, `kwargs: { type: … }`, which an
+// alias cannot carry) so the expansion has to happen at the gate.
 //
 // Exported (Slice B / #190): the multi-file assembler resolves a `src` on any
 // of these tags (a book master's `<chapter src>`, `<preface src>`, …) exactly as
 // it resolves `<section src>`, so it keys off THIS list — one authority, no drift.
 export const BOOK_PART_SHORTHANDS = new Set(
   (VOCABULARY['book-part']?.shorthand_expansions ?? [])
-    .filter((entry) => entry.expands_to === `book-part type="${entry.shorthand}"`)
+    .filter(({ shorthand, expands_to: to }) => to.tagname === 'book-part' && to.kwargs?.type === shorthand)
     .map((entry) => entry.shorthand),
 );
 
@@ -292,8 +292,8 @@ for (const tag of MATH_ENVIRONMENT_TAGS) {
 }
 {
   const declared = (VOCABULARY['display-math']?.shorthand_expansions ?? [])
-    .filter((e) => e.expands_to !== 'display-math')
-    .map((e) => `${e.shorthand} → ${e.expands_to}`);
+    .filter((e) => e.expands_to.positional)
+    .map((e) => `${e.shorthand} → ${e.expands_to.tagname} ${e.expands_to.positional.join(' ')}`);
   const table = MATH_ENVIRONMENT_TAGS.map((tag) => `${tag} → display-math ${tag}`);
   if (declared.join('; ') !== table.join('; ')) {
     throw new Error(
@@ -2074,19 +2074,8 @@ function needsGateVisit(node) {
  * written with its bar or its slash (`<b | >`, `<b/>`) is whole as written. Asked of the tag's canonical name.
  */
 function leftWithoutCloser(node) {
-  if (!isEnscribeTag(node) || node.form !== 'short' || node.content != null || node.selfClosing || endsInSlash(node)) return false;
+  if (!isEnscribeTag(node) || node.form !== 'short' || node.content != null || node.selfClosing) return false;
   return !wholeWithoutCloser(canonicalTagname(node.tagname), node);
-}
-
-/**
- * An opener whose last character before its `>` is a slash, as `<aside width=a/>`. The finder reads it as closing
- * itself (parser/syntax.js, `scanOpenAttrs`: a slash before `>` leaves the tag to the named-tag tokenizer), while the
- * grammar reads the slash as the end of the last value (`width` is `a/`), so the node does not say `selfClosing`
- * (#962). It is written with its slash, as the finder read it. Lifespan: until #962 makes the two readings agree;
- * then `selfClosing` says it, and this goes.
- */
-function endsInSlash(node) {
-  return /\/\s*$/.test(node.rawArgs ?? '');
 }
 
 /** Such an opener as every opener left open is: its flag, with the one warning its handler says. */

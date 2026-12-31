@@ -63,9 +63,9 @@ const NAMES = (() => {
     // A name that keeps the element's content whole (packages/ehtml/SPEC.md, `html_name_whole`): the element under
     // another name, written only where HTML's own name would be cut short.
     if (entry.html_name_whole) names.set(entry.html_name_whole, { key, kwargs: {}, whole: true });
+    // A kind with a name of its own (`<emd-chapter>`): the tag its expansion names, with the settings it gives.
     for (const e of entry.shorthand_expansions ?? []) {
-      const m = e.html_name ? /^(\S+) (\S+)="([^"]*)"$/.exec(e.expands_to ?? '') : null;
-      if (m) names.set(e.html_name, { key: m[1], kwargs: { [m[2]]: m[3] }, shorthand: e.shorthand });
+      if (e.html_name) names.set(e.html_name, { key: e.expands_to.tagname, kwargs: { ...e.expands_to.kwargs }, shorthand: e.shorthand });
     }
   }
   return names;

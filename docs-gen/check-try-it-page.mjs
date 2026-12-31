@@ -3,16 +3,17 @@
 // notation, except one section that is bare Markdown on purpose (#806): it shows a newcomer that the
 // Markdown they already type works. `lower` rewrites Markdown into tags, as it should on any other page,
 // so a sweep of the docs pages with `lower` (#772) would turn that section into tags without a word. This
-// check holds it: between the section's heading and the next heading of its level, the section holds
+// check holds it: the section, from its heading to the next heading of its level, holds
 //
-//   1. a Markdown heading (`#` … `######` and a space at the start of a line, outside a fence or code sign);
+//   1. a heading written in Markdown (`#` … `######` at the start of a line);
 //   2. a fenced code block (three or more backticks or tildes, and the line that closes them);
-//   3. a table written with bars: a row between bars, then a row of dashes, not inside a `<table>` tag.
+//   3. a table written with bars, not inside a `<table>` tag.
 //
-// Lines inside a fence, a code block sign (<``` … ```>) or a `<table>` … `</table>` count for none of these.
-//
-// The page is read by its lines, as an author types it. `node docs-gen/check-try-it-page.mjs [<file>]`
-// reads another file in its place (the page as `lower` writes it must fail).
+// The page is read as the parser reads it, into the tree a document's reading makes (review 4, row 18.4): each of the
+// three is a node of Markdown's own kind in the section (`heading`, `code`, `table`), and what stands inside a tag the
+// parser holds whole (code, written as a sign or a tag) or a `<table>` tag counts for none of them, since the reader
+// says what it is. `node docs-gen/check-try-it-page.mjs [<file>]` reads another file in its place (the page as `lower`
+// writes it must fail).
 //
 // Where the section is, is said here once: the check that keeps Markdown off the docs pages
 // (check-signs.mjs) asks markdownSectionOf for the part of the page it leaves alone.
@@ -20,64 +21,78 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readSource, buildReadingPipeline } from '@enscribejs/enscribe';
+import { TAGNAME_TO_SIGIL } from '@enscribejs/enscribe/core/tagname-sigil-map';
+import { canonicalTagname } from '../packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js';
+import { plainWords } from '../packages/enscribe/src/interpreter/lib/plain-words.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** The page, from the folder docs-source/. */
 export const TRY_IT_PAGE = 'try-it/index.emd';
-const SECTION = '<# If you would rather write Markdown #>';
-// The section's heading, with or without settings before a bar (an id, say).
-const SECTION_LINE = /^<# (?:[^|]*\| *)?If you would rather write Markdown #>\s*$/;
+const TITLE = 'If you would rather write Markdown';
+const SECTION = `<# ${TITLE} #>`;
+
+// A heading's level, 1 for a section, 2 for a sub-section and so on, whether it is written as a sign or a tag
+// (`<# … #>`, `<section | …>`) or in Markdown (`# …`); null for anything else.
+function levelOf(node) {
+  if (node.type === 'heading') return node.depth;
+  if (node.type !== 'enscribeTag') return null;
+  const sign = TAGNAME_TO_SIGIL[canonicalTagname(node.tagname)];
+  return sign && /^#+$/.test(sign) ? sign.length : null;
+}
 
 /**
- * The lines of the Markdown section: from the line after its heading to the line before the next heading of its
- * level (or the page's end), as indexes into the page's lines, and where those lines start and end in the text.
- * Null when the page has no such section.
+ * The Markdown section of the page: the nodes from the one after its heading to the one before the next heading of
+ * its level (or the page's end), and where they start and end in the text. Null when the page has no such section.
+ *
+ * @param {object} tree - the page's reading tree (readSource)
+ * @param {string} text - the page
+ * @returns {{ nodes: object[], from: number, to: number } | null}
  */
-export function markdownSectionOf(text) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex((line) => SECTION_LINE.test(line));
-  if (start === -1) return null;
-  let end = lines.findIndex((line, i) => i > start && /^<# .* #>\s*$/.test(line));
-  if (end === -1) end = lines.length;
-  const offsetOf = (n) => lines.slice(0, n).reduce((at, line) => at + line.length + 1, 0);
-  return { lines: lines.slice(start + 1, end), from: offsetOf(start + 1), to: Math.min(offsetOf(end), text.length) };
+export function markdownSectionOf(tree, text) {
+  const blocks = tree.children ?? [];
+  const at = blocks.findIndex((n) => n.type === 'enscribeTag' && levelOf(n) != null && plainWords(n.content) === TITLE);
+  if (at === -1) return null;
+  const level = levelOf(blocks[at]);
+  let end = blocks.findIndex((n, i) => i > at && levelOf(n) != null && levelOf(n) <= level);
+  if (end === -1) end = blocks.length;
+  return {
+    nodes: blocks.slice(at + 1, end),
+    from: blocks[at].position.end.offset,
+    to: end < blocks.length ? blocks[end].position.start.offset : text.length,
+  };
+}
+
+/**
+ * What the Markdown section no longer holds, in a reader's words; null when the page has no such section.
+ *
+ * @param {string} text - the page
+ * @param {import('unified').Processor} [processor] - a reading pipeline already built
+ * @returns {string[] | null}
+ */
+export function markdownMissing(text, processor = buildReadingPipeline()) {
+  const section = markdownSectionOf(readSource(text, {}, processor).tree, text);
+  if (!section) return null;
+  const kinds = new Set();
+  (function walk(node) {
+    if (node.type === 'enscribeTag' && canonicalTagname(node.tagname) === 'table') return;   // a <table> tag's rows
+    kinds.add(node.type);
+    for (const child of node.children ?? []) walk(child);
+    if (Array.isArray(node.content)) for (const child of node.content) walk(child);
+  })({ type: 'root', children: section.nodes });
+  return [
+    kinds.has('heading') ? null : 'a Markdown heading (a line that begins with `#`)',
+    kinds.has('code') ? null : 'a fenced code block (between two lines of three backticks)',
+    kinds.has('table') ? null : 'a table written with bars, not inside a `<table>` tag',
+  ].filter(Boolean);
 }
 
 function runCheck(PAGE) {
-  const found = markdownSectionOf(readFileSync(PAGE, 'utf8'));
-  if (!found) {
+  const missing = markdownMissing(readFileSync(PAGE, 'utf8'));
+  if (missing == null) {
     console.error(`check-try-it-page: ${PAGE} has no section headed ${SECTION}.`);
     process.exit(1);
   }
-  const section = found.lines;
-
-  let heading = false;
-  let fence = false;
-  let table = false;
-  let fenceRun = null; // the backticks or tildes that opened the fence the line is in
-  let inSign = false; // inside a code block sign, <``` … ```>
-  let inTableTag = false; // inside <table …> … </table>
-  section.forEach((line, i) => {
-    if (fenceRun) {
-      if (new RegExp(`^${fenceRun[0] === '~' ? '~' : '`'}{${fenceRun.length},}\\s*$`).test(line)) { fenceRun = null; fence = true; }
-      return;
-    }
-    if (inSign) { if (/```>\s*$/.test(line)) inSign = false; return; }
-    const opener = /^(`{3,}|~{3,})(.*)$/.exec(line);
-    if (opener && !(opener[1][0] === '`' && opener[2].includes('`'))) { fenceRun = opener[1]; return; }
-    if (/^<```/.test(line)) { inSign = !/```>\s*$/.test(line.slice(4)); return; }
-    if (/^<table\b/.test(line)) { inTableTag = true; return; }
-    if (inTableTag) { if (/^<\/table>/.test(line)) inTableTag = false; return; }
-    if (/^#{1,6}(?: |$)/.test(line)) heading = true;
-    if (/^\|.*\|\s*$/.test(line) && /^\|?\s*:?-{3,}/.test(section[i + 1] ?? '')) table = true;
-  });
-
-  const missing = [
-    heading ? null : 'a Markdown heading (a line that begins with `#`)',
-    fence ? null : 'a fenced code block (between two lines of three backticks)',
-    table ? null : 'a table written with bars, not inside a `<table>` tag',
-  ].filter(Boolean);
-
   if (missing.length > 0) {
     console.error(`check-try-it-page: the section "${SECTION}" of ${PAGE} is to stay in Markdown (notes/specs/documentation.md, the Try It row), and it no longer holds:`);
     for (const what of missing) console.error(`  - ${what}`);

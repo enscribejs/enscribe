@@ -20,6 +20,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     position:
+      summary: "Where the note's words are shown: gathered at the end, gathered as footnotes, or in the margin beside its number."
       maps_to: data-note-placement
       values: [end, foot, margin]
       default: end
@@ -32,6 +33,7 @@ enscribe_attributes:
         which the gate writes as "margin".
         Numbering is independent of position. Document-wide default is "end".
     placement:
+      summary: "Another name for `position`, read as it: `<note placement=foot>` is `<note position=foot>`."
       maps_to: data-note-placement
       values: [end, foot, margin]
       notes: |
@@ -39,6 +41,7 @@ enscribe_attributes:
         output), which the gate writes as "position". A note given both, with
         two places, is placed by "placement", and the run says so.
     type:
+      summary: "The note's role; most notes are the author's own comments."
       maps_to: data-note-type
       values: [substantive, technical, editorial, translator, other]
       default: substantive

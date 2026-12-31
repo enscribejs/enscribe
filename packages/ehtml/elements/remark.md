@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     name:
+      summary: "The remark's name, shown in parentheses after \"Remark\"; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: name
       notes: |
@@ -27,6 +28,7 @@ enscribe_attributes:
         `<name>` child): the first is its name.
   booleans:
     numbered:
+      summary: "Whether this remark is numbered; with no flag, it is numbered when it has a label."
       handled_by: handler
       notes: |
         Whether this remark is numbered; with no flag, it is numbered when it

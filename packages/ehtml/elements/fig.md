@@ -36,6 +36,7 @@ enscribe_attributes:
       be inverted too.
   kwargs:
     src:
+      summary: "The picture the figure shows: its file or web address, or `@id` for a picture stored in the document's `<data>`."
       file: shown
       handled_by: handler
       notes: |
@@ -67,6 +68,7 @@ enscribe_attributes:
         packaged into an `assets/` dir on `export-jats --package`;
         DTD-valid. The opaque-store design is `notes/specs/data-store.md`.)
     alt:
+      summary: "The picture's description for a reader who cannot see it; with none, the caption's words are used."
       handled_by: handler
       notes: |
         Alt text for the generated <img> when src is present. Recommended
@@ -74,6 +76,7 @@ enscribe_attributes:
         handler falls back to the figcaption text. Ignored when src is
         absent.
     align:
+      summary: "Where the picture stands in the column, with no text beside it."
       maps_to: data-align
       values: [left, right, center, full-width]
       notes: |
@@ -85,6 +88,7 @@ enscribe_attributes:
         picture, the run says that it places a picture and this figure has
         none (render-quality RQ-FRM-S9, #832).
     width:
+      summary: "The picture's width, as a share of the column or as a length; it is never wider than the column."
       maps_to: data-width
       notes: |
         The picture's width, as a share of the column or as a length. `50%`
@@ -99,12 +103,14 @@ enscribe_attributes:
         `align=full-width` it is not used, and the run says so
         (render-quality RQ-FRM-M11, RQ-FRM-S9, #832).
     type:
+      summary: "The kind of content the figure holds."
       maps_to: data-figure-type
       values: [image, table, code, equation, diagram, multi-part, other]
       notes: |
         Optional classification of the figure's content. Maps to JATS
         fig content-type or to wrapping element choices.
     caption:
+      summary: "The figure's caption; like the text, it can hold mathematics, links and citations. With none, the words after `|` are the caption."
       role: content
       lifts_to_child: caption
       notes: |
@@ -116,6 +122,7 @@ enscribe_attributes:
         caption. With no caption given, the pipe content is the caption (the
         figure-as-pipe-caption form).
     title:
+      summary: "The figure's title, at its head; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: title
       notes: |
@@ -124,6 +131,7 @@ enscribe_attributes:
         (notes/specs/recursive-content-spec.md, "Attributes that are content").
   booleans:
     numbered:
+      summary: "Whether this figure is numbered; with no flag, the document's `number-figures` setting decides, then whether it has a label."
       handled_by: handler
       notes: |
         Whether this figure is numbered; with no flag and no setting for its
@@ -134,6 +142,7 @@ enscribe_attributes:
         kind (notes/specs/interpreter.md §3.7). It counts in the document's
         figure sequence.
     border:
+      summary: "Whether the figure is drawn with an outline, which the theme's stylesheet draws."
       handled_by: handler
       default: false
       notes: |
@@ -165,7 +174,7 @@ jats_counterpart:
     already self-contained); lone-file export leaves the href as-authored.
 shorthand_expansions:
   - shorthand: figure
-    expands_to: fig
+    expands_to: { tagname: fig }
     notes: |
       `<figure>` is an accepted authoring alias for the canonical
       `<fig>`, recorded in `DESIGN.md` §"Frameable elements: a shared

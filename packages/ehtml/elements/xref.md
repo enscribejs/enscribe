@@ -21,6 +21,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     target:
+      summary: "The id of what the reference points to, written `<xref @eqn:model>`; only an id with a colon in it can be found."
       handled_by: handler
       notes: |
         The id of the element being referenced. The canonical form uses the
@@ -35,6 +36,7 @@ enscribe_attributes:
         can be resolved. Non-colon ids produce an unresolved error marker.
         This restriction may be relaxed in a future slice.
     type:
+      summary: "A kind for the link, for a stylesheet or a script; it does not change the words the reference shows."
       maps_to: data-xref-type
       values: [auto, figure, table, equation, section, sub-section, note, listing, theorem, other]
       default: auto
@@ -44,6 +46,7 @@ enscribe_attributes:
         prints. That text comes from the target id's prefix and from
         `format`.
     format:
+      summary: "What the reference shows: `number` gives the number alone, for a sentence that already names the kind; `default` gives the word and the number."
       maps_to: data-xref-format
       values: [number, default]
       default: default
@@ -60,6 +63,7 @@ enscribe_attributes:
         and `label-only` are reserved (see "Reserved values" below).
   booleans:
     link:
+      summary: "Whether the reference is a link the reader can follow; `-link` shows its words without the link."
       handled_by: handler
       default: true
       notes: |
@@ -70,6 +74,7 @@ enscribe_attributes:
         navigable anchor (e.g. inside a passage that itself describes the
         cross-reference rather than invoking it).
     preview:
+      summary: "Whether resting the pointer on the reference shows a preview of what it points to."
       handled_by: handler
       default: true
       notes: |
@@ -79,6 +84,7 @@ enscribe_attributes:
         to the rendered anchor; the hover-preview script's attacher
         skips elements with that attribute.
     title:
+      summary: "Not used yet: writing it changes nothing."
       handled_by: handler
       default: true
       notes: |

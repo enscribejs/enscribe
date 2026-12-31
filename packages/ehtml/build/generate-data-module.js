@@ -31,10 +31,8 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import yaml from 'js-yaml';
 import { compileInterchange, readTable } from './interchange.js';
-
-const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
+import { readEntryFile } from './entry-file.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const VOCAB_DIR = join(__dirname, '..', 'elements');
@@ -44,12 +42,6 @@ const OUTPUT_PATH = join(__dirname, '..', 'src', 'data.js');
 // them. Same generator, same freshness check (check-data-fresh.js).
 const INTERCHANGE_DIR = join(__dirname, '..', 'interchange');
 const INTERCHANGE_OUTPUT_PATH = join(__dirname, '..', 'src', 'interchange.js');
-
-function parseFrontmatter(source) {
-  const m = source.match(FRONTMATTER_RE);
-  if (!m) return null;
-  return yaml.load(m[1]);
-}
 
 /**
  * Phase 5 slice 5a (2026-05-29): walk a vocab spec and normalize every
@@ -100,18 +92,9 @@ function loadVocabularySource(vocabDir) {
 
   for (const file of fileList) {
     const path = join(vocabDir, file);
-    const src = readFileSync(path, 'utf8');
-    let spec;
-    try {
-      spec = parseFrontmatter(src);
-    } catch (err) {
-      errors.push({ file, error: err });
-      throw new Error(
-        `[ehtml] YAML parse failed in ${file}: ${err.message?.split('\n')[0] ?? err}\n` +
-        `Build-time generator fails loudly on malformed YAML — fix the source file and re-run \`npm run build\`.`,
-      );
-    }
-    if (!spec) continue; // tolerate frontmatter-less files (README/SPEC.md)
+    // Every file of elements/ is an entry: one with no frontmatter, malformed YAML or no element stops the build,
+    // named (entry-file.js; review 4, row 18.7).
+    const { data: spec } = readEntryFile(readFileSync(path, 'utf8'), file);
     // Phase 5 slice 5a (2026-05-29): lift maps_to from string to target-
     // keyed object form. Vocab YAMLs continue to author `maps_to: id`
     // (the simple HTML case reads naturally) and the generator normalizes
@@ -129,7 +112,7 @@ function loadVocabularySource(vocabDir) {
     // and silently overwrote it; keying by the filename (the tag the author
     // writes) is the correct identity and is byte-identical for every pre-existing
     // element (verified: filename === html_output.element for all of them).
-    if (!spec.html_output?.element) continue; // not a renderable vocab element
+    if (!spec.html_output?.element) throw new Error(`[ehtml] elements/${file} names no element (html_output.element): every file of elements/ is a vocabulary entry`);
     const key = file.replace(/\.md$/, '');
     if (entries.has(key)) {
       // eslint-disable-next-line no-console
@@ -138,25 +121,23 @@ function loadVocabularySource(vocabDir) {
     entries.set(key, { ...spec, _sourceFile: file });
   }
 
-  // AUD-12 shorthand-alias machinery — post-loop. For entries with
-  // `shorthand_expansions` where `expands_to` is a bare vocabulary key
-  // (no space — complex expansions like 'book-part book-part-type="chapter"'
-  // are skipped, matching the loader), register the shorthand as a key
-  // sharing the spec object reference of its target.
+  // AUD-12 shorthand-alias machinery — post-loop. A shorthand whose expansion is a tag and nothing more (its
+  // `expands_to` gives no words and no settings: `{ tagname: blockquote }`) is a second name of that entry: it is
+  // registered as a key sharing the spec object of its target. An expansion that gives a word or a setting
+  // (`{ tagname: book-part, kwargs: { type: chapter } }`) is made at the gate, which reads the same fields.
   const aliases = [];
   for (const [, spec] of entries) {
     if (!spec.shorthand_expansions) continue;
-    for (const expansion of spec.shorthand_expansions) {
-      const { shorthand, expands_to } = expansion;
-      if (!shorthand || !expands_to) continue;
-      if (expands_to.includes(' ')) continue;
-      if (!entries.has(expands_to)) continue;
+    for (const { shorthand, expands_to: to } of spec.shorthand_expansions) {
+      if (!shorthand || !to?.tagname) continue;
+      if (to.positional || to.kwargs) continue;
+      if (!entries.has(to.tagname)) continue;
       if (entries.has(shorthand)) {
         // eslint-disable-next-line no-console
         console.warn(`[ehtml] shorthand alias "${shorthand}" conflicts with existing key`);
         continue;
       }
-      aliases.push({ shorthand, expands_to });
+      aliases.push({ shorthand, expands_to: to.tagname });
     }
   }
 

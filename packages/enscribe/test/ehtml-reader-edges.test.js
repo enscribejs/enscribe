@@ -65,7 +65,7 @@ export function run() {
   }
   {
     const { tree, file } = readHtmlFixture('chapter-alone.html');
-    const chapter = VOCABULARY['book-part'].shorthand_expansions.find((e) => e.expands_to === 'book-part type="chapter"').html_name;
+    const chapter = VOCABULARY['book-part'].shorthand_expansions.find((e) => e.expands_to.tagname === 'book-part' && e.expands_to.kwargs?.type === 'chapter').html_name;
     const at = lineOf('chapter-alone.html', `<${chapter}`);
     assert.deepEqual(file.messages.map((m) => m.line), [at], `the chapter is said once, at its line: ${file.messages.map((m) => `${m.line}: ${m.reason}`).join(' | ')}`);
     assert.match(file.messages[0].reason, new RegExp(`<${chapter}>.*book`), `the message says a chapter stands in a book: ${file.messages[0].reason}`);

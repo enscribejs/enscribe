@@ -20,6 +20,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "The kind of list of notes, such as one chapter's notes; Enscribe sets it when it gathers the notes, and an author does not write it."
       maps_to: data-note-list-type
       values: [end-notes, chapter-notes, footnotes-collected, other]
       default: end-notes

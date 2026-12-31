@@ -35,6 +35,7 @@ const _a = Object.freeze({
       },
       "kwargs": {
         "href": {
+          "summary": "Where the link leads; a relative address is read from the folder of the file the link is written in.",
           "file": "linked",
           "maps_to": {
             "html": "href",
@@ -42,6 +43,7 @@ const _a = Object.freeze({
           "notes": "The URL or fragment identifier the anchor points to. Required\nfor hyperlinks; optional for anchors used as link targets.\nA relative address names a file, read from the folder of the file\nthe link is written in, as a picture's `src` is: in a chapter\n`ch/one.emd`, `notes.pdf` is `ch/notes.pdf`. A page's name, a place,\na web address and a name from `/` are not read so.\n",
         },
         "target": {
+          "summary": "How the link opens; `_blank` opens it in a new tab or window.",
           "maps_to": {
             "html": "target",
           },
@@ -54,12 +56,14 @@ const _a = Object.freeze({
           "notes": "How the link opens. _blank opens in a new tab/window.\n",
         },
         "rel": {
+          "summary": "How the page relates to the link's target, such as `nofollow` or `noopener`.",
           "maps_to": {
             "html": "rel",
           },
           "notes": "Relationship between the current document and the link target.\nCommon values: nofollow, noopener, noreferrer, external.\n",
         },
         "title": {
+          "summary": "The words shown when the reader rests the pointer on the link.",
           "maps_to": {
             "html": "title",
           },
@@ -68,6 +72,7 @@ const _a = Object.freeze({
       },
       "booleans": {
         "download": {
+          "summary": "Whether the browser saves the linked file instead of opening it; an export leaves it out.",
           "maps_to": {
             "html": "download",
           },
@@ -78,6 +83,7 @@ const _a = Object.freeze({
       "positional": [
         {
           "name": "href",
+          "summary": "Where the link leads, written first in the tag; an address that starts with `#` or holds a space or `>` needs `href=`.",
           "kind": "address",
           "notes": "The link target as the first positional argument:\n`<a https://example.com | text>`. The normalize-to-canonical gate\npromotes it to the `href` kwarg (the explicit `href=` form wins if\nboth are given). Covers ordinary absolute/relative URLs and query\nstrings unquoted; a fragment-only target (`#sec`) must use\n`href=\"#sec\"` because a leading `#` is the id sigil, and a URL\ncontaining `>` or spaces must use the `href=\"...\"` kwarg (there is no\nquoted-positional form).\n",
         },
@@ -174,6 +180,7 @@ const _abbr = Object.freeze({
       },
       "kwargs": {
         "title": {
+          "summary": "The abbreviation spelled out, shown when the reader rests the pointer on it.",
           "maps_to": {
             "html": "title",
           },
@@ -233,6 +240,7 @@ const _abstract = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "The kind of abstract, such as one in headed parts (Background, Methods, Results, Conclusion) or one of flowing prose.",
           "maps_to": {
             "html": "data-abstract-type",
           },
@@ -247,6 +255,7 @@ const _abstract = Object.freeze({
           "notes": "Distinguishes abstract types. Structured abstracts have explicit\nsub-section headings (Background, Methods, Results, Conclusion);\nunstructured abstracts are flowing prose.\n",
         },
         "word-limit": {
+          "summary": "The journal's word limit for this abstract, kept as a record; Enscribe does not count the words.",
           "maps_to": {
             "html": "data-word-limit",
           },
@@ -543,6 +552,7 @@ const _article = Object.freeze({
       },
       "kwargs": {
         "numbering-style": {
+          "summary": "Not used yet: the page's numbers do not change with it.",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -554,6 +564,7 @@ const _article = Object.freeze({
           "default": "arabic",
         },
         "note-position": {
+          "summary": "Not read on this tag: `<config note-position=margin />` puts the notes in the margin.",
           "maps_to": {
             "html": "data-note-position",
           },
@@ -639,6 +650,7 @@ const _aside = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "The kind of box, which can change how it is shown and how it is exported.",
           "maps_to": {
             "html": "data-aside-type",
           },
@@ -654,11 +666,13 @@ const _aside = Object.freeze({
           "notes": "Optional classification of the aside's role. Affects rendering\n(callouts get visual emphasis; sidebars get layout treatment).\nMaps to JATS via boxed-text content-type at export.\n",
         },
         "title": {
+          "summary": "The title at the top of the box; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "title",
           "notes": "The title at the top of the aside (the frameable title-top convention, #31);\nlike the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `title=\"…\"` and a <title> child are read alike\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
         },
         "caption": {
+          "summary": "The caption at the foot of the box, after its number when the box is numbered.",
           "role": "content",
           "lifts_to_child": "caption",
           "notes": "The caption at the foot of the aside (frameable caption-bottom convention,\n#31), with the \"Box N.\" label folded in when numbered; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference.\n`caption=\"…\"` and a <caption> child are read alike (notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
@@ -666,10 +680,12 @@ const _aside = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this box is numbered; with no flag, the document's `number-boxes` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this aside is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-boxes />`, or\n`number-boxes=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). A numbered aside counts in its\nOWN \"Box N\" series (the `box` counter, xref-prefix `box`), not the figure\ncounter.\n",
         },
         "border": {
+          "summary": "Whether the box is drawn with an outline; `-border` takes it away.",
           "handled_by": "handler",
           "default": true,
           "notes": "Frameable surface (#31). **On by default for boxed prose** — the\nvisual box is the point of a callout / sidebar. Use -border to\nsuppress the outline.\n",
@@ -731,6 +747,7 @@ const _author = Object.freeze({
       },
       "booleans": {
         "corresponding": {
+          "summary": "Whether this author is the corresponding author.",
           "maps_to": {
             "html": "corresponding",
           },
@@ -740,18 +757,22 @@ const _author = Object.freeze({
       },
       "kwargs": {
         "name": {
+          "summary": "The author's name, the same as a `<name>` inside the `<author>`.",
           "lifts_to_child": "name",
           "notes": "The author's name. Authored as a kwarg, lifted at the\nnormalize-to-canonical gate to a <name> child tag. Equivalent\nto authoring <name | ...> inside the <author>'s child-tag form.\n",
         },
         "affiliation": {
+          "summary": "The institution the author belongs to, the same as an `<affiliation>` inside the `<author>`.",
           "lifts_to_child": "affiliation",
           "notes": "Author's institutional affiliation. Lifts to <affiliation>.\n",
         },
         "orcid": {
+          "summary": "The author's ORCID identifier, the same as an `<orcid>` inside the `<author>`.",
           "lifts_to_child": "orcid",
           "notes": "Author's ORCID identifier (e.g., 0000-0000-0000-0000). Lifts\nto <orcid>.\n",
         },
         "email": {
+          "summary": "The author's email address, the same as an `<email>` inside the `<author>`.",
           "lifts_to_child": "email",
           "notes": "Author's contact email address. Lifts to <email>.\n",
         },
@@ -837,6 +858,7 @@ const _b = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "Why the words are bold, where they are no more important than the text around them.",
           "maps_to": {
             "html": "data-bold-type",
           },
@@ -904,6 +926,7 @@ const _bib_entry = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "The kind of work the entry describes, which decides its fields and how the list of references shows it.",
           "maps_to": {
             "html": "data-bib-type",
           },
@@ -1055,6 +1078,7 @@ const _bibliography = Object.freeze({
       },
       "kwargs": {
         "style": {
+          "summary": "Not used yet: a citation style for this list alone.",
           "maps_to": {
             "html": "data-bibliography-style",
           },
@@ -1067,6 +1091,7 @@ const _bibliography = Object.freeze({
           "notes": "Future — not yet implemented: the interpreter does not read this kwarg\nor emit data-bibliography-style. Planned: how the bibliography is\nrendered; typically inherits from the document-level citation-style,\nwith this kwarg overriding for the bibliography rendering specifically.\n",
         },
         "sort": {
+          "summary": "Not used yet: the order of the list's works.",
           "maps_to": {
             "html": "data-bibliography-sort",
           },
@@ -1080,6 +1105,7 @@ const _bibliography = Object.freeze({
           "notes": "Future — not yet implemented: the interpreter does not read this kwarg\nor emit data-bibliography-sort. Planned: how bibliography entries are\nsorted. \"alpha\" is alphabetical by author surname (default for\nauthor-year styles); \"citation-order\" is the order in which entries are\nfirst cited (default for numbered styles).\n",
         },
         "references-from": {
+          "summary": "Which works the list shows: every work the document cites, those cited in one labelled chapter or section, or every work of the libraries.",
           "maps_to": {
             "html": "data-references-from",
           },
@@ -1087,6 +1113,7 @@ const _bibliography = Object.freeze({
           "notes": "Where the list's works come from (interpreter.md §3.12, \"What a list\nholds\"; design-list-scope-1.md, reply 39-100). \"anywhere\", the default:\nevery work the document cites, wherever the list stands. \"@label\", a\nlabel written on a section, a chapter, a part or a titled list: the\nworks cited inside it, numbered from 1 in that list. \"@label\" naming a\nlibrary (<library #label>): every work of that library. \"library\":\nevery work of every library, cited or not, the cited ones first; the\nlist carries data-bibliography-type=\"full\". A label that names nothing,\nor something else, is said, and the list shows no work. The page\nwrites the value as written, where it is not the default.\n",
         },
         "type": {
+          "summary": "The older spelling of `references-from`: `full` lists every work of the libraries.",
           "maps_to": {
             "html": "data-bibliography-type",
           },
@@ -1100,6 +1127,7 @@ const _bibliography = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether a titled list's heading is numbered like a section's; a list with no title has no heading.",
           "maps_to": {
             "html": "numbered",
           },
@@ -1107,6 +1135,7 @@ const _bibliography = Object.freeze({
           "notes": "Whether a titled list's title takes a number, as a section's does. Off\nby default: a list's title has no number unless its author writes\n+numbered (design-list-title-2.md, point 5; reply 39-88). With\n+numbered and number-sections on, the title takes the next number of\nits depth, and what the list holds after its works is numbered under\nit. A bare list has no title, so the flag does nothing there.\n",
         },
         "listed": {
+          "summary": "Whether a titled list's heading appears in the contents; `-listed` keeps it out.",
           "maps_to": {
             "html": "listed",
           },
@@ -1187,12 +1216,14 @@ const _blockquote = Object.freeze({
       },
       "kwargs": {
         "cite": {
+          "summary": "The web address of the source quoted; to cite a work of the libraries, put a `<cite>` inside the quotation.",
           "maps_to": {
             "html": "cite",
           },
           "notes": "URL of the source being quoted. Maps to HTML's standard cite\nattribute on <blockquote>. For inline citation references\n(citing a bibliography entry), use a <cite> element inside the\nblockquote instead.\n",
         },
         "type": {
+          "summary": "The kind of quotation, which can change how it is shown and how it is exported.",
           "maps_to": {
             "html": "data-blockquote-type",
           },
@@ -1222,7 +1253,9 @@ const _blockquote = Object.freeze({
     "shorthand_expansions": [
       {
         "shorthand": "quote",
-        "expands_to": "blockquote",
+        "expands_to": {
+          "tagname": "blockquote",
+        },
         "notes": "Authoring shortcut. <quote> is the preferred authoring form;\n<blockquote> is the eHTML element. The shorthand expands at\nthe interpreter; the rendered HTML uses HTML's native <blockquote>.\n",
       },
     ],
@@ -1459,6 +1492,7 @@ const _book_part = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "The kind of part, such as a chapter or an appendix; writing `<chapter>`, `<appendix>` and the like sets it.",
           "maps_to": {
             "html": "book-part-type",
           },
@@ -1494,6 +1528,7 @@ const _book_part = Object.freeze({
           "notes": "The kind of book-part. Authored as `type` (the prefix is redundant inside a\n<book-part>); renders to the HTML/BITS attribute `book-part-type` (maps_to).\nDistinct from <meta type>, which is the document class. Always present in\neHTML; the shorthand layer typically supplies it via a shorthand element\nname (e.g., <chapter> sets it to \"chapter\").\n\n`bibliography` is the part that holds a book's list of references at the\nbook's level, and the words written after the list up to the next part\n(#994). Book structuring makes it around the list: its title is the list's\nown title (`<bibliography | Cited Works>`), and it carries -numbered unless\nthe list carries +numbered. An author does not have to write it; one\nan author writes is numbered unless it carries -numbered, as any part. It\nhas no entry in `regions`: it stands where its list is written\n(notes/specs/interpreter.md, \"Book placement\").\n",
         },
         "numbering-style": {
+          "summary": "Not used yet: the part's numbers do not change with it.",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -1505,6 +1540,7 @@ const _book_part = Object.freeze({
           ],
         },
         "note-position": {
+          "summary": "Not read on this tag: `<config note-position=margin />` puts the notes in the margin.",
           "maps_to": {
             "html": "data-note-position",
           },
@@ -1517,6 +1553,7 @@ const _book_part = Object.freeze({
       },
       "booleans": {
         "listed": {
+          "summary": "Whether this part appears in the contents; `-listed` leaves it out, and the part is still shown.",
           "maps_to": {
             "html": "listed",
           },
@@ -1524,6 +1561,7 @@ const _book_part = Object.freeze({
           "notes": "Whether this book-part appears in the generated table of contents. On by\ndefault; -listed keeps it OUT of the contents, regardless of toc-depth\n(#218) — e.g. a preface or an index chapter that should not appear in the\ncontents. Display-only: it still renders; it is only absent from the\ncontents listing. See notes/specs/toc-and-numbering.md. The default renders\nno attribute; -listed renders the transparent listed=\"false\" form.\n",
         },
         "numbered": {
+          "summary": "Whether this part is numbered; `-numbered` gives it and its sections no number, and the count skips it.",
           "maps_to": {
             "html": "numbered",
           },
@@ -1572,64 +1610,119 @@ const _book_part = Object.freeze({
     "shorthand_expansions": [
       {
         "shorthand": "chapter",
-        "expands_to": "book-part type=\"chapter\"",
+        "expands_to": {
+          "tagname": "book-part",
+          "kwargs": {
+            "type": "chapter",
+          },
+        },
         "html_name": "emd-chapter",
         "notes": "The most common book-part type.",
       },
       {
         "shorthand": "part",
-        "expands_to": "book-part type=\"part\"",
+        "expands_to": {
+          "tagname": "book-part",
+          "kwargs": {
+            "type": "part",
+          },
+        },
         "html_name": "emd-part",
         "notes": "A named major division that holds the chapters after it (\"Part I Foundations\"; Enscribe writes \"Part I\").",
       },
       {
         "shorthand": "appendix",
-        "expands_to": "book-part type=\"appendix\"",
+        "expands_to": {
+          "tagname": "book-part",
+          "kwargs": {
+            "type": "appendix",
+          },
+        },
         "html_name": "emd-appendix",
         "notes": "Typically appears in book-back.",
       },
       {
         "shorthand": "preface",
-        "expands_to": "book-part type=\"preface\"",
+        "expands_to": {
+          "tagname": "book-part",
+          "kwargs": {
+            "type": "preface",
+          },
+        },
         "html_name": "emd-preface",
         "notes": "Front-matter prose by the author. Typically in book-front.",
       },
       {
         "shorthand": "foreword",
-        "expands_to": "book-part type=\"foreword\"",
+        "expands_to": {
+          "tagname": "book-part",
+          "kwargs": {
+            "type": "foreword",
+          },
+        },
         "html_name": "emd-foreword",
         "notes": "Front-matter prose by someone other than the author.",
       },
       {
         "shorthand": "introduction",
-        "expands_to": "book-part type=\"introduction\"",
+        "expands_to": {
+          "tagname": "book-part",
+          "kwargs": {
+            "type": "introduction",
+          },
+        },
         "html_name": "emd-introduction",
       },
       {
         "shorthand": "conclusion",
-        "expands_to": "book-part type=\"conclusion\"",
+        "expands_to": {
+          "tagname": "book-part",
+          "kwargs": {
+            "type": "conclusion",
+          },
+        },
         "html_name": "emd-conclusion",
       },
       {
         "shorthand": "glossary",
-        "expands_to": "book-part type=\"glossary\"",
+        "expands_to": {
+          "tagname": "book-part",
+          "kwargs": {
+            "type": "glossary",
+          },
+        },
         "notes": "A book context only: in an article <glossary> is the glossary tag. No HTML name of its own, since glossary is that tag's name: written <emd-book-part type=\"glossary\">.",
       },
       {
         "shorthand": "dedication",
-        "expands_to": "book-part type=\"dedication\"",
+        "expands_to": {
+          "tagname": "book-part",
+          "kwargs": {
+            "type": "dedication",
+          },
+        },
         "html_name": "emd-dedication",
         "notes": "Front-matter dedication. Typically in book-front.",
       },
       {
         "shorthand": "afterword",
-        "expands_to": "book-part type=\"afterword\"",
+        "expands_to": {
+          "tagname": "book-part",
+          "kwargs": {
+            "type": "afterword",
+          },
+        },
         "html_name": "emd-afterword",
         "notes": "Back-matter closing prose. Typically in book-back.",
       },
       {
         "shorthand": "colophon",
-        "expands_to": "book-part type=\"colophon\"",
+        "expands_to": {
+          "tagname": "book-part",
+          "kwargs": {
+            "type": "colophon",
+          },
+        },
         "html_name": "emd-colophon",
         "notes": "Back-matter note on how the book was made. Typically in book-back.",
       },
@@ -1762,6 +1855,7 @@ const _book = Object.freeze({
       },
       "kwargs": {
         "numbering-style": {
+          "summary": "Not used yet: the page's numbers do not change with it.",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -1773,6 +1867,7 @@ const _book = Object.freeze({
           "default": "arabic",
         },
         "note-position": {
+          "summary": "Not read on this tag: `<config note-position=margin />` puts the notes in the margin.",
           "maps_to": {
             "html": "data-note-position",
           },
@@ -1902,30 +1997,37 @@ const _cite = Object.freeze({
       },
       "kwargs": {
         "keys": {
+          "summary": "The works cited, named by their keys after the tag's name; several keys make one citation.",
           "handled_by": "handler",
           "notes": "One or more citation keys, supplied as positional arguments.\nMultiple keys group into a single citation: <cite key1 key2>\nrenders as a combined citation (e.g., \"(Smith 2020; Jones 2021)\").\n",
         },
         "page": {
+          "summary": "The page or the range of pages the citation points to, for a citation of one work.",
           "handled_by": "handler",
           "notes": "Page number or range — the kwarg long form of the locator (#409).\nThe locator is given by name and handed to the style as written.\nE.g., <cite @goodall2024 page=42>. Single-key cites only; see\ncite.md §\"The citation item grammar\".\n",
         },
         "chapter": {
+          "summary": "The chapter of the cited work the citation points to.",
           "handled_by": "handler",
           "notes": "Chapter reference within the cited work.\n",
         },
         "section": {
+          "summary": "The section of the cited work the citation points to.",
           "handled_by": "handler",
           "notes": "Section reference within the cited work.\n",
         },
         "prefix": {
+          "summary": "Words shown before the citation, such as \"see also\".",
           "handled_by": "handler",
           "notes": "Text to appear before the citation. E.g., \"see also\" in\n\"(see also Smith 2020)\".\n",
         },
         "suffix": {
+          "summary": "Words shown after the citation, after a space unless they begin with a space or a punctuation mark.",
           "handled_by": "handler",
           "notes": "Text to appear after the citation. It is set off by a space,\nunless it begins with a space or with one of , ; : . ! ? — then\nit is taken as typed (suffix=\", emphasis added\").\n",
         },
         "style": {
+          "summary": "How this one citation reads, such as with the author's name in the sentence instead of in parentheses.",
           "maps_to": {
             "html": "data-citation-style",
           },
@@ -2023,6 +2125,7 @@ const _code_block = Object.freeze({
       "positional": [
         {
           "name": "language",
+          "summary": "The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours.",
           "kind": "word",
           "role": "language",
           "notes": "The language the code is written in, emitted as a `language-X` class on the <code>.\n`enscribe` (or `emd`, the file's extension: the same) says the box holds Enscribe's\nown source: the page shows it in the colours the editor shows it in, and the class\nis `language-enscribe`. A box with no language, or another's, stays plain.\n",
@@ -2042,9 +2145,11 @@ const _code_block = Object.freeze({
       },
       "kwargs": {
         "options": {
+          "summary": "An imported Quarto or R Markdown cell's label and options, kept so that an export writes the cell back as it was.",
           "notes": "A code cell's label and options, as its header wrote them. An imported Quarto or R\nMarkdown cell (```{r setup, echo=FALSE}) is a code block with the class `cell`, and\nkeeps `setup, echo=FALSE` here, so that an export writes the cell back as it was\n(notes/specs/interchange.md, \"The Quarto table\"). Enscribe does not read the value,\nand the page does not show it.\n",
         },
         "src": {
+          "summary": "Fills the code block with a stored `<dataset>`, named `@id`, keeping its lines and spaces exactly; a file's path is not read.",
           "notes": "An @id reference (Option A / #313) that pulls a stored <dataset> declared in\n<data> and renders its opaque bytes as the code block's verbatim body —\ne.g. <code-block src=\"@snippet\"> renders <dataset #snippet python>…</dataset>.\nThis is the WHITESPACE-SAFE home for multi-line code: because the body renders\nas <pre><code>, the pretty-printer preserves the author's indentation\nbyte-for-byte (a bare <code src=\"@id\"> renders inline and collapses it — a lint\nnudges authors here). The dataset's format hint, when the <code-block> names no\nlanguage, seeds the language positional (language-X highlight class). An\nunresolved id — or a wrong-kind id (an image or external asset, not a <dataset>)\n— is a visible asset-error. Inline body (the sigil / <code-block …>…</code-block>)\nis unaffected. A file-path src is not read here (the handler reads no files);\nsource a <dataset> instead.\n",
         },
       },
@@ -2111,6 +2216,7 @@ const _code = Object.freeze({
       },
       "kwargs": {
         "language": {
+          "summary": "The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours.",
           "maps_to": {
             "html": "class (as language-X)",
           },
@@ -2118,6 +2224,7 @@ const _code = Object.freeze({
           "notes": "The programming language of the code. Maps to a class like\n\"language-python\". `enscribe` (or `emd`) is Enscribe's own source, shown\nin the editor's colours, with the class `language-enscribe`.\n",
         },
         "src": {
+          "summary": "Fills the code with a stored `<dataset>`, named `@id`, shown as written; a file's path is not read.",
           "notes": "An @id reference (#313 consumer wiring) that pulls a stored <dataset>\ndeclared in <data> and renders its opaque bytes as the verbatim code body\n— e.g. <code src=\"@snippet\"> renders the <dataset #snippet python>…</dataset>\nas a code listing. The bytes render verbatim (opaque end to end — a #, *, or\n< in the stored code is never markdown-parsed); the dataset's format hint,\nwhen the <code> names no language, seeds the language-X highlight class (a\ndisplay hint only). An unresolved id — or a wrong-kind id (an image or\nexternal asset, not a <dataset>) — is a visible asset-error. Inline body\n(<code | …>) is unaffected. A file-path src is not read here (the code\nhandler reads no files); source a <dataset> instead.\n",
         },
       },
@@ -2185,9 +2292,7 @@ const _config = Object.freeze({
           "html": "class",
         },
       },
-      "kwargs": {
-        "notes": "<config> accepts an allowlisted set of kwargs as its flat authoring\nform (the settled register for flat config; #134). The keys are stated\nonce, in the engine: CONFIG_KWARGS (apparatus-allowlists.js) is the\nallowlist the gate enforces, with each key's type and status, and\nconfig-options-doc.js gives each key's values, default, scope and\nmeaning, held to that allowlist by its test. The Authoring Guide's\ngenerated reference, \"All document <config> options\", publishes them.\nUnknown kwargs are dropped at the normalize-to-canonical gate with an\ninformative diagnostic. A <meta>-shaped kwarg (title, author, etc.) on\n<config> additionally triggers a \"did you mean <meta>?\" hint. Kwargs are\n<config>'s FLAT authoring form. Structured configuration is settled\n(#134) to be authored as a fenced DATA BLOCK inside <config> — a bounded\ndata-language island (e.g. YAML), the same pattern <library> uses for\nBibTeX and <$$> for LaTeX — NOT as a tree of child tags; that structured\nregister is future/unbuilt. <config> takes no\nchild elements today: the retired `<bibliography source=… />` form (#133)\nis replaced by the body element `<library src>` (see library.md /\nbibliography.md). See DESIGN.md \"Configuration and metadata are data\".\n",
-      },
+      "notes": "<config> accepts an allowlisted set of kwargs as its flat authoring\nform (the settled register for flat config; #134). The keys are stated\nonce, in the engine: CONFIG_KWARGS (apparatus-allowlists.js) is the\nallowlist the gate enforces, with each key's type and status, and\nconfig-options-doc.js gives each key's values, default, scope and\nmeaning, held to that allowlist by its test. The Authoring Guide's\ngenerated reference, \"All document <config> options\", publishes them.\nUnknown kwargs are dropped at the normalize-to-canonical gate with an\ninformative diagnostic. A <meta>-shaped kwarg (title, author, etc.) on\n<config> additionally triggers a \"did you mean <meta>?\" hint. Kwargs are\n<config>'s FLAT authoring form. Structured configuration is settled\n(#134) to be authored as a fenced DATA BLOCK inside <config> — a bounded\ndata-language island (e.g. YAML), the same pattern <library> uses for\nBibTeX and <$$> for LaTeX — NOT as a tree of child tags; that structured\nregister is future/unbuilt. <config> takes no\nchild elements today: the retired `<bibliography source=… />` form (#133)\nis replaced by the body element `<library src>` (see library.md /\nbibliography.md). See DESIGN.md \"Configuration and metadata are data\".\n",
     },
     "content": {
       "notes": "<config> takes no child-element content. Its authoring form is kwargs\n(the flat config register documented in the kwargs block above), and it\nrenders nothing. Written inside a book chapter it ends nothing: the\nchapter goes on past it, as an article's section does (#578). Structured config is settled (#134)\nto be authored as a fenced DATA BLOCK inside <config> — a bounded\ndata-language island (e.g. YAML), the same pattern <library> uses for\nBibTeX — NOT a tree of child tags; that structured register is future and\nunbuilt. An earlier `type: structured` plus a child-element `shape` list\n(output-format, citation-style, numbering-style, note-position, stylesheet,\ntheme) modeled the rejected child-tag form and was removed in #167. See\nDESIGN.md \"Configuration and metadata are data\". (The `category:` field is\nleft unchanged here pending the taxonomy discussion in #166.)\n",
@@ -2248,6 +2353,7 @@ const _corollary = Object.freeze({
       },
       "kwargs": {
         "name": {
+          "summary": "The corollary's name, shown in parentheses after \"Corollary 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
           "notes": "The corollary's name, the \"(…)\" of \"Corollary 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<corollary-name>`,\ninside `<corollary-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
@@ -2255,6 +2361,7 @@ const _corollary = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this corollary is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this corollary is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with\ntheorem, lemma and proposition.\n",
         },
@@ -2394,6 +2501,7 @@ const _dataset = Object.freeze({
       "positional": [
         {
           "name": "format",
+          "summary": "The language the stored data is written in, read by the table, code or diagram that uses it.",
           "kind": "word",
           "values": [
             "csv",
@@ -2406,6 +2514,7 @@ const _dataset = Object.freeze({
       ],
       "kwargs": {
         "format": {
+          "summary": "The language the stored data is written in, the same as the format word; a table with no format word uses it.",
           "maps_to": {
             "html": "data-format",
           },
@@ -2419,6 +2528,7 @@ const _dataset = Object.freeze({
           "notes": "Attribute-form equivalent of the format-word positional\n(`<dataset #id format=csv>…</dataset>`). Stored verbatim as a hint for\nthe @id consumer (a <table> without its own format word uses it; a\n<diagram> whose engine disagrees with it is a visible error). The store\nnever interprets the bytes.\n",
         },
         "src": {
+          "summary": "The file that holds the dataset's data, in place of data written inside the tag.",
           "file": "used",
           "notes": "A file that holds the dataset's data, in place of words written in the\ndataset (#860). A table that uses the dataset loads the file in its one\nread (table.md, \"Reading a data table\"), through the engine's one reader\nof named files, with one rule for the format: the table's word, else the\ndataset's, else the file's ending (`.csv`, `.tsv`, `.json`, `.yaml`,\n`.yml`). A dataset with `src=` holds no words, so it may be written\n`<dataset #id src=\"…\" />`; one with both `src=` and words is flagged, the\nfile kept, as an embedded asset with both is.\n",
         },
@@ -2477,6 +2587,7 @@ const _date = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "Which event the date marks, such as when the document was published or submitted.",
           "maps_to": {
             "html": "data-date-type",
           },
@@ -2493,6 +2604,7 @@ const _date = Object.freeze({
           "notes": "Distinguishes different kinds of dates. The default (publication)\nis the date the document was published.\n",
         },
         "format": {
+          "summary": "A hint for how the date is read and shown.",
           "maps_to": {
             "html": "data-date-format",
           },
@@ -2621,6 +2733,7 @@ const _definition = Object.freeze({
       },
       "kwargs": {
         "name": {
+          "summary": "The definition's name, shown in parentheses after \"Definition 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
           "notes": "The definition's name, the \"(…)\" of \"Definition 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<definition-name>`,\ninside `<definition-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
@@ -2628,6 +2741,7 @@ const _definition = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this definition is numbered; with no flag, the document's `number-definitions` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this definition is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-definitions />`, or\n`number-definitions=false`), then its label: the one rule of every\ncounted kind (notes/specs/interpreter.md §3.7). It runs on its own\ncount.\n",
         },
@@ -2686,6 +2800,7 @@ const _details = Object.freeze({
       },
       "booleans": {
         "open": {
+          "summary": "Whether the disclosure starts open, its body showing, instead of closed.",
           "maps_to": {
             "html": "open",
           },
@@ -2763,6 +2878,7 @@ const _diagram = Object.freeze({
       "positional": [
         {
           "name": "engine",
+          "summary": "The diagram language the body is written in, which chooses the program that draws it.",
           "kind": "word",
           "values": [
             "mermaid",
@@ -2773,21 +2889,25 @@ const _diagram = Object.freeze({
       ],
       "kwargs": {
         "caption": {
+          "summary": "The diagram's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too.",
           "role": "content",
           "lifts_to_child": "caption",
           "notes": "The diagram's caption, rendered in a <figcaption>; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\"). Given\nas caption= or as a <caption> written first in its body, the source after it\n(ruled 2026-12-22, #676). The source is kept as written, and the caption is\ncarried beside it. A diagram has one caption: with caption= written too, a\n<caption> that opens the body is not shown, and is flagged.\n",
         },
         "title": {
+          "summary": "The diagram's title, at its head; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "title",
           "notes": "The diagram's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515).\n`title=\"…\"` is read as the same words in a `<title>` child are\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
         },
         "src": {
+          "summary": "Draws the diagram from a dataset stored in `<data>`, named `@id`, instead of from source written in the body.",
           "notes": "An @id reference (#313 consumer wiring) that pulls a stored <dataset>\ndeclared in <data> and feeds its opaque bytes as the diagram's engine\nsource — e.g. <diagram mermaid src=\"@flow\"> renders the\n<dataset #flow mermaid>…</dataset> as a Mermaid diagram. The bytes travel\nstraight from the store into the wrapper, verbatim (the engine renders\nthem at view time; enscribe never re-interprets them). Because enscribe\ncannot re-read the source, the dataset's format hint is the only guard: a\nhint that disagrees with the named engine (e.g. a csv dataset fed into a\nmermaid diagram) is a visible asset-error, not a silently-broken render.\nAn unresolved id — or a wrong-kind id (an image or external asset, not a\n<dataset>) — is a visible asset-error too (never a silently-empty diagram).\nInline source (<diagram engine | …> / <diagram engine>…</diagram>) is\nunaffected. A file-path src is not read here (the diagram handler reads no\nfiles); source a <dataset> instead. Note: because the engine source is\nopaque bytes with no </dataset> terminator in pipe form, a dataset whose\nsource contains `>` (Mermaid's `-->`) must be authored in the long form\n<dataset mermaid>…</dataset> — see notes/specs/data-store.md.\n",
         },
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this diagram is numbered among the figures; with no flag, the document's `number-figures` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this diagram is numbered; it counts in the document's figure\nsequence, as a figure does. Its own flag decides first (+numbered /\n-numbered, or numbered=true / numbered=false), then the document's\nsetting for figures (`<config +number-figures />`), then its label:\nthe one rule of every counted kind (notes/specs/interpreter.md §3.7).\n`<mermaid>` and `<abc>` take it as diagrams (shorthand-syntax.md,\n\"Boolean argument naming\").\n",
         },
@@ -2854,6 +2974,7 @@ const _display_math = Object.freeze({
       "positional": [
         {
           "name": "environment",
+          "summary": "The LaTeX environment the display is set in, `equation` when none is given; a starred word such as `align*` leaves it unnumbered.",
           "kind": "word",
           "values": [
             "equation",
@@ -2877,6 +2998,7 @@ const _display_math = Object.freeze({
       ],
       "booleans": {
         "numbered": {
+          "summary": "Whether this equation is numbered; with no flag, the document's `number-equations` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this equation is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-equations />`, or\n`number-equations=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It counts in the equation\nsequence; see \"Equation numbering\" below.\n",
         },
@@ -2888,27 +3010,49 @@ const _display_math = Object.freeze({
     "shorthand_expansions": [
       {
         "shorthand": "math",
-        "expands_to": "display-math",
+        "expands_to": {
+          "tagname": "display-math",
+        },
         "notes": "`<math>` is the long-form authoring alias for the canonical\n`<display-math>` — the counterpart of `<$$ … $$>`. It is an ALIAS,\nnot its own element, because the canonical eHTML element cannot be\nnamed `math`: `<math>` is the reserved MathML element, so any HTML\nparser flips into MathML foreign-content mode at that tag and ejects\nthe KaTeX HTML inside it (#466). The normalize-to-canonical gate\nrewrites `<math>`-authored node tagnames to `display-math` before\ndownstream plugins run, so the whole pipeline — handler routing,\nNUMBERED_TAGNAMES, JATS export, lift — sees the single canonical name\nand no HTML-parsed artifact (rendered or archival) ever carries a\nliteral `<math>` tag. Same alias/gate pairing as `figure → fig`.\n(`<mathml>` is reserved for future real-MathML passthrough — see\n`notes/specs/ehtml-naming.md` — which alone would emit a valid `<math>`.)\n",
       },
       {
         "shorthand": "align",
-        "expands_to": "display-math align",
+        "expands_to": {
+          "tagname": "display-math",
+          "positional": [
+            "align",
+          ],
+        },
         "notes": "A loadable shorthand of display math with the environment word `align`\n(#543): `<align>` … `</align>` is `<math align>` … `</math>`. The gate\nregisters it from the table in `core/math-environments.js`, which keeps\nthe tags listed here; a load-time check binds this list to it.\n",
       },
       {
         "shorthand": "cases",
-        "expands_to": "display-math cases",
+        "expands_to": {
+          "tagname": "display-math",
+          "positional": [
+            "cases",
+          ],
+        },
         "notes": "`<cases>` is `<math cases>`.\n",
       },
       {
         "shorthand": "matrix",
-        "expands_to": "display-math matrix",
+        "expands_to": {
+          "tagname": "display-math",
+          "positional": [
+            "matrix",
+          ],
+        },
         "notes": "`<matrix>` is `<math matrix>`.\n",
       },
       {
         "shorthand": "eqnarray",
-        "expands_to": "display-math eqnarray",
+        "expands_to": {
+          "tagname": "display-math",
+          "positional": [
+            "eqnarray",
+          ],
+        },
         "notes": "`<eqnarray>` is `<math eqnarray>`, set as LaTeX sets it: three columns,\nright, centre and left (#549).\n",
       },
     ],
@@ -3170,22 +3314,27 @@ const _editor = Object.freeze({
       },
       "kwargs": {
         "name": {
+          "summary": "The editor's name, the same as a `<name>` inside the `<editor>`.",
           "lifts_to_child": "name",
           "notes": "The editor's name. Authored as a kwarg, lifted at the\nnormalize-to-canonical gate to a <name> child tag. Equivalent\nto authoring <name | ...> inside the <editor>'s child-tag form.\n",
         },
         "affiliation": {
+          "summary": "The institution the editor belongs to, the same as an `<affiliation>` inside the `<editor>`.",
           "lifts_to_child": "affiliation",
           "notes": "Editor's institutional affiliation. Lifts to <affiliation>.\n",
         },
         "orcid": {
+          "summary": "The editor's ORCID identifier, the same as an `<orcid>` inside the `<editor>`.",
           "lifts_to_child": "orcid",
           "notes": "Editor's ORCID identifier. Lifts to <orcid>.\n",
         },
         "email": {
+          "summary": "The editor's email address, the same as an `<email>` inside the `<editor>`.",
           "lifts_to_child": "email",
           "notes": "Editor's contact email address. Lifts to <email>.\n",
         },
         "role": {
+          "summary": "The editor's role, such as series editor: the one field that sets an editor apart from an author.",
           "maps_to": {
             "html": "data-role",
           },
@@ -3438,6 +3587,7 @@ const _example = Object.freeze({
       },
       "kwargs": {
         "name": {
+          "summary": "The example's name, shown in parentheses after \"Example 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
           "notes": "The example's name, the \"(…)\" of \"Example 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<example-name>`,\ninside `<example-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
@@ -3445,6 +3595,7 @@ const _example = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this example is numbered; with no flag, the document's `number-examples` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this example is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-examples />`, or\n`number-examples=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It runs on its own count.\n",
         },
@@ -3512,15 +3663,18 @@ const _fig = Object.freeze({
       },
       "kwargs": {
         "src": {
+          "summary": "The picture the figure shows: its file or web address, or `@id` for a picture stored in the document's `<data>`.",
           "file": "shown",
           "handled_by": "handler",
           "notes": "URL of an image to embed. The handler generates an <img> child\nelement from this kwarg. When src is present, the figure renders\nas an image with a caption. A picture in PDF, which no browser shows,\nis shown from the SVG a build makes of it, named for it\n(`contour.pdf` is shown as `contour.pdf.svg`; delivery-modes.md,\n\"A picture in PDF\").\n\nAsset reference (#190): when src is `@id` it pulls in an asset\ndeclared inside `<data>`, either embedded —\n`<fig #id png>base64</fig>` (the format flag is one of png, jpg,\njpeg, svg, gif, webp) — or external — `<fig #id src=\"path\" />`. An\nembedded reference resolves to a `data:<mime>;base64,…` URI; an\nexternal one resolves to the declared path (read from the folder\nof the file that declares it) as a plain `<img src=\"path\">`. The placed\nfigure adopts the id, so it numbers and cross-references (`<xref @id>`)\nas that id; the `<data>` declaration itself renders nothing.\nRe-placing one asset is legitimate — each `<fig src=\"@id\" />` renders\nand numbers, but only the first adopts the id (the cross-reference\nanchor); give a later placement its own `#id` to reference it. An\nunresolved `@id`, or an embedded format outside the list above,\nrenders a visible asset-error rather than a broken image. Assets\nmerge project-wide across an assembled document; the same id declared\nin two `<data>` blocks is last-wins with a visible collision flag.\n(JATS `<graphic>` export of assets is done — an embedded asset\nprojects to a `data:` URI, an external one to its file path,\npackaged into an `assets/` dir on `export-jats --package`;\nDTD-valid. The opaque-store design is `notes/specs/data-store.md`.)\n",
         },
         "alt": {
+          "summary": "The picture's description for a reader who cannot see it; with none, the caption's words are used.",
           "handled_by": "handler",
           "notes": "Alt text for the generated <img> when src is present. Recommended\nfor accessibility but not required: when alt is not specified, the\nhandler falls back to the figcaption text. Ignored when src is\nabsent.\n",
         },
         "align": {
+          "summary": "Where the picture stands in the column, with no text beside it.",
           "maps_to": {
             "html": "data-align",
           },
@@ -3533,12 +3687,14 @@ const _fig = Object.freeze({
           "notes": "Where the picture stands in the column, with no text flowing\nbeside it. It is centred (center, the default), at the column's\nleft or right edge, or as wide as the column (full-width, whatever\n`width` says). It places the picture on the page; what each export\ndoes with it is in the interchange tables. On a figure with no\npicture, the run says that it places a picture and this figure has\nnone (render-quality RQ-FRM-S9, #832).\n",
         },
         "width": {
+          "summary": "The picture's width, as a share of the column or as a length; it is never wider than the column.",
           "maps_to": {
             "html": "data-width",
           },
           "notes": "The picture's width, as a share of the column or as a length. `50%`\nis half of the column; a length is in `cm`, `mm`, `in`, `pt`, `pc`,\n`px` or `em` (`5cm`, `300px`), the lengths a page and the files an\nexport writes both carry, and a bare number is pixels. The picture\ntakes it, not its caption, and it is never wider than the column,\nso on a phone a share shrinks with the screen. Anything else, and a\nwidth of zero, is not a width: the run says so, and the picture\nkeeps its own size. On a figure with no picture, the run says that\nthe width sizes a picture and this figure has none; beside\n`align=full-width` it is not used, and the run says so\n(render-quality RQ-FRM-M11, RQ-FRM-S9, #832).\n",
         },
         "type": {
+          "summary": "The kind of content the figure holds.",
           "maps_to": {
             "html": "data-figure-type",
           },
@@ -3554,11 +3710,13 @@ const _fig = Object.freeze({
           "notes": "Optional classification of the figure's content. Maps to JATS\nfig content-type or to wrapping element choices.\n",
         },
         "caption": {
+          "summary": "The figure's caption; like the text, it can hold mathematics, links and citations. With none, the words after `|` are the caption.",
           "role": "content",
           "lifts_to_child": "caption",
           "notes": "The figure's caption; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515).\n`caption=\"…\"` is read as the same words in a `<caption>` child are\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\"), so\n`caption=\"Cost in $\\alpha$ units\"` sets α. With a caption given either way,\nthe pipe content is the figure's body, placed after the `<img>` and before the\ncaption. With no caption given, the pipe content is the caption (the\nfigure-as-pipe-caption form).\n",
         },
         "title": {
+          "summary": "The figure's title, at its head; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "title",
           "notes": "The figure's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515).\n`title=\"…\"` is read as the same words in a `<title>` child are\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
@@ -3566,10 +3724,12 @@ const _fig = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this figure is numbered; with no flag, the document's `number-figures` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this figure is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-figures />`, or\n`number-figures=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It counts in the document's\nfigure sequence.\n",
         },
         "border": {
+          "summary": "Whether the figure is drawn with an outline, which the theme's stylesheet draws.",
           "handled_by": "handler",
           "default": false,
           "notes": "The frameable surface. When +border is set, the rendered\n<figure> gains the `frameable-border` class so theme stylesheets\ncan draw the outline box per the frameable convention. Off by\ndefault.\n",
@@ -3595,7 +3755,9 @@ const _fig = Object.freeze({
     "shorthand_expansions": [
       {
         "shorthand": "figure",
-        "expands_to": "fig",
+        "expands_to": {
+          "tagname": "fig",
+        },
         "notes": "`<figure>` is an accepted authoring alias for the canonical\n`<fig>`, recorded in `DESIGN.md` §\"Frameable elements: a shared\ncapability\". The normalize-to-canonical gate rewrites\n`<figure>`-authored node tagnames to `fig` before downstream\nplugins run, so the entire pipeline below the gate sees the\ncanonical name. Both shorthand_expansions (this vocab-level\nalias) and the gate rewrite exist together because they serve\ndifferent needs: the vocab alias makes `<figure>` survive a\nbypass of the gate (defensive), and the gate rewrite ensures\ntagname-keyed downstream lookups (NUMBERED_TAGNAMES, handler\nrouting) see the single canonical name.\n",
       },
     ],
@@ -3669,16 +3831,19 @@ const _frame = Object.freeze({
       },
       "kwargs": {
         "title": {
+          "summary": "The title at the top of the frame; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "title",
           "notes": "The title at the top of the frame (the frameable title-top convention);\nlike the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `title=\"…\"` and a <title> child are read alike (notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
         },
         "caption": {
+          "summary": "The caption at the foot of the frame; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "caption",
           "notes": "The caption at the bottom of the frame (the frameable caption-bottom\nconvention); like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `caption=\"…\"` and a <caption> child are read alike\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
         },
         "type": {
+          "summary": "What the frame holds, such as a note, a warning or a tip, so that a stylesheet can show each kind its own way.",
           "maps_to": {
             "html": "data-frame-type",
           },
@@ -3687,10 +3852,12 @@ const _frame = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this frame is numbered among the figures; with no flag, the document's `number-figures` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this frame is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-figures />`, or\n`number-figures=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares the figure count.\n",
         },
         "border": {
+          "summary": "Whether the frame is drawn with an outline; `-border` takes it away, and `border=` with a name, such as `dashed`, picks its look.",
           "handled_by": "handler",
           "default": true,
           "notes": "The frameable surface. **On by default for frame** (unlike\n<fig>/<svg>/etc.) because the whole point of the generic\n<frame> element is the visual frame. Use -border to suppress\nthe outline and just use the frame as a semantic grouping\nwrapper. border=<name> selects a named look (accent / thick /\ndashed / subtle) and implies the border on; the look renders as a\nframeable-border-<name> modifier class (document names it, theme\ndefines it — #58; see frameable.md).\n",
@@ -3874,6 +4041,7 @@ const _hr = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "The break's role, such as a scene break or an ornament, so that a stylesheet can show each kind its own way.",
           "maps_to": {
             "html": "data-hr-type",
           },
@@ -3937,6 +4105,7 @@ const _i = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "Why the words are in italics, such as a foreign word or a species name, for screen readers and stylesheets.",
           "maps_to": {
             "html": "data-italic-type",
           },
@@ -4000,6 +4169,7 @@ const _inline_code = Object.freeze({
       "positional": [
         {
           "name": "language",
+          "summary": "The language the code is written in; `enscribe` or `emd` shows Enscribe's own source in the editor's colours.",
           "kind": "word",
           "role": "language",
           "notes": "The language of the code, emitted as a `language-X` class. `enscribe` (or `emd`) is\nEnscribe's own source, shown in the editor's colours.\n",
@@ -4118,6 +4288,7 @@ const _item = Object.freeze({
       },
       "kwargs": {
         "src": {
+          "summary": "The `.emd` file that holds this page; without it, the page is written after the item in the website's main file.",
           "file": "part",
           "maps_to": {
             "html": "data-src",
@@ -4127,6 +4298,7 @@ const _item = Object.freeze({
       },
       "booleans": {
         "homepage": {
+          "summary": "Whether this item's page is the website's home page, the one shown at the site's own address.",
           "maps_to": {
             "html": "data-homepage",
           },
@@ -4336,6 +4508,7 @@ const _lemma = Object.freeze({
       },
       "kwargs": {
         "name": {
+          "summary": "The lemma's name, shown in parentheses after \"Lemma 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
           "notes": "The lemma's name, the \"(…)\" of \"Lemma 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<lemma-name>`,\ninside `<lemma-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
@@ -4343,6 +4516,7 @@ const _lemma = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this lemma is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this lemma is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with\ntheorem, corollary and proposition.\n",
         },
@@ -4453,6 +4627,7 @@ const _library = Object.freeze({
       "positional": [
         {
           "name": "format",
+          "summary": "The format the references in the body are written in; with none, Enscribe tells it from the references, and `endnote-xml` is not read yet.",
           "kind": "word",
           "values": [
             "bibtex",
@@ -4466,6 +4641,7 @@ const _library = Object.freeze({
       ],
       "kwargs": {
         "format": {
+          "summary": "The references' format, written as a setting instead of the word after `library`; with neither, Enscribe tells it from the references.",
           "maps_to": {
             "html": "data-format",
           },
@@ -4481,6 +4657,7 @@ const _library = Object.freeze({
           "notes": "Attribute-form equivalent of the format-word positional. When both the\npositional and the kwarg are omitted, the library-load plugin\nauto-detects the format via citation-js (works reliably for BibTeX and\nCSL-JSON). A named format is passed to citation-js as a forceType.\n",
         },
         "src": {
+          "summary": "The file or web address the references are read from, as references written in the body are read.",
           "file": "used",
           "maps_to": {
             "html": "data-src",
@@ -4543,6 +4720,7 @@ const _license = Object.freeze({
       },
       "kwargs": {
         "href": {
+          "summary": "The address of the license's terms; the page makes the license's name a link to it.",
           "file": "linked",
           "maps_to": {
             "html": "href",
@@ -4608,6 +4786,7 @@ const _list = Object.freeze({
       "positional": [
         {
           "name": "type",
+          "summary": "The list's kind; `<list ordered>` and `<list type=ordered>` both make a numbered list.",
           "kind": "word",
           "values": [
             "unordered",
@@ -4622,18 +4801,21 @@ const _list = Object.freeze({
       ],
       "booleans": {
         "reversed": {
+          "summary": "Whether a numbered list counts down.",
           "default": false,
           "notes": "An ordered list numbered downward. HTML's own boolean attribute on <ol>.\n",
         },
       },
       "kwargs": {
         "start": {
+          "summary": "The number of a numbered list's first item.",
           "maps_to": {
             "html": "start",
           },
           "notes": "The number of an ordered list's first item. HTML's own attribute on <ol>.\n",
         },
         "marker": {
+          "summary": "The style of the list's markers, on any list; a value not listed is flagged, and the browser's own marker is kept.",
           "maps_to": {
             "html": "style",
           },
@@ -4723,6 +4905,7 @@ const _lost = Object.freeze({
       },
       "kwargs": {
         "what": {
+          "summary": "What the import could not bring in, as the importer names it.",
           "maps_to": {
             "html": "data-what",
           },
@@ -4730,6 +4913,7 @@ const _lost = Object.freeze({
           "notes": "What was lost, as the importer names it. For Pandoc's tree it is the\nkind of node, with a raw node's format (`RawInline(html)`); for JATS,\nthe XML element.\n",
         },
         "line": {
+          "summary": "The line of the imported file the lost thing stood on, where the importer knows it: a JATS import gives one, a Pandoc import does not.",
           "maps_to": {
             "html": "data-source-line",
           },
@@ -4784,16 +4968,19 @@ const _meta = Object.freeze({
       },
       "kwargs": {
         "title": {
+          "summary": "The document's title; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "title",
           "notes": "The document's title; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). `title=\"On the $L^2$ norm\"` is read\nas the same words in a <title> child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"), and the structuring makes the\nchild the document's own title (<article-title>, <book-title>). Its plain\nwords name the browser's tab.\n",
         },
         "subtitle": {
+          "summary": "The document's subtitle; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "subtitle",
           "notes": "The document's subtitle; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference, as the title can.\n",
         },
         "type": {
+          "summary": "The kind of document, which decides its structure; an unknown kind is said, and the document is read as an article.",
           "maps_to": {
             "html": "data-document-type",
           },
@@ -4807,6 +4994,7 @@ const _meta = Object.freeze({
           "notes": "Declares the document class. Resolved ONCE before structuring by\nenscribeDocTypeResolve: the value is validated against this set, stored on\nfile.data, and an explicitly-set unknown type (a typo, an unbuilt class) is\nreported with a non-fatal diagnostic and falls back to \"article\"\n(always-renders). The structural plugins (enscribeArticleStructuring /\nenscribeBookStructuring) read the resolved class to decide which eHTML\nwrapper to generate around the document:\ntype=article → <article> with <article-front>/<article-body>/<article-back>;\ntype=book → <book> with <book-front>/<book-body>/<book-back>;\ntype=book-part → <book-part> containing <meta> and body content directly\n(no nested front/body/back wrappers).\ntype=website → no eHTML wrapper; enscribeWebsiteStructuring builds a nav\nmodel on file.data from the master's <nav> (#246). HTML render only — no\nJATS/BITS (a site is not a scholarly document).\nDefault is \"article\" — the most common case. An absent type kwarg is the\nnormal article case: silent default, no diagnostic.\n",
         },
         "book-part-type": {
+          "summary": "The kind of book part a file written with `type=book-part` is, such as a preface or an appendix; other documents leave it out.",
           "maps_to": {
             "html": "book-part-type",
           },
@@ -4828,6 +5016,7 @@ const _meta = Object.freeze({
           "notes": "For a single-file book-part (type=book-part) only: sets the\nbook-part-type on the generated <book-part> wrapper (#176). This is how\na standalone book-part file declares whether it is an appendix, preface,\netc. — a single-file appendix needs book-part-type=appendix (#100), so it\nis not always \"chapter\". Read by enscribeBookStructuring; allowlisted but\nnot lifted (a structural kwarg, like type — it configures the wrapper, it\nis not a descriptive <meta> field). Default \"chapter\" when unset. An\nunknown value is reported with a non-fatal diagnostic and the document\nstill renders (always-renders). Ignored on type=article / type=book\ndocuments, which route their book-parts by the <chapter> / <appendix> /\n… shorthand instead.\n",
         },
         "icon": {
+          "summary": "The path or web address of the icon in a website's top bar; articles and books leave it out.",
           "file": "shown",
           "maps_to": {
             "html": "data-icon",
@@ -4835,6 +5024,7 @@ const _meta = Object.freeze({
           "notes": "Optional brand icon for a website's top bar (#246): the path or URL of the\nsite icon, read by the website chrome (S2). Descriptive metadata, like the\ntitle; ignored by article/book documents. The brand NAME is <meta>'s title —\nthere is no in-header <icon>/<title> tag.\n",
         },
         "slug": {
+          "summary": "The page's lasting name on a website, which makes its address and which links name; with none, it is made from the title.",
           "maps_to": {
             "html": "data-slug",
           },
@@ -4934,11 +5124,13 @@ const _minipage = Object.freeze({
       },
       "kwargs": {
         "title": {
+          "summary": "The title at the top of the minipage; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "title",
           "notes": "The title at the top of the minipage (the frameable title-top convention);\nlike the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference, read as content (notes/specs/recursive-content-spec.md, \"Attributes that are content\"). Authored as title=: the body is\nopaque (a sealed sub-document), so the title is carried beside it, and a\n<title> written inside the pipe is part of the sealed body, not the box's\noutward title.\n",
         },
         "caption": {
+          "summary": "The caption at the foot of the minipage, after its number when it is numbered; a `<caption>` that opens the body sets it too.",
           "role": "content",
           "lifts_to_child": "caption",
           "notes": "The caption at the bottom of the minipage (the frameable caption-bottom\nconvention), with the \"Minipage N.\" label folded in when numbered; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference,\nread as content (notes/specs/recursive-content-spec.md, \"Attributes that are content\"). Given as caption= or as a\n<caption> written first in the body, the box's own document after it (ruled 2026-12-22, #676). Either way it is\ncarried beside the body and is not a part of the box's document. A minipage has one caption: with caption=\nwritten too, a <caption> that opens the body is not shown, and is flagged.\n",
@@ -4946,10 +5138,12 @@ const _minipage = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this minipage is numbered; with no flag, the document's `number-minipages` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this minipage is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-minipages />`, or\n`number-minipages=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). A numbered minipage counts in\nits OWN \"Minipage N\" series (the `minipage` counter, xref-prefix `mp`),\nNOT the figure counter: a sealed sub- document is distinct from a\nfigure, and its private body numbering must not touch the document's\nfigure sequence (#115).\n",
         },
         "border": {
+          "summary": "Whether the minipage is drawn with an outline; `-border` takes it away, and `border=` with a name, such as `dashed`, picks its look.",
           "handled_by": "handler",
           "default": true,
           "notes": "The frameable surface. **On by default for minipage** — the visual box\nis the point (a minipage sets its sealed content apart, like <frame>).\nUse -border to suppress the outline and keep only the seal. border=<name>\nselects a named look (accent / thick / dashed / subtle) and implies the\nborder on (#58; see frameable.md).\n",
@@ -5072,6 +5266,7 @@ const _nav_group = Object.freeze({
       },
       "kwargs": {
         "title": {
+          "summary": "The group's label: the heading of its list in the top bar and of its entry in the sidebar.",
           "maps_to": {
             "html": "data-title",
           },
@@ -5178,6 +5373,7 @@ const _note_list = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "The kind of list of notes, such as one chapter's notes; Enscribe sets it when it gathers the notes, and an author does not write it.",
           "maps_to": {
             "html": "data-note-list-type",
           },
@@ -5242,6 +5438,7 @@ const _note = Object.freeze({
       },
       "kwargs": {
         "position": {
+          "summary": "Where the note's words are shown: gathered at the end, gathered as footnotes, or in the margin beside its number.",
           "maps_to": {
             "html": "data-note-placement",
           },
@@ -5254,6 +5451,7 @@ const _note = Object.freeze({
           "notes": "The note's position — one note type, three positions. \"end\" collects at\narticle-back; \"foot\" collects per top-level unit (footnotes); \"margin\"\nprojects the note's content into the page margin beside its numbered\nmarker (a margin note), per-note and independent of the document\n`note-position` default. \"side\" is another word for \"margin\" (#333),\nwhich the gate writes as \"margin\".\nNumbering is independent of position. Document-wide default is \"end\".\n",
         },
         "placement": {
+          "summary": "Another name for `position`, read as it: `<note placement=foot>` is `<note position=foot>`.",
           "maps_to": {
             "html": "data-note-placement",
           },
@@ -5265,6 +5463,7 @@ const _note = Object.freeze({
           "notes": "Another name for \"position\" (same values, same data-note-placement\noutput), which the gate writes as \"position\". A note given both, with\ntwo places, is placed by \"placement\", and the run says so.\n",
         },
         "type": {
+          "summary": "The note's role; most notes are the author's own comments.",
           "maps_to": {
             "html": "data-note-type",
           },
@@ -5446,6 +5645,7 @@ const _p = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "The paragraph's role in the document, for a stylesheet to use.",
           "maps_to": {
             "html": "data-paragraph-type",
           },
@@ -5516,6 +5716,7 @@ const _proof = Object.freeze({
       },
       "kwargs": {
         "name": {
+          "summary": "The proof's name, shown in parentheses after \"Proof\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
           "notes": "The proof's name, the \"(…)\" of \"Proof (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<proof-name>`,\ninside `<proof-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
@@ -5523,6 +5724,7 @@ const _proof = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this proof is numbered; with no flag, it is numbered when it has a label.",
           "handled_by": "handler",
           "notes": "Whether this proof is numbered; with no flag, it is numbered when it has\na label. Its own flag decides first (+numbered / -numbered, or\nnumbered=true / numbered=false), then its label: the one rule of every\ncounted kind (notes/specs/interpreter.md §3.7); no document setting\ncounts it. It runs on its own count. Unnumbered, it still prints its\nword, \"Proof.\".\n",
         },
@@ -5585,6 +5787,7 @@ const _proposition = Object.freeze({
       },
       "kwargs": {
         "name": {
+          "summary": "The proposition's name, shown in parentheses after \"Proposition 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
           "notes": "The proposition's name, the \"(…)\" of \"Proposition 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<proposition-name>`,\ninside `<proposition-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
@@ -5592,6 +5795,7 @@ const _proposition = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this proposition is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this proposition is numbered; with no flag and no setting for\nits kind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with\ntheorem, lemma and corollary.\n",
         },
@@ -5650,6 +5854,7 @@ const _publication_date = Object.freeze({
       },
       "kwargs": {
         "format": {
+          "summary": "A hint for how the date is read and shown, with the same choices as `format` on `<date>`.",
           "maps_to": {
             "html": "data-date-format",
           },
@@ -5718,6 +5923,7 @@ const _q = Object.freeze({
       },
       "kwargs": {
         "cite": {
+          "summary": "The address of the source the quotation comes from.",
           "maps_to": {
             "html": "cite",
           },
@@ -5776,6 +5982,7 @@ const _remark = Object.freeze({
       },
       "kwargs": {
         "name": {
+          "summary": "The remark's name, shown in parentheses after \"Remark\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
           "notes": "The remark's name, the \"(…)\" of \"Remark (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<remark-name>`,\ninside `<remark-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
@@ -5783,6 +5990,7 @@ const _remark = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this remark is numbered; with no flag, it is numbered when it has a label.",
           "handled_by": "handler",
           "notes": "Whether this remark is numbered; with no flag, it is numbered when it\nhas a label. Its own flag decides first (+numbered / -numbered, or\nnumbered=true / numbered=false), then its label: the one rule of every\ncounted kind (notes/specs/interpreter.md §3.7); no document setting\ncounts it. It runs on its own count. Unnumbered, it still prints its\nword, \"Remark.\".\n",
         },
@@ -5842,6 +6050,7 @@ const _s = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "Why the words are struck through.",
           "maps_to": {
             "html": "data-strikethrough-type",
           },
@@ -6030,6 +6239,7 @@ const _section = Object.freeze({
       },
       "kwargs": {
         "sec-type": {
+          "summary": "The section's role in the paper, which the JATS export writes as the section's type.",
           "maps_to": {
             "html": "data-sec-type",
           },
@@ -6047,6 +6257,7 @@ const _section = Object.freeze({
           "notes": "Optional classification of the section's role. Maps to JATS sec-type\nattribute. Values match common JATS conventions for IMRaD-style papers.\n",
         },
         "numbering-style": {
+          "summary": "Not used yet: the section's numbers do not change with it.",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -6061,6 +6272,7 @@ const _section = Object.freeze({
       },
       "booleans": {
         "listed": {
+          "summary": "Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown.",
           "maps_to": {
             "html": "listed",
           },
@@ -6068,6 +6280,7 @@ const _section = Object.freeze({
           "notes": "Whether this section appears in the generated table of contents. On by\ndefault; -listed keeps the section OUT of the contents, regardless of\ntoc-depth (#218). Display-only: the section still renders; it is only\nabsent from the contents listing. The ToC is config-driven\n(<config toc=true>); see notes/specs/toc-and-numbering.md. The default\n(listed) renders no attribute; -listed renders the transparent\nlisted=\"false\" form (an opt-out records its deviation from the default).\n",
         },
         "numbered": {
+          "summary": "Whether this section's heading is numbered; `-numbered` gives it and the sections inside it no number, and the count goes on after it.",
           "maps_to": {
             "html": "numbered",
           },
@@ -6288,6 +6501,7 @@ const _sub_section = Object.freeze({
       },
       "kwargs": {
         "sec-type": {
+          "summary": "The section's role in the paper, which the JATS export writes as the section's type.",
           "maps_to": {
             "html": "data-sec-type",
           },
@@ -6305,6 +6519,7 @@ const _sub_section = Object.freeze({
           "notes": "Same values as <section>. Optional classification of the sub-section role.",
         },
         "numbering-style": {
+          "summary": "Not used yet: the section's numbers do not change with it.",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -6318,6 +6533,7 @@ const _sub_section = Object.freeze({
       },
       "booleans": {
         "listed": {
+          "summary": "Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown.",
           "maps_to": {
             "html": "listed",
           },
@@ -6325,6 +6541,7 @@ const _sub_section = Object.freeze({
           "notes": "Whether this sub-section appears in the generated table of contents. On by\ndefault; -listed keeps it OUT of the contents, regardless of toc-depth\n(#218). Display-only: it still renders; it is only absent from the contents\nlisting. See notes/specs/toc-and-numbering.md. The default renders no\nattribute; -listed renders the transparent listed=\"false\" form.\n",
         },
         "numbered": {
+          "summary": "Whether this section's heading is numbered; `-numbered` gives it and the sections inside it no number, and the count goes on after it.",
           "maps_to": {
             "html": "numbered",
           },
@@ -6485,6 +6702,7 @@ const _sub_sub_section = Object.freeze({
       },
       "kwargs": {
         "sec-type": {
+          "summary": "The section's role in the paper, which the JATS export writes as the section's type.",
           "maps_to": {
             "html": "data-sec-type",
           },
@@ -6501,6 +6719,7 @@ const _sub_sub_section = Object.freeze({
           ],
         },
         "numbering-style": {
+          "summary": "Not used yet: the section's numbers do not change with it.",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -6514,6 +6733,7 @@ const _sub_sub_section = Object.freeze({
       },
       "booleans": {
         "listed": {
+          "summary": "Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown.",
           "maps_to": {
             "html": "listed",
           },
@@ -6521,6 +6741,7 @@ const _sub_sub_section = Object.freeze({
           "notes": "Whether this sub-sub-section appears in the generated table of contents. On\nby default; -listed keeps it OUT of the contents, regardless of toc-depth\n(#218). Display-only: it still renders; it is only absent from the contents\nlisting. See notes/specs/toc-and-numbering.md. The default renders no\nattribute; -listed renders the transparent listed=\"false\" form.\n",
         },
         "numbered": {
+          "summary": "Whether this section's heading is numbered; `-numbered` gives it no number, and the count goes on after it.",
           "maps_to": {
             "html": "numbered",
           },
@@ -6655,6 +6876,7 @@ const _subject = Object.freeze({
       },
       "kwargs": {
         "scheme": {
+          "summary": "The list of subjects the subject is taken from, such as `MSC2020` or `MeSH`.",
           "maps_to": {
             "html": "data-subject-scheme",
           },
@@ -6862,29 +7084,34 @@ const _svg = Object.freeze({
       },
       "kwargs": {
         "width": {
+          "summary": "The drawing's width, a CSS length or a plain number, given to the SVG as written.",
           "maps_to": {
             "html": "width",
           },
           "notes": "SVG width attribute. CSS length or unitless number. Maps directly\nto the rendered <svg> element's width attribute.\n",
         },
         "height": {
+          "summary": "The drawing's height, a CSS length or a plain number, given to the SVG as written.",
           "maps_to": {
             "html": "height",
           },
           "notes": "SVG height attribute. Same shape as width.\n",
         },
         "viewBox": {
+          "summary": "The drawing's coordinates, given to the SVG as written.",
           "maps_to": {
             "html": "viewBox",
           },
           "notes": "SVG viewBox attribute. Defines the coordinate system. Passes\nthrough to the rendered <svg> element.\n",
         },
         "caption": {
+          "summary": "The drawing's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too.",
           "role": "content",
           "lifts_to_child": "caption",
           "notes": "The drawing's caption, rendered in a <figcaption>; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\"). Given\nas caption= or as a <caption> written first in its body, the SVG after it\n(ruled 2026-12-22, #676). The SVG is kept as written, and the caption is\ncarried beside it. A drawing has one caption: with caption= written too, a\n<caption> that opens the body is not shown, and is flagged.\n",
         },
         "title": {
+          "summary": "The drawing's title, at its head; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "title",
           "notes": "The drawing's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515).\n`title=\"…\"` is read as the same words in a `<title>` child are\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
@@ -6892,10 +7119,12 @@ const _svg = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this drawing is numbered; with no flag, the document's `number-figures` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this SVG is numbered; with no flag and no setting for its kind,\nit is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-figures />`, or\n`number-figures=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares the figure count with\n<fig>, <mermaid> and <abc>.\n",
         },
         "border": {
+          "summary": "Whether the drawing is shown with a border.",
           "handled_by": "handler",
           "default": false,
           "notes": "The frameable surface. When +border is set, the rendered\n<svg> wrapper gains the `frameable-border` class.\n",
@@ -6966,6 +7195,7 @@ const _table = Object.freeze({
       "positional": [
         {
           "name": "format",
+          "summary": "The language the table's rows are written in.",
           "kind": "word",
           "values": [
             "csv",
@@ -6979,15 +7209,18 @@ const _table = Object.freeze({
       ],
       "booleans": {
         "headers": {
+          "summary": "Whether the first row of the data is a header row.",
           "handled_by": "handler",
           "default": true,
           "notes": "Whether the first row of the data is a header row. Default true.\nUse -headers to suppress thead generation; rows render as tbody only.\n",
         },
         "numbered": {
+          "summary": "Whether this table is numbered; with no flag, the document's `number-tables` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this table is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-tables />`, or\n`number-tables=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It counts in the table sequence,\nand a numbered table carries \"Table N.\" in its caption.\n",
         },
         "parse-text": {
+          "summary": "Whether every cell of a table of data, the header row's too, is read as Enscribe's text instead of shown as written.",
           "handled_by": "plugin",
           "default": false,
           "notes": "#21: whether ALL cells of a DATA-format table parse as Enscribe inline\nmarkup. Default false (data-format cells are literal — the safe baseline).\n+parse-text parses every cell, the header row's too (#516);\n-parse-text forces literal, overriding a\ndocument-wide <config parse-data-tables=true /> default. A Markdown table\n(a bare pipe table, or <table md>) always parses its cells and ignores\nthis, +parse-text and -parse-text alike. Resolved by the one read of a\ndata table (precedence: this attribute > config default > literal\nbaseline), whether its rows are written in the table, loaded from a file\nor taken from a dataset (#517).\n",
@@ -6995,23 +7228,28 @@ const _table = Object.freeze({
       },
       "kwargs": {
         "parse-columns": {
+          "summary": "The columns, named by their headers, whose cells are read as Enscribe's text instead of shown as written.",
           "notes": "#21: comma-separated list of column names (by header) whose cells parse\nas Enscribe inline markup, leaving the other columns literal — the common\nmixed case (a prose column among data columns). Adds the named columns on\ntop of the parse-text / config decision. Headerless tables can't match by\nname, so use +parse-text there. A parsed column parses in HTML AND JATS;\nthe stored data payload is never mutated (a display directive on the table).\nIt applies to a table that loads a file or uses a dataset as to one whose\nrows are written in it (#517).\n",
         },
         "caption": {
+          "summary": "The table's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too.",
           "role": "content",
           "lifts_to_child": "caption",
           "notes": "The table's caption; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515).\n`caption=\"Cost in $\\alpha$ units\"` sets α (notes/specs/recursive-content-spec.md, \"Attributes that are content\"). It renders as <caption> inside the table element; when\nnumbered, a \"Table N.\" label span is prepended. Every table also takes its\ncaption from a <caption> that opens its body, read the same way: a table\nwritten in HTML, a table of data (CSV, TSV, JSON, YAML) and a Markdown table\n(ruled 2026-12-22, #676). A table has one caption: with this attribute\nwritten too, a <caption> that opens the body is not shown, and is flagged.\n",
         },
         "title": {
+          "summary": "The table's title, at its head; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "title",
           "notes": "The table's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515).\n`title=\"…\"` is read as the same words in a `<title>` child are\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
         },
         "src": {
+          "summary": "Where the table's rows come from: the path of a data file, from the file that names it, or `@` and a `<dataset>`'s id.",
           "file": "used",
           "notes": "Where the table's data comes from. Either a path to a data file,\nrelative to the file that names it, read through the engine's one reader\nof named files (the run's given files, else the disk), so that a table\nloads its file the same way on the command line, in a built page and in\nthe browser's editor; OR an @id reference (#313 slice 2) to a stored\n<dataset> declared in <data> — e.g. <table src=\"@sales\"> shows the\n<dataset #sales csv>…</dataset> as a grid. The format is the table's\nword, else the dataset's word, else the file's ending (`.csv`, `.tsv`,\n`.json`, `.yaml`, `.yml`); with none of them, the table is flagged and\nwarned about. The rows are read once, before anything is built\n(\"Reading a data table\" below). An unresolved/wrong-kind @id is a\nvisible asset-error (never a silently-empty table). `src` takes a data\nformat. A Markdown table's rows are written in the document, so\n`<table md src=…>` and a `<dataset>` of Markdown rows are flagged in the\ndocument and warned about; to keep a Markdown table in a file, put the\nwhole table, its `<table md>` tag too, in that file, and bring it in\nwith `<include src=…>` on a line of its own.\n",
         },
         "type": {
+          "summary": "Not used yet: the table's kind, meant for styling and for the JATS export.",
           "maps_to": {
             "html": "data-table-type",
           },
@@ -7152,6 +7390,7 @@ const _theorem = Object.freeze({
       },
       "kwargs": {
         "name": {
+          "summary": "The theorem's name, shown in parentheses after \"Theorem 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
           "notes": "The theorem's name, the \"(…)\" of \"Theorem 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<theorem-name>`,\ninside `<theorem-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
@@ -7159,6 +7398,7 @@ const _theorem = Object.freeze({
       },
       "booleans": {
         "numbered": {
+          "summary": "Whether this theorem is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label.",
           "handled_by": "handler",
           "notes": "Whether this theorem is numbered; with no flag and no setting for its\nkind, it is numbered when it has a label. Its own flag decides first\n(+numbered / -numbered, or numbered=true / numbered=false), then the\ndocument's setting for its kind (`<config +number-theorems />`, or\n`number-theorems=false`), then its label: the one rule of every counted\nkind (notes/specs/interpreter.md §3.7). It shares one count with lemma,\ncorollary and proposition; see \"Numbering\" below.\n",
         },
@@ -7284,6 +7524,7 @@ const _u = Object.freeze({
       },
       "kwargs": {
         "type": {
+          "summary": "Why the words are underlined.",
           "maps_to": {
             "html": "data-underline-type",
           },
@@ -7451,10 +7692,12 @@ const _xref = Object.freeze({
       },
       "kwargs": {
         "target": {
+          "summary": "The id of what the reference points to, written `<xref @eqn:model>`; only an id with a colon in it can be found.",
           "handled_by": "handler",
           "notes": "The id of the element being referenced. The canonical form uses the\n@id prefix (@ is the reference sigil): <xref @eqn:model>. A #id prefix\non an <xref> declares an id ON THE <xref> ELEMENT ITSELF (not a target),\nso <xref #eqn:model> is a broken reference. A kwarg form is also\naccepted as legacy: <xref target=eqn:model>, which the gate writes as\n<xref @eqn:model>. Given both, naming two places, the @id is followed,\nand the run says so.\nIMPORTANT (current implementation): only colon-ids (ids containing\na colon, e.g., eqn:model, fig:scatter) are in the label index and\ncan be resolved. Non-colon ids produce an unresolved error marker.\nThis restriction may be relaxed in a future slice.\n",
         },
         "type": {
+          "summary": "A kind for the link, for a stylesheet or a script; it does not change the words the reference shows.",
           "maps_to": {
             "html": "data-xref-type",
           },
@@ -7474,6 +7717,7 @@ const _xref = Object.freeze({
           "notes": "Writes a `data-xref-type` attribute on the rendered link, for a\nstylesheet or script, and does not change the text the reference\nprints. That text comes from the target id's prefix and from\n`format`.\n",
         },
         "format": {
+          "summary": "What the reference shows: `number` gives the number alone, for a sentence that already names the kind; `default` gives the word and the number.",
           "maps_to": {
             "html": "data-xref-format",
           },
@@ -7487,16 +7731,19 @@ const _xref = Object.freeze({
       },
       "booleans": {
         "link": {
+          "summary": "Whether the reference is a link the reader can follow; `-link` shows its words without the link.",
           "handled_by": "handler",
           "default": true,
           "notes": "Controls whether the rendered cross-reference is a navigable hyperlink. Default\nis +link, producing <a href=\"#targetId\" class=\"xref\">...</a>. The\n-link form produces <xref>...</xref> instead — useful\nwhen the author wants the cross-reference's display text without making it a\nnavigable anchor (e.g. inside a passage that itself describes the\ncross-reference rather than invoking it).\n",
         },
         "preview": {
+          "summary": "Whether resting the pointer on the reference shows a preview of what it points to.",
           "handled_by": "handler",
           "default": true,
           "notes": "Controls the hover preview that attaches to the rendered cross-reference by\ndefault. Default +preview attaches a tippy tooltip showing the\ntarget element's content. -preview adds data-no-preview=\"true\"\nto the rendered anchor; the hover-preview script's attacher\nskips elements with that attribute.\n",
         },
         "title": {
+          "summary": "Not used yet: writing it changes nothing.",
           "handled_by": "handler",
           "default": true,
           "notes": "Reserved / unimplemented. The original intent has not been\nrecovered; deliberately set aside until that intent is\narticulated. Future work, not a current feature.\n",

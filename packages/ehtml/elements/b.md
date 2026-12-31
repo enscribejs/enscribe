@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "Why the words are bold, where they are no more important than the text around them."
       maps_to: data-bold-type
       values: [keyword, product-name, lead, offset, other]
 content:

@@ -353,7 +353,7 @@ of per-page discovery/social metadata so a shared link unfurls richly rather tha
   the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`. `<page>` is the
   title the page shows, as the page's run read it (`file.data.enscribeTitle`; `title.md`, "Semantic intent": the tab
   repeats the title the page shows), an include's title among them; with none, its menu label. That last step waits for
-  Ariel (reply 93) and is one line, `static-website.js`, `tabWords`. A site whose main file has no title has no name: its bar shows no title and no empty link,
+  Ariel (reply 93) and is one line, `static-website.js`, `untitledTab`, which a book's cover with no title asks too. A site whose main file has no title has no name: its bar shows no title and no empty link,
   built and live (Ariel, 31 December 2026); a page's tab is the page's title alone, and the home page's is its own
   title, else the main file's name.
 - a **`<meta name="description">`** derived from the page's **first prose paragraph** (tags stripped,

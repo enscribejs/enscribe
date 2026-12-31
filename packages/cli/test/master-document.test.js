@@ -209,7 +209,7 @@ export function run_tests() {
     console.log('PASS: #190 — child file bodies are loaded and their structure nests');
   }
 
-  // ── title precedence: pipe override > child title > "Title Missing" ──────────
+  // ── title precedence: pipe override > child title > no title (#587; untitled-book-part.test.js) ──────────
   {
     // intro: no pipe override -> child <meta title> "Introduction"
     assert.ok(html.includes('>Introduction<'), 'src section with no override uses the child file title');

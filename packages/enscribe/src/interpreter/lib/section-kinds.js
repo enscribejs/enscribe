@@ -153,8 +153,9 @@ const isBlankText = (node) => node?.type === 'text' && !/\S/.test(node.value ?? 
 /** A line of metadata: a paragraph that holds only metadata, comments and spaces (`<title | T> <author | A>`). */
 export const isMetadataLine = (node) => node?.type === 'paragraph' && (node.children ?? []).some(isWrittenMetadata)
   && node.children.every((child) => isWrittenMetadata(child) || isComment(child) || isBlankText(child));
-/** Whether metadata names the tag's title: a <title> written for it, or one inside a whole <meta>. */
-const namesTitle = (node) => isEnscribeTag(node, 'title') || isEnscribeTag(node, 'book-part-title')
+/** Whether metadata names the tag's title: a <title> written for it, or one inside a whole <meta>. The assembler asks it
+ *  of the metadata in a part's file's <meta> too (assemble.js, fileTitle). */
+export const namesTitle = (node) => isEnscribeTag(node, 'title') || isEnscribeTag(node, 'book-part-title')
   || (isEnscribeTag(node, 'meta') && (Array.isArray(node.content) ? node.content : []).some(namesTitle));
 
 /**

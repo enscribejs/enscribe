@@ -58,11 +58,21 @@ ends (§Transclusion, below, is normative).
 
 A kwarg-only entry with no pipe body self-closes — `<section src="section_1.emd" />`, and likewise `<meta … />` and `<library src="…" />` — so the parser does not read it as an unterminated long-form opener (the #190-skeleton self-close call, settled as decision (a); no parser change). The pipe forms terminate the tag, so they carry no slash. Self-closing is a **parser-level** fact (the tag token needs no explicit close and opens no long-form container); it does not contradict the open-marker **structural** semantics above — exactly as the inline pipe form is parser-terminated yet structurally open until a peer.
 
-The same `src` / pipe-title forms apply to every structural element the document's `type` allows — in a book, `<chapter src="chapter_1.emd" />`, `<preface src="preface.emd" />`, `<appendix src="appendix.emd" | Notation>`, … assemble exactly as `<section src>` does in an article. The assembler is document-class-agnostic: it stitches the resolved children into one flat tree and the pipeline structures that tree as an `<article>` or a `<book>` (front/body/back) according to `<meta type>`. (A child file's own `<meta>` supplies only its fallback title; per-child author/date in that `<meta>` is not assembled — author a book-part's author as a loose `<author>` in the child body.)
+The same `src` / pipe-title forms apply to every structural element the document's `type` allows — in a book, `<chapter src="chapter_1.emd" />`, `<preface src="preface.emd" />`, `<appendix src="appendix.emd" | Notation>`, … assemble exactly as `<section src>` does in an article. The assembler is document-class-agnostic: it stitches the resolved children into one flat tree and the pipeline structures that tree as an `<article>` or a `<book>` (front/body/back) according to `<meta type>`. (A child file's own `<meta>` supplies only its title, when the entry has no pipe title (below); per-child author/date in that `<meta>` is not assembled — author a book-part's author as a loose `<author>` in the child body.)
 
 The elements that can name a file are exactly the structural ones: the sections at every depth (`<section>`, `<sub-section>`, `<sub-sub-section>`) and every book part, in its short spelling (`<chapter>`, `<preface>`, `<appendix>`, …) and in its full one (`<book-part type=chapter src=…>`). The set is the union of the two lists the rest of the system already keeps, the section tags and the book-part shorthands, plus `book-part` itself; there is no third list. They name a file the same way in the master and in any file the master names, at any depth (§Transclusion).
 
-Title precedence: an inline pipe title wins over the child file's title. If neither is present, the title renders as "Title Missing" (always-render).
+Title precedence: an inline pipe title wins over the child file's title. The child file's title is its `<meta>`'s, in
+either spelling: `title="…"`, or a `<title>` written inside it, as `enscribe lift` writes it
+(`recursive-content-spec.md`, "Attributes that are content"; the attribute first, as there). The `<meta>`'s tags are read
+as a part's own metadata is (`interpreter.md`, "The title rule"): on lines of their own or several to a line, and a
+`<book-part-title>` there names the title as a `<title>` does. Either is read as the pipe's
+words are, so `title="On *Loxodonta*"` keeps its emphasis. If neither is present, the part has no title: it is an
+untitled section or book part, as one written in the main file with no title is (`interpreter.md`, "The title rule"). Its
+number, where the document numbers it, stands alone; nothing stands in for its title, and nothing is said, since it is
+not a mistake (#587; Ariel, 11 December 2026: "Treat like any other"; 30 December 2026: "Allowed. It's what the author
+write."). Every structural element named with `src` takes its title this way: a section, a chapter, a part, an
+appendix, a glossary.
 
 `src` paths are relative to the **including file** — each file resolves the paths it writes against
 its own directory, recursively (a child that includes further files resolves those against the
@@ -466,9 +476,10 @@ once, at the entry, the same sentence, wherever it stands:
 
 > `<include src=part.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.`
 
-A structural entry there keeps its element, with its heading as written (else "Title Missing"),
-and its own kind of box follows it (`__master-src-error`), as when its file cannot be read: the
-splice and the marking make both with the same functions (`entryElement`, `entryBox`). The box
+A structural entry there keeps its element, with its heading as written. With none written, it has
+no title, as when its file gives none ("Title precedence", above; #587). Its own kind of box
+follows it (`__master-src-error`), as when its file cannot be read: the splice and the marking make
+both with the same functions (`entryElement`, `entryBox`). The box
 stands at the entry's place. In a line of text the box splits the paragraph, as every box in a
 line does (`lib/split-block-paragraphs.js`).
 

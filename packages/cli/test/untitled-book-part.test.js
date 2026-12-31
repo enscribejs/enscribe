@@ -6,6 +6,8 @@
 // heading, the rails, prev/next, the page file and <title>, a reference, JATS. A list names an untitled
 // entry by its number alone, and "Untitled" only when it has neither (toc-and-numbering.md
 // §"Scope and links"). An untitled chapter's page is named from its id, else its type (RQ-BOOK-M8).
+// #587: a part kept in its own file with no title anywhere is such a part, on every surface, as written in the main file;
+// a chapter file's title may be written as a <title> inside its <meta>, as `lift` writes it.
 //
 // The inputs are written here. One stored file: the plain-titled book's surfaces as they were BEFORE
 // this change (fixtures/untitled-book-part/titled-surfaces.json) — a chapter with a plain-text title
@@ -14,7 +16,7 @@
 // `<config number-sections=true />` (shorthand-syntax.md, "Boolean argument naming"); nothing else in them changed.
 
 import assert from 'node:assert';
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -436,6 +438,105 @@ export function run_tests() {
       assert.ok(html.includes('<h2>\u00a0Pipe Title\u00a0</h2>'), 'a sourced chapter\'s pipe title keeps its outer no-break spaces, as an inline chapter\'s does');
       assert.ok(html.includes('<h2>\u3000Meta Title\u3000</h2>'), 'its file\'s <meta title> keeps its outer ideographic spaces');
       console.log('PASS: #506 — a sourced chapter\'s title keeps the outer whitespace written (pipe or <meta title>)');
+    });
+
+    // ── A part kept in its own file with no title is a part with no title (#587; Ariel, 2026-12-11: "Treat like any
+    //    other"; 2026-12-30: "Allowed. It's what the author write.") ──
+    // Each surface of a document whose part is kept in its own file, with no title anywhere, is the surface of the same
+    // document with that part written in the main file with no title: nothing prints "Title Missing", nothing stands in
+    // for the title, and nothing is said. A chapter numbered with an id, and one with neither a number nor an id; a
+    // section of an article; a part; a glossary.
+    block('A part kept in its own file with no title is a part with no title, on every surface (#587)', () => {
+      const sub = join(dir, 'kept');
+      mkdirSync(sub, { recursive: true });
+      const OPENING = 'Opening words of the chapter.\n\n<section />\n\nWords under the section.\n';
+      const ENTRIES = '<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n';
+      const cases = {
+        'numbered chapter': { file: OPENING, inline: '<chapter #ch:a />', kept: '<chapter #ch:a src=part.emd />',
+          head: HEAD + NUMBERED, rest: '\n\n<chapter #ch:b | Second Chapter>\n\nSee <xref @ch:a> for the start.\n' },
+        'chapter with neither number nor id': { file: OPENING, inline: '<chapter />', kept: '<chapter src=part.emd />',
+          head: HEAD, rest: '\n\n<chapter | Second Chapter>\n\nMore words.\n' },
+        'section of an article': { file: 'Words of a section kept in its own file.\n', inline: '<section />', kept: '<section src=part.emd />',
+          head: '<meta type=article title="Probe Article" />\n\n' + NUMBERED, rest: '\n\n<section | Second>\n\nMore words.\n' },
+        'part': { file: '<chapter | Inside>\n\nWords of a chapter inside the part.\n', inline: '<part />', kept: '<part src=part.emd />',
+          head: HEAD + NUMBERED, rest: '\n\n<part | Second Part>\n\n<chapter | Later>\n\nMore words.\n' },
+        'glossary': { file: ENTRIES, inline: '<glossary #gl:terms />', kept: '<glossary #gl:terms src=part.emd />',
+          head: HEAD + '<chapter | One>\n\nText.\n\n', rest: '\n' },
+      };
+      for (const [name, c] of Object.entries(cases)) {
+        const slug = name.replace(/\W+/g, '-');
+        writeFileSync(join(sub, 'part.emd'), c.file, 'utf8');
+        const inline = join(sub, `${slug}-inline.emd`);
+        const kept = join(sub, `${slug}-kept.emd`);
+        writeFileSync(inline, `${c.head}${c.inline}\n\n${c.file}${c.rest}`, 'utf8');
+        writeFileSync(kept, `${c.head}${c.kept}${c.rest}`, 'utf8');
+        const surfaces = (p, site) => {
+          const out = { document: invoke(['render', p, '--fragment', '--no-embed']), toc: invoke(['render', p, '--fragment', '--no-embed', '--toc']), jats: invoke(['export-jats', p]) };
+          const at = join(sub, site);
+          const built = invoke(['build', p, '-o', at]);
+          // A book is built as a folder of pages, an article as one page.
+          const files = built.code !== 0 ? [] : statSync(at).isDirectory() ? readdirSync(at).sort().map((f) => [f, join(at, f)]) : [['the page', at]];
+          return {
+            document: stripAssets(out.document.out), toc: stripAssets(out.toc.out), jats: out.jats.out, said: `${out.document.err}${out.toc.err}${out.jats.err}${built.err}`,
+            pages: Object.fromEntries(files.map(([f, path]) => [f, stripAssets(readFileSync(path, 'utf8'))])),
+          };
+        };
+        const a = surfaces(inline, `${slug}-inline-site`);
+        const b = surfaces(kept, `${slug}-kept-site`);
+        assert.equal(b.said, '', `${name}: nothing is said`);
+        for (const key of ['document', 'toc', 'jats', 'said']) {
+          assert.ok(!b[key].includes('Title Missing'), `${name}: nothing prints "Title Missing" (${key})`);
+          assert.equal(b[key], a[key], `${name}: the ${key} surface of the part kept in its own file is the one written in the main file`);
+        }
+        assert.ok(Object.keys(a.pages).length > 0, `${name}: the build writes its pages`);
+        assert.deepStrictEqual(Object.keys(b.pages), Object.keys(a.pages), `${name}: the same pages, by the same names`);
+        for (const page of Object.keys(a.pages)) assert.equal(b.pages[page], a.pages[page], `${name}: the page ${page} is the same`);
+      }
+      console.log('PASS: #587 — a chapter, a section, a part and a glossary kept in their own files with no title are parts with no title, on every surface, as written in the main file; nothing is said');
+    });
+
+    // ── A chapter file's title, written as a <title> inside its <meta> (as `lift` writes it), is its title (#587: once
+    //    "Title Missing" is gone, a title the assembler did not read would vanish with no sign; Ariel's comment) ──
+    block('A chapter file\'s <title> inside its <meta> is its title, as its title= is (#587)', () => {
+      const sub = join(dir, 'meta-title');
+      mkdirSync(sub, { recursive: true });
+      writeFileSync(join(sub, 'short.emd'), '<meta>\n<title | Child *Emphasis*>\n</meta>\n\nWords of a.\n', 'utf8');
+      writeFileSync(join(sub, 'long.emd'), '<meta>\n<title>Long Form</title>\n</meta>\n\nWords of b.\n', 'utf8');
+      writeFileSync(join(sub, 'both.emd'), '<meta title="Both Kw">\n<title | Both Child>\n</meta>\n\nWords of c.\n', 'utf8');
+      writeFileSync(join(sub, 'kw.emd'), '<meta title="Kw *Emphasis*" />\n\nWords of d.\n', 'utf8');
+      // Written several to a line, as interpreter.md's title rule allows (the review of #587's branch), and the part's own
+      // title tag.
+      writeFileSync(join(sub, 'oneline.emd'), '<meta>\n<title | Origins> <author | Ann>\n</meta>\n\nWords of e.\n', 'utf8');
+      writeFileSync(join(sub, 'part-title.emd'), '<meta>\n<book-part-title | Its Own Title>\n</meta>\n\nWords of f.\n', 'utf8');
+      writeFileSync(join(sub, 'master.emd'), '<meta type=book title="Titles" />\n\n<chapter src=short.emd />\n<chapter src=long.emd />\n<chapter src=both.emd />\n<chapter src=kw.emd />\n<chapter src=oneline.emd />\n<chapter src=part-title.emd />\n', 'utf8');
+      const r = invoke(['render', join(sub, 'master.emd'), '--fragment', '--no-embed']);
+      const html = squash(r.out);
+      assert.ok(html.includes('<h2>Child <i>Emphasis</i></h2>'), `a <title | …> in the file's <meta> is the chapter's title, read as a pipe's words are — got:\n${html.match(/<h2>.*?<\/h2>/g)}`);
+      assert.ok(html.includes('<h2>Long Form</h2>'), 'a <title>…</title> in the file\'s <meta> is its title');
+      assert.ok(html.includes('<h2>Both Kw</h2>') && !html.includes('Both Child'), 'with both, title= is the title, as where an attribute and its child are both written');
+      assert.ok(html.includes('<h2>Kw <i>Emphasis</i></h2>'), 'title= is read as before');
+      assert.ok(html.includes('<h2>Origins</h2>'), 'a <title> written on one line with an <author> is the title');
+      assert.ok(html.includes('<h2>Its Own Title</h2>'), 'a <book-part-title> in the file\'s <meta> is the title, as in a part\'s own content');
+      assert.equal(r.err, '', `nothing is said: ${r.err}`);
+      console.log('PASS: #587 — a chapter file\'s <title> inside its <meta> is its title (short and long form, on a line with an <author>, a <book-part-title>), title= first, as title= is');
+    });
+
+    // ── A chapter file's <title> is read as the pipe's words are, a flagged escape too: the chapter is headed as one with
+    //    that title written on its tag, flag and all, and the run says it (the review of chapter-without-title-2) ──
+    block('A chapter file\'s <title> holding a flagged escape is its title, as on its tag (#587)', () => {
+      const sub = join(dir, 'meta-title-escape');
+      mkdirSync(sub, { recursive: true });
+      writeFileSync(join(sub, 'cost.emd'), '<meta>\n<title | Cost in \\€>\n</meta>\n\nWords of a.\n', 'utf8');
+      writeFileSync(join(sub, 'kept.emd'), '<meta type=book title="Costs" />\n\n<chapter src=cost.emd />\n', 'utf8');
+      writeFileSync(join(sub, 'written.emd'), '<meta type=book title="Costs" />\n\n<chapter | Cost in \\€>\n\nWords of a.\n', 'utf8');
+      const kept = invoke(['render', join(sub, 'kept.emd'), '--fragment', '--no-embed']);
+      const written = invoke(['render', join(sub, 'written.emd'), '--fragment', '--no-embed']);
+      const heading = (r) => squash(r.out).match(/<h2>.*?<\/h2>/g);
+      assert.ok(heading(written)[0].includes('Cost in') && heading(written)[0].includes('unknown-escape-sequence'),
+        `written on its tag, the title shows with its flag — got:\n${heading(written)}`);
+      assert.deepEqual(heading(kept), heading(written), 'kept in its file\'s <meta>, the chapter is headed the same');
+      assert.match(kept.err, /unknown-escape-sequence/, `the run says the escape, as for the title on the tag: ${kept.err}`);
+      console.log('PASS: #587 — a chapter file\'s <title> holding a flagged escape is its title, flag and all, as on its tag, and the run says it');
     });
 
     // ── Every surface, for a numbered chapter with no title ──

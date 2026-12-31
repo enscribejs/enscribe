@@ -90,6 +90,8 @@ All three behave identically. The entry opens the element, splices the child as 
 initial content, and <b | stays open> — so anything you type after it, up to the next
 peer, belongs to it, by the pasted-in-place rule above. The pipe title overrides the
 child file's own title; drop the pipe and the child's <`<title>`> is used instead.
+When neither gives a title, the chapter has none, like a chapter written in the book
+with no title: where the book numbers its chapters, its number stands alone.
 
 A website's menu can name one file twice, to list its page under two groups. Both
 entries lead to the one page. The page takes what you type after the first entry.

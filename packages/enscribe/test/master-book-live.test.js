@@ -29,6 +29,8 @@ const CHILDREN = {
   'chapter-1.emd': readBook('chapter-1.emd'),
   'chapter-2.emd': readBook('chapter-2.emd'),
   'appendix.emd': readBook('appendix.emd'),
+  // #587: a chapter kept in its own file with no title.
+  'untitled-file.emd': 'Words of a chapter kept in its own file, with no title.\n',
 };
 
 // A jsdom window + a fetch stub serving the child `.emd` by filename (404 otherwise). The
@@ -196,6 +198,29 @@ export async function run() {
       restoreDom(o2);
     }
     console.log('PASS: #783 — a book written in one file opens live: its cover, a chapter, and its notes where <endnotes /> stands');
+  }
+
+  // ── #587: a chapter kept in its own file with no title is a chapter with no title, live as built: its number stands
+  //    alone in the rail and the arrows, and nothing prints "Title Missing" ──────────────────────────────────────────
+  {
+    const { dom: d3, orig: o3 } = installDom();
+    try {
+      const KEPT = '<meta type=book title="Probe Book" />\n\n<config +number-sections />\n\n<chapter #ch:a src=untitled-file.emd />\n\n<chapter #ch:b | Second Chapter>\n\nMore words.\n';
+      const root = await mountLiveBook('#root', KEPT);
+      const rail = root.querySelector('nav.enscribe-chapter-rail');
+      assert.ok(rail?.innerHTML.includes('<a href="?chapter=ch-a"><toc-num>1</toc-num></a>'), `the rail lists the chapter by its number alone: ${rail?.innerHTML.slice(0, 400)}`);
+      goto(d3, '?chapter=ch-a');
+      await new Promise((r) => setTimeout(r, 20));
+      assert.ok(root.textContent.includes('Words of a chapter kept in its own file, with no title.'), `the chapter opens: ${root.textContent.slice(0, 300)}`);
+      assert.ok(/<h2><section-number>1<\/section-number><\/h2>/.test(root.innerHTML), 'its heading is its number alone');
+      goto(d3, '?chapter=second-chapter');
+      await new Promise((r) => setTimeout(r, 20));
+      assert.ok(root.querySelector('a.enscribe-chapter-prev')?.innerHTML.includes('<toc-num>1</toc-num>'), 'the arrow back to it shows its number alone');
+      assert.ok(!root.innerHTML.includes('Title Missing'), 'nothing prints "Title Missing"');
+    } finally {
+      restoreDom(o3);
+    }
+    console.log('PASS: #587 — a chapter kept in its own file with no title opens live as built: its number alone in the rail, its heading and the arrow');
   }
 
   console.log('All live app-shell book render (L2) browser-entry smoke checks passed.');

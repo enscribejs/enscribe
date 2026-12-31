@@ -435,7 +435,18 @@ export async function run() {
     assert.deepEqual(asked, ['part.emd'], 'inner.emd and untitled.emd are not read');
     assert.ok(!html.includes('INNER_WORDS') && !html.includes('UNTITLED_WORDS'), 'their words are not on the page');
     assert.match(html, /Inside the box/, 'the heading as written is kept');
-    assert.match(html, /Title Missing/, 'an entry with no title of its own is "Title Missing", as when its file cannot be read');
+    // #587: an entry with no title of its own has none, as one whose file gives none: it is the section written there
+    // with no title, its box aside.
+    const lastSection = (page) => {
+      const box = page.slice(page.indexOf('<aside'), page.indexOf('</aside>'));
+      return box.slice(box.lastIndexOf('<section')).replace(/\s*<div class="enscribe-master-src-error"[^>]*>[\s\S]*?<\/div>/, '');
+    };
+    const writtenThere = readThrough({
+      'master.emd': '<meta type=article title="Parts" />\n\n<include src=part.emd />\n',
+      'part.emd': 'Part words.\n\n<aside>\n<section src=inner.emd | Inside the box>\n\nBox words.\n\n<section />\n</aside>\n',
+    }).html;
+    assert.ok(!html.includes('Title Missing'), 'nothing prints "Title Missing" (#587)');
+    assert.equal(lastSection(html), lastSection(writtenThere), 'an entry with no title of its own has none, as a section written there with none (#587)');
     assert.deepEqual(boxes(html), [], 'no include box');
     assert.deepEqual(boxes(html, 'master-src').map((w) => w.trim().replace(/^⚠ \?\?|\?\?$/g, '')),
       [NOT_FOLLOWED('section src=inner.emd'), NOT_FOLLOWED('section src=untitled.emd')],

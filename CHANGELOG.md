@@ -428,8 +428,6 @@ a new warning, or after which a script that calls the package must change.
 - In the tree the parser gives (`@enscribejs/enscribe/parser`), a Markdown table's cell holds its words as one unread text: a cell `*a* <b | x>` gives that text. To read a cell's contents, run the whole pipeline (`buildEnscribePipeline`).
 - In the tree `liftToCanonicalMdast` gives, a formula written between two `$$` lines stands in a paragraph of its own.
 - In `@enscribejs/ehtml`, the vocabulary's entry `ref` is `xref`, and fewer kinds are numbered by default.
-- In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is a mapping `{ tagname, positional, kwargs }`, such as `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`; in 0.5.1, it was a string to take apart, `book-part type="chapter"`.
-- In `@enscribejs/ehtml`, every setting's entry has a `summary`, one sentence for an author. `<config>`'s entry has no `kwargs`; its block of words, which the docs showed as a setting named `notes`, is `enscribe_attributes.notes`.
 - In `@enscribejs/ehtml`, each element an author writes has `html_name`, its name in a document written in HTML (`emd-fig`, or HTML's own `code` for `inline-code`). New fields `html_name_whole`, `html_counterparts`, `html_key`, `html_words`, `shows_as` and `list_element` describe more of each element.
 - In `@enscribejs/ehtml`, three examples of `<note>` hold only the example's HTML, so `data.js` is about a third smaller: 353 KB, where it was 541 KB.
 - `loadRows`, in `@enscribejs/ehtml/interchange`, takes no `complete` option: every converter is held to its whole table.

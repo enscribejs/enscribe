@@ -18,6 +18,443 @@ and the new one side by side; the page "Upgrading" on Enscribe's website shows t
 The parts after it list every change, by what the author was doing.
 
 It needs Node.js 22.12 or later, and Pandoc 3.10 or later to import and export.
+- Every warning a command prints now comes from the run's list of messages, in the same format as the rest: the
+  terminal shows each under its file, the summary at the end counts it, and a page's own record holds what was said
+  before the page was written. This covers a picture or another file a page names that is not there, a file outside the
+  document's folder, a picture in PDF, what a website's build says of the whole site, what a live folder's or a one-file
+  page's build says of its files, and an article given a title both in `<meta>` and after `<article |`, which now names
+  its line. Before, these lines were printed on their own, some starting with `[enscribe] warning:`, `enscribe build
+  (website):` or `enscribe build (--live):`, with no line, outside the summary's count; `render` to standard output did
+  not say a missing picture at all. A `<config +quiet />` document no longer prints what `render` and `build` say of its
+  files. `--quiet` still prints nothing. A book built as separate pages with no `-o` folder is refused before its pages
+  are made; before, the refusal came after they were made, with their warnings. A program that calls `buildSingleFile`
+  or `buildLiveFolder` (`@enscribejs/cli/build-live`) reads what they say from the `record` of their result: they print
+  nothing, and take no `warn`.
+- A setting written two ways is read one way: a note's place is `position`, with `end`, `foot` or `margin`, and a
+  cross-reference's target is its `@id`. `enscribe lift` and `lower` now write `<note placement=foot>` as `<note
+  position=foot>`, `position=side` as `position=margin`, and `<xref target=sec:a>` as `<xref @sec:a>`; the page is
+  the same. A note given both names with two places (`<note placement=foot position=margin>`), or a reference given
+  both an `@id` and another `target=`, is placed as before, by `placement` and by the `@id`, and now gets a warning
+  that says which one was followed; before, the other was dropped without a word. A program that reads the run's
+  settings (`file.data.enscribeConfig`) now gets an on/off setting as `true` or `false`, not the words `'true'` and
+  `'false'`.
+- A `<title>` you write for the document is shown on the page. One written at the top of the file outside its `<meta>`,
+  or lower down before its first chapter or appendix, now heads the page as its title; before, it was in no page and
+  only the browser's tab showed it. A `<title>` on a line of the `<meta>` with a `<date>` or another tag is shown too,
+  and a chapter whose file writes one so is headed by it; before, the page and the chapter had no title. A section or
+  a chapter kept in its own file, with no title in its file's `<meta>`, takes the `<title>` at the top of its file as
+  its title; before, that title was on no page. A second title is shown under the first, and the run says so
+  (`meta:second-title`), as it now does for two written in the `<meta>`.
+- A book with no title shows none: its cover has no title, built and live, and its chapter list has no link to the
+  cover above its chapters. A chapter page's tab names the chapter alone, and the cover's tab the book's main file
+  (on a website, its menu label, as for a page with no title). The first chapter's "previous" link to the cover says
+  "Untitled", as any entry with neither number nor title does. Before, the book was called "Book" on its cover, in
+  its chapter list, in that link and in every tab.
+- The browser's tab repeats the title the page shows. With no title it says the file's name without its ending, in a
+  live folder and a one-file copy too (`notes`, where it was `notes.emd`), and on a built website. With no file behind
+  the text it says `Enscribe Document`. On a built website a page's tab says the page's own title, then the site's;
+  before, it said the page's menu label. A website with no title shows no title in its bar and no empty link there,
+  built and live; before, the built site said "Enscribe" there and in every tab.
+  The tab's title is the one the page's own reading found, so a title an include brings in is the tab's too, rendered
+  alone, built or live, and on a built website's page; a built website whose main file leaves an HTML comment or a
+  tag open keeps its name in its bar and tabs; before, the tab and the site's name came from a second reading of the
+  main file alone, which missed both. `discoverWebsitePages` (`@enscribejs/cli/build-live`) returns the site's pages and its title, `{ pages,
+  title }`; before, it returned the list of pages.
+- A file's own title is the one in its `<meta>`. A file with no title there is no longer named by the title of a
+  figure, a box or a Quarto callout in it: its tab says its file's name, and a website's page takes its menu label. A
+  website's page is named by the `slug=` of its own `<meta>`; one shown in a code block or a code span is the page's
+  words. A `<book-part-title>` in a file's `<meta>`, which the page shows as its heading, is now its tab's title too.
+  Before, the first `<title>` anywhere in the file named the tab and the page, a `<meta slug=…>` anywhere in its text
+  named the page, and a quoted `slug="My Page"` was read only up to its space.
+- A shorthand tag's on/off settings are those of the tag it becomes: `numbered=false` and `listed=false` on
+  `<appendix>`, and in a book on `<chapter>`, `<part>` or another book part's name, now take the part out of the
+  numbering or the contents list, as `-numbered` and `-listed` do. Before, they were not read there, and `lift` wrote a
+  file that showed another page. A bare `listed` or `numbered` on a shorthand (`<csv numbered>`) now sets nothing and is
+  said, as on the tag it becomes; before, it was said nowhere.
+- A table written in JSON or YAML shows each value as you wrote it, as a CSV table does: `5.0` shows as 5.0, `010` as
+  010, `1e3` as 1e3, `~` as ~, and a value with nothing written as an empty cell. Before, it showed the value as JSON or
+  YAML reads it: 5, 10, 1000 and "null", and a long number lost its last digits. Write a value as it should show. A
+  YAML table with a tag that asks for a type, such as `!!int`, is no longer read: it shows no rows, and says why.
+- An on/off setting is written with its sign, `+toc` or `-toc`, or as `toc=true` or `toc=false`, on every tag,
+  `<config>` and HTML's own tags included. A bare name no longer sets anything: `<config toc />` shows no contents list,
+  `<details open>` is closed and `<section numbered>` is as if the word were not there, and each such word gets one
+  warning that names its line and the spelling to write. To keep a page as it was, add `+` before the word:
+  `<config +toc />`, `<details +open>`. `enscribe lift` and `lower` write the sign, and the settings panel writes
+  `+toc` or `-toc` where it wrote `toc=true` or `toc=false`. A list's kind is a word: `<list ordered>`, or
+  `<list type=ordered>`; `<list +ordered>` sets nothing and is said. A document written in HTML reads an attribute
+  that is present as on, so `<emd-config toc>` now shows the contents list.
+- A `<config>` written in a website's menu after a page's item sets that page's settings, not the site's: the menu's
+  text is its page's. Write the site's settings (`editable`, `sidebar`) above the menu. Before, such a `<config>` set the
+  site's settings too.
+- A website's build publishes only the files its pages name, and the site's own: a file in a page's folder that no
+  page shows or links to is no longer published, and the built site does not publish a file a page only reads, such as
+  a table's data, whose rows are written into the page. A file to publish that no page names goes in the site's
+  `assets/` folder, which the build publishes whole. Before, a page kept in a folder of its own took every file of that
+  folder with it, in the built site and in the live folder: on Enscribe's own site, a picture that no page showed any
+  more (`revenue-2025.png`) and a table's data (`yields.csv`) were published so.
+- A website's build stops, before it writes anything, when a file a page names would be written at the place of one
+  the build writes itself, and names both: a page's `index.html` that the page links to beside its own file, or, in a
+  live folder, one of Enscribe's own (`default.css`). Before, one was written over the other, with no word.
+- A website's page is built where its file stands in the site's folder, as in Quarto: `guide/intro.emd` at
+  `guide/intro.html`, a folder's `index.emd` at the folder (`guide/`), and a page written in the menu at `<name>.html`
+  beside the main file; the home page stays at the site's top. Moving a page in the menu no longer changes its address.
+  Before, the address came from the page's place in the menu (`about/known-rough-edges/`), so each page in a menu group
+  moves once, to its file's address, and old links to those pages are not forwarded.
+- Beside a page built from its own file, the source published for its editor and its one-file copy (`--one-file`) are
+  named after it: `about.enscribe-source.json` and `about.one-file.html` beside `about.html`. Beside a folder's page they
+  keep their names (`enscribe-source.json`, `<slug>.html`).
+- A website's build stops, before it writes anything, when two of its pages would be written at one place, and names
+  both and what can be done: a page written in the menu named `about` and a page's file `about.emd`; two books written in
+  files beside each other whose chapters share a title. Before, each page stood in a folder named after it.
+- A file a website's menu names twice is one page, at its file's address, which both items lead to, built and live;
+  the menu's text written after the second item is not shown, and the build (or, live, the browser's console) says so.
+  Before, the page was built twice, once for each item, and the live site showed it twice.
+- A website's home page is the page whose menu item is marked `+homepage` (or `homepage=true`), wherever it stands in
+  the menu; with no item marked, it is the menu's first page, as before. The built site writes it at its top, the live
+  site shows it at its own address, and the site's name links to it. With two items marked, the first is the home page,
+  and the build says so. Before, `+homepage` was not read, so a site that marks a page other than its first now has
+  another home page, and its first page moves to its file's address. A bare `homepage` on an item now sets nothing and is
+  said. The link on a website's not-found and failed pages reads "Go to the home page", where it read "Go to the first
+  page"; a failed page that stands at the site's top now shows it too, as the live site does (before, it showed none).
+- Two pages of a website whose names collide are said once: by the build, in the line that names the page's file
+  (`duplicate page slug "notes" — "b/notes.emd" disambiguated; …`), and in the live page's console. The menu's line
+  `website: duplicate page slug "…" — disambiguated, but two pages share a ?page= id; …` is gone: it was said as well,
+  and it was said too when one file stands twice in the menu, which is one page.
+- A website's page that cannot be read is named by its label, in the menu's order, built and live alike: a later page
+  of the same label is named `-2`, each menu item leads to its own page, and the collision is said. Before, the built
+  site gave the later page the same name, so both items, and a link by that name, led to the later page; the live site
+  could give the failed page another name than the built site did, and say nothing.
+- When a website page named by its label in the menu (one written in the menu, or one that cannot be read) is renamed
+  for a collision, the build says to give it another label in the menu. Before, it said to give it a `<meta slug>`, and
+  it named a page written in the menu as "undefined".
+- In a website, a page whose file is not there is shown failed where its name points (`drafts/missing.html`), and a
+  page whose file stands outside the site's folder is not built: it is shown failed beside the main file, and the build
+  says why. Before, both stood in folders named after their titles, and the second was read from outside the site.
+- A link to a file, in a chapter or any other file kept in a folder, leads to the file in that folder, as a picture's
+  name does: `<a notes.pdf | the notes>` in `ch/one.emd` links to `ch/notes.pdf`, on the page and in the JATS export.
+  Before, the link was read from the book's main file's folder, and the build said "file not found". A link to a page
+  of a website, to a place, to a web address or to a file from `/` is as before. A chapter's link to a page the build
+  writes (`<a two.html>`) is read from the chapter's folder too, so it no longer reaches the built page: link to a
+  chapter with `<xref @ch:two>`.
+- `enscribe build --live --assets inlined` of a website says whether its pages draw a diagram: "(it needs no
+  network)" or "(it needs no network, except to draw its diagrams)". Before, it said "(it needs no network, except to
+  draw a diagram if a page has one)", as it read no page.
+- A list of references holds every work the document cites, wherever you write it. Before, a list written in a chapter,
+  or in a chapter's own file, held only that chapter's works. To keep a chapter's list to its own works, label the
+  chapter and name it on the list: `<chapter #ch:one | Otters>` … `<bibliography references-from=@ch:one />`.
+- In a book, a list of references with no title stands where you write it. A list after the last chapter's words in a
+  book in one file is that chapter's, and one the main file writes after a chapter file stands at the end of that
+  chapter. Before, such a list was the book's list, at the end of the book. To keep it there, give it a title in the
+  main file, `<bibliography | References>`, or, in a book in one file, write `<book-part type=bibliography -numbered |
+  References>` before it.
+- `<bibliography type=hybrid>`, which did nothing, is gone: a list that carries it holds every work cited, and the run
+  says so. Write two lists instead: `<bibliography />` and `<bibliography references-from=library />`.
+- A box (`<minipage>`) with no id of its own in a cell of a table written in HTML is named by where it stands, as a
+  box in a paragraph is, so the ids of its notes change (`mp-l4c9-note-1`). Before, such boxes were named by their
+  order (`mp-note-1`, `mp-2-note-1`).
+- A website's live folder (`enscribe build --live`) holds every file at its own path, as the site's folder holds it:
+  the page `home.emd` at `home.emd`, `sub/page.emd` at `sub/page.emd`, and the files each page names beside it. Before,
+  each page stood in a folder named after its menu entry (`home.emd/index.emd`), with its files inside that folder, and
+  a page that included another page's file from `/` stopped the live build ("that path is a directory"). A page given
+  as a folder (`guide/index.emd`) stands where it stood; the reader's addresses (`?page=home`) do not change.
+- Importing a Quarto or R Markdown figure now keeps the picture's `fig-alt` text for screen readers,
+  even without a caption. Before, the import dropped that text and used the caption when present.
+- A website's page that the main file names in a folder without its ending (`<item src="sub/page">` for the file
+  `sub/page.emd`) reads the files it names from its own folder, `sub/`, built and live, as it does when named with its
+  ending. Before, it read them from the site's folder: `<include src=part.emd />` in it read the site's `part.emd`, and
+  a book named so could not load its chapters. A page that wants a file at the site's top names it `/part.emd`. Such a
+  page now also takes the other files of its folder into the built site, as a page named with its ending always has.
+- A list of references has a heading only when you give it a title. Before, every list showed "References" over it.
+  To keep it as it was, write the title on the list: `<bibliography -listed | References>` (without `-listed`, the
+  contents list it). The setting `<config bibliography-heading=… />` is gone; a document that still sets it gets one
+  message that says what to write instead.
+- Enscribe shows a list of references only where you write `<bibliography />`. Before, a document that cited works and
+  wrote no list got one at the end. To keep it, write `<bibliography />` where the list should stand. A document that
+  cites works and writes no list now gets a warning that says where to write it, and, with a numbered style such as
+  vancouver, that a citation's number names nothing without the list.
+- A list of references stands exactly where you write it, as a figure does: in the section it is written in, and,
+  written in a line of text or in a note, between the two halves of its paragraph. Before, a list written between two
+  sections stood as a section of its own, and a subsection written after it stood outside every section; now it is a
+  subsection of the section the list is in, numbered "1.1". A list written in a box is shown as an example, empty, and
+  the run now says so. A titled list, `<bibliography | Cited Works>`, is a section of its own: what follows it, up to
+  the next heading, belongs to it.
+- An export to Quarto or Pandoc writes the list's block with no heading, and, for a document that cites works and
+  writes no list, `suppress-bibliography: true`, so that Quarto adds no list either. The JATS file of such a document
+  still holds its list in `<back>`, since JATS needs an entry for each citation, and the export says so. A `<ref-list>`
+  has a `<title>` only where the list has a title. A titled list is exported as a heading over the list (Quarto,
+  Pandoc), as `biblio-title` (LaTeX). An import gives the list its title from a heading whose section begins with
+  the `refs` block, from `reference-section-title`, from the last heading where Pandoc places the list under it, and
+  from a `<ref-list>`'s `<title>`; it writes `<bibliography />` where Pandoc places the list itself, and no longer
+  writes `bibliography-heading`.
+- A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
+  next. Before, only the first list was filled, and every entry was `ref-KEY`. Each citation names the entry it goes
+  to in a new attribute, `data-refs`: the one in the list named to its chapter or section (`references-from=@…`), where
+  there is one, else the one in the first list of every work cited. The preview shown
+  when the reader points at a citation is that entry; before, it was the work's first entry on the page.
+- `<$ … $>` and `<$$ … $$>` take no settings: everything between the two signs is the formula, a `|` included, so
+  `<$ |x| $>` shows |x|. A label, a class, a flag or an environment word is written in the tag:
+  `<display-math #eq:mass>` … `</display-math>`, `<math align>` … `</math>`, `<inline-math .key>` … `</inline-math>`.
+  A sign written with settings now reads them as part of its formula, and nothing warns of it:
+  `<$$ #eq:mass | E = mc^2 $$>` shows KaTeX's red error in its place, and a reference to its label is reported as not
+  found; `<$$ -numbered | a = b $$>` and `<$ .key | x $>` show the words as part of the formula. `lift`, `lower` and
+  `enscribe import` write a math tag that has settings as the named tag.
+- A formula written between two `$$` lines is read as `<$$ … $$>` alone on its line is: a paragraph holding the
+  formula. So `lift` and `lower` write a box, a frame, a quotation, a list item, a theorem or another tag that holds
+  only such a formula the same way each time, as `<aside>`, `<$$x^2$$>` and `</aside>` on lines of their own. Before,
+  they wrote `<aside | <$$x^2$$>>`, and a second run wrote the box again. The page and the exports do not change, but
+  for a Markdown footnote, which Enscribe shows as typed: a formula in one now stands in the paragraph of its `[^1]:`.
+  In the tree that `liftToCanonicalMdast` gives, such a formula now stands in a paragraph of its own.
+- Markdown's display, `$$ … $$`, is read as `<$$ … $$>` is, wherever it stands, as Pandoc and LaTeX read it:
+  - Words on the line just above or just under `$$` lines go on with the paragraph. Before, each stood in a paragraph
+    of its own, with space between.
+  - Words after an opening or a closing `$$` on its line are kept. Before, they were lost.
+  - `$$x^2$$` in a sentence, alone on a line, in a heading, in a table's cell or in a caption is a display, centred,
+    as `<$$x^2$$>` is there. Before, it was a small formula in the line. Inside a tag's words, a `>` in the formula
+    still ends the tag, as in `$x$`: write `<$$ … $$>` there.
+  - A row of the formula that begins with `-`, `+`, `#` or `>` stays in the formula, in a quotation or a list item
+    too. Before, the row became a list or a heading, and the formula lost it.
+  - A blank line ends an open `$$`, as in Pandoc and LaTeX. A `$$` with no closing `$$` before it is flagged where
+    it stands, "opens a formula with no closing `$$`", and the words after it are read again. Before, a blank line
+    stayed inside the formula; a `$$` never closed on a line of its own made the rest of the document its formula,
+    with no mark; and one never closed in a sentence showed as two dollar signs. Money is written `\$5`, as before:
+    `$$5` now opens a formula.
+- A formula tag opened in the middle of a line (`<display-math>`, `<math>`, `<inline-math>`, or an environment tag
+  such as `<align>`) holds its paragraph to its closing tag, as `$$` does: a row of the formula that begins with `-`,
+  `+`, `#` or `>` is the formula's, and the words after the closing tag go on in the paragraph. Before, such a row
+  became a list or a heading, the display was empty, and the closing tag showed as text. A blank line ends it: one whose
+  words run onto a later line and meet no closing tag is flagged where it opens, and the lines it held read as they did.
+  One whose words stay on its line and meet no closing tag is flagged too, with a warning that names its line, and its
+  words show. Before, it showed an empty formula, with no message.
+- The registry's `assign()` (`@enscribejs/enscribe/core/registry.js`) takes the tree node an entry is about,
+  `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
+  place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the
+  message about a duplicate id no longer says where the first one stood.
+- In the tree Enscribe's parser gives (`@enscribejs/enscribe/parser`), a Markdown table's cell holds its words as one
+  piece of text, with nothing in them read: `| *a* <b \| x> |` gives the text `*a* <b | x>`. Before, the cell held the
+  emphasis, code and tags the parser read in it. The reading after the parse reads a cell's words, once, as it reads a
+  data table's cells; a script that wants a cell's contents read runs the whole pipeline (`buildEnscribePipeline`).
+- A message about a place in a chapter's file or an included file names that file, by its path from the folder of
+  the file the command was given: `enscribe build book/master.emd` names `book/ch1.emd`. Before, it named the main file
+  with the other file's line and column. The terminal lists each file's messages under that file's name, the summary
+  counts each file on its own line, and each page's record (`data-enscribe-diagnostics`) and the browser's console give
+  that file, the record by its name from the main file's folder (`ch1.emd`). The message about a duplicate id names the first one's file when it is another file (in the terminal, `first
+  declared at book/ch1.emd:7:1`), and the tip for a Markdown form or an HTML tag is given once in each file, not once in the whole
+  document.
+- A message about a file named from `/` names it from the folder of the main file, as the command was given it:
+  for `enscribe render paper/main.emd`, a warning in `/parts/intro.emd` is headed `paper/parts/intro.emd`, in the
+  terminal and in its summary, so a terminal opens it. Before, it was headed `/parts/intro.emd`, which a terminal opens
+  at the computer's root. A website's build names it by its path on the computer, as it names its pages. The browser's
+  console names it as the document writes it.
+- A message about a file whose name holds an escape or a `?…` or `#…` tail is headed with the file the command
+  read: for `enscribe render paper/main.emd`, a warning in `parts/my%20intro.emd` is headed
+  `paper/parts/my intro.emd`, and one in `parts/tail.emd?v=2` is headed `paper/parts/tail.emd`, in the terminal and
+  in its summary. Before, the heading kept the escape or the tail, which names no file. The page's record and the
+  browser's console keep the name as the document writes it.
+- The message about a duplicate id whose first declaration stands in another file names that file in the terminal as
+  the terminal names a file, the file the command read: for `enscribe render paper/main.emd`, `first declared at
+  paper/parts/intro.emd:1:1`. A built page's record and the browser's console name it by the document's name: `first
+  declared at /parts/intro.emd:1:1`, or `parts/ch1.emd:1:1` for a file named from a folder. Before, the terminal said
+  `/parts/intro.emd`, which a terminal opens at the computer's root, and a built page's record held the path the
+  command was given: a folder of the author's computer when the command was given a full path.
+- On a website, a link or a cross-reference to an id that its own page's author wrote stays on that page, also when
+  the author of a later page wrote the same id (the build warns of that id as a duplicate anchor). Before, it went to
+  the later page. A link from a third page still goes to the later page.
+- A cross-reference is written `<xref @fig:cup>`, and in HTML `<emd-xref>`. `<ref>`, `<emd-ref>` and the setting
+  `ref-prefix-<kind>` stop working: `<ref @fig:cup>` gets the warning for a tag Enscribe does not know, and
+  `ref-prefix-fig` the warning for a setting it does not know. Write `<xref @fig:cup>` and `xref-prefix-fig` instead;
+  a search for `<ref` and `ref-prefix-` finds every place. On the page, a cross-reference is a link of the class
+  `xref` (`xref-error` for a missing target), its attributes are `data-xref-type` and `data-xref-format`, a missing
+  target prints `??xref: fig:none??`, and the kinds of message are `xref:target-not-found` and its kin.
+- A figure, table, equation, theorem, box or minipage is numbered when it has a label (`#fig:cup`), when numbering is
+  on for its kind (`<config number-figures />`), or when it carries `+numbered`. `-numbered` always wins. Before,
+  figures, tables, equations and theorems were numbered with nothing asked, even with no label, and a table with no
+  caption showed a bare "Table 1.". `<config number-equations number-figures number-tables number-theorems
+  number-definitions number-examples number-minipages />` numbers those again.
+- A box, a remark or a proof with a label is numbered, and a reference to it prints its number ("remark 1"). Before,
+  it had no number, and a reference printed the end of its label ("one"). `-numbered` on it gives the old look. A
+  theorem or other statement with no number prints its word: "Theorem." or "Theorem (Pythagoras).". Before, it printed
+  no word. The exports follow the same rule: an unnumbered statement goes to LaTeX as `theorem*`, and to JATS with no
+  `<label>`.
+- The list of references holds only the works the document cites. Before, it listed every work in the bibliography
+  file. `<bibliography references-from=library />` lists them all; `<bibliography type=full>`, which did nothing
+  before, now does the same, and `lift` and `lower` write it as `references-from=library`.
+- With a list of every work (`<bibliography references-from=library />`), a citation tells works apart as the list does: "(Smith,
+  2020a)" where the list holds "Smith, J. (2020a)" and "(2020b)", and "(J. Smith, 2019)" where it holds two authors
+  named Smith. Before, the citation read "(Smith, 2020)" and "(Smith, 2019)", since only the list saw the works no one
+  cites.
+- Some headings have a new address. A title with accents or in another script keeps its letters (`#sec:résumé`, before
+  `#sec:r-sum`); a character that shows nothing, such as a zero-width joiner or a soft hyphen, is left out and splits
+  no word, and a Turkish `İ` gives `i`. A numbered page with its contents list at the side drops the number
+  (`#sec:results`, before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A
+  title with mathematics has one address in a book on one page and in a book cut into pages. An id you write yourself
+  never changes. A link from elsewhere to such a heading needs its address changed.
+- Some pages have a new name. A book's chapter page, a website's page and a website's folder keep the letters of a
+  title with accents or in another script, as a heading's address does. A chapter titled "Résumé and Café" is
+  `résumé-and-café.html`, before `r-sum-and-caf.html`, and one titled "Αρχή του ποταμού" is `αρχή-του-ποταμού.html`,
+  before `section.html`; a website's page is the folder `résumé-and-café/`. A chapter whose title has no letter and no
+  digit, such as `—`, is named from its id, else its type, as an untitled chapter is; before, it was `section.html`. A
+  page's own `<meta slug>` keeps them too. A name made only of the letters a to z and digits does not change. A link
+  from elsewhere to such a page needs its address changed. A name made from a title keeps at most its first 80
+  characters and 200 bytes, cut at the end of a word, and the run says each name it cut; a heading's address, a
+  `<meta slug>` and an id stay whole. Before, a title of about 250 letters stopped the build with "could not write".
+- A chapter, a section or another part kept in its own file, with no title on its tag or in its file, has no title, as
+  one written in the main file with no title has none: where the document numbers it, its number stands alone ("1"), and
+  with no number the contents lists name it "Untitled". Its page in a built book is named from its id, else its type
+  (`chapter.html`). Nothing is said, since it is not a mistake. Before, it was headed "Title Missing", and its page was
+  `title-missing.html`. A part's file whose `<meta>` holds a `<title>`, as `enscribe lift` writes it, now gives the part
+  that title; before, it was headed "Title Missing" too.
+- A link whose address is one word in lower case in any script, such as `<a αρχή | …>`, is a link to the website's
+  page of that name, as a word of the letters a to z already was. Before, it was an ordinary address. Off a website
+  such a link goes nowhere and the run warns of it, as for an English word.
+- The ids inside a minipage whose id has accents or is in another script keep that id's letters: the first note of
+  `<minipage #mp:начало>` has the id `mp-начало-note-1`, before `mp-note-1`. Before, two such boxes gave their notes
+  and labels the same ids, and a link in the second box led into the first. A box whose id has no accent and no
+  letter or digit of another script keeps its ids.
+- Some headings have a new address. A title with accents or in another script keeps its letters (`#sec:résumé`,
+  before `#sec:r-sum`), and a numbered page with its contents list at the side drops the number (`#sec:results`,
+  before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A title with
+  mathematics has one address in a book on one page and in a book cut into pages. An id you write yourself never
+  changes. A link from elsewhere to such a heading needs its address changed.
+- A tag whose opening ends a line in the middle of a sentence ends at its closing tag in the same paragraph, as
+  `<em>` and then `important</em>` on the next line do. So `<cite @smith2020>` at the end of a line, with a `</cite>`
+  later in its paragraph, holds the words between them. Before, such a tag ended with its line, and `<em>` came out
+  empty.
+- A backslash in `<code | …>` and the other tags that keep their words as typed is a plain backslash. Before, most
+  backslashes emptied the tag, and `\\`, `\|` and `\<` lost their backslash. If you doubled a backslash there, it now
+  shows twice.
+- `<config playground=… />` is gone, and a site that has it gets the warning for a setting Enscribe does not know.
+  Before, it drew an "Open in playground" link on each page. `<config editable />` gives every page its own editor
+  (see New).
+- A `<config>` setting given a word it does not take keeps its default, as its warning says. Before, a yes-or-no
+  setting such as `toc=yes` acted as on, `toc-location=Left` was read as `left`, and a wrong word for `strict-mode`
+  kept an earlier mode.
+- A `<config>` flag written with its sign is the setting: `<config +toc />` turns the contents list on, as
+  `<config toc />` does, and `<config -toc />` is `toc=false`; `enscribe lift` writes them `toc=true` and `toc=false`.
+  A flag in any form now wins over the same setting written with `=`, as it does on every other tag, so
+  `<config toc toc=false />` has its contents list; and the settings panel's Default takes a flag out in any form.
+  Before, a signed flag in `<config>` did nothing and said nothing, `lift` kept it as written, `toc=false` won over a
+  bare `toc`, and Default left a bare or signed flag in place.
+- A live document kept in several files follows the strict mode its main file sets. Before, only the built page did,
+  so a live page could show what the built page refused.
+- A page of a built website keeps the strict mode it sets when the menu has text after its item. Before, that text
+  turned the page's strict mode off, so `*words*` on that page became emphasis.
+- `enscribe lift` and `enscribe lower` write some things another way. A code block is `` <``` python | `` with its code
+  on the lines after it; before, it was a Markdown fence. A value such as `@fig:x`, `-neg` or `+pos` is written
+  without quotes. A tag's `|` is written only where it is needed; before, it was written whenever the words held one.
+  Code or mathematics that a sign cannot hold is written in its long form (`<inline-code>…</inline-code>`).
+  `enscribe lower` writes a link with its address first (`<a https://example.org | words>`); before, it wrote
+  `href=`. Both commands now print the warnings a render prints. A script that reads their output may need changing.
+- In the HTML Enscribe writes, a theorem's name is a `<theorem-name>` element inside its label, and `<theorem>` no
+  longer has `data-name`. A caption of one paragraph has no `<p>` inside its `<figcaption>` or `<caption>`. A note in
+  the list of notes is one `<p>` holding its number, its words and its arrow back. A stylesheet or a script that
+  relies on the old shapes needs changing.
+- In the HTML Enscribe writes, the title of a figure, a frame, a drawing, a diagram or a minipage is a
+  `<p class="title">`, as a box's is, so the figure holds one `<figcaption>`, its caption, as HTML allows. Before, the
+  title was a second `<figcaption class="title">`, and a screen reader could take the title for the figure's caption.
+  The page looks the same, in a document written in HTML too. In a link's preview, the figure's title now looks as a
+  box's title does there, bold and at the size of the page's words; before, it was small and grey, like the caption. A
+  box that holds only its title now has the space below its title that every title has. A stylesheet that names
+  `figcaption.title` needs `figure > .title` instead.
+- In the HTML Enscribe writes, the title of a table is a `<p class="title">` inside the table's one `<caption>`, and
+  the label and caption follow it there in a `<div>`. Before, the title was a second `<caption class="title">`, which
+  HTML does not allow either. The page looks the same; in a link's preview the title now looks as a figure's does. A
+  stylesheet that names `caption.title` needs `caption > .title` instead.
+- In the HTML Enscribe writes, the title block of a document or a book part is `<title-block>`. Before, it was
+  `<meta>`, which a browser ends at once, so the title stood outside it. A stylesheet that names
+  `meta[data-document-type]` needs `title-block` instead.
+- In the HTML Enscribe writes, every author's and editor's name is a `<name>` element, its first child, also when it is
+  written `<author | Jane Goodall>` or `<editor | Jane Goodall>`: `<author><name>Jane Goodall</name></author>`. Before,
+  a name written that way was bare text in `<author>`, after any affiliation or email written as an attribute. A
+  document written in HTML is read the same way: `<emd-author>Jane Goodall</emd-author>` has a name. `enscribe lift`,
+  `enscribe import --emd` and `enscribe import-jats --emd` write such a name as `<name | Jane Goodall>` inside the
+  author, and `enscribe lower` writes an author that holds only its name as `<author | Jane Goodall>`, also one written
+  `<author name="Jane Goodall" />`. A name in italics, `<author | <i>Tarun</i> Banerjee>`, no longer gets the warning
+  that `<author>` does not accept `<i>`, nor an editor's that `<editor>` does not.
+- A document's licence, `<license href="https://creativecommons.org/licenses/by/4.0/" | CC BY 4.0>` in its `<meta>`,
+  stands at the end of the page, after its notes and its references, under the word "Reuse", its name a link to its
+  address, as Quarto shows it. Before, it stood in the title block as bare words, run on after the date, with no link.
+  In the HTML, `<license>` is now the last child of `<article-back>` (or `<book-back>`), not a child of `<title-block>`,
+  and holds `<a rel="license" href="…">`.
+- For code that uses the library:
+  - `renderLiveArticleEditView`, `renderLiveChapterEditView` and `renderLiveChapterPreviewBody` are gone from
+    `@enscribejs/enscribe`;
+  - the path `…/interpreter/plugins/ref-resolution` is now `…/xref-resolution`, `enscribeRefResolution` is
+    `enscribeXrefResolution`, `…/core/ref-prefixes` is `…/core/xref-prefixes`, `harvestCrossRefRegistry` is
+    `harvestXrefRegistry`, and `ENSCRIBE_CROSSREF_REGISTRY` is `ENSCRIBE_XREF_REGISTRY`;
+  - `readTableData`, `parseTableData` and `buildTableBodyHast` are gone from `…/interpreter/handlers/table`;
+    `FRAMEABLE_LIFTABLE`, `getFrameableLiftSpec` and `isFrameableLiftable` from `…/core/frameable-elements`;
+    `booleanValuesOf` and `configValueSpellings` from `…/interpreter/lib/config-options-doc`;
+    `ENSCRIBE_SOURCE_HANDLERS`, and the shell writers' `headExtra` option;
+  - `WEBSITE_NAV_CSS` and `SHELL_ACTIONS_CSS` are the functions `websiteNavCss()` and `shellActionsCss()`, and
+    `WEBSITE_SHELL_CSS` is gone: the styles and scripts a page carries for one of its parts are files in the package,
+    in `src/interpreter/assets/page-parts/`, where they were strings in its scripts. `src/shell/enscribe-shell.css` no
+    longer holds the style of a book's title above its chapter list: the live book adds that style to the page itself.
+- In `@enscribejs/ehtml`, the vocabulary's entry `ref` is `xref`, and fewer kinds are numbered by default.
+- In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and
+  settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string to take apart,
+  `book-part type="chapter"`. Every setting's entry has a `summary`, one sentence for an author, which the docs'
+  tables of settings show; and `<config>`'s entry has no `kwargs`, where it held a block of words named `notes`, which
+  the docs showed as a setting. The words are in its `enscribe_attributes.notes`.
+- A citation style is one that citation-js has: `apa` (the default), `vancouver` and `harvard1`. A name it does not
+  have, such as `ieee`, `chicago-author-date` or `author-year`, now gets a warning that names these three, where it was
+  accepted in silence; the page shows APA, as it did. The default's name is `apa` where it was `chicago-author-date`,
+  and the settings gear offers the three. The LaTeX export writes the style the page shows: biblatex's `apa` for a
+  document with no style, or with a name citation-js does not have, where it wrote `authoryear`, `ieee` or `numeric`.
+- Enscribe needs Node.js 22.12 or later. Before, it asked for Node.js 22. On an older Node 22, npm warns at install that
+  the packages ask for a newer one, and a page whose music is drawn at build time stops with an error.
+- A `<library>` whose text is a DOI or a Wikidata id is no longer read from the web: the run says it could not be
+  read. Before, the entry was fetched while the page was made.
+- `@enscribejs/enscribe` no longer exports `enscribeListStructuring`. The gate makes every list the `<list>` tag
+  holding `<li>` tags, and no step lowers it to Markdown's list any more. A script that imported it gets an error.
+- `enscribe lift` and `lower` write a list's flag `reversed` with its sign, after its settings:
+  `<list ordered start=3 +reversed>`. Before, the flag was written as a bare word first,
+  `<list ordered reversed start=3>`.
+- `--pandoc-time`, on `enscribe import` and `enscribe export`, takes a whole number of seconds from 1 to 86400, one
+  day, and its message says so. Before, it took any whole number above zero: one of 16 digits or more could be read as
+  another number, and one of 21 digits or more could stop the run with the line for a fault inside Enscribe.
+- In a book whose figures are numbered by chapter, every numbered element counts within its chapter and carries the
+  chapter's number: a figure, a table, an equation, a statement, a box and a minipage alike. One in an appendix carries
+  the appendix's letter: "Figure A.1". One in a chapter left out of the numbering (`-numbered`) counts on with the
+  chapter before it, and the chapters after it keep their own numbers. Before, an appendix's elements counted on with
+  the last chapter's number ("Figure 2.3"); every chapter after a `-numbered` one carried the next chapter's number
+  ("Figure 3.1" in the chapter headed 2); and a box, a remark, a proof and a minipage counted through the whole book
+  behind their chapter's number ("Box 2.2" for the first box of chapter 2). `<config counter-reset-scope=none />`
+  gives one count through the book, for every kind alike. Cross-references, the JATS export and the LaTeX export's
+  counters (`\newtheorem{remark}{Remark}[chapter]`) carry the new numbers.
+- A file name that starts with `/` is read from the project's folder: the folder of an article, of a book's main file
+  or of a website's main file, from whichever file names it. So `/img/plot.png` is the project's `img/plot.png` in a
+  chapter's file in a folder of its own, and on a website's page three folders down. This holds for an `<include>`, a
+  section's or a chapter's file, a library, a table's data, a picture and a link, on every page Enscribe makes, and a
+  page published in a folder of its server, not at its top, still finds the file. Before, the command line read an
+  included, section's or chapter's file named so from the folder of the document's main file (for a website's page,
+  the page's own folder), and a library from the computer's root; a live page asked its server's top for each of them,
+  and every page did so for a picture or a link. A full path of the computer, such as `/home/me/zotero.bib`, is no
+  longer read, and the run says where it looked: copy the file into the project, or name it from the document's folder
+  by climbing out of it, as in `../../zotero.bib`.
+- A part of a document named by a web address (`https://…`, or `//` and a host) is not read from the web, on any page
+  Enscribe makes: an `<include src=…>`, a section's or a chapter's `src`, and a website's page or footer. The page
+  shows a box in its place (a website's page shows the page that could not be loaded), and the run says that a part
+  of the document is a file of the project: download it into the project, and name it there. Before, a live folder, a
+  one-file page and the editor fetched such a part and showed it, while the command line said "file not found", and a
+  live copy of a website skipped such a page with the same words. A library, a citation style and a table's data named
+  by a web address are fetched, as before.
+- A part whose name names no file, with nothing before its fragment or query (`<include src="#x">`, `src="?q"`,
+  `src="./#x"`, `src="/"`, and a website's `<footer src="#x">`), is not read, on any page: the box and the run say that the name names no file, and to write the part's file name. Before,
+  the command line said "illegal operation on a directory", and a live page read the page itself as the part.
+- In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
+  chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
+  page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took
+  a chapter's number ("2 The First Part"), every chapter after it a number one higher, and its chapters stood beside it
+  on the page, in the lists and in the HTML. A reference to a part reads "part I"; in the LaTeX export, a reference to
+  a part or a chapter of such a book is LaTeX's own `\ref`, and Quarto and Pandoc write the part as an unnumbered
+  chapter.
+- A chapter, a part or a section written closed around its text (`<chapter>`, its text, `</chapter>`) holds that text,
+  and what follows the closing tag up to the next tag of its level, as `<chapter | Title>` would. A `<title>` written between
+  the tags is its title; with none it has no title. The run warns that the tag is not closed in an `.emd` file and
+  that its closing tag is ignored, and shows how to write it. Before, the text ran together into the heading, a
+  figure stood inside it, and a `<title>` written there gave a second heading, with no warning. One paragraph between
+  the tags, or a `<title>` alone, is still the title, with no warning, and a glossary still holds its entries. `enscribe lift` and `lower`
+  write such a tag with a bar.
 
 ### What breaks for a document written for 0.5.1
 

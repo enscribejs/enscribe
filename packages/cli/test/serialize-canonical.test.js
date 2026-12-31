@@ -5,7 +5,7 @@
 // so that source cannot grow without the serializer following.
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
-import { liftToCanonicalMdast } from '@enscribejs/enscribe';
+import { liftToCanonicalMdast, plainWords } from '@enscribejs/enscribe';
 import { defaultEnscribeTagAttrs } from '@enscribejs/enscribe/interpreter/lib/default-tag-attrs';
 import { TAGNAME_TO_SIGIL } from '@enscribejs/enscribe/core/tagname-sigil-map';
 import { parse as parseTag } from '@enscribejs/enscribe/parser/generated/parser';
@@ -141,22 +141,6 @@ const AWKWARD_VALUES = {
 };
 const ALL_AWKWARD_VALUES = Object.values(AWKWARD_VALUES).flat();
 const isQuoted = (written, value) => written.includes(`"${value}"`) || written.includes(`'${value}'`);
-/** A tag's words, as plain text: every string its content holds, in order, its spacing collapsed. */
-function wordsOf(node) {
-  const out = [];
-  const walk = (n) => {
-    if (typeof n === 'string') out.push(n);
-    else if (Array.isArray(n)) n.forEach(walk);
-    else if (n && typeof n === 'object') {
-      if (typeof n.value === 'string') out.push(n.value);
-      walk(n.children);
-      walk(n.content);
-    }
-  };
-  walk(node?.content);
-  return out.join(' ').replace(/\s+/g, ' ').trim();
-}
-
 function attributeValuesReadBack() {
   let checks = 0;
   for (const { tagname, source } of [...NAMED_FORMS, ...MATH_NAMED_FORMS, ...SIGIL_FORMS]) {
@@ -170,7 +154,7 @@ function attributeValuesReadBack() {
         assert.deepStrictEqual(attributeBlock(after), { ...attributeBlock(findTag(tree, tagname)) },
           `attribute value ${JSON.stringify(value)} on <${tagname}> reads back as itself after serializing to ${target}: ${JSON.stringify(written)}`);
         // Its words too: a value that reads back while the tag loses its words is not read back (#962).
-        assert.strictEqual(wordsOf(after), wordsOf(findTag(tree, tagname)),
+        assert.strictEqual(plainWords(after), plainWords(findTag(tree, tagname)),
           `the <${tagname}> carrying width=${JSON.stringify(value)} keeps its words after serializing to ${target}: ${JSON.stringify(written)}`);
         assert.strictEqual(isQuoted(written, value), AWKWARD_VALUES.quotedAfterEquals.includes(value),
           `attribute value ${JSON.stringify(value)} is written ${AWKWARD_VALUES.quotedAfterEquals.includes(value) ? 'quoted' : 'bare'} (target ${target}): ${JSON.stringify(written)}`);
@@ -187,13 +171,13 @@ function attributeValuesReadBack() {
 function boxWithASlashValueKeepsItsWords() {
   const source = '<aside .x width="a/">\nAlpha bravo.\n\nCharlie delta.\n</aside>\n\nEcho.\n';
   const before = findTag(liftToCanonicalMdast(source), 'aside');
-  assert.strictEqual(wordsOf(before), 'Alpha bravo. Charlie delta.', 'the box holds its two paragraphs (the premise of this test)');
+  assert.strictEqual(plainWords(before), 'Alpha bravo. Charlie delta.', 'the box holds its two paragraphs (the premise of this test)');
   for (const target of TARGETS) {
     const written = serializeCanonical(liftToCanonicalMdast(source), { target });
     const read = liftToCanonicalMdast(written);
     const after = findTag(read, 'aside');
     assert.strictEqual(after?.kwargs?.width, 'a/', `the box keeps width a/ (target ${target}): ${JSON.stringify(written)}`);
-    assert.strictEqual(wordsOf(after), 'Alpha bravo. Charlie delta.', `the box keeps its two paragraphs (target ${target}): ${JSON.stringify(written)}`);
+    assert.strictEqual(plainWords(after), 'Alpha bravo. Charlie delta.', `the box keeps its two paragraphs (target ${target}): ${JSON.stringify(written)}`);
     assert.ok(!/raw HTML|<\/aside>/.test(JSON.stringify(read.children.slice(1))), `nothing of the box is left after it (target ${target}): ${JSON.stringify(written)}`);
   }
 }

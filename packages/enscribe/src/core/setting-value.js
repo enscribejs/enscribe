@@ -9,6 +9,7 @@ import { parse as parseTag } from '../parser/generated/parser.js';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import { languageParser } from '../interpreter/lib/content-model.js';
+import { plainWords } from '../interpreter/lib/plain-words.js';
 
 /**
  * Does the grammar read the attribute `source` back as exactly `expected` in the tag-node
@@ -42,16 +43,16 @@ export const kwargValue = (v) => bareOrQuoted(v, readsBareAfterEquals);
 
 let READER = null;
 const READ_BACK = new Map();
-/** The words a tag holds, as the reader gives them: its text, kept as typed, or its nodes' text. */
-const wordsIn = (content) => (typeof content === 'string' ? content
-  : (Array.isArray(content) ? content : []).map((n) => (typeof n?.value === 'string' ? n.value : wordsIn(n?.children ?? n?.content))).join(''));
-/** Does the reader read `<x k=VALUE>`, words, `</x>` back as one long form `x` holding its words, with `k` the value? */
+/**
+ * Does the reader read `<x k=VALUE>`, words, `</x>` back as one long form `x` holding its words, with `k` the value?
+ * Its words are asked of plainWords, which reads them whether the reader keeps them as typed or as nodes.
+ */
 function readerReads(s) {
   if (READ_BACK.has(s)) return READ_BACK.get(s);
   READER ??= unified().use(remarkParse).use(languageParser()).freeze();
   const [tag] = READER.parse(`<x k=${s}>\nw\n</x>\n`).children;
   const reads = tag?.type === 'enscribeTag' && tag.tagname === 'x' && tag.form === 'long' && !tag.selfClosing
-    && wordsIn(tag.content).trim() === 'w' && JSON.stringify(tag.kwargs) === JSON.stringify({ k: s });
+    && plainWords(tag) === 'w' && JSON.stringify(tag.kwargs) === JSON.stringify({ k: s });
   READ_BACK.set(s, reads);
   return reads;
 }

@@ -1258,19 +1258,21 @@ function doBuild(opts, diag) {
           given,
           onRun: note,
           reader,   // each page's read tells the loop what its run missed (readPage)
+          // The site's own record (delivery-modes.md, "Diagnostics"): what its build says of the whole site, about no one
+          // page, goes on a file of the main file's, which the command prints once the site is written. One for each read,
+          // as each read says it all again.
+          record: new VFile({ path: opts.input }),
         });
         return { ...built, held, given };
       };
       return thenOrNow(readFetching(readSite, { filesOf: (r) => r.held.files }), (built) => {
-        const { pages, files, editable, assets, own, siteAssets, warnings, site, held, given } = built;
+        const { pages, files, editable, assets, own, siteAssets, warnings, site, held, given, record } = built;
         // The builder gives each page's run the page's path on the computer (joined to masterDir), so a file a page
         // reads from `/` is named from the site's folder spelled the same way (#1061; delivery-modes.md, "A message
         // names its own file"): one file a page reads from `/` and another from its folder has one name.
         held.replay(diag, masterDir);
-        // The site's own record (delivery-modes.md, "Diagnostics"): what its build says of the whole site, about no one
-        // page, goes on a file of the main file's, which the command prints once the site is written. The builder hands
-        // its warnings over as sentences (static-website.js); each is one message of the site's build.
-        const record = new VFile({ path: opts.input });
+        // The builder says the footer not shown on the site's record itself (makeFooter), and hands its other sentences
+        // over as `warnings` (static-website.js); each is one message of the site's build, on the same record.
         for (const w of warnings) record.message(w, undefined, 'website:build');
         const result = (copies) => ({ mode: 'website', pages, files, editable, assets, own, siteAssets, copies, record });
         // A copy carries each picture it shows by a web address (#1050): fetched once for every copy; each copy's shell

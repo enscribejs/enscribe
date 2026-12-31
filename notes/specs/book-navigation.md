@@ -87,8 +87,8 @@ need, as the book built as one page does (`design-page-from-its-own-tree-1.md`, 
 - what draws its diagrams, where it holds one;
 - the entries of the lists of references for the works it cites that the page does not list itself, hidden after the
   chapter, so a citation's preview shows the work, as Quarto's chapter page carries them (`display: none`). Each is the
-  entry the citation names (`data-refs`), as its list shows it, with its id; the chapter's own words are unchanged
-  (`render-parity.md`), and a citation's link still leads to the list (step 3).
+  entry the citation names (`data-refs`), as its list shows it, with its id; a citation in a box or a table's cell
+  counts, as the list step counts it; the chapter's own words are unchanged (`render-parity.md`; step 3).
 
 The compile of the chapter names each file it puts on its page (`pipeline.md`, "Each file is named"). The page carries
 the ones named for the document, and chooses none of them itself: their styles before the chapter, so it is drawn with

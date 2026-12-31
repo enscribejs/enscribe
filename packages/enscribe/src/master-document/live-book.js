@@ -308,9 +308,9 @@ export function renderLiveChapterView(model, idx, ctx) {
  *  the owning chapter; front→front stays a bare in-page anchor), and the files the cover's page carries (its theme,
  *  where the book has no such words). Neither when no ctx is supplied (older callers) — the cover stays byte-identical. */
 function renderLiveFrontLoose(model, ctx) {
-  if (!ctx?.proc) return { html: '', files: NO_FILES };
+  if (!ctx?.proc) return { html: '', files: NO_FILES, cited: '' };
   const front = frontPage(model.frontLoose ?? [], { numbered: model.numbered, ...ctx });
-  return { html: (front.html ? rewriteCrossChapterXrefs(front.html, COVER_STEM, model) : '') + front.cited, files: front.files };
+  return { html: front.html ? rewriteCrossChapterXrefs(front.html, COVER_STEM, model) : '', files: front.files, cited: front.cited };
 }
 
 export function renderLiveCoverView(model, ctx) {
@@ -333,7 +333,8 @@ export function renderLiveCoverView(model, ctx) {
   const front = renderLiveFrontLoose(model, ctx);
   const { prevNext, arrows } = livePageLinks(model, null);
   return withItsFiles(front.files, composeBookBody({
-    rail, content: coverBodyHtml(bookTitle, contentsHtml, front.html, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }),
+    // The entries the cover's words cite stand hidden after the cover (frontPage, citedEntries), for their previews.
+    rail, content: coverBodyHtml(bookTitle, contentsHtml, front.html, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }) + front.cited,
     prevNext, arrows,
     backToTop: bookNav.backToTop ? BACK_TO_TOP_HTML : '',
     bookNav,   // #459 — the cover's chapter rail stands in its side's box too (static≡live, #952)

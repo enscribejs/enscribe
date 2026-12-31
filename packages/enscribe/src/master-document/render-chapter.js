@@ -30,6 +30,7 @@ import { findPageLayout } from '../interpreter/lib/page-layout.js';
 import { writePage } from '../interpreter/lib/page-writer.js';
 import { documentFiles } from '../interpreter/lib/page-files.js';
 import { listWorks } from '../interpreter/handlers/cite.js';
+import { citeMarkersWithin } from '../interpreter/plugins/bibliography.js';
 import { VFile } from 'vfile';
 
 // ── #467 / #773: the notes of a page ──────────────────────────────────────────────────────
@@ -91,7 +92,8 @@ export function isMarginBook(numbered, file) {
 
 // ── The entries a page carries for the works it cites (design-page-from-its-own-tree-1.md, step 3) ─────────────────
 
-/** Every entry of the lists in `nodes`, in order, as the list shows it (listWorks): the elements with a work's key. */
+/** Every entry of the lists in `nodes`, in order, as the list shows it (listWorks): the elements with a work's key. A
+ *  list in a box or a cell shows no work (#521, #1090), so the walk need not enter one. */
 function entriesOf(nodes) {
   const entries = [];
   const collect = (node) => {
@@ -101,6 +103,13 @@ function entriesOf(nodes) {
   };
   discover({ children: nodes }, new Map([['__bibliography', (list) => listWorks(list).forEach(collect)]]));
   return entries;
+}
+
+// The book's entries, read once for each numbered tree, which every page of the book asks.
+const bookEntries = new WeakMap();
+function entriesOfTheBook(numbered) {
+  if (!bookEntries.has(numbered)) bookEntries.set(numbered, entriesOf([numbered]));
+  return bookEntries.get(numbered);
 }
 
 /**
@@ -115,15 +124,16 @@ function entriesOf(nodes) {
  */
 export function citedEntries(content, numbered) {
   const cited = [];
-  discover({ children: content }, new Map([['__cite-marker', (marker) => {
+  // The citations the words hold, a box's and a cell's among them: the list step's own walk (bibliography.js).
+  for (const marker of content.flatMap(citeMarkersWithin)) {
     const refs = String(marker.kwargs?.refs ?? '').split(',');
     String(marker.kwargs?.keys ?? '').split(',').forEach((key, i) => {
       if (key.trim()) cited.push({ key: key.trim(), ref: refs[i] && refs[i] !== '-' ? refs[i].trim() : null });
     });
-  }]]));
+  }
   if (cited.length === 0 || !numbered) return '';
   const listed = new Set(entriesOf(content).map((entry) => String(entry.properties.dataCslEntryId)));
-  const inTheBook = entriesOf([numbered]);
+  const inTheBook = entriesOfTheBook(numbered);
   const carried = new Map();
   for (const { key, ref } of cited) {
     if (listed.has(key)) continue;

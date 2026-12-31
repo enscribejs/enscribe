@@ -172,8 +172,10 @@
         .then(function (text) { return text == null ? null : new DOMParser().parseFromString(text, 'text/html'); })
         .catch(function () { return null; });
     }
+    var id = url.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch (e) { /* an id with a stray % stands as written */ }
     return pagesRead[page].then(function (doc) {
-      var found = doc && doc.getElementById(decodeURIComponent(url.hash.slice(1)));
+      var found = doc && doc.getElementById(id);
       if (!found) return null;
       var el = document.importNode(found, true);
       [el].concat(Array.prototype.slice.call(el.querySelectorAll('[src], [href]'))).forEach(function (n) {
@@ -187,17 +189,33 @@
   }
 
   /**
-   * Attach a Tippy tooltip to a reference to a place on another page. It shows once the place is read, if the reader
-   * still points at it, and at once after that.
+   * Attach a Tippy tooltip to a reference to a place on another page. The place is read when the reader first points at
+   * the reference or moves to it with the keyboard (Tippy's own trigger), and shown then if the reader is still there,
+   * and at once after that.
    *
    * @param {Element} linkEl  The <a class="xref"> element.
    * @param {URL} url  Its address (placeOnPage).
    */
   function attachPageXrefTooltip(linkEl, url) {
-    var over = false;
-    var tip = tippy(linkEl, {
+    var there = false;
+    var asked = false;
+    tippy(linkEl, {
       content: '',
       onShow: function (instance) { return !!instance.props.content; },   // only once the place is read
+      onTrigger: function (instance) {
+        there = true;
+        if (asked) return;
+        asked = true;
+        placeOnPage(url).then(function (el) {
+          var content = el ? getXrefTargetContent(el) : '';
+          if (!content) return;
+          var t = el.tagName.toLowerCase();
+          instance.setProps({ maxWidth: t === 'display-math' ? 500 : t === 'table' ? 600 : 420 });
+          instance.setContent(content);
+          if (there) instance.show();
+        }).catch(function () { /* no preview: the reference stays a link */ });
+      },
+      onUntrigger: function () { there = false; },
       allowHTML: true,
       interactive: false,
       placement: 'top',
@@ -205,18 +223,6 @@
       maxWidth: 420,
       appendTo: document.body,
     });
-    linkEl.addEventListener('mouseenter', function () {
-      over = true;
-      placeOnPage(url).then(function (el) {
-        var content = el ? getXrefTargetContent(el) : '';
-        if (!content) return;
-        var t = el.tagName.toLowerCase();
-        tip.setProps({ maxWidth: t === 'display-math' ? 500 : t === 'table' ? 600 : 420 });
-        tip.setContent(content);
-        if (over) tip.show();
-      });
-    });
-    linkEl.addEventListener('mouseleave', function () { over = false; });
   }
 
   /**
@@ -231,7 +237,7 @@
     if (href.charAt(0) === '#') { attachXrefTooltip(linkEl); return; }
     if (linkEl.getAttribute('data-no-preview') === 'true' || location.protocol === 'file:') return;
     var url;
-    try { url = new URL(href, location.href); } catch (e) { return; }
+    try { url = new URL(linkEl.href); } catch (e) { return; }   // the link's address as the browser follows it
     if (url.origin !== location.origin || !url.hash || url.pathname === location.pathname) return;
     attachPageXrefTooltip(linkEl, url);
   }

@@ -517,7 +517,9 @@ export function run_tests() {
     assert.equal(headings.filter((h) => h === 'References').length, 1, `one "References" heading: ${JSON.stringify(headings)}`);
     assert.ok(html.indexOf('<bibliography') < html.indexOf('<book-part id="sec:appendix-a"'), 'the list stands before the appendix');
     assert.equal(file.messages.length, 0, `rendering it says nothing: ${file.messages.map((m) => m.reason).join(' | ')}`);
-    assert.equal((html.match(/class="xref"/g) ?? []).length, 10, 'all ten references resolve');
+    // The paper's seven cross-references (two to its equation and to its table, one to its figure and to each of two
+    // sections), counted on the page, not in the preview's script, whose own words name its kind of link.
+    assert.equal((html.replace(/<script[\s\S]*?<\/script>/g, '').match(/<a [^>]*class="xref"/g) ?? []).length, 7, 'all seven references resolve');
     assert.ok(!/\{#[a-z]+-/.test(html), 'no label shows as text');
     assert.deepEqual(html.match(/<equation-number>[^<]*/g), ['<equation-number>(1)'], 'only the labelled equation is numbered, as in Quarto');
     console.log('PASS: pandoc-import — the acceptance paper: every reference resolves, no label as text, the labelled equation alone numbered, the section after \\appendix an appendix, one "References" before it, and nothing lost');

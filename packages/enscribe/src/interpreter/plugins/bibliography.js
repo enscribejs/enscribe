@@ -250,11 +250,12 @@ function sourcesOf(tree, sources) {
 /**
  * The citations' markers inside a subtree, as it stands now: also in a table's cells and a box's body, which stand on
  * their node apart from its content, and in the chapters a part holds (interpreter.md, "What a list holds"). A named
- * place's group of the record is the records whose markers it holds (#763).
+ * place's group of the record is the records whose markers it holds (#763). The page of a book's part asks it too, for
+ * the entries it carries (render-chapter.js, citedEntries).
  * @param {object} unit
  * @returns {object[]}
  */
-function citeMarkersWithin(unit) {
+export function citeMarkersWithin(unit) {
   const out = [];
   const visitAll = (nodes) => { for (const c of nodes) visit(c); };
   const visit = (node) => {

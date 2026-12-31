@@ -105,7 +105,9 @@ export async function run_tests() {
       const p = await browser.page(false);
       await p.goto(pathToFileURL(join(dir, 'own', 'rivers.html')).href);
       const cite = await p.eval(pointAt, 'cite.cite');
+      const xref = await p.eval(pointAt, 'a.xref');
       if (!(cite ?? '').includes('A River Book')) faults.push(`from the disk: pointing at the citation shows no preview of the work (got ${JSON.stringify(cite)})`);
+      if (xref !== null) faults.push(`from the disk: a reference to another chapter shows a preview, where the browser can read no other page (got ${JSON.stringify(xref)})`);
     }
     assert.deepEqual(faults, [], `a chapter's previews:\n  ${faults.join('\n  ')}`);
     console.log(`PASS: previews-across-pages — on a chapter page of a book built as pages, pointing at a citation shows the work, served and from the disk, and pointing at a reference to another chapter's equation shows it on a served book, in ${use.driver.name} (Tier 2)`);

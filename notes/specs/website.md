@@ -226,8 +226,8 @@ build said it twice).
 
 **What the site says of a name.** Each fact has one sentence, made beside `settlePageNames`, and both sites say it
 once, on the site's record: the command's record of the site on the built site, and the main file's run on the live
-site, printed to the browser's console. Each names the page by its file, or a page written in the menu by its item's
-line in the main file, and says how to choose another name:
+site, printed to the browser's console. Each names the page by its file, or a page with no file read (one written in
+the menu, one that cannot be read) by its item's line in the main file, and says how to choose another name:
 
 | The fact | The sentence | Its kind |
 |---|---|---|

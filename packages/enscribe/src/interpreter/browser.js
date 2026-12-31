@@ -884,6 +884,7 @@ export async function mountLiveBook(target, source, options = {}) {
     loaded, load, here,
     control: standaloneControl({ editor, editorFactory, edit }),
     debounceMs: editDebounceMs, fileData: links.data, finish: links.finish, trailing: site?.trailing,
+    cover: coverAt(site?.references.pages[site.slug]),   // a copy of a website's page names its chapters as the site does
   });
   sayCutNamesOnce(loadedFile);
   // #221: inject the active book-nav CSS once (no-op at defaults — a default book adds none).
@@ -1609,10 +1610,9 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
       },
     });
   } else {
-    // A chapter it gains is named as the build names one, beside the cover at the page's file (#1125).
-    const cover = references.pages[page.slug]?.file?.replace(/\.html$/, '');
     await liveBook({
-      ...shown, ...book, source: source.files[source.main], pageSlug: page.slug, fileData: () => links.data(page.slug), finish, addresses, standing: page.chapter, cover,
+      ...shown, ...book, source: source.files[source.main], pageSlug: page.slug, fileData: () => links.data(page.slug), finish, addresses, standing: page.chapter,
+      cover: coverAt(references.pages[page.slug]),   // a chapter it gains is named as the build names one (#1125)
     }).edit();
   }
 }
@@ -1686,6 +1686,11 @@ const publishedAt = (site, slug, stem = null) => {
 function builtAddress(to, stem = null) {
   return stem ? `${addressOfPath(to.folder)}${stem}.html` : to.address;
 }
+
+/** The name a built site's book page keeps for its cover, which none of its chapters takes (#1125): the file its page
+ *  stands at, by its place in the site's references (the build's pagePlace, which pageFileStem names), without `.html`.
+ *  The built page's editor and a one-file copy of the page name the book's chapters with it, as the build did. */
+const coverAt = (at) => (at ? at.file.replace(/\.html$/, '') : undefined);
 
 /** A book's cover, from one of its chapter pages beside it: its file, `index.html` or, for a book written in a file of its
  *  own, that file's (`thesis.html`), as a web address. */
@@ -2006,18 +2011,20 @@ export async function mountLiveWebsite(target, source, options = {}) {
   };
 
   // PHASE 1 — each page read once, with no site data, from the files fetched for it at load (website.md, "One reading
-  // of a page"); a read that fails is said under the page's name, once the pages are named, and adds nothing.
+  // of a page"); a read that fails is said under the page's name, once the pages are named, and adds nothing. The runs
+  // are held on no page: they are let go once the site's records are kept from them, below.
   const sayOnConsole = (m) => { if (typeof console !== 'undefined' && console.warn) console.warn(`enscribe website: ${m}`); };
+  const runs = new Map();
   const readFailed = new Map();
   for (const pd of pageData) {
     if (pd.isError) continue;
     const loaded = loadedBySrc.get(pd.resolved.sourcePath) ?? {};
     try {
-      pd.run = readOnePage(pd, {
+      runs.set(pd, readOnePage(pd, {
         reader: filesInHand(loaded), path: pd.resolved.sourcePath, data: { [ENSCRIBE_LOADED_SOURCES]: loaded },
         pipe: getPipeline({ ...pipelineOptions, assetsDir: pd.resolved.pageDir }),
-      });
-    } catch (err) { pd.run = null; readFailed.set(pd, err); }
+      }));
+    } catch (err) { readFailed.set(pd, err); }
   }
   // SLUG IDENTITY (#318; website.md, "Page identity"): every page named from its run, by the one namer the built site
   // asks too (settlePageNames): its `<meta slug>`, else its title, else its label in the menu, else its file's name, the
@@ -2027,7 +2034,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // run's messages are, naming the page's file.
   const names = settlePageNames(pageData.map((pd) => {
     const ownFile = !pd.isError && !pd.inline;
-    return { entry: pd.p, run: ownFile ? pd.run?.file ?? null : null, file: ownFile ? pagePath(pd.p.src) : null };
+    return { entry: pd.p, run: ownFile ? runs.get(pd)?.file ?? null : null, file: ownFile ? pagePath(pd.p.src) : null };
   }), { again, record: navFile, told: (message) => routeMessagesToConsole({ messages: [message] }) });
   pageData.forEach((pd, i) => {
     // title + isDerived back the authored `<a {slug}>` auto-label + derived-slug warning (#318), the same as on the
@@ -2043,10 +2050,11 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // named as on the built site (#1125); the rest of the live owner→URL is the owner KEY (?page=slug), not a path.
   const coverOf = (pd) => pageFileStem(pageMasterName(pd.resolved.sourcePath), pd.p === home);
   const { idToOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
-    pages: pageData.filter((pd) => !pd.isError),
+    pages: pageData.filter((pd) => !pd.isError).map((pd) => ({ ...pd, run: runs.get(pd) })),
     pageAt: (pd) => ({ folder: '', file: `${coverOf(pd)}.html` }),
     warn: sayOnConsole,
   });
+  runs.clear();   // the records are kept: no first reading of a page stays while the site is shown
   const homeSlug = home?.slug ?? null;
   const pageBySlug = new Map(pageData.map((pd) => [pd.slug, pd]));
 

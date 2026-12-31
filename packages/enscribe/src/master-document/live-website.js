@@ -20,7 +20,7 @@ import { escapeHtmlAttr } from '../core/escape-html.js';
 import { nameWhereNeeded } from '../core/name-where-needed.js';
 import { composeRel, fileStem } from '../core/paths.js';
 import { ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
-import { slugifyPage, titleName, tooLongForAName, uniqueId } from '../interpreter/lib/slugs.js';
+import { slugifyPage, titleName, tooLongForAName, uniqueId, wordsInASentence } from '../interpreter/lib/slugs.js';
 
 // The shared 4-entity attribute escaper (#316/1-A), wrapped to keep the inline copy's null-safe
 // guard (escapeHtmlAttr coerces null→"null"; here an absent value → ""). Byte-identical to the
@@ -164,7 +164,7 @@ export function settlePageNames(pages, { again = new Map(), record = null, told 
       }
     } else used.add(base);
     // Who has a name, as a later page is told: a page by its file, or the name the menu writes for one it does not read.
-    if (!holders.has(slug)) holders.set(slug, (file ?? entry.src) != null ? `the page "${file ?? entry.src}"` : `the menu's page "${label}"`);
+    if (!holders.has(slug)) holders.set(slug, (file ?? entry.src) != null ? `the page "${file ?? entry.src}"` : `the menu's page "${wordsInASentence(label)}"`);
     // A name made from a title or a label too long for one is cut (titleName, #1054): said with the name written.
     const cut = pinned ? null : [fromTitle, fromLabel].find((from) => from.name === base && from.whole);
     if (cut) say(tooLongForAName(cut.words, slug, byLabel ? 'shorten its label in the menu' : 'give the page a <meta slug>'), 'page-name:cut');

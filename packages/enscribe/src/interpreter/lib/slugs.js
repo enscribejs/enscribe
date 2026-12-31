@@ -88,9 +88,13 @@ export function titleName(title) {
  * @returns {string}
  */
 export function tooLongForAName(words, name, choose) {
+  return `"${wordsInASentence(words)}" is too long for a name: its page is named "${name}". To choose another name, ${choose}.`;
+}
+
+/** A title or a label as a sentence about a name quotes it: its first 40 letters, then `…` where it is longer. */
+export function wordsInASentence(words) {
   const letters = [...String(words)];
-  const shown = letters.length > 40 ? `${letters.slice(0, 40).join('')}…` : String(words);
-  return `"${shown}" is too long for a name: its page is named "${name}". To choose another name, ${choose}.`;
+  return letters.length > 40 ? `${letters.slice(0, 40).join('')}…` : String(words);
 }
 
 /** A heading's address from the words of its title (#643; toc-and-numbering.md, "A heading's address"): `sec:`, then the

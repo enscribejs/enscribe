@@ -143,6 +143,11 @@ function readSiteMenu(masterSource, masterDir, given = null, masterName = 'index
   return { proc, file, entries: file.data?.[ENSCRIBE_NAV_MODEL]?.entries ?? [] };
 }
 
+/** The reader of the files a page names, from the disk (readPage's `reader`): each from the page's folder, a name from
+ *  `/` from the site's top (#625; readFileAt). `ran` is told what a run asked for and did not have. A page and the site's
+ *  footer read through it. */
+const fileReaderOf = (masterDir, pageDir, ran) => ({ readFile: (rel) => readFileAt(pageDir, rel, masterDir), ran });
+
 /**
  * A page of a website read once through readPage (website.md, "One reading of a page"), from the disk: its names in its
  * own folder, a name from `/` from the site's top (#625), its include chain from its main file's name (pageReading,
@@ -155,7 +160,7 @@ function readSitePage(masterDir, { page, resolved, source }, { site = null, ran 
   const { main, folder } = pageReading(masterDir, resolved);
   return readPage(page.src == null ? null : source, {
     name: main, here: folder, path,
-    reader: { readFile: (rel) => readFileAt(resolved.pageDir, rel, masterDir), ran: site ? ran : () => {} },
+    reader: fileReaderOf(masterDir, resolved.pageDir, site ? ran : () => {}),
     pipelineFor: (isBook) => buildDocumentPipeline(pipeOpts(isBook)),
     ...(site ? { data: site } : {}),
     ...(page.src == null ? { body: page.body } : { trailing: page.body }),
@@ -180,15 +185,18 @@ function readSitePage(masterDir, { page, resolved, source }, { site = null, ran 
  * @param {(data: { page: object, resolved: object, source: string }) => { tree: object, file: object, isBook: boolean }|null} read
  *   a page's first-phase read: its run, or null for a read that failed (the caller says so)
  * @param {import('vfile').VFile|null} [record] - the site's record, which the namer says what it finds on (none: it says nothing)
- * @returns {{ pages: Array<{ page, resolved, source, failed, run, slug, pinned, pageTitle, at, home }>, homeSlug: string, placeOfPage: Map<string, { folder: string, file: string }>, said: string[] }}
+ * @returns {{ pages: Array<{ page, resolved, source, failed, slug, pinned, pageTitle, at, home }>, runs: Map<object, object>, homeSlug: string, placeOfPage: Map<string, { folder: string, file: string }>, said: string[] }}
+ *   `runs`: each page's first-phase run, by its menu entry, which the site's records are kept from (composeSiteRegistry);
+ *   it is held on no page, so the build lets every run go once the records are kept
  */
 function readSitePages(entries, masterDir, read, record = null) {
   // An item that names a page's file again makes no page; it takes the page's name (settlePageNames).
   const { items, resolvedOf, again, home, said } = menuItems(entries, masterDir);
-  const ran = (data) => ({ ...data, failed: false, run: read(data) });
+  const runs = new Map();
+  const ran = (data) => { runs.set(data.page, read(data)); return { ...data, failed: false }; };
   // A page that is not read has no run: it is named by its label, as the live page names it, so that no other page takes
   // its name (website.md, "Page identity").
-  const unread = (page, more = {}) => ({ page, resolved: null, source: null, failed: true, run: null, ...more });
+  const unread = (page, more = {}) => ({ page, resolved: null, source: null, failed: true, ...more });
   const found = items.filter((page) => !again.has(page)).map((page) => {
     // #417: an inline `<item | Title>` page has no file: its body is in the main file; it is read under the name the menu
     // gives it, which its label makes, as it names the page.
@@ -203,15 +211,15 @@ function readSitePages(entries, masterDir, read, record = null) {
     return ran({ page, resolved, source: readFileSync(resolved.sourcePath, 'utf8') });
   });
   // Each page named from its run, in the menu's order; one written in the menu, or not read, by its label.
-  const names = settlePageNames(found.map(({ page, resolved, failed, run }) => {
+  const names = settlePageNames(found.map(({ page, resolved, failed }) => {
     const ownFile = page.src != null && !failed;
-    return { entry: page, run: ownFile ? run?.file ?? null : null, file: ownFile ? fromTheProjectTop(masterDir, resolved.sourcePath) : null };
+    return { entry: page, run: ownFile ? runs.get(page)?.file ?? null : null, file: ownFile ? fromTheProjectTop(masterDir, resolved.sourcePath) : null };
   }), { again, record });
   const pages = found.map((data, i) => ({ ...data, slug: names[i].slug, pinned: names[i].pinned, pageTitle: names[i].title }));
   // Each page's place (pagePlace), its own (`at`); and by its slug, for the links to it (a pinned slug two pages share
   // leads to the later one, website.md).
   const placed = pages.map((p) => ({ ...p, home: p.page === home, at: pagePlace(p, masterDir, p.page === home) }));
-  return { pages: placed, homeSlug: home?.slug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])), said };
+  return { pages: placed, runs, homeSlug: home?.slug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])), said };
 }
 
 /**
@@ -572,7 +580,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   //    its file's, pagePlace), and slug → {title, isDerived, src}. A name another page has already never stops the build:
   //    one from a title or a label takes `-2`, a `<meta slug>` is never changed (its links are ambiguous), and the namer
   //    says so on the site's record, as it says a `<meta slug>` written another way and a name cut from a long title.
-  const pageData = [];                 // [{ page, resolved, source, run, slug, at }] in nav order
+  const pageData = [];                 // [{ page, resolved, source, slug, at }] in nav order
   const failedPages = [];              // #405: [{ slug, title, reason, at }] — each ships an error page at its place
   const pageInfo = new Map();          // slug → { title, isDerived, src }
   // Each page read and named, and its place (readSitePages, shared with pageAddresses, #829). #404, #1124: `not-found` is
@@ -595,7 +603,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     }
   }, record);
   warnings.push(...site.said);   // an item that names a page's file again: the text after it is not shown; the home page
-  for (const { page, resolved, source, run, failed, outside, slug, pinned, pageTitle, at } of site.pages) {
+  for (const { page, resolved, source, failed, outside, slug, pinned, pageTitle, at } of site.pages) {
     if (page.src != null && failed) {
       // #405: the page cannot be read — it degrades to an ERROR PAGE AT ITS OWN ADDRESS
       // (the decision: never a silent skip, never a chrome link into a 404). Its name is settled
@@ -609,9 +617,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       continue;
     }
     pageInfo.set(slug, { title: pageTitle, isDerived: !pinned, src: page.src });
-    // Each phase reads the page anew through readPage (website.md, "One reading of a page"): Phase 1's run is kept for
-    // the site's records, Phase 2 reads it again.
-    pageData.push({ page, resolved, source, run, slug, at });
+    // Each phase reads the page anew through readPage (website.md, "One reading of a page"): Phase 1's run gives the
+    // site's records (site.runs), Phase 2 reads it again.
+    pageData.push({ page, resolved, source, slug, at });
   }
   // #405: an all-pages-failed site still BUILDS — shell + a failed-page stub per nav entry +
   // the loud summary (never a crash, never empty silence). Only a genuinely empty nav —
@@ -842,16 +850,19 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // A page's read in Phase 2 (readSitePage), given the site's data: it tells the command's loop what its run missed.
   // Phase 1's reads, which are given no file the command fetched, do not: the page's Phase 2 read asks for it, reads it
   // and notes it (delivery-modes.md).
-  const pageReader = (pageDir, ran = reader.ran) => ({ readFile: (rel) => readFileAt(pageDir, rel, masterDir), ran });
+  const pageReader = (pageDir, ran = reader.ran) => fileReaderOf(masterDir, pageDir, ran);
   const readOf = (data, opts) => readSitePage(masterDir, data, { ...opts, ran: reader.ran });
   // What each page's first read said is said once, here, under the page's name as the main file writes it (a book's, its
   // name), in the menu's order.
   for (const { page, slug } of pageData) for (const sentence of readBefore.get(page) ?? []) warnings.push(sentence(slug));
   const { siteHarvest, idToOwner, ownerToUrl, bookFnameOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
-    pages: pageData,   // each with its Phase 1 run, read before the pages were named (readSitePages)
+    // Each page with its Phase 1 run, read before the pages were named (readSitePages).
+    pages: pageData.map((data) => ({ ...data, run: site.runs.get(data.page) })),
     pageAt: (page) => page.at,   // each page's own place (two pages may share a pinned slug)
     warn: (m) => warnings.push(m),
   });
+  // The records are kept: every Phase 1 run is let go, so no first reading of a page is held through Phase 2.
+  site.runs.clear();
 
   // #404 routing invariant: a cross-page cross-reference whose owner page is not among the emitted pages routes to
   // the graceful NOT-FOUND view — never the old silent bare `#anchor` (point 3). `needsNotFound` triggers

@@ -24,9 +24,11 @@
 // — it is plumbed here so L2/L3 have it at the per-chapter boundary.
 
 import { makeTag, isEnscribeTag } from '../core/tag.js';
-import { TAGS } from '../core/html-tag.js';
 import { discover } from '../core/walkers/discover.js';
-import { ENSCRIBE_CONFIG } from '../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
+import { findPageLayout } from '../interpreter/lib/page-layout.js';
+import { writePage } from '../interpreter/lib/page-writer.js';
+import { VFile } from 'vfile';
 
 // ── #467 / #773: the notes of a page ──────────────────────────────────────────────────────
 //
@@ -85,21 +87,12 @@ export function isMarginBook(numbered, file) {
   return marked.some((id) => wanted.has(id));
 }
 
-/**
- * Extract the OUTERMOST `<book-part>…</book-part>` fragment from rendered HTML,
- * matching nested book-parts (a <part> containing <chapter>s) correctly.
- */
-export function extractBookPart(html) {
-  let start = -1;
-  let depth = 0;
-  for (const m of html.matchAll(TAGS)) {
-    const [tag, , close, name] = m;
-    if (name !== 'book-part' || (start < 0 && close)) continue;
-    if (start < 0) start = m.index;
-    depth += close ? -1 : 1;
-    if (depth === 0) return html.slice(start, m.index + tag.length);
-  }
-  return '';
+// The one element named `name` among a node's children. The stand-in page a chapter is compiled in holds exactly one at
+// each step down to the chapter, so any other count is a fault of the compiler, said as such, not a document's.
+function onlyChild(node, name) {
+  const found = (node?.children ?? []).filter((c) => c.type === 'element' && c.tagName === name);
+  if (found.length !== 1) throw new Error(`renderChapter: the chapter's page holds ${found.length} <${name}> where it holds one`);
+  return found[0];
 }
 
 /**
@@ -120,7 +113,7 @@ export function extractBookPart(html) {
  *   note-position config. Omit it and the chapter lacks the notes the book lists elsewhere.
  * @param {object|null} [opts.within] - the part (`<part>`) that holds this chapter, from the book's list of pages
  *   (book-scaffold.js, collectBookParts, `within`), or null: the chapter is rendered at its depth inside it (#684)
- * @returns {string} the chapter's `<book-part>` HTML fragment
+ * @returns {string} the chapter's `<book-part>` HTML fragment, written from its place in the tree the compiler wrote
  */
 export function renderChapter(bookPartNode, registry, opts = {}) {
   const { proc, file, numbered, within = null } = opts;
@@ -137,10 +130,21 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
   const placed = within ? { ...within, content: [part] } : part;
 
   // The compiler puts every document in the page's layout (ensurePageLayout; notes/specs/page-columns.md), so a
-  // chapter's render nests its book-parts as deep as the whole book's does, with notes or without. extractBookPart
-  // strips the wrappers — only the depth matters.
+  // chapter's render nests its book-parts as deep as the whole book's does, with notes or without. The chapter is taken
+  // from the tree the compiler wrote the page from, by its place (the page's layout, its main, the book, its body, the
+  // chapter, and in a part the chapter in it), and written with the compiler's own writer: nothing reads the page's
+  // text back (design-page-from-its-own-tree-1.md, step 1).
   const book = makeTag('book', [makeTag('book-body', [placed])]);
-  const html = String(proc.stringify({ type: 'root', children: [book] }, file));
-  const outer = extractBookPart(html);
-  return within ? extractBookPart(outer.slice(outer.indexOf('>') + 1)) : outer;
+  const run = file ?? new VFile();   // the compiler gives its tree through the run's file
+  const asked = {};
+  run.data[ENSCRIBE_WRITTEN_TREE] = asked;
+  try {
+    proc.stringify({ type: 'root', children: [book] }, run);
+  } finally {
+    delete run.data[ENSCRIBE_WRITTEN_TREE];
+  }
+  const layout = findPageLayout(asked.tree ?? {});
+  if (!layout) throw new Error("renderChapter: the chapter's page holds no layout");
+  const outer = onlyChild(onlyChild(onlyChild(onlyChild(layout, 'main'), 'book'), 'book-body'), 'book-part');
+  return writePage(within ? onlyChild(outer, 'book-part') : outer);
 }

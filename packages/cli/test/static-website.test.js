@@ -272,7 +272,7 @@ export async function run_tests() {
 
   // ── #298: a page that holds external-DSL diagrams loads each used DSL's LIVE runtime from its pinned CDN
   //    (once per page, added by the shell), keeps the diagram SOURCE verbatim, and NEVER inlines the
-  //    library. The mermaid diagram lives in a BOOK chapter (whose body-injected runtime extractBookPart
+  //    library. The mermaid diagram lives in a BOOK chapter (whose body-injected runtime renderChapter
   //    slices off) and the abc tune in an ARTICLE — so the shell's delivery is what makes either render; a
   //    per-fragment script could not. #717: a diagram-FREE page (home) loads none.
   {

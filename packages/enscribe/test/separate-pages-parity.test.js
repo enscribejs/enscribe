@@ -17,7 +17,6 @@ import {
   assembleMasterDocument,
   harvestXrefRegistry,
   renderChapter,
-  extractBookPart,
   publishBookPages,
   publishBookPageBodies,
 } from '../src/interpreter/index.js';
@@ -110,8 +109,7 @@ export async function run() {
 
   // ── PARITY: page chapter content == L1 renderChapter (only diff is the href rewrite) ─
   {
-    // The page body, past the inlined default.css (which itself mentions `<book-part>`
-    // in a comment) — so extractBookPart matches the real chapter, not the stylesheet.
+    // The page body, past the inlined default.css (which itself mentions `<book-part>` in a comment).
     const bodyOf = (html) => { const i = html.indexOf('</style>'); return i === -1 ? html : html.slice(i + '</style>'.length); };
     const slugFor = (part) => {
       for (const [name, html] of pages) {
@@ -122,10 +120,11 @@ export async function run() {
     for (const part of parts) {
       const slug = slugFor(part);
       assert.ok(slug, `found the page for book-part ${addressOf(part)}`);
-      const pageContent = extractBookPart(bodyOf(pages.get(slug)));
+      // The page holds the chapter exactly as renderChapter writes it, once the cross-page href rewrite is reverted.
       const rc = renderChapter(part, registry, { proc, file });
-      assert.strictEqual(revertCrossPage(pageContent), rc,
-        `${slug}: chapter content equals L1 renderChapter once the cross-page href rewrite is reverted`);
+      const page = revertCrossPage(bodyOf(pages.get(slug)));
+      assert.strictEqual(page.split(rc).length - 1, 1,
+        `${slug}: the page holds L1 renderChapter's chapter once, once the cross-page href rewrite is reverted`);
     }
     console.log('PASS: P1 — each page content is L1 renderChapter + the cross-page href rewrite (nothing else)');
   }

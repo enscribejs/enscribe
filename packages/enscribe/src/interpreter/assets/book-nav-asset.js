@@ -54,7 +54,7 @@ export function composeBookBody({ rail = '', content = '', prevNext = '', onThis
   const main = `<main class="enscribe-body">${content}${prevNext}${backToTop}${arrows}</main>`;
 
   // #467: on the per-chapter surfaces the compiler's markMarginLayout (which stamps --margin + wraps
-  // in single-scroll) is stripped by extractBookPart, so a MARGIN book carries the class HERE instead
+  // in single-scroll) is left out by renderChapter, which keeps the chapter alone, so a MARGIN book carries the class HERE instead
   // — the shell delivers page-parts/margin.css to match (see publish-pages / injectBookNavStyles / website-shell).
   // `bookNav.margin` is set from isMarginBook where the numbered tree is available. Non-margin books
   // leave it falsy → BOOK_LAYOUT is byte-identical to before. `bookNav.wide` is the book's `<config wide>`, else its
@@ -183,7 +183,7 @@ export function injectBookNavStyles(bookNav, doc) {
   if (bookNav.backToTop) css.push(pagePart('back-to-top.css'));
   if (bookNav.pageNavigation) css.push(pagePart('chapter-arrows.css'));   // #293 — same gate as the bottom prev/next bar
   if (bookNav.combined) css.push(pagePart('combined-nav.css'));   // #459 part 2 — the expand/collapse layer
-  if (bookNav.margin) css.push(pagePart('margin.css'));   // #467 — the book+margin layering (extractBookPart stripped the compiler's copy)
+  if (bookNav.margin) css.push(pagePart('margin.css'));   // #467 — the book+margin layering (renderChapter keeps the chapter alone, not the compiler's copy)
   const text = css.join('\n');
   const existing = d.getElementById('enscribe-book-nav-style');
   if (existing) {

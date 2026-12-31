@@ -1176,8 +1176,8 @@ named with no line: `the inline <library>: an entry could not be read and was sk
 (<reason>)`, and the page's block names no line either.
 
 **Format selection:** The payload language is named by the leading format word —
-the positional `<library bibtex | …>` (the canonical format-word form) or the
-legacy `format=` kwarg.
+the positional `<library bibtex | …>` (the canonical format-word form). The gate writes the
+legacy `format=` kwarg as it (`readPositionalNames`), so this step reads the positional alone.
 - `bibtex` and `ris` are passed to citation-js as a `forceType` (`@bibtex/text`,
   `@ris/file`).
 - `csl-json`, `other` and an omitted word leave the type to citation-js's
@@ -1403,18 +1403,21 @@ found, and stores `{ node, entry }` pairs in `file.data.enscribeNotesPending`.
 so that any cross-references/cites inside note bodies are resolved before placement. Actual
 marker splicing and note-list injection are done by `enscribeNotePlacement` (step 11).
 
-**Placement modes:** Each note has a `placement` kwarg (also accepts `position`
-as a legacy alias). The placement value is read here and stored in
+**Placement modes:** Each note's place is its `position` kwarg. `placement` is another name for it, and `side`
+another word for `margin`: the gate, and the reader of a document written in HTML, write each in the one form
+(`lib/note-place.js`; cause 6 of review 4), so this step reads `position` alone. Where both names are given with two
+places, `placement` is followed, and the gate says so (`note:two-places`); a word that names no place is said by the name
+written (`note:invalid-placement`), and the note stands at the end. The place is read here and stored in
 `entry.data.placement` for use by `enscribeNotePlacement`. Valid values:
 
 | Value | Class on `<note-list>` | `<li>` class |
 |-------|------------------------|--------------|
 | `end` (default) | `endnotes` | (none) |
 | `foot` | `footnotes` | (none) |
-| `side` | `notes` | `sidenote-fallback` |
+| `margin` | `notes` | `sidenote-fallback` |
 
 All placement modes collect notes into a single `__note-list` in
-`<article-back>`. Per-section footnote collection — placing `placement=foot`
+`<article-back>`. Per-section footnote collection — placing `position=foot`
 notes at the bottom of each section rather than aggregating them in
 `<article-back>` — is part of the design for the `foot` placement; the
 single-list aggregation is the current behavior pending the per-section
@@ -1668,9 +1671,9 @@ elements have `computedNumber` set and their colon-ids are in the label index.
 
 **Target id extraction:**
 
-- `node.atRefs[0]` (canonical: `<xref @eqn:newton>`)
-- `node.kwargs.target` (legacy fallback: `<xref target=eqn:newton>`)
-- Neither → `__xref-error` with `targetId: '(none)'` and a `file.message()` warning.
+- `node.atRefs[0]` (`<xref @eqn:newton>`). The gate writes the legacy `<xref target=eqn:newton>` as it; where both
+  are given with two places, the `@id` is followed and the gate says so (`normalize-to-canonical:xref-two-targets`).
+- None → `__xref-error` with `targetId: '(none)'` and a `file.message()` warning.
 
 **Resolution:** Calls `registry.findByLabel(targetId)`. Only colon-ids (ids
 containing `:`) are in the label index — the design intentionally uses the
@@ -2611,8 +2614,8 @@ The marker begins the first paragraph and the backref ends the last (#816; `RQ-N
 (or ends) with anything else has its marker before it (its backref after it), and a body with no paragraph is
 one run of `<sup>N</sup> [content…] <a …>↩</a>`.
 
-The `sidenote-fallback` class is present when the original note used
-`placement=side`, so that future margin-positioning themes can identify and
+The `sidenote-fallback` class is present when the note stands in the margin
+(`position=margin`), so that future margin-positioning themes can identify and
 reposition these items.
 
 ### 7.7 Cross-reference handlers
@@ -2745,7 +2748,7 @@ does not use its feature, so a default document stays byte-identical.
    legacy build-passed `toc`), plus the contents-listing CSS only when a config
    listing was rendered. Returns the `tocType` / `configTocShape` the book
    scripts gate on.
-2. **`injectMarginLayout`** — the #33 / #333 margin column: `MARGIN_CSS` + margin
+2. **`injectMarginLayout`** — the #33 / #333 margin column: its stylesheet (`page-parts/margin.css`) + margin
    layout when a note is relocated into the margin — the document `note-position=margin`
    relocating every numbered note, or a per-note `<note position=margin>`.
 3. **`injectStrictFlag`** — the #36 strict-mode flag CSS, only on a non-`off` rung
@@ -2878,17 +2881,19 @@ guarantee for every error category enumerated in §11.2 below, including
 the parser-stage error nodes described in §11.5 (rendered as visible
 markers).
 
-### 11.1 Console warnings (`lib/errors.js`)
+### 11.1 The interpreter's own warnings
 
-All warnings use the prefix `[enscribe] warning:`.
+The interpreter prints nothing to the console. Each of its warnings goes on the run's file, with the node it is about,
+and the command line prints it from there with the run's other messages (`delivery-modes.md`, "Diagnostics": a message
+is said in one way, to the run). A tag handler made with no file (the option-less `enscribeTagHandler`) has no record:
+it draws its mark on the page and says nothing, as every handler does.
 
-| function | when |
-|---------|------|
-| `warnUnknownTag(tagname)` | A tag is not in the vocabulary |
-| `warnHandlerError(tagname, err)` | A handler threw an exception |
-| `warnValidation(tagname, msg)` | Vocabulary validation failure |
-| `warnTitlePrecedence()` | Both `<meta>` title and pipe title found |
-| `warnSkippedDocType(type)` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3) |
+| words | kind | when |
+|-------|------|------|
+| `unknown tag <x>` | `enscribe:unknown-tag` | A tag is not in the vocabulary (at the tag) |
+| `handler error [<x>]: …` | `enscribe:handler-error` | A handler threw an exception (at the tag) |
+| `[<article>] both meta <title> and pipe-supplied title found; meta wins` | `article-structuring:title-precedence` | Both a `<meta>` title and a title after `<article \|` (at the `<article>` tag) |
+| `document type "…" is not handled by enscribeArticleStructuring; skipping structural wrapping` | `article-structuring:doc-type-skipped` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3; at the `<meta>`) |
 
 ### 11.2 Visible error markers currently emitted
 

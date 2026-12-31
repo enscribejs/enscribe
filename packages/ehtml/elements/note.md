@@ -19,7 +19,7 @@ enscribe_attributes:
   classes:
     maps_to: class
   kwargs:
-    placement:
+    position:
       summary: "Where the note's words are shown: gathered at the end, gathered as footnotes, or in the margin beside its number."
       maps_to: data-note-placement
       values: [end, foot, margin]
@@ -29,15 +29,17 @@ enscribe_attributes:
         article-back; "foot" collects per top-level unit (footnotes); "margin"
         projects the note's content into the page margin beside its numbered
         marker (a margin note), per-note and independent of the document
-        `note-position` default. "side" is a legacy alias for "margin" (#333).
+        `note-position` default. "side" is another word for "margin" (#333),
+        which the gate writes as "margin".
         Numbering is independent of position. Document-wide default is "end".
-    position:
-      summary: "Another spelling of `placement`; `<note position=margin>` is the usual way to write a margin note."
+    placement:
+      summary: "Another name for `position`, read as it: `<note placement=foot>` is `<note position=foot>`."
       maps_to: data-note-placement
       values: [end, foot, margin]
       notes: |
-        Alias for "placement" (same values, same data-note-placement output).
-        `<note position=margin>` is the canonical spelling for a margin note.
+        Another name for "position" (same values, same data-note-placement
+        output), which the gate writes as "position". A note given both, with
+        two places, is placed by "placement", and the run says so.
     type:
       summary: "The note's role; most notes are the author's own comments."
       maps_to: data-note-type
@@ -59,7 +61,7 @@ jats_counterpart:
 shorthand_examples:
   - source: 'Some text<note | A substantive note about the text.>.'
     ehtml: '<article><article-body><p>Some text<sup data-note-id="note-1" id="noteref-1"><a href="#note-1">1</a></sup>.</p></article-body><article-back><note-list class="endnotes"><ol><li id="note-1"><p><sup>1</sup> A substantive note about the text. <a aria-label="back to text" class="note-backref" href="#noteref-1">↩</a></p></li></ol></note-list></article-back></article>'
-  - source: 'A claim<note placement=foot | A footnote.>.'
+  - source: 'A claim<note position=foot | A footnote.>.'
     ehtml: '<article><article-body><p>A claim<sup data-note-id="note-1" id="noteref-1"><a href="#note-1">1</a></sup>.</p></article-body><article-back><note-list class="footnotes"><ol><li id="note-1"><p><sup>1</sup> A footnote. <a aria-label="back to text" class="note-backref" href="#noteref-1">↩</a></p></li></ol></note-list></article-back></article>'
   - source: 'A claim<^ A footnote written with the sigil.>.'
     notes: |

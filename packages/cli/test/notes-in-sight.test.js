@@ -104,7 +104,7 @@ export async function run_tests() {
     // Live. Side by side an article is laid out as on a narrow screen, however wide the window.
     const live = async (master, search = '') => {
       const file = join(dir, 'live.html');
-      writeFileSync(file, buildSingleFile({ master: join(dir, master), delivery: 'inlined', warn: () => {} }).html, 'utf8');
+      writeFileSync(file, buildSingleFile({ master: join(dir, master), delivery: 'inlined' }).html, 'utf8');
       const q = await browser.page(true); await q.setViewport({ width: 1500, height: 900 });
       await q.goto(pathToFileURL(file).href + search); await q.waitFor('sup[data-note-id]', 8000); return q;
     };

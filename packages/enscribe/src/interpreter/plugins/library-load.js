@@ -428,11 +428,11 @@ export function buildCitationIndex(tree, file, options = {}) {
         continue;
       }
 
-      // #22 slice 3: the format word selects the parser (leading positional
-      // `<library bibtex | …>` or the legacy `format=` kwarg); omitted → citation-js
+      // #22 slice 3: the format word selects the parser (the leading positional
+      // `<library bibtex | …>`; the gate writes the old `format=` as it); omitted → citation-js
       // auto-detect. A loaded source is parsed strictly as reference DATA — never
       // injected as markup (no-HTML-passthrough).
-      const format = libraryNode.positional?.[0] ?? libraryNode.kwargs?.format ?? null;
+      const format = libraryNode.positional?.[0] ?? null;
       // #413 L4: an accepted-but-unwired format word (endnote-xml) is honest, not silently ignored —
       // both channels + skip, rather than a misleading auto-detect. (A wired format — bibtex, ris —
       // is in FORMAT_FORCETYPE and never in UNWIRED_FORMATS.)

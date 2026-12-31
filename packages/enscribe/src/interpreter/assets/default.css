@@ -1395,7 +1395,7 @@ body:has(.enscribe-layout--columns) {
  * stands: a list's width with its gap. Such a page keeps only the margins its boxes and notes use, and a book's page
  * has a box on each side its settings put a list on, so a side with no box (and on the right, no notes) is free on
  * every page of the book. A free side has no gap beside the text, so no chapter arrow stands there
- * (book-nav-asset.js, CHAPTER_ARROWS_CSS). The margins a page keeps, and so where it switches, stay as above. */
+ * (page-parts/chapter-arrows.css). The margins a page keeps, and so where it switches, stay as above. */
 .enscribe-layout--columns.enscribe-layout--wide:not(:has(> .enscribe-margin-box--left)) {
   --enscribe-free-left: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
   --enscribe-left-arrow: none;

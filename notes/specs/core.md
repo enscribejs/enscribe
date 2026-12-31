@@ -147,7 +147,7 @@ output-stage code that uses them. Core remains dependency-light.
 
 Code that one folder uses and no other ever will (the interpreter's
 plugin-specific helpers in `src/interpreter/lib/ast-helpers.js`,
-`lib/bool-kwarg.js`, `lib/errors.js`) stays with that folder.
+`lib/bool-kwarg.js`) stays with that folder.
 
 ## The build-time vs run-time seam (= the browser-safety boundary)
 
@@ -176,7 +176,7 @@ RUN TIME, BROWSER-SAFE (ships in the client-side bundle)
   ✓ src/interpreter/handlers/*                          (except table.js's src= branch)
   ✓ src/interpreter/schema/{shape-tokens,validate}.js
   ✓ src/interpreter/interpret-plugin.js
-  ✓ src/interpreter/dsl/registry.js                     (DSL asset-emit registry; no Node built-ins after the node-assets split)
+  ✓ src/interpreter/dsl/registry.js                     (DSL asset-emit registry; no Node built-ins after the node-assets split; its start-up scripts are page parts)
   ✓ src/interpreter/browser.js                          (the render/renderInto browser façade)
   ✓ @enscribejs/ehtml src/data.js           (the generated data module)
   ✓ @enscribejs/ehtml src/index.js          (re-exports)
@@ -187,6 +187,7 @@ RUN TIME, SERVER-OR-BUILD-ONLY (server-side rendering today; replaced
 ═══════════════════════════════════════════════════════════════════════════
   ✗ src/interpreter/index.js's asset-injection paths (read fs)
   ✗ src/interpreter/assets/font-loader.js
+  ✗ src/interpreter/assets/page-parts.js                (the page's parts, read with fs; the bundle swaps in page-parts.browser.js)
   ✗ src/interpreter/handlers/table.js's <table src=…> branch
   ✗ src/interpreter/plugins/library-load.js
   ✗ src/interpreter/lib/file-at.js                      (the file a name addresses on this computer, read with fs; #625)
@@ -268,7 +269,14 @@ with a **bundled-asset alternative**, the bytes build-inlined as string
 constants in `src/interpreter/assets/hover-preview-assets.browser.js` (swapped
 in via the package's `browser` field) so hover-preview works fully
 client-side, and `hoverPreviewMode:'inline'` gives in a browser what it gives
-in Node. The standing rule still holds: *no new runtime code should add to
+in Node. The page's parts take the same way: the stylesheets and scripts a page
+carries only when it holds their part (a margin note, a contents list, strict
+mode's marks, a book's rails, a website's bar, a diagram's start-up) are files
+in `src/interpreter/assets/page-parts/`, which `page-parts.js` reads in Node and
+whose bytes tsup puts into `page-parts.browser.js` for the bundle. None is kept
+as a string in a script, where no check reads it as CSS or as a program; the
+token check reads every `.css` file of the source, and fails on a stylesheet a
+script keeps as a string. The standing rule still holds: *no new runtime code should add to
 this list* without the same stub-and-dead-code-or-bundle treatment.
 
 The full client-side build — loading an `.emd` file in-browser with no build

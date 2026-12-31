@@ -33,9 +33,10 @@ function para(value) {
   return { type: 'paragraph', children: [{ type: 'text', value }] };
 }
 
-function makeNote(content, { id = null, placement = null } = {}) {
+// A note as the gate leaves it: its place in its one form, `position` (lib/note-place.js).
+function makeNote(content, { id = null, position = null } = {}) {
   const kwargs = {};
-  if (placement) kwargs.placement = placement;
+  if (position) kwargs.position = position;
   return {
     type: 'enscribeTag',
     tagname: 'note',
@@ -254,9 +255,9 @@ export function run() {
     // and the CSS class — the same invariants the updated notes.test.js covers
     // for individual modes, but here as a single-pipeline integration pass.
 
-    const noteEnd  = makeNote('An endnote.',  { id: 'note:end',  placement: 'end' });
-    const noteFoot = makeNote('A footnote.',  { id: 'note:foot', placement: 'foot' });
-    const noteSide = makeNote('A sidenote.',  { id: 'note:side', placement: 'side' });
+    const noteEnd  = makeNote('An endnote.',  { id: 'note:end',  position: 'end' });
+    const noteFoot = makeNote('A footnote.',  { id: 'note:foot', position: 'foot' });
+    const noteSide = makeNote('A sidenote.',  { id: 'note:side', position: 'margin' });
 
     const tree = makeArticleTree(
       para('A'), noteEnd,

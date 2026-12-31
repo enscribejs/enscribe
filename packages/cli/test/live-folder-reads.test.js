@@ -78,7 +78,6 @@ async function mountFolder(out, masterName, query = '') {
 
 export async function run_tests() {
   let passed = 0;
-  const quiet = console.warn;
 
   // ── a book with nested files and a chapter whose file is not there ──────────────
   {
@@ -91,8 +90,7 @@ export async function run_tests() {
       'b.emd': 'Chapter B.\n',
     });
     const out = join(dir, 'live');
-    console.warn = () => {};
-    try { buildLiveFolder({ master: join(dir, 'book.emd'), outDir: out, delivery: 'cdn' }); } finally { console.warn = quiet; }
+    buildLiveFolder({ master: join(dir, 'book.emd'), outDir: out, delivery: 'cdn' });
     const { missed } = await mountFolder(out, 'book.emd');
     assert.deepEqual(missed, ['gone.emd'], 'the live page asks the folder for nothing it lacks, apart from the missing chapter');
     console.log('PASS: #633 — a book\'s live folder holds every file its live page reads, at every depth');
@@ -108,8 +106,7 @@ export async function run_tests() {
       'part.emd': 'Part words.\n\n<include src=about.emd />\n',
     });
     const out = join(dir, 'live');
-    console.warn = () => {};
-    try { buildLiveFolder({ master: join(dir, 'site.emd'), outDir: out, delivery: 'cdn' }); } finally { console.warn = quiet; }
+    buildLiveFolder({ master: join(dir, 'site.emd'), outDir: out, delivery: 'cdn' });
     const { missed, html } = await mountFolder(out, 'site.emd');
     assert.deepEqual(missed.filter((m) => !/favicon/.test(m)), [], 'the live page asks the folder for nothing it lacks');
     assert.ok(html.includes('include cycle: about.emd → part.emd → about.emd'), 'and catches the loop back to the page at its first return');
@@ -140,8 +137,7 @@ export async function run_tests() {
     assert.deepEqual(warnings.filter((w) => /could not load|not found/.test(w)), [], 'the built site finds every file its pages name');
     // Live.
     const out = join(dir, 'live');
-    console.warn = () => {};
-    try { buildLiveFolder({ master: join(dir, 'index.emd'), outDir: out, delivery: 'cdn' }); } finally { console.warn = quiet; }
+    buildLiveFolder({ master: join(dir, 'index.emd'), outDir: out, delivery: 'cdn' });
     const live = await mountFolder(out, 'index.emd', '?page=page');
     assert.ok(live.html.includes('Words beside the page.'), '#1068: the live page reads the file beside its own file');
     assert.ok(!live.html.includes('Words at the top.'), '#1068: … not the one at the site\'s top, live');
@@ -165,8 +161,7 @@ export async function run_tests() {
       'sub/pic.png': 'not a real picture',
     });
     const out = join(dir, 'live');
-    console.warn = () => {};
-    try { buildLiveFolder({ master: join(dir, 'index.emd'), outDir: out, delivery: 'cdn' }); } finally { console.warn = quiet; }
+    buildLiveFolder({ master: join(dir, 'index.emd'), outDir: out, delivery: 'cdn' });
     for (const file of ['home.emd', 'about.emd', 'home/index.emd', 'sub/page.emd', 'sub/pic.png']) {
       assert.ok(existsSync(join(out, file)) && statSync(join(out, file)).isFile(), `the live folder holds ${file} at its own path`);
     }

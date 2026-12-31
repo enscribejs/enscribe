@@ -6083,9 +6083,9 @@
       "status": "gap"
     },
     {
-      "key": "note/kwarg:placement",
+      "key": "note/kwarg:position",
       "element": "note",
-      "behavior": "kwarg:placement",
+      "behavior": "kwarg:position",
       "area": "RQ-NOTE",
       "disposition": "specified",
       "predicates": [
@@ -6101,9 +6101,9 @@
       "status": "pass"
     },
     {
-      "key": "note/kwarg:position",
+      "key": "note/kwarg:placement",
       "element": "note",
-      "behavior": "kwarg:position",
+      "behavior": "kwarg:placement",
       "area": "RQ-NOTE",
       "disposition": "specified",
       "predicates": [

@@ -303,9 +303,10 @@ page; section titles form a visibly descending heading hierarchy.
   section nesting depth + 1, counting any enclosing book-part). Subtitles
   (`article-subtitle`, `book-subtitle`, `book-part-subtitle`) render with
   their title's heading group and carry NO heading level of their own;
-  captions, theorem-family heads, and list/label heads are not headings. The
-  generated bibliography heading already renders as a native `<h2>` and
-  needs no wrap. A derived level past 6 emits `<h6 aria-level="N">` (ARIA
+  captions, theorem-family heads, and list/label heads are not headings. A
+  list of references has a heading only when the author gives it a title
+  (`<bibliography | References>`), and that title takes its level as a
+  section's does. A derived level past 6 emits `<h6 aria-level="N">` (ARIA
   overriding native where native runs out). The wrap is gated by the
   `heading-tags` config kwarg, DEFAULT ON — emitting native heading
   semantics is the conforming default; `heading-tags=false` is a deliberate
@@ -1170,7 +1171,7 @@ and its definition hoists to the note list, like any other.
   stylesheet, its copied text and a screen reader have them in one line with the words. A body
   that begins with something other than a paragraph (a list, code) has the marker before it; one
   that ends so has the backref after it. A note written in a data table's cell keeps its
-  paragraph, as one in prose does (#531). A `placement=side` note adds the
+  paragraph, as one in prose does (#531). A `position=margin` note adds the
   `sidenote-fallback` class to its `<li>`; a note whose copy stands in the margin
   adds `in-margin` (#773).
 

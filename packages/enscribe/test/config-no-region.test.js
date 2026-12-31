@@ -62,7 +62,7 @@ export function run() {
     const proc = buildEnscribePipeline({});
     const file = new VFile({ path: 'mid-book.emd', value: MID_BOOK });
     const numbered = proc.runSync(proc.parse(MID_BOOK), file);
-    assert.equal(file.data[ENSCRIBE_CONFIG]?.get('number-sections'), 'true', 'the run\'s settings hold the block\'s setting');
+    assert.equal(file.data[ENSCRIBE_CONFIG]?.get('number-sections'), true, 'the run\'s settings hold the block\'s setting');
 
     // A chapter page (the separate-pages build).
     const pages = publishBookPages({ numbered, file, proc, defaultCss: '' });
@@ -79,7 +79,7 @@ export function run() {
     // its write rewrites the block where it is written, inside the chapter.
     const panelRead = { data: {} };
     proc.runSync(proc.parse(MID_BOOK), panelRead);
-    assert.equal(panelRead.data[ENSCRIBE_CONFIG]?.get('number-sections'), 'true', 'the panel reads the setting');
+    assert.equal(panelRead.data[ENSCRIBE_CONFIG]?.get('number-sections'), true, 'the panel reads the setting');
     const edited = editConfigKwarg(proc, MID_BOOK, 'theme', 'tufte');
     assert.ok(edited.includes('Otters swim.\n\n<config +number-sections theme=tufte />\n\nOtters also dive.'), `the panel writes into the block where it stands:\n${edited}`);
     console.log('PASS: #578 — a chapter page, the live book and the editor\'s settings panel read the settings of a book whose <config> is inside a chapter');

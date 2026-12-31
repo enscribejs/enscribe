@@ -166,9 +166,7 @@ function installPage(dir) {
 test('a built page fetches the table\'s file and shows its rows; the console says the missing file once', async () => {
   const dir = folder();
   const live = join(dir, 'live');
-  const quiet = console.warn;
-  console.warn = () => {};
-  try { buildLiveFolder({ master: join(dir, 'paper.emd'), outDir: live, delivery: 'cdn' }); } finally { console.warn = quiet; }
+  buildLiveFolder({ master: join(dir, 'paper.emd'), outDir: live, delivery: 'cdn' });
   assert.ok(existsSync(join(live, 'data/yields.csv')) && existsSync(join(live, 'data/harvest.csv')), 'the live folder holds the files the tables read');
   const page = installPage(live);
   try {

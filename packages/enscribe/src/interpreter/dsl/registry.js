@@ -36,6 +36,7 @@
 
 import { getMermaidJs, getAbcjsJs, renderAbcStatic } from './node-assets.js';
 import { DSL_REGISTRATIONS, MERMAID_CDN_URL, ABCJS_CDN_URL } from '../../core/dsl-registrations.js';
+import { pagePart } from '../assets/page-parts.js';
 
 // The pinned CDN URLs now live with the registration seeds in
 // core/dsl-registrations.js (the fs-free single source, #341). Re-exported here so
@@ -61,8 +62,8 @@ const NODE_ASSETS = {
 
 /**
  * Assemble one DSL_REGISTRY record from a core registration seed, attaching the
- * seed's Node-only asset functions (looked up by name). Behavior-neutral: the
- * record it returns is byte-identical to the hand-written literal it replaced.
+ * seed's Node-only asset functions (looked up by name), and its start-up script,
+ * read from the file the seed names.
  * @param {object} seed a DSL_REGISTRATIONS entry
  * @returns {object} the runtime DSL registration record
  */
@@ -78,7 +79,8 @@ function registerDsl(seed) {
     liveAssets: {
       bundleLoader: assets.bundleLoader,
       cdnUrl: seed.view.liveAssets.cdnUrl,
-      initScript: seed.view.liveAssets.initScript,
+      // The start-up script, a file in the page's parts, read when a page first asks for it.
+      get initScript() { return pagePart(seed.view.liveAssets.initPart); },
     },
     staticRenderer: assets.staticRenderer,
   };

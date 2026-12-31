@@ -8,6 +8,12 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css">
 <style>
 @import url("../../../../src/interpreter/assets/default.css");
+/* page-parts/book-home.css — the return-to-cover masthead at the top of a book's rail (#206), on every page of a book
+ * built as pages, on a website's book pages, and in the live book. Styled from default.css's own tokens, so it matches
+ * the rail. The selector, `.enscribe-layout--book .enscribe-toc a.enscribe-book-home` (specificity 0,3,1), wins over
+ * the rail's general link rules it would otherwise take: `.enscribe-toc a` (0,1,1: muted colour and vertical padding)
+ * and `.enscribe-layout--book .enscribe-toc a` (0,2,1: a chapter link's indent and transparent left border). The
+ * padding and left-border resets undo that indent, so the masthead reads as a full-width title. */
 .enscribe-layout--book .enscribe-toc a.enscribe-book-home { display: block; font-family: var(--enscribe-font-sans); font-weight: 700; font-size: 1rem; line-height: var(--enscribe-line-height-tight); color: var(--enscribe-text-primary); text-decoration: none; padding: 0 0 var(--enscribe-space-3); margin-bottom: var(--enscribe-space-3); border-left: 0; border-radius: 0; border-bottom: 1px solid var(--enscribe-border); }
 .enscribe-layout--book .enscribe-toc a.enscribe-book-home:hover { color: var(--enscribe-link); }
 .enscribe-chapter-arrows {
@@ -120,7 +126,20 @@
             It is authored in its own child file and assembled into the book by reference.
           </p>
         </book-part><nav class="enscribe-chapter-nav" aria-label="Chapter navigation"><a class="enscribe-chapter-prev" href="index.html" rel="prev"><chapter-arrow>←</chapter-arrow><toc-title>Field Methods in Savanna Ecology</toc-title></a><a class="enscribe-chapter-next" href="counting-elephants.html" rel="next"><toc-num>1</toc-num><toc-title>Counting Elephants</toc-title><chapter-arrow>→</chapter-arrow></a></nav><nav class="enscribe-chapter-arrows" aria-label="Chapter navigation (previous / next)"><a class="enscribe-chapter-arrow enscribe-chapter-arrow--prev" href="index.html" rel="prev" aria-label="Previous page: Field Methods in Savanna Ecology" title="Previous page: Field Methods in Savanna Ecology"><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">‹</span><span class="enscribe-chapter-arrow-label">Field Methods in Savanna Ecology</span></a><a class="enscribe-chapter-arrow enscribe-chapter-arrow--next" href="counting-elephants.html" rel="next" aria-label="Next chapter: 1 Counting Elephants" title="Next chapter: 1 Counting Elephants"><span class="enscribe-chapter-arrow-label">1 Counting Elephants</span><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">›</span></a></nav></main><div class="enscribe-margin-box enscribe-margin-box--right"></div></div>
-<script>(function () {
+<script>/* page-parts/scroll-spy.js — the contents sidebar's "you are here" highlight (#20). The compiler adds it to a page
+ * whenever the page has a contents sidebar, an article's or a book's (interpreter/index.js, injectBookScripts).
+ *
+ * It was Enscribe's first hand-written script for a page, and it set the rule such scripts follow: self-contained
+ * JavaScript with no library; added inline, in a script element, so the page needs no other file; and a pure progressive
+ * enhancement, so the page works fully without it. It adds only a highlight over markup already there (the contents'
+ * links and the sections they lead to). With scripts off, the contents still lead to each section. The only thing it
+ * adds is the active hook (aria-current and classes), set and cleared as the reader scrolls.
+ *
+ * The current section is the last section heading to cross a line near the top of the window. An IntersectionObserver
+ * on the sections asks for a recompute; the recompute picks the last section whose top is above the line, with
+ * graceful ends (the first section at the very top, the last at the bottom). The active entry and its ancestors light
+ * up, the "you are here" path in a nested list, and aria-current="location" marks the active entry. */
+(function () {
   function init() {
     var nav = document.querySelector('nav.enscribe-toc');
     if (!nav) return;
@@ -216,7 +235,19 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();</script>
-<script>(function () {
+<script>/* page-parts/on-this-page.js — the book's right rail, "On this page" (Slice C). The compiler adds it only to a book with
+ * contents (interpreter/index.js, injectBookScripts): an article has no such rail.
+ *
+ * A pure progressive enhancement over markup already there: the right rail lists every chapter's sections, so the
+ * written HTML is the same for the built and the live book (render-parity.md). With scripts off, every group shows: a
+ * full "on this page" for the book. With scripts on, the rail narrows to the current chapter's sections and highlights
+ * the one in view. The left chapter rail is scroll-spy.js's (it is `nav.enscribe-toc`); this script owns only the right
+ * rail, so the two never compete.
+ *
+ * As in scroll-spy.js, an IntersectionObserver asks for a recompute, and the recompute finds the last heading above a
+ * line near the top. The chapter in view (its book-part element) chooses the group shown; the section in view is
+ * highlighted within it. */
+(function () {
   function init() {
     var rail = document.querySelector('nav.enscribe-onthispage');
     if (!rail) return;

@@ -19,10 +19,10 @@
 //                      <li class="sidenote-fallback"> as the below-breakpoint
 //                      fallback; its content is ALSO projected into the margin
 //                      column beside its marker (applySidenotes), per-note and
-//                      independent of the document note-position default. `side`
-//                      is a legacy alias for `margin` (a sidenote is a numbered
-//                      margin note); the former <marginnote> element is now just
-//                      <note position=margin>.
+//                      independent of the document note-position default. The
+//                      former <marginnote> element is now just
+//                      <note position=margin>. (The gate writes a note's place in
+//                      its one form, `position`, before this step: lib/note-place.js.)
 //
 // All placements produce an inline marker and a collected list item. Numbering is
 // independent of position: every note is numbered here regardless of placement.
@@ -46,8 +46,9 @@ import { discover } from '../../core/walkers/discover.js';
 import { ENSCRIBE_NOTES_PENDING } from '../../core/file-data-keys.js';
 
 /**
- * Read the placement kwarg from a note node.
- * Checks both 'placement' (current) and 'position' (legacy alias).
+ * Where a note stands: its `position`, which the gate (and the reader of a document written in HTML) wrote in its one
+ * form (lib/note-place.js). #333: one note type, three positions — foot, end, margin. A word that names no place, which
+ * the gate has said, stands at the end, as no word does.
  *
  * Exported so enscribeNotePlacement (note-placement.js) can use it too.
  *
@@ -55,29 +56,8 @@ import { ENSCRIBE_NOTES_PENDING } from '../../core/file-data-keys.js';
  * @returns {'end'|'foot'|'margin'}
  */
 export function notePlacement(node) {
-  const p = node.kwargs?.placement ?? node.kwargs?.position ?? 'end';
-  // #333: one note type, three positions — foot, end, margin. `side` is a legacy
-  // alias for `margin` (a sidenote is a numbered margin note).
-  if (p === 'side' || p === 'margin') return 'margin';
-  if (p === 'foot') return 'foot';
-  return 'end';
-}
-
-// The accepted per-note placement VALUES (the validity set; `side` is the legacy alias
-// for `margin` — notePlacement maps it). The diagnostic names only the canonical three.
-const NOTE_PLACEMENTS = new Set(['end', 'foot', 'margin', 'side']);
-const NOTE_PLACEMENT_WORDS = 'end, foot, margin';
-
-/**
- * The raw per-note placement kwarg exactly as authored, or null if none was given.
- * `placement` (current) then `position` (legacy alias) — the same precedence notePlacement reads.
- * Returned unresolved so the caller can validate the VALUE before notePlacement coerces it.
- *
- * @param {object} node - enscribeTag with tagname 'note'
- * @returns {string|null}
- */
-function rawNotePlacement(node) {
-  return node.kwargs?.placement ?? node.kwargs?.position ?? null;
+  const place = node.kwargs?.position;
+  return place === 'foot' || place === 'margin' ? place : 'end';
 }
 
 /**
@@ -116,21 +96,8 @@ export function buildNoteRegistration(file) {
 
   const visitors = new Map([
       ['note', (node) => {
-        // B1 (#401 residual): an explicitly-authored per-note placement VALUE that isn't
-        // recognized (a typo like `<note position=margn>`) silently fell back to `end`. #401
-        // validated the <config> KEY half (validateConfigValue) but not per-note VALUES. Mirror
-        // doc-type.js's explicit-unknown diagnostic: name the kwarg, the value, and the accepted
-        // set, then keep the warned `end` default (notePlacement coerces it). Absent placement →
-        // silent `end`, no warning (the normal case), exactly as an absent `<meta type>` is silent.
-        const raw = rawNotePlacement(node);
-        if (raw != null && !NOTE_PLACEMENTS.has(raw)) {
-          file?.message?.(
-            `<note ${node.kwargs?.placement != null ? 'placement' : 'position'}="${raw}">: unknown note placement — ` +
-              `expected one of: ${NOTE_PLACEMENT_WORDS}. Placing at end.`,
-            node,
-            'note:invalid-placement',
-          );
-        }
+        // B1 (#401): a place word that names no place is said by the gate, which still knows the name the author
+        // wrote (lib/note-place.js); the note stands at the end.
         const placement = notePlacement(node);
         const entry = registry.assign('note', node.id || null, { numbered: true, data: { placement }, node });
         pending.push({ node, entry });

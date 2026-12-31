@@ -78,6 +78,9 @@ import { dirname, join } from 'node:path';
 import {
   getHoverPreviewCss, getHoverPreviewJs, getTippyCss, getTippyLightBorderCss, getPopperJs, getTippyJs,
 } from './src/interpreter/assets/hover-preview-assets.js';
+// The page's parts (page-parts.js): every file in page-parts/, read through the Node variant, so the bundle's map and the
+// files cannot hold different bytes.
+import { pagePart, pagePartNames } from './src/interpreter/assets/page-parts.js';
 
 const assetsDir = join(dirname(fileURLToPath(import.meta.url)), 'src', 'interpreter', 'assets');
 
@@ -126,6 +129,8 @@ export default defineConfig([{
     // The { name: bytes } theme map for the browser variant of theme-css.js (see header + the const
     // above). JSON.stringify of an object is a valid JS object-literal expression for `define`.
     __ENSCRIBE_THEME_CSS__: JSON.stringify(themeCss),
+    // The { name: text } map of the page's parts for the browser variant of page-parts.js.
+    __ENSCRIBE_PAGE_PARTS__: JSON.stringify(Object.fromEntries(pagePartNames().map((name) => [name, pagePart(name)]))),
   },
   esbuildOptions(options) {
     // Resolve the Node built-ins to the throwing stub via esbuild `alias` (see

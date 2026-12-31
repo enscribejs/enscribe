@@ -59,7 +59,7 @@ const ARTICLE = `<meta type=article>\n<title | An article>\n</meta>\n\n${'Words 
 // The pages to look at: the cover, the first chapter (sections) and the second (none, and an arrow each side).
 const PAGES = { 'cover': null, 'chapter with sections': 'the-first-chapter', 'chapter without sections': 'the-second-chapter' };
 const WIDTHS = [1600, 1100, 950, 800];
-const ARROWS_BESIDE = 984;   // CHAPTER_ARROWS_CSS: from this width the arrows stand beside the text
+const ARROWS_BESIDE = 984;   // page-parts/chapter-arrows.css: from this width the arrows stand beside the text
 const GAP = 48;   // the gap between the text and a margin, --enscribe-space-12 (3rem)
 
 // Beside a website's sidebar: two of the combinations, at windows where the sidebar stands beside the page. The room

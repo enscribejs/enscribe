@@ -5,8 +5,8 @@
 // entries are already registered when this plugin walks the tree.
 //
 // For each <xref> node encountered:
-//   - The target id is taken from node.atRefs[0] (canonical: <xref @eqn:newton>)
-//     or node.kwargs.target (legacy: <xref target=eqn:newton>).
+//   - The target id is taken from node.atRefs[0] (<xref @eqn:newton>); the gate writes the old form
+//     <xref target=eqn:newton> as it (normalize-to-canonical.js, settingsInOneForm).
 //   - If no target id: produces __xref-error and emits a file warning.
 //   - If target not found in label index: produces __xref-error + warning.
 //   - If found: produces __xref-marker with targetId and pre-computed text.
@@ -139,7 +139,7 @@ function acceptedFormat(node) {
  * makes them below, from the same computeXrefText.
  */
 export function referenceText(node, registry, config) {
-  const targetId = node.atRefs?.[0] ?? node.kwargs?.target ?? null;
+  const targetId = node.atRefs?.[0] ?? null;
   const entry = targetId ? registry.findByLabel(targetId) : null;
   return entry ? computeXrefText(targetId, entry, config, acceptedFormat(node)) : null;
 }
@@ -151,7 +151,7 @@ export function referenceText(node, registry, config) {
  * found, or the render prints no number for it (its words are referenceText's).
  */
 export function referenceAroundNumber(node, registry, config) {
-  const targetId = node.atRefs?.[0] ?? node.kwargs?.target ?? null;
+  const targetId = node.atRefs?.[0] ?? null;
   const entry = targetId ? registry.findByLabel(targetId) : null;
   if (!entry || entry.number === null) return null;
   const place = '\u0000';
@@ -235,7 +235,7 @@ export function enscribeXrefResolution() {
 
     function processXref(node) {
       const format = checkedFormat(node);
-      const targetId = node.atRefs?.[0] ?? node.kwargs?.target ?? null;
+      const targetId = node.atRefs?.[0] ?? null;
 
       if (!targetId) {
         // #427: name the rule (xref:no-id) so the summary buckets it by rule, not the fallback

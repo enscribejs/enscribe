@@ -239,6 +239,29 @@ export function run_tests() {
     console.log('PASS: lift / lower / lower --markdown write an on/off setting with its sign, once, <config> included');
   }
 
+  // A note's place and a reference's target, each in its one form (cause 6 of review 4; lib/note-place.js): lift, lower and
+  // lower --markdown write back the setting the author wrote, in its one spelling, as they write `+toc` for `toc=true`.
+  // Nothing is lost, the page from what they write is the author's page, and what they write is a fixed point.
+  {
+    const path = join(dirname(fileURLToPath(import.meta.url)), 'one-form.emd');
+    const cases = [
+      ['# Results {#sec:a}\n\nA claim<note placement=foot | A footnote.>.\n', '<note position=foot | A footnote.>'],
+      ['# Results {#sec:a}\n\nA claim<note position=side | A margin note.>.\n', '<note position=margin | A margin note.>'],
+      ['# Results {#sec:a}\n\nA claim<note placement=margn | A typo.>.\n', '<note position=margn | A typo.>'],
+      ['# Results {#sec:a}\n\nSee <xref target=sec:a>.\n', '<xref @sec:a>'],
+    ];
+    for (const [src, written] of cases) {
+      const rendered = render(src, path);
+      for (const [command, target] of Object.entries(COMMAND_TARGETS)) {
+        const tree = liftToCanonicalMdast(src);
+        const out = serializeCanonical(tree, { target });
+        assert.ok(out.includes(written), `${command} ${JSON.stringify(src)} writes ${written}: ${JSON.stringify(out)}`);
+        assert.deepEqual(brokenLaws(liftToCanonicalMdast(src), path, target, rendered), [], `${command} ${JSON.stringify(src)}`);
+      }
+    }
+    console.log(`PASS: lift / lower / lower --markdown write a note's place and a reference's target in their one form, the same page (${cases.length} sources × 3)`);
+  }
+
   // A positional word's named spelling (shorthand-syntax.md, "A positional word's named spelling"; reply 141): the
   // writer writes the word, as it writes <table csv>.
   {

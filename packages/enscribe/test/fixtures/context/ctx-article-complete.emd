@@ -51,5 +51,5 @@ Kruger, 1.8, 0.29
 >
 
 <section #discussion sec-type=discussion | Discussion>
-<!-- cell: note/kwarg:placement -->
-Reintroduction may be a cost-effective climate intervention.<note placement=foot | This claim concerns degraded savanna only, not closed-canopy forest.>
+<!-- cell: note/kwarg:position -->
+Reintroduction may be a cost-effective climate intervention.<note position=foot | This claim concerns degraded savanna only, not closed-canopy forest.>

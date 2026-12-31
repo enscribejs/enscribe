@@ -459,8 +459,8 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 | `note` | base | specified | — | 🔴 gap |
 | `note` | id | specified | — | 🔴 gap |
 | `note` | class | specified | — | 🔴 gap |
-| `note` | kwarg:placement | specified | `context/ctx-article-complete.emd` | 🟢 pass |
-| `note` | kwarg:position | specified | — | 🔴 gap |
+| `note` | kwarg:position | specified | `context/ctx-article-complete.emd` | 🟢 pass |
+| `note` | kwarg:placement | specified | — | 🔴 gap |
 | `note` | kwarg:type | specified | — | 🔴 gap |
 | `note` | form:pipe | specified | `context/ctx-article-complete.emd` | 🟢 pass |
 | `note` | form:long | specified | — | 🔴 gap |

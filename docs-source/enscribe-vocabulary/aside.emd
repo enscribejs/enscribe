@@ -148,11 +148,11 @@ Some text<note | A substantive note about the text.>.
 </minipage>
 
 <code #code:sh-note-2 language=enscribe>
-A claim<note placement=foot | A footnote.>.
+A claim<note position=foot | A footnote.>.
 </code>
 
 <minipage #mp:sh-note-2 -numbered>
-A claim<note placement=foot | A footnote.>.
+A claim<note position=foot | A footnote.>.
 </minipage>
 
 <code #code:sh-note-3 language=enscribe>
@@ -183,8 +183,8 @@ A definition<note position=margin | A margin note.>.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `placement` | kwarg | `end` `foot` `margin` (default `end`) | Where the note's words are shown: gathered at the end, gathered as footnotes, or in the margin beside its number. |
-| `position` | kwarg | `end` `foot` `margin` | Another spelling of `placement`; `<note position=margin>` is the usual way to write a margin note. |
+| `position` | kwarg | `end` `foot` `margin` (default `end`) | Where the note's words are shown: gathered at the end, gathered as footnotes, or in the margin beside its number. |
+| `placement` | kwarg | `end` `foot` `margin` | Another name for `position`, read as it: `<note placement=foot>` is `<note position=foot>`. |
 | `type` | kwarg | `substantive` `technical` `editorial` `translator` `other` (default `substantive`) | The note's role; most notes are the author's own comments. |
 </table>
 

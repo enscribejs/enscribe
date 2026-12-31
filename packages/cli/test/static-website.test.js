@@ -154,7 +154,7 @@ export async function run_tests() {
     const guideHome = pages.get('guide/index.html');
     assert.ok(guideHome.includes('enscribe-site-header'), 'a book page also carries the website top bar');
     // #295 (the direct assertion): the top bar is the OUTER frame in the BODY, NOT stapled into the
-    // <head>. The old decorateBookPage did `replace(/<body…>/, …topBar…)`, but WEBSITE_NAV_CSS carries the
+    // <head>. The old decorateBookPage did `replace(/<body…>/, …topBar…)`, but the website's stylesheet carries the
     // literal `<body>` inside a CSS comment, so the bar was spliced into the stylesheet in <head> as dead
     // text and the book top nav never rendered. The shell wraps the book BODY FRAGMENT, so the header
     // element sits AFTER </head>, in the body — visible by construction.
@@ -547,9 +547,9 @@ export async function run_tests() {
   // (the text chapter-nav bar is excluded: its rules live in default.css, stubbed here).
   {
     const PAIRED = [
-      'enscribe-chapter-arrows',       // CHAPTER_ARROWS_CSS (#293/#420)
-      'enscribe-back-to-top',          // BACK_TO_TOP_CSS
-      'enscribe-rail-sections',        // BOOK_NAV_DEPTH_CSS
+      'enscribe-chapter-arrows',       // page-parts/chapter-arrows.css (#293/#420)
+      'enscribe-back-to-top',          // page-parts/back-to-top.css
+      'enscribe-rail-sections',        // page-parts/book-nav-depth.css
     ];
     let checked = 0;
     for (const [path, html] of pages) {

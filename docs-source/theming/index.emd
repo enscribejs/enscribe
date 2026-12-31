@@ -12,7 +12,9 @@ Theming is a ladder — pick the rung that fits the effort you want to spend. Th
 
 <b | 1\. Pick a theme — one config word.> <`<config theme=tufte>`> (or <`--theme tufte`> on the CLI) selects a bundled theme. Zero install, self-contained: the theme's CSS is inlined into the rendered document, so the file carries its own look. The shipped set is listed under The themes, below.
 
-The text's width has two settings of its own, so an author needs no CSS for it: <`<config text-width=46rem />`> makes every line of text 46rem wide, and <`<config +wide />`> lets the text take each margin where no list stands. Set in a website's main file, each holds for every page of the site, and a page can set its own. The reader's own text width, in the settings panel below, still wins on the reader's screen.
+The text's width has two settings of its own, so an author needs no CSS for it: <`<config text-width=46rem />`> makes every line of text 46rem wide, and <`<config +wide />`> lets the text take each margin where no list and no margin note stand. Set in a website's main file, each holds for every page of the site, and a page can set its own. The reader's own text width, in the settings panel below, still wins on the reader's screen.
+
+A picture marked <`.logo`>, as in <`<fig .logo src=mark.svg alt="" />`>, and a website's icon whose <`<meta>`> is marked <`.logo`>, are drawn light on a dark page, so a mark of one colour shows in both modes.
 
 <b | 2\. Retune tokens — a few lines of CSS, no compiler.> Every knob in the token reference is a CSS custom property. Override any subset in your own stylesheet (a <`:root { … }`> block) cascaded after the default:
 
@@ -58,7 +60,7 @@ Rung-3 structural CSS targets the <b | eHTML rendering surface>, whose stable, c
 
 Every <`--enscribe-*`> token a theme may retune, its default, and which shipped theme(s) retune it. This table is <b | generated from the engine's <`default.css`>> and guarded against drift (<`npm run check:theme-tokens`>), so it cannot silently fall out of step with the stylesheet.
 
-The same tokens style Enscribe's own chrome: the bar and its menus, the settings panel, the chapter arrows, the hover previews and the editor. Every stylesheet Enscribe writes uses defined tokens only, with no fallback value, and gives every colour and shadow through a token: <`default.css`>, the themes, and the CSS its scripts carry. Only <`default.css`> and the themes write a colour or a shadow, and only as a token's value in a <`:root`> block. The same check reads all of them, so a theme's token, and dark mode, reach the chrome too (#1106). The stylesheets of KaTeX and Tippy, which Enscribe carries as they come, are not held to this; Enscribe's own rules give a hover preview the page's colours over Tippy's.
+The same tokens style Enscribe's own chrome: the bar and its menus, the settings panel, the chapter arrows, the hover previews and the editor. Every stylesheet Enscribe writes uses defined tokens only, with no fallback value, and gives every colour and shadow through a token: <`default.css`>, the themes, and the stylesheet of each part a page may hold, such as the bar, the chapter arrows or the notes in a margin. Only <`default.css`> and the themes write a colour or a shadow, and only as a token's value in a <`:root`> block. The same check reads all of them, so a theme's token, and dark mode, reach the chrome too (#1106). The stylesheets of KaTeX and Tippy, which Enscribe carries as they come, are not held to this; Enscribe's own rules give a hover preview the page's colours over Tippy's.
 
 <!-- BEGIN generated: token table (scripts/gen-theme-tokens.mjs) -->
 

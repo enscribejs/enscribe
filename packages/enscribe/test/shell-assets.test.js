@@ -1,10 +1,10 @@
 // Packaged shell foundation — reference, don't copy (#214).
 //
-// The live shell's plumbing — the masthead + edit-mode chrome CSS, and the default editor adapter
-// — moved from hand-copied <style>/inline-script blocks INTO the package, so a shell REFERENCES it.
+// The live shell's plumbing — the edit-mode chrome CSS, and the default editor adapter — moved from
+// hand-copied <style>/inline-script blocks INTO the package, so a shell REFERENCES it.
 // This gate proves the relocation is location-not-behavior:
-//   - enscribe-shell.css carries the masthead CSS character-identical to publish-pages' BOOK_HOME_CSS
-//     (so the static-page copy and the live-shell copy can never drift) + the edit-mode chrome;
+//   - enscribe-shell.css carries the edit-mode chrome; the return-to-cover masthead's CSS has one copy,
+//     page-parts/book-home.css, which the live book carries as a book's static pages do;
 //   - the minimal shell references those package assets and no longer inlines either;
 //   - the default editorFactory ships as a host-side, lazy module (importing it loads no CodeMirror).
 // Behavior (read↔edit via the #213 host switch) is unchanged — its functional gate is
@@ -14,7 +14,8 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { BOOK_HOME_CSS } from '../src/master-document/publish-pages.js';
+import { pagePart } from '../src/interpreter/assets/page-parts.js';
+import { injectBookNavStyles } from '../src/interpreter/assets/book-nav-asset.js';
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(join(PKG, rel), 'utf8');
@@ -24,10 +25,16 @@ export async function run() {
   const shellHtml = read('test/fixtures/master-book/index.html');
   const editorMod = read('src/shell/editor-codemirror.js');
 
-  // ── enscribe-shell.css ships the masthead (verbatim, no drift) + the edit-mode chrome ───────
+  // ── the masthead's CSS has one copy, which the live book carries; enscribe-shell.css the edit-mode chrome ──
   {
-    assert.ok(shellCss.includes(BOOK_HOME_CSS),
-      'enscribe-shell.css carries the masthead CSS character-for-character (== publish-pages BOOK_HOME_CSS; the static + live copies cannot drift)');
+    assert.ok(!shellCss.includes('a.enscribe-book-home'), 'enscribe-shell.css holds no copy of the masthead rule (page-parts/book-home.css is its one copy)');
+    // The live book puts its styles in one <style> of the page's head (injectBookNavStyles); a book with every
+    // optional part of its navigation off still gets the masthead's.
+    const appended = [];
+    const doc = { getElementById: () => null, createElement: () => ({}), head: { appendChild: (el) => appended.push(el) } };
+    injectBookNavStyles({ chapterNavDepth: 1, backToTop: false, pageNavigation: false, combined: false, margin: false }, doc);
+    assert.equal(appended.length, 1, 'the live book adds one <style>');
+    assert.equal(appended[0].textContent, pagePart('book-home.css'), "the live book's <style> holds the masthead's CSS, from its one file");
     for (const sel of [
       '[data-enscribe-mode="view"].enscribe-edit-main', '[data-enscribe-mode="side"].enscribe-edit-main',
       '.enscribe-edit-pane--source .cm-editor', '.enscribe-edit-error',
@@ -39,7 +46,7 @@ export async function run() {
     // reading-column lurch. (Article, chapter and website page stand in the same frame, buildEditFrame.)
     assert.ok(/\.enscribe-edit-pane--source\s*\{[^}]*max-width:\s*var\(--enscribe-content-width\)/.test(shellCss),
       'enscribe-shell.css width-matches the edit SOURCE pane to the preview reading column (no width jump between View and Edit)');
-    console.log('PASS: #214 — enscribe-shell.css ships the masthead (verbatim) + edit-mode chrome CSS + the width-matched source pane');
+    console.log('PASS: #214 — the masthead CSS has one copy, which the live book carries; enscribe-shell.css ships the edit-mode chrome CSS + the width-matched source pane');
   }
 
   // ── the minimal shell REFERENCES the package plumbing — nothing hand-copied left ────────────

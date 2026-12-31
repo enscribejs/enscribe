@@ -235,13 +235,13 @@ export function buildAssetIndex(tree, file, options = {}) {
       }
       if (isDataset) {
         // Pure opaque storage: the raw bytes + an optional format hint
-        // (`<dataset #id csv>…</dataset>` or `format=csv`), stored verbatim for an @id consumer; or, for a dataset
+        // (`<dataset #id csv>…</dataset>`; the gate writes the old `format=csv` as it), stored verbatim for an @id consumer; or, for a dataset
         // kept in a file (#860), the file's path, which the table that uses it reads (`{ format, file }`, a key of
         // its own, so that no consumer takes it for an external picture's `{ src }`). Both a file and words: the
         // file is kept, and the warning says so. A path is stored as written, with the record of where it stands
         // (`places`, where it has one), whose file it is read from (master-document.md §Path resolution, "A name is
         // read where it stands").
-        const format = child.positional?.[0] ?? child.kwargs?.format ?? null;
+        const format = child.positional?.[0] ?? null;
         if (child.kwargs?.src) {
           if (datasetPayload(child.content) !== '') {
             errors.push(makeAssetError('', `<dataset #${id}> declares both a src= and words — the file is read, the words are not`, { file, place: child, kind: 'asset:src-and-body' }));

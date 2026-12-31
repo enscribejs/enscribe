@@ -2019,8 +2019,8 @@ export:
     round-trip: maps
     note: "An end note: `<fn>` in `<fn-group content-type=\"endnotes\">`, and an `<xref ref-type=\"fn\">` where it stands. The note's own `position` decides the element."
   - id: note-foot
-    from: note[placement=foot]
-    example: A claim<note placement=foot | A footnote.> and more.
+    from: note[position=foot]
+    example: A claim<note position=foot | A footnote.> and more.
     disposition: maps
     to: fn
     back: note

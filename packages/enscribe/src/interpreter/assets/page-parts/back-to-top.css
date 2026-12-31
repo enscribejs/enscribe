@@ -1,0 +1,21 @@
+.enscribe-back-to-top {
+  position: fixed;
+  right: var(--enscribe-space-6);
+  bottom: var(--enscribe-space-6);
+  width: 2.75rem;
+  height: 2.75rem;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--enscribe-border);
+  border-radius: 50%;
+  background: var(--enscribe-bg);
+  color: var(--enscribe-text-secondary);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--enscribe-shadow);
+}
+.enscribe-back-to-top.enscribe-back-to-top--visible { display: flex; }
+.enscribe-back-to-top:hover { color: var(--enscribe-link); border-color: var(--enscribe-link); }

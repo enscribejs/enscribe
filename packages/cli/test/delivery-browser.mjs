@@ -213,7 +213,7 @@ export async function runBrowserTier({ FIXTURE, buildSingleFile, buildLiveFolder
     // (A) OFFLINE RENDER — the load-bearing guarantee. Build the inlined single-file, open it from
     //     file:// with the network BLOCKED, and assert the document actually renders from inline bytes.
     {
-      const { html } = buildSingleFile({ master: FIXTURE, delivery: 'inlined', warn: () => {} });
+      const { html } = buildSingleFile({ master: FIXTURE, delivery: 'inlined' });
       const file = join(dir, 'offline.html');
       writeFileSync(file, html, 'utf8');
       const page = await browser.page(/* offline */ true);
@@ -240,7 +240,7 @@ export async function runBrowserTier({ FIXTURE, buildSingleFile, buildLiveFolder
     {
       const master = join(dir, 'hover.emd');
       writeFileSync(master, '<section #sec:cups | Cups>\n\nA cup cools <cite @k1>. See <xref @eqn:c>.\n\n<display-math #eqn:c>\nT = 21\n</display-math>\n\n<bibliography />\n\n<data>\n<library format=bibtex |\n@book{k1, author={Doe, Jo}, title={A Title}, publisher={P}, year={2020}}\n>\n</data>\n');
-      const { html } = buildSingleFile({ master, delivery: 'inlined', warn: () => {} });
+      const { html } = buildSingleFile({ master, delivery: 'inlined' });
       const file = join(dir, 'hover.html');
       writeFileSync(file, html, 'utf8');
       const page = await browser.page(/* offline */ true);
@@ -268,7 +268,7 @@ export async function runBrowserTier({ FIXTURE, buildSingleFile, buildLiveFolder
       // library did not load, as a page of `enscribe render` does.
       writeFileSync(master, '<section #sec:cups | Cups>\n\nSee <xref @sec:cups>.\n\n<mermaid #fig:m |\ngraph TD\n  A --> B\n>\n');
       const second = join(dir, 'hover-diagram.html');
-      writeFileSync(second, buildSingleFile({ master, delivery: 'inlined', warn: () => {} }).html, 'utf8');
+      writeFileSync(second, buildSingleFile({ master, delivery: 'inlined' }).html, 'utf8');
       const page2 = await browser.page(/* offline */ true);
       await page2.goto(pathToFileURL(second).href);
       await page2.waitFor('a.xref', 5000);
@@ -287,7 +287,7 @@ export async function runBrowserTier({ FIXTURE, buildSingleFile, buildLiveFolder
     // (B) EDITOR MOUNT — an inlined editable file must mount the (inlined) editor and accept input,
     //     with the network still blocked (the blob-imported CodeMirror is offline too).
     {
-      const { html } = buildSingleFile({ master: FIXTURE, delivery: 'inlined', edit: true, warn: () => {} });
+      const { html } = buildSingleFile({ master: FIXTURE, delivery: 'inlined', edit: true });
       const file = join(dir, 'edit.html');
       writeFileSync(file, html, 'utf8');
       const page = await browser.page(/* offline */ true);
@@ -325,7 +325,7 @@ export async function runBrowserTier({ FIXTURE, buildSingleFile, buildLiveFolder
     //     named for a human below. Here we FORCE the download fallback (delete showSaveFilePicker) and
     //     capture the exact bytes the Save button writes (override URL.createObjectURL → read the Blob).
     {
-      const { html } = buildSingleFile({ master: FIXTURE, delivery: 'inlined', edit: true, warn: () => {} });
+      const { html } = buildSingleFile({ master: FIXTURE, delivery: 'inlined', edit: true });
       const file = join(dir, 'save-edit.html');
       writeFileSync(file, html, 'utf8');
       const page = await browser.page(/* offline */ true);
@@ -412,7 +412,7 @@ export async function runBrowserTier({ FIXTURE, buildSingleFile, buildLiveFolder
       writeFileSync(join(paperDir, 'refs.bib'), TRAVEL_BIB);
       writeFileSync(join(paperDir, 'data.csv'), 'minute,temperature\n0,82\n');
       writeFileSync(join(paperDir, 'pic.png'), Buffer.from(TRAVEL_PNG_B64, 'base64'));
-      const { html } = buildSingleFile({ master: join(paperDir, 'paper.emd'), delivery: 'inlined', warn: () => {} });
+      const { html } = buildSingleFile({ master: join(paperDir, 'paper.emd'), delivery: 'inlined' });
       const file = join(dir, 'paper.html');
       writeFileSync(file, html, 'utf8');
       const page = await browser.page(/* offline */ true);

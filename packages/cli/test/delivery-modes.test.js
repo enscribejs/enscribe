@@ -47,7 +47,7 @@ export async function run_tests() {
 
   // (1) --single-file --assets inlined → a fully offline file: ZERO external URLs, all bytes inline.
   {
-    const { html, delivery, editable } = buildSingleFile({ master: FIXTURE, delivery: 'inlined', warn: () => {} });
+    const { html, delivery, editable } = buildSingleFile({ master: FIXTURE, delivery: 'inlined' });
     esm['sf-inlined'] = countEsm(html);
     assert.strictEqual(delivery, 'inlined', 'sf inlined: delivery recorded');
     assert.ok(editable, 'sf inlined: the fixture is self-contained → editable');
@@ -72,7 +72,7 @@ export async function run_tests() {
 
   // (2) --single-file --assets cdn (the default) → small file, chrome + display from the web.
   {
-    const { html, delivery } = buildSingleFile({ master: FIXTURE, delivery: 'cdn', warn: () => {} });
+    const { html, delivery } = buildSingleFile({ master: FIXTURE, delivery: 'cdn' });
     esm['sf-cdn'] = countEsm(html);
     assert.strictEqual(delivery, 'cdn', 'sf cdn: delivery recorded');
     assert.ok(html.length < 200_000, 'sf cdn: small file (engine referenced, not inlined)');

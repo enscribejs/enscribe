@@ -36,7 +36,7 @@ import { fileAt, requireFileAt } from '@enscribejs/enscribe/interpreter/lib/file
 import { buildLiveFolder, buildSingleFile, readLiveDocument, withPictures, copyShellAssets, singleFileWords, liveFolderWords, notThere } from './build-live.js';
 import { buildStaticWebsite, EDITOR_FILES } from './static-website.js';
 import { checkPlaces, filesOfTheAssetsFolder, ENSCRIBE_FILE_WORDS } from './lib/output-files.js';
-import { pdfSayings, makePdfPicture, pdfLines } from './pdf-pictures.js';
+import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical, nameOfNode } from './serialize-canonical.js';
@@ -489,18 +489,6 @@ function readInput(input) {
   }
 }
 
-/** Run `fn` with console warnings silenced when `quiet` is set. */
-function withQuiet(quiet, fn) {
-  if (!quiet) return fn();
-  const origWarn = console.warn;
-  console.warn = () => {};
-  try {
-    return fn();
-  } finally {
-    console.warn = origWarn;
-  }
-}
-
 // The DSL render default for every command that emits a STANDALONE HTML document
 // (render, import-jats, import). The library default is 'skip' — meant for
 // embedding into a host page that wires its own DSL runtime — but a standalone
@@ -601,12 +589,13 @@ function doRender(opts, diag) {
   // A document that names no URL renders once and stays synchronous (the sync test call sites).
   // #402: the vfile is seeded with the input path (filename provenance on every message), and only
   // the run that is kept is handed to the diagnostics seam.
-  const read = (given) => ({ file: withQuiet(opts.quiet, () =>
-    renderArticleFile({ value: src, path: opts.input, ...(given ? { data: givenData(given) } : {}) }, pipeOpts)) });
+  const read = (given) => ({ file: renderArticleFile({ value: src, path: opts.input, ...(given ? { data: givenData(given) } : {}) }, pipeOpts) });
   return thenOrNow(readFetching(read), ({ file }) => {
+    // The files the page shows and links to, which its page writer listed (#625): what goes beside it, said on the run's
+    // file before the page is written, so the page's record holds it (filesBeside).
+    const beside = filesBeside(file.data[ENSCRIBE_PAGE_NAMES], opts, pageFolder(opts), file);
     diag?.report(file);
-    // The page, and the files it shows and links to, which its page writer listed (#625).
-    return { html: wrap(String(file), file.messages, file), names: file.data[ENSCRIBE_PAGE_NAMES] };
+    return { html: wrap(String(file), file.messages, file), beside };
   });
 }
 
@@ -706,9 +695,9 @@ const givenData = (given) => (given ? { [ENSCRIBE_LOADED_SOURCES]: given } : und
 /**
  * A one-file page carries each picture it shows by a web address (#1050; delivery-modes.md, "The files it names,
  * carried"): once the page is read, the bytes of each are fetched, once each, and its shell is written again with them
- * (withPictures); the document is not read again. A picture not carried has its line, once, and the page's words name
- * it among what it fetches when it is opened. A page that shows none is as it was.
- * @param {object} res - what the read made: its `web`, `carried`, `file`, `said` and `emitWith`
+ * (withPictures); the document is not read again. A picture not carried has its line, once, on the build's record, and
+ * the page's words name it among what it fetches when it is opened. A page that shows none is as it was.
+ * @param {object} res - what the read made: its `web`, `carried`, `file`, `record` and `emitWith`
  * @returns {object|Promise<object>}
  */
 function carryPictures(res) {
@@ -717,7 +706,8 @@ function carryPictures(res) {
   return fetchPicturesOnce(wanted).then((got) => {
     const { res: done, notCarried } = withPictures(res, got);
     notePictures(done.file, Object.keys(got.pictures));
-    return { ...done, said: [...done.said, ...notCarried.map(([name, why]) => pictureNotHeld(res.master, name, why))] };
+    for (const [name, why] of notCarried) done.record.message(pictureNotHeld(res.master, name, why), undefined, 'files:not-carried');
+    return done;
   });
 }
 
@@ -875,31 +865,31 @@ export function rewriteSource(src, { command, markdown = false, file, diag }) {
 
 function doImportJats(opts, diag) {
   const xml = readInput(opts.input);
-  return withQuiet(opts.quiet, () => {
-    // #402/#412: the vfile exists BEFORE the importer runs, so import-time drops land
-    // on it (a complete account, source lines included — not the old warn-once console
-    // note), alongside the transform diagnostics from runSync.
-    const file = new VFile({ path: opts.input });
-    const tree = importJats(xml, {
-      onDropped: (name, line) =>
-        file.message(`jats-import: dropped ${name}`, line != null ? { line, column: 1 } : undefined, 'jats-import:dropped'),
-    });
-    if (opts.emd) return writeImported(tree, file, diag);
-    // HTML: run the imported mdast tree through the interpreter transforms
-    // (.runSync) and the HTML compiler (.stringify), self-contained by default.
-    const embedResources = opts.embed ?? true;
-    const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources) });
-    // #414: same standalone-by-default + --fragment/--css/--title surface as render
-    // (#395 D2). The title comes from the imported tree's <title> (JATS
-    // <article-title> post-conversion); fallback: the input filename. Derived
-    // BEFORE runSync — the interpreter transforms mutate the tree in place and
-    // consume the <meta><title> on the way to hast.
-    const derivedTitle = extractTitleFromTree(tree);
-    const html = proc.stringify(proc.runSync(tree, file), file);
-    diag?.report(file);
-    // The page, and the files it shows and links to, which its page writer listed (#625).
-    return { text: wrapStandalone(html, opts, () => derivedTitle, file.messages, configThemeVariant(file)), names: file.data[ENSCRIBE_PAGE_NAMES] };
+  // #402/#412: the vfile exists BEFORE the importer runs, so import-time drops land
+  // on it (a complete account, source lines included — not the old warn-once console
+  // note), alongside the transform diagnostics from runSync.
+  const file = new VFile({ path: opts.input });
+  const tree = importJats(xml, {
+    onDropped: (name, line) =>
+      file.message(`jats-import: dropped ${name}`, line != null ? { line, column: 1 } : undefined, 'jats-import:dropped'),
   });
+  if (opts.emd) return writeImported(tree, file, diag);
+  // HTML: run the imported mdast tree through the interpreter transforms
+  // (.runSync) and the HTML compiler (.stringify), self-contained by default.
+  const embedResources = opts.embed ?? true;
+  const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources) });
+  // #414: same standalone-by-default + --fragment/--css/--title surface as render
+  // (#395 D2). The title comes from the imported tree's <title> (JATS
+  // <article-title> post-conversion); fallback: the input filename. Derived
+  // BEFORE runSync — the interpreter transforms mutate the tree in place and
+  // consume the <meta><title> on the way to hast.
+  const derivedTitle = extractTitleFromTree(tree);
+  const html = proc.stringify(proc.runSync(tree, file), file);
+  // The files the page shows and links to, which its page writer listed (#625): what goes beside it, said on the run's
+  // file before the page is written (filesBeside).
+  const beside = filesBeside(file.data[ENSCRIBE_PAGE_NAMES], opts, pageFolder(opts), file);
+  diag?.report(file);
+  return { text: wrapStandalone(html, opts, () => derivedTitle, file.messages, configThemeVariant(file)), beside };
 }
 
 /**
@@ -955,11 +945,11 @@ function doExport(opts, diag) {
   const stem = basename(opts.output ?? opts.input).replace(/\.[^.]*$/, '');
   // The read step (#944): it writes nothing, and runs again with the files a fetch gave (readFetching). Each read keeps
   // its own account of what the export lost, so a first read's losses are never said.
-  const read = (given) => withQuiet(opts.quiet, () => {
+  const read = (given) => {
     const losses = lossAccount('pandoc-export');
     return { losses, ...exportPandocTree(source, opts.input, { table: exportTableFor(opts.to), outDir, name: stem, onDropped: losses.onDropped, given }) };
-  });
-  return thenOrNow(readFetching(read), ({ losses, tree, file, library, media }) => withQuiet(opts.quiet, () => {
+  };
+  return thenOrNow(readFetching(read), ({ losses, tree, file, library, media }) => {
     // The library's file replaces only one the export wrote (its first line says so); a picture's file
     // is named from its bytes, so one of that name holds them. Else the export stops, and writes nothing.
     const libraryPath = library === null ? null : join(outDir, `${stem}.bib`);
@@ -991,7 +981,7 @@ function doExport(opts, diag) {
       suppressMessagesIfQuiet(file);
       diag?.report(file);
     }
-  }));
+  });
 }
 
 function doImport(opts, diag) {
@@ -1042,24 +1032,25 @@ export function importAst(ast, opts, file, diag, table = tableFor(opts.input, op
   const held = (ast.media ?? []).filter((m) => named.has(m.path));
   const where = picturesFolder(opts.input, toFile ? opts.output : undefined);
   const media = held.length ? { names: heldPictureNames(held), ...where, used: new Set() } : null;
-  const text = withQuiet(opts.quiet, () => {
-    const losses = lossAccount();
-    // The main file, as Pandoc names it in its log, its text, and the files it reads in: where an entry stands, and
-    // the comments, are read from them ("The LaTeX table").
-    const main = { name: basename(opts.input), text: readFileSync(opts.input, 'utf8'), files: table === 'latex' ? readInFiles(opts.input) : [] };
-    const tree = convertPandoc(ast, { table, source: main, onDropped: losses.onDropped, paths: { source, target }, ...(media ? { media } : {}) });
-    losses.report(file);
-    if (opts.emd) {
-      // Nothing is rendered: a library the .emd names that cannot be read is said here, once, in the
-      // engine's own words, as rendering the .emd would say it (reply 21-6). The HTML path renders,
-      // and the engine says it there. The engine's one reader reads it, so the reason is the same plain one (#713).
-      for (const src of librarySources(tree)) {
-        if (isWebAddress(src)) continue; // fetched, and reported, when the .emd is rendered
-        const got = readNamedFile(src, { assetsDir: target });
-        if (got.error != null) file.message(`library-load: ${libraryErrorText(src, got.error)}`, undefined, 'library:load-failed');
-      }
-      return writeImported(tree, file, diag);
+  let text;
+  let beside = null;
+  const losses = lossAccount();
+  // The main file, as Pandoc names it in its log, its text, and the files it reads in: where an entry stands, and
+  // the comments, are read from them ("The LaTeX table").
+  const main = { name: basename(opts.input), text: readFileSync(opts.input, 'utf8'), files: table === 'latex' ? readInFiles(opts.input) : [] };
+  const tree = convertPandoc(ast, { table, source: main, onDropped: losses.onDropped, paths: { source, target }, ...(media ? { media } : {}) });
+  losses.report(file);
+  if (opts.emd) {
+    // Nothing is rendered: a library the .emd names that cannot be read is said here, once, in the
+    // engine's own words, as rendering the .emd would say it (reply 21-6). The HTML path renders,
+    // and the engine says it there. The engine's one reader reads it, so the reason is the same plain one (#713).
+    for (const src of librarySources(tree)) {
+      if (isWebAddress(src)) continue; // fetched, and reported, when the .emd is rendered
+      const got = readNamedFile(src, { assetsDir: target });
+      if (got.error != null) file.message(`library-load: ${libraryErrorText(src, got.error)}`, undefined, 'library:load-failed');
     }
+    text = writeImported(tree, file, diag);
+  } else {
     const embedResources = opts.embed ?? true;
     const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources), assetsDir: source });
     // #414: same standalone-by-default + --fragment/--css/--title surface as render
@@ -1069,9 +1060,12 @@ export function importAst(ast, opts, file, diag, table = tableFor(opts.input, op
     // <meta><title> on the way to hast.
     const derivedTitle = extractTitleFromTree(tree);
     const html = proc.stringify(proc.runSync(tree, file), file);
+    // The files the page shows and links to, which its page writer listed (#625): what goes beside it, said on the run's
+    // file before the page is written (filesBeside); the import's own account says each picture that is not there.
+    beside = filesBeside(file.data[ENSCRIBE_PAGE_NAMES], opts, pageFolder(opts), file, { saysMissing: false });
     diag?.report(file);
-    return wrapStandalone(html, opts, () => derivedTitle, file.messages, configThemeVariant(file));
-  });
+    text = wrapStandalone(html, opts, () => derivedTitle, file.messages, configThemeVariant(file));
+  }
   // Only the pictures the output names are written (one inside a link, a figure's later panels, are not), each once.
   const files = new Map((held).map((m) => [media?.names[m.path], m.bytes]).filter(([name]) => media?.used.has(name)));
   const pictures = files.size ? {
@@ -1079,8 +1073,8 @@ export function importAst(ast, opts, file, diag, table = tableFor(opts.input, op
     files: [...files].map(([name, bytes]) => ({ name, bytes })),
     from: basename(opts.input),
   } : null;
-  // The files the page shows and links to, which its page writer listed (#625); none for an `.emd`.
-  return { text, pictures, toFile, outputThere: toFile && entryAt(resolve(opts.output)) !== null, names: opts.emd ? null : file.data[ENSCRIBE_PAGE_NAMES] };
+  // What goes beside the page (filesBeside); nothing for an `.emd`.
+  return { text, pictures, toFile, outputThere: toFile && entryAt(resolve(opts.output)) !== null, beside };
 }
 
 /** What is at a path, not through a link (a link is itself), or null. */
@@ -1170,7 +1164,7 @@ export function siteAddress(given) {
  * site is published, so its links lead there from a downloaded copy.
  * @returns {Map<string, string>} outputPath → HTML
  */
-function oneFileCopies(opts, { references, sourceOf, look, trailingOf, footer }, pages, given = null) {
+function oneFileCopies(opts, { references, sourceOf, look, trailingOf, footer }, pages, given, record) {
   const copies = new Map();
   // What the copies say of their pictures in PDF is said once, with the site's own (#907): the build reads it from here.
   copies.pdfSaid = pdfSayings();
@@ -1190,7 +1184,8 @@ function oneFileCopies(opts, { references, sourceOf, look, trailingOf, footer },
       // The copy shows the menu's text after the page's item and the site's footer, as the built page does (reply 70).
       master: source, delivery: 'inlined', projectDir: dirname(resolve(opts.input)),
       site: { slug, base: opts.siteUrl, references, look, ...(trailingOf?.get(slug) ? { trailing: trailingOf.get(slug) } : {}), ...(footer ? { footer } : {}) },
-      warn: (m) => console.warn(`enscribe build (website): ${m}`), pdfSaid: copies.pdfSaid,
+      // What a copy says of the files it holds goes on the site's record (#824).
+      record, pdfSaid: copies.pdfSaid,
       // The files the site's build fetched (#944): the copy carries each one its page read, fetched once for both.
       given,
     });
@@ -1213,7 +1208,6 @@ function doBuild(opts, diag) {
   const source = readInput(opts.input);
   const masterDir = dirname(resolve(opts.input));
   const embedResources = opts.embed ?? true;
-  return withQuiet(opts.quiet, () => {
     // Assemble + number once via the shared render path. An explicit VFile (here, the master's path)
     // keeps file.data.enscribeRegistry reachable for the separate-pages publisher's registry harvest.
     // #402: assembler diagnostics join the document's message stream (the warn sink defaults to
@@ -1232,10 +1226,10 @@ function doBuild(opts, diag) {
     // of the HTML file.
     // The read step (#944): it writes nothing, and it runs again with the files a fetch gave, when the document names
     // a file on the web (readFetching).
-    const read = (given) => withQuiet(opts.quiet, () => {
+    const read = (given) => {
       const html = isHtmlDocument(opts.input) ? readAndNumberHtml({ source, sourcePath: opts.input, pipeOpts, fileData: givenData(given) }) : null;
       return { html, ...(html ?? assembleAndNumber({ source, sourcePath: opts.input ?? 'input.emd', masterDir, pipeOpts, fileData: givenData(given) })) };
-    });
+    };
     // What the build makes from what it read: a website, a book's pages, or one page.
     const buildFrom = ({ html, numbered, file, proc }) => {
     const isBook = file.data?.enscribeDocType === 'book';
@@ -1252,7 +1246,7 @@ function doBuild(opts, diag) {
       // #761: the site's read step is its whole build. It writes nothing: the builder's reports are held, and said
       // through the command's seam once the last read is done, which is the second when a page names a file on the
       // web (readFetching: fetched once for every page).
-      const readSite = (given, note, reader) => withQuiet(opts.quiet, () => {
+      const readSite = (given, note, reader) => {
         const held = holdReports();
         const built = buildStaticWebsite({
           masterSource: source,
@@ -1266,22 +1260,26 @@ function doBuild(opts, diag) {
           reader,   // each page's read tells the loop what its run missed (readPage)
         });
         return { ...built, held, given };
-      });
-      return thenOrNow(readFetching(readSite, { filesOf: (r) => r.held.files }), (built) => withQuiet(opts.quiet, () => {
+      };
+      return thenOrNow(readFetching(readSite, { filesOf: (r) => r.held.files }), (built) => {
         const { pages, files, editable, assets, own, siteAssets, warnings, site, held, given } = built;
         // The builder gives each page's run the page's path on the computer (joined to masterDir), so a file a page
         // reads from `/` is named from the site's folder spelled the same way (#1061; delivery-modes.md, "A message
         // names its own file"): one file a page reads from `/` and another from its folder has one name.
         held.replay(diag, masterDir);
-        for (const w of warnings) console.warn(`enscribe build (website): ${w}`);
-        const result = (copies) => ({ mode: 'website', pages, files, editable, assets, own, siteAssets, copies });
+        // The site's own record (delivery-modes.md, "Diagnostics"): what its build says of the whole site, about no one
+        // page, goes on a file of the main file's, which the command prints once the site is written. The builder hands
+        // its warnings over as sentences (static-website.js); each is one message of the site's build.
+        const record = new VFile({ path: opts.input });
+        for (const w of warnings) record.message(w, undefined, 'website:build');
+        const result = (copies) => ({ mode: 'website', pages, files, editable, assets, own, siteAssets, copies, record });
         // A copy carries each picture it shows by a web address (#1050): fetched once for every copy; each copy's shell
         // is written again with its own (withPictures), and no copy is made again. Each address is noted once, on the
         // first copy whose page shows it; each picture not carried is said once.
-        const copies = oneFileCopies(opts, site, pages, given);
+        const copies = oneFileCopies(opts, site, pages, given, record);
         const wanted = [...new Set([...copies.values()].flatMap((res) => res.web.filter((name) => !res.carried.includes(name))))];
         if (wanted.length === 0) return result(copies);
-        return fetchPicturesOnce(wanted).then((got) => withQuiet(opts.quiet, () => {
+        return fetchPicturesOnce(wanted).then((got) => {
           const noted = new Set();
           const said = new Set();
           for (const [path, res] of copies) {
@@ -1291,12 +1289,12 @@ function doBuild(opts, diag) {
             notePictures(done.file, mine);
             const notes = done.file?.messages.filter((m) => m.source === 'read' && m.ruleId === 'fetched' && mine.some((name) => m.reason.endsWith(name))) ?? [];
             if (notes.length) { const seen = new VFile({ path: done.file.path }); seen.messages.push(...notes); diag.report(seen); }
-            for (const [name, why] of notCarried) if (!said.has(name)) { said.add(name); console.warn(`enscribe build (website): ${pictureNotHeld(res.master, name, why)}`); }
+            for (const [name, why] of notCarried) if (!said.has(name)) { said.add(name); record.message(pictureNotHeld(res.master, name, why), undefined, 'files:not-carried'); }
             copies.set(path, done);
           }
           return result(copies);
-        }));
-      }));
+        });
+      });
     }
     // The document's messages print once, after its pages are made: some are made only while a page is made, such as a
     // tag Enscribe does not know or a link to a place that is not there (delivery-modes.md, "Diagnostics", #1002). A
@@ -1318,6 +1316,10 @@ function doBuild(opts, diag) {
     if (separate) {
       if (!isBook) {
         throw new CliError('--separate-pages is a book-only build; this document is not a <meta type=book>');
+      }
+      // The pages go to a folder, which the files beside them are said for before the pages carry their record.
+      if (!opts.output) {
+        throw new CliError('a separate-pages book build writes multiple files — give an output directory with -o <dir>');
       }
       // #465: publishBookPages makes warnings of its own while it makes the pages — resolveBookNavConfig's
       // split-by-deferred warning (paginated surface) and the onUnowned routing warning — so the recap is
@@ -1341,9 +1343,12 @@ function doBuild(opts, diag) {
         if (!(e instanceof Refusal)) throw e;
         throw new CliError(`could not build the separate-pages book: ${e.message}`);
       }
+      // The files every page shows and links to (#625): what goes beside the pages, said on the run's file before the
+      // pages carry its record (filesBeside).
+      const beside = filesBeside(file.data[ENSCRIBE_PAGE_NAMES], opts, opts.output, file);
       const separateScript = diagnosticsScript(file.messages);
       if (separateScript) for (const [name, html] of pages) pages.set(name, html + separateScript);
-      return { mode: 'separate', pages, names: file.data[ENSCRIBE_PAGE_NAMES] };   // the files every page shows and links to (#625)
+      return { mode: 'separate', pages, beside };
     }
     // #454: single-page (whole book / multi-file article) now shares the standalone document
     // shell with `render`/`import`/`import-jats` — doctype, <html>/<head>, inlined default.css,
@@ -1374,19 +1379,22 @@ function doBuild(opts, diag) {
       const built = writeBuiltFile({ hast: html.hast, nodes: html.nodes, page: file.data[ENSCRIBE_PAGE_TREE] },
         { stylesheet: 'default.css', katexCss: KATEX_CDN_URL, fontsCss: DOCUMENT_FONTS_CDN_URL },
         { unwritable: (el, why) => file.message(`<${el.tagName}> is written into the built file, but a browser will not show it as Enscribe made it: ${why}`, el.position, 'built-file:unwritable') });
-      return { mode: 'single', html: built, beside: [['default.css', readDefaultCss()]], names: file.data[ENSCRIBE_PAGE_NAMES] };
+      // What goes beside it: the files it shows and links to, and Enscribe's stylesheet, which it links (filesBeside).
+      return { mode: 'single', html: built, beside: filesBeside(file.data[ENSCRIBE_PAGE_NAMES], opts, pageFolder(opts), file, { own: [['default.css', readDefaultCss()]] }) };
     }
+    // The files the page shows and links to, which its page writer listed (#625): what goes beside it, said on the run's
+    // file before the page carries its record (filesBeside).
+    const beside = filesBeside(file.data[ENSCRIBE_PAGE_NAMES], opts, pageFolder(opts), file);
     return {
       mode: 'single',
       html: wrapStandalone(fragment, opts, () => (html ? html.title : file.data[ENSCRIBE_TITLE]), file.messages, configThemeVariant(file)),
-      names: file.data[ENSCRIBE_PAGE_NAMES],   // the files the page shows and links to, which its page writer listed (#625)
+      beside,
     };
     };
     // A website's main file is read here only to tell its kind: its pages are read by the site's own read step
     // (readSite, above), which fetches for them (#761).
     const fetches = (first) => first.file.data?.enscribeDocType !== 'website';
-    return thenOrNow(readFetching(read, { fetches }), (r) => withQuiet(opts.quiet, () => buildFrom(r)));
-  });
+    return thenOrNow(readFetching(read, { fetches }), (r) => buildFrom(r));
 }
 
 // Read the document for the JATS export, shared by lone-file + package modes: by the route `render`
@@ -1419,7 +1427,7 @@ const JATS_LIST_ADDED = 'The page shows no list of every work cited, so the JATS
 
 function doExportJats(opts, diag) {
   // #944, #611: the read runs again with the files a fetch gave, when the document names a file on the web.
-  return thenOrNow(readFetching((given) => withQuiet(opts.quiet, () => readForExport(opts, given))), ({ tree, file }) => withQuiet(opts.quiet, () => {
+  return thenOrNow(readFetching((given) => readForExport(opts, given)), ({ tree, file }) => {
     try {
       // Collect (do NOT rewrite) external refs so we can warn: in lone-file mode a
       // <graphic xlink:href="path"/> is a dangling reference — the bytes are not carried.
@@ -1437,7 +1445,7 @@ function doExportJats(opts, diag) {
       suppressMessagesIfQuiet(file);
       diag?.report(file);
     }
-  }));
+  });
 }
 
 // #313 (JATS asset packaging): emit a self-contained JATS deliverable — <outdir>/<stem>.xml plus
@@ -1449,7 +1457,7 @@ function doExportJatsPackage(opts, diag) {
   if (!opts.output) {
     throw new CliError('export-jats --package needs an output directory (-o <dir>)');
   }
-  return thenOrNow(readFetching((given) => withQuiet(opts.quiet, () => readForExport(opts, given))), ({ tree, file, inputDir }) => withQuiet(opts.quiet, () => {
+  return thenOrNow(readFetching((given) => readForExport(opts, given)), ({ tree, file, inputDir }) => {
     try {
       const outDir = resolve(opts.output);
       const pkg = makeAssetPackage(true);
@@ -1486,7 +1494,7 @@ function doExportJatsPackage(opts, diag) {
       suppressMessagesIfQuiet(file);   // as in doExportJats
       diag?.report(file);
     }
-  }));
+  });
 }
 
 /**
@@ -1495,82 +1503,124 @@ function doExportJatsPackage(opts, diag) {
  * from the document's folder to the pages' folder, at its place, and said; each the document names that is
  * not there is said once; built into another folder, each file the pages link to that is not beside them
  * is said once, and a file outside the document's folder is said and not copied (it would land outside the
- * pages' folder). Built in the document's own folder, nothing is copied and every link already works.
+ * pages' folder). Built in the document's own folder, nothing is copied and every link already works. The SVG of each
+ * picture in PDF the pages show is made from the PDF, in either folder (#907, "A picture in PDF").
  * An import's page does the same (#756); its own account says each picture that is not there, and the
  * pictures its file holds inside stand beside the page already, so for it `saysMissing` is off: of a file that
  * is not there, this step says nothing.
- * (The callers copy for a page written to a plain file, not to `-o /dev/stdout`.) (A built page bakes the files
- * the engine reads — its libraries, its tables' data, its included files — into itself.)
+ * A page not written to a file (`outDir` null: standard output, `-o /dev/stdout`, a fragment) takes no file with it:
+ * of each file it shows that is not there it says so all the same, and of its pictures in PDF that their SVG is made
+ * nowhere. (A built page bakes the files the engine reads — its libraries, its tables' data, its included files —
+ * into itself.) Enscribe's own files the page links (`own`: a built file's stylesheet, ehtml-spelling.md, "A built
+ * file") are written beside it too; a file of that name that is not Enscribe's is the author's, and stays, and a page
+ * not written to a file has nothing beside it.
+ *
+ * Everything it says goes on the run's file, with the run's other messages, before the page is written (delivery-modes.md,
+ * "Diagnostics": a message is said in one way, to the run): so the page's record holds it, the terminal prints it, and
+ * the summary counts it. The SVG of a picture in PDF is made here too, in memory, since making it is what finds a PDF
+ * of several pages or one that cannot be read; `writeBeside` writes the files once the page is written.
  * @param {{ shown: string[], linked: string[], pdfs: Map<string, string> }} names - the files the pages show and link
  *   to, as their page writer listed them (ENSCRIBE_PAGE_NAMES).
- * @param {object} opts - the command's options (`input`, `quiet`, `output`).
- * @param {string} outDir - the folder the pages were written to.
- * @param {NodeJS.WritableStream} out
- * @param {{ saysMissing?: boolean }} [does]
+ * @param {object} opts - the command's options (`input`, `fragment`).
+ * @param {string|null} outDir - the folder the pages are written to (pageFolder); null for a page not written to a file.
+ * @param {import('vfile').VFile} file - the run's file
+ * @param {{ saysMissing?: boolean, own?: Array<[string, string]> }} [does] - `own`: Enscribe's files the page links,
+ *   each a name and its text
+ * @returns {{ outDir: string|null, copies: Array<{ from: string, place: string }>, svgs: Array<{ place: string, svg: Buffer }>,
+ *   texts: Array<{ place: string, text: string }> }}
  */
-function placeShownFiles(names, opts, outDir, out, { saysMissing = true } = {}) {
+function filesBeside(names, opts, outDir, file, { saysMissing = true, own = [] } = {}) {
   const isFileOn = (path) => { try { return statSync(path).isFile(); } catch { return false; } };
   const existsOn = (path) => { try { statSync(path); return true; } catch { return false; } };
   const sourceDir = dirname(resolve(opts.input));
   const master = basename(opts.input);
-  const elsewhere = resolve(outDir) !== sourceDir;
   const { shown, linked, pdfs } = names;
-  const copied = [];
-  const made = [];
-  const said = pdfSayings();
-  const say = (m) => { if (!opts.quiet) console.warn(m); };
+  const beside = { outDir, copies: [], svgs: [], texts: [] };
+  const say = (words, kind) => file.message(words, undefined, `files:${kind}`);
   // Each name is a web address (#625): the file is the one it addresses in the document's folder, the project's (`fileAt`),
   // and its place beside the page is the name read in the folder the page is written to (`placeOf`), where a browser asks
   // for it; a name from `/` from that folder's top, as the page, written there, gives its address.
   const there = (path) => path !== null && existsOn(path);
+  const elsewhere = outDir !== null && resolve(outDir) !== sourceDir;
+  const said = pdfSayings();
   for (const written of shown) {
     // A picture in PDF (#907, "A picture in PDF"): the page shows the SVG of the PDF, made beside the page, in another
     // folder or the document's own, which is this build's output. The PDF is the file the checks read.
     const pdf = pdfs.get(written) ?? null;
     const from = fileAt(sourceDir, pdf ?? written, sourceDir);
-    if (from === null || !isFileOn(from)) { if (saysMissing) say(notThere(master, pdf ?? written)); continue; }
-    if (!elsewhere && pdf === null) continue;
-    if (placeOf(pdf ?? written) === null) { say(`${master} names ${pdf ?? written}, which is outside its folder: ${pdf ? 'its picture is not made' : 'it is not copied'} beside the page`); continue; }
+    if (from === null || !isFileOn(from)) { if (saysMissing) say(notThere(master, pdf ?? written), 'not-found'); continue; }
+    if (outDir === null || (!elsewhere && pdf === null)) continue;
+    if (placeOf(pdf ?? written) === null) { say(`${master} names ${pdf ?? written}, which is outside its folder: ${pdf ? 'its picture is not made' : 'it is not copied'} beside the page`, 'outside-folder'); continue; }
     const place = placeOf(written);
-    if (pdf !== null) { if (makePdfPicture(from, join(outDir, place), pdf, said)) made.push(place); continue; }
-    mkdirGuarded(dirname(join(outDir, place)));
-    copyFileGuarded(from, join(outDir, place));
-    copied.push(place);
+    if (pdf !== null) {
+      const svg = pdfSvg(from, pdf, said);
+      if (svg !== null) beside.svgs.push({ place, svg });
+      continue;
+    }
+    beside.copies.push({ from, place });
   }
   if (elsewhere) {
     for (const written of linked) {
       if (shown.includes(written) || there(fileAt(outDir, written, outDir))) continue;
-      const beside = there(fileAt(sourceDir, written, sourceDir));
-      if (!saysMissing && !beside) continue;
-      say(beside
+      const isBeside = there(fileAt(sourceDir, written, sourceDir));
+      if (!saysMissing && !isBeside) continue;
+      say(isBeside
         ? `the page links to ${written}, which is not beside it: the link works where that file sits beside the page`
-        : `the page links to ${written}: ${FILE_NOT_FOUND}`);
+        : `the page links to ${written}: ${FILE_NOT_FOUND}`, isBeside ? 'not-beside' : 'not-found');
     }
   }
-  if (copied.length && !opts.quiet) {
-    out.write(`Copied ${copied.length === 1 ? 'the file the page shows' : `the ${copied.length} files the page shows`} beside it: ${copied.join(', ')}.\n`);
+  for (const line of pdfLines(said)) say(line, 'pdf');
+  // A page written to standard output, or as a fragment, takes no files with it, so the SVG it shows of each picture in
+  // PDF is made nowhere (#907, "A picture in PDF"): said once, naming each PDF.
+  const notMade = outDir === null ? [...new Set(pdfs.values())] : [];
+  if (notMade.length) {
+    say(`the page shows ${notMade.length === 1 ? 'a picture' : 'pictures'} in PDF by the SVG a build makes beside a page written to a file, `
+      + `and ${opts.fragment ? 'a fragment' : 'a page written to standard output'} has none: ${notMade.join(', ')}. Write the page to a file with -o to show ${notMade.length === 1 ? 'it' : 'them'}`, 'pdf-not-made');
   }
-  if (made.length && !opts.quiet) out.write(`Made beside it the SVG the page shows of each picture in PDF: ${made.join(', ')}.\n`);
-  for (const line of pdfLines(said)) say(line);
+  for (const [name, text] of own) {
+    const at = outDir === null ? null : join(outDir, name);
+    if (at === null) say(`the built file links ${name}, which is not written when the file goes to standard output`, 'not-written');
+    else if (existsSync(at) && readFileSync(at, 'utf8') !== text) say(`${name} beside the built file is not Enscribe's: it was left as it is, and the built file links it`, 'left-as-it-is');
+    else beside.texts.push({ place: name, text });
+  }
+  // What this step says follows the document's <config +quiet>, as the run's other messages do: the run cleared them
+  // already (the tail of each phase that makes messages; delivery-modes.md, "Quiet semantics").
+  suppressMessagesIfQuiet(file);
+  return beside;
 }
 
 /**
- * A page written to standard output, or as a fragment, takes no files with it, so the SVG it shows of each picture in PDF
- * is made nowhere (#907, "A picture in PDF"): said once, naming each PDF.
+ * Write what goes beside a page (`filesBeside`), once the page is written: each file it shows, copied to its place, and
+ * the SVG made of each picture in PDF, and Enscribe's files it links. Says on standard output what it copied and made,
+ * as the command says what it wrote.
+ * @param {ReturnType<typeof filesBeside>|null} beside
+ * @param {object} opts - the command's options (`quiet`)
+ * @param {NodeJS.WritableStream} out
  */
-function sayPdfNotMade(names, opts) {
-  const pdfs = [...new Set(names.pdfs.values())];
-  if (!pdfs.length || opts.quiet) return;
-  console.warn(`the page shows ${pdfs.length === 1 ? 'a picture' : 'pictures'} in PDF by the SVG a build makes beside a page written to a file, `
-    + `and ${opts.fragment ? 'a fragment' : 'a page written to standard output'} has none: ${pdfs.join(', ')}. Write the page to a file with -o to show ${pdfs.length === 1 ? 'it' : 'them'}`);
+function writeBeside(beside, opts, out) {
+  if (!beside?.outDir) return;
+  for (const { from, place } of beside.copies) {
+    mkdirGuarded(dirname(join(beside.outDir, place)));
+    copyFileGuarded(from, join(beside.outDir, place));
+  }
+  for (const { place, svg } of beside.svgs) {
+    mkdirGuarded(dirname(join(beside.outDir, place)));
+    writeFileGuarded(join(beside.outDir, place), svg, null);
+  }
+  for (const { place, text } of beside.texts) writeFileGuarded(join(beside.outDir, place), text);
+  if (opts.quiet) return;
+  const copied = beside.copies.map(({ place }) => place);
+  const made = beside.svgs.map(({ place }) => place);
+  if (copied.length) out.write(`Copied ${copied.length === 1 ? 'the file the page shows' : `the ${copied.length} files the page shows`} beside it: ${copied.join(', ')}.\n`);
+  if (made.length) out.write(`Made beside it the SVG the page shows of each picture in PDF: ${made.join(', ')}.\n`);
 }
 
-/** Whether a single page went to a plain file with `-o` (not stdout; not `-o /dev/stdout`, which is a
- *  link to whatever standard output is) as a whole page (not a `--fragment`): the case whose shown files
- *  are placed beside it (#626). */
-function writtenToFile(opts) {
-  if (!opts.output || opts.fragment) return false;
-  try { return lstatSync(resolve(opts.output)).isFile(); } catch { return false; }
+/** The folder a page goes to when it is written to a plain file with `-o` as a whole page: not to standard output, not
+ *  to `-o /dev/stdout` (a link to whatever standard output is), and not as a `--fragment`. That is the case whose shown
+ *  files are placed beside it (#626). Asked before the page is written, so a file the run will make counts
+ *  (namesPlainFile). Null otherwise. */
+function pageFolder(opts) {
+  return opts.output && !opts.fragment && namesPlainFile(opts.output) ? dirname(resolve(opts.output)) : null;
 }
 
 /** Write a command's result to `-o` file or to stdout (with a trailing newline). */
@@ -1641,11 +1691,10 @@ export function run(argv, io = {}) {
         const rendered = doRender(opts, diag);
         // #133 / #413 L5 / #944: doRender returns a Promise only when URL <library src> or
         // <table src> sources need fetching; otherwise it is the rendered string (sync path).
-        // #626: a page written to a file takes the files it shows with it (placeShownFiles).
-        const written = ({ html, names }) => {
+        // #626: a page written to a file takes the files it shows with it (filesBeside, writeBeside).
+        const written = ({ html, beside }) => {
           emit(html, opts, out);
-          if (writtenToFile(opts)) placeShownFiles(names, opts, dirname(resolve(opts.output)), out);
-          else sayPdfNotMade(names, opts);
+          writeBeside(beside, opts, out);
           diag.summary();
           return 0;
         };
@@ -1682,24 +1731,20 @@ export function run(argv, io = {}) {
         // ordinary single build. Its words say what it wrote (singleFileWords); each file not there, or
         // linked and not carried, is a warning, said once.
         if (opts.singleFile) {
-          // #944: the page carries what the build fetched. The read step holds its warnings, said once the last read
-          // is done (a read step writes nothing); the page shows its run's other messages when it is opened, so the
-          // build says, of them, only the note of each address it fetched.
-          const read = (given) => withQuiet(opts.quiet, () => {
-            const said = [];
-            const res = buildSingleFile({ master: opts.input, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery, warn: (m) => said.push(m), given });
-            return { ...res, said };
-          });
+          // #944: the page carries what the build fetched. A read step writes nothing: what the build says of the files the
+          // page holds is on the build's own record (buildSingleFile), said once the last read is done. The page shows its
+          // run's other messages when it is opened, so the build says, of them, only the note of each address it fetched.
+          const read = (given) => buildSingleFile({ master: opts.input, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery, given });
           const written = (res) => {
-            if (!opts.quiet) for (const m of res.said) console.warn(m);
+            const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
+            diag.report(res.record);
             const notes = res.file?.messages.filter((m) => m.source === 'read' && m.ruleId === 'fetched') ?? [];
             if (notes.length) {
               const noted = new VFile({ path: res.file.path });
               noted.messages.push(...notes);
-              const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
               diag.report(noted);
-              diag.summary();
             }
+            diag.summary();
             emit(res.html, opts, out);
             if (!opts.quiet && opts.output) {
               for (const line of singleFileWords(opts.output, res)) out.write(`${line}\n`);
@@ -1720,24 +1765,24 @@ export function run(argv, io = {}) {
           }
           // #1050: the folder holds what the build fetched. The build reads first, fetching what the run missed (a read
           // writes nothing), says each address it fetched, and then writes the folder with those files given.
-          const read = (given) => withQuiet(opts.quiet, () => readLiveDocument(opts.input, given));
+          const read = (given) => readLiveDocument(opts.input, given);
           const write = (readResult) => {
             // A website's read is its pages' and its footer's runs (#1066); the note of each address is on the first run that
             // read it (readFetching's note), so each is said once for the whole site.
             const runs = readResult.files ?? (readResult.file ? [readResult.file] : []);
             const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
-            let noted = 0;
             for (const run of runs) {
               const notes = run.messages.filter((m) => m.source === 'read' && m.ruleId === 'fetched');
               if (!notes.length) continue;
               const said = new VFile({ path: run.path });
               said.messages.push(...notes);
               diag.report(said);
-              noted += 1;
             }
-            if (noted) diag.summary();
-            const res = withQuiet(opts.quiet, () =>
-              buildLiveFolder({ master: opts.input, outDir: opts.output, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery, read: readResult.file || readResult.files ? readResult : null }));
+            const res = buildLiveFolder({ master: opts.input, outDir: opts.output, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery, read: readResult.file || readResult.files ? readResult : null });
+            // What the build says of the files the folder holds is on its own record (buildLiveFolder), said once the folder
+            // is written, before the command says what it wrote; the page says its run's own messages when it is opened.
+            diag.report(res.record);
+            diag.summary();
             if (!opts.quiet) out.write(`${liveFolderWords(opts.output, res)}\n`);
             return 0;
           };
@@ -1750,17 +1795,7 @@ export function run(argv, io = {}) {
         const written = (result) => {
           if (result.mode === 'single') {
             emit(result.html, opts, out);
-            // The files a built file links, beside it: Enscribe's stylesheet (ehtml-spelling.md, "A built file"). A file
-            // of that name that is not Enscribe's is the author's, and stays; a built file sent to standard output has
-            // nothing beside it.
-            for (const [name, text] of result.beside ?? []) {
-              const at = writtenToFile(opts) ? join(dirname(resolve(opts.output)), name) : null;
-              if (!at) { if (!opts.quiet) console.warn(`the built file links ${name}, which is not written when the file goes to standard output`); continue; }
-              if (existsSync(at) && readFileSync(at, 'utf8') !== text) { if (!opts.quiet) console.warn(`${name} beside the built file is not Enscribe's: it was left as it is, and the built file links it`); continue; }
-              writeFileGuarded(at, text);
-            }
-            if (writtenToFile(opts)) placeShownFiles(result.names, opts, dirname(resolve(opts.output)), out);   // #626
-            else sayPdfNotMade(result.names, opts);
+            writeBeside(result.beside, opts, out);   // #626
             diag.summary();
             return 0;
           }
@@ -1798,13 +1833,15 @@ export function run(argv, io = {}) {
               if (a.pdf) makePdfPicture(a.from, dest, relative(dirname(resolve(opts.input)), a.from).split(sep).join('/'), said);
               else copyFileGuarded(a.from, dest);
             }
-            if (!opts.quiet) for (const line of pdfLines(said)) console.warn(`enscribe build (website): ${line}`);
+            for (const line of pdfLines(said)) result.record.message(line, undefined, 'files:pdf');
             // The site's own assets folder, as the build read it (#727): a link is copied as the file it points to, so the
             // icons and the picture a page names are files the built site holds.
             if (result.siteAssets) {
               const notCopied = copyFolderGuarded(result.siteAssets, join(opts.output, 'assets'));
-              if (!opts.quiet) for (const { path, why } of notCopied) console.warn(`enscribe build (website): assets/${path} ${why}, so it was not copied`);
+              for (const { path, why } of notCopied) result.record.message(`assets/${path} ${why}, so it was not copied`, undefined, 'files:not-copied');
             }
+            // The site's record goes to the seam once the site is written, before the command says what it wrote.
+            diag.report(result.record);
             if (!opts.quiet) {
               out.write(`Wrote ${result.pages.size} website pages to ${opts.output}/ (home at root; ${result.assets.length} page assets)\n`);
               for (const [path, copy] of result.copies) {
@@ -1817,10 +1854,7 @@ export function run(argv, io = {}) {
             return 0;
           }
           // Separate-pages: write one standalone HTML file per chapter + index.html to
-          // the output DIRECTORY (-o is a dir in this mode; N pages can't go to stdout).
-          if (!opts.output) {
-            throw new CliError('a separate-pages book build writes multiple files — give an output directory with -o <dir>');
-          }
+          // the output DIRECTORY (-o is a dir in this mode, which buildDocument asked for; N pages can't go to stdout).
           mkdirGuarded(opts.output);
           for (const [name, html] of result.pages) {
             writeFileGuarded(join(opts.output, name), html);
@@ -1828,7 +1862,7 @@ export function run(argv, io = {}) {
           if (!opts.quiet) out.write(result.pages.size === 1   // a book with no part yet: its cover alone (#931)
             ? `Wrote 1 page to ${opts.output}/ (index.html, the cover)\n`
             : `Wrote ${result.pages.size} pages to ${opts.output}/ (chapter pages + index.html)\n`);
-          placeShownFiles(result.names, opts, opts.output, out);   // #626
+          writeBeside(result.beside, opts, out);   // #626
           diag.summary();
           return 0;
         };
@@ -1883,8 +1917,7 @@ export function run(argv, io = {}) {
         const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
         const made = doImportJats(opts, diag);
         emit(opts.emd ? made : made.text, opts, out);
-        if (!opts.emd && writtenToFile(opts)) placeShownFiles(made.names, opts, dirname(resolve(opts.output)), out);   // #756
-        else if (!opts.emd) sayPdfNotMade(made.names, opts);
+        if (!opts.emd) writeBeside(made.beside, opts, out);   // #756
         diag.summary();
         return 0;
       }
@@ -1909,8 +1942,7 @@ export function run(argv, io = {}) {
         // The line goes where the render's goes, on standard output beside a file; on standard error when the
         // output itself is on standard output.
         sayPictures(made.pictures, opts, made.toFile ? out : err);
-        if (!opts.emd && writtenToFile(opts)) placeShownFiles(made.names, opts, dirname(resolve(opts.output)), out, { saysMissing: false });   // #756
-        else if (!opts.emd) sayPdfNotMade(made.names, opts);
+        writeBeside(made.beside, opts, out);   // #756
         diag.summary();
         return 0;
       }

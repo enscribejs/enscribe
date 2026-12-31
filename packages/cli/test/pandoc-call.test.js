@@ -620,7 +620,11 @@ export function run_tests() {
       assert.equal(away.out, 'Copied the file the page shows beside it: figs/a.png.\n', 'and the run says so');
       assert.deepEqual(readdirSync(join(dir, 'site')).sort(), ['figs', 'notes.html']);
       assert.equal(away.err.split('figs/gone.png').length - 1, 1, `one that is not there is said once:\n${away.err}`);
-      assert.deepEqual(warned, ['notes.md names ../up.png, which is outside its folder: it is not copied beside the page'], 'nor is one outside the folder copied, and it is said');
+      // Said in the run's record, which the terminal and the summary print (delivery-modes.md, "Diagnostics"): nothing
+      // is printed beside it.
+      assert.deepEqual(warned, [], 'nothing is printed outside the run\'s record');
+      assert.ok(away.err.split('notes.md names ../up.png, which is outside its folder: it is not copied beside the page').length - 1 === 1
+        && /1 × files:outside-folder/.test(away.err), `nor is one outside the folder copied, and it is said once, in the run's record:\n${away.err}`);
       // A name with a space, which the page writes as `my%20plot.png`, in a figure and in a line's link to its picture.
       writeFileSync(join(dir, 'in', 'figs', 'my plot.png'), 'a plot');
       writeFileSync(join(dir, 'in', 'space.md'), '# S\n\n![A plot.](<figs/my plot.png>)\n\nSee ![a plot](figs/my%20plot.png) and ![gone](figs/no.png) here.\n');

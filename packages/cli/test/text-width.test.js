@@ -35,7 +35,7 @@ const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'enscribe
 // The default theme's sizes, in pixels: the text's width, the page's padding (each side), the gap beside the text, a
 // margin a list keeps and one the notes keep (each with its gap), and the text's smallest width.
 const TEXT = 712, PAD = 24, PHONE = 480, PHONE_PAD = 16, GAP = 48, LIST = 224 + GAP, NOTES = 288 + GAP, MIN = 428;
-const ARROWS_BESIDE = 984;   // CHAPTER_ARROWS_CSS: from this width a chevron may stand beside the text
+const ARROWS_BESIDE = 984;   // page-parts/chapter-arrows.css: from this width a chevron may stand beside the text
 const WIDTHS = [1600, 1100, 800, 390];   // a book is looked at down to 800 px: its one column is an article's
 
 // Each kind: its <config> words, the margins it uses (left, right), the margins `wide` gives its text (free), and its

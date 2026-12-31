@@ -11,7 +11,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { buildEnscribePipeline } from '../../src/interpreter/index.js';
-import { CHAPTER_NAV_JS } from '../../src/interpreter/assets/chapter-nav-asset.js';
+import { chapterNavJs } from '../../src/interpreter/assets/chapter-nav-asset.js';
+const CHAPTER_NAV_JS = chapterNavJs();
 import { JSDOM } from 'jsdom';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');

@@ -155,7 +155,10 @@ with two last resorts when none of the above applies: the `src` filename stem, t
 `page`. (Tiers 1–2 require the page's loaded source; the *nav-model* pass — which has no page sources —
 resolves at the nav tier, but **both build surfaces now load each page's source** and resolve at tiers
 1–2, so the live/static identity seam is closed; see *Relationships*.) Both are read from the page's file as the
-reader reads it, by where they stand: a `<meta slug=…>` shown in a code block or a code span is the page's words, not its name, and a figure's
+reader reads it, by where they stand, as the reading's title-block step records them (`file.data.enscribeSlug`,
+`file.data.enscribeTitle`; `pipeline-contract.md`, row 1.6). The same step records them in a run of the page; a run
+also follows an include at the top and reads on past a tag left open, which the lift does not, so a page named from its
+run may take another title there. Read by where they stand: a `<meta slug=…>` shown in a code block or a code span is the page's words, not its name, and a figure's
 or a box's title is not the page's (#1117, #1118).
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto

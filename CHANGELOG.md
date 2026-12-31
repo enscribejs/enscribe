@@ -309,6 +309,17 @@ and the date. The commit log is the record of every change.
   before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A title with
   mathematics has one address in a book on one page and in a book cut into pages. An id you write yourself never
   changes. A link from elsewhere to such a heading needs its address changed.
+- A tag written where its place does not hold it is shown as you typed it, with a warning that names the place and
+  says where the tag stands: a `<config>`, `<meta>`, `<data>` or `<library>` in a box or a quotation ("A `<library>`
+  stands only in a `<data>`"), a heading or a section in a note, a quotation, a list item, a bold or a theorem, a
+  display in a bold, a link or a reference inside a link or a reference, a note inside a note (its warning says to
+  give that note a label and write `<xref @label>`), a `<summary>` outside a `<details>`, a `<dt>` outside a `<dl>`,
+  and an `<email>` outside an author's block. Before, such a tag was read as a tag and then marked, moved or dropped.
+  A closing tag that pairs with no opening tag is shown as typed, with a warning; before, it went through as HTML and
+  the page showed nothing. A tag written over lines now pairs with its own closing tag, in order, whatever its name: a
+  box holds a box of its name, a `<dd>` holds a `<dl>`, an `<aside>` an `<aside>`, and a closing tag indented as its
+  opening tag is its own; before, the first closing tag of the name closed the outer one. A box shows its own closing
+  tag in a fenced code block, and a box left open in a quotation or a list item ends with it.
 - A tag whose opening ends a line in the middle of a sentence ends at its closing tag in the same paragraph, as
   `<em>` and then `important</em>` on the next line do. So `<cite @smith2020>` at the end of a line, with a `</cite>`
   later in its paragraph, holds the words between them. Before, such a tag ended with its line, and `<em>` came out

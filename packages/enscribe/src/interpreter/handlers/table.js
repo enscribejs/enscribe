@@ -274,23 +274,81 @@ function readTsvText(text, { hasHeaders }) {
 }
 
 /**
- * Records read by JSON's or YAML's reader: a list with one record (its keys are the columns, in the order first
- * met) or one list for each row.
+ * Records read by JSON's or YAML's reader: a list with one record (its keys are the columns, in the order written,
+ * a key first met in a later row after the ones before it) or one list for each row.
  *
  * @param {*} data   - what the reader gave: every value its text as written (RECORDS_SCHEMA)
  * @param {string} what - 'JSON' or 'YAML', for the message
+ * @param {{ hasHeaders: boolean, keysOf: (record: object) => string[] }} opts - `keysOf`: a record's keys as written
  */
-function recordsToRows(data, what, hasHeaders) {
+function recordsToRows(data, what, { hasHeaders, keysOf }) {
   const notRows = { headers: null, rows: [], problems: [`Table: the ${what} is not a list of rows.`] };
   if (!Array.isArray(data)) return notRows;
   if (data.length === 0) return { headers: null, rows: [], problems: [] };
-  const cell = (value) => (value == null ? '' : String(value));   // a missing key, and a value with nothing written, are empty
+  const problems = [];
+  // A cell holds one value (table.md, "Reading a data table"; #1116): a list or a map written in a cell is not shown,
+  // and the table says where. A row is counted as the table's rows are, the heading row first, from 1; a column is
+  // named by its heading, else by its number.
+  const cell = (value, row, column) => {
+    if (value === null || typeof value !== 'object') return value == null ? '' : String(value);   // a missing key, and a value with nothing written, are empty
+    problems.push(`Table: row ${row}, column ${column}, holds ${Array.isArray(value) ? 'a list' : 'a map'}; a cell holds one value. To show it as text, write it in quotes.`);
+    return '';
+  };
+  const named = (heading, c) => (typeof heading === 'string' ? `"${heading}"` : String(c + 1));   // a heading in quotes, a number bare
   if (data.every((row) => row !== null && typeof row === 'object' && !Array.isArray(row))) {
-    const keys = [...new Set(data.flatMap((row) => Object.keys(row)))];
-    return { headers: hasHeaders ? keys : null, rows: data.map((row) => keys.map((k) => cell(row[k]))), problems: [] };
+    const keys = [...new Set(data.flatMap(keysOf))];
+    const first = hasHeaders ? 2 : 1;
+    // A row's own value only: `constructor` or `toString` as a column is not the object's own.
+    const rows = data.map((row, r) => keys.map((key, c) => cell(Object.hasOwn(row, key) ? row[key] : undefined, r + first, named(hasHeaders ? key : null, c))));
+    return { headers: hasHeaders ? keys : null, rows, problems };
   }
-  if (data.every(Array.isArray)) return { ...headerAndRows(data.map((row) => row.map(cell)), hasHeaders), problems: [] };
+  if (data.every(Array.isArray)) {
+    const heading = hasHeaders ? data[0] : [];
+    const rows = data.map((row, r) => row.map((value, c) => cell(value, r + 1, named(heading[c], c))));
+    return { ...headerAndRows(rows, hasHeaders), problems };
+  }
   return notRows;
+}
+
+/**
+ * The order the keys of each mapping were written in (#1115). A JavaScript object lists a key written like a number
+ * (`2023`) before the others, so the order cannot be read from a record, and js-yaml has no setting that keeps it
+ * (the `yaml` package keeps pairs, but it is not one of Enscribe's readers). js-yaml tells its listener of each value
+ * as it reads it, opened and closed in the order written, and a mapping's own values are its keys and their values in
+ * turn. A key with no value (`{note, a: 1}`, `? crop`) has no value after it: js-yaml stores it as empty and reads on.
+ * A merge key (`<<: *anchor`) stands for the keys of the mapping it names, in their order, where it stands. The record
+ * says which keys it holds, and the reading only their order: a key the reading did not place comes after the others.
+ *
+ * @returns {{ listener: Function, keysOf: (record: object) => string[] }} the listener for js-yaml, and a record's keys
+ */
+function keyOrder() {
+  const written = new WeakMap();
+  const reading = [[]];
+  const keysOf = (record) => {
+    const own = Object.keys(record);
+    const keys = (written.get(record) ?? []).filter((key) => own.includes(key));
+    for (const key of own) if (!keys.includes(key)) keys.push(key);
+    return keys;
+  };
+  const listener = (event, state) => {
+    if (event === 'open') { reading.push([]); return; }
+    const values = reading.pop();
+    reading.at(-1).push({ kind: state.kind, tag: state.tag, result: state.result });
+    // A flow mapping that is a list's entry, or the whole data, closes twice: once read, and once again as the entry
+    // that holds it, with itself as its only value. Its keys are taken at the first close; the second would find none.
+    if (state.kind !== 'mapping' || written.has(state.result)) return;
+    const record = state.result;
+    const keys = [];
+    for (let i = 0; i < values.length;) {
+      const name = String(values[i].result);
+      const alone = i + 1 >= values.length || (Object.hasOwn(record, name) && record[name] === null && values[i + 1].result !== null);
+      const merge = !alone && values[i].tag === 'tag:yaml.org,2002:merge';
+      for (const key of merge ? [values[i + 1].result].flat().flatMap(keysOf) : [name]) if (!keys.includes(key)) keys.push(key);
+      i += alone ? 1 : 2;
+    }
+    written.set(record, keys);
+  };
+  return { listener, keysOf };
 }
 
 // A value in a table is shown as its characters stand in the source, whatever the format (table.md, "Reading a data
@@ -309,15 +367,16 @@ const RECORDS_SCHEMA = yaml.FAILSAFE_SCHEMA.extend({ implicit: [yaml.types.merge
  * @param {{ hasHeaders: boolean, json?: boolean }} opts - `json`: JSON's rule for a key written twice
  */
 function readRecords(text, what, { hasHeaders, json = false }) {
+  const { listener, keysOf } = keyOrder();
   let data;
   try {
-    data = yaml.load(text, { schema: RECORDS_SCHEMA, json });
+    data = yaml.load(text, { schema: RECORDS_SCHEMA, json, listener });
   } catch (err) {
     // js-yaml's message holds a picture of the lines over several lines; its reason and line are the words.
     const where = err.mark ? `, at line ${err.mark.line + 1}` : '';
     return { headers: null, rows: [], problems: [`Table: Enscribe cannot read the ${what}: ${err.reason ?? err.message}${where}`] };
   }
-  return recordsToRows(data, what, hasHeaders);
+  return recordsToRows(data, what, { hasHeaders, keysOf });
 }
 
 function readJsonText(text, { hasHeaders }) {

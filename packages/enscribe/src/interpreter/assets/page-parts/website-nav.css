@@ -92,7 +92,7 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 .enscribe-site-dropdown-item:hover { background: var(--enscribe-bg-subtle); color: var(--enscribe-text-primary); }
 .enscribe-site-dropdown-item[aria-current="page"] { color: var(--enscribe-text-primary); font-weight: 600; }
 /* The layout: nav bar + content. The PAGE owns its own layout (an article's config-toc, a book's
-   3-col) from default.css + WEBSITE_SHELL_CSS — the SAME .content model the static website shell uses.
+   3-col) from default.css + website-shell.css — the SAME .content model the static website shell uses.
    The shell imposes no on-this-page rail and no content-column grid. An opted-in config-sidebar sits
    to the left of the content; without it the content is a plain full-width .content block. */
 /* The site's content box is the page's room (page-columns.md, "When a page becomes one column"; #987): the page's

@@ -63,9 +63,16 @@ const DOC = [
 //   discover (4):        the merged notes+numbering registration walk; the merged
 //                        table-stamp walk (#21/#105 + #108); the gate's host-format
 //                        validation walk; asset resolution (step 5.7, #476).
-//   walkNormalize (2):   the gate's merged promote+rule walk; ONE cell sub-walk — the
+//   walkNormalize (3):   the gate's merged promote+rule walk; ONE cell sub-walk — the
 //                        GFM table lift re-normalizes each cell that holds markup, in
-//                        the header row as in a body row (DOC has one such cell).
+//                        the header row as in a body row (DOC has one such cell); and the
+//                        walk that marks every include not at the top of its file (#627,
+//                        step 1.47): a deliberate walk of its own. It puts two nodes in the
+//                        place of one (a structural entry keeps its heading, and the box
+//                        follows it), which discover cannot; the gate's rule walk, which can,
+//                        runs in `enscribe lift` too, which writes the tree back as the
+//                        author's source, so the box would be written into it; and it must
+//                        run before the structuring moves the blocks at the top into parts.
 //   walkReplace (3):     xref-resolution; cite-resolution (walks even with zero cites —
 //                        a known candidate if it ever gains a gate); note-placement's
 //                        marker splice.
@@ -79,7 +86,7 @@ const DOC = [
 //   headingAddresses (1): each heading's address (#643, step 5.8): a deliberate new walk of its own. It needs every id
 //                        of the document, those in parsed table cells included (so after 5.5), and whether a heading
 //                        stands in a box. discover knows no box, and the content model's walk is a check.
-const BUDGET = { discover: 4, walkNormalize: 2, walkReplace: 3, walkWithScope: 0, contentModel: 1, headingAddresses: 1 };
+const BUDGET = { discover: 4, walkNormalize: 3, walkReplace: 3, walkWithScope: 0, contentModel: 1, headingAddresses: 1 };
 
 export function run() {
   const tally = {};

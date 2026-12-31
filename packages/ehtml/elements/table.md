@@ -109,8 +109,9 @@ enscribe_attributes:
         visible asset-error (never a silently-empty table). `src` takes a data
         format. A Markdown table's rows are written in the document, so
         `<table md src=…>` and a `<dataset>` of Markdown rows are flagged in the
-        document and warned about; to keep Markdown rows in a file, use
-        `<include src=…>`.
+        document and warned about; to keep a Markdown table in a file, put the
+        whole table, its `<table md>` tag too, in that file, and bring it in
+        with `<include src=…>` on a line of its own.
     type:
       maps_to: data-table-type
       values: [data, layout, comparison, schedule, results, other]

@@ -98,8 +98,8 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    Assembly triggers on parsed structure, never on raw text: a document enters the assembly path
    only when its parse, recovered (a tag left open gives back the entries it took; `shorthand-syntax.md`,
    "A tag that a blank line ends"), carries an actual src-bearing entry — a structural `<… src>` or an
-   `<include src>` — so a src-form inside a code fence or inline-code span is verbatim content and
-   never triggers it. This is what lets a page *document* the transclusion syntax (a fenced
+   `<include src>` — at the top of the file (§"Where an include is followed"), so a src-form inside a
+   code fence or inline-code span is verbatim content and never triggers it. This is what lets a page *document* the transclusion syntax (a fenced
    `<include src=…>` example) without the page itself being assembled.
 
 2. **`src=` supplies an element's initial content; it does not close the element.**
@@ -137,8 +137,8 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    a chapter file, a chapter file named by an included file) is assembled exactly as in the master,
    by the one loader that splices an `<include>`. `<include>` is implemented
    (#424): the assembler splices it on every surface (CLI render + builds, the live paths — each
-   takes the files to read, fetch or copy from assembly itself, §The files assembly reads), and a
-   minipage's sealed body rejects it visibly (no outward pulls).
+   takes the files to read, fetch or copy from assembly itself, §The files assembly reads). It is
+   followed only at the top of its file (§"Where an include is followed").
 
 ### Path resolution
 
@@ -442,12 +442,43 @@ Pure substitution implies both directions, and the spec says so out loud:
   content opens a `<section>`, that section peer-closes whatever section was open at the call site —
   the file boundary is invisible to peer-closing.
 
-### Block position (v1 restriction)
+### Where an include is followed
 
 Splices occur at **block level**: an `<include>`/`src=` entry stands as its own block, and the
-spliced content begins as block content. Mid-paragraph inclusion (splicing into the middle of a
-sentence) is **out of scope for v1** — a deliberate restriction, not an oversight; it can be lifted
-later without changing the model.
+spliced content begins as block content.
+
+**An include is followed only at the top of its file** (Ariel, 2026-12-30, #627; reply 40-105): on
+a line of its own, outside any tag, any quotation and any list item. The structural `src=` forms
+are its shorthand, so the same rule holds for them. A chapter, a part and a section are dividers
+(Ariel, 2026-12-11): a heading such as `<section | Methods>` holds nothing, so an include on a line
+of its own after it is at the top, and is followed.
+
+Anywhere else, the include is not followed, and its file is not read:
+- inside a tag: a box, a `<blockquote>`, an `<li>`, a note, a minipage, a `<table md>`, or a
+  chapter or section written closed around its text (which the shorthand does not read as closed;
+  `shorthand-syntax.md`);
+- inside a Markdown quotation or list item;
+- in a line of text. Splicing into the middle of a sentence is out of scope: a deliberate
+  restriction, not an oversight.
+
+There, the page shows the include's box (`__include-error`) where it stands, and the run says
+once, at the entry, the same sentence, wherever it stands:
+
+> `<include src=part.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.`
+
+A structural entry there keeps its element, with its heading as written, and the box follows it,
+as when its file cannot be read. A minipage's own run keeps no messages (#958), so an include in a
+minipage is shown and not said. In a `<table md>` the table's own flag says what its rows lack.
+
+Why one rule, and not a list of tags on each side: a file is usually brought in with its
+headings, and a heading in a box, a quotation or a list item cannot divide anything (#787). A
+rule with a list needs a decision for each new tag.
+
+One function answers "at the top" (`blocksAtTheTop`, `master-document/assemble.js`): the assembly
+gate (`hasMasterSrcEntries`), the test of the project's files, both loops of assembly, and the
+pipeline step that marks every other entry (`enscribeIncludesNotFollowed`, `pipeline-contract.md`)
+ask it. That step runs in every run, so a page whose only include stands inside a tag, which is not
+put together, still shows the box, on every way of building.
 
 ### Projection equivalence
 

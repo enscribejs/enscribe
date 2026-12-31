@@ -498,6 +498,12 @@ and the date. The commit log is the record of every change.
   is still looked for beside the main file.
 - In the book editor, an edit of a file that the book names two ways (`one.emd` in one place, `/one.emd` in another)
   shows in both places. Before, the place that used the other name showed the old words until the page was loaded again.
+- An include, `<include src=part.emd />`, is followed only on a line of its own, outside any tag, quotation or list
+  item, as before. One written inside a box, a quotation, a list item, a line of text or a minipage now shows a box where
+  it stands, with one sentence, the same everywhere, and the run says it once, with its line (`include:not-followed`).
+  Before, the page showed the tag as typed and the run called it an unknown tag; in a minipage, the box said that an
+  include is not allowed there. A `<section src>` or `<chapter src>` written inside a tag gets the same box after its
+  heading; before, its file was left out and nothing was said.
 - An export to Quarto writes a list of references that the page shows with more of the article after it where the page
   shows it, with its heading at the page's level and its `::: {#refs}` block. Before, it wrote the list after the last
   section. An export to LaTeX still prints it at the end, where Pandoc's template puts it.
@@ -831,6 +837,10 @@ and the date. The commit log is the record of every change.
   Before, such a tag showed as typed, or as a flag. A tag left open in such a cell is flagged at its place; before, it
   showed as typed, with nothing said. In a strict document, a `<table md>`'s cells read no Markdown, as the rest of the
   document reads none; before, `**b**` in one was bold.
+- The flag and the warning for a Markdown table with `src=` (`<table md src=rows.md />`), or for a stored table of
+  Markdown rows, say to put the whole table, its `<table md>` tag too, in the file, and to bring the file in with
+  `<include src=…>` on a line of its own. Before, they said to keep the rows in a file with `<include src=…>`, but an
+  include inside the table's tag does not bring the rows in.
 - A table written in HTML says what it does not show, and a table with `src=` and words after the bar says that the
   words are not shown and how to write a caption.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on

@@ -32,6 +32,7 @@
 import { isEnscribeTag } from '../core/tag.js';
 import { composeRel, lookedForFromTheTop, partNotRead, pathFromTheTop } from '../core/paths.js';
 import { placesInFile } from '../core/content-places.js';
+import { walkNormalize } from '../core/walkers/walk-normalize.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { endsABookPart } from '../interpreter/lib/back-matter.js';
@@ -75,9 +76,23 @@ function isSourceEntry(node) {
 }
 
 /**
+ * The blocks at the top of a file: the one place where assembly follows an include, or a structural entry that names a
+ * file (master-document.md §Transclusion, "Where an include is followed"). An include on a line of its own, outside any
+ * tag, quotation or list item, is one of them; a chapter's or a section's heading divides the file and holds nothing,
+ * so an include under it is one too. This answers "at the top" for every step that asks: the gate, the test of the
+ * project's files, both loops of assembly, and the step that marks every other include (markIncludesNotFollowed).
+ *
+ * @param {{ children?: object[] }} tree - a file's tree, as it was read
+ * @returns {object[]}
+ */
+export function blocksAtTheTop(tree) {
+  return tree?.children ?? [];
+}
+
+/**
  * The assembly gate (#426): does this PARSED document carry an actual src-bearing entry —
  * a structural `<section/chapter/… src>` or an `<include src>` — at the level the assembler
- * resolves them (the root)? This is the ONE detection authority, and it is deliberately
+ * resolves them (blocksAtTheTop)? This is the ONE detection authority, and it is deliberately
  * STRUCTURAL, never textual: a src-form inside a code fence, an inline-code span, or any
  * verbatim context parses as literal text, never as an enscribeTag, so documentation
  * examples can NEVER trigger assembly — by construction, not by pattern-dodging.
@@ -89,7 +104,7 @@ function isSourceEntry(node) {
  * text-reading, and the next author documenting any src form would re-trip it. Spec:
  * master-document.md §Transclusion — assembly triggers on parsed structure; verbatim content
  * never triggers it. Detection matches the assembler's own walk exactly: the same two
- * predicates over the same root-level children.)
+ * predicates over the same blocks, blocksAtTheTop.)
  *
  * Cost note (measured, 2026-07-13): a parse is ~50% of a full render on real docs pages
  * (Design: 33ms of 60ms), so callers do NOT parse an extra time for detection — every call
@@ -97,7 +112,7 @@ function isSourceEntry(node) {
  * assembleMasterDocument on the src path).
  */
 export function hasMasterSrcEntries(tree) {
-  return (tree?.children ?? []).some(isSourceEntry);
+  return blocksAtTheTop(tree).some(isSourceEntry);
 }
 
 /**
@@ -108,7 +123,38 @@ export function hasMasterSrcEntries(tree) {
  * Assembly still runs for it (hasMasterSrcEntries), to show each refused part's box.
  */
 export function namesFilesOfTheProject(tree) {
-  return (tree?.children ?? []).some((node) => isSourceEntry(node) && partNotRead(node.kwargs.src) === null);
+  return blocksAtTheTop(tree).some((node) => isSourceEntry(node) && partNotRead(node.kwargs.src) === null);
+}
+
+/**
+ * Mark every include, and every structural entry that names a file, that does not stand among the blocks at the top of
+ * its file (blocksAtTheTop): assembly follows only those (master-document.md §Transclusion, "Where an include is
+ * followed"). Each other one is shown where it stands as the include's box, with one sentence, the same wherever it
+ * stands, and the run is told that sentence once for it. A structural entry keeps its element, its heading as written,
+ * as when its file cannot be read (spliceSource). The file is not read. Run on the tree the reading made, before the
+ * structuring moves the blocks at the top into the document's parts.
+ *
+ * A box's words (a minipage's) are read in a run of their own, whose tree is no file: there nothing is at the top.
+ *
+ * @param {object} tree - the run's tree: a file's, or the files assembly put together
+ * @param {(sentence: string, node: object) => void} say - tells the run, at the entry
+ * @param {{ aFile?: boolean }} [o] - false for a box's words
+ */
+export function markIncludesNotFollowed(tree, say, { aFile = true } = {}) {
+  const blocks = blocksAtTheTop(tree);
+  const atTheTop = new Set(aFile ? blocks : []);
+  walkNormalize(blocks, (node) => isSourceEntry(node) && !atTheTop.has(node), (entry) => {
+    const sentence = notFollowedSentence(entry);
+    say(sentence, entry);
+    const box = includeErrorNode(entry.kwargs.src, sentence);
+    return isMasterSrcEntry(entry) ? [{ ...entry, kwargs: stripSrc(entry.kwargs) }, box] : [box];
+  });
+}
+
+// What happened, and what to do, said the same wherever the entry stands.
+function notFollowedSentence(node) {
+  return `<${node.tagname} src=${asWritten(node.kwargs.src)}> stands inside a tag, a quotation, a list item or a line ` +
+    'of text, so its file is not brought in: move it out to a line of its own.';
 }
 
 // The one spelling of a path (master-document.md §Path resolution, "One spelling"): composed in
@@ -196,7 +242,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
   const rootChain = selfSrc ? [chainLink(composeRel('', selfSrc), ctx)] : [];
   const out = [];
 
-  for (const node of master.children ?? []) {
+  for (const node of blocksAtTheTop(master)) {
     if (isSourceEntry(node)) {
       out.push(...spliceSource(node, '', rootChain, ctx));
       continue;
@@ -239,7 +285,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
 function loadFileBody(src, chain, ctx) {
   const tree = ctx.parse(ctx.readFile(ctx.resolve(src)));
   // #619: each place says the file it stands in, written once, as the file is read.
-  const kids = placesInFile(tree.children ?? [], src);
+  const kids = placesInFile(blocksAtTheTop(tree), src);
   const meta = kids.find((c) => isEnscribeTag(c, 'meta'));
   const metaTitle = meta?.kwargs?.title ?? '';
 

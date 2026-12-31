@@ -28,6 +28,7 @@ import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { assembleMasterDocument, hasMasterSrcEntries } from '../src/master-document/assemble.js';
 import { readPage } from '../src/master-document/read-page.js';
 import { renderMasterAsync } from '../src/interpreter/browser.js';
+import { messageFileName } from '../src/core/message-file.js';
 
 // An fs-free harness: files live in a map; resolve is identity (map keys are the
 // composed master-relative paths — exactly the browser preload shape).
@@ -423,7 +424,7 @@ export async function run() {
       'one box, naming the structural entry');
     const said = notFollowedSaid(file);
     assert.equal(said.length, 1, 'said once');
-    assert.equal(said[0].file, 'part.emd', 'the message names the file the entry is written in');
+    assert.equal(messageFileName(said[0]), 'part.emd', 'the message names the file the entry is written in');
     console.log('PASS: a structural entry in a box of an included file keeps its heading; its file is not read, and the run says so');
     passed++;
   }

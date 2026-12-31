@@ -28,6 +28,7 @@ import { discover } from '../core/walkers/discover.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
 import { findPageLayout } from '../interpreter/lib/page-layout.js';
 import { writePage } from '../interpreter/lib/page-writer.js';
+import { documentFiles } from '../interpreter/lib/page-files.js';
 import { VFile } from 'vfile';
 
 // ── #467 / #773: the notes of a page ──────────────────────────────────────────────────────
@@ -87,12 +88,66 @@ export function isMarginBook(numbered, file) {
   return marked.some((id) => wanted.has(id));
 }
 
-// The one element named `name` among a node's children. The stand-in page a chapter is compiled in holds exactly one at
-// each step down to the chapter, so any other count is a fault of the compiler, said as such, not a document's.
+// The one element named `name` among a node's children. The stand-in page a book's part is compiled in holds exactly one
+// at each step down to the part, so any other count is a fault of the compiler, said as such, not a document's.
 function onlyChild(node, name) {
   const found = (node?.children ?? []).filter((c) => c.type === 'element' && c.tagName === name);
-  if (found.length !== 1) throw new Error(`renderChapter: the chapter's page holds ${found.length} <${name}> where it holds one`);
+  if (found.length !== 1) throw new Error(`renderChapter: the page a book's part is compiled in holds ${found.length} <${name}> where it holds one`);
   return found[0];
+}
+
+/**
+ * The tree the compiler writes a page from, for a stand-in book that holds what the page shows: a chapter, or the words
+ * the book writes before its first part. The compiler gives it through the run's file when asked (ENSCRIBE_WRITTEN_TREE),
+ * and nothing reads the page's text back (design-page-from-its-own-tree-1.md, steps 1 and 2).
+ * @param {object} book - the stand-in `<book>`, its body holding what the page shows
+ * @param {object} proc - a configured pipeline
+ * @param {object} [file] - the run's file
+ * @returns {object} the page's tree
+ */
+function pageTree(book, proc, file) {
+  if (!proc || typeof proc.stringify !== 'function') {
+    throw new Error('renderChapter: opts.proc must be a configured pipeline (buildEnscribePipeline(options))');
+  }
+  const run = file ?? new VFile();   // the compiler gives its tree through the run's file
+  const asked = {};
+  run.data[ENSCRIBE_WRITTEN_TREE] = asked;
+  try {
+    proc.stringify({ type: 'root', children: [book] }, run);
+  } finally {
+    delete run.data[ENSCRIBE_WRITTEN_TREE];
+  }
+  return asked.tree;
+}
+
+// The book's body, by its place in the tree a page was written from: the page's layout, its main, the book, its body. The
+// compiler puts every document in the page's layout (ensurePageLayout; notes/specs/page-columns.md), so a part's render
+// nests as deep as the whole book's does, with notes or without.
+function bookBodyOf(tree) {
+  const layout = findPageLayout(tree ?? {});
+  if (!layout) throw new Error("renderChapter: the page a book's part is compiled in holds no layout");
+  return onlyChild(onlyChild(onlyChild(layout, 'main'), 'book'), 'book-body');
+}
+
+// The files the page's compile put on it for the document (pipeline.md, "Each file is named"), written in their order:
+// the styles, each on a line of its own, and the scripts, with nothing between them, as a live view writes its own (a
+// live book's edit moves a view's scripts, and nothing else, to its end: browser.js, liveBook); '' for none.
+function filesForTheDocument(tree) {
+  const files = documentFiles(tree);
+  const written = (elements, between) => elements.map(writePage).join(between);
+  return { styles: written(files.filter((el) => el.tagName !== 'script'), '\n'), scripts: written(files.filter((el) => el.tagName === 'script'), '') };
+}
+
+/**
+ * A page that shows a book's part, with the files its compile put on it for the document (book-navigation.md, "What a
+ * chapter's page carries"): their styles before the part (`body`), so it is drawn with them, and their scripts after it,
+ * so its words wait for none of them, as a website's page has its scripts at its end (#717).
+ * @param {{ styles: string, scripts: string }} files - the files (chapterPage, frontPage)
+ * @param {string} body - what the page shows
+ * @returns {string}
+ */
+export function withItsFiles(files, body) {
+  return `${files.styles ? `${files.styles}\n` : ''}${body}${files.scripts}`;
 }
 
 /**
@@ -116,10 +171,22 @@ function onlyChild(node, name) {
  * @returns {string} the chapter's `<book-part>` HTML fragment, written from its place in the tree the compiler wrote
  */
 export function renderChapter(bookPartNode, registry, opts = {}) {
+  return chapterPage(bookPartNode, registry, opts).html;
+}
+
+/**
+ * A chapter's page, from the one compile of it (design-page-from-its-own-tree-1.md, step 2): the chapter, as renderChapter
+ * gives it, and the files its compile put on the page for the document (book-navigation.md, "What a chapter's page
+ * carries": its theme, strict mode's style, a preview where it holds a note, what starts its diagrams), as the compiler
+ * made them, in its order. A page that shows the chapter carries these files (withItsFiles), and chooses none itself;
+ * its layout and lists are its frame's, with their files.
+ * @param {object} bookPartNode - as renderChapter's
+ * @param {Map} registry - as renderChapter's
+ * @param {object} opts - as renderChapter's
+ * @returns {{ html: string, files: { styles: string, scripts: string } }} the chapter's `<book-part>` HTML, and its page's files, written
+ */
+export function chapterPage(bookPartNode, registry, opts = {}) {
   const { proc, file, numbered, within = null } = opts;
-  if (!proc || typeof proc.stringify !== 'function') {
-    throw new Error('renderChapter: opts.proc must be a configured pipeline (buildEnscribePipeline(options))');
-  }
 
   // A page shows one book part (#684; book-navigation.md, "A part's page"): a part's page shows its heading and its own
   // text, and leaves out the chapters it holds, each of which has a page of its own.
@@ -129,22 +196,24 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
   // with this chapter alone in it), and taken out of it below.
   const placed = within ? { ...within, content: [part] } : part;
 
-  // The compiler puts every document in the page's layout (ensurePageLayout; notes/specs/page-columns.md), so a
-  // chapter's render nests its book-parts as deep as the whole book's does, with notes or without. The chapter is taken
-  // from the tree the compiler wrote the page from, by its place (the page's layout, its main, the book, its body, the
-  // chapter, and in a part the chapter in it), and written with the compiler's own writer: nothing reads the page's
-  // text back (design-page-from-its-own-tree-1.md, step 1).
-  const book = makeTag('book', [makeTag('book-body', [placed])]);
-  const run = file ?? new VFile();   // the compiler gives its tree through the run's file
-  const asked = {};
-  run.data[ENSCRIBE_WRITTEN_TREE] = asked;
-  try {
-    proc.stringify({ type: 'root', children: [book] }, run);
-  } finally {
-    delete run.data[ENSCRIBE_WRITTEN_TREE];
-  }
-  const layout = findPageLayout(asked.tree ?? {});
-  if (!layout) throw new Error("renderChapter: the chapter's page holds no layout");
-  const outer = onlyChild(onlyChild(onlyChild(onlyChild(layout, 'main'), 'book'), 'book-body'), 'book-part');
-  return writePage(within ? onlyChild(outer, 'book-part') : outer);
+  // The chapter is taken from the tree the compiler wrote the page from, by its place (the book's body, the chapter, and
+  // in a part the chapter in it), and written with the compiler's own writer: nothing reads the page's text back
+  // (design-page-from-its-own-tree-1.md, step 1).
+  const tree = pageTree(makeTag('book', [makeTag('book-body', [placed])]), proc, file);
+  const outer = onlyChild(bookBodyOf(tree), 'book-part');
+  return { html: writePage(within ? onlyChild(outer, 'book-part') : outer), files: filesForTheDocument(tree) };
+}
+
+/**
+ * The cover's page, from the one compile of the words the book writes before its first part (#404), as chapterPage is a
+ * chapter's: the words, written from their place in the tree, and the files the compile put on the page for the
+ * document. A book that writes no words there gives the files of a page with none, so its theme reaches the cover too
+ * (book-navigation.md, "What a chapter's page carries").
+ * @param {object[]} nodes - the words before the first part (publish-pages.js, collectFrontLoose), with their notes
+ * @param {{ proc: object, file?: object }} run - the pipeline and the run's file, as chapterPage's
+ * @returns {{ html: string, files: { styles: string, scripts: string } }} the words' HTML ('' for none), and the page's files, written
+ */
+export function frontPage(nodes, { proc, file }) {
+  const tree = pageTree(makeTag('book', [makeTag('book-body', nodes)]), proc, file);
+  return { html: writePage({ type: 'root', children: bookBodyOf(tree).children }).trim(), files: filesForTheDocument(tree) };
 }

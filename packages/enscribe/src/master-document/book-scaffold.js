@@ -37,7 +37,6 @@ import { BOOK_REGIONS, bookPartsInOrder } from '../interpreter/lib/book-regions.
 import { isReferencesPart } from '../interpreter/lib/back-matter.js';
 import { escapeHtml } from '../core/escape-html.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_LINKED_PLACES, ENSCRIBE_LISTED_ADDRESSES } from '../core/file-data-keys.js';
-import { KNOWN_THEMES } from '../interpreter/assets/theme-css.js';
 
 /** A section's / book-part's number, or '' when it has none. The numbering pass stamps the
  *  number on the TITLE node and nowhere else (numbering.js stampSection, #497), so it is read
@@ -332,20 +331,4 @@ export function resolveBookContentsConfig(file) {
 export function resolveBookThemeVariant(file) {
   const v = file?.data?.[ENSCRIBE_CONFIG]?.get?.('theme-variant');
   return v === 'light' || v === 'dark' ? v : undefined;
-}
-
-/**
- * #452: resolve the book's `<config theme>` — the token theme (modern / compact / tufte). Sibling of
- * resolveBookThemeVariant: the book's config reads live together here. The compiler injects this theme's
- * `<style>` at the document root, but the per-chapter render (renderChapter, which keeps the chapter alone) takes out
- * only the `<book-part>`, discarding it — so the separate-pages / live book shell must re-inject it, exactly
- * as it re-stamps the variant. Returns the validated theme name (a KNOWN_THEMES member) or undefined
- * (default / unknown / absent → no injection; the compiler already warned on an unknown value at the gate).
- *
- * @param {import('vfile').VFile} file
- * @returns {string|undefined}
- */
-export function resolveBookTheme(file) {
-  const t = file?.data?.[ENSCRIBE_CONFIG]?.get?.('theme');
-  return KNOWN_THEMES.has(t) ? t : undefined;
 }

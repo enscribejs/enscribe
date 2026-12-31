@@ -23,7 +23,7 @@ import {
 import { HEAD_ASSET_LINKS, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL } from '../src/interpreter/assets/font-loader.js';
 import { escapeHtml } from '../src/core/escape-html.js';
 import { addressOf } from '../src/interpreter/lib/section-kinds.js';
-import { BOOK_PAGES_CSS } from './render-fixtures.js';
+import { BOOK_PAGES_CSS, BOOK_PAGES_OPTIONS, bookPageAsWritten } from './render-fixtures.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = join(__dirname, 'fixtures');
@@ -45,8 +45,8 @@ function collectBookParts(node, out = []) {
 
 export async function run() {
   // Same options render-fixtures.js generates the page goldens with, so the pages
-  // built here are byte-identical to the committed goldens (guarded below).
-  const proc = buildEnscribePipeline({ assetsDir: join(FIXTURES_DIR, 'assets') });
+  // built here are byte-identical to the committed goldens (guarded below), once their files are linked as there.
+  const proc = buildEnscribePipeline(BOOK_PAGES_OPTIONS);
   const file = new VFile({ path: 'master-book.emd' });
   const tree = assembleMasterDocument({
     source: readFileSync(join(BOOK_DIR, 'master-book.emd'), 'utf8'),
@@ -66,7 +66,7 @@ export async function run() {
   {
     for (const [name, html] of pages) {
       const golden = readFileSync(join(BOOK_DIR, 'pages', name), 'utf8');
-      assert.strictEqual(html, golden, `${name} is byte-identical to its committed golden (master-book/pages/${name})`);
+      assert.strictEqual(bookPageAsWritten(name, html), golden, `${name} is byte-identical to its committed golden (master-book/pages/${name})`);
     }
     console.log(`PASS: P1 — all ${pages.size} emitted pages are byte-identical to the committed master-book/pages/ goldens`);
   }

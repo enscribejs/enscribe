@@ -374,6 +374,9 @@ and the date. The commit log is the record of every change.
     `@enscribejs/enscribe`;
   - `extractBookPart` is gone: `renderChapter` writes a chapter from its place in the tree the compiler wrote, and no
     code cuts a chapter out of a page's HTML;
+  - a page body `publishBookPageBodies` gives, and a view `renderLiveChapterView` or `renderLiveCoverView` gives, holds the
+    files its words need, their styles before what it shows and their scripts after it; a view brings what draws its
+    diagrams only from its compile (`dslMode` `live-link` or `live-inline`), where it added it by the diagrams' names;
   - the path `…/interpreter/plugins/ref-resolution` is now `…/xref-resolution`, `enscribeRefResolution` is
     `enscribeXrefResolution`, `…/core/ref-prefixes` is `…/core/xref-prefixes`, `harvestCrossRefRegistry` is
     `harvestXrefRegistry`, and `ENSCRIBE_CROSSREF_REGISTRY` is `ENSCRIBE_XREF_REGISTRY`;
@@ -565,6 +568,11 @@ and the date. The commit log is the record of every change.
 - A book built as one page per chapter keeps every word of a chapter whose words hold a `book-part` tag written as raw
   text. Before, a closing tag ended that chapter's page there, and an opening one inside a drawing's words left the
   page empty, with no message of its own; the book built as one page showed them.
+- Every page of a book built as one page per chapter, the cover too, carries what its words need, as the book built as
+  one page does: the theme given to the build (`enscribe build book.emd --theme tufte`), the style of strict mode's
+  marks, the preview a reader sees on pointing at a note, a cross-reference or a citation, and what draws a diagram. A
+  chapter shown in the live book or on a website carries them too. Before, such a page drew no diagram, showed no
+  preview and had no style for strict mode's marks, and a theme given to the build reached no page.
 - A picture named in a chapter kept in a folder is found in that folder wherever the chapter names it: in a cell of a
   table written in HTML, in a caption a table carries, in the rows of a `<table md>` and in a box. Before, the page
   looked for each of these beside the main file. A tip and a message about a file a chapter names quote the name as the

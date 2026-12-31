@@ -107,18 +107,20 @@ export async function run() {
     console.log('PASS: L2 — live view = renderChapter + C\'s chrome with ?chapter= routes; cross-chapter cross-references route to the owning chapter + section');
   }
 
-  // ── a chapter's view carries the code that draws the diagrams it holds, as a built page does (#719) ──
+  // ── a chapter's view carries the code that draws the diagrams it holds, as a built page does (#719), from its compile,
+  //    which the live book is given with diagrams drawn from the web (the browser's `dslMode`, live-link) ──
   {
+    const live = buildEnscribePipeline({ dslMode: 'live-link' });
     const own = new VFile({ path: 'book.emd' });
     const tree = assembleMasterDocument({
       source: '<meta type=book title="B" />\n\n<chapter src=tune.emd />\n\n<chapter src=plain.emd />\n',
       readFile: (name) => ({ 'tune.emd': '<meta title="Tune" />\n\n<diagram abc |\nX:1\nK:C\nCDEF|\n>\n', 'plain.emd': '<meta title="Plain" />\n\nWords.\n' })[name],
-      resolve: (rel) => rel, parse: (text) => proc.parse(text),
+      resolve: (rel) => rel, parse: (text) => live.parse(text),
     });
-    const book = buildLiveBook({ numbered: proc.runSync(tree, own), file: own });
-    const [tune, plain] = [0, 1].map((i) => renderLiveChapterView(book, i, { proc, file: own }));
+    const book = buildLiveBook({ numbered: live.runSync(tree, own), file: own });
+    const [tune, plain] = [0, 1].map((i) => renderLiveChapterView(book, i, { proc: live, file: own }));
     assert.ok(tune.includes('data-enscribe-dsl="abc"'), 'the first chapter holds a tune');
-    assert.ok(/<script src="[^"]*abcjs/.test(tune), 'its view brings what draws it');
+    assert.equal(tune.match(/<script src="[^"]*abcjs/g)?.length, 1, 'its view brings what draws it, once');
     assert.ok(!/<script src=/.test(plain), 'a chapter with no diagram brings none');
     console.log('PASS: L2 — a live chapter carries the code that draws its own diagrams, and no other');
   }

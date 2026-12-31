@@ -404,7 +404,7 @@
   },
   {
    "issue": 801,
-   "line": "A number right after some LaTeX commands, such as the year in `\\noindent 2019 was dry`, is lost on import, and the warning names the command, not the lost number.",
+   "line": "Pandoc 3.10 takes a number right after some LaTeX commands, such as the year in `\\noindent 2019 was dry`, as part of the command and leaves it out, and the import's warning quotes the command with the number, `\\noindent 2019`. Meanwhile, type the number back into the Enscribe file at the line the warning names.",
    "group": "rare",
    "upstream": "pandoc"
   },
@@ -462,7 +462,7 @@
  "word": [
   {
    "issue": 189,
-   "line": "Pandoc reads the caption of each table and figure in a Word file made by Quarto as an ordinary paragraph above it. Meanwhile, move those words into the table's or figure's caption in the Enscribe file.",
+   "line": "Pandoc 3.10 reads the caption of each table and figure in a Word file made by Quarto as an ordinary paragraph beside it, above a table and below a figure, and it loses their labels, so a link to one leads nowhere. Meanwhile, move those words into the table's or figure's caption in the Enscribe file, and give it its label again.",
    "group": "basic",
    "upstream": "pandoc"
   },

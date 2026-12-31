@@ -2,6 +2,7 @@
 semantic_role: author
 html_name: emd-author
 category: structured-data-containers
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: author

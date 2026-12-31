@@ -343,7 +343,7 @@ export function resolveBookThemeVariant(file) {
 /**
  * #452: resolve the book's `<config theme>` — the token theme (modern / compact / tufte). Sibling of
  * resolveBookThemeVariant: the book's config reads live together here. The compiler injects this theme's
- * `<style>` at the document root, but the per-chapter render (renderChapter → extractBookPart) slices out
+ * `<style>` at the document root, but the per-chapter render (renderChapter, which keeps the chapter alone) takes out
  * only the `<book-part>`, discarding it — so the separate-pages / live book shell must re-inject it, exactly
  * as it re-stamps the variant. Returns the validated theme name (a KNOWN_THEMES member) or undefined
  * (default / unknown / absent → no injection; the compiler already warned on an unknown value at the gate).

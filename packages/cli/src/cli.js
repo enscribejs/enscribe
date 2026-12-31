@@ -1215,7 +1215,7 @@ function doBuild(opts, diag) {
     // three channels with the master's filename as provenance.
     // #453: thread the presentation flags (--theme/--toc/--chapter-nav) the same way `render`
     // does — `build` dropped them silently before. (A separate-pages book's theme is still
-    // stripped downstream by extractBookPart, tracked as #452; the website path threads its own
+    // left out of each chapter by renderChapter, which keeps the chapter alone, tracked as #452; the website path threads its own
     // theme, #452/#456. This closes the CLI-seam drop for the single-page book/article path.)
     const pipeOpts = applyPresentationFlags(
       { embedResources, assetsDir: masterDir, dslMode: standaloneDslMode(opts, embedResources) },

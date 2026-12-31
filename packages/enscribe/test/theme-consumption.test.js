@@ -4,7 +4,7 @@
 // This fixture pins the READ end for the theme family on each surface where the setting APPLIES, so a
 // future change that drops the read fails here:
 //   - #452 cell E: a book's `<config theme>` reaches every separate-pages chapter page (pageShell) —
-//     the compiler injected it at the document root but renderChapter/extractBookPart discarded it.
+//     the compiler injected it at the document root but renderChapter keeps the chapter alone.
 //   - #452 cell F: a website MASTER's `<config theme>` reaches every page's head (composeWebsiteShellPage).
 //   - #456:        a website master's `<config +sidebar>` builds the static site sidebar (parity with live).
 // theme-variant is guarded by theme-variant-multipage.test.js (#431) + master-website-live.test.js (#443,

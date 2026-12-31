@@ -122,7 +122,7 @@ import { FLOW_TAGNAMES, INLINE_TAGNAMES, languageParser } from './lib/content-mo
 import { paragraphHandler } from './handlers/paragraph.js';
 import { toHast, defaultHandlers } from 'mdast-util-to-hast';
 import { marking, linkOf } from '../core/emd-from.js';
-import { toHtml } from 'hast-util-to-html';
+import { writePage } from './lib/page-writer.js';
 // #117: rehype-format, wrapped to be enscribe-inline-aware (it would otherwise treat custom
 // INLINE elements — inline-math, term — as block and insert render-changing whitespace around
 // them). See lib/format-html.js for the why; block custom elements are unaffected.
@@ -196,7 +196,7 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
 import { writePageAddresses } from './lib/page-addresses.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
@@ -1425,7 +1425,11 @@ export function enscribeRendering(options = {}) {
     // at the inner one. The library's tree is kept whole, since there each tag's link stands in its own shadow root.
     const page = keepsTree ? structuredClone(hast) : hast;
     splitNestedLinks(page);
-    return toHtml(page, { allowDangerousHtml: true });
+    // A caller that asked for the tree the page is written from gets it (renderChapter: a chapter's page is written from
+    // its place in it, with the same writer).
+    const asked = file?.data?.[ENSCRIBE_WRITTEN_TREE];
+    if (asked) asked.tree = page;
+    return writePage(page);
   };
 }
 
@@ -1694,7 +1698,7 @@ export { readNamedFile, recordAssemblyRead, missedReads, filesReadRecord } from 
 // byte-identical to its in-context full-render fragment (the per-chapter render the
 // live lazy path, L2, drives).
 export { harvestXrefRegistry } from './lib/xref-registry.js';
-export { renderChapter, extractBookPart } from '../master-document/render-chapter.js';
+export { renderChapter } from '../master-document/render-chapter.js';
 export { ENSCRIBE_XREF_REGISTRY, ENSCRIBE_REGISTRY } from '../core/file-data-keys.js';
 // #300 slice 2: the static website composition builder pre-seeds each page's numbering registry with
 // a read-through over the merged SITE registry, so a cross-page <xref> resolves to its target's NATIVE

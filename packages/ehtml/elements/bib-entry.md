@@ -1,6 +1,7 @@
 ---
 semantic_role: bib-entry
 category: citations-and-references
+source_position: named
 semantic_family: quotation-and-sourcing
 authoring: generated
 html_output:

@@ -154,8 +154,8 @@ page supplies *what* it is. The slug is the first of these that yields a non-emp
 with two last resorts when none of the above applies: the `src` filename stem, then the literal
 `page`. (Tiers 1–2 require the page's loaded source; the *nav-model* pass — which has no page sources —
 resolves at the nav tier, but **both build surfaces now load each page's source** and resolve at tiers
-1–2, so the live/static identity seam is closed; see *Relationships*.) Both are read from the page's reading, where
-they stand: a `<meta slug=…>` shown in a code block or a code span is the page's words, not its name, and a figure's
+1–2, so the live/static identity seam is closed; see *Relationships*.) Both are read from the page's file as the
+reader reads it, by where they stand: a `<meta slug=…>` shown in a code block or a code span is the page's words, not its name, and a figure's
 or a box's title is not the page's (#1117, #1118).
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
@@ -350,7 +350,10 @@ Each static page's `<head>` carries, beyond the shared document-asset links (fon
 of per-page discovery/social metadata so a shared link unfurls richly rather than as a bare page name:
 
 - a **`<title>` suffixed with the site name** — `"<page> — <site>"`, except the home page, which is
-  the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`.
+  the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`. A site whose
+  main file has no title has no name: its bar shows none, built and live (Ariel, 31 December 2026), a page's tab is the
+  page's title alone, and the home page's tab, like the live site's, is the main file's name (`title.md`, "Semantic
+  intent": the tab repeats the title the page shows, else the file's name).
 - a **`<meta name="description">`** derived from the page's **first prose paragraph** (tags stripped,
   whitespace collapsed, truncated at a word boundary); omitted when the page has no paragraph. A paragraph
   inside an exhibit is the exhibit's, not the page's prose: a figure's title or words, a box's, a table's

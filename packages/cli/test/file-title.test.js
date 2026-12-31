@@ -10,10 +10,14 @@
 //   - a Quarto file with no title, holding a callout with a title, is named by its file when imported (#1117; needs
 //     Pandoc, skipped and named without it)
 //   - the title block's title is read wherever it is written in the `<meta>`: on a line with an `<author>`, as `title=`,
-//     or as a part's own `<book-part-title>`, which the page already shows as its heading
+//     or as a part's own `<book-part-title>`, which the page already shows as its heading; on a line with a `<date>`, the
+//     page shows it too, and so does a chapter whose file writes it so
 //   - the title block's `slug` is the page's name, and a quoted one with a space is read whole
-//   - a `<title>` written at the top of a file, outside any `<meta>`, is still its title (reply 89, question 1: kept as
-//     before until Ariel answers)
+//   - a `<title>` the author writes is shown on the page, and the tab repeats it (replies 90 to 92; Ariel, 31 December
+//     2026): one at the top of the file outside any `<meta>`, one lower down at the top level, one at the top of a book;
+//     a second title is shown under the first, and the run says so, as for two in the `<meta>`
+//   - with no title the tab says the file's name without its ending, rendered alone, built live and on a built site; with
+//     no file, `Enscribe Document`; a website with no title shows no title in its bar, built and live
 //
 // Every input is written here.
 
@@ -73,7 +77,7 @@ export async function run_tests() {
       assert.equal(tabOf(readFileSync(join(dir, 'birds.html'), 'utf8')), 'birds', 'rendered alone, the tab is the file\'s name');
       const live = enscribe('build', join(dir, 'birds.emd'), '--live', '-o', join(dir, 'live'));
       assert.equal(live.code, 0, `build --live exits 0: ${live.err}`);
-      assert.equal(tabOf(readFileSync(join(dir, 'live', 'index.html'), 'utf8')), 'birds.emd', 'built live, the tab is the main file\'s name, as for any file with no title');
+      assert.equal(tabOf(readFileSync(join(dir, 'live', 'index.html'), 'utf8')), 'birds', 'built live, the tab is the main file\'s name without its ending, as rendered alone');
       console.log('PASS: #1117 — a file with no title of its own is named by its file, rendered alone and built live; a box\'s and a figure\'s titles are theirs');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
@@ -83,7 +87,7 @@ export async function run_tests() {
       'line.emd': '<meta type=article>\n<title | Origins> <author | Ann>\n</meta>\n\n<aside title="A box" | Words.>\n',
       'kw.emd': '<meta type=article title="Kept as a setting" />\n\n<aside title="A box" | Words.>\n',
       'part.emd': '<meta>\n<book-part-title | Its Own Title>\n</meta>\n\nWords of the chapter.\n',
-      'top.emd': '<title | Field Notes>\n\nWords.\n',
+      'mixed.emd': '<meta type=article>\n<title | Origins> <date | 2024>\n<author | Ann>\n</meta>\n\nWords.\n',
     });
     try {
       const tab = (name) => {
@@ -96,10 +100,62 @@ export async function run_tests() {
       const part = tab('part');
       assert.match(part, /<h1>Its Own Title<\/h1>/, 'the page shows a <book-part-title> in its <meta> as its heading');
       assert.equal(tabOf(part), 'Its Own Title', 'and its tab says the same');
-      // Reply 89, question 1: a <title> at the top of a file, outside any <meta>, stays its title until Ariel answers.
-      assert.equal(tabOf(tab('top')), 'Field Notes', 'a <title> at the top of the file, outside any <meta>, is still its title');
-      console.log('PASS: the title block\'s title on a line with an <author>, as title=, as a <book-part-title>; a <title> at the top outside any <meta> is still the title');
+      const mixed = tab('mixed');
+      assert.match(mixed, /<h1>Origins<\/h1>/, 'the page shows a <title> written on one line with a <date>, beside another line');
+      assert.equal(tabOf(mixed), 'Origins', 'and its tab says the same');
+      console.log('PASS: the title block\'s title on a line with an <author>, as title=, as a <book-part-title>, on a line with a <date>: the page shows it and the tab repeats it');
     } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  await block('A <title> the author writes is shown on the page, and the tab repeats it (replies 90 to 92)', () => {
+    const dir = folderOf({
+      'top.emd': '<title | Field Notes>\n\nWords.\n',
+      'lower.emd': 'Words before.\n\n<title | Written lower down>\n\nWords after.\n',
+      'second.emd': '<meta type=article>\n<title | First Title>\n</meta>\n\nWords.\n\n<title | Second Title>\n\nMore words.\n',
+      'twice.emd': '<meta type=article>\n<title | First Title>\n<title | Second Title>\n</meta>\n\nWords.\n',
+      'book.emd': '<meta type=book>\n</meta>\n\n<title | A Book Title>\n\n<chapter | One>\n\nWords.\n',
+      'kept.emd': '<meta type=book title="Kept Book" />\n\n<chapter src=mixed-chapter.emd />\n',
+      'mixed-chapter.emd': '<meta>\n<title | Origins> <date | 2024>\n</meta>\n\nWords of the chapter.\n',
+    });
+    try {
+      const page = (name) => {
+        const r = enscribe('render', join(dir, `${name}.emd`), '-o', join(dir, `${name}.html`));
+        assert.equal(r.code, 0, `render ${name} exits 0: ${r.err}`);
+        return { html: readFileSync(join(dir, `${name}.html`), 'utf8'), said: r.err };
+      };
+      const headings = (html) => [...html.matchAll(/<h1>([^<]*)<\/h1>/g)].map((m) => m[1]);
+      const secondSaid = (said) => said.match(/second <title>/g)?.length ?? 0;
+      const top = page('top');
+      assert.deepEqual(headings(top.html), ['Field Notes'], 'a <title> at the top of the file, outside any <meta>: the page shows it');
+      assert.equal(tabOf(top.html), 'Field Notes', 'and the tab repeats it');
+      assert.equal(secondSaid(top.said), 0, 'one title: nothing is said of it');
+      const lower = page('lower');
+      assert.deepEqual(headings(lower.html), ['Written lower down'], 'a <title> lower down at the top level is the document\'s: the page shows it as its title');
+      assert.equal(tabOf(lower.html), 'Written lower down', 'and the tab repeats it');
+      const second = page('second');
+      assert.deepEqual(headings(second.html), ['First Title', 'Second Title'], 'a second title is shown, under the first');
+      assert.equal(tabOf(second.html), 'First Title', 'the tab repeats the first');
+      assert.equal(secondSaid(second.said), 1, `the run says the second title once: ${second.said}`);
+      assert.match(second.said, /First Title/, 'naming the document\'s title');
+      const twice = page('twice');
+      assert.deepEqual(headings(twice.html), ['First Title', 'Second Title'], 'two titles in the <meta> are both shown, as before');
+      assert.equal(secondSaid(twice.said), 1, `and the second is said, as one written outside it: ${twice.said}`);
+      const book = page('book');
+      assert.deepEqual(headings(book.html), ['A Book Title'], 'a <title> at the top of a book, before its first chapter: the page shows it');
+      assert.equal(tabOf(book.html), 'A Book Title', 'and the tab repeats it');
+      const kept = enscribe('render', join(dir, 'kept.emd'), '--fragment', '--no-embed');
+      assert.match(kept.out, /<h2>Origins<\/h2>/, `a chapter whose file writes its <title> on a line with a <date> is headed by it: ${kept.out.match(/<h2>[^<]*<\/h2>/g)}`);
+      console.log('PASS: a <title> at the top, lower down at the top level, at the top of a book, and a chapter file\'s on a line with a <date> are shown; a second title is shown and said; the tab repeats the first');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  await block('With no title the tab says the file\'s name, and with no file "Enscribe Document" (reply 91)', async () => {
+    const { tabTitle, emitSingleFileShell } = await import('@enscribejs/enscribe');
+    assert.equal(tabTitle('Field Notes', 'notes/field-notes.emd'), 'Field Notes', 'the title the page shows');
+    assert.equal(tabTitle('', 'notes/field-notes.emd'), 'field-notes', 'no title: the file\'s name without its ending');
+    assert.equal(tabTitle('', undefined), 'Enscribe Document', 'no file: Enscribe Document');
+    assert.equal(tabOf(emitSingleFileShell({ source: 'Words.\n' })), 'Enscribe Document', 'a one-file copy with no file behind it');
+    console.log('PASS: the tab: the title the page shows, else the file\'s name without its ending, else "Enscribe Document"');
   });
 
   await block('A website\'s page is named by its title block, not by a box or a code example (#1117, #1118)', () => {
@@ -133,7 +189,28 @@ export async function run_tests() {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  await block('The one resolver of a page\'s name reads the title block, on both builds', () => {
+  await block('A website with no title shows no title in its bar, built and live (reply 92)', () => {
+    const dir = folderOf({
+      'site.emd': '<meta type=website>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds.emd" | Birds>\n</nav>\n',
+      'home.emd': 'Home.\n',
+      'birds.emd': 'Birds.\n',
+    });
+    try {
+      const built = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+      assert.equal(built.code, 0, `build exits 0: ${built.err}`);
+      const brand = (html) => html.match(/<a class="enscribe-site-brand"[^>]*>([^<]*)<\/a>/)?.[1];
+      const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
+      assert.equal(brand(home), '', 'built: the bar shows no title');
+      assert.equal(tabOf(home), 'site', 'built: the home page\'s tab is the main file\'s name');
+      assert.equal(tabOf(readFileSync(join(dir, 'out', 'birds.html'), 'utf8')), 'Birds', 'built: a page\'s tab is its own title alone');
+      const live = enscribe('build', join(dir, 'site.emd'), '--live', '-o', join(dir, 'live'));
+      assert.equal(live.code, 0, `build --live exits 0: ${live.err}`);
+      assert.equal(tabOf(readFileSync(join(dir, 'live', 'index.html'), 'utf8')), 'site', 'live: the tab is the main file\'s name');
+      console.log('PASS: a website with no title: no title in its bar; the tab is the main file\'s name, or a page\'s own title');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  await block('The one resolver of a page\'s name reads the title block', () => {
     const name = (source, navTitle) => resolvePageSlug({ source, navTitle, src: 'page.emd' });
     assert.deepEqual(name('Show `<meta slug=intro>` in a code span.\n', 'Notes'), { slug: 'notes', pinned: false, title: 'Notes', rawMetaSlug: null, cutFrom: null },
       'a code span is the page\'s words');
@@ -159,7 +236,8 @@ export async function run_tests() {
         assert.equal(plain.code, 0, `import exits 0: ${plain.err}`);
         const tab = tabOf(readFileSync(join(dir, 'shore.html'), 'utf8'));
         assert.notEqual(tab, 'A callout title', 'the callout\'s title is the callout\'s');
-        assert.equal(tab, tabOf(readFileSync(join(dir, 'plain', 'shore.html'), 'utf8')), 'the tab is the one of the same file whose callout has no title');
+        assert.equal(tab, 'shore', 'the tab is the file\'s name');
+        assert.equal(tabOf(readFileSync(join(dir, 'plain', 'shore.html'), 'utf8')), 'shore', 'as for the same file whose callout has no title');
         console.log(`PASS: #1117 — an imported Quarto file with no title is named by its file (${tab}), not by a callout's title`);
       } finally { rmSync(dir, { recursive: true, force: true }); }
     });

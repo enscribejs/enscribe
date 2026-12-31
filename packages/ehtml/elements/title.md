@@ -96,10 +96,12 @@ The browser's tab repeats the title the page shows (Ariel: "I see the browser pa
 document title, not the other way around."). With no title, the tab says the file's name without its ending
 (`field-notes.emd` gives `field-notes`). With no file behind the text, as in the editor in the browser, it says
 `Enscribe Document`. One function gives these words (`tabTitle`, `packages/enscribe/src/core/tab-title.js`), and a page
-rendered alone, a built website, a live folder and a one-file copy ask it. The title it is given is the one the run that
-shows the page read: the step that settles the title block writes it on the run's file (`file.data.enscribeTitle`),
-so a title an include brings in, or one after a tag left open, is the tab's as it is the page's. No surface reads the
-file again for it. The page itself shows no title when the
+rendered alone, a built website, a live folder and a one-file copy ask it. For a page rendered alone, built as one page
+or live, a one-file copy and a website's name, the title it is given is the one the run that shows the page read: the
+step that settles the title block writes it on the run's file (`file.data.enscribeTitle`), so a title an include brings
+in, or one after a tag left open, is the tab's as it is the page's, and none of them reads the file again for it. A
+website page's tab takes the title its page is named with (`website.md`, "Page identity"), read from the page's file
+before any run of it. The page itself shows no title when the
 document has none: the file's name and `Enscribe Document` are for the tab only.
 
 This element is distinct from HTML's `<title>`, despite sharing a name. HTML's `<title>` sits in `<head>` and represents the browser tab text. Enscribe's `<title>` is a metadata field; the render-mode plugin maps it to HTML's `<title>` for browser rendering.

@@ -16,7 +16,7 @@
 import { isEnscribeTag, makeTag } from '../../core/tag.js';
 import { ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_TITLE } from '../../core/file-data-keys.js';
 import { titleBlockOf } from '../lib/classify-doc-type.js';
-import { isTitleTag, takeOwnTitles, titleLinesAsTags } from '../lib/section-kinds.js';
+import { isTitleTag, takeOwnTitles, titleLinesAsTags, titleOfMeta } from '../lib/section-kinds.js';
 import { plainWords } from '../lib/plain-words.js';
 
 const SECOND_TITLE_RULE = 'meta:second-title';
@@ -45,9 +45,9 @@ export function enscribeTitleBlock() {
       const afterTitles = own.reduce((at, node, i) => (isTitleTag(node) ? i + 1 : at), 0);
       block.content = [...own.slice(0, afterTitles), ...titles, ...own.slice(afterTitles)];
     }
-    const [first, ...more] = block.content.filter(isTitleTag);
+    const first = titleOfMeta(block);
     file.data[ENSCRIBE_TITLE] = first ? plainWords(first.content ?? []) : '';
-    for (const second of more) {
+    for (const second of block.content.filter(isTitleTag).slice(1)) {
       file?.message?.(`This document's title is "${plainWords(first.content ?? [])}", so this second <title> is shown under it. `
         + 'Write one <title>, or make this one a <subtitle>.', second, SECOND_TITLE_RULE);
     }

@@ -1346,7 +1346,8 @@ function doBuild(opts, diag) {
     // fragment (render itself went standalone-by-default a month later and build was never carried
     // along); the fragment is still available on demand via `--single-page --fragment`.
     // The title is the one the run read (ENSCRIBE_TITLE, written by the title block's step before the structuring moves
-    // it): the assembled document's, an include's title among them, with no second reading of the file — as doRender.
+    // it): the assembled document's, an include's title among them, with no second reading of the file, as doRender's.
+    // A document written in HTML gives the title its reader found (html.title, readAndNumberHtml).
     // wrapStandalone appends the diagnostics recap from file.messages itself, so the manual `+ script`
     // is dropped here (the separate-pages branch above still uses `script`).
     // An assembled-source (--emd) emit is deferred (#190): section titles live in `.content`, which

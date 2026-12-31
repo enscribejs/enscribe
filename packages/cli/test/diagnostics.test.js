@@ -792,6 +792,85 @@ export async function run_tests() {
     console.log('PASS: diagnostics — writeImported: the gate\'s messages join the importer\'s on one file; a throw in the gate loses none');
   }
 
+  // ── A message is said in one way, to the run (delivery-modes.md, "Diagnostics"; cause 4 of review 4) ──────────────
+  // Every message goes on a run's record, and the terminal, the summary and the page's record are printed from it:
+  // nothing is printed to the console beside it, the summary counts every message the terminal prints, and a page's
+  // record holds what was said before the page was written. --quiet prints none of it.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-one-way-'));
+    // The page's own record: the messages its recap script carries.
+    const recordOf = (html) => JSON.parse(/<script data-enscribe-diagnostics>[\s\S]*\}\)\((\[[\s\S]*\])\)<\/script>/.exec(html)?.[1] ?? '[]');
+    // The command, run here, with the console watched.
+    const onTheRun = (argv) => {
+      const consoled = [];
+      const was = { warn: console.warn, error: console.error, log: console.log };
+      console.warn = (...a) => consoled.push(a.join(' '));
+      console.error = (...a) => consoled.push(a.join(' '));
+      console.log = (...a) => consoled.push(a.join(' '));
+      let r;
+      try { r = invoke(argv); } finally { Object.assign(console, was); }
+      assert.deepEqual(consoled, [], `${argv.join(' ')}: nothing is printed outside the run's record`);
+      return r;
+    };
+    try {
+      // An article given a title in <meta> and after `<article |`: the one in <meta> is used, and the warning names the
+      // file and the line of the <article> tag, is counted, and stands in the page's record.
+      writeFileSync(join(dir, 'survey.emd'), '<meta>\n<title | River survey>\n</meta>\n\n<article | Lake survey>\n\nThe survey counted otters along the river.\n', 'utf8');
+      const titled = onTheRun(['render', join(dir, 'survey.emd'), '-o', join(dir, 'survey.html')]);
+      assert.equal(titled.code, 0, titled.err);
+      assert.ok(/5:1-5:\d+ +warning \[<article>\] both meta <title> and pipe-supplied title found; meta wins/.test(titled.err), `with its line:\n${titled.err}`);
+      assert.ok(/1 message in 1 file/.test(titled.err) && /1 × article-structuring:title-precedence/.test(titled.err), `counted:\n${titled.err}`);
+      assert.deepEqual(recordOf(readFileSync(join(dir, 'survey.html'), 'utf8')).map(({ file, line, kind }) => [file, line, kind]),
+        [['survey.emd', 5, 'article-structuring:title-precedence']], 'the page\'s record holds it, with its file and line');
+
+      // A page that shows a picture that is not there, and holds a tag Enscribe does not know.
+      mkdirSync(join(dir, 'heron'));
+      const heron = join(dir, 'heron', 'count.emd');
+      writeFileSync(heron, '<meta type=article>\n<title | Heron counts>\n</meta>\n\n<fig src="heron.png" | A heron at the weir.>\n\nThe count rose in <spring | March>.\n', 'utf8');
+      const missing = 'count.emd names heron.png: file not found; the page shows it missing';
+      const twoCounted = (r, how) => {
+        assert.equal(r.code, 0, `${how}: exits 0; stderr:\n${r.err}`);
+        assert.equal(r.err.split(missing).length - 1, 1, `${how}: the picture is said once:\n${r.err}`);
+        assert.ok(/2 messages in 1 file/.test(r.err) && /1 × files:not-found/.test(r.err) && /1 × enscribe:unknown-tag/.test(r.err),
+          `${how}: the summary counts both:\n${r.err}`);
+      };
+      // To standard output, the picture is said too (before, it was said only when the page went to a file).
+      twoCounted(onTheRun(['render', heron]), 'render to standard output');
+      for (const command of ['render', 'build']) {
+        const at = join(dir, `heron-${command}.html`);
+        twoCounted(onTheRun([command, heron, '-o', at]), `${command} -o`);
+        const record = recordOf(readFileSync(at, 'utf8'));
+        assert.deepEqual(record.map(({ message, kind }) => [message, kind]),
+          [['unknown tag <spring>', 'enscribe:unknown-tag'], [missing, 'files:not-found']], `${command}: the page's record holds the picture`);
+        const quiet = onTheRun([command, heron, '-o', at, '--quiet']);
+        assert.deepEqual([quiet.code, quiet.err], [0, ''], `${command} --quiet: prints nothing`);
+        assert.equal(recordOf(readFileSync(at, 'utf8')).length, 2, `${command} --quiet: the page keeps its record`);
+      }
+      // A live folder and a one-file page: the build's own record says the picture, and the summary counts it; the page
+      // says its run's own messages when it is opened.
+      for (const [how, argv] of [['build --live', ['--live', '-o', join(dir, 'live')]], ['build --single-file', ['--single-file', '-o', join(dir, 'one.html')]]]) {
+        const r = onTheRun(['build', heron, ...argv]);
+        assert.equal(r.code, 0, r.err);
+        assert.ok(r.err.split(missing).length - 1 === 1 && /1 message in 1 file/.test(r.err) && /1 × files:not-found/.test(r.err), `${how}: said and counted:\n${r.err}`);
+        assert.equal(onTheRun(['build', heron, ...argv, '--quiet']).err, '', `${how} --quiet: prints nothing`);
+      }
+
+      // A website whose menu names a page that is not there: what its build says of the whole site is on the site's
+      // record, said and counted under its main file.
+      mkdirSync(join(dir, 'site'));
+      writeFileSync(join(dir, 'site', 'site.emd'), '<meta type=website>\n<title | Otter notes>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="gone" | Gone>\n</nav>\n', 'utf8');
+      writeFileSync(join(dir, 'site', 'home.emd'), '<meta title="Home" />\n\nThe otters came back in May.\n', 'utf8');
+      const site = onTheRun(['build', join(dir, 'site', 'site.emd'), '-o', join(dir, 'site-out')]);
+      assert.equal(site.code, 0, site.err);
+      assert.ok(site.err.includes('could not load "gone": file not found — its address ships the failed-page view')
+        && /site\.emd: 2/.test(site.err) && /2 × website:build/.test(site.err), `the site's record, counted:\n${site.err}`);
+      assert.ok(!/enscribe build \(website\)/.test(site.err), 'no line of its own beside the record');
+      console.log('PASS: diagnostics — a message is said in one way, to the run: a title given twice (its line), a picture that is not there (render, build, live, one file) and a website\'s build are counted, and a page\'s record holds them; nothing is printed beside the record');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
   // ── Tier 2 (opportunistic): the recap script in a REAL browser console ───────
   {
     const driver = await detectDriver();

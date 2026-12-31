@@ -2878,17 +2878,19 @@ guarantee for every error category enumerated in §11.2 below, including
 the parser-stage error nodes described in §11.5 (rendered as visible
 markers).
 
-### 11.1 Console warnings (`lib/errors.js`)
+### 11.1 The interpreter's own warnings
 
-All warnings use the prefix `[enscribe] warning:`.
+The interpreter prints nothing to the console. Each of its warnings goes on the run's file, with the node it is about,
+and the command line prints it from there with the run's other messages (`delivery-modes.md`, "Diagnostics": a message
+is said in one way, to the run). A tag handler made with no file (the option-less `enscribeTagHandler`) has no record:
+it draws its mark on the page and says nothing, as every handler does.
 
-| function | when |
-|---------|------|
-| `warnUnknownTag(tagname)` | A tag is not in the vocabulary |
-| `warnHandlerError(tagname, err)` | A handler threw an exception |
-| `warnValidation(tagname, msg)` | Vocabulary validation failure |
-| `warnTitlePrecedence()` | Both `<meta>` title and pipe title found |
-| `warnSkippedDocType(type)` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3) |
+| words | kind | when |
+|-------|------|------|
+| `unknown tag <x>` | `enscribe:unknown-tag` | A tag is not in the vocabulary (at the tag) |
+| `handler error [<x>]: …` | `enscribe:handler-error` | A handler threw an exception (at the tag) |
+| `[<article>] both meta <title> and pipe-supplied title found; meta wins` | `article-structuring:title-precedence` | Both a `<meta>` title and a title after `<article \|` (at the `<article>` tag) |
+| `document type "…" is not handled by enscribeArticleStructuring; skipping structural wrapping` | `article-structuring:doc-type-skipped` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3; at the `<meta>`) |
 
 ### 11.2 Visible error markers currently emitted
 

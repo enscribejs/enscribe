@@ -163,7 +163,14 @@ const TAGNAME_ALIASES = new Map([
   ['figure', 'fig'],
   ['math', 'display-math'],
 ]);
-const shorthandRegistry = createShorthandRegistry({ reservedNames: RESERVED_NAMES });
+// The gate's shorthands are Enscribe's own, registered below as this module loads, before any document is read, so there
+// is no run to say a clobber or a reserved name to: either is a fault in this table, and it stops the load, as the other
+// checks of the code's own tables at load do (apparatus-allowlists.js, frameable.js, classify-doc-type.js). The
+// registry's later-wins+warn policy (format-words.md) is for a shorthand registered with a run's record to say it to.
+const shorthandRegistry = createShorthandRegistry({
+  reservedNames: RESERVED_NAMES,
+  warn: (words) => { throw new Error(`normalize-to-canonical: a built-in shorthand is registered wrongly, so the gate does not load: ${words}`); },
+});
 
 // Book-part family (slice 2): each book-part shorthand rewrites to
 // `<book-part type="<name>">`, gated on book context so `<glossary>`

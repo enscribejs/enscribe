@@ -30,7 +30,6 @@
 
 import { makeTag } from '../../core/tag.js';
 import { isEnscribeTag, findTag } from '../lib/ast-helpers.js';
-import { warnSkippedDocType, warnTitlePrecedence } from '../lib/errors.js';
 import { ENSCRIBE_DOC_TYPE } from '../../core/file-data-keys.js';
 // #100: an article `<appendix>` lowers (at the gate) to the same
 // `<book-part book-part-type="appendix">` the book uses. We reuse the book-side
@@ -148,9 +147,10 @@ function promoteTitles(metaNode) {
  *
  * @param {Array}  children - root.children before structuring
  * @param {object|null} metaNode - the <meta> tag, if present
+ * @param {import('vfile').VFile} file - the run's file, which the warning goes on
  * @returns {object|null} the <article> tag (to exclude from body), or null
  */
-function applyTitleAfterPipe(children, metaNode) {
+function applyTitleAfterPipe(children, metaNode, file) {
   const articleTag = findTag(children, 'article');
   if (!articleTag) return null;
 
@@ -172,7 +172,9 @@ function applyTitleAfterPipe(children, metaNode) {
   // Meta exists: check for existing title.
   const existingTitle = findTag(metaNode.content ?? [], 'article-title');
   if (existingTitle) {
-    warnTitlePrecedence('article');
+    // On the run's file, at the <article> tag whose title is not used, so every channel prints it with its file and line.
+    file?.message?.('[<article>] both meta <title> and pipe-supplied title found; meta wins', articleTag,
+      'article-structuring:title-precedence');
     return articleTag; // discard pipe content; meta wins
   }
 
@@ -227,7 +229,8 @@ export function enscribeArticleStructuring() {
       // Defensive: should be unreachable post-book-structuring. Keep the
       // warn-and-skip as a safety net for the case where book-structuring
       // somehow didn't fire (e.g. a future test that disables it).
-      warnSkippedDocType(docType);
+      file?.message?.(`document type "${docType}" is not handled by enscribeArticleStructuring; skipping structural wrapping`,
+        metaNode ?? undefined, 'article-structuring:doc-type-skipped');
       return; // out of scope for this plugin
     }
 
@@ -245,7 +248,7 @@ export function enscribeArticleStructuring() {
     }
 
     // Handle title-after-pipe from an explicit <article | Title> tag.
-    const explicitArticleTag = applyTitleAfterPipe(children, metaNode);
+    const explicitArticleTag = applyTitleAfterPipe(children, metaNode, file);
     let effectiveMeta = metaNode;
     if (explicitArticleTag?._generatedMeta) {
       effectiveMeta = explicitArticleTag._generatedMeta;

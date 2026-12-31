@@ -35,12 +35,16 @@ const blockOf = (html, id) => {
   const m = html.match(new RegExp(`<script type="application/json" id="${id}">([\\s\\S]*?)</script>`));
   return m ? JSON.parse(m[1]) : null;
 };
-/** A command whose lines go to console.warn too (a one-file page's and a live folder's builds). */
+/** A command, with the console watched: nothing is printed beside the run's record (delivery-modes.md, "Diagnostics"),
+ *  a one-file page's and a live folder's builds included. `said`: what it printed, on standard error and output. */
 async function cliHeard(argv) {
   const warned = [];
   const warn = console.warn;
   console.warn = (m) => warned.push(String(m));
-  try { const r = await cli(argv); return { ...r, said: [r.err, r.out, ...warned].join('\n') }; } finally { console.warn = warn; }
+  let r;
+  try { r = await cli(argv); } finally { console.warn = warn; }
+  assert.deepEqual(warned, [], `${argv.join(' ')}: nothing is printed outside the run's record`);
+  return { ...r, said: [r.err, r.out].join('\n') };
 }
 
 /** A server of the test's own, on this machine: it serves the two files and counts each request by path. */
@@ -196,13 +200,8 @@ test('a part named by a web address is not read, and the run says the rule, not 
   writeFileSync(join(dir, 'doc.emd'), `Opening words.\n\n<include src=${server.base}/part.emd />\n\n<section src=${server.base}/part.emd | From the web>\n\nClosing words.\n`);
   server.hits.clear();
   for (const argv of [['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')], ['build', join(dir, 'doc.emd'), '--live', '-o', join(dir, 'live')]]) {
-    // A live folder's build says its lines with console.warn.
-    const warned = [];
-    const warn = console.warn;
-    console.warn = (m) => warned.push(String(m));
-    let r;
-    try { r = await cli(argv); } finally { console.warn = warn; }
-    const said = [r.err, ...warned].join('\n');
+    // A live folder's build says its lines on its own record, which the command prints.
+    const { said, ...r } = await cliHeard(argv);
     assert.equal(r.code, 0, `${argv[0]}: ${said}`);
     assert.equal(server.hits.get('/part.emd') ?? 0, 0, `${argv.join(' ')}: the part is not asked for`);
     assert.doesNotMatch(said, /file not found/, `${argv.join(' ')}: not "file not found": ${said}`);
@@ -225,13 +224,8 @@ test('a website\'s page named by a web address shows the failed page with the ru
   const failed = readFileSync(join(dir, 'site', 'from-the-web.html'), 'utf8');
   assert.match(failed, new RegExp(PART_NOT_READ), `the failed page says the rule:\n${failed.slice(0, 400)}`);
   assert.doesNotMatch(built.err, /file not found/, built.err);
-  // A live folder's build says its lines with console.warn, as it says a file that is not there.
-  const warned = [];
-  const warn = console.warn;
-  console.warn = (m) => warned.push(String(m));
-  let live;
-  try { live = await cli(['build', join(dir, 'index.emd'), '--live', '-o', join(dir, 'live')]); } finally { console.warn = warn; }
-  const said = [live.err, ...warned].join('\n');
+  // A live folder's build says its lines on its own record, which the command prints, as it says a file that is not there.
+  const { said, ...live } = await cliHeard(['build', join(dir, 'index.emd'), '--live', '-o', join(dir, 'live')]);
   assert.equal(live.code, 0, said);
   assert.equal(server.hits.get('/page.emd') ?? 0, 0, 'the live copy does not ask for it either');
   assert.match(said, new RegExp(PART_NOT_READ), `the live copy says the rule: ${said}`);
@@ -466,16 +460,12 @@ test('a one-file page whose fetch fails says so once, and carries nothing for it
   const dead = await deadAddress();
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
   writeFileSync(join(dir, 'doc.emd'), ARTICLE(dead));
-  // A one-file build says its warnings with console.warn, as it says a file that is not there.
-  const warned = [];
-  const consoleWarn = console.warn;
-  console.warn = (m) => warned.push(String(m));
-  let r;
-  try { r = await cli(['build', join(dir, 'doc.emd'), '--single-file', '-o', join(dir, 'one.html')]); } finally { console.warn = consoleWarn; }
+  // A one-file build says its warnings on its own record, which the command prints, as it says a file that is not there.
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '-o', join(dir, 'one.html')]);
   assert.equal(r.code, 0, r.err);
   for (const name of ['refs.bib', 'square.csl']) {
-    const said = warned.filter((l) => l.includes(`${dead}/${name}`) && /fetch failed/.test(l));
-    assert.equal(said.length, 1, `${name}: said once, with the reader's reason:\n${warned.join('\n')}`);
+    const said = r.err.split('\n').filter((l) => l.includes(`${dead}/${name}`) && /fetch failed/.test(l));
+    assert.equal(said.length, 1, `${name}: said once, with the reader's reason:\n${r.err}`);
   }
   assert.deepEqual(Object.keys(carriedOf(readFileSync(join(dir, 'one.html'), 'utf8'))), [], 'nothing is carried for an address it could not fetch');
 });

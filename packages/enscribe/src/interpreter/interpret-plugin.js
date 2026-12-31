@@ -25,7 +25,6 @@
 import { mapAttributes } from '../core/map-attributes.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { htmlEmit, aggregateHtmlProps } from './lib/html-emit.js';
-import { warnUnknownTag, warnHandlerError } from './lib/errors.js';
 import { counterpartTip, tipText, sayTip, firstTip } from '../core/markdown-forms.js';
 // Suppressed apparatus — derived from the apparatus set (the single source — F13).
 import { SUPPRESSED_APPARATUS } from './lib/apparatus-allowlists.js';
@@ -101,17 +100,14 @@ function wordsOf(node) {
  * @returns {(state: object, node: object) => object|null}
  */
 export function createEnscribeTagHandler(opts = {}) {
-  // #412: when the per-compile factory call supplies the vfile (index.js's
-  // compileToHtml has it in scope), the unknown-tag / handler-error warnings join
-  // the document's message stream — provenance (node position) included — and
-  // reach the #402 channels. Without a file (the default export's option-less
-  // handler, browser callers that bypass the compiler), the console fallback
-  // stands, so no caller loses the signal.
+  // #412: the unknown-tag and handler-error warnings go on the run's file (index.js's compileToHtml gives it), the one
+  // record the terminal, the summary and the page's record are printed from (delivery-modes.md, "Diagnostics"). A
+  // handler made with no file (the option-less default export, a caller that converts a tree with no run) has no record:
+  // it draws its mark on the page and says nothing, as every handler does (`opts.file?.message?.(…)`) and as the
+  // parser-error handlers made with no file do.
   const say = (text, node, ruleId) => {
     // The node, not only its place: a message names the tree node it is about (ehtml-spelling.md, "Messages").
-    if (opts.file?.message) opts.file.message(text, node ?? undefined, `enscribe:${ruleId}`);
-    else return false;
-    return true;
+    opts.file?.message?.(text, node ?? undefined, `enscribe:${ruleId}`);
   };
   return function enscribeTagHandler(state, node) {
     // Pre-dispatch: internal nodes created by structural plugins (no vocab entry).
@@ -131,8 +127,8 @@ export function createEnscribeTagHandler(opts = {}) {
         ? counterpartTip({ tagname: node.tagname, kwargs: node.kwargs, words: wordsOf(node) }, { plain: false }) : null;
       if (counterpart) {
         sayTip(opts.file, 'html-tag', tipText('html-tag', { tag: node.tagname, counterpart }, { plain: false }), node, 'enscribe:unknown-tag');
-      } else if (!say(`unknown tag <${node.tagname}>`, node, 'unknown-tag')) {
-        warnUnknownTag(node.tagname);
+      } else {
+        say(`unknown tag <${node.tagname}>`, node, 'unknown-tag');
       }
       return makeUnknownElement(state, node);
     }
@@ -150,11 +146,11 @@ export function createEnscribeTagHandler(opts = {}) {
         try {
           return handlerFn(state, node, vocab, opts);
         } catch (err) {
-          if (!say(`handler error [<${node.tagname}>]: ${err?.message ?? String(err)}`, node, 'handler-error')) warnHandlerError(node.tagname, err);
+          say(`handler error [<${node.tagname}>]: ${err?.message ?? String(err)}`, node, 'handler-error');
           // Fall through to schema dispatch as best-effort recovery.
         }
       } else {
-        if (!say(`unknown tag <handler for ${node.tagname} (module ${vocab.handler_module})>`, node, 'unknown-tag')) warnUnknownTag(`handler for ${node.tagname} (module ${vocab.handler_module})`);
+        say(`unknown tag <handler for ${node.tagname} (module ${vocab.handler_module})>`, node, 'unknown-tag');
         // Fall through to schema dispatch.
       }
     }

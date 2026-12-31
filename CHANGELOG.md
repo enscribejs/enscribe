@@ -12,6 +12,18 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- Every warning a command prints now comes from the run's list of messages, in the same format as the rest: the
+  terminal shows each under its file, the summary at the end counts it, and a page's own record holds what was said
+  before the page was written. This covers a picture or another file a page names that is not there, a file outside the
+  document's folder, a picture in PDF, what a website's build says of the whole site, what a live folder's or a one-file
+  page's build says of its files, and an article given a title both in `<meta>` and after `<article |`, which now names
+  its line. Before, these lines were printed on their own, some starting with `[enscribe] warning:`, `enscribe build
+  (website):` or `enscribe build (--live):`, with no line, outside the summary's count; `render` to standard output did
+  not say a missing picture at all. A `<config +quiet />` document no longer prints what `render` and `build` say of its
+  files. `--quiet` still prints nothing. A book built as separate pages with no `-o` folder is refused before its pages
+  are made; before, the refusal came after they were made, with their warnings. A program that calls `buildSingleFile`
+  or `buildLiveFolder` (`@enscribejs/cli/build-live`) reads what they say from the `record` of their result: they print
+  nothing, and take no `warn`.
 - A `<title>` you write for the document is shown on the page. One written at the top of the file outside its `<meta>`,
   or lower down before its first chapter or appendix, now heads the page as its title; before, it was in no page and
   only the browser's tab showed it. A `<title>` on a line of the `<meta>` with a `<date>` or another tag is shown too,

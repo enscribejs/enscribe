@@ -134,8 +134,10 @@ does the *collecting*; they meet at the glossary without conflict.)
 The author steps aside in their *own* secondary voice: a tangent, a digression, an illustration, a
 comment. Out-of-flow; degree varies, but the act is one.
 - `note` — a logical aside in the author's voice, associated with a point in the text. **Position is
-  presentation**: `note-position=footnote` (bottom of page), `endnote` (end of section/chapter), or
-  `margin` (beside the text). The *marker* (a number, a symbol, or — in the margin — spatial adjacency)
+  presentation**: a note's place is its `position`, one of `end` (the default: the list of notes at the
+  end of an article, or of a book's chapter), `foot` (the list at the end of its section in an article,
+  or of its chapter in a book, until pages are made; #164) or `margin` (beside the text). The document's `note-position` (`bottom` or `margin`) sets where its notes are shown
+  (`notes/specs/interpreter.md` §3.6; `notes/specs/sidenotes.md`). The *marker* (a number, a symbol, or — in the margin — spatial adjacency)
   is one way to make the association; the margin's unnumbered look is *derived from position* (adjacency
   substitutes for the marker), not an independent element. There is no distinct `<marginnote>` element —
   it is `<note position=margin>` (collapsed in #333; one note type, three positions).

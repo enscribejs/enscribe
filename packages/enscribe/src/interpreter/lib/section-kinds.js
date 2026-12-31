@@ -187,9 +187,9 @@ export function ownContentParts(node) {
  * The title written in a `<meta>`: its first title tag (a `<title>` or a `<book-part-title>`). A `<meta>` holds tags
  * only, so each of its lines is read tag by tag: a title on a line with other tags (`<title | Origins> <date | 2024>`)
  * is its title, as on a line of its own (title.md, "Semantic intent"). The one reader of a file's title: the step that
- * settles the title block asks it for the run's title (title-block.js), a website page's name asks it of the page's
- * reading (extractTitleFromTree), and the assembler asks it of a part's file's `<meta>` (assemble.js, fileTitle). Null
- * when the `<meta>` holds none.
+ * settles the title block asks it for the reading's title (title-block.js), which a website page's name then reads
+ * (ENSCRIBE_TITLE), extractTitleFromTree asks it of a tree already read, and the assembler asks it of a part's file's
+ * `<meta>` (assemble.js, fileTitle). Null when the `<meta>` holds none.
  * @param {{ content?: object[] }} meta - a `<meta>`, its content read
  * @returns {object|null} the title tag
  */

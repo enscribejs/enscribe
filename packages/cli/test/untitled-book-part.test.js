@@ -521,6 +521,24 @@ export function run_tests() {
       console.log('PASS: #587 — a chapter file\'s <title> inside its <meta> is its title (short and long form, on a line with an <author>, a <book-part-title>), title= first, as title= is');
     });
 
+    // ── A chapter file's <title> is read as the pipe's words are, a flagged escape too: the chapter is headed as one with
+    //    that title written on its tag, flag and all, and the run says it (the review of chapter-without-title-2) ──
+    block('A chapter file\'s <title> holding a flagged escape is its title, as on its tag (#587)', () => {
+      const sub = join(dir, 'meta-title-escape');
+      mkdirSync(sub, { recursive: true });
+      writeFileSync(join(sub, 'cost.emd'), '<meta>\n<title | Cost in \\€>\n</meta>\n\nWords of a.\n', 'utf8');
+      writeFileSync(join(sub, 'kept.emd'), '<meta type=book title="Costs" />\n\n<chapter src=cost.emd />\n', 'utf8');
+      writeFileSync(join(sub, 'written.emd'), '<meta type=book title="Costs" />\n\n<chapter | Cost in \\€>\n\nWords of a.\n', 'utf8');
+      const kept = invoke(['render', join(sub, 'kept.emd'), '--fragment', '--no-embed']);
+      const written = invoke(['render', join(sub, 'written.emd'), '--fragment', '--no-embed']);
+      const heading = (r) => squash(r.out).match(/<h2>.*?<\/h2>/g);
+      assert.ok(heading(written)[0].includes('Cost in') && heading(written)[0].includes('unknown-escape-sequence'),
+        `written on its tag, the title shows with its flag — got:\n${heading(written)}`);
+      assert.deepEqual(heading(kept), heading(written), 'kept in its file\'s <meta>, the chapter is headed the same');
+      assert.match(kept.err, /unknown-escape-sequence/, `the run says the escape, as for the title on the tag: ${kept.err}`);
+      console.log('PASS: #587 — a chapter file\'s <title> holding a flagged escape is its title, flag and all, as on its tag, and the run says it');
+    });
+
     // ── Every surface, for a numbered chapter with no title ──
     block('Every surface, for a numbered chapter with no title', () => {
       const src = write('surfaces.emd', book('<chapter #ch:a />'));

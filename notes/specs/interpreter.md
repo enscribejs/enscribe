@@ -1153,7 +1153,9 @@ read.
 **Flags (always both channels).** Every flag `buildCitationIndex` raises goes through one
 local helper. The helper pushes the page block (`libraryError` → `__library-error`,
 injected at the top of the body) and makes a `file.message` with the same sentence, which
-`libraryErrorText` (`handlers/cite.js`) composes for both channels. The flags are:
+`libraryErrorText` (`handlers/cite.js`) composes for both channels. A key defined twice is
+said by the helper's second half alone: the later definition wins, and nothing on the page
+needs fixing. The flags are:
 
 | Case | Page sentence | Rule |
 |---|---|---|
@@ -1161,7 +1163,7 @@ injected at the top of the body) and makes a `file.message` with the same senten
 | some entries unread, some loaded | `library source "<src>": N entries could not be read and were skipped (lines …); M entries loaded` | `library:partial-load` |
 | an accepted format with no citation-js parser (`endnote-xml`) | `<library> format "<f>" is accepted but not yet supported …` | `library:unwired-format` |
 | a `<library>` outside a `<data>` block (in `<config>`/`<meta>`, or bare) | the #410 misplacement sentences | `library:misplaced` |
-| a citation key defined more than once (last-wins) | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
+| a citation key defined more than once (last-wins): said in the run only, with no page block (`principles.md`, "Something defined twice") | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
 | the merged entries cannot be built into one `Cite` | `could not merge the libraries' entries: <reason>` (the index is then set with no entries) | `library:load-failed` |
 
 The partial block carries `partial: true`, so that its sentence does not say "could not
@@ -1488,9 +1490,9 @@ detection lives in the shared registry's `assign()` (one sink wired by
 notes, code, book-parts, and any future `assign` caller — gets the one policy
 with no per-plugin wiring). A page of a website does not yet: its read-through
 registry has no sink ([#927](https://github.com/enscribejs/enscribe/issues/927)).
-Registries that already carry their own **visible** collision flags exceed the warning
-floor and keep them: duplicate citation keys (library-load) and duplicate
-data-store ids (asset-load). The website site-registry merge (cross-page
+Duplicate citation keys (library-load) and duplicate data-store ids (asset-load) are
+said the same way, in the run only: the later definition wins, and the page carries no
+mark (`principles.md`, "Something defined twice"). The website site-registry merge (cross-page
 anchors) and pinned page slugs have their own collision story in the website
 assembly layer.
 

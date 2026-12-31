@@ -75,16 +75,18 @@ export async function run() {
     console.log('PASS: #133 — inline <library> + <library src> merge into one registry');
   }
 
-  // ── key collision → deterministic last-wins + visible flag ──────────────────
+  // ── key collision → deterministic last-wins, said in the run, no block on the page (reply 40-113, Q6) ──
   {
     const dupA2 = '@article{KeyA, title={Title A SECOND}, author={Zed}, year={2099}, journal={J}}';
     const src =
       `<meta type=article>\n  <title | T>\n</meta>\n\nA<cite @KeyA>.\n\n<bibliography></bibliography>\n\n` +
       `<data>\n<library | ${BIB_A}>\n<library src="https://x/dup.bib" />\n</data>`;
-    const out = htmlWithLoaded(src, { 'https://x/dup.bib': { content: dupA2 } });
-    assert.ok(out.includes('enscribe-library-error') && out.includes('duplicate citation key'), 'collision shows a visible flag');
+    const file = buildEnscribePipeline().processSync({ value: src, data: { [ENSCRIBE_LOADED_SOURCES]: { 'https://x/dup.bib': { content: dupA2 } } } });
+    const out = String(file);
+    assert.ok(!out.includes('enscribe-library-error'), 'the collision shows no block on the page');
+    assert.equal(file.messages.filter((m) => /duplicate citation key "KeyA" across <library> sources/.test(m.reason)).length, 1, 'the run says it once');
     assert.ok(out.includes('Title A SECOND'), 'collision is deterministic last-wins');
-    console.log('PASS: #133 — duplicate key across sources → last-wins + visible flag');
+    console.log('PASS: #133 — duplicate key across sources → last-wins, said in the run, no block on the page');
   }
 
   // ── unreachable / load error → visible inline error; document still renders ──

@@ -75,10 +75,13 @@ The rules that follow from it:
   is a heading where no section may stand: its words show as an ordinary line, with no number and no
   contents entry (`shape-tokens.md`, "What a tag may hold is checked"; #571, #590).
 
-- **Duplicate information → first-wins + a flag.** When two sources define the same thing, keep the
-  **first in source order** and leave a visible duplicate flag (plus the warning). Examples: a `<fig>`
-  with both a `src=` and an inline body keeps the `src` (the head precedes the body); duplicate
-  citation keys / asset ids keep the appropriate one and flag the collision.
+- **Something defined twice → the later one wins, said in the run.** When two places define the same
+  thing, the later in source order wins, and the run says so once, at the later one. The page carries no
+  mark, because nothing on the page needs fixing (reply 40-113, Q6): a citation key given twice
+  (`library:duplicate-key`), an id given twice in the data store (`asset:duplicate-id`). An id given to
+  two elements is said the same way (`registry:duplicate-id`), and references resolve to the later one.
+  A tag given both a `src=` and words keeps the `src` (the head precedes the body), and flags the words
+  it leaves out.
 
 - **Missing information → a flag.** A reference to something that isn't there (a missing format on a
   dataset→table, an unresolved `@id` / `<xref>` / `<cite>`, an unsupported format word) leaves a visible

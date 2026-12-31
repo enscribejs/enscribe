@@ -105,9 +105,23 @@ function collectAssetPayload(content) {
  * (#190, mirroring __library-error): an unresolved @id / unsupported format / empty
  * payload shows a visible block naming the reference, never a broken <img src="@…">.
  *
- * The one function that makes an asset warning, and so the one that writes its message to the run, in
- * the page's words (`assetWarningWords`), at the tag it is about (#862; data-store.md). No caller writes
- * a message of its own beside it.
+ * The one function that makes an asset warning: it says it in the run (`sayAssetWarning`) and gives the
+ * node the page shows (#862; data-store.md). No caller writes a message of its own beside it.
+ *
+ * @param {string} ref     - the reference the warning names ('' when it names none)
+ * @param {string} message - what is wrong
+ * @param {object} [run]   - as `sayAssetWarning`'s
+ */
+export function makeAssetError(ref, message, run = {}) {
+  sayAssetWarning(ref, message, run);
+  return makeErrorNode('__asset-error', 'ref', ref, message);
+}
+
+/**
+ * The one function that writes an asset warning's message to the run, in the page's words (`assetWarningWords`), at
+ * the tag it is about. Used alone for what the run says and the page does not show: an id given twice, where the
+ * later declaration wins and nothing on the page needs fixing (principles.md, "Something defined twice"; reply
+ * 40-113, Q6).
  *
  * @param {string} ref     - the reference the warning names ('' when it names none)
  * @param {string} message - what is wrong
@@ -116,9 +130,8 @@ function collectAssetPayload(content) {
  * @param {object} [run.place] - the node the warning is about (its position places the message)
  * @param {string} [run.kind]  - the message's kind, `source:rule`
  */
-export function makeAssetError(ref, message, { file = null, place = null, kind = 'asset:unresolved' } = {}) {
+export function sayAssetWarning(ref, message, { file = null, place = null, kind = 'asset:unresolved' } = {}) {
   file?.message?.(assetWarningWords(ref, message), place ?? undefined, kind);
-  return makeErrorNode('__asset-error', 'ref', ref, message);
 }
 
 /**
@@ -218,20 +231,21 @@ export function buildAssetIndex(tree, file, options = {}) {
       if (!id) {
         // #395 (always-renders): an id-less declaration can never be consumed (no @id
         // names it) and <data> renders to nothing, so a vfile warning alone is invisible.
-        // Same visible flag its sibling failures (non-long-form, duplicate id) get.
+        // Same visible flag its sibling failure (non-long-form) gets.
         errors.push(makeAssetError('', `<${child.tagname}> in <data> has no #id — not registered in the data store`, { file, place: child, kind: 'asset:no-id' }));
         return true;                                          // malformed: leave it (inert), flagged
       }
       if (assets.has(id)) {
         // #190 cross-file merge: the same id declared in more than one <data>
         // block (e.g. two chapters of an assembled book). dataNodes are in
-        // document order, so the set() below keeps the LAST declaration; emit a
-        // visible always-renders collision flag — mirroring library-load's
-        // duplicate-citation-key handling, never a silent overwrite. One id
-        // namespace across assets + datasets (#313), so a cross-kind clash is caught too.
-        errors.push(makeAssetError('', isDataset
+        // document order, so the set() below keeps the LAST declaration; the run
+        // says so, as library-load says a key defined twice, and the page shows no
+        // flag: nothing on it needs fixing (principles.md, "Something defined twice";
+        // reply 40-113, Q6). One id namespace across assets + datasets (#313), so a
+        // cross-kind clash is said too.
+        sayAssetWarning('', isDataset
           ? `duplicate data-store id "${id}" declared in more than one <data> block — last declaration wins`
-          : `duplicate embedded-asset id "${id}" declared in more than one <data> block — last declaration wins`, { file, place: child, kind: 'asset:duplicate-id' }));
+          : `duplicate embedded-asset id "${id}" declared in more than one <data> block — last declaration wins`, { file, place: child, kind: 'asset:duplicate-id' });
       }
       if (isDataset) {
         // Pure opaque storage: the raw bytes + an optional format hint

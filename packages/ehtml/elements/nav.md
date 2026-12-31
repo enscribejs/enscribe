@@ -2,6 +2,7 @@
 semantic_role: navigation
 html_name: emd-nav
 category: navigation
+source_position: top
 semantic_family: structural-scaffolding
 html_output:
   element: nav

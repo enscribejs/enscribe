@@ -3,6 +3,7 @@ semantic_role: data
 html_name: emd-data
 html_words: data
 category: storage-hosts
+source_position: top
 semantic_family: stores
 html_output:
   element: data

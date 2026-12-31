@@ -2,6 +2,7 @@
 semantic_role: editor
 html_name: emd-editor
 category: structured-data-containers
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: editor

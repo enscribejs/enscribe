@@ -3,6 +3,7 @@ semantic_role: library
 html_name: emd-library
 html_words: data
 category: storage-hosts
+source_position: named
 semantic_family: stores
 html_output:
   element: library
@@ -71,6 +72,8 @@ enscribe_attributes:
         but import and import-jats fetches it, and so do a live page and the
         engine's renderAsync)".
 content:
+  shape:
+    contains: [opaque]
   becomes: 'parsed entries (registered in citation system)'
   notes: |
     Content is preserved verbatim and parsed by a format-specific parser.

@@ -2,6 +2,7 @@
 semantic_role: abstract
 html_name: emd-abstract
 category: metadata
+source_position: top
 semantic_family: declarations-and-metadata
 html_output:
   element: abstract

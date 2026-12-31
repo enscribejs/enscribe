@@ -76,7 +76,7 @@ consuming element decides how to present the opaque bytes.>
 
 <## Specification ##>
 
-<`category`> <`storage-hosts`> · eHTML <`<library>`> · JATS <i | (does not translate)> · <`content`> <`empty`> → <`<parsed entries (registered in citation system)>`>
+<`category`> <`storage-hosts`> · eHTML <`<library>`> · JATS <i | (does not translate)> · <`content`> <`opaque`> → <`<parsed entries (registered in citation system)>`>
 
 <table md>
 | attribute | kind | values / default | notes |

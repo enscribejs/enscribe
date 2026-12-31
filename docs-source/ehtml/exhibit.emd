@@ -30,7 +30,7 @@ minipage take their caption the same way (ruled 2026-12-22, #676).>
 
 <## Specification ##>
 
-<`category`> <`frameables`> · eHTML <`<diagram>`> · JATS <`fig[specific-use=enscribe-dsl-mermaid]`> (maps with a choice) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`frameables`> · eHTML <`<diagram>`> · JATS <`fig[specific-use=enscribe-dsl-mermaid]`> (maps with a choice) · <`content`> <`opaque`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -407,7 +407,7 @@ down is a tag of the box's document.>
 
 <## Specification ##>
 
-<`category`> <`frameables`> · eHTML <`<svg>`> · JATS <`graphic`> (maps) · <`content`> <`empty`> → <`<raw-svg-source>`>
+<`category`> <`frameables`> · eHTML <`<svg>`> · JATS <`graphic`> (maps) · <`content`> <`opaque`> → <`<raw-svg-source>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -484,7 +484,7 @@ further down is a part of the SVG, kept as written.>
 
 <## Specification ##>
 
-<`category`> <`frameables`> · eHTML <`<table>`> · JATS <`table-wrap`> (maps), not working yet (a known problem) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`frameables`> · eHTML <`<table>`> · JATS <`table-wrap`> (maps), not working yet (a known problem) · <`content`> <`opaque`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |

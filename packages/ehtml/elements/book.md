@@ -2,6 +2,7 @@
 semantic_role: book
 html_name: emd-book
 category: document-containers
+source_position: top
 semantic_family: structural-scaffolding
 html_output:
   element: book

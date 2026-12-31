@@ -439,13 +439,16 @@ function spliceSource(node, baseSrc, chain, ctx) {
 // The element a structural entry opens where it stands, its `src` taken off, whether its file is brought in or not
 // (§Transclusion, point 2; §Recursion and cycles): its title is the one the entry writes, else `untitled`, its file's
 // (none when its file gives none or is not read: the part has no title, #587); a book part says the file it names
-// (`_srcFile`). Assembly sees the title the entry writes as its text; a run, which has read it, as its nodes. Shared by
-// the splice and by the marking of an entry not followed (markIncludesNotFollowed), so the two cannot differ.
+// (`_srcFile`, the file it is written in, as a part written inside that file says it too). Every entry says the file it
+// names as its own (`_ownFile`): a part or a section kept in a file of its own, which a list names it by where a name is
+// needed and it has no number and no title (title.md, "Names where they are needed"). Assembly sees the title the entry
+// writes as its text; a run, which has read it, as its nodes. Shared by the splice and by the marking of an entry not
+// followed (markIncludesNotFollowed), so the two cannot differ.
 function entryElement(node, untitled, composed) {
   // #506: trim ASCII spacing only, never a no-break or ideographic space in a pipe title (titleWords).
   const written = typeof node.content === 'string' ? titleWords(node.content) : node.content;
   const hasTitle = Array.isArray(written) ? written.length > 0 : Boolean(written);
-  const element = { ...node, kwargs: stripSrc(node.kwargs), content: hasTitle ? written : untitled };
+  const element = { ...node, kwargs: stripSrc(node.kwargs), content: hasTitle ? written : untitled, _ownFile: composed };
   return isBookPartEntry(node) ? { ...element, _srcFile: composed } : element;
 }
 

@@ -42,8 +42,8 @@ The second paragraph of the note.> The sentence goes on.
 </minipage>
 
 A footnote holds paragraphs, and in them lists, code and equations, but not a
-heading. A heading written inside one is flagged and shown as an ordinary line of the
-note, with no number and no entry in the contents. A box, an <`<aside>`> or a
+heading. A heading written inside one is shown as you typed it, and the run says so:
+it has no number and no entry in the contents. A box, an <`<aside>`> or a
 <`<frame>`>, may hold a heading.
 
 A tag inside a block quote or a list item ends with it at the latest: a new list

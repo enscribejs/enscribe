@@ -51,7 +51,8 @@ stylesheet's business (#631): a class on the list, not a flag or a setting.
 
 **What an author wrote is never dropped without a word.** What stands before a list's first item is said, and
 kept as written before the list. An item written with a bar, `<li | x>`, is an item like any other. A heading in an
-item is shown as an ordinary line with its mark, as in a footnote, and is not a section (#616). A task list's box,
+item is shown as typed, with a warning, as in a footnote, and is not a section (#616; `shorthand-syntax.md`, "What each
+place reads"). A task list's box,
 `[ ]` or `[x]`, is the item's own words, printed as typed (#481).
 
 ## Recognition

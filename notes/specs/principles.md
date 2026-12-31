@@ -46,7 +46,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A setting written in a document it does not apply to is said in the run (Q8: "Yes").
 - A loss that Enscribe does not warn about yet is listed for authors: a loss of an import or an export on the page "What translates" (`docs-gen/known-problems.json`), any other on the page "Known rough edges" (`notes/decisions.md`, "Rare cases and missing warnings").
 
-**Not yet:** a list of references written in a table's cell is said in the run and not marked on the page (`interpreter.md`, "the rule on rare combinations"). The warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied. A setting such as `+chapter-nav` in an article is accepted and does nothing, with no message.
+**Not yet:** a list of references written in a table's cell is said in the run and not marked on the page (`interpreter.md`, "the rule on rare combinations"). In a document written in HTML, the warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied (in Enscribe's own form, such a `<config>` is shown as typed and not applied: `shorthand-syntax.md`, "What each place reads"). A setting such as `+chapter-nav` in an article is accepted and does nothing, with no message.
 
 ### 3. One rule for every case, the one an author expects
 

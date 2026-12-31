@@ -20,12 +20,11 @@ re-resolves untouched. This is why the slug must **not** come from the nav — i
 supplied identity, a menu move would change the slug and break every link.
 
 > Change from today: **both** builds have made this move — each sources the slug from the
-> page's own `<meta>` (explicit `<meta slug=…>`, else the slugified `<meta>` title — full three-tier
-> order below). The **static** build reads the `<meta>` slug in `static-website.js`; the **live** path
-> now holds each page's source too, so it remaps the nav-model slug to the same `<meta>` identity in
-> `browser.js` (#318) rather than keeping the nav-menu-title slug the structuring pass first assigns. In
-> both paths, the nav `<item>` keeps `src` (which page) and the menu label (display text) but no
-> longer defines the slug.
+> page's own `<meta>` (explicit `<meta slug=…>`, else the slugified `<meta>` title — full
+> order below). Both read every page once and name it from its run, through one function,
+> `settlePageNames` (`website.md`, "Page identity"), rather than keeping the nav-menu-title slug the
+> structuring pass first assigns. The nav `<item>` keeps `src` (which page) and the menu label (display
+> text), which names a page only when the page gives no name of its own.
 
 ## Slug — the page's identity
 Taken from the **first of these that exists**:

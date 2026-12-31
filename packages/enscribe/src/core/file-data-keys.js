@@ -22,12 +22,12 @@ export const ENSCRIBE_DOC_TYPE           = 'enscribeDocType';
 // reads the file again for its title.
 export const ENSCRIBE_TITLE           = 'enscribeTitle';
 // A website page's fixed name as the reading found it: the `slug` of its title block (null with none), written beside its
-// title by the same step (plugins/title-block.js). resolvePageSlug reads it from the lift it makes; a run of the page
-// records it too, which no step reads yet: session 29's site-names-once is to name a page from its run (website.md,
-// "Page identity"). Unlike the retired ENSCRIBE_PAGE_SLUG (below), it has a reader.
+// title by the same step (plugins/title-block.js). The page's run records it, and the site's namer reads it there
+// (settlePageNames, master-document/live-website.js; website.md, "Page identity"). Unlike the retired
+// ENSCRIBE_PAGE_SLUG (below), it has a reader.
 export const ENSCRIBE_SLUG            = 'enscribeSlug';
 // (#300/#299 slice 1) ENSCRIBE_PAGE_SLUG was retired: it was set by doc-type.js but read by nobody;
-// the page slug now comes from the ONE three-tier resolver (resolvePageSlug, website-structuring.js).
+// a page's name now comes from the one namer of a site's pages (settlePageNames, master-document/live-website.js).
 // #36 strict mode: the resolved strictness mode ('off' | 'sigil' | 'canonical'),
 // set by resolveStrictMode before recursive-content so the sub-parse inner
 // processor (and the strict lint) can read it.

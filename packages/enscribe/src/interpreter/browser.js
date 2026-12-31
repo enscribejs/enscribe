@@ -36,8 +36,9 @@ import {
   resolveAssemblyStrict,
   rewriteCrossPageHrefs,
   routesToAddresses,
-  resolvePageSlug,
-  allocatePageSlug,
+  settlePageNames,
+  pageFileStem,
+  notNumbered,
   renderNotFoundView,
   pageErrorViewHtml,
   notFoundViewHtml,
@@ -1190,16 +1191,18 @@ function editArticle({ region, file, changes, undrawn, render, reading = null, e
  * @param {string|null} [o.standing] - the chapter `region` shows already, on a built page
  * @param {boolean} [o.undrawn] - it has a change that `region` does not show yet
  * @param {string|null} [o.here] - the book's folder from the project's top, for the include chain (#1060)
+ * @param {string} [o.cover] - the cover's name, which no chapter takes (buildLiveBook): a website's page's own file's
+ *   (pageFileStem), so its chapters are named as on the built site (#1125)
  * @returns {{ route: () => (Promise<void>|undefined), edit: () => Promise<void>, bookNav: object|undefined }} `route`:
  *   show what the address says; `edit`: show the standing chapter to the control
  */
 function liveBook({
   region, proc, source, masterName, numbered = null, file = null, loaded, load = null, changes = pageChanges(textsIn(loaded)), control, debounceMs = 250,
   pageSlug = null, fileData = () => ({}), trailing, finish = (html) => html, addresses = new Map(), standing = null, undrawn = false,
-  here = null,
+  here = null, cover = undefined,
 }) {
   // `addresses`, the chapters' addresses, stay while the book is edited.
-  let model = numbered ? buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName }) : null;
+  let model = numbered ? buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName, cover }) : null;
   let ctx = { proc, file };
   const views = new Map();        // COVER_STEM | a chapter's stem → its reading view, until a source changes
   const viewOf = (stem) => {
@@ -1221,7 +1224,7 @@ function liveBook({
   const build = (by) => {
     rebuilder ??= createIncrementalRebuilder({
       masterSource: source, sources: changes.texts, proc, loadedSources: loaded, pageSlug, masterName, fileData, trailing, addresses,
-      readFallback: (src) => reader.readFile(src), here,
+      readFallback: (src) => reader.readFile(src), here, cover,
     });
     reader = by;
     try {
@@ -1606,8 +1609,10 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
       },
     });
   } else {
+    // A chapter it gains is named as the build names one, beside the cover at the page's file (#1125).
+    const cover = references.pages[page.slug]?.file?.replace(/\.html$/, '');
     await liveBook({
-      ...shown, ...book, source: source.files[source.main], pageSlug: page.slug, fileData: () => links.data(page.slug), finish, addresses, standing: page.chapter,
+      ...shown, ...book, source: source.files[source.main], pageSlug: page.slug, fileData: () => links.data(page.slug), finish, addresses, standing: page.chapter, cover,
     }).edit();
   }
 }
@@ -1958,53 +1963,20 @@ export async function mountLiveWebsite(target, source, options = {}) {
     }
     return { p, src, isBook, loaded };
   })().catch((err) => failedToLoad(p, `could not load "${p.src}": ${readFailureReason(err)}`, readFailureReason(err)))));
-  // Assemble a book master to a FRESH pre-runSync tree from its cached (pre-fetched) children — re-parse
-  // only, no re-fetch. resolve is identity (the loaded map is keyed by the raw child src).
-  // SLUG IDENTITY (#318): the live path now holds each page's source, so resolvePageSlug reads its
-  // `<meta slug>` / `<meta title>` (tiers 1-2), not just the nav title (tier 3) the nav-model pass saw.
-  // Remap the nav model's page.slug to the resolved identity (so the chrome links AND the router key on the
-  // same slug), exactly as the static build does; collisions always-render (allocatePageSlug).
+  // Each page as the site keeps it, before it is named: a page that failed to fetch or parse, a page written in the menu,
+  // or a page and its source.
   const dirOfSrc = (s) => { const i = String(s).lastIndexOf('/'); return i < 0 ? '' : String(s).slice(0, i); };
   const loadedBySrc = new Map();               // a page's src → the files it read, and those its editor fetched since (#629)
-  const usedSlugs = new Set();
-  // A page named by its label in the menu, in the menu's order, as the site's build names it (static-website.js,
-  // settlePageSlug): one written in the menu, and one that could not be loaded, which has no source to name it. So no
-  // other page takes its name, and a collision is said (website.md, "Page identity").
-  const nameByLabel = (p) => {
-    const { slug: baseSlug, title, cutFrom } = resolvePageSlug({ source: null, navTitle: p.title || p.slug, src: p.src ?? null });
-    const slug = allocatePageSlug(baseSlug, false, usedSlugs, (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}")`));
-    if (cutFrom) console.warn(`enscribe website: a page's title is too long for a name: the page is named "${slug}"`);
-    p.slug = slug;
-    return { slug, title };
-  };
   const pageData = fetched.map(({ p, src, isBook, loaded, error, inline }) => {
     // #405: a page that failed to fetch/parse becomes an ERROR PAGE in the model — its nav
     // entry stays (the universal shell keeps routing), the router renders the shared
     // failed-page view for its slug, and it is excluded from Phase-1 composition.
-    if (error != null) {
-      const { slug } = nameByLabel(p);
-      return { slug, isError: true, errorReason: error, title: p.title || slug };
-    }
-    // #419: an inline `<item | Title>` page — the zero-length-splice case. Its authored body IS its
-    // content (no source file), the slug comes from the nav title (tier 3 — an inline body carries no <meta>),
-    // isBook is false. Each read of it is readPage's of its body (website.md, "One reading of a page"). Its files
-    // are read from the site's top, where its name (`<slug>.emd`, which no file has) stands.
-    if (inline) {
-      const { slug, title } = nameByLabel(p);
-      return {
-        resolved: { sourcePath: `${slug}.emd`, pageDir: '' }, source: '',
-        body: p.body ?? [], slug, isBook: false, inline: true,
-        title: title || p.title || slug, isDerived: true,
-      };
-    }
-    const { slug: baseSlug, pinned, title, ownTitle, cutFrom } = resolvePageSlug({ source: src, navTitle: p.title || p.slug, src: p.src });
-    p.ownTitle = ownTitle;                     // the menu's entry shows it where the menu writes no label (menuName)
-    // #403 (deferred row): the live surface now passes the allocator's collision callback —
-    // a pinned <meta slug> duplicate warns instead of silently colliding (static parity).
-    const slug = allocatePageSlug(baseSlug, pinned, usedSlugs,
-      (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}"${kind === 'pinned' ? ' — pinned slugs are not renamed; the pages collide on ?page=' : ''})`));
-    if (cutFrom) console.warn(`enscribe website: page "${p.src}": its title is too long for a name: the page is named "${slug}"`);
-    p.slug = slug;                             // remap the nav model entry → the chrome's ?page= links use it
+    if (error != null) return { p, isError: true, errorReason: error };
+    // #419: an inline `<item | Title>` page — the zero-length-splice case. Its authored body IS its content (no source
+    // file), isBook is false. Each read of it is readPage's of its body (website.md, "One reading of a page"). Its files
+    // are read from the site's top, where its name (`<name>.emd`, as the menu names it, which no file has) stands, as on
+    // the built site.
+    if (inline) return { p, resolved: { sourcePath: `${p.slug}.emd`, pageDir: '' }, source: '', body: p.body ?? [], isBook: false, inline: true };
     loadedBySrc.set(p.src, loaded ?? {});   // every page's files, kept: what a read fetches later joins them (#629, #1070)
     // #404 marker 7 (live surface, as the static build): the menu's text after this page's item JOINS the page; each
     // read adds it (readPage: at an article's end, `trailing`; in a book's last chapter, `bookTrailing`, #433).
@@ -2012,14 +1984,10 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // BOTH phases (composeSiteRegistry harvest + renderPageInto render), splicing into the last chapter —
     // the live mirror of the static path. No longer dropped/warned.
     const bookTrailing = isBook && p.body && p.body.length > 0 ? p.body : undefined;
-    // title + isDerived back the authored `<a {slug}>` auto-label + derived-slug warning (#318), computed the
-    // SAME way the static build does (resolvePageSlug's title, else the nav title; un-pinned ⇒ derived).
     // `trailing`: the interstitial an ARTICLE page ends with, for a render of its edited source (#718).
     const trailing = !isBook && p.body && p.body.length > 0 ? p.body : undefined;
-    return { resolved: { sourcePath: p.src, pageDir: dirOfSrc(p.src) }, source: src, slug, isBook, bookTrailing, trailing, title: title || p.title || slug, isDerived: !pinned };
+    return { p, resolved: { sourcePath: p.src, pageDir: dirOfSrc(p.src) }, source: src, isBook, bookTrailing, trailing };
   });
-  // Each item that names a page's file again takes the slug its page settled, so its link in the menu leads there.
-  for (const [p, { first }] of again) Object.assign(p, { slug: first.slug, ownTitle: first.ownTitle });
 
   // A page read once (readPage; website.md, "One reading of a page"): its main file, or its text in the menu, put together
   // from the files `reader` has, with the menu's text after its item, in the pipeline `pipe`. Every read of a page is
@@ -2037,21 +2005,47 @@ export async function mountLiveWebsite(target, source, options = {}) {
     });
   };
 
-  // PHASE 1 — number each page NATIVELY (article as an article; a book as a book, chapters intact), harvest,
-  // and MERGE one site cross-reference registry + the read-through seed: the SAME browser-pure composition core the
-  // static build calls (master-document/compose-site.js, #324 step 1), given each page read once with no site data,
-  // from the files fetched for it at load.
-  const { idToOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
-    pages: pageData.filter((pd) => !pd.isError),
-    pageAt: () => ({ folder: '', file: 'index.html' }),   // the live owner→URL is the owner KEY (?page=slug), not a path
-    read: (pd) => {
-      const loaded = loadedBySrc.get(pd.resolved.sourcePath) ?? {};
-      return readOnePage(pd, {
+  // PHASE 1 — each page read once, with no site data, from the files fetched for it at load (website.md, "One reading
+  // of a page"); a read that fails is said under the page's name, once the pages are named, and adds nothing.
+  const sayOnConsole = (m) => { if (typeof console !== 'undefined' && console.warn) console.warn(`enscribe website: ${m}`); };
+  const readFailed = new Map();
+  for (const pd of pageData) {
+    if (pd.isError) continue;
+    const loaded = loadedBySrc.get(pd.resolved.sourcePath) ?? {};
+    try {
+      pd.run = readOnePage(pd, {
         reader: filesInHand(loaded), path: pd.resolved.sourcePath, data: { [ENSCRIBE_LOADED_SOURCES]: loaded },
         pipe: getPipeline({ ...pipelineOptions, assetsDir: pd.resolved.pageDir }),
       });
-    },
-    warn: (m) => { if (typeof console !== 'undefined' && console.warn) console.warn(`enscribe website: ${m}`); },
+    } catch (err) { pd.run = null; readFailed.set(pd, err); }
+  }
+  // SLUG IDENTITY (#318; website.md, "Page identity"): every page named from its run, by the one namer the built site
+  // asks too (settlePageNames): its `<meta slug>`, else its title, else its label in the menu, else its file's name, the
+  // name `not-found` the site's own (#1124); a page written in the menu, or one that failed, by its label. The nav
+  // model's entries take the names, so the chrome's links and the router key on them, and each item that names a page's
+  // file again takes its page's. What the namer finds is said on the site's record, the main file's run, printed as a
+  // run's messages are, naming the page's file.
+  const names = settlePageNames(pageData.map((pd) => {
+    const ownFile = !pd.isError && !pd.inline;
+    return { entry: pd.p, run: ownFile ? pd.run?.file ?? null : null, file: ownFile ? pagePath(pd.p.src) : null };
+  }), { again, record: navFile, told: (message) => routeMessagesToConsole({ messages: [message] }) });
+  pageData.forEach((pd, i) => {
+    // title + isDerived back the authored `<a {slug}>` auto-label + derived-slug warning (#318), the same as on the
+    // built site: the page's name where a name is needed; a name not from a `<meta slug>` is derived, a failed page's
+    // is not said to be (the built site keeps no word of one).
+    Object.assign(pd, { slug: names[i].slug, title: names[i].title, ...(pd.isError ? {} : { isDerived: !names[i].pinned }) });
+    if (readFailed.has(pd)) sayOnConsole(notNumbered(pd.slug, readFailed.get(pd)));
+  });
+
+  // Then each page's records are kept under its name, and MERGED into one site cross-reference registry + the
+  // read-through seed: the SAME browser-pure composition core the static build calls (master-document/compose-site.js,
+  // #324 step 1). A book's cover keeps the name its page's own file is built at (pageFileStem), so its chapters are
+  // named as on the built site (#1125); the rest of the live owner→URL is the owner KEY (?page=slug), not a path.
+  const coverOf = (pd) => pageFileStem(pageMasterName(pd.resolved.sourcePath), pd.p === home);
+  const { idToOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
+    pages: pageData.filter((pd) => !pd.isError),
+    pageAt: (pd) => ({ folder: '', file: `${coverOf(pd)}.html` }),
+    warn: sayOnConsole,
   });
   const homeSlug = home?.slug ?? null;
   const pageBySlug = new Map(pageData.map((pd) => [pd.slug, pd]));
@@ -2269,6 +2263,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
           numbered, file, loaded, load: pageReader(src), here: pageFolder(src), changes: changesFor(pd.slug, textsIn(loaded), pageFolder(src), { reads: () => pd.reads ?? [] }),
           control, debounceMs,
           pageSlug: pd.slug, fileData, trailing: pd.bookTrailing, finish: (html, own) => links.finish(html, pd.slug, own),
+          cover: coverOf(pd),   // its chapters named as Phase 1 named them (#1125)
         });
         if (firstShown) sayCutNamesOnce(file);
         // #420: the conditional book-nav CSS, as the standalone mount injects it. Idempotent-update: navigating between

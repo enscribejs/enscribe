@@ -153,8 +153,9 @@ function nameLines(said) {
   }
   return out;
 }
-/** Whether a line says its message with this kind: the command prints `… taken page-name`, a page `… [page-name:taken]`. */
-const withKind = (line, kind) => line.includes(`[${kind}]`) || new RegExp(`\\s${kind.split(':').reverse().join(' ')}\\s*$`).test(line);
+/** Whether a line says its message with this kind: the command prints `… taken page-name` (in columns, so with one space
+ *  or more between), a page `… [page-name:taken]`. */
+const withKind = (line, kind) => line.includes(`[${kind}]`) || new RegExp(`\\s${kind.split(':').reverse().join('\\s+')}\\s*$`).test(line);
 
 // ── jsdom, as a browser for the live page and the copy (as one-site-both-ways.test.js installs it). ──
 function installDom(url, fetchFile) {

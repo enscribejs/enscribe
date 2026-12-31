@@ -17,6 +17,10 @@
 // page now keeps BOOK numbering on both surfaces. There is now ONE composition path, no flatten.
 
 import { escapeHtmlAttr } from '../core/escape-html.js';
+import { nameWhereNeeded } from '../core/name-where-needed.js';
+import { composeRel, fileStem } from '../core/paths.js';
+import { ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
+import { slugifyPage, titleName, tooLongForAName, uniqueId } from '../interpreter/lib/slugs.js';
 
 // The shared 4-entity attribute escaper (#316/1-A), wrapped to keep the inline copy's null-safe
 // guard (escapeHtmlAttr coerces null→"null"; here an absent value → ""). Byte-identical to the
@@ -102,6 +106,91 @@ export function menuPages(pages, fileOf) {
   const home = homePage(pages, again);
   return { again, home: home.page, said: [...[...again.values()].map((a) => a.said), home.said].filter(Boolean) };
 }
+
+/**
+ * Every page of a website named, in the menu's order, for the built site and the live site alike (website.md, "Page
+ * identity"; design-one-site-maker-1.md, step 2). A page's name is a name where a name is needed (nameWhereNeeded;
+ * title.md, "Names where they are needed"): its `<meta slug>`, the author's words for this place; else its title; else
+ * its label in the menu; else its file's name; else `page`, each as a name keeps it (slugifyPage; a title or a label
+ * cut to a name's length, titleName). Its `<meta slug>` and its title are those its run records (ENSCRIBE_SLUG,
+ * ENSCRIBE_TITLE), so no page is read again for its name; a page with no run, one written in the menu or one that was
+ * not read, is named by its label. The site's "page not found" page has the name `not-found` first. A name another
+ * page has already is changed, `-2`, `-3`, unless a `<meta slug>` gives it: that is never changed. Each item that names
+ * a page's file again (`again`, pagesNamedAgain) takes its page's name. Each page's menu entry is given its name
+ * (`slug`) and its own title (`ownTitle`, which an entry with no label shows).
+ *
+ * Each fact it finds is said once, in one sentence, on the site's `record` (delivery-modes.md, "Diagnostics"): a message
+ * of its kind about the page's file (a name is a fact of the whole page, so it names no line), or at the item's place in
+ * the main file for a page with no file of its own; `told(message)` is called with each (the live site prints it). The
+ * menu's own step asks it with no run and no record, and says nothing (website-structuring.js), so a page named by its
+ * label has the same name there.
+ *
+ * @param {Array<{ entry: object, run?: import('vfile').VFile|null, file?: string|null }>} pages - in the menu's order:
+ *   the menu's entry (flattenNavPages), the page's run, and its file from the site's top (null for none)
+ * @param {{ again?: Map<object, { first: object }>, record?: import('vfile').VFile|null, told?: (message: object) => void }} [o]
+ * @returns {Array<{ slug: string, pinned: boolean, title: string }>} for each page, in order: its name, whether its
+ *   `<meta slug>` gives it, and the words a link to it with none of its own shows (nameWhereNeeded)
+ */
+export function settlePageNames(pages, { again = new Map(), record = null, told = () => {} } = {}) {
+  const used = new Set([NOT_FOUND_SLUG]);
+  const holders = new Map([[NOT_FOUND_SLUG, NOT_FOUND_PAGE]]);
+  const named = pages.map(({ entry, run = null, file = null }) => {
+    const fixed = run?.data?.[ENSCRIBE_SLUG] ?? null;
+    const ownTitle = run?.data?.[ENSCRIBE_TITLE] ?? '';
+    const label = entry.title ?? '';
+    const written = fixed == null ? '' : slugifyPage(fixed);
+    const fromTitle = { words: ownTitle, ...titleName(ownTitle) };
+    const fromLabel = { words: label, ...titleName(label) };
+    const base = nameWhereNeeded({
+      written, title: fromTitle.name, other: fromLabel.name, file: entry.src == null ? null : slugifyPage(fileStem(entry.src)), fixed: 'page',
+    });
+    const pinned = written !== '';
+    const byLabel = run == null;
+    const say = (sentence, kind) => {
+      if (!record) return;
+      const message = record.message(sentence, file != null ? undefined : entry.place, kind);
+      if (file != null) message.file = composeRel(String(record.path ?? ''), file);
+      told(message);
+    };
+    if (pinned && written !== fixed) say(nameWritten(fixed, written), 'page-name:written');
+    let slug = base;
+    if (used.has(base)) {
+      if (pinned) say(`${holders.get(base)} has the name "${base}" already: a <meta slug> is never changed, so a link to "${base}" `
+        + `leads to this page alone. To choose another name, change its <meta slug>.`, 'page-name:taken');
+      else {
+        slug = uniqueId(base, used);
+        say(`${holders.get(base)} has the name "${base}" already: this page is named "${slug}". To choose another name, `
+          + `${byLabel ? 'give it another label in the menu' : 'give it a <meta slug> or another title'}.`, 'page-name:taken');
+      }
+    } else used.add(base);
+    // Who has a name, as a later page is told: a page by its file, or the name the menu writes for one it does not read.
+    if (!holders.has(slug)) holders.set(slug, (file ?? entry.src) != null ? `the page "${file ?? entry.src}"` : `the menu's page "${label}"`);
+    // A name made from a title or a label too long for one is cut (titleName, #1054): said with the name written.
+    const cut = pinned ? null : [fromTitle, fromLabel].find((from) => from.name === base && from.whole);
+    if (cut) say(tooLongForAName(cut.words, slug, byLabel ? 'shorten its label in the menu' : 'give the page a <meta slug>'), 'page-name:cut');
+    Object.assign(entry, { slug, ownTitle });
+    return { slug, pinned, title: nameWhereNeeded({ title: ownTitle, other: label, file: entry.src, fixed: slug }) };
+  });
+  for (const [entry, { first }] of again) Object.assign(entry, { slug: first.slug, ownTitle: first.ownTitle });
+  return named;
+}
+
+/** Who has the name `not-found` before any page: the site's "page not found" page (NOT_FOUND_SLUG). */
+const NOT_FOUND_PAGE = 'the site\'s "page not found" page';
+
+/** The one sentence of a `<meta slug>` written another way than a name keeps it (settlePageNames). */
+const nameWritten = (fixed, name) => `its <meta slug="${fixed}"> gives the name "${name}": a name keeps lower-case letters and `
+  + `digits, with a hyphen between words. Link to the page as <a ${name}>.`;
+
+/**
+ * The name a page's own file is built at, without `.html` (spec-internal-links.md, "Output URLs"): the home page's
+ * `index`, another's its main file's name (`thesis` for `thesis.emd`, `index` for `guide/index.emd`). A book's cover
+ * stands there, so none of its chapters takes the name, in either phase of either site (#1125).
+ * @param {string} main - the page's main file's name
+ * @param {boolean} home - the page is the site's home page
+ * @returns {string}
+ */
+export const pageFileStem = (main, home) => (home ? 'index' : fileStem(main));
 
 // #404 routing invariant, point 3: a link whose target page is not among the emitted pages routes to
 // ONE graceful not-found view — "the same view the `?page=` router already has for unknown pages." The

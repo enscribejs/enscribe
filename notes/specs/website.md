@@ -582,9 +582,8 @@ and never halt rendering. The one boundary is structural rather than content: a 
   build — `composeSiteRegistry` (the live #300, step 2 — #314/#324): it fetches each page's source (and
   a book page's chapter children), numbers every page in its **native** scope, and resolves cross-page
   `<xref>`s off the one merged registry. Nothing flattens; a book page keeps **book** numbering
-  (`figure 2.1`), the composition's observable signature. Page **identity** converged too — the live
-  path now loads page sources, so it resolves the pinned/derived slug (tiers 1–2), not just the nav-tier
-  slug. The old page-scope `buildWebsiteTree` / `isWebsiteAssembly` assembly is **gone**: the
+  (`figure 2.1`), the composition's observable signature. Page **identity** converged too — both
+  sites name every page from its run, through one function (`settlePageNames`, §Page identity). The old page-scope `buildWebsiteTree` / `isWebsiteAssembly` assembly is **gone**: the
   parity-corpus slice (**#320**) deleted the flatten (`buildWebsiteTree` / `buildLiveWebsite` /
   `renderLiveWebsitePage`) and the `numbering.js` `'page'`-scope branch, and reworked
   `website-xref.test.js` into a direct static≡live parity corpus that drives the real static build and

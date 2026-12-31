@@ -79,8 +79,10 @@ export const ENSCRIBE_NOTE_MARKS         = 'enscribeNoteMarks';
 // S1 (#246): the website navigation model — the ordered page/group tree built by
 // enscribeWebsiteStructuring from the master's <nav> (the Quarto-style tree that is
 // BOTH the site's page set and its menu). Shape: { entries: [...] } where each entry is
-//   { kind: 'page',  title, slug, src }    — an external page (<item src | Title>)
+//   { kind: 'page',  title, slug, src, body, refused? } — an external page (<item src | Title>), with the menu's text
+//                                          after it; `refused`: why its file is not read (a web address, #1050)
 //   { kind: 'page',  title, slug, body }   — an inline page (<item | Title> + body)
+//   either page may carry `homepage` (true or false), as its item writes the flag (homePage; website.md, "The home page")
 //   { kind: 'group', title, children }     — a grouping (<nav-group title> … </nav-group>)
 // The S2 live render reads this to build the ?page= router + the sidebar/top bar; no
 // rendering happens in S1 (the model is the product). Per R1 the model lives here on

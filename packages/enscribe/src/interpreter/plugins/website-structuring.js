@@ -135,6 +135,10 @@ function titleText(node) {
 
 const isEntry = (n) => isEnscribeTag(n, 'item') || isEnscribeTag(n, 'nav-group');
 
+// An item's `homepage` flag, as the gate read it (`+homepage`, `-homepage`, `homepage=true|false`), for homePage (the
+// master-document's live-website.js; website.md, "The home page"; #833). An item that does not write it carries none.
+const homepageOf = (node) => (typeof node.booleans?.homepage === 'boolean' ? { homepage: node.booleans.homepage } : {});
+
 /**
  * Walk one content array (the `<nav>`'s, or a `<nav-group>`'s) into ordered model entries.
  *
@@ -171,13 +175,13 @@ function walkEntries(content, assignSlug, file, menuText) {
         // the reason (partNotRead), and every build shows its failed page with it.
         const why = partNotRead(src);
         const refused = why === null ? null : `could not load <item src=${src}>: ${why}`;
-        entries.push({ kind: 'page', title, slug, src, body, ...(refused ? { refused } : {}) });
+        entries.push({ kind: 'page', title, slug, src, body, ...homepageOf(node), ...(refused ? { refused } : {}) });
       } else {
         // Inline page — open marker; its body is the following non-entry siblings (peer-closed by the next
         // <item>/<nav-group> or end of this array), its menu's text.
         const body = menuText.get(node) ?? [];
         i = pastText(i + 1);
-        entries.push({ kind: 'page', title, slug: assignSlug(title, null), body });
+        entries.push({ kind: 'page', title, slug: assignSlug(title, null), body, ...homepageOf(node) });
       }
     } else if (isEnscribeTag(node, 'nav-group')) {
       // A grouping — its <item> children are already parser-nested in its content.

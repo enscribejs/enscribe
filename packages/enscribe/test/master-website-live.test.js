@@ -56,6 +56,10 @@ const FILES = {
   'twice-other.emd': 'Other notes, under the same label.\n',
   'twice-real.emd': 'The real draft.\n',
   'twice-alpha.emd': '<meta type=article slug=alpha>\n<title | Alpha>\n</meta>\n\nA draft with a name of its own.\n',
+  // A menu whose home page is not its first page (website.md, "The home page"; #833).
+  'marked-blog.emd': 'The posts.\n',
+  'marked-about.emd': 'About the shore.\n',
+  'marked-welcome.emd': 'Welcome to the shore.\n',
   // #629: files the author names while editing a page, read next to it.
   'tide-gauges.emd': 'Words about tide gauges, from a file of their own.\n',
   'harbour-marks.emd': 'Words about harbour marks, from a file named just before leaving.\n',
@@ -891,6 +895,52 @@ export async function run() {
         ['?page=alpha', '?page=draft', '?page=draft-2'], 'the page that cannot be loaded takes the name its label gives; the later page takes -2');
       assert.equal(warned.filter((w) => /collision/.test(w)).length, 1, `the collision is said once: ${JSON.stringify(warned)}`);
       console.log('PASS: a page that cannot be loaded (live) is named by its label, as the build names it; the collision is said once');
+    } finally {
+      console.warn = consoleWarn;
+      restoreDom(orig);
+    }
+  }
+
+  // ── The home page is the page an item marks +homepage (website.md, "The home page"; #833): the site's own address
+  //    shows it, the site's name links to it, the menu keeps its order, and a page that is not there leads back to it;
+  //    two marked, the first is the home page, and the console says so once, naming both, as the site's build does; an
+  //    item that names a page's file again marks that page ──
+  {
+    const { dom, orig } = installDom();
+    const warned = [];
+    const consoleWarn = console.warn;
+    console.warn = (...a) => { warned.push(a.join(' ')); };
+    const site = (about, welcome) => [
+      '<meta type=website>', '<title | Shore>', '</meta>', '',
+      '<nav>', '<item src="marked-blog.emd" | Blog>', `<item src="marked-about.emd"${about} | About>`, `<item src="marked-welcome.emd"${welcome} | Welcome>`, '</nav>',
+    ].join('\n');
+    try {
+      const root = await mountLiveWebsite('#root', site('', ' +homepage'));
+      const content = () => root.querySelector('[data-enscribe-content]').innerHTML;
+      assert.ok(content().includes('Welcome to the shore.'), `the site's own address shows the marked page: ${content().slice(0, 200)}`);
+      assert.strictEqual(root.querySelector('.enscribe-site-header .enscribe-site-brand').getAttribute('href'), '?page=welcome', "the site's name links to it");
+      assert.deepStrictEqual([...root.querySelectorAll('.enscribe-site-header a')].map((a) => a.textContent).filter((w) => /^(Blog|About|Welcome)$/.test(w)),
+        ['Blog', 'About', 'Welcome'], 'the menu keeps its order');
+      popTo(dom, '?page=blog');
+      assert.ok(content().includes('The posts.'), 'the first page of the menu is a page of its own');
+      assert.deepStrictEqual(warned.filter((w) => /homepage/.test(w)), [], `nothing is said: ${JSON.stringify(warned)}`);
+      popTo(dom, '?page=nowhere');
+      const back = root.querySelector('.enscribe-website-notfound a');
+      assert.deepStrictEqual([back?.textContent, back?.getAttribute('href')], ['Go to the home page', '?page=welcome'], 'a page that is not there leads back to the home page, and says so');
+      dom.window.history.pushState(null, '', '?');   // the site's own address again, for the next site
+      const root2 = await mountLiveWebsite('#root', site(' +homepage', ' +homepage'));
+      assert.ok(root2.querySelector('[data-enscribe-content]').innerHTML.includes('About the shore.'), 'two marked: the first marked is the home page');
+      const said = warned.filter((w) => /homepage/.test(w));
+      assert.equal(said.length, 1, `the console says it once: ${JSON.stringify(warned)}`);
+      assert.match(said[0], /"About"/, 'it names the first');
+      assert.match(said[0], /"Welcome"/, 'and the other');
+      // An item that names a page's file again, marked +homepage: that page is the home page, as the site's build says.
+      dom.window.history.pushState(null, '', '?');
+      const again = site('', '').replace('</nav>', '<item src="marked-about.emd" +homepage | Start here>\n</nav>');
+      const root3 = await mountLiveWebsite('#root', again);
+      assert.ok(root3.querySelector('[data-enscribe-content]').innerHTML.includes('About the shore.'), 'an item marked +homepage that names a page\'s file again makes that page the home page');
+      assert.strictEqual(root3.querySelector('.enscribe-site-header .enscribe-site-brand').getAttribute('href'), '?page=about', "the site's name links to it");
+      console.log('PASS: the home page (live) is the page an item marks +homepage; two marked, the first is, said once naming both; an item named again marks its page');
     } finally {
       console.warn = consoleWarn;
       restoreDom(orig);

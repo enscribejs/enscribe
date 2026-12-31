@@ -1,8 +1,9 @@
 // The README's words (#829; notes/specs/documentation.md, "The README's words").
 //
 // The repository's README and the docs site's home page say the same words, written once, in the home page
-// (docs-source/home.emd). `npm run docs:gen` writes them into README.md between two marked lines, in
-// GitHub's Markdown; the freshness guard (docs:check) fails when the README is not what the home page makes.
+// (docs-source/home.emd, the page the site's build makes the site's top: pageAddresses, homePage; #833). `npm run
+// docs:gen` writes them into README.md between two marked lines, in GitHub's Markdown; the freshness guard
+// (docs:check) fails when the README is not what the home page makes.
 // Everything outside the marked lines is the README's own, written by hand.
 //
 // What is carried: the home page's body — headings one level down (the README's own heading is its logo),
@@ -198,12 +199,15 @@ export function readmeRegion(readme) {
   return readme.slice(b + README_BEGIN.length, e).replace(/^\n\n/, '').replace(/\n$/, '');
 }
 
-/** The repository's README as `npm run docs:gen` writes it: the home page's words between its marked lines. */
+/** The repository's README as `npm run docs:gen` writes it: the home page's words between its marked lines. The home
+ *  page is the one the site's build makes the site's top (pageAddresses). */
 export function readmeOfRepository(root) {
   const docs = join(root, 'docs-source');
+  const pages = pageAddresses({ masterSource: readFileSync(join(docs, 'index.emd'), 'utf8'), masterDir: docs });
+  const home = pages.find((p) => p.home);
   const words = readmeWords({
-    homeSource: readFileSync(join(docs, 'home.emd'), 'utf8'),
-    pages: pageAddresses({ masterSource: readFileSync(join(docs, 'index.emd'), 'utf8'), masterDir: docs }),
+    homeSource: readFileSync(join(docs, home.sourceFile), 'utf8'),
+    pages,
     siteUrl: siteUrlOfBuild(readFileSync(join(root, 'package.json'), 'utf8')),
   });
   const readme = spliceReadme(readFileSync(join(root, 'README.md'), 'utf8'), words);

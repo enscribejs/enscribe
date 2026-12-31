@@ -327,15 +327,15 @@ function topItemHtml(entry) {
   return `<a class="enscribe-site-nav-link" href="?page=${esc(entry.slug)}">${esc(entry.title)}</a>`;
 }
 
-/** The sticky top bar: brand (`<meta>` title + optional icon, linking to the first page) + the nav
+/** The sticky top bar: brand (`<meta>` title + optional icon, linking to the home page, homePage) + the nav
  *  built from the tree's TOP LEVEL (groups → dropdowns) + the shell-actions corner (#392 — '' when
  *  the caller has no actions; `margin-left:auto` right-aligns it, the top-right corner). The brand is
  *  the site's `<meta>` made visible, so it carries the `<meta>`'s classes (`classes`): `.logo` there
  *  marks the icon as a one-colour mark, as on a picture of a page (render-quality RQ-FRM-S8, #829). */
-export function buildWebsiteTopBar({ title, icon, firstSlug, classes = [] }, entries, actions = '') {
+export function buildWebsiteTopBar({ title, icon, homeSlug, classes = [] }, entries, actions = '') {
   const iconHtml = icon ? `<img class="enscribe-site-brand-icon" src="${esc(icon)}" alt="" />` : '';
   const brandClass = ['enscribe-site-brand', ...classes].map(esc).join(' ');
-  const brand = `<a class="${brandClass}" href="?page=${esc(firstSlug || '')}">${iconHtml}${esc(title || '')}</a>`;
+  const brand = `<a class="${brandClass}" href="?page=${esc(homeSlug || '')}">${iconHtml}${esc(title || '')}</a>`;
   const nav = (entries || []).map(topItemHtml).join('');
   return `<header class="enscribe-site-header">${MENU_TOGGLE}${brand}<nav class="enscribe-site-nav" id="enscribe-site-menu">${nav}</nav>${actions}</header>`;
 }

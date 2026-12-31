@@ -1,6 +1,6 @@
 <# #sh-showcase-1 | A short paper #>
 
-Meta, sections, inline + display math, a theorem, a numbered figure, and a cross-reference, in one document. (Citations are authored with <`<cite>`> + <`<library>`>; they resolve via the build / async render path, not shown live here — see issue #273.)
+Meta, sections, inline + display math, a theorem, a numbered figure, and a cross-reference, in one document. It cites nothing: a citation is written with <`<cite>`>, and its work goes in a <`<library>`>, as the Authoring Guide's chapter Citations shows.
 
 <``` #code:sh-showcase-1 enscribe |
 <meta type=article>
@@ -12,7 +12,7 @@ Meta, sections, inline + display math, a theorem, a numbered figure, and a cross
 
 We study the fixed point of an iterative map $x_{n+1} = f(x_n)$. The displayed relation
 
-<display-math #eqn:fix>x^\* = f(x^\*)</display-math>
+<display-math #eqn:fix>x^{*} = f(x^{*})</display-math>
 
 defines the fixed point referenced throughout.
 
@@ -20,7 +20,7 @@ defines the fixed point referenced throughout.
 
 <theorem #thm:main | A contraction on a complete space has a unique fixed point.>
 
-The schematic in <xref @fig:map> sketches the iteration, and equation <xref @eqn:fix> states the fixed-point condition.
+The schematic in <xref @fig:map> sketches the iteration, and <xref @eqn:fix> states the fixed-point condition.
 
 <fig #fig:map src=iteration.png | The iteration approaching its fixed point.>
 ```>
@@ -35,7 +35,7 @@ The schematic in <xref @fig:map> sketches the iteration, and equation <xref @eqn
 
 We study the fixed point of an iterative map $x_{n+1} = f(x_n)$. The displayed relation
 
-<display-math #eqn:fix>x^\* = f(x^\*)</display-math>
+<display-math #eqn:fix>x^{*} = f(x^{*})</display-math>
 
 defines the fixed point referenced throughout.
 
@@ -43,7 +43,7 @@ defines the fixed point referenced throughout.
 
 <theorem #thm:main | A contraction on a complete space has a unique fixed point.>
 
-The schematic in <xref @fig:map> sketches the iteration, and equation <xref @eqn:fix> states the fixed-point condition.
+The schematic in <xref @fig:map> sketches the iteration, and <xref @eqn:fix> states the fixed-point condition.
 
 <fig #fig:map src=iteration.png | The iteration approaching its fixed point.>
 </minipage>

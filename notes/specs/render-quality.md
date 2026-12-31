@@ -120,7 +120,10 @@ chapters) are not read by it.
 **A link inside a link (#502; Ariel, 2026-12-24: "Try to follow the author's
 instructions").** HTML's parser also ends a link where another link starts, so a
 link's words that hold a link (a plain link, a cross-reference, a note's mark, an
-email address) would come apart in a browser. (A citation is no link on the page: a
+email address) would come apart in a browser. In Enscribe's own form only a note's mark
+stands there: a link or a cross-reference inside a link is not read as one (`content.excludes`;
+`shorthand-syntax.md`, "What each place reads"), and an address typed in a link's words stays words.
+A document written in HTML may hold any of them. (A citation is no link on the page: a
 link may hold one as it is. It stays so while a link of its own would mean writing citeproc's output rules again
 inside Enscribe: `interpreter.md`, "A citation is not yet a link to its entry".) Enscribe writes what the author
 asked for instead: the outer link is written in pieces around each link inside it.

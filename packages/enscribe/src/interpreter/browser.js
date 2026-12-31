@@ -55,6 +55,7 @@ const isCutName = (m) => m.source === 'page-name' && m.ruleId === 'cut';
 const sayCutNamesOnce = (file) => routeMessagesToConsole({ messages: (file?.messages ?? []).filter(isCutName) });
 import { serializeSavedFile, writeSavedFile, suggestedFileName } from '../master-document/save-single-file.js';
 import { COVER_STEM, editedText, renderLiveNotFoundView } from '../master-document/live-book.js';
+import { buildWebsiteDslHead, collectDslNames } from '../master-document/website-shell.js';
 import { fileOfChapter } from '../master-document/book-scaffold.js';
 import { TWO_COLUMNS } from '../master-document/live-edit-view.js';
 import { readFetching, readPreloadedChild, readPage } from '../master-document/read-page.js';   // the one loop (website.md, "One reading of a page")
@@ -1562,9 +1563,7 @@ function showSiteArticle({ control, region, proc, file, changes, undrawn, render
  * @returns {Promise<void>} once the page is in its mode
  */
 export async function editBuiltPage({ page, source, references, mode, kept = null, gone = false, editorFactory }) {
-  // The page's head has the fonts and the math styles. What draws a diagram comes with each draw, from its compile, as on a
-  // live page (book-navigation.md, "What a chapter's page carries").
-  const proc = getPipeline({ documentFontsCss: 'skip', katexCss: 'skip' });
+  const proc = getPipeline({ documentFontsCss: 'skip', katexCss: 'skip', dslMode: 'skip' });   // the page's head has the first two
   // The page stands where it was built: a name from `/` is written from there to the site's top (#625).
   const links = builtSiteLinks(references, (slug, stem) => {
     const to = references.pages[slug];
@@ -1582,7 +1581,10 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   const changes = pageChanges(textsIn(loaded), { tab: readersChange(page.mark), gone });
   if (kept) changes.texts.set(file, kept.text);
   const shown = { control, region, changes, undrawn: !!kept && kept.html === undefined, debounceMs: 250 };   // the files a page shows stand beside it
-  const finish = (html, own) => links.finish(html, page.slug, own);
+  // Each draw is the built page's: what draws its diagrams comes after its words, as the website's shell brings it on the
+  // built page, by the diagrams the draw holds (#298, #717; render-quality.md, the static website's diagrams), for an
+  // article and for a view of a book alike.
+  const finish = (html, own) => { const done = links.finish(html, page.slug, own); return done + buildWebsiteDslHead(collectDslNames(done)); };
   if (page.chapter == null) {
     // Opening the editor changes nothing of the page, so its own light or dark is not shown until the reader picks one.
     // Each draw reads the page by the one reading (readPage; website.md, "One reading of a page"), from the files the page

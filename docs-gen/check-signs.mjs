@@ -69,8 +69,8 @@ function placesForMarkdown(page, text, tree) {
     for (const child of node.children ?? []) walk(child);
     if (Array.isArray(node.content)) for (const child of node.content) walk(child);
   })(tree);
-  if (page === TRY_IT_PAGE) {   // 4. Try It!'s Markdown section
-    const section = markdownSectionOf(text);
+  if (page === TRY_IT_PAGE) {   // 4. Try It!'s Markdown section, found in the same tree
+    const section = markdownSectionOf(tree, text);
     if (section) places.push([section.from, section.to]);
   }
   return places;

@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     title:
+      summary: "The group's label: the heading of its list in the top bar and of its entry in the sidebar."
       maps_to: data-title
       notes: |
         The group's display label — its heading in the top bar (a dropdown) and the

@@ -12,6 +12,34 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A `<title>` you write for the document is shown on the page. One written at the top of the file outside its `<meta>`,
+  or lower down before its first chapter or appendix, now heads the page as its title; before, it was in no page and
+  only the browser's tab showed it. A `<title>` on a line of the `<meta>` with a `<date>` or another tag is shown too,
+  and a chapter whose file writes one so is headed by it; before, the page and the chapter had no title. A section or
+  a chapter kept in its own file, with no title in its file's `<meta>`, takes the `<title>` at the top of its file as
+  its title; before, that title was on no page. A second title is shown under the first, and the run says so
+  (`meta:second-title`), as it now does for two written in the `<meta>`.
+- A book with no title shows none: its cover has no title, built and live, and its chapter list has no link to the
+  cover above its chapters. A chapter page's tab names the chapter alone, and the cover's tab the book's main file
+  (on a website, its menu label, as for a page with no title). The first chapter's "previous" link to the cover says
+  "Untitled", as any entry with neither number nor title does. Before, the book was called "Book" on its cover, in
+  its chapter list, in that link and in every tab.
+- The browser's tab repeats the title the page shows. With no title it says the file's name without its ending, in a
+  live folder and a one-file copy too (`notes`, where it was `notes.emd`), and on a built website. With no file behind
+  the text it says `Enscribe Document`. On a built website a page's tab says the page's own title, then the site's;
+  before, it said the page's menu label. A website with no title shows no title in its bar and no empty link there,
+  built and live; before, the built site said "Enscribe" there and in every tab.
+  The tab's title is the one the page's own reading found, so a title an include brings in is the tab's too, rendered
+  alone, built or live, and on a built website's page; a built website whose main file leaves an HTML comment or a
+  tag open keeps its name in its bar and tabs; before, the tab and the site's name came from a second reading of the
+  main file alone, which missed both. `discoverWebsitePages` (`@enscribejs/cli/build-live`) returns the site's pages and its title, `{ pages,
+  title }`; before, it returned the list of pages.
+- A file's own title is the one in its `<meta>`. A file with no title there is no longer named by the title of a
+  figure, a box or a Quarto callout in it: its tab says its file's name, and a website's page takes its menu label. A
+  website's page is named by the `slug=` of its own `<meta>`; one shown in a code block or a code span is the page's
+  words. A `<book-part-title>` in a file's `<meta>`, which the page shows as its heading, is now its tab's title too.
+  Before, the first `<title>` anywhere in the file named the tab and the page, a `<meta slug=…>` anywhere in its text
+  named the page, and a quoted `slug="My Page"` was read only up to its space.
 - A shorthand tag's on/off settings are those of the tag it becomes: `numbered=false` and `listed=false` on
   `<appendix>`, and in a book on `<chapter>`, `<part>` or another book part's name, now take the part out of the
   numbering or the contents list, as `-numbered` and `-listed` do. Before, they were not read there, and `lift` wrote a
@@ -332,6 +360,11 @@ and the date. The commit log is the record of every change.
     `booleanValuesOf` and `configValueSpellings` from `…/interpreter/lib/config-options-doc`;
     `ENSCRIBE_SOURCE_HANDLERS`, and the shell writers' `headExtra` option.
 - In `@enscribejs/ehtml`, the vocabulary's entry `ref` is `xref`, and fewer kinds are numbered by default.
+- In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and
+  settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string to take apart,
+  `book-part type="chapter"`. Every setting's entry has a `summary`, one sentence for an author, which the docs'
+  tables of settings show; and `<config>`'s entry has no `kwargs`, where it held a block of words named `notes`, which
+  the docs showed as a setting. The words are in its `enscribe_attributes.notes`.
 - A citation style is one that citation-js has: `apa` (the default), `vancouver` and `harvard1`. A name it does not
   have, such as `ieee`, `chicago-author-date` or `author-year`, now gets a warning that names these three, where it was
   accepted in silence; the page shows APA, as it did. The default's name is `apa` where it was `chicago-author-date`,
@@ -1127,6 +1160,9 @@ and the date. The commit log is the record of every change.
 - `enscribe lift` and `lower` write a list that stands in a tag's words, a section's title say, as
   `<list | <li | …>>`, which reads back as the same list. Before, they wrote a marker that the list had no source
   form, and the list was lost.
+- `enscribe lift` and `lower` write a setting whose value ends in `/` in quotation marks, `width="a/"`, so a box
+  written over lines keeps its words. Before, they wrote it bare as the box's last setting, `<aside width=a/>`, which
+  reads as a box that closes itself: the box came back empty, and its paragraphs stood after it.
 - On a website, a book with its list of chapters turned off (`chapter-nav=false`) shows each chapter's text in the
   wide column, with the list of its sections to its right. Before, the text stood in a narrow strip and the list of
   sections took the wide column.
@@ -1194,6 +1230,9 @@ and the date. The commit log is the record of every change.
   import`, `enscribe import-jats`), now says that the run does not fetch a web address, and what does: every enscribe
   command but import and import-jats, a live page and the engine's renderAsync. Before, the run said that the source
   "needs an async render", or, for a table, that only `enscribe render` and a live page read a web address.
+- `enscribe import-jats --help` says what the import reads: the title block, sections, lists, quotations, formulas,
+  figures, tables, boxes, statements, code, notes, cross-references, citations with their list of references, and
+  appendices. Before, it said that citations, formulas, figures and tables were dropped with a note.
 - A reference to a stored dataset or picture in a table's cell, such as `<code src="@snip" />` or `<fig src="@pic"
   />`, shows the dataset or the picture, as it does in a paragraph; so does a reference to a dataset in a table's
   caption. For a dataset that does not exist, the page shows an error there and the build warns of it. Before, the

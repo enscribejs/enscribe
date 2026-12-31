@@ -99,6 +99,8 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
     'interpreter/index.js (this.use)': 1,
     // the cell's own top-level reader, which begins no block; its tags' words are read by the step (#531)
     'interpreter/lib/parse-inline.js': 1,
+    // the writer's question whether a value reads back bare, asked of the reader where a value is hardest to read (#962)
+    'core/setting-value.js': 1,
     // the inner (recursive-content) processor, in the step's one statement (#531)
     'interpreter/lib/tag-words.js': 1,
     // the strict modes' registers-off processor

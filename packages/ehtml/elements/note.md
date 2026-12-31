@@ -20,6 +20,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     placement:
+      summary: "Where the note's words are shown: gathered at the end, gathered as footnotes, or in the margin beside its number."
       maps_to: data-note-placement
       values: [end, foot, margin]
       default: end
@@ -31,12 +32,14 @@ enscribe_attributes:
         `note-position` default. "side" is a legacy alias for "margin" (#333).
         Numbering is independent of position. Document-wide default is "end".
     position:
+      summary: "Another spelling of `placement`; `<note position=margin>` is the usual way to write a margin note."
       maps_to: data-note-placement
       values: [end, foot, margin]
       notes: |
         Alias for "placement" (same values, same data-note-placement output).
         `<note position=margin>` is the canonical spelling for a margin note.
     type:
+      summary: "The note's role; most notes are the author's own comments."
       maps_to: data-note-type
       values: [substantive, technical, editorial, translator, other]
       default: substantive

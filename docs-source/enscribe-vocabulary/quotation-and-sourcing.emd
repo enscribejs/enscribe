@@ -116,12 +116,12 @@ the in-scope \<section #section-2\> the link targets.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `href` | format-word |  | The link target as the first positional argument: |
-| `href` | kwarg |  | The URL or fragment identifier the anchor points to. |
-| `target` | kwarg | `_self` `_blank` `_parent` `_top` | How the link opens. |
-| `rel` | kwarg |  | Relationship between the current document and the link target. |
-| `title` | kwarg |  | Tooltip text shown on hover. |
-| `+download` / `-download` | flag | default off | The browser saves the file the link points to, instead of opening it (HTML's `download`). |
+| `href` | format-word |  | Where the link leads, written first in the tag; an address that starts with `#` or holds a space or `>` needs `href=`. |
+| `href` | kwarg |  | Where the link leads; a relative address is read from the folder of the file the link is written in. |
+| `target` | kwarg | `_self` `_blank` `_parent` `_top` | How the link opens; `_blank` opens it in a new tab or window. |
+| `rel` | kwarg |  | How the page relates to the link's target, such as `nofollow` or `noopener`. |
+| `title` | kwarg |  | The words shown when the reader rests the pointer on the link. |
+| `+download` / `-download` | flag | default off | Whether the browser saves the linked file instead of opening it; an export leaves it out. |
 </table>
 
 <# #sec:sh-bib-entry | <`<bib-entry>`> #>
@@ -141,7 +141,7 @@ Registers:
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `article` `book` `chapter` `thesis` `proceedings` `report` `webpage` `other` | The bibliography entry type. |
+| `type` | kwarg | `article` `book` `chapter` `thesis` `proceedings` `report` `webpage` `other` | The kind of work the entry describes, which decides its fields and how the list of references shows it. |
 </table>
 
 <# #sec:sh-bibliography | <`<bibliography>`> #>
@@ -161,12 +161,12 @@ Registers:
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `style` | kwarg | `author-year` `numbered` `footnote` `custom` | Future — not yet implemented: |
-| `sort` | kwarg | `alpha` `citation-order` `year` `none` (default `alpha`) | Future — not yet implemented: |
-| `references-from` | kwarg | (default `anywhere`) | Where the list's works come from (interpreter.md §3.12, "What a list holds"; design-list-scope-1.md, reply 39-100). |
-| `type` | kwarg | `cited-only` `full` (default `cited-only`) | The older spelling of references-from. |
-| `+numbered` / `-numbered` | flag | default off | Whether a titled list's title takes a number, as a section's does. |
-| `+listed` / `-listed` | flag | default on | Whether a titled list's title appears in the generated table of contents, as a section's does. |
+| `style` | kwarg | `author-year` `numbered` `footnote` `custom` | Not used yet: a citation style for this list alone. |
+| `sort` | kwarg | `alpha` `citation-order` `year` `none` (default `alpha`) | Not used yet: the order of the list's works. |
+| `references-from` | kwarg | (default `anywhere`) | Which works the list shows: every work the document cites, those cited in one labelled chapter or section, or every work of the libraries. |
+| `type` | kwarg | `cited-only` `full` (default `cited-only`) | The older spelling of `references-from`: `full` lists every work of the libraries. |
+| `+numbered` / `-numbered` | flag | default off | Whether a titled list's heading is numbered like a section's; a list with no title has no heading. |
+| `+listed` / `-listed` | flag | default on | Whether a titled list's heading appears in the contents; `-listed` keeps it out. |
 </table>
 
 <# #sec:sh-blockquote | <`<blockquote>`> #>
@@ -236,8 +236,8 @@ the same eHTML output.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `cite` | kwarg |  | URL of the source being quoted. |
-| `type` | kwarg | `verse` `dialogue` `epigraph` `pullquote` `other` | Optional classification of the quotation's role. |
+| `cite` | kwarg |  | The web address of the source quoted; to cite a work of the libraries, put a `<cite>` inside the quotation. |
+| `type` | kwarg | `verse` `dialogue` `epigraph` `pullquote` `other` | The kind of quotation, which can change how it is shown and how it is exported. |
 </table>
 
 <# #sec:sh-cite | <`<cite>`> #>
@@ -355,13 +355,13 @@ keeps its own comma or space, and gets the page's typography.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `keys` | kwarg |  | One or more citation keys, supplied as positional arguments. |
-| `page` | kwarg |  | Page number or range — the kwarg long form of the locator (#409). |
-| `chapter` | kwarg |  | Chapter reference within the cited work. |
-| `section` | kwarg |  | Section reference within the cited work. |
-| `prefix` | kwarg |  | Text to appear before the citation. |
-| `suffix` | kwarg |  | Text to appear after the citation. |
-| `style` | kwarg | `parenthetical` `narrative` `suppress-author` (default `parenthetical`) | The per-citation FORM (#418) — the rendering mode of the one document-wide citation style, never a per-cite CSL-style switch (the document has ONE style; the References list stays coherent). |
+| `keys` | kwarg |  | The works cited, named by their keys after the tag's name; several keys make one citation. |
+| `page` | kwarg |  | The page or the range of pages the citation points to, for a citation of one work. |
+| `chapter` | kwarg |  | The chapter of the cited work the citation points to. |
+| `section` | kwarg |  | The section of the cited work the citation points to. |
+| `prefix` | kwarg |  | Words shown before the citation, such as "see also". |
+| `suffix` | kwarg |  | Words shown after the citation, after a space unless they begin with a space or a punctuation mark. |
+| `style` | kwarg | `parenthetical` `narrative` `suppress-author` (default `parenthetical`) | How this one citation reads, such as with the author's name in the sentence instead of in parentheses. |
 </table>
 
 <# #sec:sh-doi | <`<doi>`> #>
@@ -438,7 +438,7 @@ The phrase <q cite=https://example.com | to be or not to be> is iconic.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `cite` | kwarg |  | URL of the source being quoted. |
+| `cite` | kwarg |  | The address of the source the quotation comes from. |
 </table>
 
 <# #sec:sh-xref | <`<xref>`> #>
@@ -515,12 +515,12 @@ deliberate exception — it teaches the error form on purpose.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `target` | kwarg |  | The id of the element being referenced. |
-| `type` | kwarg | `auto` `figure` `table` `equation` `section` `sub-section` `note` `listing` `theorem` `other` (default `auto`) | Writes a `data-xref-type` attribute on the rendered link, for a stylesheet or script, and does not change the text the reference prints. |
-| `format` | kwarg | `number` `default` (default `default`) | `number` prints the target's number alone (`1`, `2.3`, `A`) for a sentence where the author writes the word, and `default` prints the word and the number (`equation 1`). |
-| `+link` / `-link` | flag | default on | Controls whether the rendered cross-reference is a navigable hyperlink. |
-| `+preview` / `-preview` | flag | default on | Controls the hover preview that attaches to the rendered cross-reference by default. |
-| `+title` / `-title` | flag | default on | Reserved / unimplemented. |
+| `target` | kwarg |  | The id of what the reference points to, written `<xref @eqn:model>`; only an id with a colon in it can be found. |
+| `type` | kwarg | `auto` `figure` `table` `equation` `section` `sub-section` `note` `listing` `theorem` `other` (default `auto`) | A kind for the link, for a stylesheet or a script; it does not change the words the reference shows. |
+| `format` | kwarg | `number` `default` (default `default`) | What the reference shows: `number` gives the number alone, for a sentence that already names the kind; `default` gives the word and the number. |
+| `+link` / `-link` | flag | default on | Whether the reference is a link the reader can follow; `-link` shows its words without the link. |
+| `+preview` / `-preview` | flag | default on | Whether resting the pointer on the reference shows a preview of what it points to. |
+| `+title` / `-title` | flag | default on | Not used yet: writing it changes nothing. |
 </table>
 
 <## The word each kind prints ##>

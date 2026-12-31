@@ -2363,27 +2363,29 @@ the committed `data.js`, failing CI with a clear instruction if the
 committed file has drifted from its source files.
 
 The generator reproduces the loader behavior the runtime once owned: it
-reads every `.md` file in `elements/`, parses YAML frontmatter, and keys
-by `html_output.element`. Files without frontmatter are tolerated
-(lets README/SPEC files live in `elements/` without breaking loading);
-malformed YAML fails the build loudly (the developer can and should fix
-the source file at build time); duplicate keys warn (later wins).
+reads every `.md` file in `elements/` through the one reader of an entry's
+file (`build/entry-file.js`), and keys each entry by its file's name. Every
+file of `elements/` is an entry: a file that does not open with its
+frontmatter (a first line `---`, the entry in YAML, a line `---`), malformed
+YAML, or an entry that names no element (`html_output.element`) fails the
+build loudly, naming the file (the developer can and should fix the source
+file at build time; review 4, row 18.7); duplicate keys warn (later wins).
 
 The generator performs the shorthand-alias post-pass that registers
-aliases from each spec's `shorthand_expansions` list. For each
-`{ shorthand, expands_to }` pair, the shorthand is added to `VOCABULARY`
-as a transparent alias pointing at the same spec object as `expands_to`
-(shared reference, matching the loader's prior identity behavior), but
-only when three guards hold: `expands_to` is a bare key (contains no
-spaces — i.e. it names a vocabulary entry without any attached attribute
-clause), `expands_to` is already a primary entry, and `shorthand` is
+aliases from each spec's `shorthand_expansions` list. Each expansion is
+data (`packages/ehtml/SPEC.md`, "What a shorthand stands for"): `expands_to`
+is the tag (`tagname`) and the bare words (`positional`) and settings
+(`kwargs`) it gives. A shorthand whose expansion gives its tag and nothing
+more is added to `VOCABULARY` as a transparent alias pointing at the same
+spec object as its tag (shared reference, matching the loader's prior
+identity behavior), when the tag is a primary entry and the shorthand is
 not. This is what makes `<quote | text>` dispatch to the `<blockquote>`
 vocabulary entry rather than falling through to the unknown-tag
-fallback. Complex expansions whose `expands_to` carries attribute clauses
-(e.g. `book-part book-part-type="chapter"`) are not registered as aliases
-— they require attribute-injection at dispatch time and are not handled
-by the generator. A shorthand whose name collides with an existing
-primary key is reported by the generator and skipped.
+fallback. An expansion that gives a word or a setting
+(`{ tagname: book-part, kwargs: { type: chapter } }`) is not registered as
+an alias: it is made at the gate, which reads the same fields. A shorthand
+whose name collides with an existing primary key is reported by the
+generator and skipped.
 
 ---
 

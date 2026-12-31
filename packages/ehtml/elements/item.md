@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     src:
+      summary: "The `.emd` file that holds this page; without it, the page is written after the item in the website's main file."
       file: part
       maps_to: data-src
       notes: |
@@ -32,6 +33,7 @@ enscribe_attributes:
         earlier builder crash is fixed).
   booleans:
     homepage:
+      summary: "Whether this item's page is the website's home page, the one shown at the site's own address."
       maps_to: data-homepage
       default: false
       notes: |

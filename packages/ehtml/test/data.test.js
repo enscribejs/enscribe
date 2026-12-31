@@ -239,17 +239,71 @@ const SEMANTIC_FAMILIES = new Set([
       continue;
     }
     if (!entry) { noShort.push(kind); continue; }
-    if (entry.expands_to !== `book-part type="${kind}"`) wrongExpansion.push(`${kind}=${entry.expands_to}`);
+    const to = entry.expands_to ?? {};
+    const sets = Object.entries(to.kwargs ?? {});
+    if (to.tagname !== 'book-part' || to.positional || sets.length !== 1 || sets[0][0] !== 'type' || sets[0][1] !== kind) {
+      wrongExpansion.push(`${kind}=${JSON.stringify(entry.expands_to)}`);
+    }
     const expected = Object.hasOwn(VOCABULARY, kind) ? undefined : `emd-${kind}`;
     if (entry.html_name !== expected) badName.push(`${kind}=${entry.html_name ?? 'none'} (expected ${expected ?? 'none'})`);
     if (entry.html_name !== undefined) byName.set(entry.html_name, [...(byName.get(entry.html_name) ?? []), `book-part ${kind}`]);
   }
-  const strays = [...expansions.keys()].filter((s) => !kinds.includes(s) && /^book-part /.test(expansions.get(s).expands_to));
+  const strays = [...expansions.keys()].filter((s) => !kinds.includes(s) && expansions.get(s).expands_to?.kwargs?.type !== undefined);
   const sharedAfter = [...byName].filter(([, keys]) => keys.length > 1).map(([name, keys]) => `${name}: ${keys.join(', ')}`);
   check(`every kind of book part but other and bibliography has a shorthand name that is the kind (missing: ${noShort.join(', ') || 'none'})`, noShort.length === 0);
-  check(`each kind's short name expands to book-part type="<kind>" (bad: ${wrongExpansion.join(', ') || 'none'}; not a kind: ${strays.join(', ') || 'none'})`, wrongExpansion.length === 0 && strays.length === 0);
+  check(`each kind's short name expands to book-part with type=<kind> (bad: ${wrongExpansion.join(', ') || 'none'}; not a kind: ${strays.join(', ') || 'none'})`, wrongExpansion.length === 0 && strays.length === 0);
   check(`every kind but glossary, other and bibliography has the HTML name emd-<kind>, and no other (bad: ${badName.join('; ') || 'none'})`, badName.length === 0);
   check(`no HTML name of a book part's kind is another element's (shared: ${sharedAfter.join('; ') || 'none'})`, sharedAfter.length === 0);
+}
+
+// What a shorthand stands for (SPEC.md, "What a shorthand stands for"): `expands_to` is the tag, and the words and the
+// settings it gives, as data: `tagname`, then `positional` and `kwargs` where it gives some. Every reader reads these
+// fields; none takes the expansion apart. The tag is an entry of the vocabulary, each word one of its bare word's values,
+// and each setting one of its settings, with one of its values where it lists them.
+{
+  const EXPANSION_FIELDS = new Set(['tagname', 'positional', 'kwargs']);
+  const bad = [];
+  for (const [key, entry] of Object.entries(VOCABULARY)) {
+    if (entry._sourceFile !== `${key}.md`) continue;   // an alias shares its target's entry
+    for (const e of entry.shorthand_expansions ?? []) {
+      const to = e.expands_to;
+      const name = `${key}: ${e.shorthand}`;
+      if (to === null || typeof to !== 'object' || Array.isArray(to)) { bad.push(`${name} is ${JSON.stringify(to)}, not a tag and its settings`); continue; }
+      const stray = Object.keys(to).filter((f) => !EXPANSION_FIELDS.has(f));
+      if (stray.length) bad.push(`${name} has ${stray.join(', ')}`);
+      const target = VOCABULARY[to.tagname];
+      if (!target || target._sourceFile !== `${to.tagname}.md`) { bad.push(`${name} names ${JSON.stringify(to.tagname)}, which is no entry`); continue; }
+      const attrs = target.enscribe_attributes ?? {};
+      const words = (attrs.positional ?? []).flatMap((p) => p.values ?? []);
+      for (const w of to.positional ?? []) if (!words.includes(w)) bad.push(`${name} gives the word ${w}, which <${to.tagname}> does not take`);
+      for (const [k, v] of Object.entries(to.kwargs ?? {})) {
+        const def = attrs.kwargs?.[k];
+        if (!def) bad.push(`${name} sets ${k}, which <${to.tagname}> does not take`);
+        else if (def.values && !def.values.includes(v)) bad.push(`${name} sets ${k}=${v}, not one of its values`);
+      }
+    }
+  }
+  check(`every shorthand's expansion is an entry's tag with words and settings it takes (bad: ${bad.join('; ') || 'none'})`, bad.length === 0);
+}
+
+// Every setting an author writes has a summary (SPEC.md, "A setting's summary"): one sentence, on one line, that the
+// docs' reference tables show beside its name. A setting's entry is an object: a map of settings holds settings only.
+{
+  const missing = [];
+  for (const [key, entry] of Object.entries(VOCABULARY)) {
+    if (entry._sourceFile !== `${key}.md`) continue;
+    const attrs = entry.enscribe_attributes ?? {};
+    const settings = [
+      ...(attrs.positional ?? []).map((p) => [p?.name, p]),
+      ...Object.entries(attrs.kwargs ?? {}),
+      ...Object.entries(attrs.booleans ?? {}),
+    ];
+    for (const [name, def] of settings) {
+      if (def === null || typeof def !== 'object') missing.push(`${key}: ${name} is not a setting's entry`);
+      else if (typeof def.summary !== 'string' || def.summary.trim() === '' || /\n/.test(def.summary)) missing.push(`${key}: ${name}`);
+    }
+  }
+  check(`every setting has a summary of one line (missing: ${missing.join(', ') || 'none'})`, missing.length === 0);
 }
 
 // html_key and html_words (SPEC.md, "What an attribute or a tag's words hold in HTML"): each names a thing that
@@ -357,6 +411,25 @@ check('<meta> type kwarg excludes "report" (deferred)', !typeValues.includes('re
 
 const art = VOCABULARY.article;
 check('<article> declares title_extraction: true', art?.title_extraction === true);
+
+// The one reader of an entry's file (build/entry-file.js; review 4, row 18.7): every file of elements/ is an entry, so
+// a file that does not open with its frontmatter stops the build, named, where it was once passed over in silence.
+{
+  const { readEntryFile } = await import('../build/entry-file.js');
+  const fails = (text, why) => {
+    try { readEntryFile(text, 'probe.md'); check(`an entry's file ${why} is refused`, false); } catch (err) {
+      check(`an entry's file ${why} is refused, named (${err.message.split('.')[0]})`, /elements\/probe\.md/.test(err.message));
+    }
+  };
+  fails('semantic_role: x\n', 'with no frontmatter');
+  fails('--- \nsemantic_role: x\n---\n', 'whose first line has a space after `---`');
+  fails('\uFEFF---\nsemantic_role: x\n---\n', 'that begins with a byte-order mark');
+  fails('---\nsemantic_role: x\n', 'whose frontmatter is not closed');
+  fails('---\n---\nBody.\n', 'whose frontmatter holds nothing');
+  const read = readEntryFile('---\r\nsemantic_role: x\r\n---\r\nThe [fig](fig.md) body.\r\n', 'probe.md');
+  check('an entry\'s file is read: its data and the Markdown after it (lines ending in CR LF too)',
+    read.data.semantic_role === 'x' && read.body.trim() === 'The [fig](fig.md) body.');
+}
 
 console.log(`\n${pass}/${pass + fail} data-module tests passed`);
 if (fail > 0) process.exit(1);

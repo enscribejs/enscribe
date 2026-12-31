@@ -61,7 +61,9 @@ export function findBook(tree) {
   return null;
 }
 
-/** The book's title (from `<meta><book-title>`), for page <title>s and the index. */
+/** The book's title (from `<meta><book-title>`), for its cover, its chapter list's link to the cover, the cover's entry
+ *  in its reading order (the first chapter's "previous" link) and its pages' tabs; '' when the book has none, which then
+ *  shows none (book-navigation.md, "A book with no title"). */
 export function bookTitleOf(bookEl) {
   for (const region of (bookEl.content ?? [])) {
     for (const c of (Array.isArray(region.content) ? region.content : [])) {
@@ -72,7 +74,7 @@ export function bookTitleOf(bookEl) {
       }
     }
   }
-  return 'Book';
+  return '';
 }
 
 /** Collect book-parts in reading order (front → body → back) with their region,
@@ -244,7 +246,9 @@ export function coverBodyHtml(bookTitle, contentsHtml = '', frontHtml = '', { ch
   // #960: "Select a chapter" stands only where the cover shows a list of chapters (`listed`: the chapter list, or the
   // cover's contents); a cover with neither leads on by its "next" link (readingOrder, toc.js).
   const lede = !chapters ? 'This book has no chapters yet.' : (listed ? 'Select a chapter to begin reading.' : '');
-  return `<book-title>${escapeHtml(bookTitle)}</book-title>${lede ? `<p class="enscribe-book-index-lede">${lede}</p>` : ''}${frontHtml}${contentsHtml}`;
+  // A book with no title shows none (book-navigation.md, "A book with no title").
+  const title = bookTitle ? `<book-title>${escapeHtml(bookTitle)}</book-title>` : '';
+  return `${title}${lede ? `<p class="enscribe-book-index-lede">${lede}</p>` : ''}${frontHtml}${contentsHtml}`;
 }
 
 /** Whether a book has a part of any kind but the parts of its lists of references (#764, #994), which hold no chapter

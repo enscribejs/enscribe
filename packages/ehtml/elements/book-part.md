@@ -20,6 +20,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "The kind of part, such as a chapter or an appendix; writing `<chapter>`, `<appendix>` and the like sets it."
       maps_to: book-part-type
       values: [chapter, part, appendix, preface, foreword, introduction, conclusion, glossary, dedication, afterword, colophon, bibliography, other]
       regions:
@@ -42,9 +43,11 @@ enscribe_attributes:
         has no entry in `regions`: it stands where its list is written
         (notes/specs/interpreter.md, "Book placement").
     numbering-style:
+      summary: "Not used yet: the part's numbers do not change with it."
       maps_to: data-numbering-style
       values: [arabic, roman, alpha, none]
     note-position:
+      summary: "Not read on this tag: `<config note-position=margin />` puts the notes in the margin."
       maps_to: data-note-position
       values: [bottom, margin]
       notes: |
@@ -53,6 +56,7 @@ enscribe_attributes:
         see <note>.
   booleans:
     listed:
+      summary: "Whether this part appears in the contents; `-listed` leaves it out, and the part is still shown."
       maps_to: listed
       default: true
       notes: |
@@ -63,6 +67,7 @@ enscribe_attributes:
         contents listing. See notes/specs/toc-and-numbering.md. The default renders
         no attribute; -listed renders the transparent listed="false" form.
     numbered:
+      summary: "Whether this part is numbered; `-numbered` gives it and its sections no number, and the count skips it."
       maps_to: numbered
       default: true
       notes: |
@@ -99,44 +104,44 @@ jats_counterpart:
   notes: 'Direct mapping to JATS <book-part>. The canonical `type` kwarg emits the BITS `book-part-type` attribute. Recursive structure preserved exactly.'
 shorthand_expansions:
   - shorthand: chapter
-    expands_to: 'book-part type="chapter"'
+    expands_to: { tagname: book-part, kwargs: { type: chapter } }
     html_name: emd-chapter
     notes: 'The most common book-part type.'
   - shorthand: part
-    expands_to: 'book-part type="part"'
+    expands_to: { tagname: book-part, kwargs: { type: part } }
     html_name: emd-part
     notes: 'A named major division that holds the chapters after it ("Part I Foundations"; Enscribe writes "Part I").'
   - shorthand: appendix
-    expands_to: 'book-part type="appendix"'
+    expands_to: { tagname: book-part, kwargs: { type: appendix } }
     html_name: emd-appendix
     notes: 'Typically appears in book-back.'
   - shorthand: preface
-    expands_to: 'book-part type="preface"'
+    expands_to: { tagname: book-part, kwargs: { type: preface } }
     html_name: emd-preface
     notes: 'Front-matter prose by the author. Typically in book-front.'
   - shorthand: foreword
-    expands_to: 'book-part type="foreword"'
+    expands_to: { tagname: book-part, kwargs: { type: foreword } }
     html_name: emd-foreword
     notes: 'Front-matter prose by someone other than the author.'
   - shorthand: introduction
-    expands_to: 'book-part type="introduction"'
+    expands_to: { tagname: book-part, kwargs: { type: introduction } }
     html_name: emd-introduction
   - shorthand: conclusion
-    expands_to: 'book-part type="conclusion"'
+    expands_to: { tagname: book-part, kwargs: { type: conclusion } }
     html_name: emd-conclusion
   - shorthand: glossary
-    expands_to: 'book-part type="glossary"'
+    expands_to: { tagname: book-part, kwargs: { type: glossary } }
     notes: 'A book context only: in an article <glossary> is the glossary tag. No HTML name of its own, since glossary is that tag''s name: written <emd-book-part type="glossary">.'
   - shorthand: dedication
-    expands_to: 'book-part type="dedication"'
+    expands_to: { tagname: book-part, kwargs: { type: dedication } }
     html_name: emd-dedication
     notes: 'Front-matter dedication. Typically in book-front.'
   - shorthand: afterword
-    expands_to: 'book-part type="afterword"'
+    expands_to: { tagname: book-part, kwargs: { type: afterword } }
     html_name: emd-afterword
     notes: 'Back-matter closing prose. Typically in book-back.'
   - shorthand: colophon
-    expands_to: 'book-part type="colophon"'
+    expands_to: { tagname: book-part, kwargs: { type: colophon } }
     html_name: emd-colophon
     notes: 'Back-matter note on how the book was made. Typically in book-back.'
 shorthand_examples:

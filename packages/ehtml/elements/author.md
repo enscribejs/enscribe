@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   booleans:
     corresponding:
+      summary: "Whether this author is the corresponding author."
       maps_to: corresponding
       default: false
       notes: |
@@ -25,21 +26,25 @@ enscribe_attributes:
         said (shorthand-syntax.md, "Boolean argument naming").
   kwargs:
     name:
+      summary: "The author's name, the same as a `<name>` inside the `<author>`."
       lifts_to_child: name
       notes: |
         The author's name. Authored as a kwarg, lifted at the
         normalize-to-canonical gate to a <name> child tag. Equivalent
         to authoring <name | ...> inside the <author>'s child-tag form.
     affiliation:
+      summary: "The institution the author belongs to, the same as an `<affiliation>` inside the `<author>`."
       lifts_to_child: affiliation
       notes: |
         Author's institutional affiliation. Lifts to <affiliation>.
     orcid:
+      summary: "The author's ORCID identifier, the same as an `<orcid>` inside the `<author>`."
       lifts_to_child: orcid
       notes: |
         Author's ORCID identifier (e.g., 0000-0000-0000-0000). Lifts
         to <orcid>.
     email:
+      summary: "The author's email address, the same as an `<email>` inside the `<author>`."
       lifts_to_child: email
       notes: |
         Author's contact email address. Lifts to <email>.

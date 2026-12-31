@@ -106,6 +106,7 @@
 //     elements. See src/interpreter/dsl/registry.js and notes/specs/render-quality.md §9.
 
 import { plainWords } from './lib/plain-words.js';
+import { titleOfMeta } from './lib/section-kinds.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -133,7 +134,8 @@ import { enscribeHeadingAddresses } from './plugins/heading-addresses.js';
 import { smartTypography } from './smart-typography.js';
 
 import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, contentAttributesOf, fenceLanguage, leadingChildOf, isBookDocType } from './plugins/normalize-to-canonical.js';
-import { classifyDocType } from './lib/classify-doc-type.js';
+import { enscribeTitleBlock } from './plugins/title-block.js';
+import { classifyDocType, titleBlockOf } from './lib/classify-doc-type.js';
 import { sourceConstructs } from './lib/source-constructs.js';
 import { enscribeDocTypeResolve } from './plugins/doc-type.js';
 import { enscribeConfigDiscovery } from './plugins/config-discovery.js';
@@ -791,6 +793,9 @@ export function enscribeRendering(options = {}) {
   // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
   // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
   this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, readCellWords: makeCellWordsReader() });
+  // A <title> the author writes for the document stands in its title block, as the page shows it (title-block.js): after
+  // the gate, which has made each part a <book-part>.
+  this.use(enscribeTitleBlock);
 
   // 2–4. Structural transformation.
   this.use(enscribeConfigDiscovery);
@@ -1662,6 +1667,8 @@ export function canonicalizeTree(tree, file) {
     // The gate reads a tagged Markdown table's rows with the inner reader, as the render's gate does: no code by
     // indentation, so the rows of a `<table md>` in an indented container are its rows (#478, #991).
     .use(enscribeNormalizeToCanonical, { processor: innerReader(), readCellWords: makeCellWordsReader() })
+    // The document's <title>s in its title block, as the render's step after the gate does (title-block.js).
+    .use(enscribeTitleBlock)
     .runSync(tree, file);
   return tree;
 }
@@ -1764,6 +1771,8 @@ export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // always-render collision allocator, reused by the static build so both builders compute the same slug.
 export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';
 export { slugifyPage, titleName, titleAsQuoted } from './lib/slugs.js';
+// The browser's tab (core/tab-title.js; title.md, "Semantic intent"): the one place every surface asks.
+export { tabTitle } from '../core/tab-title.js';
 // The editor's frame and words (#216/#718): the source pane beside the page, one for article, chapter and
 // website page. browser.js fills it and wires the one control.
 export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.js';
@@ -1773,15 +1782,6 @@ export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.j
 // at src/shell/ (exported via package.json "./shell/*").
 export { emitLiveShell, emitSingleFileShell, resolveShellAssets, SINGLE_FILE_CDN_ROOT, SINGLE_FILE_ASSETS } from '../shell/emit-shell.js';
 
-/**
- * #414: the `<title>` text of an already-parsed/imported mdast tree, or '' if it has
- * none. The tree-walking core of extractDocumentTitle (below), split out so callers
- * that already hold a tree — the CLI import commands convert JATS/pandoc input
- * straight to mdast — derive the same title without a source round-trip.
- *
- * @param {{ children?: Array }} tree - an mdast root carrying enscribeTag nodes.
- * @returns {string} the document `<title>` plain text (trimmed), or '' if absent.
- */
 // A caption's plain words (lib/plain-words.js): the one function every place that needs words asks; exported for the
 // export through Pandoc, which reads a statement's name as an attribute.
 export { plainWords };
@@ -1790,27 +1790,28 @@ export { plainWords };
 // first paragraph outside them (#992).
 export { EXHIBIT_WRAPPERS } from './lib/frameable.js';
 
+/**
+ * #414: a file's own title, in plain words, from a tree already read (lifted, read from a document written in HTML, or
+ * imported from JATS or Pandoc), or '' if it has none: the title of its title block (title.md, "Semantic intent";
+ * titleBlockOf, lib/classify-doc-type.js; titleOfMeta, lib/section-kinds.js). In a lifted tree, the step after the gate
+ * has gathered a `<title>` written at the document's top level into the title block, as the page shows it
+ * (title-block.js); an importer, and the reader of a document written in HTML, write the title there themselves. A
+ * figure's, a box's or a part's title is that tag's, never the file's (#1117).
+ * The core of extractDocumentTitle (below), for callers that hold a tree.
+ *
+ * @param {{ children?: Array }} tree - an mdast root carrying enscribeTag nodes.
+ * @returns {string} the title's plain words (frameable.md, "A caption's plain words"), or '' if absent.
+ */
 export function extractTitleFromTree(tree) {
-  let title = '';
-  (function walk(nodes) {
-    for (const n of nodes ?? []) {
-      if (title) return;
-      if (n?.type === 'enscribeTag' && n.tagname === 'title') {
-        title = plainWords(n.content ?? []);   // the title's plain words (frameable.md, "A caption's plain words")
-        return;
-      }
-      if (n?.type === 'enscribeTag' && Array.isArray(n.content)) walk(n.content);
-      if (Array.isArray(n?.children)) walk(n.children);
-    }
-  })(tree?.children ?? []);
-  return title;
+  const block = titleBlockOf(tree);
+  const title = block && titleOfMeta(block);
+  return title ? plainWords(title.content ?? []) : '';
 }
 
 /**
- * #228: the document's `<title>` text, or '' if it has none. A source-introspection
- * helper used to default a live-shell `<title>` to the
- * document's own title instead of its filename. Uses liftToCanonicalMdast so the
- * `<title>` (raw text inside `<meta>` at parse stage) is structured, then the shared
+ * #228: the document's `<title>` text, or '' if it has none, for a program that holds a source and no run of it. Every
+ * surface asks the run it made instead (file.data.enscribeTitle, plugins/title-block.js). Uses liftToCanonicalMdast so
+ * the `<title>` (raw text inside `<meta>` at parse stage) is structured, then the shared
  * plain-text collector (so inline markup in the title is stripped, not literal).
  *
  * @param {string} source - enscribe/markdown source text.

@@ -846,8 +846,7 @@ Two deliberately distinct mechanisms:
 
 ## `<config>`
 
-Settings that never render. The vocabulary entry (`packages/ehtml/elements/config.md`) and the
-options reference, generated from `config-options-doc.js`, list each setting.
+Whitespace-separated keyword arguments; never renders. Holds the document's settings, such as `theme`, `toc-location`, `number-sections` and `note-position`. Each setting, its values and its default are listed once, in the generated `<config>` options reference (`config-options-doc.js`, shown in the Authoring Guide).
 
 **Which file's settings hold** (Ariel, 31 December 2026, "Q2: Yes": a chapter keeps the settings
 written in its own file).

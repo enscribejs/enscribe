@@ -39,14 +39,17 @@ export function run() {
     const [home, group, contact] = model.entries;
     // #404 marker 7: an external page carries a `body` for interstitial content after it; with no
     // interstitial content here it is an empty array (byte-identical rendering).
-    assert.deepEqual(home, { kind: 'page', title: 'Home', slug: 'home', src: 'home.emd', body: [] },
+    // Each page entry keeps its item's place in the main file, where a sentence about a page with no file stands, and the
+    // namer gives it its own title ('' here, which reads no page; settlePageNames).
+    const entry = ({ place, ...rest }) => (assert.equal(typeof place?.start?.line, 'number', 'an entry keeps its item\'s place'), rest);
+    assert.deepEqual(entry(home), { kind: 'page', title: 'Home', slug: 'home', src: 'home.emd', body: [], ownTitle: '' },
       'external page records {title, slug, src, body}');
     assert.equal(group.kind, 'group', 'second entry is a group');
     assert.equal(group.title, 'Resources', 'group title comes from the title kwarg');
     assert.equal(group.children.length, 2, 'group nests its two items as children (not leaked as siblings)');
     assert.deepEqual(group.children.map((c) => c.slug), ['tutorials', 'documentation'],
       'grouped pages slug from their titles');
-    assert.deepEqual(contact, { kind: 'page', title: 'Contact', slug: 'contact', src: 'contact.emd', body: [] },
+    assert.deepEqual(entry(contact), { kind: 'page', title: 'Contact', slug: 'contact', src: 'contact.emd', body: [], ownTitle: '' },
       'a top-level page after the group is a sibling at the nav level, not swallowed');
   }
   console.log('PASS: website-structuring — external pages, a group, and a top-level page after the group');

@@ -806,8 +806,9 @@ downstream plugins; documented under each consumer):
   `enscribeNumbering` for the visitor's scope-tracking walk and
   per-scope renumbering logic.
 - `<config note-scope>` — `document` / `chapter` / `section`.
-  Default `chapter` for books, `section` for articles. See §3.11
-  `enscribeNotePlacement` for the collection-unit dispatch.
+  Default `chapter` for books, `section` for articles. In an article the scope
+  matters only to a note placed `foot`: every other note is gathered in the one
+  list at the end (§3.11, "Where an article's notes are gathered (Q9)").
 
 **Cross-reference rendering with chapter prefix:** numbered entries
 in a book document carry an `entry.data.scope = { chapter, section }`
@@ -1425,12 +1426,8 @@ written (`note:invalid-placement`), and the note stands at the end. The place is
 | `foot` | `footnotes` | (none) |
 | `margin` | `notes` | `sidenote-fallback` |
 
-All placement modes collect notes into a single `__note-list` in
-`<article-back>`. Per-section footnote collection — placing `position=foot`
-notes at the bottom of each section rather than aggregating them in
-`<article-back>` — is part of the design for the `foot` placement; the
-single-list aggregation is the current behavior pending the per-section
-walk.
+Where each place's notes are listed, the one list at an article's end or a list at the end of a
+section, is §3.11, "Where an article's notes are gathered (Q9)".
 
 When a document uses more than one placement mode, the class falls back to
 `notes` (neutral). This fallback is applied by `enscribeNotePlacement`.
@@ -1853,10 +1850,25 @@ The `content` of each `__note-list-item` is the original `<note>` content
 (the mdast array from `remarkRecursiveContent`, now containing resolved
 `__xref-marker` / `__cite-marker` nodes).
 
-**Note list injection:** A single `__note-list` is prepended (`unshift`) to
-`article-back.content`. If no `<article-back>` exists, one is created.
-When a document uses more than one placement mode, the class on `<note-list>`
-falls back to `notes` (neutral).
+**Where an article's notes are gathered (Q9).** An article's notes are gathered in one list at its
+end, as Quarto gathers them by default. Ariel, 31 December, answering Q9 of the design review: "Yes,
+until we implement paged output. Then notes can be collected at the bottom of a page if requested."
+(reply 36-8; `principles.md`, principle 5).
+
+- **The one list.** A single `__note-list` is prepended (`unshift`) to `article-back.content`. If no
+  `<article-back>` exists, one is created. When the list holds notes of more than one place, the class
+  on `<note-list>` falls back to `notes` (neutral).
+- **A note the author places `foot`** (`position=foot`, or its other name `placement=foot`) is the one
+  input that gives a list elsewhere. It is listed at the end of the top-level section it stands in,
+  whether a `#` heading or a `<section>` tag made the section; a note in a deeper section joins the list
+  of its top-level section. With paged output, a `foot` note is to stand at the foot of its page
+  (#164).
+- **Nothing else gives a list at the end of a section.** A note with no place written, the note sign
+  `<^ …>`, and a note placed `end` or `margin` all go to the one list. The article's default
+  `note-scope=section` changes nothing for them, and `<config note-scope=document />` puts `foot` notes in
+  the one list too.
+- **In a book**, a chapter's `end` and `foot` notes are listed at the end of the chapter (`note-scope`
+  `chapter`, the book's default; `render-quality.md`, `RQ-BOOK-M5`).
 
 **Tree walk:** Uses `walkReplace()` from `core/walkers/walk-replace.js` to splice
 `__note-marker` nodes in place of the found `<note>` nodes.

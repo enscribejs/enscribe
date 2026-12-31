@@ -1,6 +1,12 @@
 # Asset store (design brief)
 
-**Status:** designed, not built. A future-feature blueprint — not yet a buildable slice plan; the
+**A record of the past.** This brief of 4 June 2026 is kept for its reasoning. Its design was built as
+the build-time data store, `notes/specs/data-store.md` (#313, from 28 June): `<data>` holds a document's
+embedded assets, prose names them by `@id`, and the element that uses one decides what it shows. The
+one-file build carries a document's external assets with it. Read `data-store.md` for the design that
+holds today; the `<asset>` element below was never built.
+
+**Status (June):** designed, not built. A future-feature blueprint — not yet a buildable slice plan; the
 lowering and packaging algorithms below still need their own design pass before implementation.
 Earliest target: v0.5.0, likely later.
 

@@ -1,23 +1,13 @@
 /* enscribe-shell.css — shell-layer chrome for the live app shell (#214).
  *
- * The CSS a live shell needs that is NOT document CSS: the return-to-cover masthead (#206/#209)
- * and the editor's frame (#203). Kept OUT of default.css on purpose (#206:
- * default.css is inlined verbatim into every single-page golden, so this shell/edit chrome would
- * churn them). A live shell <link>s THIS instead of hand-copying it into a <style> block.
- *
- * The masthead rules below are character-identical to publish-pages.js's BOOK_HOME_CSS — the
- * STATIC separate-pages build inlines that const into self-contained pages, the live shell links
- * this file; test/shell-assets.test.js guards that the two copies never drift. The edit-mode
- * rules are inert in read mode (they only bite when an edit view is mounted).
+ * The CSS a live shell needs that is NOT document CSS: the editor's frame (#203). A live shell
+ * <link>s THIS instead of hand-copying it into a <style> block. The return-to-cover masthead's rules
+ * are page-parts/book-home.css (interpreter/assets), which a book's static pages and the live book
+ * both carry. The edit-mode rules are inert in read mode (they only bite when an edit view is mounted).
  *
  * Per #213 the core engine stays editor-agnostic and CodeMirror stays host-side; this chrome and
  * the default editor (src/shell/editor-codemirror.js) are the SHELL layer shipped alongside it.
  */
-
-/* Return-to-cover masthead (#206/#209) — the scoped selector wins the cascade so the book title
- * reads as a prominent home link, not a muted rail link. */
-.enscribe-layout--book .enscribe-toc a.enscribe-book-home { display: block; font-family: var(--enscribe-font-sans); font-weight: 700; font-size: 1rem; line-height: var(--enscribe-line-height-tight); color: var(--enscribe-text-primary); text-decoration: none; padding: 0 0 var(--enscribe-space-3); margin-bottom: var(--enscribe-space-3); border-left: 0; border-radius: 0; border-bottom: 1px solid var(--enscribe-border); }
-.enscribe-layout--book .enscribe-toc a.enscribe-book-home:hover { color: var(--enscribe-link); }
 
 /* The editor's frame (#203, #718; delivery-modes.md §"One control: View, Edit, Side by side"): the source pane
  * and the page's pane. `data-enscribe-mode`, set by the one control, says which are shown; the control offers

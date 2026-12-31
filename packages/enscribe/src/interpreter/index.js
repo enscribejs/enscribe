@@ -226,43 +226,36 @@ import { readConfigBool } from './lib/config-helpers.js';
 // #33 / #333: the margin column. applySidenotes relocates margin-note content into
 // the margin — every numbered note when note-position=margin, or just the per-note
 // `<note position=margin>` otherwise; markMarginLayout establishes the shared margin
-// layout when anything was relocated. The mdast tree (and thus JATS) is untouched. MARGIN_CSS is
-// injected only when the margin is actually used, so default output — and the
-// existing fixtures — stay byte-identical.
+// layout when anything was relocated. The mdast tree (and thus JATS) is untouched. Its stylesheet,
+// page-parts/margin.css, is added only when the margin is actually used.
 import { applySidenotes, markMarginLayout } from './lib/sidenotes.js';
 import { ensurePageLayout, readWide } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
-import { MARGIN_CSS } from './assets/margin-css.js';
-// #218: the config-driven contents-listing CSS — injected as a scoped <style> only when a
-// `<config toc>` listing is rendered (additive; non-ToC docs stay byte-identical), the same
-// opt-in injection model as MARGIN_CSS. The sidebar stands where default.css's page's columns put it.
-import { TOC_CONFIG_CSS } from './assets/toc-config-css.js';
+// The stylesheets and scripts a page carries only when it holds their part, each a file in assets/page-parts/: the
+// margin's (above); #218's config-driven contents listing, added as a <style> only when a `<config toc>` listing is
+// rendered (the sidebar stands where default.css's page's columns put it); strict mode's marks; and the book's reading
+// interface scripts (below).
+import { pagePart } from './assets/page-parts.js';
 // #36 strict mode: the strictness register switch — parse off; re-parse with the
 // register(s) disabled for sigil/canonical. `sigil` turns the markdown register
 // off (canonical + sigils keep interpreting); `canonical` turns markdown AND
 // sigils off (via the sigil-less enscribeSyntax variant), leaving only canonical
-// named tags. flagStrictText + STRICT_FLAG_CSS add the lint, injected only when
+// named tags. flagStrictText + page-parts/strict-flag.css add the lint, added only when
 // non-`off` (the sidenote-injection model).
 import { resolveStrictMode, applyStrictModeReparse, disableMarkdownIdioms, flagStrictText, detectStrictMode, buildStrictOffProcessor } from './lib/strict-mode.js';
-import { STRICT_FLAG_CSS } from './assets/strict-flag-css.js';
 import { createLazyAsset } from './lib/lazy-asset.js';
-// Phase 8 Slice 3: chapter-navigation client script (a string constant — no fs
-// read — so the browser bundle stays fs-free). Now an OPT-IN paging escape hatch
-// (chapterNav:true), NOT the book default — see the one-scroll reading interface
+// Phase 8 Slice 3: chapter-navigation client script, page-parts/chapter-nav.js. Now an OPT-IN paging
+// escape hatch (chapterNav:true), NOT the book default — see the one-scroll reading interface
 // (Slice C) below; injected only when explicitly opted in for a book + ToC.
-import { CHAPTER_NAV_JS } from './assets/chapter-nav-asset.js';
-// Slice C: the "on this page" rail client script (string constant, fs-free).
-// Injected only for a book + ToC; drives the right rail of the one-scroll book
-// reading interface. A pure progressive enhancement over static rail markup.
-import { ON_THIS_PAGE_JS } from './assets/on-this-page-asset.js';
-// #20: scroll-spy client script — the first first-party hand-authored render JS
-// (distinct from the bundled DSL-rendering libraries). Injected whenever a ToC
-// sidebar is rendered; a pure progressive enhancement over the existing ToC.
-import { SCROLL_SPY_JS } from './assets/scroll-spy-asset.js';
+import { chapterNavJs } from './assets/chapter-nav-asset.js';
+// Slice C: the "on this page" rail client script, page-parts/on-this-page.js. Injected only for a
+// book + ToC; drives the right rail of the one-scroll book reading interface. #20: scroll-spy,
+// page-parts/scroll-spy.js, injected whenever a ToC sidebar is rendered. Both are pure progressive
+// enhancements over static markup.
 // #454: the conditional book-nav CSS the single-scroll interface needs when its config asks for a
-// non-default rail — the SAME shared assets the separate-pages pageShell injects (one source,
-// book-nav-asset.js): the sub-section styling at chapter-nav-depth >= 2, and the combined nav's
-// expand/collapse layer. default.css carries the book's layout, the same for every combination (#952).
-import { BOOK_NAV_DEPTH_CSS, COMBINED_NAV_CSS, COMBINED_NAV_JS } from './assets/book-nav-asset.js';
+// non-default rail — the SAME part files the separate-pages pageShell injects: the sub-section
+// styling at chapter-nav-depth >= 2, and the combined nav's expand/collapse layer. default.css
+// carries the book's layout, the same for every combination (#952).
+import { COMBINED_NAV_JS } from './assets/book-nav-asset.js';
 
 export { detectStrictMode, buildStrictOffProcessor, resolveAssemblyStrict } from './lib/strict-mode.js';   // #460: registers-off assembly
 export { INLINE_TAGNAMES, FLOW_TAGNAMES, BLOCK_SHOWING_TAGNAMES, showsParagraphBare, tagsShownBare, paragraphShowsBare, languageParser } from './lib/content-model.js';
@@ -1100,14 +1093,14 @@ export function enscribeRendering(options = {}) {
       // #454: inject the conditional book-nav CSS the non-default rail needs (the same shared blocks
       // pageShell injects for separate-pages) — only when the interface actually rendered as a book.
       if (tocType === 'book' && bookNav) {
-        if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) hast.children.unshift(makeStyleElement(BOOK_NAV_DEPTH_CSS));
+        if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) hast.children.unshift(makeStyleElement(pagePart('book-nav-depth.css')));
         // #459 part 2: the combined expand/collapse layer. (Where each nav stands is default.css's book
         // columns, the same on every surface, #952: nothing to deliver for it here.)
-        if (bookNav.combined) hast.children.unshift(makeStyleElement(COMBINED_NAV_CSS));
+        if (bookNav.combined) hast.children.unshift(makeStyleElement(pagePart('combined-nav.css')));
       }
     }
     if (configTocShape) {
-      hast.children.unshift(makeStyleElement(TOC_CONFIG_CSS));
+      hast.children.unshift(makeStyleElement(pagePart('toc-config.css')));
     }
     return { tocType, configTocShape, bookNav };
   }
@@ -1117,7 +1110,7 @@ export function enscribeRendering(options = {}) {
   // relocates every numbered note; a per-note `<note position=margin>` relocates just
   // that note. applySidenotes projects both (all when the doc default is margin, else
   // only the margin notes) and reports whether anything moved into the column;
-  // markMarginLayout + MARGIN_CSS fire only then → a default document adds nothing.
+  // markMarginLayout + page-parts/margin.css fire only then → a default document adds nothing.
   // Display-only (the mdast tree / JATS export is unchanged).
   function injectMarginLayout(hast, assets, configMap, file) {
     // Wave-1 gate (re-arming #48's per-asset discipline; the `assets` param had been dead
@@ -1139,7 +1132,7 @@ export function enscribeRendering(options = {}) {
     });
     if (relocated) {
       markMarginLayout(hast);
-      hast.children.unshift(makeStyleElement(MARGIN_CSS));
+      hast.children.unshift(makeStyleElement(pagePart('margin.css')));
     }
   }
 
@@ -1149,7 +1142,7 @@ export function enscribeRendering(options = {}) {
     const strictMode = file?.data?.[ENSCRIBE_STRICT_MODE];
     if (strictMode === 'sigil' || strictMode === 'canonical') {
       flagStrictText(hast, strictMode);
-      hast.children.unshift(makeStyleElement(STRICT_FLAG_CSS));
+      hast.children.unshift(makeStyleElement(pagePart('strict-flag.css')));
     }
   }
 
@@ -1159,13 +1152,13 @@ export function enscribeRendering(options = {}) {
   // a body listing needs none). Pure progressive enhancements; articles inject none.
   function injectBookScripts(hast, tocType, configTocShape, bookNav) {
     if (tocType === 'book' && chapterNavOption === true) {
-      hast.children.unshift(makeScriptElement(CHAPTER_NAV_JS));
+      hast.children.unshift(makeScriptElement(chapterNavJs()));
     }
     if (tocType === 'book') {
-      hast.children.unshift(makeScriptElement(ON_THIS_PAGE_JS));
+      hast.children.unshift(makeScriptElement(pagePart('on-this-page.js')));
     }
     if (tocType || configTocShape === 'sidebar') {
-      hast.children.unshift(makeScriptElement(SCROLL_SPY_JS));
+      hast.children.unshift(makeScriptElement(pagePart('scroll-spy.js')));
     }
     // #459 part 2: the combined nav's click-to-expand. Pure progressive enhancement — the current
     // chapter is expanded by static markup + CSS, so a no-JS reader is unaffected; this just reveals
@@ -1745,12 +1738,12 @@ export { rewriteCrossPageHrefs, routesToAddresses, resolvePageSlugLinksInTree, s
 // the live shell mounts. The live shell's interactive helpers (injectWebsiteNavStyles needs a DOM;
 // setActivePage/buildOnThisPage are runtime) stay internal to the browser entry. (The top-bar dropdown
 // is a native <details> disclosure — CSS-only — so it needs no JS wiring on either surface.)
-export { buildWebsiteTopBar, buildWebsiteSidebar, WEBSITE_NAV_CSS, buildShellActions, SHELL_ACTIONS_CSS, GITHUB_MARK_SVG } from './assets/website-nav-asset.js';
+export { buildWebsiteTopBar, buildWebsiteSidebar, websiteNavCss, buildShellActions, shellActionsCss, GITHUB_MARK_SVG } from './assets/website-nav-asset.js';
 // Static website SHELL (#295): one shell frames every static page — the universal head + the
 // sticky top nav (the outer frame) + the page's content fragment in `.content`. Replaces the old
 // per-page-type composition (decorateBookPage / composeArticlePage) so the book top nav is visible
 // by construction. composeWebsiteShellPage is the full-document builder the static build calls.
-export { composeWebsiteShellPage, WEBSITE_SHELL_CSS, collectDslNames, buildWebsiteDslHead } from '../master-document/website-shell.js';
+export { composeWebsiteShellPage, collectDslNames, buildWebsiteDslHead } from '../master-document/website-shell.js';
 // A website's footer, on both shells (site-footer.js; #1052): the built site and the live build find and make it so.
 export { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';
 // The pinned external-DSL CDN URLs — re-exported (symmetry with KATEX_CDN_URL above) so the static-website

@@ -39,36 +39,13 @@ export const ABCJS_CDN_URL = `https://cdn.jsdelivr.net/npm/abcjs@${_abcjsVersion
 
 // ─── Init scripts ─────────────────────────────────────────────────────────────
 // The init JS emitted (inline or alongside a <script src>) so the live library
-// renders the contract markup at view time.
-
-// Mermaid self-registers a DOMContentLoaded handler from `startOnLoad: true` and
-// scans for `class="mermaid"`, so no explicit run() / readiness guard is needed.
-// #413 L6: guard against a failed CDN load — if the library never arrived (offline / CDN down),
-// the global is undefined; run nothing rather than throw an uncaught ReferenceError (the CDN
-// <script src>'s onerror already flagged the failure on both channels).
-const MERMAID_INIT = `if (typeof mermaid !== 'undefined') { mermaid.initialize({ startOnLoad: true }); }`;
-
-// abcjs does NOT scan the DOM: the consumer must find each marked element and
-// call ABCJS.renderAbc on its source. The assets are prepended (unshift) ahead
-// of the DSL elements, so this script can run before they parse — hence the
-// readyState guard (the hover-preview.js init pattern). `el.textContent` reads
-// the verbatim source the <pre> container preserves (this is why the M2 fix —
-// abc's <div> → <pre> — is a prerequisite for abc-live: a <div> source is
-// reflowed by the formatter and would feed abcjs corrupted notation).
-const ABCJS_INIT = `(function () {
-  function renderAll() {
-    if (typeof ABCJS === 'undefined') { return; }   /* #413 L6: CDN failed → the onerror flagged it; render nothing rather than throw */
-    document.querySelectorAll('[data-enscribe-dsl="abc"]').forEach(function (el) {
-      if (el.querySelector('svg')) { return; }   /* drawn already: its text is the drawing's */
-      ABCJS.renderAbc(el, el.textContent);
-    });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renderAll);
-  } else {
-    renderAll();
-  }
-})();`;
+// renders the contract markup at view time: a file in the page's parts
+// (interpreter/assets/page-parts/), which the registry reads when a page asks for it.
+// mermaid-start.js: Mermaid self-registers a DOMContentLoaded handler from
+// `startOnLoad: true` and scans for `class="mermaid"`, so no explicit run() /
+// readiness guard is needed. abc-start.js: abcjs does NOT scan the DOM, so the
+// script finds each marked element and renders it. Each runs nothing when its
+// library failed to load (#413 L6: the CDN <script src>'s onerror already flagged it).
 
 // ─── Registration seeds ─────────────────────────────────────────────────────
 // One seed per external-library DSL. Fields:
@@ -91,7 +68,7 @@ export const DSL_REGISTRATIONS = [
     view: {
       containerTag: 'pre',
       contractClass: 'mermaid',
-      liveAssets: { cdnUrl: MERMAID_CDN_URL, initScript: MERMAID_INIT },
+      liveAssets: { cdnUrl: MERMAID_CDN_URL, initPart: 'mermaid-start.js' },
       // Mermaid is LIVE-ONLY (its browserless render path needs a headless
       // browser); it has no staticRenderer and no staticClass.
     },
@@ -104,7 +81,7 @@ export const DSL_REGISTRATIONS = [
     view: {
       containerTag: 'pre',
       contractClass: 'abc',
-      liveAssets: { cdnUrl: ABCJS_CDN_URL, initScript: ABCJS_INIT },
+      liveAssets: { cdnUrl: ABCJS_CDN_URL, initPart: 'abc-start.js' },
       // Class the emit path adds to the inlined <svg> for static abc render.
       staticClass: 'enscribe-abc-rendered',
     },

@@ -1,0 +1,26 @@
+.enscribe-chapter-rail--combined .enscribe-rail-sections { display: none; }
+.enscribe-chapter-rail--combined .enscribe-rail-item--open > .enscribe-rail-sections { display: block; }
+.enscribe-chapter-rail--combined .enscribe-rail-item { position: relative; }
+.enscribe-chapter-rail--combined .enscribe-rail-item > a { padding-left: var(--enscribe-space-4); }
+.enscribe-chapter-rail--combined .enscribe-rail-toggle {
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  width: var(--enscribe-space-4);
+  height: 1.3em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--enscribe-text-muted);
+  font-size: 0.9em;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+.enscribe-chapter-rail--combined .enscribe-rail-item--open > .enscribe-rail-toggle { transform: rotate(90deg); }
+.enscribe-chapter-rail--combined .enscribe-rail-toggle:hover,
+.enscribe-chapter-rail--combined .enscribe-rail-toggle:focus-visible { color: var(--enscribe-link); }
+.enscribe-chapter-rail--combined .enscribe-rail-toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--enscribe-link) 35%, transparent); }

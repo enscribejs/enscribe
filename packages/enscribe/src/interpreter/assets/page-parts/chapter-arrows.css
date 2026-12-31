@@ -1,0 +1,96 @@
+.enscribe-chapter-arrows {
+  display: flex;
+  align-items: stretch;
+  gap: var(--enscribe-space-3);
+  margin-top: var(--enscribe-space-8);
+}
+.enscribe-chapter-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--enscribe-space-2);
+  max-width: 48%;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: var(--enscribe-space-2) var(--enscribe-space-3);
+  border: 1px solid var(--enscribe-border);
+  border-radius: var(--enscribe-radius);
+  background: var(--enscribe-bg);
+  color: var(--enscribe-text-secondary);
+  font-size: var(--enscribe-text-sm);
+  line-height: 1.2;
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.enscribe-chapter-arrow--next { margin-left: auto; text-align: right; }
+.enscribe-chapter-arrow-glyph { flex: none; font-size: 1.4rem; line-height: 1; }
+.enscribe-chapter-arrow-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.enscribe-chapter-arrow:hover,
+.enscribe-chapter-arrow:focus-visible { color: var(--enscribe-link); border-color: var(--enscribe-link); }
+.enscribe-chapter-arrow:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--enscribe-link) 35%, transparent); }
+@media (max-width: 61.49875em) {
+  .enscribe-chapter-nav { display: none; }   /* on mobile the foot arrows REPLACE the text links (no stacking) */
+}
+@media (min-width: 61.5em) {
+  /* Drawn only while the page has its three columns, as there is no gap beside the text in one column (default.css,
+     "The page's columns": --enscribe-arrows-display), where the foot links lead on. The box stands at the end of the
+     text and is as wide as it; with no height, it stays at the window's middle while the reader scrolls (sticky), and
+     goes up with the chapter's end once that rises past the middle. Nothing here reads the window's width, so the
+     arrows stand beside the text wherever the text stands, beside a website's sidebar too (book-navigation.md,
+     "The columns"; #970). */
+  .enscribe-chapter-arrows {
+    margin-top: 0; display: var(--enscribe-arrows-display);
+    position: sticky; bottom: 50vh; height: 0; z-index: 20;
+  }
+  /* A chevron stands in the gap between the text and a margin. A margin that `wide` gives to the text has no gap, so
+     no chevron stands on its side (default.css, "The page's columns": --enscribe-left-arrow, --enscribe-right-arrow;
+     page-columns.md, "The text's width"); the chapter's foot links lead on. */
+  .enscribe-chapter-arrow--prev { display: var(--enscribe-left-arrow); }
+  .enscribe-chapter-arrow--next { display: var(--enscribe-right-arrow); }
+  .enscribe-layout--book {
+    /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
+       default.css, "The page's columns") between the text and a margin. It is two thirds of the gap wide, and
+       at most 2rem, so at least a sixth of the gap stays clear on each side in every theme (book-navigation.md,
+       "The columns"; #1051): 2rem in the default theme's 3rem gap (0.5rem each side), about 1.17rem in compact's
+       1.75rem, and 2rem still where an author widens the gap. */
+    --enscribe-book-arrow-size: min(2rem, calc(var(--enscribe-space-12) * 2 / 3));
+  }
+  .enscribe-chapter-arrow {
+    position: absolute;
+    top: 0;
+    transform: translateY(-50%);
+    z-index: 20;
+    justify-content: center;
+    gap: 0;
+    width: var(--enscribe-book-arrow-size);
+    height: var(--enscribe-book-arrow-size);
+    min-height: 0;
+    max-width: none;
+    padding: 0;
+    border-radius: 50%;
+    font-size: calc(var(--enscribe-book-arrow-size) * 0.7);   /* 1.4rem in a 2rem chevron: the glyph follows its size */
+    line-height: 1;
+    /* Quiet at rest by its colour, not by an opacity: the muted text colour, which the dark check holds to 3:1
+       against the page, as WCAG asks of what shows a control (book-navigation.md, "The columns"; #1106). Pointed
+       at or focused, it takes the link colour (above). */
+    color: var(--enscribe-text-muted);
+    box-shadow: var(--enscribe-shadow);
+  }
+  .enscribe-chapter-arrow--next { margin-left: 0; }
+  .enscribe-chapter-arrow-label { display: none; }   /* bare chevron in the gutter */
+  .enscribe-chapter-arrow-glyph { font-size: inherit; }   /* the chevron's own size, above */
+  /* A chevron takes a click anywhere in a square 24 px across around its middle, whatever its size, as WCAG 2.2 asks
+     of a target (2.5.8: a square 24 by 24 CSS pixels fits inside it), and never wider than the gap it stands in less
+     a pixel on each side, so that rounding never puts it over the text or into the margin (a gap narrower than
+     26 px: a small text size in the browser, or a gap an author narrows). The square draws nothing and moves
+     nothing; it is centred on the chevron's box, so its border does not count. compact's chevron, about 18.7 px,
+     takes a click up to 12 px either side of its middle; the default theme's round 2rem one takes it in the
+     square's corners too (book-navigation.md, "The columns"; #1051). */
+  .enscribe-chapter-arrow::after {
+    content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(24px, var(--enscribe-space-12) - 2px); height: min(24px, var(--enscribe-space-12) - 2px);
+  }
+  /* Each chevron stands CENTERED in the gap between the text and its margin, on every book surface: its box is the
+     text's width, so the gap's middle is half a gap outside the box's edge, and the chevron's middle stands there. */
+  .enscribe-chapter-arrow--prev { left: calc(-1 * (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2); }
+  .enscribe-chapter-arrow--next { right: calc(-1 * (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2); }
+}

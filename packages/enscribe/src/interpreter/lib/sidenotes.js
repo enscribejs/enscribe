@@ -16,7 +16,7 @@
 //      enscribe's `.enscribe-layout--*` chrome; creating the wrapper if applyToc
 //      did not already make one).
 //
-// The margin styles (assets/margin-css.js) float the copy into the margin near its marker
+// The margin styles (assets/page-parts/margin.css) float the copy into the margin near its marker
 // on wide screens and hide the entry it was copied from, and no other (#773: no note is
 // hidden, notes/specs/sidenotes.md); below the breakpoint they hide the copies and the
 // whole list stands — the existing footnote rendering. The marker
@@ -166,7 +166,7 @@ function injectSpans(node, entries) {
 
 /**
  * Mark the page's layout as one whose right margin holds notes (`.enscribe-layout--margin`): the notes float into it
- * (#33), and margin-css.js makes it as wide as the notes (notes/specs/page-columns.md). The layout is the one applyToc
+ * (#33), and page-parts/margin.css makes it as wide as the notes (notes/specs/page-columns.md). The layout is the one applyToc
  * built, or the page's layout around the plain document (ensurePageLayout), so a contents list and the notes share it.
  *
  * Exported and factored out of relocation so the caller marks the layout once,

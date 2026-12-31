@@ -55,8 +55,8 @@ import {
   resolveBookContentsConfig,
 } from './book-scaffold.js';
 import { composeBookBody, BACK_TO_TOP_HTML, COMBINED_NAV_JS } from '../interpreter/assets/book-nav-asset.js';
-import { SCROLL_SPY_JS } from '../interpreter/assets/scroll-spy-asset.js';
-import { ON_THIS_PAGE_JS } from '../interpreter/assets/on-this-page-asset.js';
+import { pagePart } from '../interpreter/assets/page-parts.js';
+import { createLazyAsset } from '../interpreter/lib/lazy-asset.js';
 
 // The live book view's rail animators — the scroll-spy (chapter-rail ToC active-section highlight) and
 // the on-this-page (book right-rail) scripts, shipped WITH the rendered chapter/cover so executeAssets
@@ -68,12 +68,12 @@ import { ON_THIS_PAGE_JS } from '../interpreter/assets/on-this-page-asset.js';
 // LIVE book renders chapters through live-book.js's own view functions — a path that does NOT run
 // `injectBookScripts` — so it appends them HERE. Three injection sites for one concern, each owning its
 // render path; converging them onto one seam (e.g. the toc.js rail builders) is a deferred follow-on.
-const BOOK_LIVE_RAIL_SCRIPTS = `<script>${SCROLL_SPY_JS}</script><script>${ON_THIS_PAGE_JS}</script>`;
+const bookLiveRailScripts = createLazyAsset(() => `<script>${pagePart('scroll-spy.js')}</script><script>${pagePart('on-this-page.js')}</script>`);
 // #459 part 2: a combined-nav book additionally ships the click-to-expand script WITH each view, so
 // executeAssets re-runs it after every swapLiveContent and the expansion survives chapter navigation
-// (the #462 lesson). The base rail scripts still ride (SCROLL_SPY_JS highlights the active section; the
+// (the #462 lesson). The base rail scripts still ride (scroll-spy.js highlights the active section; the
 // on-this-page script no-ops when its rail is absorbed).
-const liveRailScripts = (bookNav) => BOOK_LIVE_RAIL_SCRIPTS + (bookNav.combined ? `<script>${COMBINED_NAV_JS}</script>` : '');
+const liveRailScripts = (bookNav) => bookLiveRailScripts() + (bookNav.combined ? `<script>${COMBINED_NAV_JS}</script>` : '');
 
 // What draws the diagrams a view holds, put after its words, as a built page brings it (#298, #717). The compiler puts it at the document's
 // root, which a chapter cut out of the book leaves behind.
@@ -188,7 +188,7 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses }) {
   const bookNav = resolveBookNavConfig(file);
   coverWhenNoChapters(parts, bookNav, file, bookEl);   // a book with no part yet is its cover alone (#931)
   tellListedAddresses(file, parts, bookNav);
-  bookNav.margin = isMarginBook(numbered, file);   // #467 — composeBookBody stamps --margin + injectBookNavStyles ships MARGIN_CSS
+  bookNav.margin = isMarginBook(numbered, file);   // #467 — composeBookBody stamps --margin + injectBookNavStyles ships page-parts/margin.css
   return { parts, bookTitle, registry, marks, places, site: file?.data?.[ENSCRIBE_SITE_PLACES], numbered, stemToIndex, idToStem, pageSlug, bookNav, contents: resolveBookContentsConfig(file), frontLoose: withItsNotes(collectFrontLoose(bookEl), numbered) };
 }
 

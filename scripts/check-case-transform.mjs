@@ -5,8 +5,8 @@
 //
 // WHAT IT READS. Every file under packages/*/src/ (skipping binaries such as the fonts) whose
 // text names the property in any case (`text-transform`, `textTransform`): the stylesheets
-// (default.css, the themes, hover-preview.css, the shell's CSS) and the CSS strings that scripts
-// inject (the settings panel, the book and website nav, …). Files are found by the property, not
+// (default.css, the themes, hover-preview.css, the shell's CSS, and the page's parts in
+// interpreter/assets/page-parts/: the settings panel, the book and website nav, …). Files are found by the property, not
 // from a list of names, so a stylesheet added later is read whatever its name, and whether its
 // CSS sits in a .css file or in a script. Third-party CSS the engine injects (KaTeX, Tippy) is
 // not Enscribe's to edit, and is not read.

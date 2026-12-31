@@ -1,36 +1,4 @@
-// Scroll-spy client script (#20) — the ToC sidebar's "you are here" highlight.
-//
-// Exported as a STRING constant (not read from disk) so the interpreter's
-// browser bundle stays fs-free — the same convention as the chapter-nav and
-// hover-preview assets. The interpreter injects this as an inline <script>
-// whenever a ToC sidebar is rendered (article or book); see index.js.
-//
-// ── The hand-authored-render-JS convention (#20 sets it) ────────────────────
-// This is enscribe's first FIRST-PARTY, hand-authored render script, as
-// distinct from the bundled third-party DSL-rendering libraries (mermaid / abc)
-// the live-link/live-inline paths already ship, and from the chapter-nav script
-// (also first-party, but book-only navigation, not a reading-time enhancement).
-// The convention, which the next such feature (#52 hover previews) should
-// follow:
-//   - inline, self-contained, dependency-free vanilla JS;
-//   - injected as an inline <script> so the document stays self-contained;
-//   - a PURE progressive enhancement — the page is fully functional without it.
-// Scroll-spy adds only a runtime highlight over markup that already exists (the
-// ToC links and the section ids they target). JS off → the ToC still navigates,
-// just with no live highlight. It introduces no new content or meaning into the
-// markup; the only thing it adds is the active hook (aria-current + classes),
-// set and cleared at runtime.
-//
-// "Current" section = the last section heading to cross a threshold line near
-// the top of the viewport (not the max-viewport-area heuristic). An
-// IntersectionObserver on the section elements (the ToC links' targets) triggers
-// a recompute; the recompute picks the last target whose top is above the line,
-// with graceful ends (first section active at the very top, last stays active at
-// the bottom). The active entry AND its ancestor trail light up — the "you are
-// here" path in a nested ToC — and aria-current="location" marks the active
-// entry for assistive tech.
-
-export const SCROLL_SPY_JS = `(function () {
+(function () {
   function init() {
     var nav = document.querySelector('nav.enscribe-toc');
     if (!nav) return;
@@ -125,4 +93,4 @@ export const SCROLL_SPY_JS = `(function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-})();`;
+})();

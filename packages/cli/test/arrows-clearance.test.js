@@ -18,7 +18,7 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { buildShellActions, WEBSITE_NAV_CSS, buildEditFrame } from '@enscribejs/enscribe';
+import { buildShellActions, websiteNavCss, buildEditFrame } from '@enscribejs/enscribe';
 import { buildSingleFile } from '../src/build-live.js';
 import { findChromium, detectDriver, openBrowser } from './delivery-browser.mjs';
 
@@ -41,7 +41,7 @@ function buildWebsiteEditHarness(mode) {
     .replace('data-enscribe-mode="view"', `data-enscribe-mode="${mode}"`)
     .replace(/(data-edit-pane="source"[^>]*>)/, '$1<div class="cm-editor">editor stand-in</div>');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<style>${css}\n${WEBSITE_NAV_CSS}</style></head><body><div class="enscribe-site"><header class="enscribe-site-header">${corner}</header><div class="content">${frame}</div></div></body></html>`;
+    `<style>${css}\n${websiteNavCss()}</style></head><body><div class="enscribe-site"><header class="enscribe-site-header">${corner}</header><div class="content">${frame}</div></div></body></html>`;
 }
 
 const WIDTHS = [984, 1000, 1040, 1100, 1160, 1200, 1240, 1288, 1300, 1360, 1440, 1560, 1700];
@@ -108,7 +108,7 @@ export async function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-arrows-'));
   let browser = null;
   try {
-    // The two rendered surfaces that carry CHAPTER_ARROWS_CSS on a book page with both rails, each
+    // The two rendered surfaces that carry page-parts/chapter-arrows.css on a book page with both rails, each
     // also with a book whose chapter list is off (#951, below):
     //  - a static WEBSITE book page (website-mini's `guide` book — the reported defect surface), and
     //  - a STANDALONE separate-pages book (master-book — the prompt's "confirm standalone unaffected").

@@ -32,7 +32,8 @@
   },
   "browser": {
     "./src/interpreter/assets/hover-preview-assets.js": "./src/interpreter/assets/hover-preview-assets.browser.js",
-    "./src/interpreter/assets/theme-css.js": "./src/interpreter/assets/theme-css.browser.js"
+    "./src/interpreter/assets/theme-css.js": "./src/interpreter/assets/theme-css.browser.js",
+    "./src/interpreter/assets/page-parts.js": "./src/interpreter/assets/page-parts.browser.js"
   },
   "exports": {
     ".": "./src/interpreter/index.js",

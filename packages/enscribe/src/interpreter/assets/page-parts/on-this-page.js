@@ -1,26 +1,4 @@
-// "On this page" rail client script (Slice C — the book reading interface).
-//
-// Exported as a STRING constant (not read from disk) so the interpreter's browser
-// bundle stays fs-free — the same convention as the scroll-spy and chapter-nav
-// assets. The interpreter injects this as an inline <script> ONLY for a book
-// document with a ToC (it drives the right "on this page" rail that the book ToC
-// emits; an article ToC never has that rail, so the script no-ops and is not
-// injected for articles — keeping the article render byte-identical).
-//
-// It is a PURE progressive enhancement, layered over markup that already exists:
-// the right rail lists EVERY chapter's sections statically (so the produced HTML is
-// byte-identical static≡live, per render-parity.md). With JS off, all groups show —
-// a full "on this page" for the book. With JS on, the rail narrows to the CURRENT
-// chapter's sections and highlights the in-view one. The left chapter rail is the
-// SCROLL_SPY script's job (it is `nav.enscribe-toc`); this script owns only the
-// right rail, so the two highlighters never collide.
-//
-// Mechanism mirrors scroll-spy: an IntersectionObserver triggers a recompute; the
-// recompute is the authoritative "last heading above a threshold line" pass. The
-// CURRENT chapter (which `<book-part>` is in view) selects the visible section
-// group; the in-view section highlights within it.
-
-export const ON_THIS_PAGE_JS = `(function () {
+(function () {
   function init() {
     var rail = document.querySelector('nav.enscribe-onthispage');
     if (!rail) return;
@@ -98,4 +76,4 @@ export const ON_THIS_PAGE_JS = `(function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-})();`;
+})();

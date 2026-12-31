@@ -78,6 +78,25 @@ export function titleName(title) {
   return { name: name.replace(/-+$/, ''), whole };
 }
 
+/**
+ * The one sentence of a name a long title gave (#1054; website.md, "How long a name made from a title may be"): the
+ * title's first 40 letters, the name written and how to choose another. A book's chapter says it (sayCutNames), and so
+ * does a website's page (settlePageNames).
+ * @param {string} words - the title, or the label, the name was made from
+ * @param {string} name - the name written
+ * @param {string} choose - how to choose another name ("shorten the title")
+ * @returns {string}
+ */
+export function tooLongForAName(words, name, choose) {
+  return `"${wordsInASentence(words)}" is too long for a name: its page is named "${name}". To choose another name, ${choose}.`;
+}
+
+/** A title or a label as a sentence about a name quotes it: its first 40 letters, then `…` where it is longer. */
+export function wordsInASentence(words) {
+  const letters = [...String(words)];
+  return letters.length > 40 ? `${letters.slice(0, 40).join('')}…` : String(words);
+}
+
 /** A heading's address from the words of its title (#643; toc-and-numbering.md, "A heading's address"): `sec:`, then the
  *  name the words make (slugifyPage), whole however long (an address is no file, #1054). Null when the words hold no
  *  letter and no digit. */

@@ -520,7 +520,8 @@ kase('a file listed under two groups with the same label: one page, and no word 
     assert.equal(r.code, 0, r.err);
     const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
     assert.deepEqual([...home.matchAll(/<a [^>]*href="([^"]*)"[^>]*>Intro<\/a>/g)].map((m) => m[1]), ['guide/intro.html', 'guide/intro.html'], 'both items lead to the page');
-    assert.doesNotMatch(`${r.out}\n${r.err}`, /duplicate|collision|share a/i, `nothing is said of a duplicate name:\n${r.out}\n${r.err}`);
+    // The one sentence of a name another page has (settlePageNames; website.md, "What the site says of a name").
+    assert.doesNotMatch(`${r.out}\n${r.err}`, /has the name "[^"]*" already/, `nothing is said of a duplicate name:\n${r.out}\n${r.err}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -535,7 +536,7 @@ kase('two files under one label are two pages, and the build says their names co
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
     assert.equal(r.code, 0, r.err);
     assert.ok(pagesOf(join(dir, 'out')).includes('a/notes.html') && pagesOf(join(dir, 'out')).includes('b/notes.html'), 'each file is its own page');
-    const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /duplicate page slug "notes"/.test(l));
+    const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /has the name "notes" already/.test(l));
     assert.equal(said.length, 1, `the collision is said once:\n${r.out}\n${r.err}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -552,9 +553,14 @@ kase('a page whose file is not there and a page of the same label each keep thei
     assert.equal(r.code, 0, r.err);
     const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
     assert.deepEqual([...home.matchAll(/<a [^>]*href="([^"]*)"[^>]*>Draft<\/a>/g)].map((m) => m[1]), ['missing.html', 'real.html'], 'each item leads to its own page');
-    const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /duplicate page slug "draft"/.test(l));
-    assert.equal(said.length, 1, `the collision is said once:\n${r.out}\n${r.err}`);
-    assert.match(said[0], /"real\.emd" disambiguated; give it a distinct <meta slug/, `the readable page is renamed, with advice it can take: ${said[0]}`);
+    const lines = `${r.out}\n${r.err}`.split('\n');
+    const at = lines.flatMap((l, i) => (/has the name "draft" already/.test(l) ? [i] : []));
+    assert.equal(at.length, 1, `the collision is said once:\n${r.out}\n${r.err}`);
+    assert.match(lines[at[0]], /the page "missing\.emd" has the name "draft" already: this page is named "draft-2"\. To choose another name, give it a <meta slug> or another title\./,
+      `the readable page is renamed, with advice it can take: ${lines[at[0]]}`);
+    // The command lists the sentence under the file it is about, the page renamed.
+    const heading = lines.slice(0, at[0]).reverse().find((l) => l && !/^\s/.test(l));
+    assert.ok(heading?.trim().endsWith('real.emd'), `said of the page renamed: ${heading}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -584,7 +590,7 @@ kase('a page that is not read, renamed for a collision, is told to take another 
   try {
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
     assert.equal(r.code, 0, r.err);
-    const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /duplicate page slug "notes"/.test(l));
+    const said = `${r.out}\n${r.err}`.split('\n').filter((l) => /has the name "notes" already/.test(l));
     assert.equal(said.length, 1, `the collision is said once:\n${r.out}\n${r.err}`);
     assert.match(said[0], /another label in the menu/, `the advice: ${said[0]}`);
     assert.doesNotMatch(said[0], /<meta slug/, `no <meta slug> for a page that is not read: ${said[0]}`);

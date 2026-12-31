@@ -1,6 +1,7 @@
 // Where each tag may stand, as the vocabulary says it (notes/specs/shape-tokens.md, "Where an element sits", "What a
 // holder names", "Words that are not read: opaque"; design-reader-states-1.md, branch 1). No step reads `top` and
-// `named` yet: the reader's states will. Until then this test holds them against every document the project keeps:
+// `named` yet: the reader's states will. Until then this test holds them against every document the project keeps
+// (its fixtures, docs, examples and samples):
 // each tag placed `top` or `named` stands where its place allows, so the states, once built, decline none of them.
 // It also holds that the vocabulary's `opaque` and the registry's answer agree on every name the vocabulary holds.
 
@@ -46,12 +47,16 @@ const WRITTEN_MISPLACED = new Set([
   'packages/enscribe/test/fixtures/document-21-meta-kwargs-and-children.emd meta section',
 ]);
 
-/** Every Enscribe file the project keeps, but the archive and installed packages. */
-function keptDocuments(dir = ROOT, out = []) {
+// The folders that hold the project's documents (as the register guard names its own, packages/cli/test/
+// register-roundtrip.test.js): every package (its fixtures and examples), the docs, the examples, the samples and the
+// repository's own tests.
+const DOCUMENT_ROOTS = ['packages', 'docs-source', 'examples', 'samples', 'test'];
+
+/** Every Enscribe file under the document folders, but installed packages and built files. */
+function keptDocuments(dir, out = []) {
   for (const name of readdirSync(dir)) {
-    if (name === 'node_modules' || name === '.git' || name === 'dist') continue;
+    if (name === 'node_modules' || name === 'dist') continue;
     const full = path.join(dir, name);
-    if (path.relative(ROOT, full) === path.join('notes', 'archive')) continue;
     if (statSync(full).isDirectory()) keptDocuments(full, out);
     else if (name.endsWith('.emd')) out.push(full);
   }
@@ -75,7 +80,7 @@ export function run() {
   const namedAtTop = new Set(REGIONS.flatMap((region) => [...namesOf(VOCABULARY[region])]));
   const found = [];
   let placed = 0;
-  const files = keptDocuments();
+  const files = DOCUMENT_ROOTS.flatMap((root) => keptDocuments(path.join(ROOT, root))).sort();
   for (const file of files) {
     const rel = path.relative(ROOT, file);
     const reading = buildReadingPipeline({});

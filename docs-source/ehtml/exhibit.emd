@@ -35,11 +35,11 @@ minipage take their caption the same way (ruled 2026-12-22, #676).>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `engine` | format-word | `mermaid` `abc` | The diagram engine — the language that renders the body. |
-| `caption` | kwarg |  | The diagram's caption, rendered in a &lt;figcaption&gt;; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (notes/specs/recursive-content-spec.md, "Attributes that are content"). |
-| `title` | kwarg |  | The diagram's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). |
-| `src` | kwarg |  | An @id reference (#313 consumer wiring) that pulls a stored &lt;dataset&gt; declared in &lt;data&gt; and feeds its opaque bytes as the diagram's engine source — e.g. |
-| `+numbered` / `-numbered` | flag |  | Whether this diagram is numbered; it counts in the document's figure sequence, as a figure does. |
+| `engine` | format-word | `mermaid` `abc` | The diagram language the body is written in, which chooses the program that draws it. |
+| `caption` | kwarg |  | The diagram's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too. |
+| `title` | kwarg |  | The diagram's title, at its head; like the text, it can hold mathematics, links and citations. |
+| `src` | kwarg |  | Draws the diagram from a dataset stored in `<data>`, named `@id`, instead of from source written in the body. |
+| `+numbered` / `-numbered` | flag |  | Whether this diagram is numbered among the figures; with no flag, the document's `number-figures` setting decides, then whether it has a label. |
 </table>
 
 Produced by: canonical <`<diagram>`>.
@@ -121,15 +121,15 @@ source.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `src` | kwarg |  | URL of an image to embed. |
-| `alt` | kwarg |  | Alt text for the generated &lt;img&gt; when src is present. |
-| `align` | kwarg | `left` `right` `center` `full-width` | Where the picture stands in the column, with no text flowing beside it. |
-| `width` | kwarg |  | The picture's width, as a share of the column or as a length. |
-| `type` | kwarg | `image` `table` `code` `equation` `diagram` `multi-part` `other` | Optional classification of the figure's content. |
-| `caption` | kwarg |  | The figure's caption; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). |
-| `title` | kwarg |  | The figure's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). |
-| `+numbered` / `-numbered` | flag |  | Whether this figure is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
-| `+border` / `-border` | flag | default off | The frameable surface. |
+| `src` | kwarg |  | The picture the figure shows: its file or web address, or `@id` for a picture stored in the document's `<data>`. |
+| `alt` | kwarg |  | The picture's description for a reader who cannot see it; with none, the caption's words are used. |
+| `align` | kwarg | `left` `right` `center` `full-width` | Where the picture stands in the column, with no text beside it. |
+| `width` | kwarg |  | The picture's width, as a share of the column or as a length; it is never wider than the column. |
+| `type` | kwarg | `image` `table` `code` `equation` `diagram` `multi-part` `other` | The kind of content the figure holds. |
+| `caption` | kwarg |  | The figure's caption; like the text, it can hold mathematics, links and citations. With none, the words after `\|` are the caption. |
+| `title` | kwarg |  | The figure's title, at its head; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this figure is numbered; with no flag, the document's `number-figures` setting decides, then whether it has a label. |
+| `+border` / `-border` | flag | default off | Whether the figure is drawn with an outline, which the theme's stylesheet draws. |
 </table>
 
 Produced by: canonical <`<fig>`>.
@@ -242,11 +242,11 @@ be the caption.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `title` | kwarg |  | The title at the top of the frame (the frameable title-top convention); like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. |
-| `caption` | kwarg |  | The caption at the bottom of the frame (the frameable caption-bottom convention); like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. |
-| `type` | kwarg |  | Optional classification of what the frame contains (note, warning, tip, theorem-block, etc.), preserved as the data-frame-type attribute. |
-| `+numbered` / `-numbered` | flag |  | Whether this frame is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
-| `+border` / `-border` | flag | default on | The frameable surface. |
+| `title` | kwarg |  | The title at the top of the frame; like the text, it can hold mathematics, links and citations. |
+| `caption` | kwarg |  | The caption at the foot of the frame; like the text, it can hold mathematics, links and citations. |
+| `type` | kwarg |  | What the frame holds, such as a note, a warning or a tip, so that a stylesheet can show each kind its own way. |
+| `+numbered` / `-numbered` | flag |  | Whether this frame is numbered among the figures; with no flag, the document's `number-figures` setting decides, then whether it has a label. |
+| `+border` / `-border` | flag | default on | Whether the frame is drawn with an outline; `-border` takes it away, and `border=` with a name, such as `dashed`, picks its look. |
 </table>
 
 Produced by: canonical <`<frame>`>.
@@ -310,10 +310,10 @@ Make sure to read this carefully.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `title` | kwarg |  | The title at the top of the minipage (the frameable title-top convention); like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference, read as content (notes/specs/recursive-content-spec.md, "Attr |
-| `caption` | kwarg |  | The caption at the bottom of the minipage (the frameable caption-bottom convention), with the "Minipage N." label folded in when numbered; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a referenc |
-| `+numbered` / `-numbered` | flag |  | Whether this minipage is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
-| `+border` / `-border` | flag | default on | The frameable surface. |
+| `title` | kwarg |  | The title at the top of the minipage; like the text, it can hold mathematics, links and citations. |
+| `caption` | kwarg |  | The caption at the foot of the minipage, after its number when it is numbered; a `<caption>` that opens the body sets it too. |
+| `+numbered` / `-numbered` | flag |  | Whether this minipage is numbered; with no flag, the document's `number-minipages` setting decides, then whether it has a label. |
+| `+border` / `-border` | flag | default on | Whether the minipage is drawn with an outline; `-border` takes it away, and `border=` with a name, such as `dashed`, picks its look. |
 </table>
 
 Produced by: canonical <`<minipage>`>.
@@ -412,13 +412,13 @@ down is a tag of the box's document.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `width` | kwarg |  | SVG width attribute. |
-| `height` | kwarg |  | SVG height attribute. |
-| `viewBox` | kwarg |  | SVG viewBox attribute. |
-| `caption` | kwarg |  | The drawing's caption, rendered in a &lt;figcaption&gt;; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (notes/specs/recursive-content-spec.md, "Attributes that are content"). |
-| `title` | kwarg |  | The drawing's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). |
-| `+numbered` / `-numbered` | flag |  | Whether this SVG is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
-| `+border` / `-border` | flag | default off | The frameable surface. |
+| `width` | kwarg |  | The drawing's width, a CSS length or a plain number, given to the SVG as written. |
+| `height` | kwarg |  | The drawing's height, a CSS length or a plain number, given to the SVG as written. |
+| `viewBox` | kwarg |  | The drawing's coordinates, given to the SVG as written. |
+| `caption` | kwarg |  | The drawing's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too. |
+| `title` | kwarg |  | The drawing's title, at its head; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this drawing is numbered; with no flag, the document's `number-figures` setting decides, then whether it has a label. |
+| `+border` / `-border` | flag | default off | Whether the drawing is shown with a border. |
 </table>
 
 Produced by: canonical <`<svg>`>.
@@ -489,15 +489,15 @@ further down is a part of the SVG, kept as written.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `format` | format-word | `csv` `tsv` `json` `yaml` `md` | The format word names the language the rows are written in, and it is the short spelling of the named value `format`: |
-| `parse-columns` | kwarg |  | #21: |
-| `caption` | kwarg |  | The table's caption; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). |
-| `title` | kwarg |  | The table's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). |
-| `src` | kwarg |  | Where the table's data comes from. |
-| `type` | kwarg | `data` `layout` `comparison` `schedule` `results` `other` | Optional semantic classification. |
+| `format` | format-word | `csv` `tsv` `json` `yaml` `md` | The language the table's rows are written in. |
+| `parse-columns` | kwarg |  | The columns, named by their headers, whose cells are read as Enscribe's text instead of shown as written. |
+| `caption` | kwarg |  | The table's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too. |
+| `title` | kwarg |  | The table's title, at its head; like the text, it can hold mathematics, links and citations. |
+| `src` | kwarg |  | Where the table's rows come from: the path of a data file, from the file that names it, or `@` and a `<dataset>`'s id. |
+| `type` | kwarg | `data` `layout` `comparison` `schedule` `results` `other` | Not used yet: the table's kind, meant for styling and for the JATS export. |
 | `+headers` / `-headers` | flag | default on | Whether the first row of the data is a header row. |
-| `+numbered` / `-numbered` | flag |  | Whether this table is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
-| `+parse-text` / `-parse-text` | flag | default off | #21: |
+| `+numbered` / `-numbered` | flag |  | Whether this table is numbered; with no flag, the document's `number-tables` setting decides, then whether it has a label. |
+| `+parse-text` / `-parse-text` | flag | default off | Whether every cell of a table of data, the header row's too, is read as Enscribe's text instead of shown as written. |
 </table>
 
 Produced by: canonical <`<table>`>; markdown rows between bars, with a line of dashes under the first.

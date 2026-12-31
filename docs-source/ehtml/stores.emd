@@ -42,9 +42,9 @@ produces no rendered output.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `format` | format-word | `csv` `tsv` `json` `other` | The format word — the canonical way to name the payload language (`<dataset #id csv>…</dataset>`). |
-| `format` | kwarg | `csv` `tsv` `json` `other` | Attribute-form equivalent of the format-word positional (`<dataset #id format=csv>…</dataset>`). |
-| `src` | kwarg |  | A file that holds the dataset's data, in place of words written in the dataset (#860). |
+| `format` | format-word | `csv` `tsv` `json` `other` | The language the stored data is written in, read by the table, code or diagram that uses it. |
+| `format` | kwarg | `csv` `tsv` `json` `other` | The language the stored data is written in, the same as the format word; a table with no format word uses it. |
+| `src` | kwarg |  | The file that holds the dataset's data, in place of data written inside the tag. |
 </table>
 
 Produced by: canonical <`<dataset>`>.
@@ -81,9 +81,9 @@ consuming element decides how to present the opaque bytes.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `format` | format-word | `bibtex` `csl-json` `ris` `endnote-xml` `other` | The format word — the canonical way to name the payload language (`<library bibtex \| …>`). |
-| `format` | kwarg | `bibtex` `csl-json` `ris` `endnote-xml` `other` (default `auto`) | Attribute-form equivalent of the format-word positional. |
-| `src` | kwarg |  | External source (#133): |
+| `format` | format-word | `bibtex` `csl-json` `ris` `endnote-xml` `other` | The format the references in the body are written in; with none, Enscribe tells it from the references, and `endnote-xml` is not read yet. |
+| `format` | kwarg | `bibtex` `csl-json` `ris` `endnote-xml` `other` (default `auto`) | The references' format, written as a setting instead of the word after `library`; with neither, Enscribe tells it from the references. |
+| `src` | kwarg |  | The file or web address the references are read from, as references written in the body are read. |
 </table>
 
 Produced by: canonical <`<library>`>.

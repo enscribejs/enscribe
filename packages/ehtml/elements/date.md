@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "Which event the date marks, such as when the document was published or submitted."
       maps_to: data-date-type
       values: [publication, submission, acceptance, revision, retraction, embargo, other]
       default: publication
@@ -21,6 +22,7 @@ enscribe_attributes:
         Distinguishes different kinds of dates. The default (publication)
         is the date the document was published.
     format:
+      summary: "A hint for how the date is read and shown."
       maps_to: data-date-format
       values: [iso, ymd, ymd-time, mdy, dmy, custom]
       notes: |

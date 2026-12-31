@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     name:
+      summary: "The corollary's name, shown in parentheses after \"Corollary 1\"; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: name
       notes: |
@@ -27,6 +28,7 @@ enscribe_attributes:
         `<name>` child): the first is its name.
   booleans:
     numbered:
+      summary: "Whether this corollary is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label."
       handled_by: handler
       notes: |
         Whether this corollary is numbered; with no flag and no setting for its

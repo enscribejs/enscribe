@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     href:
+      summary: "The address of the license's terms; the page makes the license's name a link to it."
       file: linked
       maps_to: href
       notes: |

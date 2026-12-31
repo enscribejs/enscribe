@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     scheme:
+      summary: "The list of subjects the subject is taken from, such as `MSC2020` or `MeSH`."
       maps_to: data-subject-scheme
       notes: |
         Optional classification scheme this subject belongs to (e.g.

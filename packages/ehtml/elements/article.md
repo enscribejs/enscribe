@@ -14,10 +14,12 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     numbering-style:
+      summary: "Not used yet: the page's numbers do not change with it."
       maps_to: data-numbering-style
       values: [arabic, roman, alpha]
       default: arabic
     note-position:
+      summary: "Not read on this tag: `<config note-position=margin />` puts the notes in the margin."
       maps_to: data-note-position
       values: [bottom, margin]
       default: bottom

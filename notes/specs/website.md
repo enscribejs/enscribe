@@ -379,7 +379,8 @@ and the site has the picture, `assets/icon-512.png`: the address followed by `as
 default address**: a build not told it names no shared picture, so an author's site never names Enscribe's, and it
 says nothing about it, since a site that is not published needs no address. The help of `--site-url` and the
 Authoring Guide ("Multi-file documents") say that the address is what gives a shared page its picture. The docs build
-is told its own (`--site-url` in the root `build:site` script), and the README's links to the site are made from it
+is told its own (the root package.json's `config.siteUrl`, which its `build:site` script passes as `--site-url`), and
+the README's links to the site are made from it
 (`documentation.md`, "The README's words").
 
 The rule holds for every way of building a page. The folder for live editing (`--live`) and the one-file copy of a

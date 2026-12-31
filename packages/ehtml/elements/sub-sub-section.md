@@ -17,13 +17,16 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     sec-type:
+      summary: "The section's role in the paper, which the JATS export writes as the section's type."
       maps_to: data-sec-type
       values: [intro, methods, results, discussion, conclusion, supplementary, materials, references, other]
     numbering-style:
+      summary: "Not used yet: the section's numbers do not change with it."
       maps_to: data-numbering-style
       values: [arabic, roman, alpha, none]
   booleans:
     listed:
+      summary: "Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown."
       maps_to: listed
       default: true
       notes: |
@@ -33,6 +36,7 @@ enscribe_attributes:
         listing. See notes/specs/toc-and-numbering.md. The default renders no
         attribute; -listed renders the transparent listed="false" form.
     numbered:
+      summary: "Whether this section's heading is numbered; `-numbered` gives it no number, and the count goes on after it."
       maps_to: numbered
       default: true
       notes: |

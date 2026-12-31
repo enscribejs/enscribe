@@ -28,7 +28,7 @@
 
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { enscribeParser } from '../../parser/index.js';
-import { NAV_ITEM_TAGNAMES } from './section-kinds.js';
+import { NAV_ITEM_TAGNAMES, BODY_ENCLOSING_BOOK_PARTS } from './section-kinds.js';
 
 /**
  * Tagnames whose content model is flow (a <p> is valid inside, a bare inline
@@ -159,16 +159,15 @@ const ENTRY_OF = (() => {
 
 /**
  * The tags an entry names: its child elements, the names its `contains` gives beside the kinds, its attributes' children;
- * and, for a tag whose kind is its `type` (a book's part), what each kind that is an element of its own names (a
- * `<book-part type=glossary>`, as `lift` writes a book's glossary, holds a glossary's entries).
+ * and, for a book's part, what each of its kinds that holds its body as an element of its own names
+ * (BODY_ENCLOSING_BOOK_PARTS: a `<book-part type=glossary>`, as `lift` writes a book's glossary, holds a glossary's
+ * entries). Another tag's `type` names no element it is (a `<table type=data>` is no `<data>`).
  */
 function partsNamedBy(spec) {
-  const out = new Set();
+  const out = ownPartsNamedBy(spec);
   for (const kind of spec?.enscribe_attributes?.kwargs?.type?.values ?? []) {
-    const own = VOCABULARY[kind];
-    if (own && own !== spec && own._sourceFile === `${kind}.md`) for (const part of ownPartsNamedBy(own)) out.add(part);
+    if (BODY_ENCLOSING_BOOK_PARTS.has(kind)) for (const part of ownPartsNamedBy(VOCABULARY[kind])) out.add(part);
   }
-  for (const part of ownPartsNamedBy(spec)) out.add(part);
   return out;
 }
 

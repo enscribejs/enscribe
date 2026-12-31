@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "The kind of abstract, such as one in headed parts (Background, Methods, Results, Conclusion) or one of flowing prose."
       maps_to: data-abstract-type
       values: [unstructured, structured, graphical, executive-summary, other]
       default: unstructured
@@ -22,6 +23,7 @@ enscribe_attributes:
         sub-section headings (Background, Methods, Results, Conclusion);
         unstructured abstracts are flowing prose.
     word-limit:
+      summary: "The journal's word limit for this abstract, kept as a record; Enscribe does not count the words."
       maps_to: data-word-limit
       notes: |
         Optional documentation of the journal's word limit for this

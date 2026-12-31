@@ -75,8 +75,8 @@ This paper presents...
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `unstructured` `structured` `graphical` `executive-summary` `other` (default `unstructured`) | Distinguishes abstract types. |
-| `word-limit` | kwarg |  | Optional documentation of the journal's word limit for this abstract. |
+| `type` | kwarg | `unstructured` `structured` `graphical` `executive-summary` `other` (default `unstructured`) | The kind of abstract, such as one in headed parts (Background, Methods, Results, Conclusion) or one of flowing prose. |
+| `word-limit` | kwarg |  | The journal's word limit for this abstract, kept as a record; Enscribe does not count the words. |
 </table>
 
 <# #sec:sh-affiliation | <`<affiliation>`> #>
@@ -243,11 +243,11 @@ as \<contrib-group\>.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `name` | kwarg |  | The author's name. |
-| `affiliation` | kwarg |  | Author's institutional affiliation. |
-| `orcid` | kwarg |  | Author's ORCID identifier (e.g., 0000-0000-0000-0000). |
-| `email` | kwarg |  | Author's contact email address. |
-| `+corresponding` / `-corresponding` | flag | default off | Marks this author as the corresponding author (JATS contrib corresp="yes"). |
+| `name` | kwarg |  | The author's name, the same as a `<name>` inside the `<author>`. |
+| `affiliation` | kwarg |  | The institution the author belongs to, the same as an `<affiliation>` inside the `<author>`. |
+| `orcid` | kwarg |  | The author's ORCID identifier, the same as an `<orcid>` inside the `<author>`. |
+| `email` | kwarg |  | The author's email address, the same as an `<email>` inside the `<author>`. |
+| `+corresponding` / `-corresponding` | flag | default off | Whether this author is the corresponding author. |
 </table>
 
 <# #sec:sh-bibliography-title | <`<bibliography-title>`> #>
@@ -361,14 +361,6 @@ and proposition. <`false`> numbers none, even one with a label, which a
 reference still reaches. A flag on the element (<`+numbered`>, <`-numbered`>)
 wins over both; the rule is in notes/specs/interpreter.md §3.7.>
 
-<## Arguments ##>
-
-<table md>
-| attribute | kind | values / default | notes |
-|---|---|---|---|
-| `notes` | kwarg |  |  |
-</table>
-
 <# #sec:sh-date | <`<date>`> #>
 
 <## General Usage ##>
@@ -437,8 +429,8 @@ machine readability and for predictable JATS export.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `publication` `submission` `acceptance` `revision` `retraction` `embargo` `other` (default `publication`) | Distinguishes different kinds of dates. |
-| `format` | kwarg | `iso` `ymd` `ymd-time` `mdy` `dmy` `custom` | Optional hint about how the date should be parsed and formatted. |
+| `type` | kwarg | `publication` `submission` `acceptance` `revision` `retraction` `embargo` `other` (default `publication`) | Which event the date marks, such as when the document was published or submitted. |
+| `format` | kwarg | `iso` `ymd` `ymd-time` `mdy` `dmy` `custom` | A hint for how the date is read and shown. |
 </table>
 
 <# #sec:sh-editor | <`<editor>`> #>
@@ -485,11 +477,11 @@ under the affiliation; a role not in the list says "Editor".>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `name` | kwarg |  | The editor's name. |
-| `affiliation` | kwarg |  | Editor's institutional affiliation. |
-| `orcid` | kwarg |  | Editor's ORCID identifier. |
-| `email` | kwarg |  | Editor's contact email address. |
-| `role` | kwarg | `editor` `co-editor` `series-editor` `volume-editor` `guest-editor` `other` (default `editor`) | The editorial role — the one field that distinguishes an &lt;editor&gt; from an &lt;author&gt;. |
+| `name` | kwarg |  | The editor's name, the same as a `<name>` inside the `<editor>`. |
+| `affiliation` | kwarg |  | The institution the editor belongs to, the same as an `<affiliation>` inside the `<editor>`. |
+| `orcid` | kwarg |  | The editor's ORCID identifier, the same as an `<orcid>` inside the `<editor>`. |
+| `email` | kwarg |  | The editor's email address, the same as an `<email>` inside the `<editor>`. |
+| `role` | kwarg | `editor` `co-editor` `series-editor` `volume-editor` `guest-editor` `other` (default `editor`) | The editor's role, such as series editor: the one field that sets an editor apart from an author. |
 </table>
 
 <# #sec:sh-email | <`<email>`> #>
@@ -653,7 +645,7 @@ shows the name alone, at the end of the back matter.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `href` | kwarg |  | Optional URL of the license terms (e.g. |
+| `href` | kwarg |  | The address of the license's terms; the page makes the license's name a link to it. |
 </table>
 
 <# #sec:sh-meta | <`<meta>`> #>
@@ -724,12 +716,12 @@ wrapper.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `title` | kwarg |  | The document's title; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). |
-| `subtitle` | kwarg |  | The document's subtitle; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference, as the title can. |
-| `type` | kwarg | `article` `book` `book-part` `website` (default `article`) | Declares the document class. |
-| `book-part-type` | kwarg | `chapter` `part` `introduction` `conclusion` `other` `preface` `foreword` `dedication` `appendix` `glossary` `colophon` `afterword` (default `chapter`) | For a single-file book-part (type=book-part) only: |
-| `icon` | kwarg |  | Optional brand icon for a website's top bar (#246): |
-| `slug` | kwarg |  | The page's stable public SLUG (#289) — its identity, independent of title and of where it sits in a website's &lt;nav&gt;. |
+| `title` | kwarg |  | The document's title; like the text, it can hold mathematics, links and citations. |
+| `subtitle` | kwarg |  | The document's subtitle; like the text, it can hold mathematics, links and citations. |
+| `type` | kwarg | `article` `book` `book-part` `website` (default `article`) | The kind of document, which decides its structure; an unknown kind is said, and the document is read as an article. |
+| `book-part-type` | kwarg | `chapter` `part` `introduction` `conclusion` `other` `preface` `foreword` `dedication` `appendix` `glossary` `colophon` `afterword` (default `chapter`) | The kind of book part a file written with `type=book-part` is, such as a preface or an appendix; other documents leave it out. |
+| `icon` | kwarg |  | The path or web address of the icon in a website's top bar; articles and books leave it out. |
+| `slug` | kwarg |  | The page's lasting name on a website, which makes its address and which links name; with none, it is made from the title. |
 </table>
 
 <# #sec:sh-name | <`<name>`> #>
@@ -862,7 +854,7 @@ for predictable JATS export and machine readability.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `format` | kwarg | `iso` `ymd` `ymd-time` `mdy` `dmy` `custom` | Optional hint about how the date should be parsed and formatted. |
+| `format` | kwarg | `iso` `ymd` `ymd-time` `mdy` `dmy` `custom` | A hint for how the date is read and shown, with the same choices as `format` on `<date>`. |
 </table>
 
 <# #sec:sh-section-subtitle | <`<section-subtitle>`> #>
@@ -986,7 +978,7 @@ generates the appropriate \<subj-group subj-group-type="..."\> wrapper.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `scheme` | kwarg |  | Optional classification scheme this subject belongs to (e.g. |
+| `scheme` | kwarg |  | The list of subjects the subject is taken from, such as `MSC2020` or `MeSH`. |
 </table>
 
 <# #sec:sh-subtitle | <`<subtitle>`> #>

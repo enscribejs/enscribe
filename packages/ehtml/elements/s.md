@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "Why the words are struck through."
       maps_to: data-strikethrough-type
       values: [outdated, retracted, deleted, other]
 content:

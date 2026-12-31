@@ -24,12 +24,14 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     keys:
+      summary: "The works cited, named by their keys after the tag's name; several keys make one citation."
       handled_by: handler
       notes: |
         One or more citation keys, supplied as positional arguments.
         Multiple keys group into a single citation: <cite key1 key2>
         renders as a combined citation (e.g., "(Smith 2020; Jones 2021)").
     page:
+      summary: "The page or the range of pages the citation points to, for a citation of one work."
       handled_by: handler
       notes: |
         Page number or range — the kwarg long form of the locator (#409).
@@ -37,25 +39,30 @@ enscribe_attributes:
         E.g., <cite @goodall2024 page=42>. Single-key cites only; see
         cite.md §"The citation item grammar".
     chapter:
+      summary: "The chapter of the cited work the citation points to."
       handled_by: handler
       notes: |
         Chapter reference within the cited work.
     section:
+      summary: "The section of the cited work the citation points to."
       handled_by: handler
       notes: |
         Section reference within the cited work.
     prefix:
+      summary: "Words shown before the citation, such as \"see also\"."
       handled_by: handler
       notes: |
         Text to appear before the citation. E.g., "see also" in
         "(see also Smith 2020)".
     suffix:
+      summary: "Words shown after the citation, after a space unless they begin with a space or a punctuation mark."
       handled_by: handler
       notes: |
         Text to appear after the citation. It is set off by a space,
         unless it begins with a space or with one of , ; : . ! ? — then
         it is taken as typed (suffix=", emphasis added").
     style:
+      summary: "How this one citation reads, such as with the author's name in the sentence instead of in parentheses."
       maps_to: data-citation-style
       values: [parenthetical, narrative, suppress-author]
       default: parenthetical

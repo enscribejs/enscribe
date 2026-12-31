@@ -15,6 +15,7 @@ html_output:
 enscribe_attributes:
   positional:
     - name: language
+      summary: "The language the code is written in; `enscribe` or `emd` shows Enscribe's own source in the editor's colours."
       kind: word
       role: language
       notes: |

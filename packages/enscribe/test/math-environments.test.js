@@ -164,8 +164,8 @@ export function run() {
     }
     const expansions = VOCABULARY['display-math']?.shorthand_expansions ?? [];
     assert.deepEqual(
-      expansions.filter((e) => e.expands_to !== 'display-math').map((e) => [e.shorthand, e.expands_to]),
-      MATH_ENVIRONMENT_TAGS.map((t) => [t, `display-math ${t}`]),
+      expansions.filter((e) => e.expands_to.positional).map((e) => [e.shorthand, e.expands_to]),
+      MATH_ENVIRONMENT_TAGS.map((t) => [t, { tagname: 'display-math', positional: [t] }]),
       'display-math.md lists the shorthands the table keeps',
     );
     console.log('PASS: math-environments: the four tags are shorthands, mirrored on the element page');

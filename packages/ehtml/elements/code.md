@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     language:
+      summary: "The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours."
       maps_to: 'class (as language-X)'
       role: language
       notes: |
@@ -21,6 +22,7 @@ enscribe_attributes:
         "language-python". `enscribe` (or `emd`) is Enscribe's own source, shown
         in the editor's colours, with the class `language-enscribe`.
     src:
+      summary: "Fills the code with a stored `<dataset>`, named `@id`, shown as written; a file's path is not read."
       notes: |
         An @id reference (#313 consumer wiring) that pulls a stored <dataset>
         declared in <data> and renders its opaque bytes as the verbatim code body

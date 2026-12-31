@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     name:
+      summary: "The proposition's name, shown in parentheses after \"Proposition 1\"; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: name
       notes: |
@@ -27,6 +28,7 @@ enscribe_attributes:
         `<name>` child): the first is its name.
   booleans:
     numbered:
+      summary: "Whether this proposition is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label."
       handled_by: handler
       notes: |
         Whether this proposition is numbered; with no flag and no setting for

@@ -1215,7 +1215,7 @@ function doBuild(opts, diag) {
     // three channels with the master's filename as provenance.
     // #453: thread the presentation flags (--theme/--toc/--chapter-nav) the same way `render`
     // does — `build` dropped them silently before. (A separate-pages book's theme is still
-    // stripped downstream by extractBookPart, tracked as #452; the website path threads its own
+    // left out of each chapter by renderChapter, which keeps the chapter alone, tracked as #452; the website path threads its own
     // theme, #452/#456. This closes the CLI-seam drop for the single-page book/article path.)
     const pipeOpts = applyPresentationFlags(
       { embedResources, assetsDir: masterDir, dslMode: standaloneDslMode(opts, embedResources) },
@@ -1271,8 +1271,9 @@ function doBuild(opts, diag) {
         // reads from `/` is named from the site's folder spelled the same way (#1061; delivery-modes.md, "A message
         // names its own file"): one file a page reads from `/` and another from its folder has one name.
         held.replay(diag, masterDir);
-        // The builder says the footer not shown on the site's record itself (makeFooter), and hands its other sentences
-        // over as `warnings` (static-website.js); each is one message of the site's build, on the same record.
+        // The builder says on the site's record itself the footer not shown (makeFooter) and what it says of a page's name
+        // (settlePageNames), and hands its other sentences over as `warnings` (static-website.js); each is one message of
+        // the site's build, on the same record.
         for (const w of warnings) record.message(w, undefined, 'website:build');
         const result = (copies) => ({ mode: 'website', pages, files, editable, assets, own, siteAssets, copies, record });
         // A copy carries each picture it shows by a web address (#1050): fetched once for every copy; each copy's shell

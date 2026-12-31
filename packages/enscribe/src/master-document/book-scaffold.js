@@ -28,7 +28,7 @@
 
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { chapterListDepth, readTocConfig } from '../interpreter/lib/toc.js';
-import { slugifyPage, titleName, uniqueId } from '../interpreter/lib/slugs.js';
+import { slugifyPage, titleName, tooLongForAName, uniqueId } from '../interpreter/lib/slugs.js';
 import { addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../interpreter/lib/section-kinds.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
 import { readConfigBool } from '../interpreter/lib/config-helpers.js';
@@ -194,11 +194,8 @@ export function assignSlugStems(parts, kept = new Map(), cover = COVER_PAGE_STEM
 export function sayCutNames(parts, file, suffix = '') {
   for (const p of parts) {
     if (!p.nameCutFrom) continue;
-    const letters = [...p.clean];
-    const words = letters.length > 40 ? `${letters.slice(0, 40).join('')}…` : p.clean;
     // A titled chapter is named from its title, whatever id it has (RQ-BOOK-M8): a shorter title gives another name.
-    file?.message?.(`"${words}" is too long for a name: its page is named "${p.stem}${suffix}". To choose another `
-      + 'name, shorten the title.', p.node, 'page-name:cut');
+    file?.message?.(tooLongForAName(p.clean, `${p.stem}${suffix}`, 'shorten the title'), p.node, 'page-name:cut');
   }
 }
 
@@ -344,7 +341,7 @@ export function resolveBookThemeVariant(file) {
 /**
  * #452: resolve the book's `<config theme>` — the token theme (modern / compact / tufte). Sibling of
  * resolveBookThemeVariant: the book's config reads live together here. The compiler injects this theme's
- * `<style>` at the document root, but the per-chapter render (renderChapter → extractBookPart) slices out
+ * `<style>` at the document root, but the per-chapter render (renderChapter, which keeps the chapter alone) takes out
  * only the `<book-part>`, discarding it — so the separate-pages / live book shell must re-inject it, exactly
  * as it re-stamps the variant. Returns the validated theme name (a KNOWN_THEMES member) or undefined
  * (default / unknown / absent → no injection; the compiler already warned on an unknown value at the gate).

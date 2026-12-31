@@ -27,6 +27,7 @@ import {
   harvestXrefRegistry,
   renderChapter,
 } from '../src/interpreter/index.js';
+import { writtenBookParts } from './written-book-parts.mjs';
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const BOOK_DIR = join(FIXTURES_DIR, 'master-book');
@@ -74,8 +75,8 @@ export async function run() {
   }
 
   // ── the full-book render: each chapter's in-context content fragment ──────────
-  const fullHtml = String(proc.stringify(numbered, file));
-  const fullParts = fullHtml.match(/<book-part\b[\s\S]*?<\/book-part>/g) ?? [];
+  // Each chapter as the book's page holds it, written from its place in the tree the compiler wrote the page from.
+  const { parts: fullParts } = writtenBookParts(proc, numbered, file);
   const parts = collectBookParts(numbered);
   assert.strictEqual(parts.length, fullParts.length, 'every book-part appears once in the full render');
   assert.ok(parts.length >= 4, 'master-book has its preface + 2 chapters + appendix');

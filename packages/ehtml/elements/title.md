@@ -2,6 +2,7 @@
 semantic_role: title
 html_name: emd-title
 category: metadata
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: title
@@ -107,14 +108,16 @@ A thing with no title has two rules (Ariel, 31 December 2026: "I agree with your
    3. another name the author gave it: its menu label, or its number;
    4. its file's name, without its ending (`field-notes.emd` gives `field-notes`);
    5. one fixed word, only when none of the above exists: `Enscribe Document` for a tab with no file behind it, as in
-      the editor in the browser; "Untitled" for an entry in a list that has no number, no title and no file of its own.
+      the editor in the browser; "Untitled" for an entry in a list that has no number, no title and no file of its own;
+      `page` for a website's page that has none of them.
 
    Every step but the last is something the author wrote ("That would be using something the author actually wrote").
 
 One function gives these names (`nameWhereNeeded`, `packages/enscribe/src/core/name-where-needed.js`; `tabTitle` is
 the tab's form of it), and every place that needs one asks it: a page's tab rendered alone, built or live, and a
-one-file copy's; a website's page tabs and its menu entries; a book's lists of chapters and contents, its "previous"
-and "next" links, the link back to its cover and the cover's tab. Two places keep an order of their own until session
+one-file copy's; a website's page tabs, its menu entries and its pages' names (a page's name is made from the first of
+these, its `<meta slug>` being the author's words for that place; `website.md`, "Page identity"); a book's lists of
+chapters and contents, its "previous" and "next" links, the link back to its cover and the cover's tab. Two places keep an order of their own until session
 29's plan reaches them: the words of a link to a website's page by its name (`site-links-once`), and the live site's
 tab, which is set once and follows no page. A name from it goes only where something cannot work
 without one; it never becomes a heading, a cover's title or the bar's words. An export whose format requires a title

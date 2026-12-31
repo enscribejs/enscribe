@@ -128,6 +128,8 @@ enscribe_attributes:
         Optional semantic classification. It is meant for styling and for
         the JATS export, and neither writes it yet (#601).
 content:
+  shape:
+    contains: [opaque]
   notes: |
     When the format is a data format (csv, tsv, json, yaml), the content is an
     opaque data string parsed by that format's parser, in the one read of a

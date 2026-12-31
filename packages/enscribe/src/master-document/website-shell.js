@@ -70,7 +70,7 @@ function universalHeadStyle(defaultCss) {
     pagePart('combined-nav.css'),
     // #467: the book+margin layering — fully class-scoped (.enscribe-layout--book.enscribe-layout--margin
     // …), inert on any page without a margin book, so it rides the union unconditionally like its
-    // siblings (the per-chapter surface can't inject the compiler's copy — extractBookPart strips it).
+    // siblings (the per-chapter surface can't inject the compiler's copy — renderChapter keeps the chapter alone).
     pagePart('margin.css'),
     pagePart('website-shell.css'),
   ].join('\n');
@@ -127,7 +127,7 @@ export function collectDslNames(contentHtml) {
  *
  * This is the live-link delivery (CDN `<script src>`), relocated from the per-document body — where
  * `injectDslAssets` prepends it — to the page shell: a book chapter's body-injected runtime is sliced
- * off by extractBookPart, and an article fragment's would duplicate within the page. The CDN URL + init
+ * off by renderChapter, which keeps the chapter alone, and an article fragment's would duplicate within the page. The CDN URL + init
  * script are REUSED from each DSL's `liveAssets` (the same pinned versions the standalone live-link
  * render emits — cdn-versions.test.js guards them), never hardcoded here.
  *

@@ -10,6 +10,7 @@ import { run as runWebsiteStructuring } from './plugins/website-structuring.test
 import { run as runSectionNesting } from './plugins/section-nesting.test.js';
 import { run as runHeadingLevels } from './plugins/heading-levels.test.js';
 import { run as runContentModel } from './plugins/content-model.test.js';
+import { run as runVocabularyPlaces } from './vocabulary-places.test.js';
 import { run as runListOneShape } from './list-one-shape.test.js';
 import { run as runNumbering } from './plugins/numbering.test.js';
 import { run as runXrefResolution } from './plugins/xref-resolution.test.js';
@@ -148,6 +149,7 @@ import { run as runRenderParity } from './render-parity.test.js';
 import { run as runCrossPageLinks } from './cross-page-links.test.js';
 import { run as runNoteWayBack } from './note-way-back.test.js';
 import { run as runRenderChapterParity } from './render-chapter-parity.test.js';
+import { run as runPageFromTree } from './page-from-tree.test.js';
 import { run_tests as runMarginBookParity } from './margin-book-parity.test.js';
 import { run_tests as runMarginBookConsumption } from './margin-book-consumption.test.js';
 import { run as runSeparatePagesParity } from './separate-pages-parity.test.js';
@@ -226,6 +228,7 @@ const suites = [
   ['config-no-region',             runConfigNoRegion],
   ['plugins/heading-levels',       runHeadingLevels],
   ['plugins/content-model',        runContentModel],
+  ['vocabulary-places',            runVocabularyPlaces],
   ['list-one-shape',               runListOneShape],
   ['plugins/numbering',            runNumbering],
   ['plugins/xref-resolution',       runXrefResolution],
@@ -372,6 +375,7 @@ const suites = [
   ['cross-page-links',             runCrossPageLinks],
   ['note-way-back',                runNoteWayBack],
   ['render-chapter-parity',        runRenderChapterParity],
+  ['page-from-tree',               runPageFromTree],
   ['margin-book-parity',           runMarginBookParity],
   ['margin-book-consumption',      runMarginBookConsumption],
   ['separate-pages-parity',        runSeparatePagesParity],

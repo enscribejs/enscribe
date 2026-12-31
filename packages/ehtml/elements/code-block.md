@@ -61,6 +61,8 @@ enscribe_attributes:
         is unaffected. A file-path src is not read here (the handler reads no files);
         source a <dataset> instead.
 content:
+  shape:
+    contains: [opaque]
   notes: |
     The pipe content is verbatim code source. No markdown idioms or enscribe
     constructs are interpreted inside the code block. Newlines are preserved.

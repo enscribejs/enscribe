@@ -50,7 +50,9 @@ when it has one.
 `split-by` sets the granularity at which the book becomes navigable units:
 
 - `chapter` (default) — each chapter is its own page/route; the rail and prev/next move between
-  chapters. This is what the live render and the static separate-pages build do today. The chapter is an
+  chapters. This is what the live render and the static separate-pages build do today. It stays the
+  default until Enscribe makes paged output (Ariel, 31 December, Q10: "Yes, until we implement paged
+  output."; reply 36-8; `principles.md`, principle 5). The chapter is an
   **addressable page**: static a per-chapter file (`<book-dir>/<stem>.html`), live a query route
   (`?chapter=<stem>`, or `?page=<slug>&chapter=<stem>` inside a website) — analogous forms of the same
   unit. A section WITHIN a chapter is the URL **hash** (`…#<id>`), so a section is independently
@@ -195,7 +197,7 @@ chapter in isolation (`renderChapter`), and #467 makes the note bodies reach tha
 
 The book+margin layering CSS and the `.enscribe-layout--margin` wrapper class ride each per-chapter
 shell (separate-pages `extraCss`, live `injectBookNavStyles`, website `universalHeadStyle`), since
-`extractBookPart` strips the compiler's copy. A **note-less** chapter in a margin book still reproduces
+`renderChapter` keeps the chapter alone, not the compiler's copy. A **note-less** chapter in a margin book still reproduces
 the whole-document margin layout wrapper so it nests identically to the full render (byte-parity holds
 per chapter, its list of notes aside — see `test/margin-book-parity.test.js`).
 

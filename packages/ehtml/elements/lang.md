@@ -2,6 +2,7 @@
 semantic_role: lang
 html_name: emd-lang
 category: metadata
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: lang

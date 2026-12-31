@@ -2,6 +2,7 @@
 semantic_role: summary
 html_name: summary
 category: block-prose
+source_position: named
 semantic_family: aside
 html_output:
   element: summary

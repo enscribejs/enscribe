@@ -2,6 +2,7 @@
 semantic_role: email
 html_name: emd-email
 category: metadata
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: email

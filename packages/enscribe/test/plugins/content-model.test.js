@@ -23,6 +23,18 @@ function flagsOnce(src, label) {
   assert.equal(r.warnings.length, 1, `${label}: one warning on the stream`);
   return r;
 }
+/**
+ * A tag its place does not read: the reader shows it as typed, with one warning that names the place
+ * (shorthand-syntax.md, "What each place reads"), so the check never meets it.
+ */
+function readerShows(src, label, typed, says) {
+  const file = buildEnscribePipeline({ embedResources: false }).processSync(src);
+  const html = String(file);
+  const said = file.messages.filter((m) => m.ruleId === 'not-read').map((m) => m.reason);
+  assert.ok(html.includes(typed), `${label}: shown as typed (${typed}) — ${html}`);
+  assert.ok(said.some((reason) => reason.startsWith(says)), `${label}: the reader says "${says}" — ${said.join(' | ')}`);
+  return { html, messages: file.messages, marks: marks(html) };
+}
 function flagsNothing(src, label) {
   const r = render(src);
   assert.equal(marks(r.html).length, 0, `${label}: no mark — ${marks(r.html).join(' | ')}`);
@@ -57,10 +69,9 @@ export function run() {
     console.log('PASS: content-model — an italic holding a list, and a bold holding a <list> (one tag in both spellings), are flagged');
   }
   {
-    const r = flagsOnce('A <b | <sub-section | x>> b.\n', 'bold holding a heading on one line');
-    assert.ok(r.html.includes(mark('b', 'holds a heading, which it may not hold')), r.html);
-    assert.equal(r.warnings[0].reason.split('.')[0], '<b> holds a heading, which it may not hold: it holds only words');
-    console.log('PASS: content-model — within one line no > is blamed');
+    const r = readerShows('A <b | <sub-section | x>> b.\n', 'bold holding a heading on one line', '<b>&#x3C;sub-section | x></b>', 'sub-section — not read inside <b>');
+    assert.deepEqual(r.marks, [], 'the check meets nothing');
+    console.log('PASS: content-model — a heading tag in a bold is shown as typed by the reader; the check meets nothing');
   }
   // ── Positions: inside a tag's content, in a book, in a table cell, in a minipage ─────────────
   {
@@ -74,10 +85,15 @@ export function run() {
   }
   {
     // A data table's cells are parsed at step 5.5; the check runs after, so a cell is checked like body content.
-    const r = render('<table csv +parse-text>\nTerm,Meaning\nA <note | ## Head h>,first\nB <i | <sub-section #sec:cell | Cell head>>,second\n</table>\n');
-    assert.equal(marks(r.html).length, 2, `the note and the italic in data cells are flagged — ${marks(r.html).join(' | ')}`);
-    assert.ok(!/<sub-section/.test(r.html), 'no section survives in a data cell');
-    console.log('PASS: content-model — the cells of a data table that opted in to markup are checked');
+    // Their headings are not read: the cells' reader shows them as typed, and says so.
+    const src = '<table csv +parse-text>\nTerm,Meaning\nA <note | ## Head h>,first\nB <i | <sub-section #sec:cell | Cell head>>,second\n</table>\n';
+    const note = readerShows(src, 'a heading in a note in a data cell', '## Head h', 'heading — not read inside <note>');
+    readerShows(src, 'a heading tag in an italic in a data cell', '<i>&#x3C;sub-section #sec:cell | Cell head></i>', 'sub-section — not read inside <i>');
+    assert.deepEqual(note.marks, [], 'the check meets nothing in the cells');
+    assert.ok(!/<sub-section/.test(note.html), 'no section survives in a data cell');
+    const r = render('<table csv +parse-text>\nTerm,Meaning\nA *x <## H ##> y* b,first\n</table>\n');
+    assert.equal(marks(r.html).length, 1, `a heading among an emphasis's words in a data cell is flagged — ${marks(r.html).join(' | ')}`);
+    console.log('PASS: content-model — the cells of a data table that opted in to markup are checked, and read as every tag\'s words');
   }
   // ── What must not be flagged ───────────────────────────────────────────────────────────────
   {
@@ -106,16 +122,13 @@ export function run() {
     assert.equal(onLift, 0, 'the lift path does not run the check: lift writes back what the author wrote');
     console.log('PASS: content-model — the mark is an enscribeTagError carrying warnedAs; the lift path is untouched');
   }
-  // ── B. A heading where no section may stand is shown as an ordinary line (#590) ────────────
+  // ── B. A heading where no section may stand is not read: shown as typed, as the author wrote it (#590) ──
   {
-    const md = flagsOnce('Alpha <note | First.\n\n## Head h\n\nLast.> omega.\n', 'note holding ## Head h');
-    const tag = flagsOnce('Alpha <note | First.\n\n<sub-section | Head h>\n\nLast.> omega.\n', 'note holding <sub-section>');
-    assert.equal(md.html, tag.html, 'the two spellings give the same page');
-    assert.ok(md.html.includes(`<p>${mark('note', 'may not hold a heading; it is shown as a line')}Head h</p>`), `the heading is a line of the note — ${md.html}`);
-    assert.ok(!/<sub-section/.test(md.html), 'no section is built inside the note');
-    assert.equal(md.warnings[0].reason,
-      '<note> may not hold a heading. "Head h" is shown as an ordinary line, with no number and no entry in the contents.');
-    console.log('PASS: content-model — a heading in a note is an ordinary line, the same for ## and <sub-section>');
+    const md = readerShows('Alpha <note | First.\n\n## Head h\n\nLast.> omega.\n', 'note holding ## Head h', '<p>## Head h</p>', 'heading — not read inside <note>');
+    const tag = readerShows('Alpha <note | First.\n\n<sub-section | Head h>\n\nLast.> omega.\n', 'note holding <sub-section>', '<p>&#x3C;sub-section | Head h></p>', 'sub-section — not read inside <note>');
+    assert.deepEqual([...md.marks, ...tag.marks], [], 'the check meets neither');
+    assert.ok(!/<sub-section/.test(md.html) && !/<sub-section/.test(tag.html), 'no section is built inside the note');
+    console.log('PASS: content-model — a heading in a note is shown as typed, in either spelling, by the reader');
   }
   {
     const r = render('<config number-sections=true toc=true toc-location=body />\n\n# A\n\nText<note | x\n\n## H\n\ny>.\n\n## B\n\n# C\n');
@@ -127,27 +140,23 @@ export function run() {
     console.log('PASS: content-model — the line is never numbered or listed; the sections around it keep their numbers');
   }
   {
-    const file = buildEnscribePipeline({ embedResources: false }).processSync(
-      'Text<note | x\n\n<sub-section #sec:x | Head>\n\ny>. See <xref @sec:x>.\n');
-    const html = String(file);
-    assert.ok(/<p id="sec:x"><tag-error>[^<]*<\/tag-error>Head<\/p>/.test(html), `the line keeps the heading's id — ${html}`);
-    assert.ok(html.includes('??xref: sec:x??'), 'a <xref> to it prints the unresolved marker, never a number');
-    assert.ok(file.messages.some((m) => m.source === 'xref' && m.ruleId === 'target-not-found' && /sec:x/.test(m.reason)), 'and the reference warns');
-    assert.ok(!/section 1/.test(html), 'no section number is printed');
-    console.log('PASS: content-model — the line keeps its id; a <xref> to it prints ??xref: id?? and warns');
+    const r = readerShows('Text<note | x\n\n<sub-section #sec:x | Head>\n\ny>. See <xref @sec:x>.\n', 'a heading with an id in a note',
+      '&#x3C;sub-section #sec:x | Head>', 'sub-section — not read inside <note>');
+    assert.ok(r.html.includes('??xref: sec:x??'), 'a <xref> to it prints the unresolved marker, never a number');
+    assert.ok(r.messages.some((m) => m.source === 'xref' && m.ruleId === 'target-not-found' && /sec:x/.test(m.reason)), 'and the reference warns');
+    assert.ok(!/section 1/.test(r.html), 'no section number is printed');
+    console.log('PASS: content-model — a heading not read has no id; a <xref> to it prints ??xref: id?? and warns');
   }
   {
-    const r = flagsOnce('<blockquote>\nQuote.\n\n## H\n\nMore.\n</blockquote>\n', 'quotation holding a heading');
-    assert.ok(/<blockquote>\s*<p>Quote\.<\/p>\s*<p><tag-error>[^<]*<\/tag-error>H<\/p>\s*<p>More\.<\/p>\s*<\/blockquote>/.test(r.html),
-      `a heading nesting filled gives its blocks back after the line — ${r.html}`);
+    const r = readerShows('<blockquote>\nQuote.\n\n## H\n\nMore.\n</blockquote>\n', 'quotation holding a heading', '<p>## H</p>', 'heading — not read inside <blockquote>');
+    assert.ok(/<blockquote>\s*<p>Quote\.<\/p>\s*<p>## H<\/p>\s*<p>More\.<\/p>\s*<\/blockquote>/.test(r.html), `the quotation keeps its blocks in order — ${r.html}`);
+    // The italic runs over three paragraphs (the check's), and its heading is not read (the reader's).
     const i = flagsOnce('Before.\n\n<i | a\n\n# Heading\n\nmore>\n\nAfter.\n', 'italic holding a heading');
-    assert.ok(!/<section/.test(i.html) && /<p>Heading<\/p>/.test(i.html), `the heading in the italic is a line — ${i.html}`);
-    assert.ok(i.warnings[0].reason.endsWith('"Heading" is shown as an ordinary line.'), i.warnings[0].reason);
-    const two = flagsOnce('A<note | x\n\n## One\n\n## Two\n\ny> b.\n', 'note holding two headings');
-    assert.ok(two.html.includes(mark('note', 'may not hold 2 headings; they are shown as lines')), two.html);
-    assert.equal(two.warnings[0].reason,
-      '<note> may not hold 2 headings. "One" and "Two" are shown as ordinary lines, with no number and no entry in the contents.');
-    console.log('PASS: content-model — a nested heading gives its blocks back; an italic\'s heading and two headings in a note are lines');
+    assert.ok(!/<section/.test(i.html) && /<p># Heading<\/p>/.test(i.html), `the heading in the italic is shown as typed — ${i.html}`);
+    assert.ok(i.html.includes(mark('i', 'holds 3 paragraphs, which it may not hold')), i.html);
+    const two = readerShows('A<note | x\n\n## One\n\n## Two\n\ny> b.\n', 'note holding two headings', '<p>## Two</p>', 'heading — not read inside <note>');
+    assert.equal(two.messages.filter((m) => m.ruleId === 'not-read').length, 2, 'each heading is said once');
+    console.log('PASS: content-model — a quotation\'s heading, an italic\'s and two in a note are shown as typed');
   }
   {
     const r = flagsNothing('<aside>\nBox.\n\n## In aside\n\nMore.\n</aside>\n', 'aside holding a heading');
@@ -157,23 +166,21 @@ export function run() {
 
   // ── C. A heading of depth 4 to 6 (#590, reply 22 question 6a) ──────────────────────────────
   {
-    const r = flagsOnce('Alpha <note | First.\n\n#### Deep head\n\nLast.> omega.\n', 'note holding ####');
-    assert.ok(r.html.includes(`<p>${mark('note', 'may not hold a heading; it is shown as a line')}Deep head</p>`), `the deep heading is a line — ${r.html}`);
+    const r = readerShows('Alpha <note | First.\n\n#### Deep head\n\nLast.> omega.\n', 'note holding ####', '<p>#### Deep head</p>', 'heading — not read inside <note>');
     assert.ok(!/<h4>/.test(r.html), 'no <h4> inside the note');
-    assert.equal(r.warnings[0].reason,
-      '<note> may not hold a heading. "Deep head" is shown as an ordinary line, with no number and no entry in the contents.');
     const top = flagsNothing('#### Deep head\n\nText.\n', '#### at the top level');
     assert.ok(/<h4>Deep head<\/h4>/.test(top.html), 'at the top level it stays <h4>, as the gate passes it through');
     const box = flagsNothing('<aside>\nBox.\n\n#### Deep head\n</aside>\n', '#### in an aside');
     assert.ok(/<h4>Deep head<\/h4>/.test(box.html), 'an aside may hold a heading: it stays <h4>');
-    console.log('PASS: content-model — a heading of depth 4 to 6 in a note is a line; at the top level and in an aside it stays');
+    console.log('PASS: content-model — a heading of depth 4 to 6 in a note is shown as typed; at the top level and in an aside it stays');
   }
 
   // ── The page mark depends only on what the tag holds; the cause is on the stream (review) ──
   {
-    const one = flagsOnce('<b | ## Head h>\n', 'a heading in a bold, on one line');
-    const two = flagsOnce('<b>\n<sub-section | Head h>\n</b>\n', 'the same, as lift writes it back');
-    assert.deepEqual(marks(one.html), marks(two.html), 'the same mark whatever the form and the line breaks');
+    // A heading in a bold is not read, in either form (the reader's); the check meets neither.
+    const one = readerShows('<b | ## Head h>\n', 'a heading in a bold, on one line', '<b>## Head h</b>', 'heading — not read inside <b>');
+    const two = readerShows('<b>\n<sub-section | Head h>\n</b>\n', 'the same, as lift writes it back', '<b>&#x3C;sub-section | Head h></b>', 'sub-section — not read inside <b>');
+    assert.deepEqual([...one.marks, ...two.marks], [], 'no mark in either form');
     const pipe = flagsOnce('<b | one\n\ntwo>\n', 'a pipe form across lines');
     const long = flagsOnce('<b>\nalpha\n\nbeta\n</b>\n', 'a long form across lines');
     assert.ok(/A closing > is probably missing/.test(pipe.warnings[0].reason), 'a pipe form that ran on names the likely missing >');
@@ -187,52 +194,45 @@ export function run() {
   {
     const r = flagsOnce('Line one.\n\nSome *alpha <## Head h ##> beta* after.\n', 'emphasis holding a heading');
     assert.ok(r.warnings[0].place && r.warnings[0].place.start.line === 3, `a tag with no range of its own is located at what it may not hold — ${JSON.stringify(r.warnings[0].place)}`);
-    const empty = flagsOnce('A<note | x\n\n##\n\ny> b.\n', 'a heading with no words in a note');
-    assert.equal(empty.warnings[0].reason, '<note> may not hold a heading. It has no words, with no number and no entry in the contents.');
-    console.log('PASS: content-model — a warning always has a place; a heading with no words is named so');
+    readerShows('A<note | x\n\n##\n\ny> b.\n', 'a heading with no words in a note', '<p>##</p>', 'heading — not read inside <note>');
+    console.log('PASS: content-model — a warning always has a place; a heading with no words in a note is shown as typed');
   }
 
   // ── A paragraph holds words; among words a heading's words stand in its place (review) ─────
   {
-    const r = flagsOnce('<config toc=true toc-location=body />\n\n# One\n\nA claim.<note | The note says <sub-section #sec:inl | Head h> in a sentence.> More.\n\nSee <xref @sec:inl>.\n',
-      'a heading inside a note\'s sentence');
-    assert.ok(r.html.includes(`<p><sup>1</sup> The note says ${mark('sub-section', 'a heading inside a paragraph; its words stay in the paragraph')}Head h in a sentence. <a href="#noteref-1"`), r.html);   // the note's number and arrow stand in its paragraph (#816)
+    // In a note or a theorem the heading is not read (the reader's): shown as typed in its sentence.
+    const r = readerShows('<config toc=true toc-location=body />\n\n# One\n\nA claim.<note | The note says <sub-section #sec:inl | Head h> in a sentence.> More.\n\nSee <xref @sec:inl>.\n',
+      'a heading inside a note\'s sentence', '<p><sup>1</sup> The note says &#x3C;sub-section #sec:inl | Head h> in a sentence. <a href="#noteref-1"', 'sub-section — not read inside <note>');   // the note's number and arrow stand in its paragraph (#816)
     assert.ok(!/<sub-section/.test(r.html), 'no section is built inside the sentence');
-    assert.equal(r.warnings[0].reason, 'A paragraph may not hold a heading. "Head h" stays as words of the paragraph, with no number and no entry in the contents.');
     const toc = (r.html.match(/<nav[\s\S]*?<\/nav>/) ?? [''])[0];
     assert.ok(!/Untitled|Head h/.test(toc), `no contents entry — ${toc}`);
     assert.ok(r.html.includes('??xref: sec:inl??'), 'a <xref> to it is unresolved, not a number');
-    flagsOnce('<theorem | Every bounded sequence <## Head in theorem ##> has a convergent subsequence.>\n', 'a heading in a theorem\'s sentence');
+    readerShows('<theorem | Every bounded sequence <## Head in theorem ##> has a convergent subsequence.>\n', 'a heading in a theorem\'s sentence', '&#x3C;## Head in theorem ##>', 'heading — not read inside <theorem>');
+    // At the top level a heading may stand, so it is read, and a paragraph holds none (the check's).
     const top = flagsOnce('Line one.\n\nThe paragraph says <sub-section | Head h> in a sentence.\n', 'a heading inside a paragraph at the top level');
+    assert.equal(top.warnings[0].reason, 'A paragraph may not hold a heading. "Head h" stays as words of the paragraph, with no number and no entry in the contents.');
     assert.equal(`${top.warnings[0].place.start.line}:${top.warnings[0].place.start.column}`, '3:20', 'located at the heading, not the paragraph');
-    console.log('PASS: content-model — a heading inside a paragraph, in a note, a theorem or at the top level, is flagged and stays as words');
+    console.log('PASS: content-model — a heading inside a paragraph at the top level is flagged and stays as words; in a note or a theorem it is shown as typed');
   }
   {
-    const b = flagsOnce('A <b | alpha <## Head h ##> beta> b.\n', 'a heading among the words of a bold');
-    assert.ok(b.html.includes(`<b>alpha ${mark('b', 'holds a heading, which it may not hold')}Head h beta</b>`), `its words stand in its place — ${b.html}`);
-    assert.ok(b.warnings[0].reason.endsWith('"Head h" stays as words.'), b.warnings[0].reason);
+    readerShows('A <b | alpha <## Head h ##> beta> b.\n', 'a heading among the words of a bold', '<b>alpha &#x3C;## Head h ##> beta</b>', 'heading — not read inside <b>');
+    // An emphasis is Markdown's, not a tag: its paragraph is the top level's, where a heading is read, and the check
+    // marks the emphasis the gate makes of it.
     const i = flagsOnce('Some *alpha <## Head h ##> beta* after.\n', 'a heading among the words of an emphasis');
     assert.ok(!/<i>[^]*<p>[^]*<\/i>/.test(i.html), `no paragraph is made inside the italic — ${i.html}`);
-    console.log('PASS: content-model — among words, a heading\'s words stand in its place');
+    assert.ok(i.warnings[0].reason.endsWith('"Head h" stays as words.'), i.warnings[0].reason);
+    console.log('PASS: content-model — among a bold\'s words a heading is shown as typed; among an emphasis\'s, its words stand in its place');
   }
   {
-    const deep = flagsOnce('A claim.<note | First.\n\n<#### A deep heading ####>\n\nLast.> More.\n', 'a heading inside a heading\'s title, in a note');
-    assert.ok(!/<(sub-)*section[ >]/.test(deep.html), `no section survives inside the line — ${deep.html}`);
-    assert.ok(/A deep heading/.test(deep.html), 'its words stay');
-    const inner = flagsOnce('A claim.<note | First.\n\n<sub-section | Head <# Inner #>>\n\nLast.> More.\n', 'a section in a section\'s title, in a note');
-    assert.ok(!/<(sub-)*section[ >]/.test(inner.html) && /Head Inner/.test(inner.html), `the inner heading's words join the line — ${inner.html}`);
-    // A title of two paragraphs, written after the pipe, in a note: its words join with a space (wordsOf).
-    const glued = flagsOnce('A<note | x\n\n<section | Body one.\n\nBody two.>\n\ny> b.\n', 'a two-paragraph pipe title in a note');
-    assert.ok(/Body one\. Body two\./.test(glued.html), `a title of several paragraphs keeps a space — ${glued.html}`);
-    // A section written closed around two paragraphs, in a note (#572, #621): its closing tag is ignored, so the
-    // paragraphs are its text, and they stay the note's; its heading, with no words, is the one thing a note may not
-    // hold. The run says both, once each.
-    const closedFile = buildEnscribePipeline({ embedResources: false }).processSync('A<note | x\n\n<section>\nBody one.\n\nBody two.\n</section>\n\ny> b.\n');
-    const closed = { html: String(closedFile), messages: closedFile.messages };
-    assert.equal(marks(closed.html).length, 1, `a closed section in a note: one mark, its heading — ${marks(closed.html).join(' | ')}`);
-    assert.deepEqual(closed.messages.map((w) => `${w.source}:${w.ruleId}`).sort(), ['content-model:not-allowed', 'structure:closed-in-shorthand'], 'its two warnings');
-    assert.ok(/<p>Body one\.<\/p>\s*<p>Body two\.<\/p>/.test(closed.html), `its two paragraphs stay the note's text — ${closed.html}`);
-    console.log('PASS: content-model — a heading inside a heading\'s title is words; a title of several paragraphs keeps its spaces; a section closed around paragraphs in a note leaves them the note\'s text');
+    // A section in a note is not read, however it is written (the reader's): its tags are shown as typed, and its words
+    // stay the note's.
+    readerShows('A claim.<note | First.\n\n<#### A deep heading ####>\n\nLast.> More.\n', 'a heading sign in a note', '<p>&#x3C;#### A deep heading ####></p>', 'heading — not read inside <note>');
+    readerShows('A claim.<note | First.\n\n<sub-section | Head <# Inner #>>\n\nLast.> More.\n', 'a section in a section\'s title, in a note', '<p>&#x3C;sub-section | Head &#x3C;# Inner #>></p>', 'sub-section — not read inside <note>');
+    readerShows('A<note | x\n\n<section | Body one.\n\nBody two.>\n\ny> b.\n', 'a two-paragraph pipe title in a note', '<p>&#x3C;section | Body one.</p>', 'section — not read inside <note>');
+    const closed = readerShows('A<note | x\n\n<section>\nBody one.\n\nBody two.\n</section>\n\ny> b.\n', 'a section closed around two paragraphs in a note', '&#x3C;section>', 'section — not read inside <note>');
+    assert.ok(/<p>Body two\.<\/p>\s*<p>&#x3C;\/section><\/p>/.test(closed.html), `its words stay the note's, its closing tag shown as typed — ${closed.html}`);
+    assert.deepEqual(closed.messages.map((w) => `${w.source}:${w.ruleId}`).sort(), ['enscribe:no-opening-tag', 'enscribe:not-read'], 'its two warnings: the opening tag not read, the closing tag paired with none');
+    console.log('PASS: content-model — a section in a note, in every spelling, is shown as typed and its words stay the note\'s');
   }
 
 }

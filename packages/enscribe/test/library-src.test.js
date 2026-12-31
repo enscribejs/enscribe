@@ -97,12 +97,15 @@ export async function run() {
     console.log('PASS: #133 — unreachable source → visible inline error; document still renders');
   }
 
-  // ── <library> inside <config> → visible flag ────────────────────────────────
+  // ── <library> inside <config> → not read; the warning says where a library stands ─────────────
+  // A <config> does not hold a <library>, so the reader does not read it as one (shorthand-syntax.md, "What each place
+  // reads"); a <config> shows none of its words, so the warning says it.
   {
-    const out = html(`<config>\n<library | ${BIB_A}>\n</config>\n\nBody.`);
-    assert.ok(out.includes('enscribe-library-error') && out.includes('not allowed inside'), '<library> inside <config> is flagged visibly');
-    assert.ok(out.includes('inside a &#x3C;data> block'), 'the flag says where a library belongs');
-    console.log('PASS: #133 — <library> inside <config> → visible flag');
+    const file = buildEnscribePipeline({ embedResources: false }).processSync(`<config>\n<library | ${BIB_A}>\n</config>\n\nBody.`);
+    assert.ok(!String(file).includes('enscribe-library-error'), 'no library is loaded or flagged as one');
+    assert.deepEqual(file.messages.filter((m) => m.ruleId === 'not-read').map((m) => m.reason),
+      ['library — not read inside <config>; shown as typed. A <library> stands only in a <data>.'], 'the warning says where a library stands');
+    console.log('PASS: #133 — <library> inside <config> → not read, and the warning says where it stands');
   }
 
   // ── #410: a bare body <library> is NOT loaded → visible flag + cite-count hint ──

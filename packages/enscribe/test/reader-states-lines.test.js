@@ -54,7 +54,7 @@ export function run() {
     const src = '<aside>\n<library bibtex>\n@book{kay, title={Notes}, author={Kay, Ana}, year={2020}}\n</library>\n</aside>\n';
     const got = render(src);
     assert.ok(got.body.includes('&#x3C;library bibtex>'), got.body);
-    assert.ok(got.warnings.includes(`${at(src, '<library')} library — not read inside <aside>; shown as typed. A <library> stands only in a tag that holds it.`), got.warnings.join(' | '));
+    assert.ok(got.warnings.includes(`${at(src, '<library')} library — not read inside <aside>; shown as typed. A <library> stands only in a <data>.`), got.warnings.join(' | '));
   });
 
   // A heading is a section: in a place that holds no sections it is its line's words.
@@ -82,11 +82,16 @@ export function run() {
   });
 
   // A tag of a kind its holder does not hold, and a tag its holder excludes.
-  check('a box in a bold is shown as typed', () => {
-    const src = 'A <b | see <aside | a box> here>.\n';
+  check('a display in a bold is shown as typed', () => {
+    const src = 'A <b | see <math | x> here>.\n';
     const got = render(src);
-    assert.match(got.body, /<p>A <b>see &#x3C;aside \| a box> here<\/b>\.<\/p>/, got.body);
-    saysOnce(got, `${at(src, '<aside')} aside — not read inside <b>, which holds only words; shown as typed.`);
+    assert.match(got.body, /<p>A <b>see &#x3C;math \| x> here<\/b>\.<\/p>/, got.body);
+    saysOnce(got, `${at(src, '<math')} math — not read inside <b>, which holds only words; shown as typed.`);
+  });
+  check('a tag whose kind the vocabulary does not record is read in a bold, as before (#597)', () => {
+    const got = render('A <b | see <code | x> and <aside | a box> here>.\n');
+    assert.match(got.body, /<b>see <code>x<\/code> and<aside\b/, got.body);
+    assert.ok(!got.warnings.some((w) => w.includes('not read')), got.warnings.join(' | '));
   });
   check('a link in a link is shown as typed', () => {
     const src = 'See <a https://x.org | and <a https://y.org | the other>>.\n';

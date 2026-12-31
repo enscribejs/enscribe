@@ -204,6 +204,23 @@ export function run() {
     const outerWords = holding(r.tree, 'Outer.');
     assert.ok(isInside(outerWords, outer) && !isInside(outerWords, inner), 'the outer words are in the outer box, after the inner one');
   });
+  check('a box whose settings run over lines holds a box of its name', () => {
+    const r = read('<minipage #mp:outer\n  -numbered>\n<minipage #mp:inner>\nInner.\n</minipage>\nOuter.\n</minipage>\n\nAfter.\n');
+    clean(r, 'outer settings over lines');
+    const outer = box(r.tree, 'mp:outer');
+    const inner = box(r.tree, 'mp:inner');
+    assert.ok(isInside(inner, outer), 'the inner box stands in the outer box, whose settings run over two lines');
+    const outerWords = holding(r.tree, 'Outer.');
+    assert.ok(isInside(outerWords, outer) && !isInside(outerWords, inner), 'the outer words are in the outer box, after the inner one');
+    assert.ok(!isInside(holding(r.tree, 'After.'), outer), 'the words after the boxes are outside them');
+  });
+  check('a box in a quotation whose settings run over lines holds its words', () => {
+    const r = read('> <aside #box:quoted\n>   .wide>\n> Quoted words.\n> </aside>\n\nAfter.\n');
+    clean(r, 'settings over lines in a quotation');
+    const quoted = box(r.tree, 'box:quoted');
+    assert.ok(isInside(holding(r.tree, 'Quoted words.'), quoted), 'the box holds its words');
+    assert.ok(!isInside(holding(r.tree, 'After.'), quoted), 'the words after it are outside it');
+  });
 
   // ── Every tag: an aside in an aside, a definition list in a definition ──
   check('an aside in an aside', () => {
@@ -268,18 +285,22 @@ export function run() {
     '<minipage #mp:outer>\nAn example:\n\n    <minipage>\n    words\n\nOuter.\n</minipage>\n\nAfter.\n',
     'mp:outer', ['An example:', 'Outer.'], ['After.']);
   // The closing line with no `>`, or not indented, after a box opened in a quotation or a list item, is Markdown's lazy
-  // line (reply 87): it goes on in the container's paragraph, so its closing tag is words, shown as typed, and both
-  // boxes are flagged as left open; the words after them are outside both.
-  for (const [label, src, words] of [
-    ['a closing line with no > after a box opened in a quotation is a lazy line', '<minipage #mp:outer>\n> <minipage #mp:quoted>\n> Quoted.\n</minipage>\n\nAfter.\n', 'Quoted.'],
-    ['a closing line not indented after a box opened in a list item is a lazy line', '<minipage #mp:outer>\n- <minipage #mp:item>\n  Item words.\n</minipage>\n\nAfter.\n', 'Item words.'],
+  // line, read as Markdown reads it (reply 87: "no exception to Markdown's rule"): micromark begins a block there, in
+  // the quotation or the item, as it does for `</div>` on such a line. The closing tag pairs with no opener, so it is
+  // shown as typed there, and both boxes are flagged as left open; the words after them are outside both.
+  for (const [label, src, holder] of [
+    ['a closing line with no > after a box opened in a quotation is a lazy line', '<minipage #mp:outer>\n> <minipage #mp:quoted>\n> Quoted.\n</minipage>\n\nAfter.\n', 'blockquote'],
+    ['a closing line not indented after a box opened in a list item is a lazy line', '<minipage #mp:outer>\n- <minipage #mp:item>\n  Item words.\n</minipage>\n\nAfter.\n', 'li'],
   ]) {
     check(label, () => {
       const r = read(src);
       assert.equal((r.html.match(/\?\?tag: minipage — long-form tag has no closing tag\?\?/g) ?? []).length, 2, `${label}: both boxes are flagged`);
-      const para = holding(r.tree, words);
-      assert.ok(para && textOf(para.node).includes('</minipage>'), `${label}: the closing tag is words of the paragraph, as typed — ${para && textOf(para.node)}`);
-      assert.ok(holding(r.tree, 'After.'), `${label}: the words after it are read`);
+      const typed = holding(r.tree, '</minipage>');
+      const [container] = withTag(r.tree, holder);
+      assert.ok(typed && container && isInside(typed, container), `${label}: the closing tag is shown as typed, in the ${holder}`);
+      assert.ok(r.messages.some((m) => m.ruleId === 'no-opening-tag'), `${label}: its warning says it pairs with no opening tag`);
+      const after = holding(r.tree, 'After.');
+      assert.ok(after && !isInside(after, container), `${label}: the words after it are read, outside the ${holder}`);
     });
   }
   check('a tag that sits in a line of text, over lines, holding a fence, ends at its closing tag, as on main', () => {

@@ -725,16 +725,13 @@ export async function run() {
       const deadLink = [...art.querySelectorAll('a.xref-error')].find((a) => /a dead link/.test(a.textContent));
       assert.ok(deadLink && !ownerOfHref(deadLink.getAttribute('href')),
         'a broken <a no-such-page> degrades to an inert xref-error marker (label kept, no live ?page= link)');
-      // (d) NESTED-label slug link `<a bookp | go to <a atlasp | the atlas> here>`: BOTH the outer (?page=bookp)
-      //     and the inner (?page=atlasp) resolve — the case the old serialized-HTML regex could NOT (it stopped at
-      //     the inner </a>, leaving one link unresolved). The render-time tree-pass walks each <a> node, so both
-      //     resolve. (HTML5 forbids a nested <a>, so jsdom HOISTS the inner anchor to a SIBLING on innerHTML — the
-      //     two are siblings in the DOM, both resolved. The strict tree-level nesting PRESERVATION is asserted in
-      //     cross-page-links.test.js, where the hast serializes <a …>see <a …>the atlas</a> here</a> intact.)
-      assert.ok(pageLinks.some((l) => l.owner === 'atlasp' && l.text === 'the atlas'),
-        'the nested INNER <a atlasp | the atlas> resolved (?page=atlasp) — the link the old regex left dead');
-      assert.ok(pageLinks.some((l) => l.owner === 'bookp' && /go to/.test(l.text)),
-        'the nested OUTER <a bookp | …> resolved (?page=bookp) too — both nested links resolve');
+      // (d) A link inside a link, `<a bookp | go to <a atlasp | the atlas> here>`: a link may not hold a link (Ariel,
+      //     2026-12-31, "Yes to the link & xref bar"), so the inner one is not read, and stands as typed in the outer
+      //     link's words; the outer link resolves (?page=bookp).
+      assert.ok(!pageLinks.some((l) => l.owner === 'atlasp' && l.text === 'the atlas'),
+        'the inner <a atlasp | the atlas> is not a link: it is shown as typed');
+      assert.ok(pageLinks.some((l) => l.owner === 'bookp' && /go to <a atlasp \| the atlas> here/.test(l.text)),
+        'the outer <a bookp | …> resolved (?page=bookp), its words holding the inner link as typed');
       console.log('PASS: #318 — <a {slug}> links resolve live: ?page= + auto-label + broken-degrade + nested-label (render-time, one registry, no re-parse)');
 
       // (2) the book PAGE renders AS a native book — chapter ROUTES (?page=bookp&chapter=one/two), not one

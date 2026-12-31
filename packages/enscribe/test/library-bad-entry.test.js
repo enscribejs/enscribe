@@ -423,9 +423,7 @@ export async function run() {
       assert.ok(blocks(r.html).includes(`⚠ ${sentence}`), `page: ${sentence} — got ${JSON.stringify(blocks(r.html))}`);
       assert.equal(r.stream.filter((m) => m === `library-load: ${sentence}`).length, 1, `stream, once: ${sentence} — got ${JSON.stringify(r.stream)}`);
     };
-    // misplaced: inside <config>, and bare at body level
-    both(render(`A <cite @knuth1984>.\n\n<config>\n<library |\n${GOOD_A}>\n</config>\n`),
-      '<library> is not allowed inside <config> or <meta> — place it inside a <data> block');
+    // misplaced: bare at body level (one inside a <config> is not read as a tag at all: library-src.test.js)
     both(render(`A <cite @knuth1984>.\n\n<library |\n${GOOD_A}>\n`),
       'a <library> loads only from inside a <data> block — this one was NOT loaded; 1 citation in this document cannot resolve against it. Move the <library> into a <data> block.');
     // a duplicate key inside ONE source says so; across sources says that

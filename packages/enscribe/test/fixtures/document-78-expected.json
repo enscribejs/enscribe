@@ -1267,27 +1267,29 @@
                           "properties": {},
                           "children": [
                             {
-                              "type": "element",
-                              "tagName": "tag-error",
-                              "properties": {},
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "value": "??tag: <note> — may not hold a heading; it is shown as a line??",
-                                  "data": {
-                                    "verbatim": true
-                                  }
-                                }
-                              ]
-                            },
-                            {
                               "type": "text",
-                              "value": "A heading in a note",
+                              "value": "##",
                               "position": {
                                 "start": {
                                   "line": 29,
-                                  "column": 4,
-                                  "offset": 631
+                                  "column": 1,
+                                  "offset": 628
+                                },
+                                "end": {
+                                  "line": 29,
+                                  "column": 3,
+                                  "offset": 630
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "value": " A heading in a note",
+                              "position": {
+                                "start": {
+                                  "line": 29,
+                                  "column": 3,
+                                  "offset": 630
                                 },
                                 "end": {
                                   "line": 29,
@@ -1296,7 +1298,19 @@
                                 }
                               }
                             }
-                          ]
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 29,
+                              "column": 1,
+                              "offset": 628
+                            },
+                            "end": {
+                              "line": 29,
+                              "column": 23,
+                              "offset": 650
+                            }
+                          }
                         },
                         {
                           "type": "element",
@@ -1416,37 +1430,21 @@
                         {
                           "type": "element",
                           "tagName": "p",
-                          "properties": {
-                            "id": "sec:in-note"
-                          },
+                          "properties": {},
                           "children": [
                             {
-                              "type": "element",
-                              "tagName": "tag-error",
-                              "properties": {},
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "value": "??tag: <note> — may not hold a heading; it is shown as a line??",
-                                  "data": {
-                                    "verbatim": true
-                                  }
-                                }
-                              ]
-                            },
-                            {
                               "type": "text",
-                              "value": "A heading in a note",
+                              "value": "<sub-section #sec:in-note | A heading in a note>",
                               "position": {
                                 "start": {
                                   "line": 35,
-                                  "column": 29,
-                                  "offset": 779
+                                  "column": 1,
+                                  "offset": 751
                                 },
                                 "end": {
                                   "line": 35,
-                                  "column": 48,
-                                  "offset": 798
+                                  "column": 49,
+                                  "offset": 799
                                 }
                               }
                             }

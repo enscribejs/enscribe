@@ -327,6 +327,41 @@
                       "children": [
                         {
                           "type": "text",
+                          "value": "<config citation-style=\"chicago\" />",
+                          "position": {
+                            "start": {
+                              "line": 14,
+                              "column": 1,
+                              "offset": 454
+                            },
+                            "end": {
+                              "line": 14,
+                              "column": 36,
+                              "offset": 489
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 14,
+                          "column": 1,
+                          "offset": 454
+                        },
+                        "end": {
+                          "line": 14,
+                          "column": 36,
+                          "offset": 489
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "p",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
                           "value": "The aside continues, but the misplaced ",
                           "position": {
                             "start": {
@@ -338,6 +373,22 @@
                               "line": 16,
                               "column": 40,
                               "offset": 530
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": "<config>",
+                          "position": {
+                            "start": {
+                              "line": 16,
+                              "column": 40,
+                              "offset": 530
+                            },
+                            "end": {
+                              "line": 16,
+                              "column": 48,
+                              "offset": 538
                             }
                           }
                         },

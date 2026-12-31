@@ -38,7 +38,8 @@ import {
   composeSiteRegistry,
   flattenNavPages,
   menuPages,
-  tabTitle,
+  nameWhereNeeded,
+  NO_FILE_TAB,
   buildWebsiteTopBar,
   buildWebsiteSidebar,
   buildShellActions,
@@ -136,9 +137,11 @@ const addressAt = ({ folder, file }) => addressOfPath(file === 'index.html' ? fo
  * @returns {{ slug: string, pinned: boolean, pageTitle: string }}
  */
 function settlePageSlug(page, source, usedSlugs, warnings) {
-  const { slug: baseSlug, pinned, title, rawMetaSlug, cutFrom } = resolvePageSlug({
+  const { slug: baseSlug, pinned, title, ownTitle, rawMetaSlug, cutFrom } = resolvePageSlug({
     source, navTitle: page.title || page.slug, src: page.src,
   });
+  // The menu's entry for the page shows its own title where the menu writes no label (website-nav-asset.js, menuName).
+  page.ownTitle = ownTitle;
   const pageTitle = title || page.slug;  // display title for <a> auto-labels (resolver's title else slug)
   if (pinned && rawMetaSlug && baseSlug !== rawMetaSlug) {
     warnings.push(
@@ -169,10 +172,10 @@ function settlePageSlug(page, source, usedSlugs, warnings) {
   return { slug, pinned, pageTitle };
 }
 
-// The tab of a page that shows no title of its own, an article's or a book's cover: its menu label. That is one line,
-// this one, which reply 93 puts to Ariel: for the page's file name instead, return `page.src ? fileStem(page.src) :
-// page.title` (a page written in the menu has no file, and keeps its label).
-const untitledTab = (page) => page.title;
+// A page's name in its tab, where a name is needed (title.md, "Names where they are needed"; reply 97): the title the
+// page shows (`title`: its run's, or what its book's page writer gave a book's page), else its menu label, else its own
+// file's name. Never empty, so a tab never begins with " — ".
+const pageTabName = (title, page) => nameWhereNeeded({ title, other: page.title, file: page.src, fixed: NO_FILE_TAB });
 
 /**
  * A website's menu: its master read through the document pipeline, which builds the nav model (#246). The
@@ -225,8 +228,8 @@ function readSitePages(entries, masterDir) {
     if (landsOutside(fromTheProjectTop(masterDir, resolved.sourcePath))) return unread(page, { outside: true });
     return named(page, resolved, readFileSync(resolved.sourcePath, 'utf8'));
   });
-  // Each item named again takes the slug its page settled, so its link in the menu leads there.
-  for (const [page, { first }] of again) page.slug = first.slug;
+  // Each item named again takes the slug its page settled, so its link in the menu leads there, and its page's title.
+  for (const [page, { first }] of again) Object.assign(page, { slug: first.slug, ownTitle: first.ownTitle });
   // Each page's place (pagePlace), its own (`at`); and by its slug, for the links to it (a pinned slug two pages share
   // leads to the later one, website.md).
   const placed = pages.map((p) => ({ ...p, home: p.page === home, at: pagePlace(p, masterDir, p.page === home) }));
@@ -606,7 +609,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       const reason = page.refused ?? (outside ? `could not load <item src=${page.src}>: its file stands outside the site's folder`
         : `could not load "${page.src}": ${FILE_NOT_FOUND}`);
       warnings.push(`${reason} — its address ships the failed-page view`);
-      failedPages.push({ slug: page.slug, title: page.title || page.slug, reason, at });
+      failedPages.push({ slug: page.slug, title: pageTabName(page.ownTitle, page), reason, at });   // its tab: the page's name
       continue;
     }
     pageInfo.set(slug, { title: pageTitle, isDerived: !pinned, src: page.src });
@@ -622,7 +625,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   //    at the dist root where its text stands there. Keyed on meta-slugs (remapped above).
   const homeSlug = site.homeSlug;
   // The site's name: its main file's title, or none (website.md, "Page head metadata"; Ariel, 31 December 2026). The bar
-  // shows it; a page's tab says it after the page's own title, and the home page's tab is it, else the main file's name.
+  // shows it; a page's tab says it after the page's name (pageTabName), and the home page's tab is it, else the page's.
   const siteTitle = navFile.data[ENSCRIBE_TITLE];   // as the run that read the menu read it
   const pageAt = (slug) => site.placeOfPage.get(slug);   // { folder, file }
   const isPage = (slug) => site.placeOfPage.has(slug);
@@ -979,9 +982,10 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             // A book chapter's static file is `<stem>.html` (its cover is `index.html`).
             const chapterStem = fname === 'index.html' ? null : fname.replace(/\.html$/, '');
             const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, entry.names, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
-            // A book with no title gives its cover no title (book-navigation.md, "A book with no title"): its tab is an
-            // untitled page's (untitledTab).
-            rendered.push({ outPath, slug, at, title: entry.title || untitledTab(page), content: body + bookRecap, editor, themeCss: bookThemeCss });
+            // A book with no title gives its cover no title (book-navigation.md, "A book with no title"): its tab is the
+            // page's name (pageTabName). Only the book's cover is the home page's page: each chapter has its own tab.
+            rendered.push({ outPath, slug, at, title: pageTabName(entry.title, page), home: slug === homeSlug && fname === 'index.html',
+              content: body + bookRecap, editor, themeCss: bookThemeCss });
             assets.push(...filesToCopy(entry.names, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
           }
         }
@@ -1001,9 +1005,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
-        // The tab's title: the title the page's run read (ENSCRIBE_TITLE), which the page shows; with none, untitledTab.
-        const tabWords = pageFile.data[ENSCRIBE_TITLE] || untitledTab(page);
-        rendered.push({ outPath, slug, at, title: tabWords, content: content + diagnosticsScript(pageFile.messages), editor,
+        // The tab's title: the page's name (pageTabName), from the title the page's run read (ENSCRIBE_TITLE).
+        rendered.push({ outPath, slug, at, title: pageTabName(pageFile.data[ENSCRIBE_TITLE], page), home: slug === homeSlug,
+          content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
       }
@@ -1012,7 +1016,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       warnings.push(`page "${slug}" failed to render: ${err.message} — its address ships the failed-page view`);
       // What the page had added before it failed is taken back: its failed page stands at its place alone.
       rendered.length = renderedBefore;
-      failedPages.push({ slug, title: page.title || slug, reason: err.message, at });
+      failedPages.push({ slug, title: pageTabName(page.ownTitle, page), reason: err.message, at });   // its tab: the page's name
       continue;
     }
   }
@@ -1025,7 +1029,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   if (needsNotFound) {
     const outPath = `${NOT_FOUND_SLUG}/index.html`;
     rendered.push({
-      outPath, slug: NOT_FOUND_SLUG, title: 'Page not found',
+      outPath, slug: NOT_FOUND_SLUG, title: 'Page not found', home: false,
       content: notFoundViewHtml('this page', relToFor(outPath)(homeSlug)),   // the home page's address from here
     });
   }
@@ -1038,7 +1042,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   for (const f of failedPages) {
     const outPath = `${f.at.folder}${f.at.file}`;
     rendered.push({
-      outPath, slug: f.slug, at: f.at, title: f.title,
+      outPath, slug: f.slug, at: f.at, title: f.title, home: f.slug === homeSlug,
       content: pageErrorViewHtml(f.slug, f.reason, relToFor(outPath)(homeSlug)),   // './' from a page at the top
     });
   }
@@ -1075,15 +1079,14 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // FRAMING PASS — frame each rendered fragment in the universal shell, with the runtime of the diagrams
   // the page itself holds (#298, #717), then staticize its `?page=` chrome links for the page's depth. (The
   // authored `<a {slug}>` content links were already resolved per fragment in PHASE 2.)
-  for (const { outPath, slug, at, title, content, page, editor, themeCss = siteThemeCss } of rendered) {
+  for (const { outPath, slug, at, title, home, content, page, editor, themeCss = siteThemeCss } of rendered) {
     // A redirect stub (cover-OFF book root) is hosted as-is — no shell, no head, no CTA.
     if (page != null) { pageMap.set(outPath, staticize(page, outPath)); continue; }
     // #393/W12 — the per-page head: the `<title>` suffixed with the site name (the home page stays the
     // bare site name, not "Home — Enscribe"), a meta description from the page's first paragraph, favicon
     // links to the icons the site has (depth-relative to site/assets/), and OpenGraph/Twitter cards (#727).
     const up = '../'.repeat((outPath.match(/\//g) || []).length);
-    const words = slug === homeSlug ? siteTitle || title : !siteTitle || title === siteTitle ? title : `${title} — ${siteTitle}`;
-    const pageTitle = tabTitle(words, masterName);
+    const pageTitle = home ? siteTitle || title : !siteTitle || title === siteTitle ? title : `${title} — ${siteTitle}`;
     const headMeta = buildHeadMeta({
       up, description: firstParagraphText(content), ogTitle: pageTitle, siteName: siteTitle, icons, picture,
     });

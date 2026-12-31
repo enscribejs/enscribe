@@ -1808,10 +1808,9 @@ export function extractTitleFromTree(tree) {
 }
 
 /**
- * #228: the document's `<title>` text, or '' if it has none. A source-introspection
- * helper used to default a live-shell `<title>` to the
- * document's own title instead of its filename. Uses liftToCanonicalMdast so the
- * `<title>` (raw text inside `<meta>` at parse stage) is structured, then the shared
+ * #228: the document's `<title>` text, or '' if it has none, for a program that holds a source and no run of it. Every
+ * surface asks the run it made instead (file.data.enscribeTitle, plugins/title-block.js). Uses liftToCanonicalMdast so
+ * the `<title>` (raw text inside `<meta>` at parse stage) is structured, then the shared
  * plain-text collector (so inline markup in the title is stripped, not literal).
  *
  * @param {string} source - enscribe/markdown source text.

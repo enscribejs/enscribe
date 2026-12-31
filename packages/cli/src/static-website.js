@@ -38,7 +38,6 @@ import {
   composeSiteRegistry,
   flattenNavPages,
   menuPages,
-  extractDocumentTitle,
   tabTitle,
   buildWebsiteTopBar,
   buildWebsiteSidebar,
@@ -71,7 +70,7 @@ import {
   EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -615,7 +614,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const homeSlug = site.homeSlug;
   // The site's name: its main file's title, or none (website.md, "Page head metadata"; Ariel, 31 December 2026). The bar
   // shows it; a page's tab says it after the page's own title, and the home page's tab is it, else the main file's name.
-  const siteTitle = extractDocumentTitle(masterSource);
+  const siteTitle = navFile.data[ENSCRIBE_TITLE];   // as the run that read the menu read it
   const pageAt = (slug) => site.placeOfPage.get(slug);   // { folder, file }
   const isPage = (slug) => site.placeOfPage.has(slug);
 
@@ -999,8 +998,11 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
-        // The title the page shows (its own title block's, else its menu label; resolvePageSlug), which its tab repeats.
-        rendered.push({ outPath, slug, at, title: pageInfo.get(slug).title, content: content + diagnosticsScript(pageFile.messages), editor,
+        // The tab's title: the title the page's run read (ENSCRIBE_TITLE), which the page shows; with none, its menu label.
+        // That last step is this one line, which reply 93 puts to Ariel: for the page's file name instead, write
+        // `fileStem(page.src)` for `page.title` here (a page written in the menu has no file, and keeps its label).
+        const tabWords = pageFile.data[ENSCRIBE_TITLE] || page.title;
+        rendered.push({ outPath, slug, at, title: tabWords, content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
       }

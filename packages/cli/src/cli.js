@@ -18,8 +18,8 @@
 import { readFileSync, writeFileSync, existsSync, copyFileSync, cpSync, statSync, lstatSync, unlinkSync, rmdirSync } from 'node:fs';
 import { dirname, resolve, join, basename, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, readNamedFile, readFetching as readFetchingLoop, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_TREE, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL, writeBuiltFile, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText, tabTitle } from '@enscribejs/enscribe';
-import { ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
+import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, readNamedFile, readFetching as readFetchingLoop, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_TREE, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL, writeBuiltFile, publishBookPages, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText, tabTitle } from '@enscribejs/enscribe';
+import { ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
 import { VFile } from 'vfile';
@@ -586,7 +586,8 @@ function doRender(opts, diag) {
   // #395 D2 (audit W3): the DEFAULT output is a complete, styled, standalone document.
   // The wrap and its option surface are shared with import / import-jats (#414) —
   // see wrapStandalone below for the full rationale.
-  const wrap = (html, messages, file) => wrapStandalone(html, opts, () => extractDocumentTitle(src), messages, configThemeVariant(file));
+  // The tab repeats the title the run read (ENSCRIBE_TITLE): no second reading of the file.
+  const wrap = (html, messages, file) => wrapStandalone(html, opts, () => file.data[ENSCRIBE_TITLE], messages, configThemeVariant(file));
 
   // #133 / #413 L5 / #626: a file named by a URL (a library, a table's data) cannot be read in the
   // synchronous render; a file on disk is read inside it (assetsDir). So render once, and when the
@@ -1344,9 +1345,9 @@ function doBuild(opts, diag) {
     // and the <config theme-variant> stamp. Before, this branch emitted the pre-#395 headless
     // fragment (render itself went standalone-by-default a month later and build was never carried
     // along); the fragment is still available on demand via `--single-page --fragment`.
-    // Title comes from the MASTER source: the assembled/numbered tree has had its <title> consumed
-    // by the structural transforms (extractTitleFromTree(numbered) === '' for book AND article), so
-    // extractDocumentTitle(source) is the route that works for both — matching doRender (cli.js:462).
+    // The title is the one the run read (ENSCRIBE_TITLE, written by the title block's step before the structuring moves
+    // it): the assembled document's, an include's title among them, with no second reading of the file, as doRender's.
+    // A document written in HTML gives the title its reader found (html.title, readAndNumberHtml).
     // wrapStandalone appends the diagnostics recap from file.messages itself, so the manual `+ script`
     // is dropped here (the separate-pages branch above still uses `script`).
     // An assembled-source (--emd) emit is deferred (#190): section titles live in `.content`, which
@@ -1372,7 +1373,7 @@ function doBuild(opts, diag) {
     }
     return {
       mode: 'single',
-      html: wrapStandalone(fragment, opts, () => (html ? html.title : extractDocumentTitle(source)), file.messages, configThemeVariant(file)),
+      html: wrapStandalone(fragment, opts, () => (html ? html.title : file.data[ENSCRIBE_TITLE]), file.messages, configThemeVariant(file)),
       names: file.data[ENSCRIBE_PAGE_NAMES],   // the files the page shows and links to, which its page writer listed (#625)
     };
     };

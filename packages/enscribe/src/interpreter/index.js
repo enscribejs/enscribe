@@ -1769,8 +1769,8 @@ export { buildWebsiteTopBar, buildWebsiteSidebar, websiteNavCss, buildShellActio
 // per-page-type composition (decorateBookPage / composeArticlePage) so the book top nav is visible
 // by construction. composeWebsiteShellPage is the full-document builder the static build calls.
 export { composeWebsiteShellPage, collectDslNames, buildWebsiteDslHead } from '../master-document/website-shell.js';
-// A website's footer, on both shells (site-footer.js; #1052): the built site and the live build find and make it so.
-export { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';
+// A website's footer, made once for every surface (site-footer.js; #1052): the built site, the live build and a copy.
+export { makeFooter, footerNotShown, FOOTER_NOT_SHOWN, FOOTER_OUTSIDE_THE_SITE, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';
 // The pinned external-DSL CDN URLs — re-exported (symmetry with KATEX_CDN_URL above) so the static-website
 // page shell's runtime-script assertions can reference the same versioned URLs the shell emits (#298).
 export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
@@ -1781,8 +1781,9 @@ export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // always-render collision allocator, reused by the static build so both builders compute the same slug.
 export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';
 export { slugifyPage, titleName } from './lib/slugs.js';
-// The browser's tab (core/tab-title.js; title.md, "Semantic intent"): the one place every surface asks.
-export { tabTitle } from '../core/tab-title.js';
+// A name where a name is needed (core/name-where-needed.js; title.md, "Names where they are needed"): the one order every
+// place that needs a name asks, and the tab's form of it.
+export { nameWhereNeeded, tabTitle, NO_FILE_TAB, UNTITLED } from '../core/name-where-needed.js';
 // The editor's frame and words (#216/#718): the source pane beside the page, one for article, chapter and
 // website page. browser.js fills it and wires the one control.
 export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.js';

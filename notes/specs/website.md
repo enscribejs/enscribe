@@ -354,11 +354,19 @@ of per-page discovery/social metadata so a shared link unfurls richly rather tha
 
 - a **`<title>` suffixed with the site name** — `"<page> — <site>"`, except the home page, which is
   the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`. `<page>` is the
-  title the page shows, as the page's run read it (`file.data.enscribeTitle`; `title.md`, "Semantic intent": the tab
-  repeats the title the page shows), an include's title among them; with none, its menu label. That last step waits for
-  Ariel (reply 93) and is one line, `static-website.js`, `untitledTab`, which a book's cover with no title asks too. A site whose main file has no title has no name: its bar shows no title and no empty link,
-  built and live (Ariel, 31 December 2026); a page's tab is the page's title alone, and the home page's is its own
-  title, else the main file's name.
+  page's name where a name is needed (`title.md`, "Names where they are needed"): its title as the page's run read it
+  (`file.data.enscribeTitle`), an include's title among them, else its menu label, else its own file's name. A site
+  whose main file has no title has no name: its bar shows no title and no empty link, built and live (Ariel, 31
+  December 2026); a page's tab is then the page's name alone, and the home page's too. Only a book's cover is its home
+  page's page: the book's chapters, at the home page's place too, each have their own tab.
+- **a menu entry's words** are the item's name where a name is needed (`title.md`, "Names where they are needed"): the
+  label the menu writes for it, else the page's own title as the reading that names the page found it (`ownTitle`,
+  beside the label in the menu's model), else its file's name. A menu entry is never an empty link, and a group's
+  dropdown, opened by its words, says "Untitled" when the group has no `title=`; a group's label in the sidebar, which
+  no one clicks, shows only the title it was given. The built site and the live site ask the one function
+  (`nameWhereNeeded`). The reading that names a page follows no include, so a page whose title an include brings in is
+  named by its file in the menu while its tab says that title, until a page is named from its run (session 29's
+  `site-names-once`).
 - a **`<meta name="description">`** derived from the page's **first prose paragraph** (tags stripped,
   whitespace collapsed, truncated at a word boundary); omitted when the page has no paragraph. A paragraph
   inside an exhibit is the exhibit's, not the page's prose: a figure's title or words, a box's, a table's
@@ -520,10 +528,12 @@ Every page **always renders**; no website-specific condition halts the build. In
 - a **broken `<a {slug}>`** degrades text-preserving with a warning (above);
 - a page that **fails to number or render** ships that same visible failed-page view at its address,
   with a warning naming it (#405); the rest of the site still builds;
-- a site-wide **`<footer src>` that fails to load** degrades to a visible in-slot marker
-  (`.enscribe-footer-error[role=alert]`, "⚠ footer failed to load"), on the built site with a build warning
-  and in the live copy with a console warning (#405, #1052); the footer slot shows the failure rather than
-  vanishing, and the rest of the shell is untouched.
+- a site-wide **`<footer src>` that is not read** (not there, not readable, named by a web address, outside the
+  site's folder, or failing to render) degrades to a visible in-slot marker (`.enscribe-footer-error[role=alert]`,
+  "⚠ footer failed to load"), with one sentence, the same on every surface (`master-document.md`, the footer's line):
+  on the site's record on the built site and in the live copy, on the build's own record in the live folder's build,
+  and in a one-file copy on the copy's (#405, #1052); the footer slot shows the failure rather than vanishing, and the
+  rest of the shell is untouched.
 
 All warnings are surfaced on the console / CLI (the CLI build prints the build's collected warnings)
 and never halt rendering. The one boundary is structural rather than content: a master that declares

@@ -67,10 +67,14 @@ enscribe: diagnostics summary — 3 messages in 1 file
 
 A line is not an error. The page or the source is written, and the command ends normally. When you import to a page, the same sentences are in the browser's console as you open that page.
 
+Pandoc stops after 120 seconds, or when it uses 2 gigabytes, and the run says that it did not finish. <`--pandoc-time 600`> and <`--pandoc-memory 4g`>, on <`enscribe import`> and <`enscribe export`>, give it more; the time is a whole number of seconds, from 1 to 86400.
+
+When a command stops on a fault inside Enscribe, it prints one line that says why, and one that says the fault is Enscribe's and where to report it. <`ENSCRIBE_STACK=1`> before the command adds the program's own record of where it stopped, for the report.
+
 <# Reading "What translates" #>
 
 <a interchange | What translates> is generated from the translation tables, and a test runs every row of them. Its first paragraphs say how a row reads.
 
 Read the sections for your format. Quarto is read by the rows of the section "Quarto" and those of "Pandoc's tree", R Markdown by "R Markdown" as well, and LaTeX by "LaTeX" and "Pandoc's tree". Each format's own conventions are in its section; paragraphs, lists, tables and the rest are in "Pandoc's tree".
 
-In each section, "From Enscribe to …" is the export, with what comes back after a round trip, and "From … to Enscribe" is the import, with how a loss is reported. A row marked <b | not working yet> is one Enscribe does not do yet, with the issue that will make it work.
+In each section, "From Enscribe to …" is the export, with what comes back after a round trip, and "From … to Enscribe" is the import, with how a loss is reported. A row that Enscribe does not do yet names, in its column "Not working yet", the issue that will make it work. Where no issue will, the row says "a known problem", and the list "Known problems" at the end of the format's section says what happens.

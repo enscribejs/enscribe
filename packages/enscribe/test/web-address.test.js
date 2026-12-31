@@ -20,6 +20,7 @@ import { emitLiveShell } from '../src/shell/emit-shell.js';
 import { readNamedFile } from '../src/interpreter/lib/named-files.js';
 import { CONFIG_OPTIONS_DOC } from '../src/interpreter/lib/config-options-doc.js';
 import { fileRole, webAddressAnswer, notTheFile, PART_NOT_READ, WEB_PAGE_NOT_FILE } from '../src/core/web-address.js';
+import { footerNotShown } from '../src/master-document/site-footer.js';
 
 const BASE = 'https://example.com/w/';
 const WEB = 'https://example.org/shared/';
@@ -229,7 +230,7 @@ export async function run() {
       assert.match(text(root), /a part of the document is a file of the project/, `the page's failed view says the rule:\n${text(root).slice(0, 500)}`);
       assert.doesNotMatch(text(root), /from the web\./i, 'neither the page nor the footer is shown');
       assert.ok(root.querySelector('.enscribe-footer-error'), 'the footer shows that it could not be loaded');
-      assert.ok(warned.some((w) => /<footer src> failed to load: a part of the document is a file of the project/.test(w)), `the console says why for the footer: ${JSON.stringify(warned)}`);
+      assert.ok(warned.some((w) => w.includes(footerNotShown(`${WEB}footer.emd`, PART_NOT_READ))), `the console says why for the footer, in the one sentence: ${JSON.stringify(warned)}`);
       assert.ok(warned.some((w) => /website page "from-the-web" failed to load: could not load <item src=/.test(w)), `and for the page: ${JSON.stringify(warned)}`);
     } finally { restore(); }
     console.log('PASS: #1050 — a live website reads neither a page nor a footer named by a web address, and says the rule for each');

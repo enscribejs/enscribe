@@ -24,6 +24,9 @@ and the date. The commit log is the record of every change.
   the text it says `Enscribe Document`. On a built website a page's tab says the page's own title, then the site's;
   before, it said the page's menu label. A website with no title shows no title in its bar and no empty link there,
   built and live; before, the built site said "Enscribe" there and in every tab.
+  The tab's title is the one the page's own reading found, so a title an include brings in is the tab's too, and a
+  website whose main file leaves an HTML comment or a tag open keeps its name in its bar and tabs; before, the tab and
+  the site's name came from a second reading of the main file alone, which missed both.
 - A file's own title is the one in its `<meta>`. A file with no title there is no longer named by the title of a
   figure, a box or a Quarto callout in it: its tab says its file's name, and a website's page takes its menu label. A
   website's page is named by the `slug=` of its own `<meta>`; one shown in a code block or a code span is the page's

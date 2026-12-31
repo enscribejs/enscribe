@@ -38,7 +38,6 @@ import {
   composeSiteRegistry,
   flattenNavPages,
   menuPages,
-  extractDocumentTitle,
   tabTitle,
   buildWebsiteTopBar,
   buildWebsiteSidebar,
@@ -71,7 +70,7 @@ import {
   EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -615,7 +614,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const homeSlug = site.homeSlug;
   // The site's name: its main file's title, or none (website.md, "Page head metadata"; Ariel, 31 December 2026). The bar
   // shows it; a page's tab says it after the page's own title, and the home page's tab is it, else the main file's name.
-  const siteTitle = extractDocumentTitle(masterSource);
+  const siteTitle = navFile.data[ENSCRIBE_TITLE];   // as the run that read the menu read it
   const pageAt = (slug) => site.placeOfPage.get(slug);   // { folder, file }
   const isPage = (slug) => site.placeOfPage.has(slug);
 

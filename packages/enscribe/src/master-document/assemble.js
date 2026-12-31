@@ -209,11 +209,11 @@ export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc 
 // master's own alike, and is placed after the chapters are formed, as `enscribe render` places
 // it (note-placement.js; master-document.md, "Notes and endnotes").
 const DEFERRED_MARKERS = new Set(['toc']);
-// A child's <meta>/<config> are document-wide apparatus only the MASTER may declare
-// (the master's <meta type> picks the document class; its <config> is the doc config),
-// so they are stripped from a child. A child's <data> is NOT stripped — it is HOISTED
-// so its <library> sources join the project-wide citation registry (#190).
-const CHILD_STRIP_APPARATUS = new Set(['meta', 'config']);
+// A child's <meta> is the master's to declare (its <meta type> picks the document class), so it is taken out of a
+// child, which gives only its title. A child's <config> stays where it stands: its settings are the file's
+// (master-document.md, §<config>), and the run reads them through the place each node says (partFile). A child's
+// <data> is NOT stripped — it is HOISTED so its <library> sources join the project-wide citation registry (#190).
+const CHILD_STRIP_APPARATUS = new Set(['meta']);
 
 /**
  * Assemble a master document into a single flat mdast tree (the document-class
@@ -237,7 +237,8 @@ const CHILD_STRIP_APPARATUS = new Set(['meta', 'config']);
  */
 export function assembleMasterDocument({ source, readFile, resolve, parse, warn = () => {}, selfSrc = '', onRead = null, here = null }) {
   const master = parse(source);
-  const ctx = { readFile, resolve, parse, warn, onRead, here };
+  // `parts`: which file names each part's own file (master-document.md, §<config>), for the run's reader of settings.
+  const ctx = { readFile, resolve, parse, warn, onRead, here, parts: {} };
   // #424: the include chain is seeded with the master's OWN (master-relative) name when the
   // caller knows it, so a chain that leads back to the master (a → b → a where a is the
   // master) flags at the FIRST re-entry. Without it the cycle still terminates — the repeat
@@ -250,7 +251,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
 
   for (const node of blocksAtTheTop(master)) {
     if (isSourceEntry(node)) {
-      out.push(...spliceSource(node, '', rootChain, ctx));
+      out.push(...spliceSource(node, '', rootChain, ctx, ''));
       continue;
     }
 
@@ -270,14 +271,15 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
     out.push(node);
   }
 
-  return { type: 'root', children: out };
+  // The record goes with the tree, so every caller of assembly hands the run the same (master-document.md, "The model").
+  return Object.keys(ctx.parts).length ? { type: 'root', children: out, data: { enscribeParts: ctx.parts } } : { type: 'root', children: out };
 }
 
 /**
  * Load a file and prepare its top-level body for splicing (#190 structural children,
  * #424 includes — one loader, so the sugar and the primitive cannot diverge):
- * strip the file's own <meta>/<config> (document-wide apparatus only the master
- * declares), hoist its <data>, and resolve its own source entries
+ * take out the file's own <meta> (the master's to declare; its title is kept), keep its <config>, whose settings are
+ * the file's (master-document.md, §<config>), hoist its <data>, and resolve its own source entries
  * recursively (paths composed file-relative — §Path resolution). Every place of
  * what was read says the file's one name (#619; §The files assembly reads), so a
  * message about any of it names the file, and a reader of a name it writes reads it
@@ -288,10 +290,14 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  * @param {object}   ctx   - { readFile, resolve, parse, warn }
  * @returns {{ body: object[], metaTitle: string }}
  */
-function loadFileBody(src, chain, ctx, structural) {
+function loadFileBody(src, chain, ctx, structural, partFile) {
   const tree = ctx.parse(ctx.readFile(ctx.resolve(src)));
-  // #619: each place says the file it stands in, written once, as the file is read.
-  let kids = placesInFile(blocksAtTheTop(tree), src);
+  // The part's own file whose settings hold here (master-document.md, §<config>): this file, when a part names it;
+  // else the including place's, as if typed there. The first naming of a part's file says the file that names it.
+  const partHere = structural ? src : partFile;
+  if (structural && !(src in ctx.parts)) ctx.parts[src] = partFile;
+  // #619: each place says the file it stands in, written once, as the file is read, and the part whose settings hold.
+  let kids = placesInFile(blocksAtTheTop(tree), src, partHere);
   let metaTitle = fileTitle(titleBlockOf({ children: kids }), ctx);
   // The rule is the file's (title.md, "Semantic intent"; master-document.md, "Title precedence"): a part's file with no
   // title in its <meta> takes the first <title> at its top as its title, which leaves the body as the <meta> does. An
@@ -308,18 +314,20 @@ function loadFileBody(src, chain, ctx, structural) {
   for (const c of kids) {
     // #460: a child's own <config strict-mode> cannot override the master's DOCUMENT-WIDE setting.
     // Doctrine, not silent strip: a visible flag where the declaration stood + a paired warn on the
-    // CLI/console, so both channels say the master governs. Only strict-mode is flagged; other config
-    // keys are document-wide apparatus stripped as before. The <config> is still stripped below (it
-    // does not set the register — the register was applied at assembly, in render-document.js).
+    // CLI/console, so both channels say the master governs. It does not set the register (the register was
+    // applied at assembly, in readPage), so it leaves the child's <config>; the <config>'s other settings
+    // stay, as any child's do (master-document.md, §<config>), and the run reads them for the file.
     if (isEnscribeTag(c, 'config') && c.kwargs && c.kwargs['strict-mode'] != null) {
       const childMode = String(c.kwargs['strict-mode']);
       ctx.warn(`strict-mode is document-wide: child "${src}" declares strict-mode="${childMode}", which is ignored — the master's <config strict-mode> governs (a child cannot override)`);
       body.push(strictChildOverrideNode(src, childMode));
+      const { 'strict-mode': _mode, ...others } = c.kwargs;
+      if (Object.keys(others).length || Object.keys(c.booleans ?? {}).length) body.push({ ...c, kwargs: others });
       continue;
     }
     if (isEnscribeTag(c) && CHILD_STRIP_APPARATUS.has(c.tagname)) continue;
     if (isSourceEntry(c)) {
-      body.push(...spliceSource(c, src, chain, ctx));
+      body.push(...spliceSource(c, src, chain, ctx, partHere));
       continue;
     }
     let node = c;
@@ -375,7 +383,7 @@ const chainLink = (name, ctx) => ({ name, file: ctx.here == null ? name : pathFr
 // kinds occur in any loaded file and share one ancestor chain. Only the splice can fail: on a cycle or
 // an unreadable file it becomes the flagged box, and a structural entry's element still opens with
 // its title and number (master-document.md §Recursion and cycles).
-function spliceSource(node, baseSrc, chain, ctx) {
+function spliceSource(node, baseSrc, chain, ctx, partFile) {
   const composed = composeRel(baseSrc, node.kwargs.src);
   const structural = isMasterSrcEntry(node);
 
@@ -407,7 +415,7 @@ function spliceSource(node, baseSrc, chain, ctx) {
   } else {
     if (ctx.onRead) ctx.onRead(composed, baseSrc, structural);
     try {
-      ({ body, metaTitle } = loadFileBody(composed, [...chain, link], ctx, structural));
+      ({ body, metaTitle } = loadFileBody(composed, [...chain, link], ctx, structural, partFile));
     } catch (err) {
       // One wording for both kinds of entry, the same on the page and in the message (#620): the tag
       // and path as the author wrote them, the path they resolved to inside the document when that

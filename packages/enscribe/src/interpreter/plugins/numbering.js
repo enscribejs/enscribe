@@ -50,7 +50,7 @@ import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '../lib/section-kinds.js';   // #506: the title rule's reader
 import { isBodyBookPart, PART_DIVISION_TYPE } from '../lib/book-regions.js';
 import { DEFAULT_PREFIXES } from '../../core/xref-prefixes.js';
-import { resolveConfigEnum, readConfigBool } from '../lib/config-helpers.js';
+import { resolveConfigEnum, readConfigBool, settingAt } from '../lib/config-helpers.js';
 import { buildNoteRegistration } from './notes.js';
 
 // Maps the canonical post-gate tagname to the registry type used for display
@@ -209,7 +209,7 @@ export function enscribeNumbering() {
         // The one rule (§3.7; #836): the element's own flag, then the document's setting for its
         // kind, then its label.
         const labelled = Boolean(node.id);
-        const numbered = readBoolKwarg(node, 'numbered', config, configKey, labelled);
+        const numbered = readBoolKwarg(node, 'numbered', file, configKey, labelled);
         // An element with no number and no label is not registered: nothing could refer to it.
         if (!numbered && !labelled) {
           return;
@@ -533,14 +533,14 @@ function resolveNumberSections(treeChildren, config) {
 }
 
 /**
- * Resolve the deepest heading level that receives a number (#218). Config `number-depth`
+ * Resolve the deepest heading level that receives a number (#218), from the value of `number-depth`
  * (a non-negative integer); default ALL levels (Infinity). INDEPENDENT of `toc-depth`
  * (which bounds the contents LISTING, in the compiler) — a heading may be numbered but not
  * listed, or listed but not numbered. For a book the chapter/appendix heading is level 1
  * and its sections level 2 (so number-depth=2 numbers chapters + their direct sections).
  */
-function resolveNumberDepth(config) {
-  const n = parseInt(config?.get?.('number-depth'), 10);
+function resolveNumberDepth(value) {
+  const n = parseInt(value, 10);
   return Number.isFinite(n) && n >= 0 ? n : Infinity;
 }
 
@@ -569,8 +569,7 @@ function stampSection(node, num, registry, shown = num) {
  * article top level, the chapter index for a book chapter, a letter for an
  * appendix — Layer 2). Recurses into each section's nested sub-sections.
  */
-function numberSectionLevel(nodes, prefix, registry, maxDepth = Infinity, level = 1) {
-  if (level > maxDepth) return; // #218 number-depth: this level (and deeper) is past the cutoff.
+function numberSectionLevel(nodes, prefix, registry, numbers, level = 1) {
   let i = 0;
   for (const n of nodes) {
     // A titled list is a heading of this level too (interpreter.md §3.12, "A titled list"), with the default turned:
@@ -581,10 +580,13 @@ function numberSectionLevel(nodes, prefix, registry, maxDepth = Infinity, level 
       // (the next numbered sibling continues unbroken), and the subtree is unnumbered (not recursed).
       // Default (numbered) is absent from node.booleans; only an explicit -numbered opts out (#230).
       if (titledList ? n.booleans?.numbered !== true : n.booleans?.numbered === false) continue;
+      // The file the heading is written in numbers it or not (master-document.md, §<config>): where it says no
+      // number, or the level is past its number-depth (#218), the heading is outside the sequence, as -numbered.
+      if (!numbers(n, level)) continue;
       i += 1;
       const num = prefix ? `${prefix}.${i}` : String(i);
       stampSection(n, num, registry);
-      numberSectionLevel(structuralChildren(n), num, registry, maxDepth, level + 1);
+      numberSectionLevel(structuralChildren(n), num, registry, numbers, level + 1);
     }
   }
 }
@@ -592,16 +594,19 @@ function numberSectionLevel(nodes, prefix, registry, maxDepth = Infinity, level 
 /**
  * Section-numbering pass. Runs after numberRegistry()/fillNumbering() (so the
  * section registry entries exist) and before xref-resolution (so cross-references see
- * the numbers). No-op when numbering is off.
+ * the numbers). It stamps nothing where no file numbers its headings.
  *
  * @param {import('mdast').Root} tree
  * @param {import('vfile').VFile} file
  */
 export function numberSections(tree, file) {
   const config = file?.data?.[ENSCRIBE_CONFIG] ?? null;
-  if (!resolveNumberSections(tree.children, config)) return;
   const registry = ensureRegistry(file);
-  const maxDepth = resolveNumberDepth(config); // #218: deepest numbered level; default Infinity (all).
+  // Whether a heading at a level is numbered: `number-sections` and `number-depth` (#218: deepest numbered level;
+  // default Infinity, all) as the file it is written in says them, the nearest file that sets each (settingAt;
+  // master-document.md, §<config>). A part's own file may number its headings where the main file does not.
+  const numbers = (node, level) => settingAt(file, 'number-sections', node) === true
+    && level <= resolveNumberDepth(settingAt(file, 'number-depth', node));
 
   const docRoot = (tree.children ?? []).find(
     (c) => isEnscribeTag(c, 'article') || isEnscribeTag(c, 'book'),
@@ -610,17 +615,17 @@ export function numberSections(tree, file) {
 
   // A top book-part heading (chapter / appendix / article-appendix) is level 1, its sections level 2.
   // #218: skip a `-numbered` part (no label, the counter does NOT advance — caller `continue`s
-  // before the idx bump); number the heading only within number-depth (level 1 ≤ maxDepth); its
+  // before the idx bump); number the heading only within number-depth (level 1, by its numbers()); its
   // sections recurse at level 2 (so number-depth=2 numbers chapters + their direct sections).
   const numberBookPart = (part, label) => {
     // A part (#684; toc-and-numbering.md, "A book's parts") shows its word with its number, "Part I", and is
     // numbered wherever its chapters are; a section in its own text stands outside every chapter, unnumbered.
     if (isPartDivision(part)) {
-      if (maxDepth >= 1) stampSection(part, label, registry, `${partWord(config)} ${label}`);
+      if (numbers(part, 1)) stampSection(part, label, registry, `${partWord(config)} ${label}`);
       return;
     }
-    if (maxDepth >= 1) stampSection(part, label, registry);
-    numberSectionLevel(structuralChildren(part), label, registry, maxDepth, 2);
+    if (numbers(part, 1)) stampSection(part, label, registry);
+    numberSectionLevel(structuralChildren(part), label, registry, numbers, 2);
   };
 
   if (isEnscribeTag(docRoot, 'article')) {
@@ -629,7 +634,7 @@ export function numberSections(tree, file) {
     // A titled list written at the end is back matter (interpreter.md §3.12, "A titled list"): with +numbered it takes
     // the next number after the body's sections, on the same counter, as it would standing among them.
     const backLists = articleBack ? structuralChildren(articleBack).filter(isTitledList) : [];
-    if (body || backLists.length) numberSectionLevel([...(body ? structuralChildren(body) : []), ...backLists], '', registry, maxDepth, 1);
+    if (body || backLists.length) numberSectionLevel([...(body ? structuralChildren(body) : []), ...backLists], '', registry, numbers, 1);
     // #100: article appendices (book-part-type="appendix" in <article-back>, the
     // article projection of <appendix>) join #57's appendix letter scheme — `A`,
     // `A.1` — exactly as book-back appendices do below. Same stamp + section

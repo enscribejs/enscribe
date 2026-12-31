@@ -9,6 +9,8 @@
 // place breaks a test rather than silently dropping the connection.
 
 export const ENSCRIBE_CONFIG             = 'enscribeConfig';
+// The settings of each part's own file (master-document.md, §<config>): { maps: Map<partFile, Map>, parents: {partFile: partFile} }.
+export const ENSCRIBE_PART_SETTINGS      = 'enscribePartSettings';
 export const ENSCRIBE_REGISTRY           = 'enscribeRegistry';
 // Slice A: the resolved document class ('article' | 'book' | 'book-part' | 'website'), computed
 // ONCE by enscribeDocTypeResolve from <meta type> (validated against meta.md's declared

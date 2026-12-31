@@ -876,7 +876,8 @@ counters reset, where notes are collected and shown, the cross-references' words
 links, the look, `strict-mode`, a book's navigation and a website's own settings. Written in a part's
 own file, such a setting is said at its line, with the run's other messages, and it is not used.
 That is the rule for any setting that is not used (`principles.md`, "A bad setting is warned about
-only").
+only"). `strict-mode` is said by assembly, with a flag where it stands, since it decides how a file
+is read before the run (`strict-mode.md`, #460).
 
 **Open, for Ariel:** whether a `<config>` typed under a chapter's heading in the main file should hold
 for that chapter alone, as one in the chapter's own file does. A website already works so: a

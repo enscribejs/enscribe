@@ -224,7 +224,7 @@ import { applyToc, readTocConfig, applyConfigToc, dropUnlistedAddresses } from '
 // on-this-page identically (it silently ignored the first three before). Lives in interpreter/lib
 // (not master-document) so importing it here is no cycle.
 import { resolveBookNavConfig } from './lib/book-nav-config.js';
-import { readConfigBool } from './lib/config-helpers.js';
+import { readConfigBool, settingAt } from './lib/config-helpers.js';
 // #33 / #333: the margin column. applySidenotes relocates margin-note content into
 // the margin — every numbered note when note-position=margin, or just the per-note
 // `<note position=margin>` otherwise; markMarginLayout establishes the shared margin
@@ -432,11 +432,12 @@ function resolveOption(options, optKey, configMap, cfgKey, dflt) {
 // construction (it clears the whole stream regardless of who added what).
 // Exported for a third phase outside this package: the JATS export, which adds its
 // own two events to the run's file after the run, ends with the same clear (#576).
+// Each message is hushed by the `quiet` of the file it is about (settingAt, at the message's place;
+// master-document.md, §<config>): a part's own file may hush what is said of it, or not, whatever the main file says.
 export function suppressMessagesIfQuiet(file) {
   if (!file || !Array.isArray(file.messages) || file.messages.length === 0) return;
-  if (readConfigBool(file.data?.[ENSCRIBE_CONFIG], 'quiet', false)) {
-    file.messages.length = 0;
-  }
+  const kept = file.messages.filter((message) => settingAt(file, 'quiet', message.place) !== true);
+  if (kept.length !== file.messages.length) file.messages.splice(0, file.messages.length, ...kept);
 }
 
 /**
@@ -1267,19 +1268,16 @@ export function enscribeRendering(options = {}) {
   // stringify step; it is called by processor.stringify() and
   // processor.process().
   this.compiler = function compileToHtml(tree, file) {
-    // Document <config> values, resolved once for this compile. #19: `show-source`
-    // (default off) reveals the authored DSL source behind a rendered diagram in a
-    // native <details> disclosure; threaded into the diagram engine handlers via
-    // the tag-handler opts. Read here — never stamped on the tree — so the mdast
-    // tree (and therefore the JATS export, which consumes the same tree) is
-    // identical whether the switch is on or off.
+    // Document <config> values, resolved once for this compile. #19: `show-source` (default off) reveals the authored
+    // DSL source behind a rendered diagram in a native <details> disclosure: the diagram handler asks it of the file the
+    // diagram is written in (settingAt), through the run's file in the tag-handler opts. Never stamped on the tree, so
+    // the mdast tree (and therefore the JATS export, which consumes the same tree) is identical whether it is on or off.
     const configMap = file?.data?.[ENSCRIBE_CONFIG];
-    const showSource = readConfigBool(configMap, 'show-source', false);
     // #195: per-render pre-loaded external sources (browser fetch / CLI async preload)
     // reach the table handler through the handler opts — the compiler has the VFile,
     // the toHast handlers do not.
     const loadedSources = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null;
-    const tagHandler = createEnscribeTagHandler({ assetsDir, showSource, loadedSources, file }); // #412: file → unknown-tag/handler-error warnings join the message stream
+    const tagHandler = createEnscribeTagHandler({ assetsDir, loadedSources, file }); // #412: file → unknown-tag/handler-error warnings join the message stream
     const hast = toHast(tree, {
       // Every handler, mdast's own included, gives HTML that carries the link of the node it was made from
       // (core/emd-from.js; ehtml-spelling.md, "The link"). A tree read from the shorthand carries none, and the page

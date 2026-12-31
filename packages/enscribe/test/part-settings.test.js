@@ -117,8 +117,8 @@ export async function run() {
     const { html, messages } = read({ 'main.emd': BOOK(), 'one.emd': ONE('<config strict-mode=sigil +number-sections />'), 'two.emd': TWO() });
     assert.ok(html.includes('enscribe-strict-override-error'), 'the flag stands where the declaration stood');
     const aboutStrict = messages.filter((m) => String(m.reason).includes('strict-mode'));
-    assert.equal(aboutStrict.length, 1, `one message about strict-mode: ${aboutStrict.map((m) => m.reason)}`);
-    assert.equal(aboutStrict[0].ruleId, 'not-in-part');
+    assert.equal(aboutStrict.length, 1, `one message about strict-mode, the assembler's (#460): ${aboutStrict.map((m) => m.reason)}`);
+    assert.deepEqual(said(messages, 'config:not-in-part'), [], 'not said a second time');
     assert.equal(numbers(html).Wading, '1.1', "the same <config>'s other setting holds for the chapter");
     console.log("PASS: strict-mode in a chapter's own file: the flag, one message, and the <config>'s other settings hold");
     passed++;

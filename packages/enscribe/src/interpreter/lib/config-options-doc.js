@@ -30,6 +30,10 @@
 //
 // `file` (#1050): a setting whose value can name a file says what that file is to the document, as an attribute of the
 // vocabulary does (`file: used`): core/web-address.js reads it to decide what a web address there gets.
+//
+// `holdsFor: 'part'` (master-document.md, §<config>): a part's own file (a chapter's, a section's) may set it for what
+// that file holds, and its own wins over the main file's. A setting without it holds for the whole document: config
+// discovery says it where a part's own file writes it, and does not use it there.
 
 import { KNOWN_THEMES } from '../assets/theme-css.js';
 import { DEFAULT_CITATION_STYLE, citationStyles } from './citation-styles.js';
@@ -50,34 +54,34 @@ export const CONFIG_FAMILIES = [
  *  no-consumer-yet keys. */
 export const CONFIG_OPTIONS_DOC = [
   // ── Numbering ────────────────────────────────────────────────────────────────
-  { key: 'number-equations', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
+  { key: 'number-equations', holdsFor: 'part', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
     gear: { label: 'Equations' },
     description: 'Whether to number display equations: true numbers every display equation, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label.' },
-  { key: 'number-figures', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
+  { key: 'number-figures', holdsFor: 'part', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
     gear: { label: 'Figures' },
     description: 'Whether to number figures (and drawings, diagrams and frames, which share their count): true numbers every figure, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label.' },
-  { key: 'number-tables', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
+  { key: 'number-tables', holdsFor: 'part', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
     gear: { label: 'Tables' },
     description: 'Whether to number tables: true numbers every table, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label.' },
-  { key: 'number-theorems', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
+  { key: 'number-theorems', holdsFor: 'part', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
     gear: { label: 'Theorems' },
     description: 'Whether to number the theorem family: theorem, lemma, corollary and proposition, which share one count: true numbers every one of them, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label.' },
-  { key: 'number-definitions', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
+  { key: 'number-definitions', holdsFor: 'part', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
     gear: { label: 'Definitions' },
     description: 'Whether to number definitions: true numbers every definition, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label.' },
-  { key: 'number-examples', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
+  { key: 'number-examples', holdsFor: 'part', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
     gear: { label: 'Examples' },
     description: 'Whether to number examples: true numbers every example, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label.' },
-  { key: 'number-boxes', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
+  { key: 'number-boxes', holdsFor: 'part', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
     gear: { label: 'Boxes' },
     description: 'Whether to number boxes (<aside>, the "Box N" count): true numbers every box, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label.' },
-  { key: 'number-minipages', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
+  { key: 'number-minipages', holdsFor: 'part', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
     gear: { label: 'Minipages' },
     description: 'Whether to number minipages (their own "Minipage N" count): true numbers every minipage, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label.' },
-  { key: 'number-sections', family: 'Numbering', type: 'boolean', values: null, default: 'off', scope: 'all',
+  { key: 'number-sections', holdsFor: 'part', family: 'Numbering', type: 'boolean', values: null, default: 'off', scope: 'all',
     gear: { label: 'Sections' },
     description: 'Hierarchical heading numbering (1, 1.1, 1.1.1). Off by default for ALL document types (#246/core) — opt in with <config +number-sections>. An <xref> to an unnumbered heading shows its title.' },
-  { key: 'number-depth', family: 'Numbering', type: 'valued', values: 'a non-negative integer (heading level)', default: 'all levels', scope: 'all',
+  { key: 'number-depth', holdsFor: 'part', family: 'Numbering', type: 'valued', values: 'a non-negative integer (heading level)', default: 'all levels', scope: 'all',
     gear: { label: 'Depth limit', options: ['1', '2', '3', '4', '5', '6'] },
     description: 'Deepest heading level that receives a number. Independent of toc-depth — a heading can be numbered but not listed, or vice versa.' },
   { key: 'counter-reset-scope', family: 'Numbering', type: 'valued', values: 'none | chapter | section', default: 'chapter in a book whose chapters are numbered; none otherwise', scope: 'all',
@@ -169,16 +173,19 @@ export const CONFIG_OPTIONS_DOC = [
     description: 'The text also takes each margin in which no list and no margin note stands. In a book the margins are decided for the whole book, so the text keeps one width and one place on every page. Off, an empty margin stays empty. In a book’s main file it sets every page; in a website’s main file, every page that does not set it in its own <config>.' },
   { key: 'display-style', family: 'Display / DSL / strict', type: 'valued', values: null, default: null, scope: 'all', reserved: true,
     description: 'Reserved — no consumer yet.' },
-  { key: 'show-source', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',
+  { key: 'show-source', holdsFor: 'part', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',
     gear: { label: 'Diagram source' },
     description: 'Reveal the authored DSL source behind a rendered diagram (mermaid / abc) in a native <details> disclosure.' },
-  { key: 'parse-data-tables', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',
+  { key: 'parse-data-tables', holdsFor: 'part', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',
     description: 'Document-wide default for whether DATA-format table cells (<table csv|json|…>) parse as Enscribe inline markup. Per-table attributes override it.' },
   { key: 'strict-mode', family: 'Display / DSL / strict', type: 'valued', values: 'off | sigil | canonical', default: 'off', scope: 'all',
     description: 'The strictness register switch. off = all registers interpret; sigil = the markdown register is off; canonical = markdown AND sigils are off (only canonical tags).' },
-  { key: 'quiet', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',
+  { key: 'quiet', holdsFor: 'part', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',
     description: 'Suppress THIS document’s authoring warnings (raw-HTML passthrough, mis-placed apparatus, …) from build/console output. Page-scoped — a quiet page hushes while other pages still warn. Gates emission only; rendering and the inline error markers are unchanged. The supported way to quiet teaching/demo pages that deliberately show warnings-worthy markup.' },
 ].filter((e) => !e.skip);
+
+/** Whether a part's own file may set a setting for what it holds (master-document.md, §<config>): `holdsFor: 'part'`. */
+export const settingHoldsForPart = (key) => CONFIG_OPTIONS_DOC.find((o) => o.key === key)?.holdsFor === 'part';
 
 /** What the file a setting's value names is to the document (#1050; core/web-address.js), or null for a setting that names no file. */
 export const settingFileRole = (key) => CONFIG_OPTIONS_DOC.find((o) => o.key === key)?.file ?? null;

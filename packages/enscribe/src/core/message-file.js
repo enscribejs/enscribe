@@ -57,6 +57,17 @@ export function placeName(place) {
 }
 
 /**
+ * The part's own file whose settings hold at a place (master-document.md, §`<config>`): what assembly wrote beside the
+ * place's file (`partFile`), or '' where the settings are the main file's.
+ * @param {object|null|undefined} place - a position `{ start, end }` or a point
+ * @returns {string}
+ */
+export function placePartFile(place) {
+  const point = place && typeof place === 'object' && 'start' in place ? place.start : place;
+  return point?.partFile ? String(point.partFile) : '';
+}
+
+/**
  * The file the run was given, as a message holds it: VFile sets a message's `file` to the run's own path.
  * @param {object} message - a vfile message (or a plain object with `file` or `path`)
  * @returns {string|undefined}

@@ -102,14 +102,14 @@ so the wiring is visible in one place. The **fractional
 step numbers** — `1.5` (`enscribeNormalizeToCanonical`), and likewise `0c`
 (`resolveStrictMode`), `2.5` (`enscribeBookStructuring`), `4.5`
 (`enscribeHeadingLevels`), `5.5` (`enscribeTableCellParse`), and `5.6`
-(`enscribeHtmlTableCells`) — mark plugins inserted *between* the
+(the raw-HTML grid's stamp, `stampHtmlTable`, which rides 5.5's walk) — mark plugins inserted *between* the
 originally-numbered steps, so the existing integer step-2 through step-12
 references throughout §3 stay unchanged. `enscribeNormalizeToCanonical`'s `1.5`
 matches the inline `1.5.` comment in the source
 ([src/index.js](../../packages/enscribe/src/interpreter/index.js)). Of the
 inserted plugins, book-structuring has its own detail in §3.3.5, a list's one shape (made at the gate)
 in `notes/specs/lists.md`, strict-mode in `notes/specs/strict-mode.md`, and the
-opt-in table-cell passes `enscribeTableCellParse` / `enscribeHtmlTableCells`
+opt-in table-cell passes `enscribeTableCellParse` and its raw-HTML grid branch `stampHtmlTable`
 (#21/#105, #108) in §3.5.5 / §3.5.6.
 
 ### Tree-walking is centralized in shared single-pass walkers (design property)
@@ -1293,10 +1293,10 @@ written back. Both render channels read `_parsedCells`, so a parsed column parse
 
 ---
 
-### 3.5.6 enscribeHtmlTableCells
+### 3.5.6 The raw-HTML grid's stamp (`stampHtmlTable`)
 
 **Source:** `packages/enscribe/src/interpreter/plugins/html-table-cells.js`
-**Step:** 5.6 — immediately after §3.5.5.
+**Step:** 5.6 — the second branch of §3.5.5's one `table` walk (`table-cell-parse.js`); it is no plugin of its own.
 
 **What it does:** Re-resolves Enscribe inline inside a **no-format raw-HTML
 `<table>`** (the escape-hatch table) by parsing its HTML grid and stamping
@@ -3061,7 +3061,7 @@ packages/enscribe/src/interpreter/
     section-nesting.js          enscribeSectionNesting
     library-load.js             buildCitationIndex; enscribeLibraryLoad (wrapper for external callers)
     table-cell-parse.js         enscribeTableCellParse (#21/#105; opt-in DATA-cell inline parse)
-    html-table-cells.js         enscribeHtmlTableCells (#108; raw-HTML table cell re-resolution)
+    html-table-cells.js         stampHtmlTable (#108; raw-HTML table cell re-resolution, run by table-cell-parse's walk)
     notes.js                    enscribeNotes (register-only)
     note-placement.js           enscribeNotePlacement
     numbering.js                enscribeNumbering

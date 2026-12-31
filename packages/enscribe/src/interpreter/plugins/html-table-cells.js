@@ -10,7 +10,8 @@
 // never resolve — the `import-jats --emd` → `render` round-trip shows literal
 // source.
 //
-// This plugin closes that round-trip. In the mdast phase (BEFORE the notes /
+// This step (`stampHtmlTable`, the second branch of table-cell-parse.js's one `table` walk) closes that round-trip.
+// In the mdast phase (BEFORE the notes /
 // numbering / cross-reference / cite resolution passes, like #21's cell-parse), it parses the
 // escape-hatch content as an HTML grid, recovers each cell's Enscribe inline
 // source, parses it to canonical inline mdast (the same reader of a cell as #21/#105,
@@ -27,29 +28,9 @@
 // untouched. So documents without a raw-HTML grid table are byte-identical.
 
 import { fromHtml } from 'hast-util-from-html';
-import { discover } from '../../core/walkers/discover.js';
 import { makeCellReader } from '../lib/parse-inline.js';
 import { isHtmlGridTable } from '../handlers/table.js';
 import { placesOfWords } from '../../core/content-places.js';
-
-/**
- * mdast-transform plugin. Stamps `node._htmlTable` on a no-format raw-HTML
- * `<table>` escape hatch whose content is an HTML grid, with each cell's inner
- * Enscribe inline source parsed to tree-resident mdast.
- *
- * NOT registered in the main pipeline since the wave-1 walk merge: the stamp
- * rides table-cell-parse's `table` walk as its second branch (one traversal,
- * two mutually-exclusive stamps — see table-cell-parse.js). This standalone
- * wrapper remains for direct use; `stampHtmlTable` is the exported visitor.
- *
- * @returns {(tree: object) => void}
- */
-export function enscribeHtmlTableCells() {
-  const readCell = makeCellReader();
-  return function htmlTableCells(tree) {
-    discover(tree, new Map([['table', (node) => stampHtmlTable(node, null, readCell)]]));
-  };
-}
 
 /**
  * The #108 visitor: guards itself (a table written in HTML, unstamped) and stamps. What the grid reader skips that

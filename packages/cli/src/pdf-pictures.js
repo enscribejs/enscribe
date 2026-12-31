@@ -3,21 +3,8 @@
 // from the PDF, in place of copying a file. Poppler's pdftocairo makes it, of the first page, to standard output, and the
 // build writes it as it writes any file of its output; pdfinfo, which comes with it, counts the pages.
 import { spawnSync } from 'node:child_process';
-import { statSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname } from 'node:path';
 import { mkdirGuarded, writeFileGuarded } from './lib/safe-write.js';
-
-const isFileOn = (path) => { try { return statSync(path).isFile(); } catch { return false; } };
-
-/**
- * The PDF a name the page shows is made from, read from `folder` (`contour.pdf.svg` → `contour.pdf`), where that PDF is
- * there; null for any other name. A file of that name beside the PDF is the SVG made of it, made again at each build.
- */
-export const pdfOfShown = (name, folder) => {
-  if (!/\.pdf\.svg$/i.test(name)) return null;
-  const pdf = name.slice(0, -'.svg'.length);
-  return isFileOn(resolve(folder, pdf)) ? pdf : null;
-};
 
 /**
  * What a run says once of its pictures in PDF, each by the name it is said by (from the build's own folder, so that two

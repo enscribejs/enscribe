@@ -85,7 +85,7 @@ are relative to the `enscribe` package root.
 | Module | Concept | DRY-audit ID |
 |---|---|---|
 | `src/core/tag.js` | The canonical `enscribeTag` node shape; builders `makeTag`, `makeOpaqueTag`, `makeInternalMarker`; the `isEnscribeTag` predicate | G1 |
-| `src/core/error-nodes.js` | The canonical `enscribeParseError` / `enscribeTagError` shapes; builders `makeParseError`, `makeTagError` | G7 |
+| `src/core/error-nodes.js` | The canonical `enscribeParseError` / `enscribeTagError` shapes; builders `makeParseError`, `makeTagError`, which nothing in Enscribe calls: kept for a program that installed the package (`./core/*`) | G7 |
 | `src/core/dsl-registry.js` | The language/type axis: the `LANGUAGES` map (identifier → handler + opacity), the derived flat `DSL_REGISTRY` (`tagname → contentHandler`), and the `getContentHandler` / `isOpaqueLanguage` API. (The per-language `(purpose, host)` bindings + `getLanguageBindings` were removed in #85 as inert data — host admission is owned by `interpreter/lib/host-accept-sets.js`.) | G3, G4 |
 | `src/core/tagname-sigil-map.js` | The bidirectional tagname↔sigil cipher: the single source-of-truth pair list and the two derived lookup maps (`SIGIL_TO_TAGNAME` for the lift direction, `TAGNAME_TO_SIGIL` for the lower direction, consumed by the CLI's serializer); `isSigilTagname` predicate. Both directions are derived from one literal so they cannot drift. Renamed and broadened from the original `sigil-mapping.js` (which was one-directional) when the normalize-to-canonical gate consolidated lift work; the gate consumes the lift direction. | G14 |
 | `src/core/colon-id.js` | The cross-reference colon-id convention (`isColonId`, `parseColonId`) | G11 |

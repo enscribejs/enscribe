@@ -784,23 +784,27 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 <list>
 <li> Enscribe's JATS import leaves out a JATS article's author notes, such as competing interests or contributions, when no footnote mark points to them, and no warning is shown. Meanwhile, copy the notes from the JATS file into the Enscribe file by hand.
+<li> Enscribe's JATS export leaves out a quotation written the Markdown way, with <`>`>, and no warning is shown. Meanwhile, write the quotation as a <`<blockquote>`> tag.
 <li> Enscribe's JATS export writes a citation as its bare key and a code block as a plain paragraph; some parts, such as keywords, a DOI, a licence or the language, make a file that is not valid, others, such as a table's caption or a picture's alt text, are lost, and the export does not say what it loses. Meanwhile, check the exported file with a JATS validator before you send it, and add what is missing by hand.
 <li> Enscribe's JATS import loses or changes several parts of an article with no warning, among them a second abstract, a table's footnotes, keywords and lettered lists, which become bullets. Meanwhile, compare the imported file with the article, and add what is missing by hand.
 <li> Enscribe's JATS export drops a figure's other words when the figure has a picture and its caption is given apart, and writes the words of a figure with no picture as its body, with no caption; no warning is shown. Meanwhile, give the caption with <`caption="…"`>, and put no other words in the figure.
-<li> Enscribe's JATS export leaves out a quotation written the Markdown way, with <`>`>, and no warning is shown. Meanwhile, write the quotation as a <`<blockquote>`> tag.
+<li> Exported to JATS, a book loses the words written before its first chapter outside a preface, and every note when its list of notes stands there too; the file is not valid, and no warning is shown. Meanwhile, put those words in a <`<preface | …>`>, and the list of notes, <`<endnotes />`>, after the last chapter.
 </list>
 
 <### Rare cases ###>
 
 <list>
+<li> Enscribe's JATS import makes the panels of a figure group into separate figures without their letters, and the group's caption into a paragraph, and no warning is shown. Meanwhile, add each panel's letter to its caption in the Enscribe file.
 <li> Enscribe cannot download a JATS article and its figures from PubMed Central, so you download the files yourself before the import.
 <li> Enscribe's JATS import keeps the spaces and line breaks a JATS file uses for its layout, so text such as a complex table's cells can change its spacing on a round trip, though the words, spans and ids are kept. Meanwhile, tidy the spacing in the Enscribe file by hand where it matters.
+<li> Exported to JATS, a heading of the fourth level or deeper, written <`####`>, becomes a paragraph, though the page shows it as a heading, and the warning says it was kept as a heading. Meanwhile, use three levels of headings at most, or write the words in bold, <`<b | …>`>.
 <li> A book exported to JATS, or a chapter exported alone, cannot be imported back: the import stops with an error and writes nothing.
-<li> Exported to JATS, a misspelled or unknown tag is written as plain words, and unlike the page, the export shows no warning about it.
+<li> Exported to JATS, a misspelled or unknown tag is written as plain words, and unlike the page, the export shows no warning about it. An address in angle brackets, such as <`<user@example.com>`> or <`<https://example.org/page>`>, is not: Enscribe reads it as a tag whose address is a setting, so the page shows only <`<user>`> or <`<https ://example.org/page>`>, and the JATS export leaves the address out with no warning. Meanwhile, write the address without angle brackets, <`user@example.com`> or <`https://example.org/page`>, and Enscribe makes it a link.
 <li> A reference to a proof in a JATS article shows a missing-reference mark on the page, and the import says nothing.
 <li> A JATS figure or table whose label starts with a lower-case word, such as "Supplementary figure 1", comes in with no number, and no warning is shown.
 <li> An empty row in a one-column JATS table is lost on import, and no warning is shown.
 <li> Exported to JATS, a document holds one list of references: the first list that stands outside every chapter. A chapter's own list, and a list written a second time, are not written, so a work that only a chapter's list holds is missing from the export.
+<li> Exported to JATS, a backslash before a character that needs none, such as <`\q`>, is left out with that character, and a tag left open, such as <`<b | words`> with no closing <`>`>, loses its opener; the page marks both, and the export says nothing. Meanwhile, mend what the page marks before you export.
 <li> Exported to JATS, a reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number is an empty <`<xref>`>, where the page shows a short blank link. Meanwhile, write the words of the link into the <`<xref>`> in the exported file by hand.
 </list>
 
@@ -2508,6 +2512,7 @@ Word is read through Pandoc's tree (every format Pandoc reads and writes): every
 <list>
 <li> Enscribe does not keep the alignment of a table's columns, such as numbers set to the right, on import from a format read through Pandoc, though Pandoc reads it. Meanwhile, write the table as a Markdown table, whose second row sets each column's alignment (<`|---|--:|`>).
 <li> An export to Quarto or LaTeX keeps whether sections are numbered, but not how many levels of headings get numbers.
+<li> Exported to JATS, Quarto or LaTeX, a cross-reference with words of its own, such as <`<xref @sec:soil | the soil chapter>`>, is written with the words the page would print without them: the target's title, such as "Soil samples", or its word and number, such as "section 1". No warning is shown. Meanwhile, write it as a link to the place, <`<a href=#sec:soil | the soil chapter>`>, which keeps its words in every export.
 <li> Enscribe looks for a file named from <`/`>, such as <`/home/me/refs.bib`>, in the project's folder, the folder of the Enscribe file, and not at the computer's root, where LaTeX and Pandoc look. So a picture or a bibliography that a document names by a full path of the computer is not found, and the import says so for each. Copy the file into the project's folder, or name it by climbing out of the folder with <`../`>.
 <li> Enscribe's export stops on a document that holds a minipage, a sealed box with its own numbering and notes, and writes nothing to LaTeX or Quarto. Meanwhile, export a copy of the document without the minipage.
 <li> Enscribe gives a labelled sub-figure in a Quarto or LaTeX paper a figure number of its own, so later figure numbers differ from the author's, and no warning is shown. Meanwhile, take the labels off the sub-figures in the Enscribe file, and refer to the whole figure instead.

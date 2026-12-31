@@ -601,9 +601,10 @@ is emitted; the pipe-supplied title is discarded.
 
 **Where a title is written.** "Title goes in `<meta>` and should be able to have whatever characters you want
 in it, math, etc." (Ariel, 31 December; reply 36-9; `principles.md`, principle 10). A title in `<meta>` holds
-a formula today: the heading shows it, and the tab shows its plain words. *Not yet:* a title is also taken
-from after the bar of `<article | …>` (above; its tab shows the file's name, #1136) and from a `<title>` at
-a file's top level (`title.md`, "Semantic intent").
+a formula today: the heading shows it, and the tab shows its plain words. A title is also taken from after
+the bar of `<article | …>` (above; its tab shows the file's name, #1136) and from a `<title>` at a file's top
+level (`title.md`, "Semantic intent"). Whether each is a second spelling to take out, or a title the author
+wrote that the page must show (`principles.md`, principle 1), is not ruled yet.
 
 **Region classification:** Each root child is assigned to one of four buckets:
 

@@ -52,6 +52,7 @@ import { run_tests as runBuildLiveTests } from './build-live.test.js';
 import { run_tests as runDeliveryModesTests } from './delivery-modes.test.js';
 import { run_tests as runStaticWebsiteTests } from './static-website.test.js';
 import { run_tests as runPageAddressTests } from './page-address.test.js';
+import { run_tests as runFileTitleTests } from './file-title.test.js';
 import { run_tests as runPlaceLinkTests } from './place-links.test.js';
 import { run_tests as runHeadingAddressWebsiteTests } from './heading-address-website.test.js';
 import { run_tests as runLiveChapterTopTests } from './live-chapter-top.test.js';
@@ -158,6 +159,7 @@ try {
   await runDeliveryModesTests(); // #369: delivery-modes regression matrix + offline render/editor (async: Tier 2 browser)
   await runStaticWebsiteTests(); // #246/#278: enscribe build (static website — dir-per-page)
   await runPageAddressTests(); // #939, #1089: a built page stands where its file stands in the site's folder
+  await runFileTitleTests(); // #1117, #1118: a file's title and a page's fixed name are its title block's, never a box's or a code example's
   await runPlaceLinkTests(); // a link to a place on a website and in a book cut into pages (reply 16)
   await runHeadingAddressWebsiteTests(); // #915: with the signs off, a link from another page of a website keeps the heading's address
   await runLiveChapterTopTests(); // #774: a page a link opens starts at its top, live as built; Back and Forward keep the place (Tier 2)

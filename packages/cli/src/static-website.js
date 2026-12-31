@@ -39,6 +39,7 @@ import {
   flattenNavPages,
   menuPages,
   extractDocumentTitle,
+  tabTitle,
   buildWebsiteTopBar,
   buildWebsiteSidebar,
   buildShellActions,
@@ -519,7 +520,7 @@ function buildHeadMeta({ up, description, ogTitle, siteName, icons, picture }) {
   const lines = [
     ...icons.map((icon) => icon.link(`${up}assets/${icon.file}`)),
     `<meta property="og:type" content="website">`,
-    `<meta property="og:site_name" content="${escAttr(siteName)}">`,
+    ...(siteName ? [`<meta property="og:site_name" content="${escAttr(siteName)}">`] : []),
     `<meta property="og:title" content="${escAttr(ogTitle)}">`,
     ...(picture ? [`<meta property="og:image" content="${escAttr(picture)}">`] : []),
     `<meta name="twitter:card" content="summary">`,
@@ -612,7 +613,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // 3. A page stands where its file stands (pagePlace; spec-internal-links.md, "Output URLs"); the home page (homePage)
   //    at the dist root where its text stands there. Keyed on meta-slugs (remapped above).
   const homeSlug = site.homeSlug;
-  const masterTitle = extractDocumentTitle(masterSource) || 'Enscribe';
+  // The site's name: its main file's title, or none (website.md, "Page head metadata"; Ariel, 31 December 2026). The bar
+  // shows it; a page's tab says it after the page's own title, and the home page's tab is it, else the main file's name.
+  const siteTitle = extractDocumentTitle(masterSource);
   const pageAt = (slug) => site.placeOfPage.get(slug);   // { folder, file }
   const isPage = (slug) => site.placeOfPage.has(slug);
 
@@ -818,7 +821,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const topBarFor = (up, hasEditor) => buildWebsiteTopBar(
     // The icon's address from the page's place: the main file names it at the site's top (core/paths.js
     // pageAddressOf, #625).
-    { title: masterTitle, icon: brandIconRel ? pageAddressOf(brandIconRel, { here: up, top: up }) : null, homeSlug, classes: brandClasses }, entries, buildShellActions({ repoUrl, settings: true, modes: hasEditor }));
+    { title: siteTitle, icon: brandIconRel ? pageAddressOf(brandIconRel, { here: up, top: up }) : null, homeSlug, classes: brandClasses }, entries, buildShellActions({ repoUrl, settings: true, modes: hasEditor }));
 
 
   // ── #300 slice 2: COMPOSITION model. Number each page in its OWN native scope, harvest its cross-reference
@@ -996,7 +999,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
-        rendered.push({ outPath, slug, at, title: page.title, content: content + diagnosticsScript(pageFile.messages), editor,
+        // The title the page shows (its own title block's, else its menu label; resolvePageSlug), which its tab repeats.
+        rendered.push({ outPath, slug, at, title: pageInfo.get(slug).title, content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
       }
@@ -1075,9 +1079,10 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     // bare site name, not "Home — Enscribe"), a meta description from the page's first paragraph, favicon
     // links to the icons the site has (depth-relative to site/assets/), and OpenGraph/Twitter cards (#727).
     const up = '../'.repeat((outPath.match(/\//g) || []).length);
-    const pageTitle = slug === homeSlug || title === masterTitle ? masterTitle : `${title} — ${masterTitle}`;
+    const words = slug === homeSlug ? siteTitle || title : !siteTitle || title === siteTitle ? title : `${title} — ${siteTitle}`;
+    const pageTitle = tabTitle(words, masterName);
     const headMeta = buildHeadMeta({
-      up, description: firstParagraphText(content), ogTitle: pageTitle, siteName: masterTitle, icons, picture,
+      up, description: firstParagraphText(content), ogTitle: pageTitle, siteName: siteTitle, icons, picture,
     });
     const html = composeWebsiteShellPage({
       defaultCss, title: pageTitle, topBar: topBarFor(up, !!editor), content, headMeta,

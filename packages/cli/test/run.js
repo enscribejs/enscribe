@@ -101,6 +101,7 @@ import { run_tests as runGroupMenuPhoneTests } from './group-menu-phone.test.js'
 import { run_tests as runPhoneBarTests } from './phone-bar.test.js';
 import { run_tests as runVisitedLinksTests } from './visited-links.test.js';
 import { run_tests as runSiteFooterTests } from './site-footer.test.js';
+import { run_tests as runOneSiteBothWaysTests } from './one-site-both-ways.test.js';
 import { run_tests as runSiteHeadTests } from './site-head.test.js';
 import { run_tests as runPictureWidthTests } from './picture-width.test.js';
 import { run_tests as runPictureWidthImportTests } from './picture-width-import.test.js';
@@ -199,6 +200,7 @@ try {
   await runPhoneBarTests(); // #1065: in a narrow window a website's bar folds behind a menu button, one bar shown two ways (Tier 2)
   await runVisitedLinksTests(); // #769: what a reader has opened changes no colour of the bar, its menu, the sidebar or a book's arrows (Tier 2)
   await runSiteFooterTests(); // #1052: a website's footer, its file's blocks, on every page of the built site and the live copy (Tier 2)
+  await runOneSiteBothWaysTests(); // design-one-site-maker-1: one site made both ways (the built site, the live site, a copy, the live folder's build) shows and says the same
   await runSiteHeadTests(); // #727: a built page names only the icons the site has, and a shared picture only at the address it was told
   await runPictureWidthTests(); // #832: a picture's width is a share of the column, and align places it (Tier 2)
   await runPictureWidthImportTests(); // #748: an imported width written as LaTeX's share of the line is read as that share

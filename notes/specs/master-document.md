@@ -667,10 +667,14 @@ Site chrome is minimal and mostly metadata:
   beside a sidebar taller than the page the footer still follows the page, with its own margin. It is the site's
   content, not a document: the blocks of the footer's file, inside `<footer class="enscribe-site-footer">`, with no
   page around them, so no layout, no `<main>` (a page has one, the one that holds its text, `page-columns.md`) and
-  none of the head's assets (the page's head has them). One function makes it from the file as the engine renders it
-  alone (`siteFooter`, `master-document/site-footer.js`), and both shells call it; one function composes the frame
-  both shells draw, the bar, the sidebar, the content and the footer (`composeWebsiteShell`,
-  `website-nav-asset.js`). The live build copies the footer's file into the live folder, as it copies the pages.
+  none of the head's assets (the page's head has them). One function makes the footer for the built site, the live
+  copy and a one-file copy of a page (`makeFooter`, `master-document/site-footer.js`; `design-one-site-maker-1.md`,
+  step 1): it asks whether the main file's footer is a file of the site, reads it by the one reading, renders it, has
+  the shell finish its links, keeps its blocks (`siteFooter`), and says what it holds of a page. Each shell gives it
+  only what is its own: how it reads a file (the disk, a fetch, the files a copy carries), how it writes a link from
+  where the footer stands, and where a message goes. One function composes the frame both shells draw, the bar, the
+  sidebar, the content and the footer (`composeWebsiteShell`, `website-nav-asset.js`). The live build copies the
+  footer's file into the live folder, as it copies the pages.
   - **What a footer holds:** what a page's words hold: text, links to web addresses, links to pages by their
     names (`<a about | who we are>`), links to files, pictures, cross-references, emphasis, inline code and
     math, each written from every page (#1062). On the built site the footer is rendered for each page's place,
@@ -691,11 +695,21 @@ Site chrome is minimal and mostly metadata:
     in one line: a heading, a note, or a numbered figure, table, equation or statement keeps the address the
     footer gives it, which a page can give its own too (the footer's first note is `note-1`, as a page's is),
     and a heading enters no page's contents list; a diagram is drawn only on a page that draws one of its
-    kind. The footer's file is read in its own folder, as a page's files are. Its marker shows, with a warning, where the file cannot be read, and where the main file
-    names it by a web address: the footer is a part of the site, and a part is not read from the web ("A part
-    is a file of the project"; the one answer, `webAddressAnswer('part')`, which the built site, the live copy
-    and the live folder's build all ask, and the rule's own sentence, `PART_NOT_READ`, which each says). A file
-    that renders no article (a book, say) gives an empty footer, with a warning.
+    kind. The footer's file is read in its own folder, as a page's files are. Its marker shows where the file is
+    not read:
+    - where the main file names it by a web address: the footer is a part of the site, and a part is not read
+      from the web ("A part is a file of the project"; the one answer, `webAddressAnswer('part')`, and the rule's
+      own sentence, `PART_NOT_READ`);
+    - where its file stands outside the site's folder (`../footer.emd`): a website reads its files from its own
+      folder, its footer as its pages (Ariel, 31 December, approving `design-one-site-maker-1.md`);
+    - where the file is not there, or cannot be read, or fails to render.
+
+    Each is said in one sentence, the same on every surface, `<footer src="…">: <why> — every page shows the
+    footer's marker` (`footerNotShown`), by whoever speaks of it (`delivery-modes.md`, "Diagnostics"): on the
+    site's record on the built site and the live copy, on the build's own record in the live folder's build, and
+    in a one-file copy on the copy's. The built site, the live copy and the live folder's build all ask the same
+    answer (`notAFooterFile`). A file that renders no article (a book, say) gives an empty footer, with a
+    warning.
 - The **top bar** stays at the top of the window while the page scrolls in a wide window, 56.25em and up (900 px at
   the browser's default text size), where a page's lists may stand beside it too (from the page's own switch,
   `page-columns.md`); so what stands below it asks how tall it is (#782), and the page says so

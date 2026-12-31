@@ -276,14 +276,16 @@ function isIntAtLeast(value, min) {
  * validation is the normalize gate's job, not this one's), else the warning text.
  *
  * @param {string} key
- * @param {*} value - as stored by the parser (bare boolean → 'true' per #219)
+ * @param {*} value - as the gate left it: a flag `true` or `false` (shorthand-syntax.md, "Boolean argument naming"),
+ *   any other setting its word
  * @returns {string|null}
  */
 export function validateConfigValue(key, value) {
   const entry = CONFIG_KWARGS.get(key);
   if (!entry) return null; // unknown / xref-prefix-* wildcard: not this check's job
   if (entry.type === 'boolean') {
-    const ok = value === true || value === false || value === 'true' || value === 'false';
+    // The gate reads `+key`, `-key`, `key=true` and `key=false` as the flag; a word it did not read (`key=yes`) is not.
+    const ok = value === true || value === false;
     return ok ? null : `config: ${key}="${value}" is not a recognized value — expected ${describeAccepted(entry)}; the default applies`;
   }
   if (!entry.accepts) return null; // free-valued (citation-style, toc-title, …)

@@ -16,9 +16,9 @@ function text(value) {
 }
 
 /** Build a note node as enscribeNotes would see it after remarkRecursiveContent. */
-function makeNote(content, { id = null, placement = null, position = null } = {}) {
+// A note as the gate leaves it: its place in its one form, `position` (lib/note-place.js).
+function makeNote(content, { id = null, position = null } = {}) {
   const kwargs = {};
-  if (placement) kwargs.placement = placement;
   if (position) kwargs.position = position;
   return {
     type: 'enscribeTag',
@@ -137,7 +137,7 @@ export function run() {
 
   // --- footnote: goes to article-back with footnotes class ---
   {
-    const note = makeNote('A footnote.', { placement: 'foot' });
+    const note = makeNote('A footnote.', { position: 'foot' });
     const tree = makeArticleTree(para('Text.'), note);
     const file = { data: {} };
     enscribeNotes()(tree, file);
@@ -153,7 +153,7 @@ export function run() {
 
   // --- sidenote: marker inline, collected to back with sidenote-fallback ---
   {
-    const note = makeNote('A sidenote.', { placement: 'side' });
+    const note = makeNote('A sidenote.', { position: 'margin' });
     const tree = makeArticleTree(para('Text.'), note);
     const file = { data: {} };
     enscribeNotes()(tree, file);
@@ -177,9 +177,9 @@ export function run() {
 
   // --- mixed placements share a single document sequence ---
   {
-    const n1 = makeNote('End.', { placement: 'end' });
-    const n2 = makeNote('Side.', { placement: 'side' });
-    const n3 = makeNote('Foot.', { placement: 'foot' });
+    const n1 = makeNote('End.', { position: 'end' });
+    const n2 = makeNote('Side.', { position: 'margin' });
+    const n3 = makeNote('Foot.', { position: 'foot' });
     const tree = makeArticleTree(para('A'), n1, para('B'), n2, para('C'), n3);
     const file = { data: {} };
     enscribeNotes()(tree, file);
@@ -258,22 +258,8 @@ export function run() {
     console.log('PASS: notes: bidirectional links between marker and list item');
   }
 
-  // --- legacy 'position' kwarg is treated as placement ---
-  {
-    const note = makeNote('Legacy.', { position: 'side' });
-    const tree = makeArticleTree(para('Text.'), note);
-    const file = { data: {} };
-    enscribeNotes()(tree, file);
-    ensureRegistry(file).numberRegistry();
-    enscribeNotePlacement()(tree, file);
-
-    // position=side → sidenote, collects to back with sidenote flag
-    const back = getBack(tree);
-    const items = findAllTags(back.content, '__note-list-item');
-    assert.equal(items.length, 1, 'position=side collected to back');
-    assert.equal(items[0].kwargs.sidenote, true, 'sidenote flag set');
-    console.log('PASS: notes: legacy position kwarg treated as placement');
-  }
+  // --- the other name and the old word (`placement`, `side`) are the gate's to read: it writes `position` and `margin`
+  //     before this step (normalize-to-canonical.test.js, "A setting in one form below the gate"; note-margin.test.js) ---
 
   // --- note inside a section is found and replaced ---
   {
@@ -301,7 +287,7 @@ export function run() {
       tagname: 'note',
       id: null,
       classes: [],
-      kwargs: { placement: 'side' },
+      kwargs: { position: 'margin' },
       content,
       contentHandler: 'default',
       isOpaqueContent: false,

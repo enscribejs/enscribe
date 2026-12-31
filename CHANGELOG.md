@@ -24,6 +24,14 @@ and the date. The commit log is the record of every change.
   are made; before, the refusal came after they were made, with their warnings. A program that calls `buildSingleFile`
   or `buildLiveFolder` (`@enscribejs/cli/build-live`) reads what they say from the `record` of their result: they print
   nothing, and take no `warn`.
+- A setting written two ways is read one way: a note's place is `position`, with `end`, `foot` or `margin`, and a
+  cross-reference's target is its `@id`. `enscribe lift` and `lower` now write `<note placement=foot>` as `<note
+  position=foot>`, `position=side` as `position=margin`, and `<xref target=sec:a>` as `<xref @sec:a>`; the page is
+  the same. A note given both names with two places (`<note placement=foot position=margin>`), or a reference given
+  both an `@id` and another `target=`, is placed as before, by `placement` and by the `@id`, and now gets a warning
+  that says which one was followed; before, the other was dropped without a word. A program that reads the run's
+  settings (`file.data.enscribeConfig`) now gets an on/off setting as `true` or `false`, not the words `'true'` and
+  `'false'`.
 - A `<title>` you write for the document is shown on the page. One written at the top of the file outside its `<meta>`,
   or lower down before its first chapter or appendix, now heads the page as its title; before, it was in no page and
   only the browser's tab showed it. A `<title>` on a line of the `<meta>` with a `<date>` or another tag is shown too,

@@ -1176,8 +1176,8 @@ named with no line: `the inline <library>: an entry could not be read and was sk
 (<reason>)`, and the page's block names no line either.
 
 **Format selection:** The payload language is named by the leading format word —
-the positional `<library bibtex | …>` (the canonical format-word form) or the
-legacy `format=` kwarg.
+the positional `<library bibtex | …>` (the canonical format-word form). The gate writes the
+legacy `format=` kwarg as it (`readPositionalNames`), so this step reads the positional alone.
 - `bibtex` and `ris` are passed to citation-js as a `forceType` (`@bibtex/text`,
   `@ris/file`).
 - `csl-json`, `other` and an omitted word leave the type to citation-js's
@@ -1403,18 +1403,21 @@ found, and stores `{ node, entry }` pairs in `file.data.enscribeNotesPending`.
 so that any cross-references/cites inside note bodies are resolved before placement. Actual
 marker splicing and note-list injection are done by `enscribeNotePlacement` (step 11).
 
-**Placement modes:** Each note has a `placement` kwarg (also accepts `position`
-as a legacy alias). The placement value is read here and stored in
+**Placement modes:** Each note's place is its `position` kwarg. `placement` is another name for it, and `side`
+another word for `margin`: the gate, and the reader of a document written in HTML, write each in the one form
+(`lib/note-place.js`; cause 6 of review 4), so this step reads `position` alone. Where both names are given with two
+places, `placement` is followed, and the gate says so (`note:two-places`); a word that names no place is said by the name
+written (`note:invalid-placement`), and the note stands at the end. The place is read here and stored in
 `entry.data.placement` for use by `enscribeNotePlacement`. Valid values:
 
 | Value | Class on `<note-list>` | `<li>` class |
 |-------|------------------------|--------------|
 | `end` (default) | `endnotes` | (none) |
 | `foot` | `footnotes` | (none) |
-| `side` | `notes` | `sidenote-fallback` |
+| `margin` | `notes` | `sidenote-fallback` |
 
 All placement modes collect notes into a single `__note-list` in
-`<article-back>`. Per-section footnote collection — placing `placement=foot`
+`<article-back>`. Per-section footnote collection — placing `position=foot`
 notes at the bottom of each section rather than aggregating them in
 `<article-back>` — is part of the design for the `foot` placement; the
 single-list aggregation is the current behavior pending the per-section
@@ -1668,9 +1671,9 @@ elements have `computedNumber` set and their colon-ids are in the label index.
 
 **Target id extraction:**
 
-- `node.atRefs[0]` (canonical: `<xref @eqn:newton>`)
-- `node.kwargs.target` (legacy fallback: `<xref target=eqn:newton>`)
-- Neither → `__xref-error` with `targetId: '(none)'` and a `file.message()` warning.
+- `node.atRefs[0]` (`<xref @eqn:newton>`). The gate writes the legacy `<xref target=eqn:newton>` as it; where both
+  are given with two places, the `@id` is followed and the gate says so (`normalize-to-canonical:xref-two-targets`).
+- None → `__xref-error` with `targetId: '(none)'` and a `file.message()` warning.
 
 **Resolution:** Calls `registry.findByLabel(targetId)`. Only colon-ids (ids
 containing `:`) are in the label index — the design intentionally uses the
@@ -2611,8 +2614,8 @@ The marker begins the first paragraph and the backref ends the last (#816; `RQ-N
 (or ends) with anything else has its marker before it (its backref after it), and a body with no paragraph is
 one run of `<sup>N</sup> [content…] <a …>↩</a>`.
 
-The `sidenote-fallback` class is present when the original note used
-`placement=side`, so that future margin-positioning themes can identify and
+The `sidenote-fallback` class is present when the note stands in the margin
+(`position=margin`), so that future margin-positioning themes can identify and
 reposition these items.
 
 ### 7.7 Cross-reference handlers

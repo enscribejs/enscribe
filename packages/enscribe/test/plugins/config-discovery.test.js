@@ -118,14 +118,15 @@ export function run() {
 
   // ── #401: value validation — a recognized key with an unusable value is a WARNED default ──
   {
-    const mk = (kwargs) => ({
+    // A <config> as the gate leaves it: its valued settings in `kwargs`, its flags in `booleans`, `true` or `false`.
+    const mk = (kwargs, booleans = {}) => ({
       type: 'root',
-      children: [{ type: 'enscribeTag', tagname: 'config', kwargs, content: null }],
+      children: [{ type: 'enscribeTag', tagname: 'config', kwargs, booleans, content: null }],
     });
-    const runOn = (kwargs) => {
+    const runOn = (kwargs, booleans) => {
       const messages = [];
       const file = { data: {}, message: (reason, _node, origin) => messages.push({ reason, origin }) };
-      enscribeConfigDiscovery()(mk(kwargs), file);
+      enscribeConfigDiscovery()(mk(kwargs, booleans), file);
       return { messages, config: file.data.enscribeConfig };
     };
 
@@ -152,7 +153,7 @@ export function run() {
       const messages = [];
       const file = { data: {}, message: (reason) => messages.push(reason) };
       enscribeConfigDiscovery()({ type: 'root', children: [
-        { type: 'enscribeTag', tagname: 'config', kwargs: { [key]: 'false' }, content: null },
+        { type: 'enscribeTag', tagname: 'config', kwargs: {}, booleans: { [key]: false }, content: null },
         { type: 'enscribeTag', tagname: 'config', kwargs: { [key]: 'yes' }, content: null },
       ] }, file);
       assert.equal(file.data.enscribeConfig.has(key), false, `${key}=false, then ${key}=yes: the later, warned word leaves the key unset`);
@@ -161,11 +162,11 @@ export function run() {
 
     // Good values, free-valued keys, either-form specs, and wildcards warn nothing.
     const good = runOn({
-      'strict-mode': 'sigil', 'toc-depth': '2', 'number-sections': 'true',
+      'strict-mode': 'sigil', 'toc-depth': '2',
       'citation-style': 'apa', 'toc-title': 'Table of Contents',
       'toc-expand': 'all', 'note-position': 'margin', 'xref-prefix-eqn': 'Eq.',
       'theme-variant': 'dark', // #398: the document-tier variant default
-    });
+    }, { 'number-sections': true });
     assert.equal(good.messages.length, 0, 'acceptable values warn nothing');
     console.log('PASS: config-discovery (#401) — bad values warn with key/value/accepted; good values silent');
 
@@ -182,8 +183,11 @@ export function run() {
         assert.deepEqual(retired.messages, [], `${key}=${word}: accepted, no diagnostic`);
         assert.equal(retired.config.has(key), false, `${key}=${word} is no setting: it does not enter the map`);
       }
-      assert.deepEqual([...runOn({ [key]: 'true' }).messages, ...runOn({ [key]: 'false' }).messages], [],
-        `${key}: true and false are recognized`);
+      const on = runOn({}, { [key]: true });
+      const off = runOn({}, { [key]: false });
+      assert.deepEqual([...on.messages, ...off.messages], [], `${key}: true and false are recognized`);
+      // The setting is the flag itself, as the gate gave it (cause 6 of review 4: one form below the gate).
+      assert.deepEqual([on.config.get(key), off.config.get(key)], [true, false], `${key}: the map holds true and false, not words`);
       const near = runOn({ [key]: 'label' });
       assert.deepEqual(near.messages.map((m) => m.reason), [
         `config: ${key}="label" is not a recognized value — expected true or false (or the flag with its sign); the default applies`,

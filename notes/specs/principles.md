@@ -59,7 +59,7 @@ The rules that follow from it:
 
 - **A bad setting is warned about only.** A setting is a `<config>` key, or an attribute
   that picks one of several forms for an element that is otherwise correct: a reference's `format`, a
-  citation's `style`, a note's `placement`. A `<config>` key the gate does not know, a value the
+  citation's `style`, a note's `position`. A `<config>` key the gate does not know, a value the
   setting does not accept, or a form it cannot give for that element (a number asked of a target that
   has none) gets one warning on the stream. The unknown key is dropped or the default applies, and
   nothing is marked in the page (#401, #561). A few `<config>` keys decide

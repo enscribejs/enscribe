@@ -426,7 +426,8 @@ function wireDocumentTier({ proc, getSource, setSource, siteVariant = null, show
 function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
   const cfg = readMasterConfig(proc, getSource());
   // #445: one generic wire per gear control, from the SAME spec list the markup generated from. Read-back
-  // reflects the source truthfully: a flag, written with its sign or `=`, coerces exactly as readConfigBool does (`!== 'false'`),
+  // reflects the source truthfully: a flag, written with its sign or `=`, is in the map as the gate gave it, true or false,
+  // and the select shows its word,
   // a retired word (#836: a numbering key's `labeled`) is no setting and shows as Default, since config
   // discovery leaves it out of the map, and a pinned value OUTSIDE the offered set (e.g. toc-depth=9) gets a one-off option rather than the
   // select silently showing "Default" over a real pin — see-what-you-set holds in both directions. Writes:
@@ -439,7 +440,7 @@ function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
     const raw = has ? String(cfg.get(spec.key)) : null;
     let value;
     if (!has) value = spec.gear.noUnset ? (sel.options[0]?.value ?? '') : '';
-    else if (spec.type === 'boolean') value = raw !== 'false' ? 'true' : 'false';
+    else if (spec.type === 'boolean') value = cfg.get(spec.key) === true ? 'true' : 'false';
     else value = raw;
     if (value !== '' && !Array.prototype.some.call(sel.options, (o) => o.value === value)) {
       const extra = document.createElement('option');

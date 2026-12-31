@@ -110,9 +110,9 @@ export function run() {
 
   // ── #313 slice 1: <dataset> opaque storage host (rides the same harvest into the same store) ──────
 
-  // 7. <dataset #id format=csv>bytes</dataset> → indexed as { format, content }; the decl is stripped from <data>.
+  // 7. <dataset #id csv>bytes</dataset> (the gate writes `format=csv` as the word) → indexed as { format, content }; the decl is stripped from <data>.
   {
-    const tree = dataTree(dataset('d1', 'name,note\nalpha,2', { kwargs: { format: 'csv' } }));
+    const tree = dataTree(dataset('d1', 'name,note\nalpha,2', { positional: ['csv'] }));
     const file = makeFile();
     buildAssetIndex(tree, file);
     const store = file.data[ENSCRIBE_ASSETS];
@@ -126,7 +126,7 @@ export function run() {
   //    outer whitespace (the newline/indent around the long-form body) is trimmed — internal indentation survives.
   {
     const payload = '  {\n  "a": "*bold* _em_ #h1",\n  "b": 2\n}  ';
-    const tree = dataTree(dataset('d:json', payload, { kwargs: { format: 'json' } }));
+    const tree = dataTree(dataset('d:json', payload, { positional: ['json'] }));
     const file = makeFile();
     buildAssetIndex(tree, file);
     const stored = file.data[ENSCRIBE_ASSETS].get('d:json').content;
@@ -147,7 +147,7 @@ export function run() {
   // 10. a <dataset> with no #id → a VISIBLE __asset-error flag (#395), left in place
   //     (not registered), like a no-#id <fig>.
   {
-    const tree = dataTree(dataset(null, 'x,y', { kwargs: { format: 'csv' } }));
+    const tree = dataTree(dataset(null, 'x,y', { positional: ['csv'] }));
     const file = makeFile();
     buildAssetIndex(tree, file);
     assert.equal(file.data[ENSCRIBE_ASSETS], undefined, 'no id → nothing registered');
@@ -164,8 +164,8 @@ export function run() {
     const tree = {
       type: 'root',
       children: [
-        makeTag('data', [dataset('dup', 'FIRST', { kwargs: { format: 'csv' } })]),
-        makeTag('data', [dataset('dup', 'SECOND', { kwargs: { format: 'csv' } })]),
+        makeTag('data', [dataset('dup', 'FIRST', { positional: ['csv'] })]),
+        makeTag('data', [dataset('dup', 'SECOND', { positional: ['csv'] })]),
       ],
     };
     const file = makeFile();

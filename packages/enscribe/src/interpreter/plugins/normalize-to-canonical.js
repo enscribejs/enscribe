@@ -94,6 +94,7 @@ import { rowLengthFlags } from '../lib/table-rows.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { listKindWords, isListKindWord } from '../../core/list-kind.js';
 import { placeIn } from '../../core/content-places.js';
+import { notePlaceInOneForm } from '../lib/note-place.js';
 
 // F1/F14: "is this node a <config>?" derives from the vocab `category`, not a hand-coded
 // tagname check — the one place category is read is lib/vocab-categories.js. Parity today:
@@ -1704,19 +1705,15 @@ const FORMAT_WORD_HOSTS = ['table', 'diagram', 'library', 'display-math'];
 // can never disagree with dispatch:
 //   - table   (handlers/table.js):   node.positional[0]
 //   - diagram (handlers/diagram.js): node.positional[0]
-//   - library (plugins/library-load.js): node.positional[0] ?? node.kwargs.format
+//   - library (plugins/library-load.js): node.positional[0]
 //   - display-math (handlers/math.js): node.positional[0], the environment word (#543)
+// A word's named spelling (`<library format=bibtex>`) is the word by then (readPositionalNames).
 // Returns null when no format word is present (the host uses its default —
 // e.g. a `<table>` with no format word, the raw-HTML escape hatch). If a handler's format
 // accessor ever changes, update this in lockstep.
 export function hostFormatWord(node) {
   const positional = node.positional?.[0];
-  if (positional != null && positional !== '') return positional;
-  if (node.tagname === 'library') {
-    const kw = node.kwargs?.format;
-    if (kw != null && kw !== '') return kw;
-  }
-  return null;
+  return positional != null && positional !== '' ? positional : null;
 }
 
 // A list's word is its kind (list.md, `type`): `ordered`, or none for a bulleted list. Any other word names no kind, and
@@ -2093,13 +2090,46 @@ function asLeftOpen(node) {
   return { ...node, type: 'enscribeTagError', form: 'long', content: '', error: NO_CLOSING_TAG, opener: `<${node.tagname}${node.rawArgs ?? ''}>` };
 }
 
-/** Merged per-node process: values on one line, promote (pre-alias, rule 1 above), then
+/**
+ * A cross-reference's target in one form (cause 6 of review 4): `@id`, the reference sign (xref.md, `target`). `target=id`
+ * is its old form, read as it. Both written, naming two places: the author asked for two, and a reference goes to one;
+ * the `@id` is followed, as it always was, and the run says so.
+ * @param {object} node - an `xref` tag
+ * @param {(words: string, node: object, origin: string) => void} say
+ */
+function xrefTargetInOneForm(node, say) {
+  const target = node.kwargs?.target;
+  if (target === undefined) return;
+  const at = node.atRefs?.[0];
+  if (at !== undefined && at !== target) {
+    say(`\`<xref @${at} target=${target}>\`: two places are given; the reference goes to \`@${at}\`, and \`target=${target}\` is not used.`,
+      node, 'normalize-to-canonical:xref-two-targets');
+  }
+  if (at === undefined) node.atRefs = [String(target)];
+  delete node.kwargs.target;
+}
+
+/**
+ * The settings a tag reads in more than one form, written in their one form, so a step after the gate reads one (cause 6
+ * of review 4): a note's place (lib/note-place.js) and a cross-reference's target. By the name the gate gives the tag.
+ */
+function settingsInOneForm(node, file) {
+  const say = (words, at, origin) => file?.message?.(words, at, origin);
+  const tag = canonicalTagname(node.tagname);
+  if (tag === 'note') notePlaceInOneForm(node, say);
+  else if (tag === 'xref') xrefTargetInOneForm(node, say);
+}
+
+/** Merged per-node process: values on one line, promote (pre-alias, rule 1 above), the settings in their one form, then
  *  dispatch. A node with no rule returns itself — walkNormalize's identity-splice path,
  *  whose descent is identical to the non-match branch. */
 function promoteThenNormalize(node, file, run) {
   if (leftWithoutCloser(node)) return asLeftOpen(node);
   if (isAuthoredTag(node)) valuesOnOneLine(node, file);
-  if (isEnscribeTag(node)) promoteNodeBareBooleans(node, file);
+  if (isEnscribeTag(node)) {
+    promoteNodeBareBooleans(node, file);
+    settingsInOneForm(node, file);
+  }
   return isNormalizable(node) ? normalizeNode(node, file, run) : node;
 }
 

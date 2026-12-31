@@ -271,7 +271,7 @@ a new warning, or after which a script that calls the package must change.
 - A caption, a title or a theorem's name written as a setting (`caption="…"`) can hold mathematics, emphasis, code, links, references, citations and notes. A `<caption>` written first inside a table, a drawing, a diagram or a minipage is its caption.
 - A caption of one paragraph stands on its label's line: "Figure 3. Compilation flow"; in 0.5.1, it stood under the label. "Box 1." and "Minipage 1." are bold, as "Figure 1." is.
 - Every note shows. In 0.5.1, on a wide screen a note set in the margin hid all the others, and a chapter's own page or a book's cover lacked the notes listed elsewhere.
-- A note's number sits against the word before it, "every prime.¹", on the page and in the JATS export; in 0.5.1, a space stood before the number.
+- A note's number sits against the word before it, "every prime.¹", on the page and in an article's JATS export; in 0.5.1, a space stood before the number.
 - After a note in the margin, the space before the next word stays: "three seasons.¹ Each count"; in 0.5.1, the words ran into the note's number.
 - In the list of notes, each note's number, words and arrow back sit on one line, as in a printed footnote. A numbered list inside a note shows its numbers and its indent; in 0.5.1, it showed neither.
 - An `<endnotes />` written in a document's main file gathers the notes where it stands, with `enscribe build` as with `render`, live and on a website; in 0.5.1, the build showed a box there saying the placement was "deferred".

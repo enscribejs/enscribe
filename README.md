@@ -66,6 +66,8 @@ If you try Enscribe, you can say what you think, or ask a question, in [the proj
 
 [authoring-guide]: https://enscribe.org/authoring-guide/
 
+[upgrading]: https://enscribe.org/upgrading/
+
 [html-documents]: https://enscribe.org/html-documents/
 
 [theming]: https://enscribe.org/theming/

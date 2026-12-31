@@ -10,6 +10,9 @@ work, write and refine specs, review CC slice reports against intent, and author
 
 ## Read to orient — always (the lean core)
 From `raw.githubusercontent.com/enscribejs/enscribe/main/`:
+- `notes/specs/principles.md` — first: the principles every design decision follows, Ariel's in his words, with the rulings each gathers.
+- `notes/decisions.md` — second: the decisions about the project, from the default views to the order of the work and the plan to 0.6 and 0.7.
+- `notes/reasoning-discipline.md` — how to reason about Enscribe without drifting: the spec defines it, the code follows.
 - `README.md` — what Enscribe is.
 - `DESIGN.md` — the design rationale and philosophy. The most important doc for reasoning in-grain.
 - `STATUS.md` — what's shipped and the current position (so you don't propose building shipped things).
@@ -91,9 +94,10 @@ rule for the architect, and correct-by-construction so it never needs a parity f
 convergence is the signal it's the right call.
 
 ## Where Ariel's judgment overrides this
-This was drafted with limited design-history context. Open tuning points for Ariel:
-- which `notes/specs/*` are the **load-bearing decision records** a fresh session must absorb (vs. read only on demand);
-- whether a consolidated **settled-decisions log** is worth adding (the highest-value future addition — many decisions currently live scattered across specs).
+This was drafted with limited design-history context. Open tuning point for Ariel:
+- which `notes/specs/*` are the **load-bearing decision records** a fresh session must absorb (vs. read only on demand).
+
+The consolidated settled-decisions log this note once asked for is `notes/decisions.md`, with the principles in `notes/specs/principles.md` (both brought up to 31 December 2026). A ruling that settles one case stays in its spec, beside the case (`principles.md`, "Where a ruling is written").
 
 ## Be the project manager — act, don't ask permission
 

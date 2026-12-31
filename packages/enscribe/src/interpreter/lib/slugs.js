@@ -44,20 +44,11 @@ export const SHOWS_NOTHING = /[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu;
 const TITLE_NAME_CHARACTERS = 80;
 const TITLE_NAME_BYTES = 200;
 
-// How much of a title a message about it quotes: its first 40 letters, half of what a name may hold, then `…`. Enough to
-// tell which title it is, and short enough that the message, which also gives the name, fits a terminal's line.
+// How much of a title a message about it quotes (wordsInASentence): its first 40 letters, half of what a name may hold,
+// then `…`. Enough to tell which title it is, and short enough that the message, which also gives the name, fits a
+// terminal's line.
 const TITLE_LETTERS_QUOTED = 40;
 
-/**
- * A title as a message quotes it: its first letters (TITLE_LETTERS_QUOTED), then `…` where it is longer. The one rule
- * for every message that names a page by its title, the run's and the website's build's.
- * @param {unknown} title
- * @returns {string}
- */
-export function titleAsQuoted(title) {
-  const letters = [...String(title ?? '')];
-  return letters.length > TITLE_LETTERS_QUOTED ? `${letters.slice(0, TITLE_LETTERS_QUOTED).join('')}…` : letters.join('');
-}
 // A character of a name: a letter, a digit or a `-`, with the marks that belong to it (website.md: "a letter with its
 // marks is one"). Read by this pattern, not by Intl.Segmenter, so Node and every browser count alike (Firefox has the
 // segmenter only from 125, and an older ICU counts some conjuncts otherwise).
@@ -91,6 +82,26 @@ export function titleName(title) {
   const endsWord = next === '-' || SPACELESS.test(kept[kept.length - 1] ?? '') || SPACELESS.test(next);
   if (!endsWord && name.includes('-')) name = name.slice(0, name.lastIndexOf('-'));
   return { name: name.replace(/-+$/, ''), whole };
+}
+
+/**
+ * The one sentence of a name a long title gave (#1054; website.md, "How long a name made from a title may be"): the
+ * title's first 40 letters, the name written and how to choose another. A book's chapter says it (sayCutNames), and so
+ * does a website's page (settlePageNames).
+ * @param {string} words - the title, or the label, the name was made from
+ * @param {string} name - the name written
+ * @param {string} choose - how to choose another name ("shorten the title")
+ * @returns {string}
+ */
+export function tooLongForAName(words, name, choose) {
+  return `"${wordsInASentence(words)}" is too long for a name: its page is named "${name}". To choose another name, ${choose}.`;
+}
+
+/** A title or a label as a sentence about a name quotes it: its first letters (TITLE_LETTERS_QUOTED), then `…` where it
+ *  is longer. */
+export function wordsInASentence(words) {
+  const letters = [...String(words)];
+  return letters.length > TITLE_LETTERS_QUOTED ? `${letters.slice(0, TITLE_LETTERS_QUOTED).join('')}…` : String(words);
 }
 
 /** A heading's address from the words of its title (#643; toc-and-numbering.md, "A heading's address"): `sec:`, then the

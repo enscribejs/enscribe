@@ -28,7 +28,7 @@
 
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { chapterListDepth, readTocConfig } from '../interpreter/lib/toc.js';
-import { slugifyPage, titleName, titleAsQuoted, uniqueId } from '../interpreter/lib/slugs.js';
+import { slugifyPage, titleName, tooLongForAName, uniqueId } from '../interpreter/lib/slugs.js';
 import { addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../interpreter/lib/section-kinds.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
 import { readConfigBool } from '../interpreter/lib/config-helpers.js';
@@ -194,10 +194,8 @@ export function assignSlugStems(parts, kept = new Map(), cover = COVER_PAGE_STEM
 export function sayCutNames(parts, file, suffix = '') {
   for (const p of parts) {
     if (!p.nameCutFrom) continue;
-    const words = titleAsQuoted(p.clean);
     // A titled chapter is named from its title, whatever id it has (RQ-BOOK-M8): a shorter title gives another name.
-    file?.message?.(`"${words}" is too long for a name: its page is named "${p.stem}${suffix}". To choose another `
-      + 'name, shorten the title.', p.node, 'page-name:cut');
+    file?.message?.(tooLongForAName(p.clean, `${p.stem}${suffix}`, 'shorten the title'), p.node, 'page-name:cut');
   }
 }
 

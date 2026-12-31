@@ -25,97 +25,17 @@
 //     children are already parser-nested in its content. It carries a `title` kwarg and
 //     no src/body of its own. Recurse into its content (a group may, later, nest groups).
 //
-// SLUG (the page's public `?page=` id): the unified three-tier rule (decisions.md "Page slug
-// is identity", spec-internal-links.md; #300/#299 slice 1) via resolvePageSlug + the one
-// slugifyPage — (1) `<meta slug>`, else (2) `<meta title>`, else (3) the menu title (pipe label
-// / group title), with the `src` filename stem as a last resort. Tiers 1–2 read the page's own
-// source, which only the caller that loads it (the static build) has; this nav-model pass has no
-// external sources, so it resolves at tier 3 (full live parity is #299 slice 3). Collisions are
-// ALWAYS-RENDER (never a build error): a derived (tier 2/3) slug uniquifies; a pinned `<meta slug>`
-// duplicate is NOT renamed, and the dependent link won't resolve, but the build completes. The builds,
-// which read each page's file, say a collision (allocatePageSlug's `onCollision`); this pass, which
-// cannot tell two items that name one file from two pages, says none.
+// SLUG (the page's public `?page=` id): each item is named here by its label, else its file's name, through the one
+// namer both sites ask (settlePageNames, master-document/live-website.js; website.md, "Page identity"), with no run and
+// saying nothing. This step reads no page's file, so it cannot see a page's `<meta slug>` or title, and cannot tell two
+// items that name one file from two pages: each site names every page again from its run, and says what it finds there.
+// A page named by its label, one written in the menu, has the same name here and on the sites.
 
 import { isEnscribeTag } from '../lib/ast-helpers.js';
-import { slugifyPage, titleName, uniqueId } from '../lib/slugs.js';
-import { VFile } from 'vfile';
-import { liftToCanonicalMdast } from '../index.js';
-import { ENSCRIBE_DOC_TYPE, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../../core/file-data-keys.js';
-import { fileStem, partNotRead } from '../../core/paths.js';
+import { ENSCRIBE_DOC_TYPE, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU } from '../../core/file-data-keys.js';
+import { partNotRead } from '../../core/paths.js';
+import { flattenNavPages, settlePageNames } from '../../master-document/live-website.js';
 import { placesInFile } from '../../core/content-places.js';
-
-/**
- * The ONE page-slug resolver — the three-tier rule (decisions.md "Page slug is identity",
- * spec-internal-links.md; #300/#299). The slug is the first that yields a non-empty slugifyPage:
- *   (1) `<meta slug>`  → PINNED identity;  (2) `<meta title>`;  (3) the menu/nav title;
- * with the `src` filename stem and then `"page"` as last resorts. Tiers 1–2 read the page's own
- * loaded `source`, once, and ask what its title block's step recorded (ENSCRIBE_SLUG: its `slug`; ENSCRIBE_TITLE: its
- * title), by where they stand: a `<meta slug=…>` in a code block or a code span is the page's words, and a box's title is the box's (#1117,
- * #1118). Pass `source: null` (the live nav-model pass, which has no external sources) to
- * resolve at tier 3. Returns the display `title` too (tier 2 else tier 3), so a caller that needs
- * the page title does not re-parse.
- *
- * @param {object} o
- * @param {string|null} [o.source]   the page's loaded `.emd` source (null when unavailable)
- * @param {string}      [o.navTitle] the menu/nav title (pipe label / group title)
- * @param {string|null} [o.src]      the page's `src` (for the filename-stem last resort)
- * @returns {{ slug: string, pinned: boolean, title: string, ownTitle: string, rawMetaSlug: string|null, cutFrom: string|null }}
- *   `ownTitle` is the page's own title alone ('' with none), with no label after it, which a menu entry with no label
- *   shows (title.md, "Names where they are needed").
- *   `rawMetaSlug` is the verbatim `<meta slug>` value (pre-slugify), so a caller can warn the author
- *   when their slug was normalized (`Foo_Bar` → `foo-bar`); null when there is no `<meta slug>`.
- *   `cutFrom` is the whole name when the slug was made from a title too long for a name and cut (titleName, #1054), so
- *   a caller can say so; null otherwise. A `<meta slug>` and a file's name are the author's, and are not cut.
- */
-export function resolvePageSlug({ source = null, navTitle = '', src = null } = {}) {
-  // The page's fixed name and title as its reading's title-block step records them (ENSCRIBE_SLUG, ENSCRIBE_TITLE). A run
-  // of the page records them with the same step, after following an include and reading on past a tag left open.
-  const read = source ? new VFile() : null;
-  if (read) liftToCanonicalMdast(source, { file: read });
-  const metaSlug = read?.data[ENSCRIBE_SLUG] ?? null;
-  const metaTitle = read?.data[ENSCRIBE_TITLE] ?? '';
-  let slug = '';
-  let pinned = false;
-  if (metaSlug) {
-    const s = slugifyPage(metaSlug);
-    if (s) { slug = s; pinned = true; } // tier 1 — the pinned, permanent identity
-  }
-  let cutFrom = null;
-  const fromTitle = (words) => {
-    const { name, whole } = titleName(words);
-    if (name && whole) cutFrom = whole;
-    return name;
-  };
-  if (!slug && metaTitle) slug = fromTitle(metaTitle);         // tier 2
-  if (!slug && navTitle) slug = fromTitle(navTitle);           // tier 3
-  if (!slug && src) slug = slugifyPage(fileStem(src));          // last resort: filename stem
-  if (!slug) slug = 'page';
-  return { slug, pinned, title: metaTitle || navTitle || '', ownTitle: metaTitle, rawMetaSlug: metaSlug, cutFrom };
-}
-
-/**
- * Allocate a unique site-wide slug under the ALWAYS-RENDER collision policy (decisions.md
- * always-render; #300). `used` is the per-build set of taken slugs. On a collision: a PINNED
- * (`<meta slug>`) duplicate is NEVER renamed — it is recorded as the collision it is and returned
- * as-is (the dependent link/cross-reference/menu-item won't resolve, but the build completes); a DERIVED
- * (tier 2/3) duplicate is uniquified (`-2`, `-3`, …). `onCollision(kind, slug)` (kind: 'pinned' |
- * 'derived') is the caller's diagnostic sink — the one policy, two diagnostic shapes.
- *
- * @param {string} slug
- * @param {boolean} pinned
- * @param {Set<string>} used
- * @param {(kind: 'pinned'|'derived', slug: string) => void} [onCollision]
- * @returns {string} the allocated slug
- */
-export function allocatePageSlug(slug, pinned, used, onCollision) {
-  if (used.has(slug)) {
-    if (pinned) { onCollision?.('pinned', slug); return slug; } // tier-1 dup: not renamed
-    onCollision?.('derived', slug);
-    return uniqueId(slug, used);                                 // tier 2/3 dup: uniquify
-  }
-  used.add(slug);
-  return slug;
-}
 
 /** Pull the plain-text label out of a node's (recursively-parsed) pipe content. The pipe
  *  text may arrive as bare text nodes (short form) or wrapped in a paragraph. */
@@ -141,10 +61,10 @@ const homepageOf = (node) => (typeof node.booleans?.homepage === 'boolean' ? { h
  * Walk one content array (the `<nav>`'s, or a `<nav-group>`'s) into ordered model entries.
  *
  * @param {Array} content  the parser-nested content array
- * @param {(title: string, src: string|null) => string} assignSlug  slug allocator (dedup + diag)
- * @returns {Array} model entries (page / group nodes)
+ * @returns {Array} model entries (page / group nodes); a page's `slug` is given after the walk (settlePageNames), and its
+ *   `place`, the item's, names where a sentence about the page stands in the main file
  */
-function walkEntries(content, assignSlug, file, menuText) {
+function walkEntries(content, file, menuText) {
   const entries = [];
   const nodes = content ?? [];
   // The nodes after an item, up to the next entry: its menu's text, which `menuText` holds (menuTextOf). In a run that
@@ -165,7 +85,6 @@ function walkEntries(content, assignSlug, file, menuText) {
         // (the interstitial is trailing master content on the page; substitution within the
         // nav entry, master-document.md §"Scope note: websites"). Empty when there is no
         // interstitial content, so a nav without it stays byte-identical.
-        const slug = assignSlug(title, src);
         const body = menuText.get(node) ?? [];
         i = pastText(i + 1);
         // A page is a part of the website (#1050, #1072; master-document.md, "A part is a file of the project", "A part's
@@ -173,13 +92,13 @@ function walkEntries(content, assignSlug, file, menuText) {
         // the reason (partNotRead), and every build shows its failed page with it.
         const why = partNotRead(src);
         const refused = why === null ? null : `could not load <item src=${src}>: ${why}`;
-        entries.push({ kind: 'page', title, slug, src, body, ...homepageOf(node), ...(refused ? { refused } : {}) });
+        entries.push({ kind: 'page', title, slug: null, src, body, place: node.position, ...homepageOf(node), ...(refused ? { refused } : {}) });
       } else {
         // Inline page — open marker; its body is the following non-entry siblings (peer-closed by the next
         // <item>/<nav-group> or end of this array), its menu's text.
         const body = menuText.get(node) ?? [];
         i = pastText(i + 1);
-        entries.push({ kind: 'page', title, slug: assignSlug(title, null), body, ...homepageOf(node) });
+        entries.push({ kind: 'page', title, slug: null, body, place: node.position, ...homepageOf(node) });
       }
     } else if (isEnscribeTag(node, 'nav-group')) {
       // A grouping — its <item> children are already parser-nested in its content.
@@ -204,7 +123,7 @@ function walkEntries(content, assignSlug, file, menuText) {
         );
       }
       const title = node.kwargs?.title ?? '';
-      entries.push({ kind: 'group', title, children: walkEntries(node.content, assignSlug, file, menuText) });
+      entries.push({ kind: 'group', title, children: walkEntries(node.content, file, menuText) });
       i += 1;
     } else {
       // A stray non-entry node (e.g. whitespace/text before the first entry) — skip it.
@@ -278,17 +197,6 @@ export function enscribeWebsiteStructuring() {
     const children = tree.children ?? [];
     const nav = children.find((c) => isEnscribeTag(c, 'nav'));
 
-    const used = new Set();
-    // The nav-model pass has no page sources, so resolvePageSlug resolves at tier 3 (the menu/nav title) here, and
-    // every slug on this path is DERIVED. A collision is made distinct here and not said: both builds read each page's
-    // file, settle its slug and say a collision there (static-website.js settlePageSlug, browser.js mountLiveWebsite),
-    // and only they know when two items name one file, which is one page and no collision (spec-internal-links.md, "A
-    // file is one page"; website.md, "Page identity").
-    const assignSlug = (navTitle, src) => {
-      const { slug, pinned } = resolvePageSlug({ source: null, navTitle, src });
-      return allocatePageSlug(slug, pinned, used);
-    };
-
     if (!nav && file?.message) {
       file.message(
         'website: no <nav> in the master — the nav model is empty (a website declares its pages in a <nav>)',
@@ -300,7 +208,9 @@ export function enscribeWebsiteStructuring() {
     // Each item's menu text: taken out already when the main file is read for its menu (enscribeSiteMenuText), a copy of
     // it otherwise.
     const menuText = readForItsMenu(file) ? (TAKEN.get(file) ?? new Map()) : nav ? menuTextOf(nav.content, false, null) : new Map();
-    const entries = nav ? walkEntries(nav.content, assignSlug, file, menuText) : [];
+    const entries = nav ? walkEntries(nav.content, file, menuText) : [];
+    // Each page named by its label, in the menu's order, as the sites name a page with no run (see SLUG, above).
+    settlePageNames(flattenNavPages(entries).map((entry) => ({ entry })));
     // #279 safety net: a <nav> that has content but yields zero entries is the worst failure
     // mode (the site builds to nothing, silently). The dedent fix above should prevent the
     // common cause (indentation swallowing items into a code block), but warn unconditionally

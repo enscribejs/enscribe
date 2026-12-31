@@ -30,16 +30,18 @@ recording it in the spec.
 | `README.md` | Front door | The pitch. No tracking detail. Its words are made from the docs site's home page (`notes/specs/documentation.md`, "The README's words"). |
 | `DESIGN.md` | Spec | Design rationale; the layer model; design directions. |
 | `notes/decisions.md` | Spec (strategic) | Product-shape / strategic design decisions — the target default views and the cross-cutting choices that steer them. The tier above `DESIGN.md`'s engineering rationale; subsystem specs defer up to it. |
-| `notes/taxonomies/*.md` (`semantic-taxonomy.md`, `document-taxonomy.md`, `proposed-processing-taxonomy.md`) | Spec (conceptual tier) | A conceptual tier that drives the subsystem specs — the semantic / document / processing taxonomies the `notes/specs/` files conform to. Sibling to `DESIGN.md`'s conceptual framing. |
-| `notes/specs/*.md` (`interpreter.md`, `pipeline.md`, `pipeline-contract.md`, `core.md`, `shorthand-syntax.md`, `escape-rules-spec.md`, `multiline-spec.md`, `recursive-content-spec.md`, `strict-mode.md`, `tag-forms-reference.md`, `idioms.md`, `principles.md`, `ehtml-naming.md`, `shape-tokens.md`, `ehtml-spelling.md`, `frameable.md`, `appendices.md`, `format-words.md`, `render-quality.md`, `render-parity.md`, `sidenotes.md`, `lift-lower-round-trip.md`, `master-document.md`, `multi-column-display.md`, `render-mode.md`, `lists.md`, `interchange.md`, `book-navigation.md`, `toc-and-numbering.md`, `documentation.md`) | Spec | Their subject — the intended design, present-tense, built and unbuilt alike. |
+| `notes/taxonomies/*.md` (`semantic-taxonomy.md` with its table of every element, `semantic-taxonomy-table.md`; `document-taxonomy.md`, `proposed-processing-taxonomy.md`) | Spec (conceptual tier) | A conceptual tier that drives the subsystem specs — the semantic / document / processing taxonomies the `notes/specs/` files conform to. Sibling to `DESIGN.md`'s conceptual framing. |
+| `notes/specs/*.md` (`interpreter.md`, `pipeline.md`, `pipeline-contract.md`, `core.md`, `shorthand-syntax.md`, `escape-rules-spec.md`, `multiline-spec.md`, `recursive-content-spec.md`, `strict-mode.md`, `tag-forms-reference.md`, `idioms.md`, `principles.md`, `ehtml-naming.md`, `shape-tokens.md`, `ehtml-spelling.md`, `frameable.md`, `appendices.md`, `format-words.md`, `render-quality.md`, `render-parity.md`, `sidenotes.md`, `lift-lower-round-trip.md`, `master-document.md`, `multi-column-display.md`, `render-mode.md`, `lists.md`, `interchange.md`, `book-navigation.md`, `toc-and-numbering.md`, `documentation.md`, `settings.md`, `source-constructs.md`, `registries.md`) | Spec | Their subject — the intended design, present-tense, built and unbuilt alike. |
+| `notes/enscribe-split-migration-plan.md` | Plan | The plan to split the repository into a language and an engine, and their licences (`notes/decisions.md`, "The repo-split license map"). Its stage 0, the boundary between the two, is checked by `scripts/check-boundary.mjs` in every test run. |
+| `notes/executable-code-plan.md` | Direction | The goal for executable code, and its open questions. Each decision about it moves to `notes/decisions.md` ("Executable code") when it is made. |
 | `notes/audits/release-audits.md` | Spec | The release-audit procedure — the five reconciliations and how each is run. A process spec; see "The release audit." |
 | `notes/audits/code-review.md` | Governance/Spec (process) | The deep code-review method — the method behind release-audit reconciliation #1. |
 | `notes/audits/deep-drift-audit-design.md` | Governance/Spec (process) | The deep-drift-audit method — how to run a whole-repo, read-only, verify-against-code, report-only three-way (code ⇄ spec ⇄ taxonomy) drift audit. |
 | `ROADMAP.md` | Roadmap | The high-level plan: the releases the work moves through and what each aims at, plus current position. No per-item detail — individual items live in GitHub Issues. |
 | `STATUS.md` | Status | Capability checklist: what works today, what is planned. No changelog. |
 | `CHANGELOG.md` | Release notes | What each version changes for someone who installs it. A change adds its line under "Unreleased" when it is made; at a release, that section gets the version and the date. The commit log stays the record of every change. |
-| `docs-source/*.emd` | User docs | User-facing how-to, rendered to the docs site by `docs-site/build.js`: the Quickstart, the Authoring Guide, and the Enscribe HTML (eHTML) Reference. Working examples, each demonstrated by a test fixture. The specs hold *intended design*; this tier holds *how-to*. |
-| Coverage gallery (`docs-site/gen-gallery.js` + `gallery-non-vocab.js`) | Completeness | The project's *completeness* surface and authoring catalog. **Inclusion rule: every construct an author writes, and only those** — "would an author ever write this?" Vocab elements via their `shorthand_examples`, plus the curated non-vocabulary supplement (`gallery-non-vocab.js`, for Enscribe shorthand constructs like `<list>` with no vocab entry). **Generated output an author never writes is excluded** (`authoring: output-only`, e.g. `<note-list>` — notes auto-collect into it). A new construct isn't done until it has a gallery cell; a non-authored output element must not appear. |
+| `docs-source/*.emd` | User docs | User-facing how-to, built into the docs site by `npm run build:site` (a website, `docs-source/index.emd`; `notes/specs/documentation.md`): the Quickstart, the Authoring Guide, and the Enscribe HTML (eHTML) Reference. Working examples, each demonstrated by a test fixture. The specs hold *intended design*; this tier holds *how-to*. |
+| Coverage manifest (`packages/enscribe/test/fixtures/COVERAGE.md` and `coverage.json`, generated) | Completeness | Which behaviour of each element a fixture covers, and which is a hole. Its rows come from the vocabulary and the specs; a fixture marks the cell it covers (`CLAUDE.md`, "Generated artifacts and their sources"). The coverage gallery that once listed every construct an author writes was archived with the old docs site on 25 June 2026 (`notes/archive/old-docs-site/`). Each vocabulary element's examples (`shorthand_examples`) now appear on its generated page of the docs site. |
 | GitHub Issues | Open work | ALL open work — bugs, enhancements, features, open questions — grouped by milestone and label. The home for open-work detail. (Not a repo file.) |
 | `CONTRIBUTING.md` | Governance | This system. |
 | `CLAUDE.md` | Governance | Collaboration conventions for AI sessions. |
@@ -82,7 +84,9 @@ Each subsystem's blueprint:
   registers the reader interprets).
 - **Interpreter / pipeline** — `notes/specs/interpreter.md` (interpreter
   architecture: dispatch, handlers, schema, asset injection) and
-  `notes/specs/pipeline.md` (stage ordering, plugin dependencies, data flow), and
+  `notes/specs/pipeline.md` (stage ordering, plugin dependencies, data flow),
+  `notes/specs/registries.md` (the handler registry and the registry of content
+  languages: one record for each entry, the tables made from the records), and
   `notes/specs/pipeline-contract.md` (the single source for the three tables the
   two share — the plugin roster, the `file.data` namespace, and the internal node
   types), with `notes/specs/core.md` (the inward-pointing, `fs`-free shared foundation
@@ -109,9 +113,17 @@ Each subsystem's blueprint:
   `packages/ehtml/elements/` with `SPEC.md` alongside.
 - **Round-trip transforms** — `notes/specs/lift-lower-round-trip.md`
   (the correctness model for the `lift` / `lower` register transforms).
-- **Cross-cutting principles** — `notes/specs/idioms.md` (the lexer- and
-  processor-delegation principle) and `notes/specs/principles.md`
-  (always-renders, parser-knows-nothing-about-meaning, etc.).
+- **Import and export** — `notes/specs/interchange.md` (import and export with
+  Quarto, LaTeX, Word, R Markdown and JATS: the disposition tables, the readers,
+  and what a loss says; how far they go is `notes/decisions.md`, "How far import
+  and export go").
+- **The editor** — `notes/specs/source-constructs.md` (how the editor and a docs
+  page colour Enscribe source by its parts, taken from the parse).
+- **Cross-cutting principles** — `notes/specs/principles.md` (Ariel's
+  principles, each with the rulings it gathers, then always-renders,
+  parser-knows-nothing-about-meaning, etc.) and `notes/specs/idioms.md` (the
+  lexer- and processor-delegation principle). The decisions about the project are
+  `notes/decisions.md`.
 - **Document composition & delivery** — `notes/specs/website.md` (the website
   document class — a multi-page site assembled from a master document, each page
   itself natively an article or a book; the third document class alongside
@@ -119,8 +131,11 @@ Each subsystem's blueprint:
   the `<a {slug}>` internal-link form — identity vs nav position), and
   `notes/specs/delivery-modes.md` (how a rendered `.emd` is packaged and reaches
   a reader — static / live / single-file — owning delivery shape, not render
-  content). `website.md` sits inside the multi-file frame
-  `notes/specs/master-document.md` provides (below).
+  content), and `notes/specs/settings.md` (who may change how a document looks,
+  on which surface, and whose choice wins). `website.md` sits inside the
+  multi-file frame `notes/specs/master-document.md` provides: one file that
+  defines an article, a book or a website, and how its parts in other files are
+  put together.
 - **Data store** — `notes/specs/data-store.md` (the build-time `<data>` / `@id`
   store — opaque storage, consumer-agnostic `@id` resolution, per-consumer
   interpretation; the #313 design of record), with its two deferred siblings
@@ -128,18 +143,17 @@ Each subsystem's blueprint:
   after load + single-copy dedup; additive, unbuilt) and
   `notes/specs/shared-registry-store.md` (persistence of the merged registry
   across parallel / incremental / live renders; deferred).
-- **Extension blueprints (designed; unbuilt unless noted)** —
-  `notes/specs/master-document.md` (the multi-file assembler — article-level
-  assembly with cross-file numbering/cross-references is **built** (#190) and renders live
-  in the browser (#194); the remaining slices are designed),
-  `notes/specs/multi-column-display.md`,
-  `notes/specs/render-mode.md`, and
-  `notes/specs/interchange.md`. Their design is specified at the
-  rebuild standard; the unbuilt fact (where it still holds) is tracked in
-  GitHub Issues, and the milestone in `ROADMAP.md`.
+- **Extension blueprints (designed; unbuilt)** —
+  `notes/specs/multi-column-display.md` and
+  `notes/specs/render-mode.md`. Their design is specified at the
+  rebuild standard; the unbuilt fact is tracked in GitHub Issues, and the
+  milestone in `ROADMAP.md`.
 
 ## Where each kind of fact lives
 
+- A principle, and a ruling of Ariel's that holds everywhere → `notes/specs/principles.md`.
+- A decision about the project (what a release holds, how far import goes, how a rare case is handled) → `notes/decisions.md`.
+- A ruling that settles one case → the spec of that case, beside it, with its date and where it was said.
 - The intended design of any part of the system → its spec.
 - User-facing how-to (the syntax for a feature, worked examples a reader can copy) → the docs site (`docs-source/`), not the specs. The specs hold intended design; the docs site holds how-to, and every feature's how-to has a page there.
 - Open work of any kind, with detail → [GitHub Issues](https://github.com/enscribejs/enscribe/issues), by milestone and label. Nowhere else.
@@ -160,8 +174,9 @@ project, the recommended sequence:
    at. Gives a one-screen view of where things are heading.
 4. `DESIGN.md` — design rationale: the layer model, JATS relationship, DSL
    processor delegation, scope decisions, design directions.
-5. `notes/specs/idioms.md` and `notes/specs/principles.md` — the cross-cutting principles
-   (lexer delegation; always-renders; parser-knows-nothing-about-meaning).
+5. `notes/specs/principles.md` and `notes/decisions.md` — the principles every design
+   decision follows, and the decisions about the project; then `notes/specs/idioms.md`
+   (lexer delegation).
 
 For specific subsystems, read the spec for that subsystem under `notes/specs/`: the
 parser specs together (`shorthand-syntax.md`, `escape-rules-spec.md`,
@@ -202,14 +217,11 @@ slice is not done until code and documentation agree.
 >
 > 4. **User docs.** Did this slice ship or change a *user-facing* feature or add a
 >    new authoring construct? It is not done until a docs-site page covers it (the
->    Authoring Guide / Quickstart / eHTML Reference, as fits), a test fixture
->    demonstrates it, **and** the coverage **gallery** has a cell for every
->    construct it adds — a vocab element via its `shorthand_examples`, a
->    non-vocabulary construct (Enscribe shorthand authoring with no vocab entry) via the
->    curated `docs-site/gallery-non-vocab.js` supplement. The gallery is the
->    project's *completeness* surface: every construct a user can write is on it.
->    Code and tests with no docs page, no demonstrating fixture, or no gallery
->    cell is an incomplete feature — the gap is closed in this slice, not deferred.
+>    Authoring Guide / Quickstart / eHTML Reference, as fits) **and** a test fixture
+>    demonstrates it. A vocab element's examples are its `shorthand_examples`, which
+>    its generated docs page shows. Code and tests with no docs page or no
+>    demonstrating fixture is an incomplete feature — the gap is closed in this
+>    slice, not deferred.
 >
 > 5. **Rule 2.** No computable fact was written into any document.
 >

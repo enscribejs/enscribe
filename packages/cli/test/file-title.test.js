@@ -26,7 +26,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { resolvePageSlug, buildEnscribePipeline } from '@enscribejs/enscribe';
+import { settlePageNames, buildEnscribePipeline } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { pandocVersion } from '../src/pandoc-import.js';
 
@@ -251,7 +251,7 @@ export async function run_tests() {
       assert.equal(hrefOf(home, 'the notes'), 'notes.html', `<a notes> reaches the page that shows <meta slug=…> as an example: ${r.err}`);
       assert.equal(hrefOf(home, 'the birds'), 'birds.html', `<a birds> reaches the page whose box has a title: ${r.err}`);
       assert.equal(hrefOf(home, 'the fixed page'), 'fixed.html', 'the title block\'s slug names its page');
-      assert.ok(!/no page has slug/.test(r.err), `every link of the home page reaches its page: ${r.err}`);
+      assert.ok(!/no page of the site has that name/.test(r.err), `every link of the home page reaches its page: ${r.err}`);
       assert.equal(tabOf(readFileSync(join(dir, 'out', 'birds.html'), 'utf8')), 'Birds — Shore', 'the page with no title of its own takes its menu label');
       assert.equal(tabOf(readFileSync(join(dir, 'out', 'fish.html'), 'utf8')), 'Fish In Meta — Shore', 'a page with a title of its own: its tab repeats it, not its menu label');
       console.log('PASS: #1117 #1118 — a website\'s page is named by its title block\'s slug, else its title, else its menu label; never by a code example or a box');
@@ -363,35 +363,32 @@ export async function run_tests() {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  await block('The one resolver of a page\'s name reads the title block', () => {
-    const name = (source, navTitle) => resolvePageSlug({ source, navTitle, src: 'page.emd' });
-    assert.deepEqual(name('Show `<meta slug=intro>` in a code span.\n', 'Notes'), { slug: 'notes', pinned: false, title: 'Notes', ownTitle: '', rawMetaSlug: null, cutFrom: null },
-      'a code span is the page\'s words');
-    assert.deepEqual(name('```\n<meta slug=intro>\n```\n', 'Notes').slug, 'notes', 'a code block is the page\'s words');
-    assert.deepEqual(name('<meta slug=intro />\n\nWords.\n', 'Notes'), { slug: 'intro', pinned: true, title: 'Notes', ownTitle: '', rawMetaSlug: 'intro', cutFrom: null },
-      'the title block\'s slug pins the name');
-    assert.deepEqual(name('<meta slug="My Page" />\n\nWords.\n', 'Notes').slug, 'my-page', 'a quoted slug is read whole, as the reader reads it');
-    assert.deepEqual(name('Words.\n\n<aside title="A box title" | In a box.>\n', 'Notes').slug, 'notes', 'a box\'s title is not the page\'s');
-    assert.deepEqual(name('<meta>\n<title | Its Title> <author | Ann>\n</meta>\n\nWords.\n', 'Notes').slug, 'its-title', 'the title block\'s title');
-    // The run records the page's fixed name beside its title (slug-from-the-run; pipeline-contract.md, row 1.6), with the
-    // step that records them for resolvePageSlug's reading. For a page of one file, with no tag left open, the two agree.
-    const recorded = (source) => {
+  await block('A page is named from its run, which reads the title block', () => {
+    // The run records the page's fixed name beside its title (pipeline-contract.md, row 1.6), and the site's namer reads
+    // them there (settlePageNames; website.md, "Page identity"): no page is read again for its name.
+    const run = (source) => {
       const proc = buildEnscribePipeline({});
       const file = new VFile({ value: source, path: 'page.emd' });
       proc.runSync(proc.parse(file), file);
-      return { slug: file.data.enscribeSlug, title: file.data.enscribeTitle };
+      return file;
     };
-    assert.deepEqual(recorded('<meta slug=intro>\n<title | Its Title>\n</meta>\n\nWords.\n'), { slug: 'intro', title: 'Its Title' }, 'the run records the fixed name and the title');
-    assert.deepEqual(recorded('Show `<meta slug=intro>` in a code span.\n'), { slug: null, title: '' }, 'a code span\'s example is no fixed name');
-    for (const source of [
-      'Show `<meta slug=intro>` in a code span.\n', '```\n<meta slug=intro>\n```\n', '<meta slug=intro />\n\nWords.\n',
-      '<meta slug="My Page" />\n\nWords.\n', 'Words.\n\n<aside title="A box title" | In a box.>\n',
-      '<meta>\n<title | Its Title> <author | Ann>\n</meta>\n\nWords.\n', '<title | At The Top>\n\nWords.\n',
-    ]) {
-      const named = name(source, '');
-      assert.deepEqual(recorded(source), { slug: named.rawMetaSlug, title: named.title }, `a run and the resolver agree: ${JSON.stringify(source)}`);
-    }
-    console.log('PASS: #1117 #1118 — resolvePageSlug reads the title block\'s slug and title, not a code example or a box; a run of a page of one file records the same');
+    const name = (source, label, src = 'page.emd') => {
+      const entry = { kind: 'page', title: label, src };
+      const [named] = settlePageNames([{ entry, run: run(source), file: src }]);
+      return { ...named, ownTitle: entry.ownTitle };
+    };
+    assert.deepEqual(name('Show `<meta slug=intro>` in a code span.\n', 'Notes'), { slug: 'notes', pinned: false, title: 'Notes', ownTitle: '' },
+      'a code span is the page\'s words');
+    assert.equal(name('```\n<meta slug=intro>\n```\n', 'Notes').slug, 'notes', 'a code block is the page\'s words');
+    assert.deepEqual(name('<meta slug=intro />\n\nWords.\n', 'Notes'), { slug: 'intro', pinned: true, title: 'Notes', ownTitle: '' },
+      'the title block\'s slug pins the name');
+    assert.equal(name('<meta slug="My Page" />\n\nWords.\n', 'Notes').slug, 'my-page', 'a quoted slug is read whole, as the reader reads it');
+    assert.equal(name('Words.\n\n<aside title="A box title" | In a box.>\n', 'Notes').slug, 'notes', 'a box\'s title is not the page\'s');
+    assert.deepEqual(name('<meta>\n<title | Its Title> <author | Ann>\n</meta>\n\nWords.\n', 'Notes'), { slug: 'its-title', pinned: false, title: 'Its Title', ownTitle: 'Its Title' },
+      'the title block\'s title');
+    assert.equal(name('<title | At The Top>\n\nWords.\n', 'Notes').slug, 'at-the-top', 'a title written at the top stands in the title block');
+    assert.equal(name('Words.\n', '', 'field-notes.emd').slug, 'field-notes', 'a page with no title and no label is named by its file');
+    console.log('PASS: #1117 #1118 — a page is named from its run: the title block\'s slug and title, not a code example or a box');
   });
 
   const version = pandocVersion();

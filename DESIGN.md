@@ -417,8 +417,11 @@ article-vs-book defaults that diverge:
   none produces "Figure 3" (current article behavior).
 - **`<config note-scope>`** — `document` (single back-matter list)
   / `chapter` (book default; per-`<book-part>` collection at
-  chapter end) / `section` (article default; outermost-section
-  collection, per the `7001aaa` PG-1 behavior).
+  chapter end) / `section` (article default). An article's notes
+  are gathered in one list at its end; only a note the author
+  places `foot` is listed at the end of its outermost section
+  (`notes/specs/interpreter.md` §3.11; Ariel, 31 December: "Yes,
+  until we implement paged output.").
 
 The two shapes share everything below the structural wrapper. The
 frameable handlers, the theorem family, math, citations, and notes
@@ -660,13 +663,14 @@ The natural question is "why not just extend LaTeX, add features to Quarto, or c
 
 Enscribe is not isolationist. Its strategy for interoperating with the rest of the landscape:
 
-- **JATS** — Lossless export (done). Import (planned). Round-trip JATS → Enscribe → JATS should preserve content faithfully, modulo some DSL handling. JATS is the most mature of enscribe's interchange targets, sitting alongside TEI, EPUB, and Scholarly HTML rather than above them.
-- **LaTeX** — First-class export and import planned (post-v0.1.0), targeting the academic audience that currently writes in LaTeX. Math fidelity is the strongest mapping; theorem-family content also maps cleanly.
-- **Pandoc** — Bidirectional bridge planned (post-v0.1.0): a Pandoc reader for Enscribe (export to anything Pandoc supports) and a Pandoc-AST consumer that emits Enscribe (import from anything Pandoc reads). This gives breadth coverage for formats that don't warrant first-class effort.
-- **DOCX** — The Pandoc bridge handles the basic case. First-class DOCX export/import is a future consideration if the collaboration-with-Word audience needs higher fidelity.
+- **JATS** — Enscribe reads and writes JATS with its own code, because archival fidelity needs full control. Export and import both exist; what a JATS export cannot carry is listed on the docs page "What translates" (`notes/specs/interchange.md`, "The disposition tables"). JATS sits alongside TEI, EPUB, and Scholarly HTML rather than above them.
+- **Pandoc** — Every other format is read and written through Pandoc: `enscribe import` reads through Pandoc's readers, and `enscribe export` writes Quarto and LaTeX through its writers. Enscribe maps between Pandoc's tree and its own model; Pandoc parses the format (`notes/specs/interchange.md`, "Pandoc, for every format but JATS").
+- **LaTeX** — Read and written through Pandoc, with Enscribe's own table for LaTeX and a file of its macros. Math is the strongest mapping; theorem-family content also maps cleanly.
+- **Quarto and R Markdown** — Read through Pandoc with Quarto's own reader, which Enscribe ships, and written through Pandoc. A Quarto document's round trip is the target of the fidelity contract (`notes/specs/interchange.md`, "Per-format fidelity contracts"). Quarto and Enscribe still serve similar audiences with different commitments (Pandoc-based vs. unified-based; multi-format-target vs. HTML-primary).
+- **DOCX** — Read through Pandoc: its content comes in, and its styling does not. Word is an on-ramp for a manuscript's content, not a format Enscribe writes (`notes/specs/interchange.md`, "DOCX — content in, styling lost").
+- **How far each goes** is how far the outside program goes. What Pandoc or Quarto's program does not handle is their problem to solve, listed on "What translates" with the program's name, and Enscribe adds no workaround (Ariel, 24 December 2026; `notes/decisions.md`, "How far import and export go").
 - **TEI** — Not currently planned; a future consideration if Enscribe broadens into humanities scholarship. The mapping is asymmetric (TEI is richer), but a useful subset could be exported.
-- **Quarto** — Adjacent rather than interoperating. Quarto and Enscribe serve similar audiences with different architectural commitments; users choose between them on tooling preference (Pandoc-based vs. unified-based; multi-format-target vs. HTML-primary).
-- **DocBook, RST, AsciiDoc** — Reachable through the Pandoc bridge; probably not worth first-class effort given audience sizes.
+- **DocBook, RST, AsciiDoc** — Reachable through Pandoc, as any format Pandoc reads; not worth first-class effort given audience sizes.
 
 ### Future TEI consideration
 

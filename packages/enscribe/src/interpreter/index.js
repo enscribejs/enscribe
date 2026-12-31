@@ -1403,10 +1403,10 @@ export function enscribeRendering(options = {}) {
     // resolver on file.data (a standalone document has none, so its `<a data-page-slug>` marker is left
     // untouched, byte-identical to before). LAST hast mutation before serialization, so every other pass
     // (smartTypography, asset injection, formatHtml, the page writer's addresses) saw the unmodified markers exactly
-    // as before; the one mechanism the static build and the live SPA both call, the URL scheme being the resolver's
-    // (no parse5).
+    // as before; the one mechanism every website surface calls, which writes a `?page=` route each surface writes as its
+    // own address (no parse5). What it says of a link, the run says at the link (website.md, "What a link by name says").
     const pageLinkResolver = file?.data?.[ENSCRIBE_PAGE_LINK_RESOLVER];
-    if (pageLinkResolver) resolvePageSlugLinksInTree(hast, pageLinkResolver);
+    if (pageLinkResolver) resolvePageSlugLinksInTree(hast, pageLinkResolver, file);
 
     // #450: the COMPILER tail of the <config quiet> clear. Producers ran during
     // this compile (the tag handler's unknown-tag/handler-error warnings #412, the
@@ -1601,8 +1601,8 @@ const registersOnParser = () => unified().use(remarkParse).use(languageParser())
  * @param {boolean} [options.recover=false] - read an unclosed tag as the page reads it (the render's
  *   recovery), not as typed: the Pandoc export's tree (#536); `lift` leaves it off.
  * @param {import('vfile').VFile} [options.file] - the file what the gate says goes on; without one it goes on
- *   a fresh file no one reads. `lift` and `lower` give their run's file (#480). The steps write on its data too:
- *   resolvePageSlug reads a page's fixed name and title there (ENSCRIBE_SLUG, ENSCRIBE_TITLE).
+ *   a fresh file no one reads. `lift` and `lower` give their run's file (#480). The steps write on its data too, as
+ *   they do on a run's: a page's fixed name and title (ENSCRIBE_SLUG, ENSCRIBE_TITLE).
  * @returns {import('mdast').Root} the post-normalize mdast tree.
  */
 export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
@@ -1733,7 +1733,7 @@ export { renderNotFoundView, notFoundViewHtml, pageErrorViewHtml, NOT_FOUND_SLUG
 // The browser-pure website COMPOSITION core (website.md Phase 1 — the live #300, step 1, #324): number
 // each page natively → harvest → merge one site cross-reference registry → the read-through seed Phase 2 consumes.
 // Browser-pure (I/O injected); the static build calls it, a later live caller will too. See compose-site.js.
-export { composeSiteRegistry, seedOf } from '../master-document/compose-site.js';
+export { composeSiteRegistry, seedOf, notNumbered } from '../master-document/compose-site.js';
 // One reading of a page and the one loop that fetches what a read missed (website.md, "One reading of a page"): the
 // built site reads each page through readPage with its reader of the disk; the command line reads by readFetching.
 export { readPage, readFetching } from '../master-document/read-page.js';
@@ -1744,7 +1744,7 @@ export { fileOfChapter } from '../master-document/book-scaffold.js';
 // website) and the structural <a {slug}> page-link resolver (resolvePageSlugLinksInTree — #318, a
 // render-time hast tree-pass; the compiler above runs it, both surfaces inject the resolver on
 // file.data). See cross-page-links.js.
-export { rewriteCrossPageHrefs, routesToAddresses, resolvePageSlugLinksInTree, siteOwnerOf, ownerOfPlace, sitePlacesOf } from '../master-document/cross-page-links.js';
+export { rewriteCrossPageHrefs, routesToAddresses, resolvePageSlugLinksInTree, siteOwnerOf, ownerOfPlace, sitePlacesOf, siteLinks } from '../master-document/cross-page-links.js';
 // Website nav CHROME (#246 S2b) — the sticky top bar, the left sidebar, and the chrome CSS.
 // Exported so the STATIC website build (cli/src/static-website.js, #278) can inject the same chrome
 // the live shell mounts. The live shell's interactive helpers (injectWebsiteNavStyles needs a DOM;
@@ -1763,12 +1763,11 @@ export { makeFooter, footerNotShown, FOOTER_NOT_SHOWN, FOOTER_OUTSIDE_THE_SITE, 
 export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // slugifyPage (#278 slice 1): the title → slug helper website-structuring uses for page slugs; titleName (#1054) the
 // same name cut to its length, which every name made from a title takes (a book's chapter page, a website's page, the
-// static build's nav-GROUP folders, the file Save suggests), one rule, no drift; titleAsQuoted how a message quotes a
-// long title (its first 40 letters), for the run's messages and the website's build's.
-// resolvePageSlug / allocatePageSlug (#300/#299 slice 1): the ONE three-tier slug resolver + the
-// always-render collision allocator, reused by the static build so both builders compute the same slug.
-export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';
-export { slugifyPage, titleName, titleAsQuoted } from './lib/slugs.js';
+// static build's nav-GROUP folders, the file Save suggests), one rule, no drift.
+// settlePageNames (website.md, "Page identity"): the one namer of a website's pages, from their runs, which both sites
+// ask so they cannot name a page two ways; pageFileStem: the name a page's own file is built at, and so its book's cover.
+export { settlePageNames, pageFileStem } from '../master-document/live-website.js';
+export { slugifyPage, titleName } from './lib/slugs.js';
 // A name where a name is needed (core/name-where-needed.js; title.md, "Names where they are needed"): the one order every
 // place that needs a name asks, and the tab's form of it.
 export { nameWhereNeeded, tabTitle, NO_FILE_TAB, UNTITLED } from '../core/name-where-needed.js';

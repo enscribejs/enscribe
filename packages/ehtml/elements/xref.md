@@ -4,7 +4,6 @@ html_name: emd-xref
 html_key: target
 category: citations-and-references
 source_position: inline
-holds_itself: false
 semantic_family: quotation-and-sourcing
 html_output:
   element: xref
@@ -93,6 +92,7 @@ enscribe_attributes:
         recovered; deliberately set aside until that intent is
         articulated. Future work, not a current feature.
 content:
+  excludes: [a, xref]
   shape:
     contains: [inline]
   becomes: children

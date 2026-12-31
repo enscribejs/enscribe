@@ -187,11 +187,16 @@ const SEMANTIC_FAMILIES = new Set([
   check(`the tags whose words are not read declare contains: [opaque] (missing: ${without.join(', ') || 'none'})`, without.length === 0);
 }
 
-// holds_itself (shape-tokens.md, "A tag that holds no tag of its own name"): false on a link, a cross-reference and a
-// note (Ariel, 2026-12-31: "yes, bar those tags from nesting"), and on no other entry.
+// excludes (shape-tokens.md, "Tags a tag may never hold: excludes"): the tags an element may not hold anywhere inside
+// it. A link and a cross-reference bar each other, and a note bars a note (Ariel, 2026-12-31: "yes, bar those tags from
+// nesting", "Yes to the link & xref bar"); no other entry declares it, and each name it gives is an entry.
 {
-  const declaring = [...new Set(Object.values(VOCABULARY))].filter((e) => 'holds_itself' in e).map((e) => `${e._sourceFile.replace(/\.md$/, '')}=${e.holds_itself}`).sort();
-  check(`holds_itself is false on a, note and xref, and on no other entry (got: ${declaring.join(', ') || 'none'})`, JSON.stringify(declaring) === JSON.stringify(['a=false', 'note=false', 'xref=false']));
+  const declaring = [...new Set(Object.values(VOCABULARY))].filter((e) => e.content && 'excludes' in e.content)
+    .map((e) => `${e._sourceFile.replace(/\.md$/, '')}=${[...e.content.excludes].join('+')}`).sort();
+  check(`excludes is a+xref on a and xref, note on note, and on no other entry (got: ${declaring.join(', ') || 'none'})`,
+    JSON.stringify(declaring) === JSON.stringify(['a=a+xref', 'note=note', 'xref=a+xref']));
+  const unknown = [...new Set(Object.values(VOCABULARY))].flatMap((e) => e.content?.excludes ?? []).filter((n) => !VOCABULARY[n]);
+  check(`each tag an entry excludes is an entry (unknown: ${unknown.join(', ') || 'none'})`, unknown.length === 0);
 }
 
 // shows_as (#482): how an element shows, beside where it sits. One value, `block`: the element shows as a block

@@ -16,7 +16,6 @@ const _a = Object.freeze({
     "html_name": "a",
     "category": "inline-formatting",
     "source_position": "inline",
-    "holds_itself": false,
     "semantic_family": "quotation-and-sourcing",
     "html_output": {
       "element": "a",
@@ -91,6 +90,10 @@ const _a = Object.freeze({
       ],
     },
     "content": {
+      "excludes": [
+        "a",
+        "xref",
+      ],
       "shape": {
         "contains": [
           "inline",
@@ -5587,7 +5590,6 @@ const _note = Object.freeze({
     "category": "block-prose",
     "id_prefix": "note",
     "source_position": "inline",
-    "holds_itself": false,
     "semantic_family": "aside",
     "html_output": {
       "element": "note",
@@ -5650,6 +5652,9 @@ const _note = Object.freeze({
       },
     },
     "content": {
+      "excludes": [
+        "note",
+      ],
       "shape": {
         "contains": [
           "block",
@@ -7919,7 +7924,6 @@ const _xref = Object.freeze({
     "html_key": "target",
     "category": "citations-and-references",
     "source_position": "inline",
-    "holds_itself": false,
     "semantic_family": "quotation-and-sourcing",
     "html_output": {
       "element": "xref",
@@ -7999,6 +8003,10 @@ const _xref = Object.freeze({
       },
     },
     "content": {
+      "excludes": [
+        "a",
+        "xref",
+      ],
       "shape": {
         "contains": [
           "inline",

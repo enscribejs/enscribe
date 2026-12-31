@@ -5,7 +5,6 @@ html_words: note
 category: block-prose
 id_prefix: note
 source_position: inline
-holds_itself: false
 semantic_family: aside
 html_output:
   element: note
@@ -49,6 +48,7 @@ enscribe_attributes:
       notes: |
         Optional classification. Most notes are substantive (authorial commentary).
 content:
+  excludes: [note]
   shape:
     contains: [block]
   becomes: children

@@ -3,7 +3,6 @@ semantic_role: a
 html_name: a
 category: inline-formatting
 source_position: inline
-holds_itself: false
 semantic_family: quotation-and-sourcing
 html_output:
   element: a
@@ -67,6 +66,7 @@ enscribe_attributes:
         containing `>` or spaces must use the `href="..."` kwarg (there is no
         quoted-positional form).
 content:
+  excludes: [a, xref]
   shape:
     contains: [inline]
   becomes: children

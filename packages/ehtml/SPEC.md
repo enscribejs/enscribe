@@ -96,11 +96,11 @@ title the gate builds). An element without the field stands as a block, or as a 
 elements a holder names, which are those an author writes in it. `test/data.test.js` holds every `inline-formatting`
 element to declaring `inline`, the field to its three values, and every element placed `named` to a holder that names it.
 
-### A tag that holds no tag of its own name (the `holds_itself` field)
+### Tags a tag may never hold (`content.excludes`)
 
-`holds_itself: false` says that an element may not hold an element of its own name, anywhere inside it. It is
-declared on `a`, `xref` and `note` (Ariel, 2026-12-31: "yes, bar those tags from nesting"), and on no other element.
-`notes/specs/shape-tokens.md` defines it; `test/data.test.js` holds it to that list.
+`content.excludes` names the tags an element may not hold anywhere inside it. `a` and `xref` declare `[a, xref]`, and
+`note` declares `[note]` (Ariel, 2026-12-31); no other element declares it. `notes/specs/shape-tokens.md` defines it;
+`test/data.test.js` holds it to that list.
 
 ### Words that are not read (`contains: [opaque]`)
 

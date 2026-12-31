@@ -2,7 +2,7 @@
 
 Vocabulary entries classify the content an element accepts using three abstract tokens in their `content.shape` / `contains` fields. This document defines those tokens and the classification convention.
 
-> **Where these tokens are read.** Twice, and only from each element's own entry (the names a holder gives beside them, and `opaque`, are read by no step yet: §"What a holder names"): the single-paragraph wrapping gate reads them to decide whether a tag's single paragraph is kept (§"Content model and single-paragraph wrapping"), and the content-model check reads them to flag a tag that holds a kind it may not hold (§"What a tag may hold is checked"). Dispatch keys on the tagname and the entry's `interpreter_strategy` / `enscribe_attributes`, not on `content.shape`. (An earlier schema validator that expanded the tokens into hand-written lists of tag names was removed unwired, in an earlier change; the check is not that validator: it reads the entries themselves and never refuses content.)
+> **Where these tokens are read.** Twice, and only from each element's own entry (the names a holder gives beside them, `opaque` and `excludes` are read by no step yet: §"What a holder names"): the single-paragraph wrapping gate reads them to decide whether a tag's single paragraph is kept (§"Content model and single-paragraph wrapping"), and the content-model check reads them to flag a tag that holds a kind it may not hold (§"What a tag may hold is checked"). Dispatch keys on the tagname and the entry's `interpreter_strategy` / `enscribe_attributes`, not on `content.shape`. (An earlier schema validator that expanded the tokens into hand-written lists of tag names was removed unwired, in an earlier change; the check is not that validator: it reads the entries themselves and never refuses content.)
 
 ## The three tokens
 
@@ -53,9 +53,11 @@ A `contains` list may name elements beside the kinds, and a list of child elemen
 
 `contains: [opaque]` says that an element's words are not read as Enscribe at all: they are code, a formula, data or another language, and no tag stands in them. `<dataset>`, `<code>`, `<code-block>`, `<inline-code>`, `<inline-math>`, `<display-math>`, `<table>` (whose rows a reader of their own reads), `<library>`, `<svg>` and `<diagram>` declare it. It is not a kind: the content-model check does not read it. Today the reader asks the registry whether a tag's words are read (`keepsWordsAsWritten`, `core/dsl-registry.js`), which also answers for names the vocabulary does not hold (`<csv>`, `<mermaid>`); a test holds that the two agree on every name the vocabulary holds.
 
-## A tag that holds no tag of its own name: `holds_itself`
+## Tags a tag may never hold: `excludes`
 
-`holds_itself: false` says that an element may not hold an element of its own name, anywhere inside it: a link inside a link, a cross-reference inside a cross-reference, a note inside a note. Ariel ruled it on 31 December 2026: "yes, bar those tags from nesting". It is declared on `<a>`, `<xref>` and `<note>`, and on no other: every other element that holds words may hold its own name, and the two pair in order. HTML says the same of a link ("there must be no … a element descendant"), and SGML wrote it as an exclusion, `-(A)`. Pandoc and LaTeX both lose the words of a note written inside a note, without a word. The reader's states read the field; until they are built, a test holds it.
+`content.excludes` names the tags an element may not hold anywhere inside it, however deep. A link and a cross-reference each declare `excludes: [a, xref]`, and a note declares `excludes: [note]`; no other element declares it. Ariel ruled both on 31 December 2026: "yes, bar those tags from nesting" (a link inside a link, a note inside a note), and "Yes to the link & xref bar" (a link and a cross-reference are both links on the page, so one inside the other is the same mistake). A note inside a link stays allowed: the link is cut around the note's number, a sensible page for a footnote on a linked phrase. Every other element that holds words may hold its own name, and the two pair in order. A note that refers to another note writes `<xref @label>`.
+
+HTML says the same of a link ("there must be no … a element descendant"), and SGML wrote such a rule as an exclusion, `-(A)`, whose name the field takes. Pandoc and LaTeX both lose the words of a note written inside a note, without a word. The reader's states read the field; until they are built, a test holds it.
 
 ## Where an element sits: `source_position`
 

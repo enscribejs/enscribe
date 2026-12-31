@@ -39,7 +39,7 @@ export function run() {
     assert.equal(layer1.title, 'eHTML', 'the inner group survives — group-in-group with no item between');
     assert.deepEqual(layer1.children.map((c) => ({ t: c.title, s: c.slug })), [{ t: 'Export', s: 'export' }],
       'the deepest group keeps its page — the `references/eHTML/export/` path is now expressible');
-    console.log('PASS: nested <nav-group> (group-in-group) depth-counts — references > eHTML > export (#292)');
+    console.log('PASS: nested <nav-group> (group-in-group) pairs in order — references > eHTML > export (#292)');
   }
 
   // ── a nested group with an item BEFORE it, plus a sibling AFTER the nested groups ──

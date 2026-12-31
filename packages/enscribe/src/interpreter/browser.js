@@ -42,8 +42,7 @@ import {
   pageErrorViewHtml,
   notFoundViewHtml,
   flattenNavPages,
-  pagesNamedAgain,
-  homePage,
+  menuPages,
   extractDocumentTitle,
   WEBSITE_SHELL_CSS,
   buildReadingPipeline,
@@ -1887,16 +1886,14 @@ export async function mountLiveWebsite(target, source, options = {}) {
   applyDocumentThemeVariant(masterConfigMap);
   showTokens(siteTokens);
   const allPages = flattenNavPages(navModel.entries);
-  // A file is one page (pagesNamedAgain; spec-internal-links.md, "A file is one page"): an item that names a page's file
-  // again, by the file the live page fetches (pagePath: from the live build's page list, else the name as written), is
-  // not fetched; it takes the page's slug below, so its link in the menu leads there. The menu's text after it is not
-  // shown, and the console says so, as the site's build does.
-  const again = pagesNamedAgain(allPages, (p) => (p.src == null || p.refused ? null : pagePath(p.src)));
-  for (const { said } of again.values()) if (said) console.warn(`enscribe website: ${said}`);
-  // The home page (homePage; website.md, "The home page"): the page the site's own address shows, and the site's name
-  // links to, as the site's build places it at its top. Its slug is read once each page's slug is settled, below.
-  const home = homePage(allPages, again);
-  if (home.said) console.warn(`enscribe website: ${home.said}`);
+  // The menu read for its pages (menuPages), as the site's build reads it. A file is one page (spec-internal-links.md, "A
+  // file is one page"): an item that names a page's file again, by the file the live page fetches (pagePath: from the
+  // live build's page list, else the name as written), is not fetched; it takes the page's slug below, so its link in the
+  // menu leads there. The home page (website.md, "The home page") is the page the site's own address shows, and the
+  // site's name links to; its slug is read once each page's slug is settled, below. What the reading says (the menu's
+  // text after an item named again is not shown; two pages marked +homepage) goes to the console, as the build says it.
+  const { again, home, said: menuSaid } = menuPages(allPages, (p) => (p.src == null || p.refused ? null : pagePath(p.src)));
+  for (const said of menuSaid) console.warn(`enscribe website: ${said}`);
   // #419: an inline `<item | Title>` page is the zero-length-splice case (master-document.md §"Scope note:
   // websites") — a legal page whose BODY is its content, in-hand, with no `src` to fetch. Each read of it is
   // readPage's of its body, as on the built site (readOnePage, below); its `fetched` entry short-circuits the fetch.
@@ -2055,7 +2052,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     },
     warn: (m) => { if (typeof console !== 'undefined' && console.warn) console.warn(`enscribe website: ${m}`); },
   });
-  const homeSlug = home.page?.slug ?? null;
+  const homeSlug = home?.slug ?? null;
   const pageBySlug = new Map(pageData.map((pd) => [pd.slug, pd]));
 
   // Each page is drawn at the live folder's top, and its files stand at their own paths there, its own beside its file

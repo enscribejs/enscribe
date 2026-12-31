@@ -236,11 +236,11 @@ export async function run_tests() {
     // The home page is the one the site's build makes the site's top (website.md, "The home page"; #833).
     const docsPages = pageAddresses({ masterSource: readFileSync(join(docs, 'index.emd'), 'utf8'), masterDir: docs });
     const home = docsPages.find((p) => p.home);
-    assert.ok(home?.path, `the docs site has a home page with a file of its own: ${JSON.stringify(home)}`);
-    assert.ok(README_BEGIN.includes(` docs-source/${home.path},`), `the opening line names the file the words are made from, the home page's (${home.path})`);
+    assert.ok(home?.sourceFile, `the docs site has a home page with a file of its own: ${JSON.stringify(home)}`);
+    assert.ok(README_BEGIN.includes(` docs-source/${home.sourceFile},`), `the opening line names the file the words are made from, the home page's (${home.sourceFile})`);
     assert.match(README_BEGIN, /npm run docs:gen/, 'and the command that makes them');
     const made = readmeWords({
-      homeSource: readFileSync(join(docs, home.path), 'utf8'),
+      homeSource: readFileSync(join(docs, home.sourceFile), 'utf8'),
       pages: docsPages,
       siteUrl: siteUrlOfBuild(readFileSync(join(ROOT, 'package.json'), 'utf8')),
     });

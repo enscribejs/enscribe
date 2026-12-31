@@ -37,8 +37,7 @@ import {
   publishBookPageBodies,
   composeSiteRegistry,
   flattenNavPages,
-  pagesNamedAgain,
-  homePage,
+  menuPages,
   extractDocumentTitle,
   buildWebsiteTopBar,
   buildWebsiteSidebar,
@@ -209,7 +208,7 @@ function readSitePages(entries, masterDir) {
   // takes its name, as the live page names it (website.md, "Page identity").
   const unread = (page, more = {}) => ({ ...named(page, null, null), failed: true, ...more });
   // An item that names a page's file again makes no page; it takes the page's slug, below (menuItems).
-  const { items, resolvedOf, again } = menuItems(entries, masterDir);
+  const { items, resolvedOf, again, home, said } = menuItems(entries, masterDir);
   const pages = items.filter((page) => !again.has(page)).map((page) => {
     // #417: an inline `<item | Title>` page has no file: its body is in the main file; its slug derives from the nav title.
     if (page.src == null) return named(page, { sourcePath: join(masterDir, `${page.slug || 'index'}.emd`), pageDir: masterDir }, '');
@@ -224,44 +223,41 @@ function readSitePages(entries, masterDir) {
   });
   // Each item named again takes the slug its page settled, so its link in the menu leads there.
   for (const [page, { first }] of again) page.slug = first.slug;
-  const home = homePage(items, again);
   // Each page's place (pagePlace), its own (`at`); and by its slug, for the links to it (a pinned slug two pages share
   // leads to the later one, website.md).
-  const placed = pages.map((p) => ({ ...p, home: p.page === home.page, at: pagePlace(p, masterDir, p.page === home.page) }));
-  // What the menu's items named again say, that the text after each is not shown, and what is said of the home page.
-  const said = [...[...again.values()].map((a) => a.said), home.said].filter(Boolean);
-  return { pages: placed, homeSlug: home.page?.slug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])), said };
+  const placed = pages.map((p) => ({ ...p, home: p.page === home, at: pagePlace(p, masterDir, p.page === home) }));
+  return { pages: placed, homeSlug: home?.slug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])), said };
 }
 
 /**
- * A website's menu items, in its order, each with its file, found once (resolvePageSource), and the items that name a
- * page's file again (pagesNamedAgain; spec-internal-links.md, "A file is one page"). An item's file is the file of the
- * site's folder it leads to, or, for one that is not there, the name it writes, from the site's top; a page written in
- * the menu (#417) and one named by a web address (#1050) name none. The site's build reads its pages through it
- * (readSitePages), and so does the live folder's reading (build-live.js, readLiveDocument), so the two hold the same
- * pages.
+ * A website's menu items, in its order, each with its file, found once (resolvePageSource), and the menu read for its
+ * pages (menuPages): the items that name a page's file again (spec-internal-links.md, "A file is one page"), the home
+ * page (website.md, "The home page") and what both say. An item's file is the file of the site's folder it leads to, or,
+ * for one that is not there, the name it writes, from the site's top; a page written in the menu (#417) and one named by
+ * a web address (#1050) name none. The site's build reads its pages through it (readSitePages), and so does the live
+ * folder's reading (build-live.js, readLiveDocument), so the two hold the same pages.
  * @param {Array} entries - the menu's nav model (its entries)
  * @param {string} masterDir - the site's folder
- * @returns {{ items: Array<object>, resolvedOf: Map<object, { sourcePath: string, pageDir: string }|null>, again: Map<object, { first: object, said: string|null }> }}
+ * @returns {{ items: Array<object>, resolvedOf: Map<object, { sourcePath: string, pageDir: string }|null>, again: Map<object, { first: object, said: string|null }>, home: object|null, said: string[] }}
  */
 export function menuItems(entries, masterDir) {
   const items = flattenNavPages(entries);
   const resolvedOf = new Map(items.filter((page) => page.src != null && !page.refused).map((page) => [page, resolvePageSource(masterDir, page.src)]));
-  const again = pagesNamedAgain(items, (page) => (resolvedOf.has(page)
+  const read = menuPages(items, (page) => (resolvedOf.has(page)
     ? fromTheProjectTop(masterDir, resolvedOf.get(page)?.sourcePath ?? join(masterDir, page.src)) : null));
-  return { items, resolvedOf, again };
+  return { items, resolvedOf, ...read };
 }
 
 /**
  * Each page of a website and its place on the built site, in the menu's order, without rendering a page (#829): the
  * README's links to the site's pages are made from it, and its words from the home page's file. It reads the site as
  * the build does (readSiteMenu, readSitePages). `address`: the page's address from the site's top ('' for the home page,
- * `guide/`, `notes/intro.html`); `folder`: the folder it stands in ('' at the top); `home`: the page is the home page
- * (homePage); `path`: its file, from the site's folder, or null for a page that has none it reads (one written in the
- * menu, one that is not read).
+ * `guide/`, `notes/intro.html`); `folder` and `file`: the folder it is built in ('' at the top) and its file there;
+ * `home`: the page is the home page (homePage); `sourceFile`: the file it is written in, from the site's folder, or null
+ * for a page that has none it reads (one written in the menu, one that is not read).
  *
  * @param {{ masterSource: string, masterDir: string }} o
- * @returns {Array<{ slug: string, title: string, address: string, folder: string, file: string, home: boolean, path: string|null }>}
+ * @returns {Array<{ slug: string, title: string, address: string, folder: string, file: string, home: boolean, sourceFile: string|null }>}
  */
 export function pageAddresses({ masterSource, masterDir }) {
   const { entries } = readSiteMenu(masterSource, masterDir);
@@ -269,7 +265,7 @@ export function pageAddresses({ masterSource, masterDir }) {
   const { pages } = readSitePages(entries, masterDir);
   return pages.map(({ page, pageTitle, at, home, resolved, failed }) => ({
     slug: page.slug, title: pageTitle ?? page.title ?? page.slug, address: addressAt(at), folder: at.folder, file: at.file, home,
-    path: page.src == null || failed ? null : fromTheProjectTop(masterDir, resolved.sourcePath),
+    sourceFile: page.src == null || failed ? null : fromTheProjectTop(masterDir, resolved.sourcePath),
   }));
 }
 
@@ -1023,7 +1019,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     const outPath = `${NOT_FOUND_SLUG}/index.html`;
     rendered.push({
       outPath, slug: NOT_FOUND_SLUG, title: 'Page not found',
-      content: notFoundViewHtml('this page', upFrom(outPath)),   // homeHref → the site root (serves home)
+      content: notFoundViewHtml('this page', relToFor(outPath)(homeSlug)),   // the home page's address from here
     });
   }
 
@@ -1036,7 +1032,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     const outPath = `${f.at.folder}${f.at.file}`;
     rendered.push({
       outPath, slug: f.slug, at: f.at, title: f.title,
-      content: pageErrorViewHtml(f.slug, f.reason, upFrom(outPath)),
+      content: pageErrorViewHtml(f.slug, f.reason, relToFor(outPath)(homeSlug)),   // './' from a page at the top
     });
   }
   if (failedPages.length > 0) {

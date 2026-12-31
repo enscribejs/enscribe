@@ -206,7 +206,7 @@ export function readmeOfRepository(root) {
   const pages = pageAddresses({ masterSource: readFileSync(join(docs, 'index.emd'), 'utf8'), masterDir: docs });
   const home = pages.find((p) => p.home);
   const words = readmeWords({
-    homeSource: readFileSync(join(docs, home.path), 'utf8'),
+    homeSource: readFileSync(join(docs, home.sourceFile), 'utf8'),
     pages,
     siteUrl: siteUrlOfBuild(readFileSync(join(root, 'package.json'), 'utf8')),
   });

@@ -15,6 +15,8 @@
 //     so; `homepage=true` marks it too, and a bare `homepage` marks nothing and is said; two marked: the first is the
 //     home page, said once, naming both; the first page marked -homepage with none marked is the home page all the
 //     same, said; an item marked +homepage that names a page's file again makes that page the home page (#833)
+//   - a page written in the menu, or kept in a folder of its own, marked +homepage, is the site's top, and
+//     pageAddresses gives no file for one written in the menu
 //   - a failed page at the site's top leads back to the home page (the review of #833's branch)
 //   - a book page's chapter pages stand in the book's folder
 //   - a page built from its own file: its editor's source and its one-file copy are named after it
@@ -211,6 +213,7 @@ kase('`homepage=true` marks the home page too; a bare `homepage` marks nothing, 
       assert.equal(r.code, 0, r.err);
       assert.match(readFileSync(join(dir, 'out', 'index.html'), 'utf8'), home, `<item${written}>: the site's top`);
       if (said) assert.match(`${r.out}\n${r.err}`, said, `<item${written}> is said:\n${r.out}\n${r.err}`);
+      else assert.doesNotMatch(`${r.out}\n${r.err}`, /homepage/, `<item${written}>: nothing is said:\n${r.out}\n${r.err}`);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
 });
@@ -252,6 +255,36 @@ kase('an item marked +homepage that names a page\'s file again: that page is the
     assert.ok(!pagesOf(join(dir, 'out')).includes('about.html'), 'and it is built once');
     assert.equal(hrefOf(top, 'About'), hrefOf(top, 'Start here'), 'both items lead to it');
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a page written in the menu, or kept in a folder of its own, marked +homepage, is the site\'s top', () => {
+  const inMenu = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="blog.emd" | Blog>\n<item +homepage | Welcome>\n\nWritten in the menu.\n\n</nav>\n',
+    'blog.emd': 'The posts.\n',
+  });
+  const inFolder = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="blog.emd" | Blog>\n<item src="welcome" +homepage | Welcome>\n</nav>\n',
+    'blog.emd': 'The posts.\n',
+    'welcome/index.emd': 'Welcome. <fig src=heron.png | A heron.>\n',
+    'welcome/heron.png': 'a heron',
+  });
+  try {
+    let r = enscribe('build', join(inMenu, 'site.emd'), '-o', join(inMenu, 'out'));
+    assert.equal(r.code, 0, r.err);
+    assert.match(readFileSync(join(inMenu, 'out', 'index.html'), 'utf8'), /Written in the menu\./, 'a page written in the menu is the site\'s top');
+    const listed = pageAddresses({ masterSource: readFileSync(join(inMenu, 'site.emd'), 'utf8'), masterDir: inMenu });
+    assert.deepEqual(listed.map((p) => [p.title, p.address, p.home, p.sourceFile]), [['Blog', 'blog.html', false, 'blog.emd'], ['Welcome', '', true, null]],
+      'its row is the home page\'s, and it has no file');
+    r = enscribe('build', join(inFolder, 'site.emd'), '-o', join(inFolder, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const top = readFileSync(join(inFolder, 'out', 'index.html'), 'utf8');
+    assert.match(top, /Welcome\./, 'a page kept in a folder of its own is the site\'s top');
+    assert.match(top, /src="welcome\/heron\.png"/, 'it shows its picture from its own folder');
+    assert.ok(!pagesOf(join(inFolder, 'out')).includes('welcome/index.html'), 'and it is built once');
+  } finally {
+    rmSync(inMenu, { recursive: true, force: true });
+    rmSync(inFolder, { recursive: true, force: true });
+  }
 });
 
 kase('a failed page at the site\'s top leads back to the home page, as on the live site', () => {

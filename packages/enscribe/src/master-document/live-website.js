@@ -2,7 +2,8 @@
 //
 // What remains here after the live #300 step-2 lift: the small browser-pure helpers the live
 // website shell still needs — the nav-model flattener and the `?page=` not-found view — and the menu's rules both
-// surfaces ask: a file is one page (pagesNamedAgain), and which page is home (homePage). The ACTUAL
+// surfaces ask, through one reading of the menu (menuPages): a file is one page (pagesNamedAgain), and which page is home
+// (homePage). The ACTUAL
 // live website composition — number each page in its OWN native scope, harvest, merge ONE cross-reference registry,
 // render per page — moved to the shared browser-pure core (master-document/compose-site.js) that
 // BOTH surfaces (static build + live SPA) now call; browser.js's mountLiveWebsite drives it with
@@ -86,6 +87,20 @@ export function homePage(pages, again) {
     return { page: first, said: `the site's menu marks its first page, "${first.title}", -homepage, and no page +homepage: "${first.title}" is the home page all the same; mark the home page +homepage` };
   }
   return { page: marked[0] ?? first, said: null };
+}
+
+/**
+ * A website's menu read for its pages, the one reading both surfaces make (website.md, "Page identity", "The home page"):
+ * the items that name a page's file again (pagesNamedAgain), the home page (homePage), and what each says, in that order,
+ * which the site's build says among its messages and the live site in the console.
+ * @param {Array<object>} pages - the menu's pages, in its order (flattenNavPages)
+ * @param {(page: object) => string|null} fileOf - an item's file, as pagesNamedAgain takes it
+ * @returns {{ again: Map<object, { first: object, said: string|null }>, home: object|null, said: string[] }}
+ */
+export function menuPages(pages, fileOf) {
+  const again = pagesNamedAgain(pages, fileOf);
+  const home = homePage(pages, again);
+  return { again, home: home.page, said: [...[...again.values()].map((a) => a.said), home.said].filter(Boolean) };
 }
 
 // #404 routing invariant, point 3: a link whose target page is not among the emitted pages routes to

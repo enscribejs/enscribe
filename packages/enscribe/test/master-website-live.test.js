@@ -903,7 +903,8 @@ export async function run() {
 
   // ── The home page is the page an item marks +homepage (website.md, "The home page"; #833): the site's own address
   //    shows it, the site's name links to it, the menu keeps its order, and a page that is not there leads back to it;
-  //    two marked, the first is the home page, and the console says so once, naming both, as the site's build does ──
+  //    two marked, the first is the home page, and the console says so once, naming both, as the site's build does; an
+  //    item that names a page's file again marks that page ──
   {
     const { dom, orig } = installDom();
     const warned = [];
@@ -933,7 +934,13 @@ export async function run() {
       assert.equal(said.length, 1, `the console says it once: ${JSON.stringify(warned)}`);
       assert.match(said[0], /"About"/, 'it names the first');
       assert.match(said[0], /"Welcome"/, 'and the other');
-      console.log('PASS: the home page (live) is the page an item marks +homepage; two marked, the first is, said once naming both');
+      // An item that names a page's file again, marked +homepage: that page is the home page, as the site's build says.
+      dom.window.history.pushState(null, '', '?');
+      const again = site('', '').replace('</nav>', '<item src="marked-about.emd" +homepage | Start here>\n</nav>');
+      const root3 = await mountLiveWebsite('#root', again);
+      assert.ok(root3.querySelector('[data-enscribe-content]').innerHTML.includes('About the shore.'), 'an item marked +homepage that names a page\'s file again makes that page the home page');
+      assert.strictEqual(root3.querySelector('.enscribe-site-header .enscribe-site-brand').getAttribute('href'), '?page=about', "the site's name links to it");
+      console.log('PASS: the home page (live) is the page an item marks +homepage; two marked, the first is, said once naming both; an item named again marks its page');
     } finally {
       console.warn = consoleWarn;
       restoreDom(orig);

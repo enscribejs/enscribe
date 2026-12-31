@@ -207,12 +207,40 @@ build said it twice).
 The full identity model and its collision rules are owned by `spec-internal-links.md`; this section
 states how the website build applies them.
 
+## The home page
+
+Ariel, 30 December 2026 (#833): "It seems like we need to define what shows at the root URL." On the rule below:
+"Yes. Mark the home page." **The home page is the page of the first menu item marked `+homepage`. With no item marked,
+it is the menu's first page.** One function answers which page is home, `homePage`
+(`packages/enscribe/src/master-document/live-website.js`), and every place that needs the home page asks it:
+
+- the site's build writes the home page at the site's top, `index.html` (`spec-internal-links.md`, "The one exception:
+  the home page"), and its list of pages marks it (`pageAddresses`), from which the README's words and links are made
+  (`documentation.md`, "The README's words");
+- the live site shows the home page at its own address, with no `?page=`;
+- both link the site's name in the top bar to it, and the link on the not-found and failed pages.
+
+An example. A menu lists Blog, About and Welcome, and Welcome's item is `<item +homepage src=welcome.emd | Welcome>`. A
+visitor at the site's own address sees Welcome. The menu still lists Blog, About and Welcome, in that order. Blog and
+About are built where their files stand (`blog.html`, `about.html`).
+
+- `homepage` is an on/off setting of `<item>` (`packages/ehtml/elements/item.md`; `shorthand-syntax.md`, "Boolean
+  argument naming"). `+homepage` and `homepage=true` mark the page. `-homepage`, `homepage=false` and nothing mark
+  nothing. A bare `homepage` sets nothing, and the gate says so.
+- With two items marked, the first marked is the home page. The builds say so once, naming each marked page.
+- An item that names a page's file again (`spec-internal-links.md`, "A file is one page") leads to that page, so its mark
+  marks that page.
+- The menu's first page marked `-homepage`, with no page marked `+homepage`, is the home page all the same, and the
+  builds say so. An author who writes `-homepage` there means another page, and has not marked it: the message says
+  what was not done (a rare combination, which gets a warning and no more).
+
+The site's build says these among its messages (`readSitePages`); the live site says them in the console.
+
 ## URL schemes and the parity contract
 
 A page's static address is its file's place in the site's folder, not its place in the menu
 (`spec-internal-links.md`, "Output URLs — a page stands where its file stands"; #939): a group of the menu makes no
-folder. **The first nav page is the home page** — by position, the first page entry in the nav tree, *not* a flag:
-no code reads `+homepage` on an item — and it is the dist root statically, the default route live. The two render
+folder. **The home page** (above, "The home page") is the dist root statically, the default route live. The two render
 surfaces realize a page's place into a URL through **different schemes, by design**, selected by a scheme hook
 injected into the one cross-page href resolver:
 

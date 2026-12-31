@@ -99,7 +99,7 @@ typed there. The structural `src=` forms (`<section src>`, `<chapter src>`,
 
 | Tag | Pipe | Slash | Long | Notes |
 |---|---|---|---|---|
-| `<include>` | — | ✓ | — | Slash form only: `<include src=part.emd />` — a kwarg-only entry that splices and vanishes (it opens nothing, closes nothing, adds no structure). Paths resolve relative to the including file, recursively; a cycle renders the visible `??include cycle: …??` marker and assembly continues. Not allowed inside a `<minipage>` (the sealed box has no outward pulls). |
+| `<include>` | — | ✓ | — | Slash form only: `<include src=part.emd />` — a kwarg-only entry that splices and vanishes (it opens nothing, closes nothing, adds no structure). Paths resolve relative to the including file, recursively; a cycle renders the visible `??include cycle: …??` marker and assembly continues. Followed only at the top of its file, on a line of its own, outside any tag, quotation or list item; anywhere else, a `<minipage>` included, its file is not read and the page shows the include's box (`master-document.md`, "Where an include is followed"). |
 
 ### Block prose
 

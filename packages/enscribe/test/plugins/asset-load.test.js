@@ -580,6 +580,7 @@ export function run() {
     // Channel 1: the table node became a visible __asset-error.
     assert.equal(tableNode.tagname, '__asset-error', '#478: the table becomes a visible __asset-error');
     assert.match(tableNode.kwargs.message, /holds Markdown rows.*<include src=…>/, '#478: the flag names <include src=…>');
+    assert.match(tableNode.kwargs.message, /put the whole table, its <table md> tag too, in that file/, '#627: the form that works');
     assert.equal(tableNode.content, null, '#478: the rows are NOT delivered as content');
     // Channel 2: the warning, in the flag's words (#862).
     assert.ok(file._warnings.filter((w) => /<dataset> "d" holds Markdown rows.*<include src=…>/.test(w)).length === 1,

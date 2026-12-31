@@ -32,6 +32,7 @@
 import { isEnscribeTag } from '../core/tag.js';
 import { composeRel, lookedForFromTheTop, partNotRead, pathFromTheTop } from '../core/paths.js';
 import { placesInFile } from '../core/content-places.js';
+import { walkNormalize } from '../core/walkers/walk-normalize.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { endsABookPart } from '../interpreter/lib/back-matter.js';
@@ -75,9 +76,23 @@ function isSourceEntry(node) {
 }
 
 /**
+ * The blocks at the top of a file: the one place where assembly follows an include, or a structural entry that names a
+ * file (master-document.md §Transclusion, "Where an include is followed"). An include on a line of its own, outside any
+ * tag, quotation or list item, is one of them; a chapter's or a section's heading divides the file and holds nothing,
+ * so an include under it is one too. This answers "at the top" for every step that asks: the gate, the test of the
+ * project's files, both loops of assembly, and the step that marks every other include (markIncludesNotFollowed).
+ *
+ * @param {{ children?: object[] }} tree - a file's tree, as it was read
+ * @returns {object[]}
+ */
+export function blocksAtTheTop(tree) {
+  return tree?.children ?? [];
+}
+
+/**
  * The assembly gate (#426): does this PARSED document carry an actual src-bearing entry —
  * a structural `<section/chapter/… src>` or an `<include src>` — at the level the assembler
- * resolves them (the root)? This is the ONE detection authority, and it is deliberately
+ * resolves them (blocksAtTheTop)? This is the ONE detection authority, and it is deliberately
  * STRUCTURAL, never textual: a src-form inside a code fence, an inline-code span, or any
  * verbatim context parses as literal text, never as an enscribeTag, so documentation
  * examples can NEVER trigger assembly — by construction, not by pattern-dodging.
@@ -89,7 +104,7 @@ function isSourceEntry(node) {
  * text-reading, and the next author documenting any src form would re-trip it. Spec:
  * master-document.md §Transclusion — assembly triggers on parsed structure; verbatim content
  * never triggers it. Detection matches the assembler's own walk exactly: the same two
- * predicates over the same root-level children.)
+ * predicates over the same blocks, blocksAtTheTop.)
  *
  * Cost note (measured, 2026-07-13): a parse is ~50% of a full render on real docs pages
  * (Design: 33ms of 60ms), so callers do NOT parse an extra time for detection — every call
@@ -97,7 +112,7 @@ function isSourceEntry(node) {
  * assembleMasterDocument on the src path).
  */
 export function hasMasterSrcEntries(tree) {
-  return (tree?.children ?? []).some(isSourceEntry);
+  return blocksAtTheTop(tree).some(isSourceEntry);
 }
 
 /**
@@ -108,7 +123,42 @@ export function hasMasterSrcEntries(tree) {
  * Assembly still runs for it (hasMasterSrcEntries), to show each refused part's box.
  */
 export function namesFilesOfTheProject(tree) {
-  return (tree?.children ?? []).some((node) => isSourceEntry(node) && partNotRead(node.kwargs.src) === null);
+  return blocksAtTheTop(tree).some((node) => isSourceEntry(node) && partNotRead(node.kwargs.src) === null);
+}
+
+/**
+ * Mark every include, and every structural entry that names a file, that does not stand among the blocks at the top of
+ * its file (blocksAtTheTop): assembly follows only those (master-document.md §Transclusion, "Where an include is
+ * followed"). Each other one is shown where it stands as the include's box, with one sentence, the same wherever it
+ * stands, and the run is told that sentence once for it. A structural entry keeps its element, its heading as written,
+ * as when its file cannot be read (spliceSource). The file is not read. Run on the tree the reading made, before the
+ * structuring moves the blocks at the top into the document's parts.
+ *
+ * A box's words (a minipage's) are read in a run of their own, whose tree is no file: there nothing is at the top.
+ *
+ * @param {object} tree - the run's tree: a file's, or the files assembly put together
+ * @param {(sentence: string, node: object) => void} say - tells the run, at the entry
+ * @param {{ aFile?: boolean }} [o] - false for a box's words
+ */
+export function markIncludesNotFollowed(tree, say, { aFile = true } = {}) {
+  const blocks = blocksAtTheTop(tree);
+  const atTheTop = new Set(aFile ? blocks : []);
+  walkNormalize(blocks, (node) => isSourceEntry(node) && !atTheTop.has(node), (entry) => {
+    const sentence = notFollowedSentence(entry);
+    say(sentence, entry);
+    // The box stands at the entry's place, as the entry did: a reader of the page's tree beside the source's finds it.
+    const box = { ...entryBox(entry, sentence), position: entry.position };
+    if (!isMasterSrcEntry(entry)) return [box];
+    // The file the entry names, from the file it stands in (#619: its place says that file), as spliceSource composes it.
+    // The run has read every tag's words already, so a title it gives is a node, where assembly's is text read later.
+    return [entryElement(entry, [{ type: 'text', value: TITLE_MISSING }], composeRel(entry.position?.start?.file ?? '', entry.kwargs.src)), box];
+  });
+}
+
+// What happened, and what to do, said the same wherever the entry stands.
+function notFollowedSentence(node) {
+  return `<${node.tagname} src=${asWritten(node.kwargs.src)}> stands inside a tag, a quotation, a list item or a line ` +
+    'of text, so its file is not brought in: move it out to a line of its own.';
 }
 
 // The one spelling of a path (master-document.md §Path resolution, "One spelling"): composed in
@@ -196,7 +246,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
   const rootChain = selfSrc ? [chainLink(composeRel('', selfSrc), ctx)] : [];
   const out = [];
 
-  for (const node of master.children ?? []) {
+  for (const node of blocksAtTheTop(master)) {
     if (isSourceEntry(node)) {
       out.push(...spliceSource(node, '', rootChain, ctx));
       continue;
@@ -239,7 +289,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
 function loadFileBody(src, chain, ctx) {
   const tree = ctx.parse(ctx.readFile(ctx.resolve(src)));
   // #619: each place says the file it stands in, written once, as the file is read.
-  const kids = placesInFile(tree.children ?? [], src);
+  const kids = placesInFile(blocksAtTheTop(tree), src);
   const meta = kids.find((c) => isEnscribeTag(c, 'meta'));
   const metaTitle = fileTitle(meta, ctx);
 
@@ -326,7 +376,7 @@ function spliceSource(node, baseSrc, chain, ctx) {
     // this reader asks for. The box and the run say why.
     const sentence = `could not load <${node.tagname} src=${asWritten(node.kwargs.src)}>: ${notRead}`;
     ctx.warn(`include: ${sentence}`);
-    body = [structural ? masterSrcErrorNode(node.kwargs.src, sentence) : includeErrorNode(node.kwargs.src, sentence)];
+    body = [entryBox(node, sentence)];
   } else if (at >= 0) {
     // Cycle detection (§Recursion and cycles): the chain of including files is
     // tracked; re-entering a file already being spliced is the one prohibited
@@ -352,24 +402,44 @@ function spliceSource(node, baseSrc, chain, ctx) {
       const reason = readFailureReason(err);
       const sentence = `could not load <${node.tagname} src=${asWritten(written)}>${resolved}: ${reason}${reason === FILE_NOT_FOUND ? lookedForFromTheTop(composed) : ''}`;
       ctx.warn(`include: ${sentence}`);
-      body = [structural ? masterSrcErrorNode(written, sentence) : includeErrorNode(written, sentence)];
+      body = [entryBox(node, sentence)];
     }
   }
   if (!structural) return body;
 
-  // #506: trim ASCII spacing only, never a no-break or ideographic space in a pipe title.
-  const pipeTitle = typeof node.content === 'string' ? titleWords(node.content) : '';
   // Title precedence (spec): inline pipe override > the file's own title (fileTitle). With neither, the part has no title,
   // as one written in the main file with no title (#587; Ariel: "Treat like any other"): no word stands in for it.
-  const title = pipeTitle || metaTitle;
-  const marker = { ...node, kwargs: stripSrc(node.kwargs), content: title };
-  if (!isBookPartEntry(node)) return [marker, ...body];
-  // A part says the file it is written in (`_srcFile`), and so does each list of references its file writes, by any
-  // route (an <include> in it too): such a list stands in its part's own text, so a titled one is a section of the part
-  // and opens no part of its own (back-matter.js, endsABookPart). A list an <include> of the main file pulls in says
-  // none: it is the main file's, as if typed there (master-document.md §Citations).
+  const element = entryElement(node, metaTitle, composed);
+  if (!isBookPartEntry(node)) return [element, ...body];
+  // A part says the file it is written in (`_srcFile`, entryElement), and so does each list of references its file
+  // writes, by any route (an <include> in it too): such a list stands in its part's own text, so a titled one is a section
+  // of the part and opens no part of its own (back-matter.js, endsABookPart). A list an <include> of the main file pulls
+  // in says none: it is the main file's, as if typed there (master-document.md §Citations).
   const own = body.map((n) => (isEnscribeTag(n, 'bibliography') ? { ...n, _srcFile: composed } : n));
-  return [{ ...marker, _srcFile: composed }, ...own];
+  return [element, ...own];
+}
+
+// The title of a structural entry that writes none, whose file gives none (§Transclusion, point 2).
+const TITLE_MISSING = 'Title Missing';
+
+// The element a structural entry opens where it stands, its `src` taken off, whether its file is brought in or not
+// (§Transclusion, point 2; §Recursion and cycles): its title is the one the entry writes, else `untitled`; a book part
+// says the file it names (`_srcFile`). Assembly sees the title the entry writes as its text; a run, which has read it,
+// as its nodes. Shared by the splice and by the marking of an entry not followed (markIncludesNotFollowed), so the two
+// cannot differ.
+function entryElement(node, untitled, composed) {
+  // #506: trim ASCII spacing only, never a no-break or ideographic space in a pipe title (titleWords).
+  const written = typeof node.content === 'string' ? titleWords(node.content) : node.content;
+  const hasTitle = Array.isArray(written) ? written.length > 0 : Boolean(written);
+  const element = { ...node, kwargs: stripSrc(node.kwargs), content: hasTitle ? written : untitled };
+  return isBookPartEntry(node) ? { ...element, _srcFile: composed } : element;
+}
+
+// The box that says why a source entry's file is not brought in, of the entry's kind: a structural entry's own (#413 S1),
+// an include's own. The same for every reason: its name names no file of the project, it cannot be read, or the entry
+// does not stand at the top of its file. (A loop is the include chain's own box, spliceSource.)
+function entryBox(node, sentence) {
+  return isMasterSrcEntry(node) ? masterSrcErrorNode(node.kwargs.src, sentence) : includeErrorNode(node.kwargs.src, sentence);
 }
 
 // A `src` value spelled as an author writes it in a tag: bare when it can be (`src=ch/one.emd`), quoted

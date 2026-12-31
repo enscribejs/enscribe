@@ -421,7 +421,7 @@ Prose between the includes reads normally.
 Closing prose.
 ```>
 
-Each file splices at its spot — one continuous document. Paths resolve <b | relative to the including file>, recursively (an include inside <`results/tables.emd`> resolves against <`results/`>); includes may include to any depth. The one prohibited topology is a <b | cycle>, which renders a visible <`??include cycle: a.emd → b.emd → a.emd??`> marker at the offending splice and assembly continues. The same file included at two different sites is legal — pure substitution means it reads exactly as if typed at both places. Splices are block-level (v1); an <`<include>`> is not allowed inside a <`<minipage>`> (a sealed box has no outward pulls).
+Each file splices at its spot — one continuous document. Paths resolve <b | relative to the including file>, recursively (an include inside <`results/tables.emd`> resolves against <`results/`>); includes may include to any depth. The one prohibited topology is a <b | cycle>, which renders a visible <`??include cycle: a.emd → b.emd → a.emd??`> marker at the offending splice and assembly continues. The same file included at two different sites is legal — pure substitution means it reads exactly as if typed at both places. An include is followed only at the top of its file: on a line of its own, outside any tag, quotation or list item. Anywhere else, a <`<minipage>`> included, its file is not read, and the page shows a box that says so.
 
 <# Structured-data-container tags #>
 

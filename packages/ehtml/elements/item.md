@@ -30,6 +30,19 @@ enscribe_attributes:
         (#404/#417): interstitial content after an external item joins that
         item's page on both website surfaces, and inline items render (the
         earlier builder crash is fixed).
+  booleans:
+    homepage:
+      maps_to: data-homepage
+      default: false
+      notes: |
+        This item's page is the website's home page: a visitor at the site's
+        own address sees it, and the built site writes it at its top
+        (index.html). The menu keeps its order. With no item marked, the
+        menu's first page is the home page. Written +homepage (or
+        homepage=true); -homepage, homepage=false or its absence marks
+        nothing. A bare homepage sets nothing, and is said (shorthand-syntax.md,
+        "Boolean argument naming"). With two items marked, the first is the
+        home page, and the build says so (website.md, "The home page"; #833).
 content:
   shape:
     - element: body
@@ -50,6 +63,8 @@ A page in a website `<nav>` (#246). A nav entry *is* a page — there is no sepa
 - **Inline** — `<item | Welcome>` followed by body content authored in the master, peer-closed by the next entry (the `<section | Title>` model). So a website, like an article, mixes inline and referenced content freely.
 
 Both forms are short-form (pipe/`src`) leaves; the body of an inline page is the following sibling blocks, not nested content. The `enscribeWebsiteStructuring` plugin records each page in the nav model with a `?page=` slug (sourced from the menu title, falling back to the `src` filename stem). The website render (S2) turns each entry into a routed page; S1 does not load external pages.
+
+The item marked `+homepage` is the website's home page, wherever it stands in the menu: `<item +homepage src="welcome.emd" | Welcome>`. With no item marked, the menu's first page is the home page.
 
 ## See also
 

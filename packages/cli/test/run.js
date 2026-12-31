@@ -45,6 +45,7 @@ import { run_tests as runDataTableCaptionTests } from './data-table-caption.test
 import { run_tests as runExhibitCaptionFirstTests } from './exhibit-caption-first.test.js';
 import { run_tests as runMasterDocumentTests } from './master-document.test.js';
 import { run_tests as runAssemblyTransclusionTests } from './assembly-transclusion.test.js';
+import { run_tests as runIncludeNotFollowedTests } from './include-not-followed.test.js';
 import { run_tests as runEmbeddedAssetTests } from './embedded-asset.test.js';
 import { run_tests as runFreshEngineTests } from './fresh-engine.test.js';
 import { run_tests as runBuildLiveTests } from './build-live.test.js';
@@ -146,6 +147,7 @@ try {
   runRoundtripComplexTests();
   runMasterDocumentTests(); // #190: multi-file master-document walking skeleton
   runAssemblyTransclusionTests(); // #404/#417: transclusion assembly — substitution-before-structure
+  runIncludeNotFollowedTests(); // #627: an include not at the top of its file, on every way of building
   runEmbeddedAssetTests(); // #190: <data> embedded-png asset → numbered figure via src="@id"
   runFreshEngineTests(); // the browser tests run the engine built from the tree they sit in
   runBuildLiveTests(); // #215: enscribe build --live (the live-folder build helper)

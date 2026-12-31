@@ -97,7 +97,12 @@ A website's menu can name one file twice, to list its page under two groups. Bot
 entries lead to the one page. The page takes what you type after the first entry.
 What you type after the second is not shown, and the build says so.
 
-<# <`<include>`>: splice anything, anywhere #>
+The first page of a website's menu is its home page: a visitor at the site's own
+address sees it. To make another page the home page, mark its entry with
+<`+homepage`>, as in <`<item +homepage src=welcome.emd | Welcome>`>. The menu keeps
+its order.
+
+<# <`<include>`>: splice a file, on a line of its own #>
 
 The structural <`src`> forms are shorthand for one primitive: <`<include>`>. An
 <`<include>`> splices a file at its own position and does nothing else — it opens no
@@ -118,6 +123,18 @@ Closing prose.
 
 Each file drops in at its spot and the whole reads as one continuous document. An
 included file may itself include others, to any depth.
+
+An include is followed only at the top of its file: on a line of its own, outside any
+tag, quotation or list item. An include under a chapter's or a section's heading is at
+the top too, because the heading divides the file and holds nothing. Inside a box, a
+quotation, a list item or a line of text, Enscribe does not follow the include. It does
+not read the file, and the page shows a box where the include stands:
+
+<blockquote | <`??<include src=methods.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.??`>>
+
+The command line says the same sentence once, with the line of the include. To keep a
+box's words in a file of their own, put the whole box in that file, and include the
+file on a line of its own.
 
 The one topology enscribe will not follow is a <b | cycle> — a file that includes
 itself, directly or through a chain that leads back to it. Rather than loop forever,

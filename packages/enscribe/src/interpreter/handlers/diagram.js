@@ -14,7 +14,7 @@
 // admitted here.
 
 import { extractFrameableChildren, renderFrameable, buildSourceDisclosure } from '../lib/frameable.js';
-import { settingAt } from '../lib/config-helpers.js';
+import { readSettingBool } from '../lib/config-helpers.js';
 
 /**
  * Build a per-engine render handler. Every external diagram engine (mermaid,
@@ -48,8 +48,8 @@ function makeEngineHandler(engine) {
     const pre = { type: 'element', tagName: 'pre', properties: wrapperProps, children: [{ type: 'text', value: source }] };
     // #19: the "See source" disclosure follows the diagram, and its figure when it has one, so that a figure's caption
     // is its last child (#894).
-    // `show-source` as the file the diagram is written in says it (settingAt; master-document.md, §<config>).
-    const shown = settingAt(opts?.file, 'show-source', node) === true;
+    // `show-source` as the file the diagram is written in says it (readSettingBool; master-document.md, §<config>).
+    const shown = readSettingBool(opts?.file, 'show-source', node, false);
     const withSource = (block) => (shown ? { type: 'root', children: [block, buildSourceDisclosure(source)] } : block);
     // As a drawing: no <figure> when there is no caption, title or number, only the <pre>; otherwise the <pre> stands in
     // a <figure> with them, and keeps its id (#894; frameable.md, "Figure-wrapped members").

@@ -24,13 +24,14 @@
 // the same key. Document-order traversal is preserved.
 //
 // Each <config>'s settings are the file's it is written in (master-document.md, §<config>): the main file's go into
-// file.data.enscribeConfig, as always; a part's own file's (the place says it: partFile) into its own map, which
-// settingAt (lib/config-helpers.js) reads. A setting a part's own file may not set (settingHoldsForPart) is said
-// there, `config:not-in-part`, and goes into no map.
+// file.data.enscribeConfig, as always; a part's own file's (the nearest of the parts its place says: partFiles) into
+// its own map, which settingAt (lib/config-helpers.js) reads. A setting a part's own file may not set
+// (settingHoldsForPart) is said there, `config:not-in-part`, and goes into no map. A box's own run (a minipage's
+// words, read in a run of their own) is no file: every <config> in it is the box's own (minipage.md), as before.
 
 import { isEnscribeTag } from '../../core/tag.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_PART_SETTINGS } from '../../core/file-data-keys.js';
-import { placePartFile } from '../../core/message-file.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_PART_SETTINGS, ENSCRIBE_MINIPAGE_SUBRUN } from '../../core/file-data-keys.js';
+import { placeParts } from '../../core/message-file.js';
 import { settingHoldsForPart } from '../lib/config-options-doc.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { validateConfigValue, isRetiredConfigValue, isBooleanConfigKwarg } from '../lib/apparatus-allowlists.js';
@@ -70,9 +71,10 @@ export function enscribeConfigDiscovery() {
     const config = new Map();
     // Each part's own file's settings, by the file (master-document.md, §<config>).
     const parts = new Map();
+    const box = Boolean(file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]);
 
     visitConfigs(tree.children ?? [], (node) => {
-      const part = placePartFile(node.position);
+      const part = box ? '' : (placeParts(node.position)[0] ?? '');
       const settings = part ? (parts.get(part) ?? parts.set(part, new Map()).get(part)) : config;
       // A flag is kept with the tag's flags (shorthand-syntax.md, "Boolean argument naming"), whichever way it was written
       // (`+toc`, `toc=true`): it is the setting, `true` or `false`, in the one form the gate gave it, which every reader of
@@ -104,8 +106,7 @@ export function enscribeConfigDiscovery() {
     if (file) {
       file.data ??= {};
       file.data[ENSCRIBE_CONFIG] = config;
-      // Which file names each part's own file, as assembly recorded it on the tree, for settingAt to go outward.
-      if (parts.size) file.data[ENSCRIBE_PART_SETTINGS] = { maps: parts, parents: tree.data?.enscribeParts ?? {} };
+      if (parts.size) file.data[ENSCRIBE_PART_SETTINGS] = parts;
       else delete file.data[ENSCRIBE_PART_SETTINGS];
     }
   };

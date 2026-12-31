@@ -155,10 +155,10 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    **Settings tell the two apart.** A file that a part names keeps its own `<config>`, which holds
    for what that file holds (§`<config>`). A file that an `<include>` names is read as if typed
    where it stands, its `<config>` too, so its settings are those of the file that includes it.
-   Assembly writes into every place it reads the part's own file whose settings hold there
-   (`partFile`, beside the place's `file`; `recursive-content-spec.md`, "A place says its file"),
-   and records on the tree it gives which file names each part's own file (`data.enscribeParts`),
-   so every caller of assembly hands the run the same record.
+   Assembly writes into every place it reads the parts' own files whose settings hold there,
+   nearest first (`partFiles`, beside the place's `file`; `recursive-content-spec.md`, "A place
+   says its file"), so every caller of assembly hands the run the same record, and a file named at
+   two places takes each place's settings.
 
 ### Path resolution
 
@@ -859,6 +859,8 @@ written in its own file).
 - Where a part's own file and a file that names it both set a setting, the part's own file wins:
   the setting written nearest to what it governs wins.
 - Within one file, a later `<config>` replaces an earlier one, setting by setting.
+- A box read in a run of its own (a `<minipage>`'s words) is no file: a `<config>` in it is the box's
+  own, whichever file the box stands in (`minipage.md`).
 - A part's own heading, and so its number, is written where the part is named: a chapter named in
   the main file is numbered by the main file's settings, and its sections by its own file's. A box's
   own number is set outside its body in the same way (`minipage.md`).

@@ -177,6 +177,79 @@ export async function run() {
     passed++;
   }
 
-  console.log(`part-settings: ${passed}/10 passed`);
-  assert.equal(passed, 10, 'every case ran');
+  // 11. A section made from a Markdown heading stands where the heading was written: its file's setting numbers it.
+  {
+    const on = numbers(read({ 'main.emd': BOOK(), 'one.emd': '<meta title="Herons" />\n\n<config +number-sections />\n\n# Wading\n\nHerons wade.\n', 'two.emd': TWO() }).html);
+    assert.equal(on.Wading, '1.1', `a Markdown heading in chapter one's file is numbered by it: ${JSON.stringify(on)}`);
+    const off = numbers(read({ 'main.emd': BOOK('<config +number-sections />'), 'one.emd': '<meta title="Herons" />\n\n<config -number-sections />\n\n# Wading\n\nHerons wade.\n', 'two.emd': TWO() }).html);
+    assert.equal(off.Wading, null, `and left unnumbered by it: ${JSON.stringify(off)}`);
+    console.log("PASS: a section made from a Markdown heading takes its own file's setting");
+    passed++;
+  }
+
+  // 12. A section file named by a chapter file that sets nothing itself takes the chapter file's setting, two levels out.
+  {
+    const n = numbers(read({
+      'main.emd': BOOK('<config +number-sections />'),
+      'one.emd': '<meta title="Herons" />\n\n<config -number-sections />\n\n<section src=deep.emd | Deep>\n',
+      'deep.emd': '<## Below ##>\n\nMud.\n', 'two.emd': TWO(),
+    }).html);
+    assert.deepEqual([n.Herons, n.Deep, n.Below, n.Hunting], ['1', null, null, '2.1'], `deep.emd takes one.emd's setting: ${JSON.stringify(n)}`);
+    console.log("PASS: a part's file that sets nothing takes the setting of the file that names it, and so outward");
+    passed++;
+  }
+
+  // 13. One part's file named by two chapters takes, at each place, the settings of the chapter that names it there.
+  {
+    const { html } = read({
+      'main.emd': BOOK('<config +number-sections />'),
+      'one.emd': '<meta title="Herons" />\n\n<config -number-sections />\n\n<section src=shared.emd | Shared>\n',
+      'two.emd': '<meta title="Owls" />\n\n<section src=shared.emd | Shared>\n',
+      'shared.emd': '<## Deep ##>\n\nDown.\n',
+    });
+    const deep = [...html.matchAll(/<h4>([\s\S]*?)Deep<\/h4>/g)].map((m) => m[1].match(/<section-number>([^<]*)</)?.[1] ?? null);
+    assert.deepEqual(deep, [null, '2.1.1'], `the shared file: unnumbered in chapter one, numbered in chapter two: ${JSON.stringify(deep)}`);
+    console.log("PASS: a part's file named by two chapters takes each chapter's settings");
+    passed++;
+  }
+
+  // 14. number-depth in a chapter's own file: its own depth, for it alone.
+  {
+    const n = numbers(read({
+      'main.emd': BOOK('<config +number-sections />'),
+      'one.emd': '<meta title="Herons" />\n\n<config number-depth=2 />\n\n<# Wading #>\n\n<## Feeding ##>\n\nFish.\n',
+      'two.emd': '<meta title="Owls" />\n\n<# Hunting #>\n\n<## Listening ##>\n\nMice.\n',
+    }).html);
+    assert.deepEqual([n.Wading, n.Feeding, n.Hunting, n.Listening], ['1.1', null, '2.1', '2.1.1'], `each chapter's own depth: ${JSON.stringify(n)}`);
+    console.log("PASS: number-depth in a chapter's own file holds for it alone");
+    passed++;
+  }
+
+  // 15. A section's own file numbers what it holds, though its own heading, named in the main file, is not numbered:
+  // the heading counts in its level, as a chapter does.
+  {
+    const n = numbers(read({
+      'main.emd': '<meta type=article title="Wetlands" />\n\n<section src=s1.emd | Reeds>\n\n<section src=s2.emd | Mud>\n',
+      's1.emd': '<config +number-sections />\n\n<## Roots ##>\n\nDeep.\n', 's2.emd': '<## Worms ##>\n\nMany.\n',
+    }).html);
+    assert.deepEqual([n.Reeds, n.Roots, n.Mud, n.Worms], [null, '1.1', null, null], `s1.emd numbers what it holds: ${JSON.stringify(n)}`);
+    console.log("PASS: a section's own file numbers what it holds under its unnumbered heading");
+    passed++;
+  }
+
+  // 16. A box in a chapter's own file keeps its own <config>: the box is read in a run of its own, whose settings are its.
+  {
+    const { html, messages } = read({
+      'main.emd': BOOK(),
+      'one.emd': ONE('', '\n<fig #fig:heron src=pic.svg alt="A heron" | A heron.>\n\n<minipage #mp:c |\n<config xref-prefix-fig=Bird. />\nInside: <xref @fig:heron>.\n>\n'),
+      'two.emd': TWO(),
+    });
+    assert.ok(/Inside: <a[^>]*>Bird\. 1</.test(html), `the box's own setting holds in the box: ${(html.match(/Inside: [^\n]{0,120}/) ?? [''])[0]}`);
+    assert.deepEqual(said(messages, 'config:not-in-part'), [], 'nothing is said of it');
+    console.log("PASS: a box in a chapter's own file keeps its own <config>");
+    passed++;
+  }
+
+  console.log(`part-settings: ${passed}/16 passed`);
+  assert.equal(passed, 16, 'every case ran');
 }

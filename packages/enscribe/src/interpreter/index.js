@@ -224,7 +224,7 @@ import { applyToc, readTocConfig, applyConfigToc, dropUnlistedAddresses } from '
 // on-this-page identically (it silently ignored the first three before). Lives in interpreter/lib
 // (not master-document) so importing it here is no cycle.
 import { resolveBookNavConfig } from './lib/book-nav-config.js';
-import { readConfigBool, settingAt } from './lib/config-helpers.js';
+import { readConfigBool, readSettingBool } from './lib/config-helpers.js';
 // #33 / #333: the margin column. applySidenotes relocates margin-note content into
 // the margin — every numbered note when note-position=margin, or just the per-note
 // `<note position=margin>` otherwise; markMarginLayout establishes the shared margin
@@ -432,11 +432,11 @@ function resolveOption(options, optKey, configMap, cfgKey, dflt) {
 // construction (it clears the whole stream regardless of who added what).
 // Exported for a third phase outside this package: the JATS export, which adds its
 // own two events to the run's file after the run, ends with the same clear (#576).
-// Each message is hushed by the `quiet` of the file it is about (settingAt, at the message's place;
+// Each message is hushed by the `quiet` of the file it is about (readSettingBool, at the message's place;
 // master-document.md, §<config>): a part's own file may hush what is said of it, or not, whatever the main file says.
 export function suppressMessagesIfQuiet(file) {
   if (!file || !Array.isArray(file.messages) || file.messages.length === 0) return;
-  const kept = file.messages.filter((message) => settingAt(file, 'quiet', message.place) !== true);
+  const kept = file.messages.filter((message) => !readSettingBool(file, 'quiet', message.place, false));
   if (kept.length !== file.messages.length) file.messages.splice(0, file.messages.length, ...kept);
 }
 

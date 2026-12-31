@@ -1,30 +1,44 @@
 // Shared config-reading helpers for the interpreter plugins.
 import { findTag } from './ast-helpers.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_PART_SETTINGS } from '../../core/file-data-keys.js';
-import { placePartFile } from '../../core/message-file.js';
+import { placeParts } from '../../core/message-file.js';
 
 /**
  * The value of a setting where it governs (master-document.md, §<config>): the one reader every reader of a setting
  * that a part's own file may set asks, so that none decides on its own where a setting comes from. The nearest file
- * that sets it wins: the part's own file the place says (`partFile`, which assembly writes), then the file that names
- * that one, and so outward, then the main file. `undefined` where no file sets it: the reader's default applies.
+ * that sets it wins: the parts' own files the place says, nearest first (`partFiles`, which assembly writes for each
+ * splice), then the main file. `undefined` where no file sets it: the reader's default applies.
  *
  * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file, which holds the settings
  * @param {string} key - the setting's name
- * @param {object|null|undefined} at - the node the setting governs (its place says its part), or a place itself
+ * @param {object|null|undefined} at - the node the setting governs (its place says its parts), or a place itself; none
+ *   for the main file's setting
  * @returns {*} the setting's value (`true`/`false` for a flag), or undefined
  */
 export function settingAt(file, key, at) {
   const parts = file?.data?.[ENSCRIBE_PART_SETTINGS];
   if (parts) {
-    const seen = new Set();
-    for (let part = placePartFile(at?.position ?? at); part && !seen.has(part); part = parts.parents[part] ?? '') {
-      seen.add(part);
-      const own = parts.maps.get(part);
+    for (const part of placeParts(at?.position ?? at)) {
+      const own = parts.get(part);
       if (own?.has(key)) return own.get(key);
     }
   }
   return file?.data?.[ENSCRIBE_CONFIG]?.get?.(key);
+}
+
+/**
+ * An on/off setting where it governs (settingAt): `true` or `false` as the nearest file that sets it gives it (the gate
+ * gives a flag in that one form), else `defaultValue`.
+ *
+ * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file
+ * @param {string} key - the setting's name
+ * @param {object|null|undefined} at - the node the setting governs, or a place
+ * @param {boolean} defaultValue - the value where no file sets it
+ * @returns {boolean}
+ */
+export function readSettingBool(file, key, at, defaultValue) {
+  const setting = settingAt(file, key, at);
+  return setting === undefined ? defaultValue : setting === true;
 }
 
 /**

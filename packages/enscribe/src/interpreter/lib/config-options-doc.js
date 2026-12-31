@@ -181,7 +181,7 @@ export const CONFIG_OPTIONS_DOC = [
   { key: 'strict-mode', family: 'Display / DSL / strict', type: 'valued', values: 'off | sigil | canonical', default: 'off', scope: 'all',
     description: 'The strictness register switch. off = all registers interpret; sigil = the markdown register is off; canonical = markdown AND sigils are off (only canonical tags).' },
   { key: 'quiet', holdsFor: 'part', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',
-    description: 'Suppress THIS document’s authoring warnings (raw-HTML passthrough, mis-placed apparatus, …) from build/console output. Page-scoped — a quiet page hushes while other pages still warn. Gates emission only; rendering and the inline error markers are unchanged. The supported way to quiet teaching/demo pages that deliberately show warnings-worthy markup.' },
+    description: 'Suppress THIS document’s authoring warnings (raw-HTML passthrough, mis-placed apparatus, …) from build/console output. File-scoped — a quiet file hushes what is said of it while other files still warn: the main file’s hushes the whole document, and a chapter or section kept in its own file may set its own. Gates emission only; rendering and the inline error markers are unchanged. The supported way to quiet teaching/demo pages that deliberately show warnings-worthy markup.' },
 ].filter((e) => !e.skip);
 
 /** Whether a part's own file may set a setting for what it holds (master-document.md, §<config>): `holdsFor: 'part'`. */

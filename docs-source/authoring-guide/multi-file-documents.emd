@@ -99,6 +99,16 @@ child file's own title; drop the pipe and the child's <`<title>`> is used instea
 When neither gives a title, the chapter has none, like a chapter written in the book
 with no title: where the book numbers its chapters, its number stands alone.
 
+A chapter or a section kept in its own file can set some settings for itself, with a
+<`<config>`> in that file: <`<config -number-sections />`> at the top of
+<`origins.emd`> leaves that chapter's sections unnumbered, while the book numbers the
+others. Its own numbering, <`show-source`>, <`parse-data-tables`> and <`quiet`> win
+over the main file's, for what the file holds. Any other setting, such as <`toc`> or
+<`theme`>, is the whole book's: written in a chapter's file, it is not used, and
+Enscribe says so. The list of every setting, <xref @sec:config-options>, says which
+ones a chapter's file can set. A file brought in with <`<include>`> counts as if typed
+where it stands.
+
 A website's menu can name one file twice, to list its page under two groups. Both
 entries lead to the one page. The page takes what you type after the first entry.
 What you type after the second is not shown, and the build says so.

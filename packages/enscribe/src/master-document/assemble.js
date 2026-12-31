@@ -211,7 +211,7 @@ export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc 
 const DEFERRED_MARKERS = new Set(['toc']);
 // A child's <meta> is the master's to declare (its <meta type> picks the document class), so it is taken out of a
 // child, which gives only its title. A child's <config> stays where it stands: its settings are the file's
-// (master-document.md, §<config>), and the run reads them through the place each node says (partFile). A child's
+// (master-document.md, §<config>), and the run reads them through the place each node says (partFiles). A child's
 // <data> is NOT stripped — it is HOISTED so its <library> sources join the project-wide citation registry (#190).
 const CHILD_STRIP_APPARATUS = new Set(['meta']);
 
@@ -237,8 +237,7 @@ const CHILD_STRIP_APPARATUS = new Set(['meta']);
  */
 export function assembleMasterDocument({ source, readFile, resolve, parse, warn = () => {}, selfSrc = '', onRead = null, here = null }) {
   const master = parse(source);
-  // `parts`: which file names each part's own file (master-document.md, §<config>), for the run's reader of settings.
-  const ctx = { readFile, resolve, parse, warn, onRead, here, parts: {} };
+  const ctx = { readFile, resolve, parse, warn, onRead, here };
   // #424: the include chain is seeded with the master's OWN (master-relative) name when the
   // caller knows it, so a chain that leads back to the master (a → b → a where a is the
   // master) flags at the FIRST re-entry. Without it the cycle still terminates — the repeat
@@ -251,7 +250,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
 
   for (const node of blocksAtTheTop(master)) {
     if (isSourceEntry(node)) {
-      out.push(...spliceSource(node, '', rootChain, ctx, ''));
+      out.push(...spliceSource(node, '', rootChain, ctx, []));
       continue;
     }
 
@@ -271,8 +270,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
     out.push(node);
   }
 
-  // The record goes with the tree, so every caller of assembly hands the run the same (master-document.md, "The model").
-  return Object.keys(ctx.parts).length ? { type: 'root', children: out, data: { enscribeParts: ctx.parts } } : { type: 'root', children: out };
+  return { type: 'root', children: out };
 }
 
 /**
@@ -290,14 +288,13 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  * @param {object}   ctx   - { readFile, resolve, parse, warn }
  * @returns {{ body: object[], metaTitle: string }}
  */
-function loadFileBody(src, chain, ctx, structural, partFile) {
+function loadFileBody(src, chain, ctx, structural, parts) {
   const tree = ctx.parse(ctx.readFile(ctx.resolve(src)));
-  // The part's own file whose settings hold here (master-document.md, §<config>): this file, when a part names it;
-  // else the including place's, as if typed there. The first naming of a part's file says the file that names it.
-  const partHere = structural ? src : partFile;
-  if (structural && !(src in ctx.parts)) ctx.parts[src] = partFile;
-  // #619: each place says the file it stands in, written once, as the file is read, and the part whose settings hold.
-  let kids = placesInFile(blocksAtTheTop(tree), src, partHere);
+  // The parts' own files whose settings hold here, nearest first (master-document.md, §<config>): this file before the
+  // naming place's, when a part names it; else the including place's, as if typed there. Each splice has its own.
+  const partsHere = structural ? [src, ...parts] : parts;
+  // #619: each place says the file it stands in, written once, as the file is read, and the parts whose settings hold.
+  let kids = placesInFile(blocksAtTheTop(tree), src, partsHere);
   let metaTitle = fileTitle(titleBlockOf({ children: kids }), ctx);
   // The rule is the file's (title.md, "Semantic intent"; master-document.md, "Title precedence"): a part's file with no
   // title in its <meta> takes the first <title> at its top as its title, which leaves the body as the <meta> does. An
@@ -327,7 +324,7 @@ function loadFileBody(src, chain, ctx, structural, partFile) {
     }
     if (isEnscribeTag(c) && CHILD_STRIP_APPARATUS.has(c.tagname)) continue;
     if (isSourceEntry(c)) {
-      body.push(...spliceSource(c, src, chain, ctx, partHere));
+      body.push(...spliceSource(c, src, chain, ctx, partsHere));
       continue;
     }
     let node = c;
@@ -383,7 +380,7 @@ const chainLink = (name, ctx) => ({ name, file: ctx.here == null ? name : pathFr
 // kinds occur in any loaded file and share one ancestor chain. Only the splice can fail: on a cycle or
 // an unreadable file it becomes the flagged box, and a structural entry's element still opens with
 // its title and number (master-document.md §Recursion and cycles).
-function spliceSource(node, baseSrc, chain, ctx, partFile) {
+function spliceSource(node, baseSrc, chain, ctx, parts) {
   const composed = composeRel(baseSrc, node.kwargs.src);
   const structural = isMasterSrcEntry(node);
 
@@ -415,7 +412,7 @@ function spliceSource(node, baseSrc, chain, ctx, partFile) {
   } else {
     if (ctx.onRead) ctx.onRead(composed, baseSrc, structural);
     try {
-      ({ body, metaTitle } = loadFileBody(composed, [...chain, link], ctx, structural, partFile));
+      ({ body, metaTitle } = loadFileBody(composed, [...chain, link], ctx, structural, parts));
     } catch (err) {
       // One wording for both kinds of entry, the same on the page and in the message (#620): the tag
       // and path as the author wrote them, the path they resolved to inside the document when that

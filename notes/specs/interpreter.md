@@ -505,12 +505,12 @@ record at `file.data.enscribePartSettings`, which `settingAt`
 **What it does:** Descends the tree — both mdast `children` and
 `enscribeTag` `content` — so deeply-nested `<config>` blocks are read, not
 only root-level ones. For each `enscribeTag` with `tagname === 'config'`, it reads all
-kwargs and adds them to the map of the file the tag is written in: the place
-of the tag says the part's own file whose settings hold there (`partFile`,
-which assembly writes beside the place's file; none for the main file's), and
-the record on the tree (`data.enscribeParts`) says which file names each part's
-own file, for `settingAt` to go outward. Within a file, later `<config>` blocks
-override earlier ones for the same key. A setting
+kwargs and adds them to the map of the file the tag is written in: the nearest
+of the parts' own files its place says (`partFiles`, which assembly writes
+beside the place's file, nearest first; none for the main file's). `settingAt`
+goes outward along the same list. In a box's own run every `<config>` is the
+box's. Within a file, later `<config>` blocks override earlier ones for the
+same key. A setting
 that a part's own file may not set (its entry in the list of settings has no
 `holdsFor: 'part'`) is said there, `config:not-in-part`, and enters no map.
 

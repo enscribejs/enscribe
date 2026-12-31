@@ -7,7 +7,7 @@
 //
 // Priority: the tag's flag > the nearest file's setting (settingAt) > default.
 
-import { settingAt } from './config-helpers.js';
+import { readSettingBool } from './config-helpers.js';
 
 /**
  * Read a flag of a node, falling back to the setting of the nearest file that sets it, where the node stands
@@ -26,7 +26,6 @@ export function readBoolKwarg(node, key, file, configKey, defaultValue = true) {
   if (node.booleans?.[key] !== undefined) {
     return node.booleans[key];
   }
-  // 2. The setting where the node stands, as the gate gave it (`true` or `false`), then 3. the hardcoded default.
-  const setting = file && configKey ? settingAt(file, configKey, node) : undefined;
-  return setting === undefined ? defaultValue : setting === true;
+  // 2. The setting where the node stands (readSettingBool), then 3. the hardcoded default.
+  return file && configKey ? readSettingBool(file, configKey, node, defaultValue) : defaultValue;
 }

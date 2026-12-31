@@ -183,7 +183,7 @@ A document can have multiple `<config>` blocks. Those in one file are merged, an
 
 - Configuration spread across the document for organizational reasons.
 - Modular configuration when content is composed from multiple sources: a file brought in with `<include>` adds its settings to the file that includes it.
-- Settings for one part: a chapter kept in a file of its own sets, in that file, the settings a part may set (its numbering, `show-source`, `parse-data-tables` and `quiet`), and its own win. Another setting written there holds for the whole document, so the run says so and does not use it.
+- Settings for one part: a chapter kept in a file of its own sets, in that file, the settings a part may set (its numbering, `show-source`, `parse-data-tables` and `quiet`), and its own win. Any other setting is one for the whole document: written there, it is not used, and the run says so.
 
 For most documents, a single `<config>` block at the back is the cleanest pattern.
 

@@ -737,7 +737,9 @@ function headingToSection(node) {
     type: 'paragraph',
     children: node.children ?? [],
   };
-  return makeTag(tagname, [paragraph]);
+  // The section stands where its heading was written, as every lifted form does (standingWhere): its place says its file
+  // and the part whose settings hold there (master-document.md, §<config>), which its numbering asks.
+  return standingWhere(node, makeTag(tagname, [paragraph]));
 }
 
 // The depths a Markdown heading passes through as a literal <hN> (DESIGN.md, "The <h4>–<h6>

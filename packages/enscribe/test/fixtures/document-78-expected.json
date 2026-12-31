@@ -1296,7 +1296,19 @@
                                 }
                               }
                             }
-                          ]
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 29,
+                              "column": 1,
+                              "offset": 628
+                            },
+                            "end": {
+                              "line": 29,
+                              "column": 23,
+                              "offset": 650
+                            }
+                          }
                         },
                         {
                           "type": "element",

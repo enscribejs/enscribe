@@ -56,11 +56,13 @@ simply `toc-location: right` (or `left`): a sidebar location is sticky and scrol
 
 Both may be set in a part's own file, for what that file holds (`master-document.md`, §`<config>`), as may
 `number-<kind>` for each numbered kind. A chapter whose own file turns `number-sections` off has no numbered
-sections, though the book numbers its other chapters' sections. A section whose file gives it no number, by
-`number-sections` or `number-depth`, is outside the numbered sequence, as one marked `-numbered` is: the count of
-its level does not advance, and what it holds is not numbered. A chapter's own number is set where the chapter is
-named, by the main file's settings. Its sections' numbers start with it wherever the book numbers its chapters, as
-its elements' numbers do, whether or not its heading shows the number. The contents settings are the document's.
+sections, though the book numbers its other chapters' sections. A heading its file gives no number, by
+`number-sections` or `number-depth`, shows none, but counts in its level, as a chapter does: what it holds is numbered
+under it where its own file numbers it, so a section's own file can number its sub-sections ("1.1") under a heading the
+main file leaves unnumbered. (A heading marked `-numbered` is outside the sequence: its level's count does not advance,
+and what it holds is not numbered.) A chapter's own number is set where the chapter is named, by the main file's
+settings, and its sections' numbers start with it whether or not its heading shows the number. The contents settings
+are the document's.
 
 ## Listing depth and numbering depth are independent
 

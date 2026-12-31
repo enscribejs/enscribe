@@ -52,20 +52,26 @@ and Quarto-perfection are post-launch.
   the display channel. Draws from the HTML-output epic. (#147, #117)
 - **JATS.** The archival/semantic export translation, hardened — export gaps,
   `enscribe fetch`, and import round-trip. (#136, #118, #142)
-- **v0.6.0 — Advanced layout.** Multi-column, figure placement, the harder display
-  surfaces. (#34, #35, #116, #164)
-- **v0.6.0 — eHTML written by hand.** A document written in HTML works as a custom
-  element: in a browser with one script tag, and as a built file that needs no
-  JavaScript. Shorthand documents keep today's page meanwhile
-  (`notes/specs/ehtml-spelling.md`).
+- **v0.6.0 — The solid basis.** Enscribe's own mistakes fixed before any new feature;
+  the state of import and export made solid and said in the docs; a modest review of
+  the code, and the fixes it finds (`notes/decisions.md`, "The order of the work";
+  Ariel, 24 and 31 December).
+- **After v0.6.0 — An export that says what it cannot carry.** Its design waits until
+  after v0.6.0 (Ariel, 31 December); until then each loss is listed on the docs page
+  "What translates".
+- **v0.7.0 — The eHTML release.** First the eHTML library: a document written in HTML
+  works as a custom element, in a browser with one script tag, and as a built file that
+  needs no JavaScript. Then the shorthand on the eHTML path: a shorthand document is
+  turned into eHTML and shown the same way, the editor follows, and the page's own tags
+  and render mode go (`notes/specs/ehtml-spelling.md`, "While both forms make pages").
+  Then the docs brought up to date and the docs site refined.
+- **Advanced layout.** Multi-column, figure placement, the harder display surfaces,
+  held in the "After feedback" milestone. (#34, #35, #116, #164)
 - **Data model.** Config-as-data and the document data block, settled and built.
   (#102, #134, #166, #168)
 - **Interchange.** Quarto round-trip + LaTeX/DOCX import-export. Draws from the
   Interchange epic. (#187, #188, #189)
-- **v0.7.0 — The shorthand on the eHTML path.** A shorthand document is turned into
-  eHTML and shown the same way, the editor follows, and the page's own tags and
-  render mode go (`notes/specs/ehtml-spelling.md`, "While both forms make pages").
-- **Later releases (v0.7.0, v0.8.0).** Post-launch polish and features, held in
+- **Later releases (after v0.7.0).** Post-launch polish and features, held in
   their milestones — browser-bundle trim (#25), then presentations/slides (#50),
   minipage panels (#115), and the MDN-grade vocabulary reference (#122). *(Arrow
   smart-typography #139 shipped early on `main`.)*

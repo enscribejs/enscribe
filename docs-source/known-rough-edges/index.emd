@@ -6,7 +6,7 @@
 
 <config toc-location=right toc=true />
 
-<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-chapter-setting #472, rough-one-page-book-sidebar #925, rough-site-bar-status #788, rough-book-cover-link #1130, rough-margin-note-in-quotation #971, rough-note-in-note #1020, rough-closing-tag-in-code #984, rough-same-name-inside #895 #672, rough-closing-tag-in-bold #672, rough-box-open-in-quotation #1114, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
+<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-chapter-setting #472, rough-one-page-book-sidebar #925, rough-site-bar-status #788, rough-book-cover-link #1130, rough-margin-note-in-quotation #971, rough-note-in-note #1020, rough-closing-tag-in-code #984, rough-same-name-inside #895 #672, rough-closing-tag-in-bold #672, rough-box-open-in-quotation #1114, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882., rough-heading-in-quotation #480, rough-dollar-in-formula #481, rough-word-after-dollars #481, rough-alt-from-table #490, rough-strike-over-lines #490, rough-empty-prefix #558, rough-lift-line-break #481. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
 
 A few combinations that most documents never use do not work well yet. This page lists the ones we know of, grouped by what you are writing. Each line says what you write, what you see, and how to avoid the problem when there is a way. Nobody is working on these now. When one is fixed, its line comes off this page.
 
@@ -35,6 +35,26 @@ For what works today, see <a what-works | What works today>. For what changes wh
 <li> <a #rough-same-name-inside />You write a tag with its opening and closing tags, and put a tag of the same name inside it, written the same way: a box inside a box, a <`<dl>`> inside one of its own <`<dd>`> tags, or bold inside bold. The outer tag ends at the inner closing tag. Enscribe marks the inner opening tag as having no closing tag. The words after the inner tag fall out of the outer one. With a <`<dl>`> inside a <`<dd>`>, the terms and descriptions after the inner list are lost from the page. To avoid this, write the inner tag in its short form, with a bar: <`<minipage | Inner words.>`>, <`<dl | <dt | Topsoil> <dd | The upper layer.>>`> or <`<b | inner>`>.
 <li> <a #rough-closing-tag-in-bold />Inside a tag written with its opening and closing tags, you show that tag's own closing tag as code, such as <`<b>see `</b>` here</b>`>. The tag ends at the closing tag inside the code. The code is lost from the page, its backticks show as text, and the words after it are not bold. The run gives a warning about raw HTML, and the page shows no mark. To avoid this, write the outer tag in its short form, with a bar: <`<b | see `</b>` here>`>.
 <li> <a #rough-box-open-in-quotation />You open a box inside a quotation and forget its closing tag: <`> <aside>`>, then a blank line and <`More.`>. Enscribe marks the box's opening tag as an error and gives a warning. Every word is kept, but the paragraph after the quotation shows inside the quotation. The same happens in a list item. To avoid this, give the box its closing tag, <`</aside>`>, inside the quotation.
+<li> <a #rough-heading-in-quotation />You write a heading inside a Markdown quotation: <`> ## A heading`>. The heading's words show as an ordinary line of the quotation, and Enscribe gives no warning. To avoid this, write those words in bold: <`> **A heading**`>.
+</list>
+
+<# Formulas #>
+
+<list>
+<li> <a #rough-dollar-in-formula />You write a dollar sign inside a formula written between dollar signs, with a backslash before it: <`$a \$ b$`>. The formula ends at that dollar sign, and the rest of it shows as words. To avoid this, write the formula with its tag: <`<inline-math | a \$ b>`>.
+<li> <a #rough-word-after-dollars />You write a word on the same line after a display's opening <`$$`>, such as a label: <`$$ label`>, then the formula, then <`$$`>. The word becomes part of the formula, and Enscribe gives no warning. To avoid this, write nothing after <`$$`>, and give the display its label with its tag: <`<display-math #eqn:sum>`>.
+</list>
+
+<# Figures #>
+
+<list>
+<li> <a #rough-alt-from-table />You write a figure with a picture and a table in place of its caption: <`<fig src=cup.png |`>, then the table, then <`>`>. A screen reader reads the table's cells, run together, as the picture's description. To avoid this, give the picture its own words with <`alt=`>: <`<fig src=cup.png alt="A cup of tea." |`>.
+</list>
+
+<# Words in a line #>
+
+<list>
+<li> <a #rough-strike-over-lines />You strike words through with two tildes across a line break: <`a ~~x`>, then <`y~~ c`> on the next line. The two lines join with no space between them, so <`x`> and <`y`> show as one word. To avoid this, keep the two tildes on one line, or write the struck words with their tag: <`<s | x y>`>.
 </list>
 
 <# Documents written in HTML #>
@@ -49,6 +69,13 @@ For what works today, see <a what-works | What works today>. For what changes wh
 <list>
 <li> <a #rough-bib-field-at-sign />Your <`.bib`> file has an entry that Enscribe cannot read, and another entry has a field with a line that starts with <`@`> and looks like a whole entry. Enscribe then loads that line as an entry of its own. A citation can show it, and it can replace a real entry that has the same key, the name you cite it by. The warning counts it as loaded. To avoid this, fix the entry that Enscribe cannot read. Enscribe then reads the whole file at once, and the line stays part of its field.
 <li> <a #rough-link-definition-title />You write a link definition whose title has no closing quotation mark, open a tag inside that title, and close the tag on the next line: <`[x]: /url "title <b | open`>, then <`- item> end.`>. The tag shows an error, and the next line starts a list. To avoid this, close the title's quotation marks on the same line.
+<li> <a #rough-empty-prefix />You ask for a cross-reference's number alone by giving its kind an empty word: <`<config xref-prefix-fig="" />`>. The reference still prints "figure 1", and Enscribe gives no warning. To avoid this, ask for the number on the reference itself: <`<xref @fig:cup format=number>`>.
+</list>
+
+<# Rewriting a file with lift and lower #>
+
+<list>
+<li> <a #rough-lift-line-break />You end a line with two spaces or a backslash, to break the line there, and then rewrite the file with <`enscribe lift`> or <`enscribe lower`>. The rewritten file holds two paragraphs where you wrote one paragraph with a line break, and Enscribe gives no warning. To avoid this, write the two lines as two paragraphs, or keep the file as you wrote it.
 </list>
 
 <# The editor #>

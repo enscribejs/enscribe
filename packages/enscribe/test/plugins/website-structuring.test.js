@@ -153,7 +153,7 @@ export function run() {
   console.log('PASS: website-structuring — indented nav body parses all entries (#279)');
 
   // #991: an indented <title> line in the <meta> is the site's title on the lift path too (liftToCanonicalMdast, which
-  // extractDocumentTitle and a website's build read): a tag's words are read again with no code by indentation, as the
+  // extractDocumentTitle and a website page's name read): a tag's words are read again with no code by indentation, as the
   // render reads them (shorthand-syntax.md; innerReader). Inputs written for this test.
   {
     for (const indent of ['\t', '    ', '  ']) {

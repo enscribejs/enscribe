@@ -177,6 +177,45 @@ export async function run_tests() {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
+  await block('The tab asks the run that shows the page, not a second reading of the file (title-from-the-reading)', () => {
+    const dir = folderOf({
+      'with-include.emd': '<meta type=article>\n</meta>\n\n<include src=intro.emd />\n\nWords after.\n',
+      'intro.emd': '<title | Introduction>\n\nIntro words.\n',
+      // Review 4's site: its main file opens an HTML comment and never closes it. The run reads on after it.
+      'site.emd': '<!-- the main file of the site, a draft\n\n<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds.emd" | Birds>\n<item src="fish.emd" | Fish of the lake>\n</nav>\n',
+      'home.emd': 'Home.\n',
+      // A page whose title an include brings in (the review's example), and a page with no title.
+      'birds.emd': '<include src=head.emd />\n\nBirds.\n',
+      'head.emd': '<title | Shore Birds>\n',
+      'fish.emd': 'Fish of the lake.\n',
+    });
+    try {
+      const page = enscribe('render', join(dir, 'with-include.emd'), '-o', join(dir, 'with-include.html'));
+      assert.equal(page.code, 0, `render exits 0: ${page.err}`);
+      const html = readFileSync(join(dir, 'with-include.html'), 'utf8');
+      assert.match(html, /<h1>Introduction<\/h1>/, 'the page shows the title the include brings in');
+      assert.equal(tabOf(html), 'Introduction', 'rendered alone, the tab repeats it');
+      const built = enscribe('build', join(dir, 'with-include.emd'), '-o', join(dir, 'built.html'));
+      assert.equal(built.code, 0, `build exits 0: ${built.err}`);
+      assert.equal(tabOf(readFileSync(join(dir, 'built.html'), 'utf8')), 'Introduction', 'built, the same');
+      const live = enscribe('build', join(dir, 'with-include.emd'), '--live', '-o', join(dir, 'live'));
+      assert.equal(live.code, 0, `build --live exits 0: ${live.err}`);
+      assert.equal(tabOf(readFileSync(join(dir, 'live', 'index.html'), 'utf8')), 'Introduction', 'built live, the same');
+      const site = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+      assert.equal(site.code, 0, `build exits 0: ${site.err}`);
+      const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
+      assert.match(home, /<a class="enscribe-site-brand"[^>]*>Shore<\/a>/, 'the site with the comment left open: its bar shows its title, read by the run that reads its menu');
+      assert.equal(tabOf(home), 'Shore', 'and its home page\'s tab');
+      assert.equal(tabOf(readFileSync(join(dir, 'out', 'birds.html'), 'utf8')), 'Shore Birds — Shore', 'a page\'s tab repeats the title its run read, one an include brings in too');
+      // With no title of its own, a page's tab takes its menu label: one line, which reply 93 puts to Ariel
+      // (static-website.js, "the tab's title").
+      assert.equal(tabOf(readFileSync(join(dir, 'out', 'fish.html'), 'utf8')), 'Fish of the lake — Shore', 'a page with no title: its menu label, as before');
+      // Not built live here: `build --live` tells the site's kind from a reading with no recovery, so it takes this site
+      // for an article (review 4, shape 7; "Seen and left" of title-from-the-reading-1).
+      console.log('PASS: the tab and the site\'s name come from the run that shows the page: a title an include brings in, a title after a comment left open');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
   await block('With no title the tab says the file\'s name, and with no file "Enscribe Document" (reply 91)', async () => {
     const { tabTitle, emitSingleFileShell } = await import('@enscribejs/enscribe');
     assert.equal(tabTitle('Field Notes', 'field/field-notes.emd'), 'Field Notes', 'the title the page shows');

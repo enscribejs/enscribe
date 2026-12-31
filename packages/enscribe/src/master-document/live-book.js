@@ -42,6 +42,7 @@ import { ENSCRIBE_LOADED_SOURCES } from '../core/file-data-keys.js';
 import {
   collectBookParts,
   assignSlugStems,
+  COVER_PAGE_STEM,
   sayCutNames,
   tellListedAddresses,
   findBook,
@@ -111,9 +112,12 @@ export const sectionHref = (p, s, pageSlug = null) => `${chapterHref(p, pageSlug
  * @param {Map} [opts.addresses] - the chapters' addresses, kept from build to build (assignSlugStems)
  * @param {string|null} [opts.bookFile] - the book's main file, by name, which names a book with no title where a name
  *   is needed (bookNameOf): the live run's file has no path
+ * @param {string} [opts.cover] - the cover's name, which no chapter takes: `index`, or, for a website's page, the name its
+ *   own file is built at (pageFileStem; spec-internal-links.md, "Output URLs"), so a chapter is named as the built site
+ *   names it (#1125)
  * @returns {{ parts: object[], bookTitle: string, registry: Map, stemToIndex: Map<string,number>, idToStem: Map<string,string> }}
  */
-export function buildLiveBook({ numbered, file, pageSlug = null, addresses, bookFile = null }) {
+export function buildLiveBook({ numbered, file, pageSlug = null, addresses, bookFile = null, cover = COVER_PAGE_STEM }) {
   const bookEl = findBook(numbered);
   if (!bookEl) throw new Error('buildLiveBook: no <book> element — the live app-shell render is a book-only path');
 
@@ -121,7 +125,7 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses, book
   const bookName = bookNameOf(bookTitle, bookFile);   // its main file given by name: the live run's file has no path
   const parts = collectBookParts(bookEl);
 
-  assignSlugStems(parts, addresses);
+  assignSlugStems(parts, addresses, cover);
   sayCutNames(parts, file);
   const registry = harvestXrefRegistry(numbered, file);
 
@@ -452,11 +456,12 @@ export function editedText(sources, name, here) {
  *   site's numbers and links, as its reading render has them (#718).
  * @param {object[]} [opts.trailing] - content a website's main file adds to the last chapter (#433).
  * @param {Map} [opts.addresses] - see buildLiveBook.
+ * @param {string} [opts.cover] - see buildLiveBook.
  * @param {string|null} [opts.here] - the book's folder from the project's top, from which the include chain compares
  *   names as read mode does (#1060; assembleMasterDocument).
  * @returns {{ rebuild: () => { numbered: object, file: object, model: object } }}
  */
-export function createIncrementalRebuilder({ masterSource, sources, proc, loadedSources = {}, pageSlug = null, masterName = '', readFallback = null, fileData = () => ({}), trailing, addresses, here = null }) {
+export function createIncrementalRebuilder({ masterSource, sources, proc, loadedSources = {}, pageSlug = null, masterName = '', readFallback = null, fileData = () => ({}), trailing, addresses, here = null, cover = COVER_PAGE_STEM }) {
   // Memoize parse by source string; return a CLONE so the cached tree stays pristine while
   // runSync mutates the assembled clones. Cache-miss == a source seen for the first time
   // (the edited chapter on each edit), so exactly one re-parse per edit.
@@ -498,7 +503,7 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
     const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loadedSources, ...fileData() } });   // a run file of its own (#973)
     tree.children = spliceBookInterstitial(tree.children, trailing);
     const numbered = proc.runSync(tree, file);
-    const model = buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName });
+    const model = buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName, cover });
     return { numbered, file, model };
   }
 

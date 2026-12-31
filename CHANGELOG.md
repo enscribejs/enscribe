@@ -62,6 +62,10 @@ a new warning, or after which a script that calls the package must change.
 | `<config playground=https://… />` drew an "Open in playground" link | The setting is gone, and the run warns of a setting it does not know. | Remove it. `<config +editable />` in the main file gives every page its own editor. |
 | `<a αρχή \| …>`, one lower-case word in another script, was an ordinary address | It links to the website's page of that name. Off a website it goes nowhere, with a warning. | For an ordinary link, write the file's name with its ending: `αρχή.html`. |
 | `<a install \| the install page>` in a document that is not a website: no warning; with no words, it showed nothing | The run says the link goes nowhere. A link with no words shows `install`. | Write the file's name with its ending, or a full address. |
+| A page titled "Not Found" was `not-found` on the live site and `not-found-2` on the built site; `<a not-found>` led to it live and nowhere when built | It is `not-found-2` on both sites. The live site's `?page=not-found` shows the site's "page not found" page, as the built site's `not-found/` does. | Link to it as `<a not-found-2>`, or give it a `<meta slug>`. |
+| A book kept in its own file, `thesis.emd`, with a chapter "Thesis": the live site showed the chapter at `?chapter=thesis`, and on the built site a reference from another page led to the cover | The chapter is `thesis-2` on both sites, `thesis-2.html` and `?chapter=thesis-2`, and a reference leads to it. | Change a link to the chapter's live address. |
+| A page whose title an included file wrote was named by its menu label | It is named by the title it shows. | Give it a `<meta slug>` to keep the old name. |
+| A `<meta slug="Foo_Bar">`: the live site said nothing of the name it gave | Both sites say it, naming the page's file: `its <meta slug="Foo_Bar"> gives the name "foo-bar"`. | Write the name as it is kept: `slug=foo-bar`. |
 | **Tables** | | |
 | A JSON or YAML table showed `5.0` as 5, `010` as 10, `1e3` as 1000, and an empty value as "null" | It shows each value as you wrote it, as a CSV table does. | Write each value as it should show. |
 | A YAML table with a type tag such as `!!int` | It shows no rows, and says why. | Remove the type tags. |
@@ -225,6 +229,10 @@ a new warning, or after which a script that calls the package must change.
 - `<a … +download>` makes the browser save the linked file instead of opening it.
 - `enscribe build --live --assets inlined` of a website says whether its pages need the network to draw their diagrams.
 - A menu entry with no label shows its page's title, else its file's name; before, it was an empty link. A page with no title takes its menu label in its tab, else its own file's name; before, the tab began with " — ", said the site's main file, or said the page's address. A menu group with no title says "Untitled" in its dropdown; before, the dropdown had no words. Only a book's cover takes the website's name in its tab when the book is the home page; before, its chapters did too.
+- The built site and the live site name every page by one rule, from the page as it shows: its `<meta slug>`, else its title, one an included file writes too, else its menu label, else its file's name. Before, each site read the page's file once more for its name, and an included file's title did not name it. A link to a page by its name, with no words of its own, shows the page's title, else its menu label, else its file's name (`Field Notes` for `Field Notes.emd`); before, the last of these was the page's name (`field-notes`).
+- What a website's build, or its live page, says of a page's name is one sentence on both, about the page's file: a name another page has already, a `<meta slug>` written another way, a name cut from a long title. Before, each said these in its own words, and the live page named no page.
+- The name `not-found` is the site's "page not found" page's on both sites, so a page titled "Not Found" is `not-found-2`, and the live site's `?page=not-found` shows the "page not found" page. Before, the live site named that page `not-found`.
+- A book kept in its own file whose chapter shares the file's name, `thesis.emd` with a chapter "Thesis", has that chapter at `thesis-2` on both sites, and a reference from another page leads to it. Before, the built site's reference led to the cover, and the live site named the chapter `thesis`.
 
 ### Tables
 
@@ -479,6 +487,7 @@ a new warning, or after which a script that calls the package must change.
 - `buildSingleFile` and `buildLiveFolder` (`@enscribejs/cli/build-live`) print nothing and take no `warn`: what they say is in the `record` of their result. `discoverWebsitePages` returns the site's pages and its title, `{ pages, title }`, where it returned the list of pages.
 - A program that reads the run's settings (`file.data.enscribeConfig`) gets an on/off setting as `true` or `false`, where it got the words `'true'` and `'false'`.
 - In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string, `book-part type="chapter"`. Every setting's entry has a `summary`, one sentence for an author, and `<config>`'s entry has no `kwargs`: its words are in `enscribe_attributes.notes`.
+- `resolvePageSlug` and `allocatePageSlug` are gone from `@enscribejs/enscribe`: `settlePageNames` names every page of a website from its run, for both sites, and `pageFileStem` gives the name a page's own file is built at. `composeSiteRegistry` takes each page's run (`page.run`) in place of a `read` function, and `buildStaticWebsite` says what it says of a page's name on its `record`.
 
 ## 0.5.1 — 2026-12-15
 

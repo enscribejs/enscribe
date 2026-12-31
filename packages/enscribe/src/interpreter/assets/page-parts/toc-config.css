@@ -1,3 +1,13 @@
+/* page-parts/toc-config.css — the contents list a `<config toc>` asks for (#218; notes/specs/toc-and-numbering.md).
+ * A page carries it only when such a list is written (interpreter/index.js, injectToc). It reads default.css's
+ * `--enscribe-*` tokens, and its page's columns (notes/specs/page-columns.md) for where a sidebar stands.
+ *
+ * Three places:
+ *   - body (the default): `.enscribe-contents`, a block at the top of the text, shown in full. Not a `.enscribe-toc`,
+ *     so the sidebar's rules never touch it.
+ *   - left, right: the list stands in the box of that margin (applyConfigToc), which default.css lays out and keeps in
+ *     place. Such a list is `.enscribe-toc--collapsible`: its nested <details> give toc-expand its first collapse,
+ *     set when the page is built. */
 
 /* Body listing — an in-flow contents block, after the title block, shown in full. */
 .enscribe-contents {

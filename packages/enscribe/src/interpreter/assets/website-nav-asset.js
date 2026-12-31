@@ -289,7 +289,7 @@ export function bindWebsiteDropdowns() {
   });
   // A mouse coming onto a group opens its list, as a click would, and closes any other. Moves within the menu are
   // not comings (relatedTarget inside), so after Escape the list opens again only when the pointer comes back.
-  // Only where the list hangs from its name: in a window 56.25em wide and up, the width WEBSITE_NAV_CSS asks. In a
+  // Only where the list hangs from its name: in a window 56.25em wide and up, the width page-parts/website-nav.css asks. In a
   // narrower one the list stands under the whole bar, and the way down to it crosses the bar's padding and, in a bar
   // of several rows, perhaps another group's name, which would open that group's list in the same place. There a
   // click opens it, as a tap does (master-document.md, "On hover"). Where matchMedia is missing, as before.

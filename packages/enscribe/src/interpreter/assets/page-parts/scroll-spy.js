@@ -1,3 +1,16 @@
+/* page-parts/scroll-spy.js — the contents sidebar's "you are here" highlight (#20). The compiler adds it to a page
+ * whenever the page has a contents sidebar, an article's or a book's (interpreter/index.js, injectBookScripts).
+ *
+ * It was Enscribe's first hand-written script for a page, and it set the rule such scripts follow: self-contained
+ * JavaScript with no library; added as an inline <script>, so the page needs no other file; and a pure progressive
+ * enhancement, so the page works fully without it. It adds only a highlight over markup already there (the contents'
+ * links and the sections they lead to). With scripts off, the contents still lead to each section. The only thing it
+ * adds is the active hook (aria-current and classes), set and cleared as the reader scrolls.
+ *
+ * The current section is the last section heading to cross a line near the top of the window. An IntersectionObserver
+ * on the sections asks for a recompute; the recompute picks the last section whose top is above the line, with
+ * graceful ends (the first section at the very top, the last at the bottom). The active entry and its ancestors light
+ * up, the "you are here" path in a nested list, and aria-current="location" marks the active entry. */
 (function () {
   function init() {
     var nav = document.querySelector('nav.enscribe-toc');

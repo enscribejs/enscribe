@@ -40,12 +40,8 @@ export const ABCJS_CDN_URL = `https://cdn.jsdelivr.net/npm/abcjs@${_abcjsVersion
 // ─── Init scripts ─────────────────────────────────────────────────────────────
 // The init JS emitted (inline or alongside a <script src>) so the live library
 // renders the contract markup at view time: a file in the page's parts
-// (interpreter/assets/page-parts/), which the registry reads when a page asks for it.
-// mermaid-start.js: Mermaid self-registers a DOMContentLoaded handler from
-// `startOnLoad: true` and scans for `class="mermaid"`, so no explicit run() /
-// readiness guard is needed. abc-start.js: abcjs does NOT scan the DOM, so the
-// script finds each marked element and renders it. Each runs nothing when its
-// library failed to load (#413 L6: the CDN <script src>'s onerror already flagged it).
+// (interpreter/assets/page-parts/, mermaid-start.js and abc-start.js, each of
+// which says what it does), which the registry reads when a page asks for it.
 
 // ─── Registration seeds ─────────────────────────────────────────────────────
 // One seed per external-library DSL. Fields:

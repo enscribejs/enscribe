@@ -1,3 +1,5 @@
+/* page-parts/chapter-nav.js — a book's opt-in paging view: one chapter at a time (chapter-nav-asset.js says when a
+ * page carries it, and fills in isPlainClick). */
 (function () {
   var isPlainClick = /* isPlainClick */ null;
   function init() {

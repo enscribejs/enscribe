@@ -12,7 +12,20 @@
 <script src="../../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="../page-files/hover-preview.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<script>(function () {
+<script>/* page-parts/scroll-spy.js — the contents sidebar's "you are here" highlight (#20). The compiler adds it to a page
+ * whenever the page has a contents sidebar, an article's or a book's (interpreter/index.js, injectBookScripts).
+ *
+ * It was Enscribe's first hand-written script for a page, and it set the rule such scripts follow: self-contained
+ * JavaScript with no library; added as an inline <script>, so the page needs no other file; and a pure progressive
+ * enhancement, so the page works fully without it. It adds only a highlight over markup already there (the contents'
+ * links and the sections they lead to). With scripts off, the contents still lead to each section. The only thing it
+ * adds is the active hook (aria-current and classes), set and cleared as the reader scrolls.
+ *
+ * The current section is the last section heading to cross a line near the top of the window. An IntersectionObserver
+ * on the sections asks for a recompute; the recompute picks the last section whose top is above the line, with
+ * graceful ends (the first section at the very top, the last at the bottom). The active entry and its ancestors light
+ * up, the "you are here" path in a nested list, and aria-current="location" marks the active entry. */
+(function () {
   function init() {
     var nav = document.querySelector('nav.enscribe-toc');
     if (!nav) return;
@@ -108,7 +121,19 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();</script>
-<script>(function () {
+<script>/* page-parts/on-this-page.js — the book's right rail, "On this page" (Slice C). The compiler adds it only to a book with
+ * contents (interpreter/index.js, injectBookScripts): an article has no such rail.
+ *
+ * A pure progressive enhancement over markup already there: the right rail lists every chapter's sections, so the
+ * written HTML is the same for the built and the live book (render-parity.md). With scripts off, every group shows: a
+ * full "on this page" for the book. With scripts on, the rail narrows to the current chapter's sections and highlights
+ * the one in view. The left chapter rail is scroll-spy.js's (it is `nav.enscribe-toc`); this script owns only the right
+ * rail, so the two never compete.
+ *
+ * As in scroll-spy.js, an IntersectionObserver asks for a recompute, and the recompute finds the last heading above a
+ * line near the top. The chapter in view (the `<book-part>`) chooses the group shown; the section in view is
+ * highlighted within it. */
+(function () {
   function init() {
     var rail = document.querySelector('nav.enscribe-onthispage');
     if (!rail) return;
@@ -187,7 +212,20 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();</script>
-<style>/* Margin column (#33) — margin notes relocated beside their markers; injected only when used. */
+<style>/* page-parts/margin.css — margin notes (#33 / #333): every numbered note with `note-position=margin`, or a
+ * `<note position=margin>`, copied into the page's right margin. A page carries it only when a note was copied there
+ * (interpreter/index.js, injectMarginLayout); a page whose notes stand at its end gets nothing.
+ *
+ * The page's layout is default.css's ("The page's columns"; notes/specs/page-columns.md): three columns, and each
+ * margin as wide as what stands in it, the notes' width included (`--enscribe-margin-notes-width`), decided there in
+ * one place. What this adds is the notes' float into the right margin and the list entries it hides. Everything is
+ * scoped to `.enscribe-layout--margin`, so nothing here affects a page without margin notes.
+ *
+ * In one column the margin's `sidenote` copy hides and the <note-list> at the end shows; with the page's three
+ * columns, the copy floats into the right margin beside its marker, and its entry in the list hides (#773: that one
+ * only). Which the page has is default.css's: the values it sets at each page's switch (page-columns.md). Aligning a
+ * note exactly to its marker's line needs a script (deferred, #33). */
+/* Margin column (#33) — margin notes relocated beside their markers; injected only when used. */
 
 /* The relocated margin copy stands in the margin only while the page has its three columns (default.css, "The page's
    columns": --enscribe-note-display and the list's values); in one column the page's list of notes shows instead. */

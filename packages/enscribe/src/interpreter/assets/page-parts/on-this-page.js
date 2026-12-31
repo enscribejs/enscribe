@@ -1,3 +1,15 @@
+/* page-parts/on-this-page.js — the book's right rail, "On this page" (Slice C). The compiler adds it only to a book with
+ * contents (interpreter/index.js, injectBookScripts): an article has no such rail.
+ *
+ * A pure progressive enhancement over markup already there: the right rail lists every chapter's sections, so the
+ * written HTML is the same for the built and the live book (render-parity.md). With scripts off, every group shows: a
+ * full "on this page" for the book. With scripts on, the rail narrows to the current chapter's sections and highlights
+ * the one in view. The left chapter rail is scroll-spy.js's (it is `nav.enscribe-toc`); this script owns only the right
+ * rail, so the two never compete.
+ *
+ * As in scroll-spy.js, an IntersectionObserver asks for a recompute, and the recompute finds the last heading above a
+ * line near the top. The chapter in view (the `<book-part>`) chooses the group shown; the section in view is
+ * highlighted within it. */
 (function () {
   function init() {
     var rail = document.querySelector('nav.enscribe-onthispage');

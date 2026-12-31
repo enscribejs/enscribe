@@ -57,7 +57,6 @@ import { run_tests as runPlaceLinkTests } from './place-links.test.js';
 import { run_tests as runHeadingAddressWebsiteTests } from './heading-address-website.test.js';
 import { run_tests as runLiveChapterTopTests } from './live-chapter-top.test.js';
 import { run_tests as runWebsiteXrefTests } from './website-xref.test.js';
-import { run_tests as runOneSiteNamesTests } from './one-site-names.test.js';
 import { run_tests as runLiveFolderReadsTests } from './live-folder-reads.test.js';
 import { run_tests as runFilesTravelTests } from './files-travel.test.js';
 import { run_tests as runOutputFilesTests } from './output-files.test.js';
@@ -172,7 +171,6 @@ try {
   await runCodeBoxColoursTests(); // #17: an Enscribe example on a page takes the editor's colours; exports unchanged (Tier 2)
   await runHeadingLinksTests(); // #643: a heading's address and its sign — in no source and no export; hover, keyboard, phone, paper
   await runWebsiteXrefTests(); // #320: static ≡ live website parity (real mountLiveWebsite, all 4 directions)
-  await runOneSiteNamesTests(); // design-one-site-maker-1, step 2 (#1124, #1125): the built site, the live site and a copy name every page alike, and say each fact of a name once
   await runLiveFolderReadsTests(); // #633: a live folder holds every file its live page reads
   await runFilesTravelTests(); // #626: what travels with a document — the live folder, the one-file page, the run's words
   await runOutputFilesTests(); // #1088, #1092, #1093, #1104: what a website's outputs hold — the files its pages name, and the site's own

@@ -30,6 +30,7 @@ export function run() {
     const pages = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS });
     const cover = pages.get('index.html');
     assert.ok(!cover.includes('<book-title>'), 'the cover shows no title');
+    assert.ok(!cover.includes(MASTHEAD), 'the cover\'s own chapter list has no link to itself, which would stand where a title stands');
     assert.ok(!/>\s*Book\s*</.test(cover), 'and no word stands in for it');
     assert.equal(tabOf(cover), 'shelf', 'the cover\'s tab is the main file\'s name');
     const chapter = pages.get('steeping.html');
@@ -43,13 +44,16 @@ export function run() {
     assert.equal(tabOf(offPages.get('index.html')), 'shelf', 'cover off: the book\'s opening page names the main file');
     console.log('PASS: a book with no title: its cover shows none; the link back to it and the first chapter\'s "previous" link name it by its file');
   }
-  // ── The live book, a book with no title ──
+  // ── The live book, a book with no title: read as the browser reads it, its run's file with no path, the book's
+  //    main file given by name ──
   {
-    const l = read(BOOK(UNTITLED));
-    const model = buildLiveBook({ numbered: l.numbered, file: l.file });
+    const proc = buildEnscribePipeline({});
+    const file = new VFile({ value: BOOK(UNTITLED) });
+    const l = { proc, file, numbered: proc.runSync(proc.parse(file), file) };
+    const model = buildLiveBook({ numbered: l.numbered, file: l.file, bookFile: 'shelf.emd' });
     const cover = renderLiveCoverView(model, { proc: l.proc, file: l.file });
     const coverHtml = typeof cover === 'string' ? cover : JSON.stringify(cover);
-    assert.ok(!coverHtml.includes('<book-title>'), 'live: the cover shows no title');
+    assert.ok(!coverHtml.includes('<book-title>') && !coverHtml.includes(MASTHEAD), 'live: the cover shows no title, and no link to itself');
     const chapter = renderLiveChapterView(model, 0, { proc: l.proc, file: l.file });
     const chapterHtml = typeof chapter === 'string' ? chapter : JSON.stringify(chapter);
     assert.ok(/<book-home-title>shelf<\/book-home-title>/.test(chapterHtml), 'live: a chapter\'s rail links back to the cover, named by the book\'s file');

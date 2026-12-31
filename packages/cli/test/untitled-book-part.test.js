@@ -454,13 +454,13 @@ export function run_tests() {
       const cases = {
         'numbered chapter': { file: OPENING, inline: '<chapter #ch:a />', kept: '<chapter #ch:a src=thefile.emd />',
           head: HEAD + NUMBERED, rest: '\n\n<chapter #ch:b | Second Chapter>\n\nSee <xref @ch:a> for the start.\n' },
-        'chapter with neither number nor id': { file: OPENING, inline: '<chapter />', kept: '<chapter src=thefile.emd />',
+        'chapter with neither number nor id': { named: true, file: OPENING, inline: '<chapter />', kept: '<chapter src=thefile.emd />',
           head: HEAD, rest: '\n\n<chapter | Second Chapter>\n\nMore words.\n' },
-        'section of an article': { file: 'Words of a section kept in its own file.\n', inline: '<section />', kept: '<section src=thefile.emd />',
+        'section of an article': { named: true, file: 'Words of a section kept in its own file.\n', inline: '<section />', kept: '<section src=thefile.emd />',
           head: '<meta type=article title="Probe Article" />\n\n' + NUMBERED, rest: '\n\n<section | Second>\n\nMore words.\n' },
         'part': { file: '<chapter | Inside>\n\nWords of a chapter inside the part.\n', inline: '<part />', kept: '<part src=thefile.emd />',
           head: HEAD + NUMBERED, rest: '\n\n<part | Second Part>\n\n<chapter | Later>\n\nMore words.\n' },
-        'glossary': { file: ENTRIES, inline: '<glossary #gl:terms />', kept: '<glossary #gl:terms src=thefile.emd />',
+        'glossary': { named: true, file: ENTRIES, inline: '<glossary #gl:terms />', kept: '<glossary #gl:terms src=thefile.emd />',
           head: HEAD + '<chapter | One>\n\nText.\n\n', rest: '\n' },
       };
       for (const [name, c] of Object.entries(cases)) {
@@ -488,6 +488,9 @@ export function run_tests() {
         // its file's name, `thefile`, where the one written in the main file, which has no file of its own, is "Untitled"
         // (title.md, "Names where they are needed"; reply 97). Every other word of every surface is the same.
         const unnamed = (text) => text.replaceAll('thefile', 'Untitled');
+        // A part with no number and no title is named by its file where a name is needed (so `unnamed` maps something
+        // back): the chapter with neither, the glossary and the article's section (a numbered one shows its number).
+        if (c.named) assert.ok(b.toc.includes('>thefile<'), `${name}: the contents list names it by its file`);
         for (const key of ['document', 'toc', 'jats', 'said']) {
           assert.ok(!b[key].includes('Title Missing'), `${name}: nothing prints "Title Missing" (${key})`);
           assert.equal(unnamed(b[key]), a[key], `${name}: the ${key} surface of the part kept in its own file is the one written in the main file, named by its file`);

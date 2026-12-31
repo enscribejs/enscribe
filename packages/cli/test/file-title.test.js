@@ -259,25 +259,53 @@ export async function run_tests() {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
+  await block('A list names a part with no number and no title by its own file, never by the file it is written in', () => {
+    const dir = folderOf({
+      'book.emd': '<meta type=book title="Probe" />\n\n<chapter | Opening>\n\nOpen.\n\n<part src=notes.emd />\n',
+      'notes.emd': '<chapter />\n\nWords of one.\n\n<chapter />\n\nWords of two.\n',
+      'listed.emd': '<meta type=book title="Probe" />\n\n<config toc=true />\n\n<chapter src=thefile.emd />\n\n<chapter | Second>\n\nMore.\n',
+      'thefile.emd': 'Words of a chapter kept in its own file.\n',
+      'article.emd': '<meta type=article title="Probe Article" />\n\n<section src=thefile.emd />\n\n<section | Second>\n\nMore.\n',
+    });
+    try {
+      const listed = (name) => {
+        const r = enscribe('render', join(dir, name), '--fragment', '--no-embed', '--toc');
+        assert.equal(r.code, 0, `render ${name} exits 0: ${r.err}`);
+        return r.out;
+      };
+      const book = listed('book.emd');
+      assert.match(book, />notes</, 'the part kept in notes.emd is listed by its file');
+      assert.match(book, />Untitled</, 'they have no file of their own: "Untitled"');
+      assert.match(listed('listed.emd'), /<nav class="enscribe-contents"[\s\S]*>thefile</, 'the contents list <config toc> makes names it by its file too');
+      assert.match(listed('article.emd'), />thefile</, 'a section of an article kept in its own file is listed by its file');
+      console.log('PASS: a list names a part with no number and no title by its own file: a part, a <config toc> list, an article\'s section; not a chapter written inside a part\'s file');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
   await block('A name where a name is needed: a website\'s tabs and menu entries (reply 97, rule 2)', async () => {
     const pond = (title) => folderOf({
-      'index.emd': `<meta type=website>\n${title}</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds.emd">\n<item src="fish.emd">\n<item src="frogs.emd" | Frogs of the pond>\n</nav>\n`,
+      'index.emd': `<meta type=website>\n${title}</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds.emd">\n<item src="fish.emd">\n<item src="frogs.emd" | Frogs of the pond>\n<item src="missing.emd">\n<nav-group>\n<item src="toads.emd" | Toads>\n</nav-group>\n</nav>\n`,
       'home.emd': 'Home.\n',
       'birds.emd': '<meta>\n<title | All the birds>\n</meta>\n\nBirds.\n',
       'fish.emd': 'Fish.\n',
       'frogs.emd': 'Frogs.\n',
+      'toads.emd': 'Toads.\n',
     });
     const menu = (html) => [...html.matchAll(/<a class="enscribe-site-nav-link"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
     const titled = pond('<title | Pond>\n');
     try {
       const r = enscribe('build', join(titled, 'index.emd'), '-o', join(titled, 'out'));
       assert.equal(r.code, 0, `build exits 0: ${r.err}`);
-      assert.deepEqual(menu(readFileSync(join(titled, 'out', 'index.html'), 'utf8')), ['Home', 'All the birds', 'fish', 'Frogs of the pond'],
+      const homeHtml = readFileSync(join(titled, 'out', 'index.html'), 'utf8');
+      assert.deepEqual(menu(homeHtml), ['Home', 'All the birds', 'fish', 'Frogs of the pond', 'missing'],
         'a menu entry: its label, else the page\'s title, else its file\'s name; never an empty link');
+      assert.match(homeHtml, /<summary class="enscribe-site-dropdown-toggle">Untitled<\/summary>/, 'a group with no title: its dropdown, which needs words to be opened, says "Untitled"');
+      assert.match(homeHtml, /<nav-label><\/nav-label>|<span class="[^"]*nav-label[^"]*"><\/span>|<nav-label\s*\/>/, 'its label in the sidebar, which no one clicks, shows no title it was not given');
       const tab = (page) => tabOf(readFileSync(join(titled, 'out', `${page}.html`), 'utf8'));
       assert.equal(tab('birds'), 'All the birds — Pond', 'a page\'s tab: its title');
       assert.equal(tab('fish'), 'fish — Pond', 'with no title and no label: its own file\'s name, and no stray dash');
       assert.equal(tab('frogs'), 'Frogs of the pond — Pond', 'with no title: its label');
+      assert.equal(tab('missing'), 'missing — Pond', 'a page that cannot be read: its file\'s name');
     } finally { rmSync(titled, { recursive: true, force: true }); }
     const bare = pond('');
     try {
@@ -288,8 +316,8 @@ export async function run_tests() {
     // The live site builds its bar with the same builder, from the same model.
     const { buildWebsiteTopBar } = await import('@enscribejs/enscribe');
     const bar = buildWebsiteTopBar({ title: 'Pond', icon: null, homeSlug: 'home' }, [
-      { kind: 'page', slug: 'birds', title: '', pageTitle: 'All the birds', src: 'birds.emd' },
-      { kind: 'page', slug: 'fish', title: '', pageTitle: '', src: 'fish.emd' },
+      { kind: 'page', slug: 'birds', title: '', ownTitle: 'All the birds', src: 'birds.emd' },
+      { kind: 'page', slug: 'fish', title: '', ownTitle: '', src: 'fish.emd' },
     ]);
     assert.deepEqual(menu(bar), ['All the birds', 'fish'], 'the bar\'s builder, which both sites ask, names each entry so');
     console.log('PASS: rule 2 on a website: a menu entry is its label, else the page\'s title, else its file\'s name; a page\'s tab its title, else its label, else its own file\'s name');

@@ -1924,7 +1924,7 @@ Enscribe reads a LaTeX paper through Pandoc. Pandoc carries out the commands and
 <li> A long LaTeX thesis or book is slow to import, and a single very long file of about a megabyte can need about 2 GB of memory.
 <li> Importing a LaTeX paper split into several files has not been tried on Windows.
 <li> A picture imported from LaTeX that sits in a box, in braces or in a paragraph gets the word "image" as its text for screen readers.
-<li> A number right after some LaTeX commands, such as the year in <`\noindent 2019 was dry`>, is lost on import, and the warning names the command, not the lost number.
+<li> Pandoc 3.10 takes a number right after some LaTeX commands, such as the year in <`\noindent 2019 was dry`>, as part of the command and leaves it out, and the import's warning quotes the command with the number, <`\noindent 2019`>. Meanwhile, type the number back into the Enscribe file at the line the warning names.
 <li> A LaTeX link with settings in square brackets, such as <`\href[pdfnewwindow]{…}{…}`>, stops the import, and in a table its cell comes in empty with no warning.
 <li> A scaled LaTeX table that reads in a file that is missing, or is not a <`.tex`> file, is left out whole, and the warning does not name that file.
 <li> A warning about a left-out LaTeX command can quote the command as Enscribe rewrote it for Pandoc, not as the author wrote it, though the line number is right.
@@ -2485,7 +2485,7 @@ Word is read through Pandoc's tree (every format Pandoc reads and writes): every
 <### Basic things that do not work ###>
 
 <list>
-<li> Pandoc reads the caption of each table and figure in a Word file made by Quarto as an ordinary paragraph above it. Meanwhile, move those words into the table's or figure's caption in the Enscribe file.
+<li> Pandoc 3.10 reads the caption of each table and figure in a Word file made by Quarto as an ordinary paragraph beside it, above a table and below a figure, and it loses their labels, so a link to one leads nowhere. Meanwhile, move those words into the table's or figure's caption in the Enscribe file, and give it its label again.
 <li> Pandoc leaves out a Word file's charts, SmartArt diagrams and the words of some text boxes, such as one in a table cell, and the import warns for each. Meanwhile, save each chart or diagram as a picture and add it to the Enscribe file.
 <li> Pandoc does not read a Word document's automatic heading numbers, such as 1 and 1.1, and the import warns that they are lost. Meanwhile, write <`<config number-sections=true />`> in the Enscribe file, and Enscribe numbers the headings itself.
 <li> Enscribe's import makes a contents list made by Word into an ordinary section titled "Contents", though Pandoc marks it as a contents list, and each of its lines ends in a page number from the printed document. Meanwhile, delete that section, and write <`<config +toc />`> for Enscribe's own contents list.

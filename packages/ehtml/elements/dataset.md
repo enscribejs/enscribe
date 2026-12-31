@@ -25,6 +25,7 @@ enscribe_attributes:
     maps_to: class
   positional:
     - name: format
+      summary: "The language the stored data is written in, read by the table, code or diagram that uses it."
       kind: word
       values: [csv, tsv, json, other]
       notes: |
@@ -34,6 +35,7 @@ enscribe_attributes:
         is the equivalent attribute form.
   kwargs:
     format:
+      summary: "The language the stored data is written in, the same as the format word; a table with no format word uses it."
       maps_to: data-format
       values: [csv, tsv, json, other]
       required: false
@@ -44,6 +46,7 @@ enscribe_attributes:
         <diagram> whose engine disagrees with it is a visible error). The store
         never interprets the bytes.
     src:
+      summary: "The file that holds the dataset's data, in place of data written inside the tag."
       file: used
       notes: |
         A file that holds the dataset's data, in place of words written in the

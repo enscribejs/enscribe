@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "Why the words are underlined."
       maps_to: data-underline-type
       values: [misspelling, proper-name, editorial-correction, other]
 content:

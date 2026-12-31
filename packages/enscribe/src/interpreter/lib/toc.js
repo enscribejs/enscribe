@@ -410,7 +410,8 @@ function chapterLink(dir, part, chapterHref = (p) => `#${p.id}`) {
  * A book's pages in reading order (#960; book-navigation.md, `page-navigation`): its cover first, where the book has
  * one, then its parts. Every surface builds the order with this, and reads the pages beside a page with
  * prevNextParts, so the cover leads to the first part and the first part back to the cover whether or not the chapter
- * list is shown. The cover's entry is named by the book's title (entryLabel); each surface's address function gives
+ * list is shown. The cover's entry is named by the book's title (entryLabel); a book with no title gives it none, so
+ * entryLabel names it "Untitled", as any entry with neither number nor title (#506). Each surface's address function gives
  * `cover` entries the cover's own address.
  *
  * @param {object[]} parts - the book's parts, in order

@@ -9,8 +9,8 @@ Foreign formal-language content a DSL owns — mathematics and code, embedded wh
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `language` | kwarg |  | The programming language of the code. |
-| `src` | kwarg |  | An @id reference (#313 consumer wiring) that pulls a stored &lt;dataset&gt; declared in &lt;data&gt; and renders its opaque bytes as the verbatim code body — e.g. |
+| `language` | kwarg |  | The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours. |
+| `src` | kwarg |  | Fills the code with a stored `<dataset>`, named `@id`, shown as written; a file's path is not read. |
 </table>
 
 Produced by: canonical <`<code>`>.
@@ -66,9 +66,9 @@ but supports attributes.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `language` | format-word |  | The language the code is written in, emitted as a `language-X` class on the &lt;code&gt;. |
-| `options` | kwarg |  | A code cell's label and options, as its header wrote them. |
-| `src` | kwarg |  | An @id reference (Option A / #313) that pulls a stored &lt;dataset&gt; declared in &lt;data&gt; and renders its opaque bytes as the code block's verbatim body — e.g. |
+| `language` | format-word |  | The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours. |
+| `options` | kwarg |  | An imported Quarto or R Markdown cell's label and options, kept so that an export writes the cell back as it was. |
+| `src` | kwarg |  | Fills the code block with a stored `<dataset>`, named `@id`, keeping its lines and spaces exactly; a file's path is not read. |
 </table>
 
 Produced by: canonical <`<code-block>`>; markdown <inline-code>```</inline-code> or <`~~~`> on lines of their own, with or without a language.
@@ -156,8 +156,8 @@ extraction.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `environment` | format-word | `equation` `align` `gather` `alignat` `eqnarray` `cases` `dcases` `rcases` `matrix` `pmatrix` `bmatrix` `Bmatrix` `vmatrix` `Vmatrix` `smallmatrix` | The LaTeX environment whose body the display's content is; no word means `equation`. |
-| `+numbered` / `-numbered` | flag |  | Whether this equation is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
+| `environment` | format-word | `equation` `align` `gather` `alignat` `eqnarray` `cases` `dcases` `rcases` `matrix` `pmatrix` `bmatrix` `Bmatrix` `vmatrix` `Vmatrix` `smallmatrix` | The LaTeX environment the display is set in, `equation` when none is given; a starred word such as `align*` leaves it unnumbered. |
+| `+numbered` / `-numbered` | flag |  | Whether this equation is numbered; with no flag, the document's `number-equations` setting decides, then whether it has a label. |
 </table>
 
 Produced by: canonical <`<display-math>`>; markdown <`$$`> before and after the formula, on lines of their own or in a sentence.
@@ -333,7 +333,7 @@ in new documents.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `language` | format-word |  | The language of the code, emitted as a `language-X` class. |
+| `language` | format-word |  | The language the code is written in; `enscribe` or `emd` shows Enscribe's own source in the editor's colours. |
 </table>
 
 Produced by: canonical <`<inline-code>`>; markdown <inline-code>`code`</inline-code>, or <inline-code>``a ` b``</inline-code> for code that holds a backtick.

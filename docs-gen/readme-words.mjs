@@ -10,7 +10,8 @@
 // paragraphs, lists, emphasis, code, links — with each note as a footnote, numbered in order, its text at the
 // end of the marked part. A link to a page of the site is a reference link, and the marked part ends with one
 // definition for each page of the site: its address on the published site, the address the docs build is
-// given (--site-url) followed by the page's address, found by the site build's own rule (pageAddresses). The
+// given (the root package.json's `config.siteUrl`, which `build:site` passes as --site-url) followed by the page's
+// address, found by the site build's own rule (pageAddresses). The
 // README's hand-written parts link to the site's pages through the same definitions, so the site's address is
 // written in one place; each label they use must name a page. An address relative to the home page is made whole
 // against the home page's address on the site, as the one-file copy of a page does (#824). A note inside a link's
@@ -24,13 +25,19 @@ import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { isOrderedList, isListKindWord } from '@enscribejs/enscribe/core/list-kind';
 import { pagePlaceOf } from '@enscribejs/enscribe/interpreter/handlers/a';
 import { toMarkdown } from 'mdast-util-to-markdown';
-import { gfmToMarkdown } from 'mdast-util-gfm';
+import { gfmFromMarkdown, gfmToMarkdown } from 'mdast-util-gfm';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import { gfmAutolinkLiteral } from 'micromark-extension-gfm-autolink-literal';
+import { gfmFootnote } from 'micromark-extension-gfm-footnote';
+import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough';
+import { gfmTable } from 'micromark-extension-gfm-table';
 import { pageAddresses } from '../packages/cli/src/static-website.js';
 import { siteAddress } from '../packages/cli/src/cli.js';
 
 export const README_BEGIN = '<!-- BEGIN made from the home page, docs-source/home.emd, by npm run docs:gen. Edit the words there, not here: this part is written again from the home page, and an edit made here is lost. -->';
 export const README_END = '<!-- END made from the home page -->';
-const PAGES_NOTE = "<!-- The site's pages, for links in the words above and in the rest of this file: write [words][page name]. Their addresses are made from the address the docs build is given (--site-url, in the root package.json's build:site script). -->";
+const PAGES_NOTE = "<!-- The site's pages, for links in the words above and in the rest of this file: write [words][page name]. Their addresses are made from the address the docs build is given (config.siteUrl, in the root package.json). -->";
 
 // A heading is a section's title, one level down: the README's own heading is its logo.
 const HEADING_DEPTH = { section: 2, 'sub-section': 3, 'sub-sub-section': 4 };
@@ -158,29 +165,45 @@ export function readmeWords({ homeSource, pages, siteUrl }) {
 }
 
 /**
- * The site's address: the one the docs build is given, `--site-url` in the root `build:site` script — the place
- * the README's links take it from (#829) — read as the command reads it (`--site-url <address>`, through its
- * siteAddress).
- * Ends in `/`.
+ * The site's address: the one the docs build is given, the root package.json's `config.siteUrl`, which its `build:site`
+ * script passes to the build as `--site-url` — the place the README's links take it from (#829). It is read as data
+ * (review 4, row 18.6), and through the command's own reader of the address (siteAddress), which refuses one the
+ * command would refuse. Ends in `/`.
  * @param {string} packageJson - the root package.json's text
  */
 export function siteUrlOfBuild(packageJson) {
-  const script = JSON.parse(packageJson).scripts?.['build:site'] ?? '';
-  const m = script.match(/--site-url\s+(\S+)/);
-  if (!m) throw new Error('[docs-gen] The README\'s words: the root build:site script gives the docs build no --site-url, so the README\'s links to the site have no address');
-  return siteAddress(m[1]);
+  const address = JSON.parse(packageJson).config?.siteUrl;
+  if (typeof address !== 'string' || address === '') {
+    throw new Error('[docs-gen] The README\'s words: the root package.json gives no config.siteUrl, the address the docs build is given, so the README\'s links to the site have no address');
+  }
+  return siteAddress(address);
+}
+
+// The README read as GitHub reads it: CommonMark with GitHub's tables, footnotes, strikethrough and bare links.
+function readGitHubMarkdown(text) {
+  const processor = unified().use(remarkParse);
+  processor.data('micromarkExtensions', [gfmAutolinkLiteral(), gfmFootnote(), gfmStrikethrough(), gfmTable()]);
+  processor.data('fromMarkdownExtensions', [gfmFromMarkdown()]);
+  return processor.parse(text);
 }
 
 /**
- * Every reference label the README uses (`[words][label]`) has its definition: a hand-written part of the README
+ * Every reference link the README writes (`[words][label]`) has its definition: a hand-written part of the README
  * that links to a page by a name no page has would show its brackets on GitHub. Fails, naming the label.
+ *
+ * The README is read as GitHub reads it (review 4, row 18.5): a reference whose label has a definition is a link, and
+ * one whose label has none stays text, its brackets shown. So the check looks in the README's text, and nowhere else,
+ * for a pair of brackets after another (`][label]`): code, a comment and a code block are not text, and a definition
+ * inside one defines nothing.
  * @param {string} readme
  */
 export function checkReferenceLabels(readme) {
-  readme = readme.replace(/<!--[\s\S]*?-->/g, '').replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');   // comments and code are not links
-  const defined = new Set([...readme.matchAll(/^\[([^\]^][^\]]*)\]:\s/gm)].map((m) => m[1].toLowerCase()));
-  const missing = [...new Set([...readme.matchAll(/\]\[([^\]\n]+)\]/g)].map((m) => m[1]))].filter((l) => !defined.has(l.toLowerCase()));
-  if (missing.length) throw new Error(`[docs-gen] README.md links to ${missing.map((l) => `[…][${l}]`).join(', ')}, which names no page of the site: a link to a page is written [words][the page's name], and the marked part defines one for each page`);
+  const missing = new Set();
+  (function walk(node) {
+    if (node.type === 'text') for (const m of node.value.matchAll(/\]\[([^\]\n]+)\]/g)) missing.add(m[1]);
+    for (const child of node.children ?? []) walk(child);
+  })(readGitHubMarkdown(readme));
+  if (missing.size) throw new Error(`[docs-gen] README.md links to ${[...missing].map((l) => `[…][${l}]`).join(', ')}, which names no page of the site: a link to a page is written [words][the page's name], and the marked part defines one for each page`);
 }
 
 /** The README with `words` between its marked lines; fails when it has none. */

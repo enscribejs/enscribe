@@ -19,8 +19,8 @@ import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { VFile } from 'vfile';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf } from '@enscribejs/enscribe';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
+import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf, tabTitle } from '@enscribejs/enscribe';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { pathFromTheTop, namesAFile } from '@enscribejs/enscribe/core/paths';
@@ -136,7 +136,8 @@ function collectWebsitePageSrcs(navModel, onRefused = () => {}) {
  * Deduped, document order.
  *
  * @param {string} masterSource - the website master's `.emd` source text.
- * @returns {string[]} the external page `src` filenames, deduped.
+ * @returns {{ pages: string[], title: string }} the external page `src` filenames, deduped, and the site's title as the
+ *   run read it (ENSCRIBE_TITLE)
  */
 export function discoverWebsitePages(masterSource) {
   const proc = buildEnscribePipeline({});
@@ -145,7 +146,7 @@ export function discoverWebsitePages(masterSource) {
   const tree = proc.parse(masterSource);
   proc.data('enscribeRecoverText')(tree, masterSource);
   proc.runSync(tree, file);
-  return collectWebsitePageSrcs(file.data[ENSCRIBE_NAV_MODEL]);
+  return { pages: collectWebsitePageSrcs(file.data[ENSCRIBE_NAV_MODEL]), title: file.data[ENSCRIBE_TITLE] };
 }
 
 // #626 (delivery-modes.md §"What travels with a document"): the files a book or an article names, made by
@@ -173,7 +174,7 @@ function documentFiles(masterPath, given = null, projectDir = dirname(masterPath
   const page = file.data[ENSCRIBE_PAGE_NAMES];
   const shown = page.shown.filter((name) => !read.includes(name));
   const linked = page.linked.filter((name) => !read.includes(name) && !shown.includes(name));
-  return { file, documents, read, fetched, unfetched, shown, linked, pdfs: page.pdfs, web: page.web, diagrams: collectDslNames(html).size > 0 };
+  return { file, title: file.data[ENSCRIBE_TITLE], documents, read, fetched, unfetched, shown, linked, pdfs: page.pdfs, web: page.web, diagrams: collectDslNames(html).size > 0 };
 }
 
 const isFileOn = (path) => { try { return statSync(path).isFile(); } catch { return false; } };
@@ -426,9 +427,9 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     shellAssetOpts = { assetBase: './' };
   }
 
-  // 3. the emitted live shell. Title default (#228): explicit `title` → the document's own `<title>` →
-  //    the filename. The delivery-specific asset options select siblings / cdn / inlined.
-  const shellTitle = title ?? (extractDocumentTitle(masterSource) || masterName);
+  // 3. the emitted live shell. Title default (#228): explicit `title` → the tab (tabTitle: the document's own title,
+  //    else the main file's name without its ending). The delivery-specific asset options select siblings / cdn / inlined.
+  const shellTitle = title ?? tabTitle(read.title, masterName);
   writeFileGuarded(
     join(out, 'index.html'),
     emitLiveShell({ master: masterName, title: shellTitle, edit, ...shellAssetOpts, held, ...(isWebsite && { pages }) }),
@@ -490,7 +491,7 @@ export function readLiveDocument(master, given = null) {
   // A file it could not fetch, with the file that names it, to be said once.
   const unfetched = once(docs.flatMap((doc) => doc.unfetched.map(([name, got]) => [name, { ...got, by: relative(masterDir, doc.file.path).split(sep).join('/') }])));
   return {
-    file: null, files: docs.map((doc) => doc.file), pages, inline, footer, nav: menu.data[ENSCRIBE_NAV_MODEL],
+    file: null, title: menu.data[ENSCRIBE_TITLE], files: docs.map((doc) => doc.file), pages, inline, footer, nav: menu.data[ENSCRIBE_NAV_MODEL],
     fetched: once(docs.flatMap((doc) => doc.fetched)), unfetched,
     web: [...new Set(docs.flatMap((doc) => doc.web))], diagrams: docs.some((doc) => doc.diagrams),
   };
@@ -602,7 +603,8 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   const proc = buildEnscribePipeline({});
   const tree = proc.parse(masterSource);
   const type = classifyDocType(tree).type;
-  const websitePages = type === 'website' ? discoverWebsitePages(masterSource) : [];
+  const siteRun = type === 'website' ? discoverWebsitePages(masterSource) : null;
+  const websitePages = siteRun?.pages ?? [];
   // Kept in several files: the master names another file of the project (a part named by a web address holds nothing).
   const several = namesFilesOfTheProject(tree);
   const editable = !several && type !== 'book' && websitePages.length === 0;
@@ -682,7 +684,7 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
     say(`${masterName} is a book written in one file: its chapters have no file of their own, so the page opens read-only (the editor edits a chapter's file)`, 'read-only');
   }
 
-  const fileTitle = title ?? (extractDocumentTitle(masterSource) || masterName);
+  const fileTitle = title ?? tabTitle((doc ?? siteRun).title, masterName);
   // INLINED delivery (#364): embed the chrome + display bytes so the file needs no network (but to draw a
   // diagram, #715).
   const inline = delivery === 'inlined' ? readInlineChrome() : undefined;

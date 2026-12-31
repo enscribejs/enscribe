@@ -9,8 +9,8 @@ The document’s skeleton — containers, regions, sections, the website page-se
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `numbering-style` | kwarg | `arabic` `roman` `alpha` (default `arabic`) |  |
-| `note-position` | kwarg | `bottom` `margin` (default `bottom`) | Document-level note render mode (#33): |
+| `numbering-style` | kwarg | `arabic` `roman` `alpha` (default `arabic`) | Not used yet: the page's numbers do not change with it. |
+| `note-position` | kwarg | `bottom` `margin` (default `bottom`) | Not read on this tag: `<config note-position=margin />` puts the notes in the margin. |
 </table>
 
 Produced by: canonical <`<article>`>.
@@ -143,8 +143,8 @@ In HTML: an author does not write it. Enscribe makes it.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `numbering-style` | kwarg | `arabic` `roman` `alpha` (default `arabic`) |  |
-| `note-position` | kwarg | `bottom` `margin` (default `bottom`) | Document-level note render mode (#33): |
+| `numbering-style` | kwarg | `arabic` `roman` `alpha` (default `arabic`) | Not used yet: the page's numbers do not change with it. |
+| `note-position` | kwarg | `bottom` `margin` (default `bottom`) | Not read on this tag: `<config note-position=margin />` puts the notes in the margin. |
 </table>
 
 Produced by: canonical <`<book>`>.
@@ -240,11 +240,11 @@ In HTML: an author does not write it. Enscribe makes it.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `chapter` `part` `appendix` `preface` `foreword` `introduction` `conclusion` `glossary` `dedication` `afterword` `colophon` `bibliography` `other` | The kind of book-part. |
-| `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` |  |
-| `note-position` | kwarg | `bottom` `margin` | Document-level note render mode (#33): |
-| `+listed` / `-listed` | flag | default on | Whether this book-part appears in the generated table of contents. |
-| `+numbered` / `-numbered` | flag | default on | Whether this book-part participates in numbering. |
+| `type` | kwarg | `chapter` `part` `appendix` `preface` `foreword` `introduction` `conclusion` `glossary` `dedication` `afterword` `colophon` `bibliography` `other` | The kind of part, such as a chapter or an appendix; writing `<chapter>`, `<appendix>` and the like sets it. |
+| `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the part's numbers do not change with it. |
+| `note-position` | kwarg | `bottom` `margin` | Not read on this tag: `<config note-position=margin />` puts the notes in the margin. |
+| `+listed` / `-listed` | flag | default on | Whether this part appears in the contents; `-listed` leaves it out, and the part is still shown. |
+| `+numbered` / `-numbered` | flag | default on | Whether this part is numbered; `-numbered` gives it and its sections no number, and the count skips it. |
 </table>
 
 Produced by: canonical <`<book-part>`>.
@@ -317,7 +317,7 @@ title, and with number-sections on, its number is its heading.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `scene-break` `section-break` `ornamental` `decorative` `other` | Optional classification of the thematic break's role. |
+| `type` | kwarg | `scene-break` `section-break` `ornamental` `decorative` `other` | The break's role, such as a scene break or an ornament, so that a stylesheet can show each kind its own way. |
 </table>
 
 Produced by: canonical <`<hr>`>.
@@ -367,8 +367,8 @@ In HTML: <`<hr>`>. Its settings are attributes of the same names.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `src` | kwarg |  | For an EXTERNAL page: |
-| `+homepage` / `-homepage` | flag | default off | This item's page is the website's home page: |
+| `src` | kwarg |  | The `.emd` file that holds this page; without it, the page is written after the item in the website's main file. |
+| `+homepage` / `-homepage` | flag | default off | Whether this item's page is the website's home page, the one shown at the site's own address. |
 </table>
 
 Produced by: canonical <`<item>`>.
@@ -396,7 +396,7 @@ In HTML: <`<emd-nav>`>.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `title` | kwarg |  | The group's display label — its heading in the top bar (a dropdown) and the sidebar (an expandable node). |
+| `title` | kwarg |  | The group's label: the heading of its list in the top bar and of its entry in the sidebar. |
 </table>
 
 Produced by: canonical <`<nav-group>`>.
@@ -412,10 +412,10 @@ In HTML: <`<emd-nav-group>`>. Its settings are attributes of the same names.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` | Optional classification of the section's role. |
-| `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Override the inherited numbering style for this section. |
-| `+listed` / `-listed` | flag | default on | Whether this section appears in the generated table of contents. |
-| `+numbered` / `-numbered` | flag | default on | Whether this section participates in heading numbering. |
+| `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` | The section's role in the paper, which the JATS export writes as the section's type. |
+| `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the section's numbers do not change with it. |
+| `+listed` / `-listed` | flag | default on | Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown. |
+| `+numbered` / `-numbered` | flag | default on | Whether this section's heading is numbered; `-numbered` gives it and the sections inside it no number, and the count goes on after it. |
 </table>
 
 Produced by: canonical <`<section>`>; markdown <`# A heading`>.
@@ -477,10 +477,10 @@ Sub-section content.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` | Same values as &lt;section&gt;. |
-| `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` |  |
-| `+listed` / `-listed` | flag | default on | Whether this sub-section appears in the generated table of contents. |
-| `+numbered` / `-numbered` | flag | default on | Whether this sub-section participates in heading numbering. |
+| `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` | The section's role in the paper, which the JATS export writes as the section's type. |
+| `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the section's numbers do not change with it. |
+| `+listed` / `-listed` | flag | default on | Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown. |
+| `+numbered` / `-numbered` | flag | default on | Whether this section's heading is numbered; `-numbered` gives it and the sections inside it no number, and the count goes on after it. |
 </table>
 
 Produced by: canonical <`<sub-section>`>; markdown <`## A smaller heading`>.
@@ -532,10 +532,10 @@ Sub-section content.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` |  |
-| `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` |  |
-| `+listed` / `-listed` | flag | default on | Whether this sub-sub-section appears in the generated table of contents. |
-| `+numbered` / `-numbered` | flag | default on | Whether this sub-sub-section participates in heading numbering. |
+| `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` | The section's role in the paper, which the JATS export writes as the section's type. |
+| `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the section's numbers do not change with it. |
+| `+listed` / `-listed` | flag | default on | Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown. |
+| `+numbered` / `-numbered` | flag | default on | Whether this section's heading is numbered; `-numbered` gives it no number, and the count goes on after it. |
 </table>
 
 Produced by: canonical <`<sub-sub-section>`>; markdown <`### A third heading`>.

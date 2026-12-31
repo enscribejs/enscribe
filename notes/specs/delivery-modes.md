@@ -151,8 +151,8 @@ import commands by #414; and to `build --single-page` by #454).** Every CLI comm
 a single document — `render`, `import`, `import-jats`, and `build --single-page` (which assembles a
 whole book or a multi-file article into one file) — shares one default and one option surface. Each
 emits a **complete, styled, standalone page by default**: doctype,
-`<html lang>`, charset/viewport, a `<title>` derived from the document's `<title>` element
-(fallback: the input filename; `--title` overrides), and the default stylesheet **inlined** —
+`<html lang>`, charset/viewport, a `<title>` that repeats the document's title (fallback: the input
+file's name without its ending; `--title` overrides; `title.md`, "Semantic intent"), and the default stylesheet **inlined** —
 what an author pipes to a file and opens, matching the expectation set by `quarto render` /
 `pandoc -s` (with the toggle pointing the right way for this audience: standalone is the
 default, the fragment is the opt-in). The frame is the minimal document shell

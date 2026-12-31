@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "Why the words are in italics, such as a foreign word or a species name, for screen readers and stylesheets."
       maps_to: data-italic-type
       values: [foreign, taxonomic, technical, thought, ship-name, other]
       notes: |

@@ -60,7 +60,7 @@ If you try Enscribe, you can say what you think, or ask a question, in [the proj
 
 [^4]: Import from Word works today. Export to Word is planned: today Enscribe exports to Quarto, LaTeX and JATS, and to BITS for a book. [What works today][what-works].
 
-<!-- The site's pages, for links in the words above and in the rest of this file: write [words][page name]. Their addresses are made from the address the docs build is given (--site-url, in the root package.json's build:site script). -->
+<!-- The site's pages, for links in the words above and in the rest of this file: write [words][page name]. Their addresses are made from the address the docs build is given (config.siteUrl, in the root package.json). -->
 
 [home]: https://enscribe.org/
 

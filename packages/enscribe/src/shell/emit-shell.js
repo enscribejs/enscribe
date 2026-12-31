@@ -22,6 +22,7 @@
 // seam below) is specced in `notes/specs/delivery-modes.md`.
 
 import { escapeHtml } from '../core/escape-html.js';
+import { tabTitle } from '../core/tab-title.js';
 import { HEAD_ASSET_LINKS } from '../interpreter/assets/font-loader.js';
 
 // Document-display CDN assets (fonts + KaTeX, 'link' form) come from the SINGLE SOURCE HEAD_ASSET_LINKS in
@@ -158,7 +159,7 @@ const NOSCRIPT_FALLBACK =
  * @param {object} opts
  * @param {string} opts.master - the master document's filename, fetched relative to the shell
  *   (e.g. `book.emd` or `article.emd`). Required.
- * @param {string} [opts.title] - the page <title> (defaults to the master filename).
+ * @param {string} [opts.title] - the page <title> (defaults to the master's name without its ending, tabTitle).
  * @param {boolean} [opts.edit=false] - if true, the shell DEFAULTS to the editor by putting
  *   `data-enscribe-edit` on the mount element (#213); `?edit` still flips it at runtime regardless.
  * @param {string} [opts.assetBase='./'] - where the shell finds the package plumbing (flat layout).
@@ -180,7 +181,7 @@ export function emitLiveShell({ master, title, edit = false, assetBase = './', a
     throw new Error('emitLiveShell: `master` (the master document filename) is required');
   }
   const a = resolveShellAssets(assetBase, assets);
-  const pageTitle = title ?? master;
+  const pageTitle = title ?? tabTitle('', master);
   const editAttr = edit ? ' data-enscribe-edit' : '';
   const masterLiteral = master.replace(/'/g, "\\'");   // safe single-quoted JS string literal
 
@@ -370,7 +371,7 @@ export function emitSingleFileShell({ source, title, edit = false, editable = tr
   const a = assetBase !== undefined
     ? resolveShellAssets(assetBase, assets)
     : { ...SINGLE_FILE_ASSETS, ...assets };
-  const pageTitle = title ?? 'enscribe document';
+  const pageTitle = title ?? tabTitle('', master);   // with no file behind it, `Enscribe Document`
 
   // INLINED delivery (#364): the whole file is offline — the chrome + display assets are embedded
   // alongside the already-embedded source, so it opens from `file://` with no network. The editor (when

@@ -106,13 +106,13 @@ export function run_tests() {
     assert.strictEqual(shellTitleFor({ master: EXAMPLE_MASTER, title: 'Override' }), 'Override',
       'an explicit --title overrides the document <title>');
 
-    // a title-less master → fall back to the filename
+    // a title-less master → the file's name without its ending (tabTitle; title.md, "Semantic intent")
     const bareDir = mkdtempSync(join(tmpdir(), 'enscribe-live-bare-'));
     try {
       const bare = join(bareDir, 'untitled.emd');
       writeFileSync(bare, '<meta type=article>\n<author | X>\n</meta>\n\nBody.\n');
-      assert.strictEqual(shellTitleFor({ master: bare }), 'untitled.emd',
-        'a master with no <title> falls back to the filename');
+      assert.strictEqual(shellTitleFor({ master: bare }), 'untitled',
+        'a master with no <title> falls back to the file\'s name without its ending');
     } finally {
       rmSync(bareDir, { recursive: true, force: true });
     }

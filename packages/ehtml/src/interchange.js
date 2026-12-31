@@ -19107,7 +19107,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -19302,7 +19302,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -22691,6 +22691,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "fig",
           "macro": "\\newcommand{\\pandocbounded}[1]{#1}",
+          "measured-with": "3.10",
+          "upstream-report": "654",
           "note": "A command of Pandoc's template (\"The macro file\", its one exception; ruled 2026-12-13, #661): Pandoc's LaTeX writer defines `\\pandocbounded` in every complete document's preamble and wraps a picture with no size in it, and Pandoc's reader, measured with Pandoc 3.10, loses the picture by expanding that definition, though it reads the command itself where no definition is given (Pandoc's test 11140). The line reads it as its argument, so the picture is read; the entry for the document's definition is taken, and nothing is said: it bounded a picture to the page, which Enscribe does not keep. The upstream report is on the list of #654. When Pandoc's reader reads the command in a complete document, the line and this row are deleted.",
           "selectors": {
             "from": {
@@ -31675,7 +31677,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -31864,7 +31866,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -43340,7 +43342,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -43535,7 +43537,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -48625,7 +48627,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -48820,7 +48822,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -54459,7 +54461,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -54654,7 +54656,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {

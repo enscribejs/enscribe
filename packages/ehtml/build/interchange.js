@@ -249,7 +249,7 @@ const READER_FORM = /^[A-Za-z0-9_./-]+(?:[+-][A-Za-z0-9_]+)*$/;
 const FILE_KEYS = new Set(['format', 'name', 'extends', 'reader', 'labels', 'starred', 'statement-words', 'numbered-outputs', 'output-packages', 'text', 'frames', 'choices', 'export-note', 'import-note', 'export', 'import']);
 const ROW_FIELDS = {
   export: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'back', 'round-trip', 'vocabulary']),
-  import: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'word', 'macro', 'macro-for']),
+  import: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'word', 'macro', 'macro-for', 'measured-with', 'upstream-report']),
 };
 /**
  * A line of the macro file ("The macro file", interchange.md): the definition of one command whose body
@@ -485,11 +485,14 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
     if (line.linked && r['macro-for'] === undefined) err(14, '"macro" holds its mark inside a link, which only a package\'s or a class\'s line ("macro-for") may', name);
     if (line.kind === 'mark') {
       if (sel?.name !== 'Span' || test('id') !== line.label) err(14, `"macro" sets the mark ${line.label}, and the row's "from" is not the span of that id (Span[id=${line.label}])`, name);
+      for (const f of ['measured-with', 'upstream-report']) if (r[f] !== undefined) err(14, `"${f}" is only on a row whose "macro" reads a command of Pandoc's template as its argument`, name);
     } else {
-      // A command of Pandoc's template, read as its argument: its row is keyed by the log's entry for that
-      // command, and names the Pandoc version it was measured with and the upstream report.
+      // A command of Pandoc's template, read as its argument: its row is keyed by the log's entry for that command,
+      // and says, as data, the Pandoc version it was measured with (`measured-with`) and the issue that lists the
+      // upstream report (`upstream-report`); its note says it in words, and is not read (review 4, row 18.8).
       if (sel?.name !== 'MacroAlreadyDefined' || test('command') !== line.command) err(14, `"macro" reads ${line.command} as its argument, and the row's "from" is not that command's entry (MacroAlreadyDefined[command=${line.command}])`, name);
-      if (!/\bPandoc \d+\.\d+/.test(r.note ?? '') || !/#654\b/.test(r.note ?? '')) err(14, `"macro" reads ${line.command} as its argument, and the row's "note" does not name the Pandoc version it was measured with and the upstream report (#654)`, name);
+      if (typeof r['measured-with'] !== 'string' || !/^\d+(\.\d+)+$/.test(r['measured-with'])) err(14, `"macro" reads ${line.command} as its argument, and the row's "measured-with" does not give the Pandoc version it was measured with (\`3.10\`)`, name);
+      if (typeof r['upstream-report'] !== 'string' || !/^[1-9]\d*$/.test(r['upstream-report'])) err(14, `"macro" reads ${line.command} as its argument, and the row's "upstream-report" does not give the number of the issue that lists the upstream report (\`"654"\`)`, name);
     }
     // Two packages may each define a command of one name (`\code`): no document is given both lines unless it uses both.
     const clash = (defined.get(line.command) ?? []).find((other) => other.for === undefined || r['macro-for'] === undefined || other.for === r['macro-for']);

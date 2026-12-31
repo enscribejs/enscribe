@@ -10,6 +10,9 @@
   "license": "MIT",
   "author": "Ariel Balter <ariel@arielbalter.com>",
   "homepage": "https://github.com/enscribejs/enscribe",
+  "config": {
+    "siteUrl": "https://enscribe.org/"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/enscribejs/enscribe.git"
@@ -52,7 +55,7 @@
     "check:case-transform": "node scripts/check-case-transform.mjs",
     "check:docs-clean": "node scripts/check-docs-clean.mjs",
     "check:roster": "node scripts/check-pipeline-roster.mjs",
-    "build:site": "npm run build:lib -w @enscribejs/enscribe && npm run docs:gen && rm -rf site && node packages/cli/bin/enscribe.js build docs-source/index.emd -o site --site-url https://enscribe.org/ --one-file try-it && node scripts/gen-samples.mjs --site site",
+    "build:site": "npm run build:lib -w @enscribejs/enscribe && npm run docs:gen && rm -rf site && node packages/cli/bin/enscribe.js build docs-source/index.emd -o site --site-url $npm_package_config_siteUrl --one-file try-it && node scripts/gen-samples.mjs --site site",
     "build:site-all": "npm run build:site && node scripts/forward-live.mjs"
   }
 }

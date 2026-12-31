@@ -38,7 +38,10 @@ const FIXTURES = join(__dirname, 'fixtures');
 // on the pages alone, a book's cover carries the "next" link and arrow to its first part, and the first part a
 // "previous" link and arrow back to the cover. A seventh: on the pages and the one page with its lists, the page's
 // layout (page-columns.md: its wrapper, its <main> and the margin boxes, #975), with a box on each side the book's
-// settings put a list on, an empty one where the page has nothing for it (reply 75). Every other byte is as stored.
+// settings put a list on, an empty one where the page has nothing for it (reply 75). An eighth: on the pages alone, a
+// chapter's page carries the files its words need (book-navigation.md, "What a chapter's page carries"; #1126, #1127):
+// a chapter that holds a cross-reference has the preview's style before it and its script at the page's end, one
+// `<style/>` and one `<script/>` here. Every other byte is as stored.
 const TITLED_GOLDEN = join(FIXTURES, 'untitled-book-part', 'titled-surfaces.json');
 const GLOSSARY_GOLDEN = join(FIXTURES, 'untitled-book-part', 'glossary-main-surfaces.json');
 const WRITTEN_GOLDEN = join(FIXTURES, 'untitled-book-part', 'written-titles-main-surfaces.json');

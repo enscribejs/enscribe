@@ -60,7 +60,8 @@ and the date. The commit log is the record of every change.
   site shows it at its own address, and the site's name links to it. With two items marked, the first is the home page,
   and the build says so. Before, `+homepage` was not read, so a site that marks a page other than its first now has
   another home page, and its first page moves to its file's address. A bare `homepage` on an item now sets nothing and is
-  said.
+  said. The link on a website's not-found and failed pages reads "Go to the home page", where it read "Go to the first
+  page".
 - Two pages of a website whose names collide are said once: by the build, in the line that names the page's file
   (`duplicate page slug "notes" — "b/notes.emd" disambiguated; …`), and in the live page's console. The menu's line
   `website: duplicate page slug "…" — disambiguated, but two pages share a ?page= id; …` is gone: it was said as well,

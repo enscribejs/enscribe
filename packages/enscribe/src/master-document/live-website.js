@@ -102,7 +102,7 @@ export const NOT_FOUND_SLUG = 'not-found';
 export function notFoundViewHtml(label, homeHref) {
   return (
     `<div class="enscribe-website-notfound"><p>Page not found: <code>${esc(label)}</code>.</p>` +
-    (homeHref ? `<p><a href="${esc(homeHref)}">Go to the first page</a></p>` : '') +
+    (homeHref ? `<p><a href="${esc(homeHref)}">Go to the home page</a></p>` : '') +
     `</div>`
   );
 }
@@ -117,7 +117,7 @@ export function pageErrorViewHtml(label, reason, homeHref) {
   return (
     `<div class="enscribe-website-pageerror" role="alert"><p>⚠ This page failed to build: <code>${esc(label)}</code>.</p>` +
     (reason ? `<p>${esc(reason)}</p>` : '') +
-    (homeHref ? `<p><a href="${esc(homeHref)}">Go to the first page</a></p>` : '') +
+    (homeHref ? `<p><a href="${esc(homeHref)}">Go to the home page</a></p>` : '') +
     `</div>`
   );
 }

@@ -1403,8 +1403,8 @@ export function enscribeRendering(options = {}) {
     // resolver on file.data (a standalone document has none, so its `<a data-page-slug>` marker is left
     // untouched, byte-identical to before). LAST hast mutation before serialization, so every other pass
     // (smartTypography, asset injection, formatHtml, the page writer's addresses) saw the unmodified markers exactly
-    // as before; the one mechanism the static build and the live SPA both call, the URL scheme being the resolver's
-    // (no parse5). What it says of a link, the run says at the link (website.md, "What a link by name says").
+    // as before; the one mechanism every website surface calls, which writes a `?page=` route each surface writes as its
+    // own address (no parse5). What it says of a link, the run says at the link (website.md, "What a link by name says").
     const pageLinkResolver = file?.data?.[ENSCRIBE_PAGE_LINK_RESOLVER];
     if (pageLinkResolver) resolvePageSlugLinksInTree(hast, pageLinkResolver, file);
 

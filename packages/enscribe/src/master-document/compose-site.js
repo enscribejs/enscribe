@@ -38,7 +38,7 @@ export const notNumbered = (slug, err) => `page "${slug}" failed to number for t
  *   the pages, in nav order, each as the caller keeps it, named, with its run: the page read once and numbered, with no
  *   site data (its run's tree and file, and whether it is a book), or null for a page whose read failed (the caller
  *   said so), which adds nothing. `resolved.sourcePath` names the page in a duplicate anchor's warning.
- * @param {(page: object) => { folder: string, file: string }} o.pageAt  the URL-scheme hook: a page (of `pages`) → where it is
+ * @param {(page: object) => { folder: string, file: string }} o.pageAt  a page (of `pages`) → where it is
  *   written: its folder (`''` at the top) and its file there (`index.html`, `intro.html`; spec-internal-links.md,
  *   "Output URLs"). A book's chapter pages stand in its folder, its cover at its file, so its chapters are named with
  *   that name (pageFileStem; spec-internal-links.md, "Output URLs"), as each site's second phase names them (#1125). An

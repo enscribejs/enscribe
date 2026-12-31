@@ -49,7 +49,7 @@ import {
   detectStrictMode,
 } from './index.js';
 import { readFailureReason } from '../core/read-failure.js';
-import { routeMessagesToConsole } from './lib/diagnostics-format.js';
+import { routeMessagesToConsole, formatDiagnostic } from './lib/diagnostics-format.js';
 // The names a book's pages take are given when its live view is built, after the load's messages are printed: the names
 // a long title gave (#1054) are said then, once.
 const isCutName = (m) => m.source === 'page-name' && m.ruleId === 'cut';
@@ -884,6 +884,7 @@ export async function mountLiveBook(target, source, options = {}) {
     control: standaloneControl({ editor, editorFactory, edit }),
     debounceMs: editDebounceMs, fileData: links.data, finish: links.finish, trailing: site?.trailing,
     cover: coverAt(site?.references.pages[site.slug]),   // a copy of a website's page names its chapters as the site does
+    said: (messages) => routeMessagesToConsole({ messages }),   // what writing a chapter says, as the load's messages are
   });
   sayCutNamesOnce(loadedFile);
   // #221: inject the active book-nav CSS once (no-op at defaults — a default book adds none).
@@ -1193,20 +1194,29 @@ function editArticle({ region, file, changes, undrawn, render, reading = null, e
  * @param {string|null} [o.here] - the book's folder from the project's top, for the include chain (#1060)
  * @param {string} [o.cover] - the cover's name, which no chapter takes (buildLiveBook): a website's page's own file's
  *   (pageFileStem), so its chapters are named as on the built site (#1125)
+ * @param {(messages: object[]) => void} [o.said] - what writing a view of the book, as published, adds to its run's
+ *   messages (a link by name's sentence, a place a link names that no page holds): the book's run was printed before its
+ *   chapters are written. None by default: a draw of an edited book is the editor's.
  * @returns {{ route: () => (Promise<void>|undefined), edit: () => Promise<void>, bookNav: object|undefined }} `route`:
  *   show what the address says; `edit`: show the standing chapter to the control
  */
 function liveBook({
   region, proc, source, masterName, numbered = null, file = null, loaded, load = null, changes = pageChanges(textsIn(loaded)), control, debounceMs = 250,
   pageSlug = null, fileData = () => ({}), trailing, finish = (html) => html, addresses = new Map(), standing = null, undrawn = false,
-  here = null, cover = undefined,
+  here = null, cover = undefined, said = () => {},
 }) {
   // `addresses`, the chapters' addresses, stay while the book is edited.
   let model = numbered ? buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName, cover }) : null;
   let ctx = { proc, file };
   const views = new Map();        // COVER_STEM | a chapter's stem → its reading view, until a source changes
   const viewOf = (stem) => {
-    if (!views.has(stem)) views.set(stem, finish(stem === COVER_STEM ? renderLiveCoverView(model, ctx) : renderLiveChapterView(model, model.stemToIndex.get(stem), ctx), ctx.file?.data?.[ENSCRIBE_PLACES]));   // by the book's own run's places (#920)
+    if (!views.has(stem)) {
+      const before = ctx.file?.messages?.length ?? 0;
+      views.set(stem, finish(stem === COVER_STEM ? renderLiveCoverView(model, ctx) : renderLiveChapterView(model, model.stemToIndex.get(stem), ctx), ctx.file?.data?.[ENSCRIBE_PLACES]));   // by the book's own run's places (#920)
+      // What writing the view said, once a view: of the book as published.
+      const made = ctx.file?.messages?.slice(before) ?? [];
+      if (made.length > 0 && !changes.any()) said(made);
+    }
     return views.get(stem);
   };
 
@@ -2094,6 +2104,12 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const articleCache = new Map();              // slug → an article's source, and what it was last rendered as (hash-independent)
   const told = new Set();                      // the pages whose messages the console has: each is told once (#995)
   const tell = (slug, file) => { if (!told.has(slug)) { told.add(slug); routeMessagesToConsole(file); } };
+  // What writing a book page's chapter says (liveBook's `said`), each message once a page, however often it is shown.
+  const toldLines = new Set();
+  const tellMore = (slug, messages) => routeMessagesToConsole({ messages: messages.filter((m) => {
+    const line = `${slug}\u0000${formatDiagnostic(m)}`;
+    return toldLines.has(line) ? false : toldLines.add(line);
+  }) });
   const changesOf = new Map();                 // slug → the reader's changes of that page (#469)
   // The site's one store of edited texts (#1095; master-document.md, "The editors"): an edit made on one page shows on
   // every page that reads the edited file. `edits` counts them, so a page's kept draw is read again after one.
@@ -2207,6 +2223,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
           control, debounceMs,
           pageSlug: pd.slug, fileData, trailing: pd.bookTrailing, finish: (html, own) => links.finish(html, pd.slug, own),
           cover: coverOf(pd),   // its chapters named as Phase 1 named them (#1125)
+          said: (messages) => tellMore(pd.slug, messages),
         });
         if (firstShown) sayCutNamesOnce(file);
         // #420: the conditional book-nav CSS, as the standalone mount injects it. Idempotent-update: navigating between

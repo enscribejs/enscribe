@@ -83,7 +83,7 @@ export function aHandler(state, node, vocab, opts = {}) {
   const href = node.kwargs?.href;
   const page = pagePlaceOf(href);
   if (page != null) {
-    // Internal page-slug link: drop the literal href (the builder writes the real relative URL) and
+    // Internal page-slug link: drop the literal href (the website's resolver writes the page's route, siteLinks) and
     // record the slug (and the place) as a marker; keep every other property (id, classes, …) and the label children.
     const { href: _dropped, ...rest } = el.properties || {};
     el.properties = { ...rest, 'data-page-slug': page.slug, ...(page.place != null ? { 'data-page-place': page.place } : {}) };

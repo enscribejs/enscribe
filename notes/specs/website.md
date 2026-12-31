@@ -485,9 +485,10 @@ leads to a page that was not built: it leads to the site's "page not found" page
 author's input does not reach it: a page that cannot be read has no places, so a reference into it names no target
 (`xref:target-not-found`), and a page that fails later keeps its address.
 
-**What a link by name says** is the page's own: its run says it at the link's line, on every surface (the built site's
-terminal lists it under the page's file; the live site, a built page's editor and a copy print it to the console),
-one sentence for each fact:
+**What a link by name says** is the page's own: its run says it at the link's line (the built site's terminal lists it
+under the page's file, and the page's record holds it; the live site and a one-file copy print it to the console, a
+book's when its chapter is written, once), one sentence for each fact. An editor's draws say nothing, as an edited
+page's never do; a `<config quiet>` page says nothing either:
 
 | The fact | The sentence | Its kind |
 |---|---|---|
@@ -619,8 +620,8 @@ and never halt rendering. The one boundary is structural rather than content: a 
   `data-page-slug` marker, but resolution moved UPSTREAM of serialization: a render-time hast tree-pass
   (`resolvePageSlugLinksInTree`) the compiler runs over the in-memory tree just before stringify, when the
   website builder injects a resolver on `file.data` (`ENSCRIBE_PAGE_LINK_RESOLVER`). So ONE mechanism serves
-  static and live — the URL scheme (`.html` path vs `?page=` route) is the injected resolver's, the same
-  scheme-hook seam as the cross-page `<xref>` rewriter. This removed the HTML re-parser the old string-pass
+  static and live; both write a `?page=` route, which each surface writes as its own address (§The internal link
+  layer, "One link layer, every surface"). This removed the HTML re-parser the old string-pass
   needed (parse5 was a browser-bundle hazard, #25) from the slug-link path entirely; cross-page `<xref>`s — a
   *different*, string-only resolver (`rewriteCrossPageHrefs`) — already resolve live, in every direction.
 - **The live edit surface is uniform across page types.** A page is rendered while editing as it is for reading:

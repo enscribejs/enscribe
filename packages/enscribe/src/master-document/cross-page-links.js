@@ -25,8 +25,8 @@
 //     that re-parse was both a browser-bundle hazard (#25) and an eHTML byte hazard (parse5 drops the
 //     VOID `<meta>…</meta>` close tag, and #117 custom-element indentation does not survive a
 //     parse→serialize round-trip). Walking the tree upstream of serialization removes the re-parse
-//     entirely and lets ONE mechanism serve both the static and live surfaces (the URL scheme is the
-//     injected resolver's, the one output difference per website.md). A broken slug DEGRADES
+//     entirely and lets ONE mechanism serve both the static and live surfaces (it writes a `?page=` route, which each
+//     surface writes as its own address, the one output difference per website.md; siteLinks). A broken slug DEGRADES
 //     (always-renders): the label is kept, the live href dropped, and the `xref-error` marker applied —
 //     never a thrown build.
 
@@ -49,7 +49,7 @@ import { NOT_FOUND_SLUG } from './live-website.js';
  * anchor → the owning page/chapter-page key, null for an anchor that stays (a place of this page or chapter, a note's
  * link, which every page that marks the note lists, or a place no page holds); a book sends a note's way back to the
  * chapter that marks it (bookChapterOf, #793); `hrefFor(owner, anchor)` builds the scheme
- * (live: `?page=…#…`; static: a depth-relative path URL; a book: the chapter's `.html`, null to skip when the chapter
+ * (a website: its `?page=…#…` route, siteLinks; a book: the chapter's `.html`, null to skip when the chapter
  * has no page URL).
  *
  * @param {string}   html         - the rendered fragment.
@@ -210,7 +210,7 @@ export function routesToAddresses(html, addressOf) {
  *   - `{ broken: true, label }`→ a broken authored link (slug resolves to no page): ALWAYS-RENDERS —
  *                                keep the label text, DROP the href (no live link), and flag it with
  *                                the `xref-error` marker class (the existing unresolved-link styling).
- *                                Never throws; the caller logs a warning.
+ *                                Never throws; the run says the resolver's sentence (`said`), at the link.
  *
  * Mutates the tree in place; the compiler then serializes it normally, so every node outside a resolved
  * `<a>` is untouched. A tree with no markers is left exactly as-is (each `<a>` without `data-page-slug`

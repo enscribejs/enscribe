@@ -12,6 +12,16 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A `<title>` you write for the document is shown on the page. One written at the top of the file outside its `<meta>`,
+  or lower down before its first chapter or appendix, now heads the page as its title; before, it was in no page and
+  only the browser's tab showed it. A `<title>` on a line of the `<meta>` with a `<date>` or another tag is shown too,
+  and a chapter whose file writes one so is headed by it; before, the page and the chapter had no title. A second
+  title is shown under the first, and the run says so (`meta:second-title`), as it now does for two written in the
+  `<meta>`.
+- The browser's tab repeats the title the page shows. With no title it says the file's name without its ending, in a
+  live folder and a one-file copy too (`notes`, where it was `notes.emd`), and on a built website. With no file behind
+  the text it says `Enscribe Document`. A website with no title shows no title in its bar, built and live; before, the
+  built site said "Enscribe" there and in every tab.
 - A file's own title is the one in its `<meta>`. A file with no title there is no longer named by the title of a
   figure, a box or a Quarto callout in it: its tab says its file's name, and a website's page takes its menu label. A
   website's page is named by the `slug=` of its own `<meta>`; one shown in a code block or a code span is the page's

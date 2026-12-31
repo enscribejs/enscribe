@@ -16,9 +16,9 @@
 // filesystem-bound CLI surface.
 
 import { readFileSync, writeFileSync, existsSync, copyFileSync, cpSync, statSync, lstatSync, unlinkSync, rmdirSync } from 'node:fs';
-import { dirname, resolve, join, basename, extname, relative, sep } from 'node:path';
+import { dirname, resolve, join, basename, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, readNamedFile, readFetching as readFetchingLoop, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_TREE, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL, writeBuiltFile, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, readNamedFile, readFetching as readFetchingLoop, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_TREE, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL, writeBuiltFile, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText, tabTitle } from '@enscribejs/enscribe';
 import { ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
@@ -530,7 +530,8 @@ function configThemeVariant(file) {
 
 function wrapStandalone(html, opts, deriveTitle, messages = [], themeVariant = undefined) {
   if (opts.fragment) return html;
-  const title = opts.title ?? (deriveTitle() || basename(opts.input, extname(opts.input)));
+  // The tab repeats the title the page shows, else the file's name (tabTitle; title.md, "Semantic intent").
+  const title = opts.title ?? tabTitle(deriveTitle(), opts.input);
   const stylesheet = opts.css
     ? `<link rel="stylesheet" href="${escapeHtmlAttr(opts.css)}">`
     : `<style>\n${readDefaultCss()}\n</style>`;

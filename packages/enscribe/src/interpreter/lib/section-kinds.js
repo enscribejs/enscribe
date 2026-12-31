@@ -178,27 +178,21 @@ export function ownContentParts(node) {
   return { metadata, rest };
 }
 
-/**
- * A file's title block: the `<meta>` at the top of its tree, not one inside another tag (title.md, "Semantic intent").
- * The first, as the other readers of a document's `<meta>` take it. Null when the file has none. Its `slug` is a
- * website page's fixed name (website.md, "Page identity"), and titleOfMeta gives its title.
- * @param {{ children?: object[] }|null|undefined} tree - a file's tree, as it was read
- * @returns {object|null}
- */
-export function titleBlockOf(tree) {
-  return childrenOf(tree).find((node) => isEnscribeTag(node, 'meta')) ?? null;
-}
+/** A line of tags: a paragraph the reader made of tags written several to a line, with spaces and comments between. */
+export const isLineOfTags = (node) => node?.type === 'paragraph' && (node.children ?? []).some((child) => isEnscribeTag(child))
+  && node.children.every((child) => isEnscribeTag(child) || isComment(child) || isBlankText(child));
 
 /**
- * The title written in a `<meta>`: its title tag (a `<title>` or a `<book-part-title>`), on a line of its own or several
- * to a line, read as a part's own metadata is (ownContentParts). The one reader of a file's title: the tab, a website
- * page's name and a website's name ask it of the title block (extractTitleFromTree), and the assembler of a part's file
- * (assemble.js, fileTitle). Null when the `<meta>` holds none.
+ * The title written in a `<meta>`: its first title tag (a `<title>` or a `<book-part-title>`). A `<meta>` holds tags
+ * only, so each of its lines is read tag by tag: a title on a line with other tags (`<title | Origins> <date | 2024>`)
+ * is its title, as on a line of its own (title.md, "Semantic intent"). The one reader of a file's title: the tab, a
+ * website page's name and a website's name ask it of the title block (extractTitleFromTree), and the assembler asks it
+ * of a part's file's `<meta>` (assemble.js, fileTitle). Null when the `<meta>` holds none.
  * @param {{ content?: object[] }} meta - a `<meta>`, its content read
  * @returns {object|null} the title tag
  */
 export function titleOfMeta(meta) {
-  return ownContentParts(meta).metadata.find(isTitleTag) ?? null;
+  return childrenOf(meta).flatMap((node) => (isLineOfTags(node) ? node.children : [node])).find(isTitleTag) ?? null;
 }
 
 /**

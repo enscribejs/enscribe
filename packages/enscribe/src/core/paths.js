@@ -180,6 +180,16 @@ export function dirOf(file) {
 }
 
 /**
+ * A file's name, its folders and its ending aside: `notes/field-notes.emd` gives `field-notes`. A path from the author's
+ * computer may use either slash.
+ * @param {string} file
+ * @returns {string}
+ */
+export function fileStem(file) {
+  return (file.split(/[\\/]/).pop() ?? '').replace(/\.[^.]+$/, '');
+}
+
+/**
  * A path written in the file at `baseSrc` (master-relative; '' for the master itself), in the one
  * spelling — the including-file rule, applied at every depth.
  * @param {string} baseSrc - the including file's own one-spelling name.

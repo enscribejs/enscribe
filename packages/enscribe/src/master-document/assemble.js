@@ -36,7 +36,8 @@ import { walkNormalize } from '../core/walkers/walk-normalize.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { endsABookPart } from '../interpreter/lib/back-matter.js';
-import { SECTION_TAGNAMES, titleBlockOf, titleOfMeta } from '../interpreter/lib/section-kinds.js';
+import { SECTION_TAGNAMES, titleOfMeta } from '../interpreter/lib/section-kinds.js';
+import { titleBlockOf } from '../interpreter/lib/classify-doc-type.js';
 
 // The tagnames that, carrying a `src`, name a file (master-document.md §Structure entries): exactly the
 // structural elements — the sections at every depth (SECTION_TAGNAMES, the vocab's `sections`
@@ -326,8 +327,10 @@ function loadFileBody(src, chain, ctx) {
  * A file's title (master-document.md, "Title precedence"): its `<meta>`'s, in either spelling, as an attribute and its
  * child are read alike (recursive-content-spec.md, "Attributes that are content"): `title="…"`, else a `<title>` written
  * inside it, as `enscribe lift` writes it. The attribute first, as where both are written. The `<meta>` is the file's
- * title block (titleBlockOf), and its title is the one reader's (titleOfMeta, section-kinds.js: a `<title>` or a
- * `<book-part-title>`, on lines of its own or several to a line), as for a file's tab. The words as written (ASCII spacing at
+ * title block (titleBlockOf, classify-doc-type.js), and its title is the one reader's (titleOfMeta, section-kinds.js: a
+ * `<title>` or a `<book-part-title>`, each line of the `<meta>` read tag by tag), as for a file's tab. `title=` is read
+ * here itself, before the reader asks titleOfMeta, since the `<meta>` is still as written: the reading makes it a
+ * `<title>` later. The words as written (ASCII spacing at
  * the ends of a title tag's aside, as a pipe title's, titleWords), which the part's own content then reads as a pipe's
  * words are; words holding a flagged escape are a list, text and the flag, as a pipe's are, and are given as they are.
  * '' when the file gives none. The `<meta>`'s content is still its text here: the pipeline reads it later, and the

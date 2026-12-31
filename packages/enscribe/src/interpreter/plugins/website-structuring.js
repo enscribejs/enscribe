@@ -39,16 +39,10 @@
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { slugifyPage, titleName, uniqueId } from '../lib/slugs.js';
 import { extractTitleFromTree, liftToCanonicalMdast } from '../index.js';
-import { titleBlockOf } from '../lib/section-kinds.js';
+import { titleBlockOf } from '../lib/classify-doc-type.js';
 import { ENSCRIBE_DOC_TYPE, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU } from '../../core/file-data-keys.js';
-import { partNotRead } from '../../core/paths.js';
+import { fileStem, partNotRead } from '../../core/paths.js';
 import { placesInFile } from '../../core/content-places.js';
-
-/** The filename stem of a `src` (drop directory + extension): `resources/a.emd` → `a`. */
-function srcStem(src) {
-  if (!src) return '';
-  return (src.split('/').pop() ?? '').replace(/\.[^.]+$/, '');
-}
 
 /**
  * The ONE page-slug resolver — the three-tier rule (decisions.md "Page slug is identity",
@@ -89,7 +83,7 @@ export function resolvePageSlug({ source = null, navTitle = '', src = null } = {
   };
   if (!slug && metaTitle) slug = fromTitle(metaTitle);         // tier 2
   if (!slug && navTitle) slug = fromTitle(navTitle);           // tier 3
-  if (!slug && src) slug = slugifyPage(srcStem(src));          // last resort: filename stem
+  if (!slug && src) slug = slugifyPage(fileStem(src));          // last resort: filename stem
   if (!slug) slug = 'page';
   return { slug, pinned, title: metaTitle || navTitle || '', rawMetaSlug: metaSlug, cutFrom };
 }

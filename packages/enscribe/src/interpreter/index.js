@@ -106,7 +106,7 @@
 //     elements. See src/interpreter/dsl/registry.js and notes/specs/render-quality.md §9.
 
 import { plainWords } from './lib/plain-words.js';
-import { titleBlockOf, titleOfMeta } from './lib/section-kinds.js';
+import { titleOfMeta } from './lib/section-kinds.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -134,7 +134,7 @@ import { enscribeHeadingAddresses } from './plugins/heading-addresses.js';
 import { smartTypography } from './smart-typography.js';
 
 import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, contentAttributesOf, fenceLanguage, leadingChildOf, isBookDocType } from './plugins/normalize-to-canonical.js';
-import { classifyDocType } from './lib/classify-doc-type.js';
+import { classifyDocType, titleBlockOf } from './lib/classify-doc-type.js';
 import { sourceConstructs } from './lib/source-constructs.js';
 import { enscribeDocTypeResolve } from './plugins/doc-type.js';
 import { enscribeConfigDiscovery } from './plugins/config-discovery.js';
@@ -1764,6 +1764,8 @@ export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // always-render collision allocator, reused by the static build so both builders compute the same slug.
 export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';
 export { slugifyPage, titleName } from './lib/slugs.js';
+// The browser's tab (core/tab-title.js; title.md, "Semantic intent"): the one place every surface asks.
+export { tabTitle } from '../core/tab-title.js';
 // The editor's frame and words (#216/#718): the source pane beside the page, one for article, chapter and
 // website page. browser.js fills it and wires the one control.
 export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.js';
@@ -1782,20 +1784,19 @@ export { plainWords };
 export { EXHIBIT_WRAPPERS } from './lib/frameable.js';
 
 /**
- * #414: a file's own title, in plain words, from a tree already read (lifted, or imported from JATS or Pandoc), or '' if
- * it has none: the title of its title block (title.md, "Semantic intent"; lib/section-kinds.js, titleBlockOf and
- * titleOfMeta). A figure's, a box's or a part's title is that tag's, never the file's (#1117). The core of
- * extractDocumentTitle (below), for callers that hold a tree.
+ * #414: a file's own title, in plain words, from a tree already read (lifted, read from a document written in HTML, or
+ * imported from JATS or Pandoc), or '' if it has none: the title of its title block (title.md, "Semantic intent";
+ * titleBlockOf, lib/classify-doc-type.js; titleOfMeta, lib/section-kinds.js). The gate has gathered a `<title>` written
+ * at the document's top level into the title block, as the page shows it (normalize-to-canonical.js, gatherTitleBlock);
+ * an importer writes the title there. A figure's, a box's or a part's title is that tag's, never the file's (#1117).
+ * The core of extractDocumentTitle (below), for callers that hold a tree.
  *
  * @param {{ children?: Array }} tree - an mdast root carrying enscribeTag nodes.
  * @returns {string} the title's plain words (frameable.md, "A caption's plain words"), or '' if absent.
  */
 export function extractTitleFromTree(tree) {
   const block = titleBlockOf(tree);
-  const title = (block && titleOfMeta(block))
-    // A <title> written at the top of the file, outside any <meta>, is its title too, as before. Reply 89, question 1,
-    // waits for Ariel: if he says no, delete the next line.
-    ?? titleOfMeta({ content: tree?.children ?? [] });
+  const title = block && titleOfMeta(block);
   return title ? plainWords(title.content ?? []) : '';
 }
 

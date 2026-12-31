@@ -34,9 +34,10 @@ export function run() {
     assert.equal(tabOf(cover), 'shelf', 'the cover\'s tab is the main file\'s name');
     const chapter = pages.get('steeping.html');
     assert.ok(!chapter.includes(MASTHEAD), 'a chapter\'s page: no link to the cover above the chapters, which would have no words');
-    assert.ok(!/— Book/.test(tabOf(chapter)) && /Steeping/.test(tabOf(chapter)), `a chapter's tab names the chapter alone: ${tabOf(chapter)}`);
+    assert.equal(tabOf(chapter), 'Steeping', 'a chapter\'s tab names the chapter alone, with no " — " after it');
     const off = read(BOOK(UNTITLED, 'cover=false'));
     const offPages = publishBookPages({ numbered: off.numbered, file: off.file, proc: off.proc, defaultCss: DEFAULT_CSS });
+    assert.match(offPages.get('index.html'), /http-equiv="refresh"/, 'cover off: index.html is the redirect to the first page');
     assert.equal(tabOf(offPages.get('index.html')), 'shelf', 'cover off: the book\'s opening page names the main file');
     console.log('PASS: a book with no title: its cover shows none, its chapters\' list no empty link, its tabs no "Book"');
   }

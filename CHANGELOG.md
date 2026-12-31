@@ -40,9 +40,12 @@ a new warning, or after which a script that calls the package must change.
 | `<a two.html \| next>` in a chapter led to the built chapter page `two.html` | The name is read from the chapter's folder, so the link misses the built page. | Link to the chapter by its label: `<xref @ch:two>`. |
 | A picture in a table's cell, a table's caption or a box in `ch/one.emd`, named from the main file's folder: `ch/mug.png` | A picture a chapter names is looked for in the chapter's folder there too. | Write the name from the chapter's folder: `mug.png`. |
 | `<include src=part.emd />` inside a box, a quotation or a list item showed as typed, with "unknown tag" | An include is followed only on a line of its own, outside any tag. Elsewhere a box says it is not followed, and the run says so once, with its line. | Put the include on a line of its own, or move the box with its text into the included file. |
+| A chapter in its own file with no title was headed "Title Missing", and its page was `title-missing.html` | It has no title: where chapters are numbered, its number stands alone, and its page is named from its id, or `chapter.html`. | Give it a title: `<chapter src=one.emd \| Origins>`, or `<title \| Origins>` in the file's `<meta>`. |
 | **A website** | | |
 | A page's address came from its place in the menu: `about/known-rough-edges/` | A page is built where its file stands: `guide/intro.emd` at `guide/intro.html`, a folder's `index.emd` at `guide/`. Old addresses are not forwarded. | Change links from other sites. To keep a folder's address, keep the page as `index.emd` in that folder. |
 | The menu's first page was the home page; `+homepage` was not read | The page whose menu item carries `+homepage` is the home page. With no item marked, the first page is. | Mark the home page's item `+homepage`, or remove a mark you do not mean. |
+| A page titled "Résumé and Café" was `r-sum-and-caf.html`; a title in Greek gave `section.html` | The page's name keeps its title's letters: `résumé-and-café.html`. | Change links from elsewhere to such a page. |
+| A `<title>` written indented in a website's `<meta>` was not read, and the site was named "Enscribe" | The site shows that title in its bar and its tab. | Nothing, unless a script read the name "Enscribe". |
 | A page kept in a folder took every file of that folder into the built site | The build publishes only the files the pages show or link to, and the whole `assets/` folder. A table's data file, whose rows are written into the page, is not published. | Put a file that no page names, but that should be published, in `assets/`. |
 | Two pages, or a page and a file the build writes, landing at one place: one was written over the other, with no warning | The build stops before it writes anything, and names both. | Rename one of the two. |
 | A `<config>` after a page's item in the menu also set the site's settings | It sets that page's settings only. | Write the site's settings (`+editable`, `+sidebar`) above the menu. |
@@ -133,6 +136,7 @@ a new warning, or after which a script that calls the package must change.
 ### Writing a book
 
 - In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: in a book that numbers its headings, its heading reads "Part I", and the chapters are numbered straight through the book. In 0.5.1, a part took a chapter's number, and every chapter after it was numbered one higher.
+- A chapter, a section or another part kept in its own file with no title has none: where the book numbers its chapters, its number stands alone, and a `<title>` in the file's `<meta>` gives it its title. In 0.5.1, it was headed "Title Missing", and its page was `title-missing.html`.
 - In a book whose figures are numbered by chapter, every numbered kind counts within its chapter, and one in an appendix carries the appendix's letter ("Figure A.1"). In 0.5.1, an appendix went on with the last chapter's number ("Figure 2.3"), and boxes counted through the whole book; `<config counter-reset-scope=none />` gives one count through the book.
 - An include, `<include src=part.emd />`, is followed only on a line of its own, outside any tag, quotation or list item. One written inside a box, a list item or a line of text shows a box with one sentence where it stands, and the run says so; in 0.5.1, it showed as typed and was called an unknown tag.
 - A file name that starts with `/`, such as `/img/plot.png`, is read from the project's folder (the folder of the article, the book's main file or the website's main file), in every file and on every page. A full path of the computer, such as `/home/me/zotero.bib`, is not read: copy the file into the project, or name it with `../`.
@@ -153,10 +157,14 @@ a new warning, or after which a script that calls the package must change.
 - A book built as one page with `--toc --chapter-nav` shows each chapter's links to the previous and next chapter once.
 - A chapter or an appendix whose id has no colon, such as `#intro`, gets no duplicate-id warning; in 0.5.1, it got a false one.
 - A chapter's page shows its text when a heading or a picture's description holds the word `<book-part>`; in 0.5.1, such a page was empty.
+- A heading that holds a note is listed by its title alone, in the contents and in a chapter page's tab; in 0.5.1, the note's number ran into the title ("A heading1").
 
 ### A website
 
 - A website's page is built where its file stands: `guide/intro.emd` at `guide/intro.html`, a folder's `index.emd` at the folder, and a page written in the menu at `<name>.html` beside the main file. In 0.5.1, the address came from the page's place in the menu, so pages in a menu group move, and old links to them are not forwarded.
+- A page's file name keeps the accents and the scripts of its title: "Résumé and Café" is `résumé-and-café.html`, where 0.5.1 wrote `r-sum-and-caf.html`, and a title in Greek gives a Greek name, where 0.5.1 wrote `section.html`.
+- A page name made from a very long title is cut at a word within 80 characters, and the run says so; in 0.5.1, a title of about 250 letters stopped the build. A name leaves out characters that show nothing, and a chapter titled only with signs (—) is named from its id.
+- A `<title>` written indented in a website's `<meta>` is read as the title: the site shows its own name in its bar and its tab. In 0.5.1, the site was named "Enscribe".
 - The home page is the page whose menu item carries `+homepage`, as in `<item +homepage src=welcome.emd | Welcome>`; with no item marked, it is the menu's first page, as in 0.5.1.
 - A footer written once in the main file, `<footer src="footer.emd" />`, shows under every page, built and live, and its links, pictures and cross-references work from every page. In 0.5.1, the built site showed no footer, and the live copy said "footer failed to load".
 - A footer that holds something that belongs to one page (a heading, a note, a numbered figure) gets one warning.
@@ -302,6 +310,7 @@ a new warning, or after which a script that calls the package must change.
 
 ### The title block
 
+- A document's title and subtitle in its `<meta>` can hold mathematics, emphasis, code and links, read as the text's words are.
 - Under a document's title, each author is a row: the name, then beside it each affiliation and the email, one to a line, as Quarto shows them. The date and the keywords (after "Keywords:") each have a line of their own; in 0.5.1, all of these ran on as one line.
 - An editor is a row like an author's, marked "Editor" or with its role: `role=series-editor` shows "Series editor". In 0.5.1, nothing told an editor from an author.
 - A document's licence, `<license href=… | CC BY 4.0>` in its `<meta>`, stands at the end of the page, after the notes and the references, under "Reuse", and its name is a link. In 0.5.1, it stood in the title block as bare words, with no link.
@@ -333,6 +342,7 @@ a new warning, or after which a script that calls the package must change.
 - In the editor on a dark page, the line numbers, the current line, the selection, the cursor, the completions and the search panel take the page's dark colours; in 0.5.1, several stayed light and were hard to read.
 - When you change a setting in the settings panel, the panel changes that setting in the document's `<config>` and nothing else: a value with a `/` or a space stays whole, and a `<config>` written with opening and closing tags gets the setting in its opening tag. In 0.5.1, a value was cut at a `/` (`citation-style=vancouver/ieee.csl`).
 - In the live editor, a file you name while you type, in an `<include>` or a `<section src>`, is fetched after a pause and shown; in 0.5.1, the page said "child source not preloaded" until you loaded it again.
+- Save, on a page kept as one file, suggests a file name made from the title as a page's name is made, its accents kept and cut at 80 characters.
 - In the book editor, an edit of a file that the book names two ways (`one.emd` and `/one.emd`) shows in both places; in 0.5.1, one place kept the old words until you loaded the page again.
 - On a live website, an edit shows on every page that reads the edited file; in 0.5.1, the other pages kept the old words until you loaded the site again.
 - In the editor, a key typed on an empty line inside a tag, a code box or a fence goes in where you type it; in 0.5.1, `x` typed between `A` and `B` in an `<aside>` gave `A` and `xBB`.

@@ -343,7 +343,7 @@ export function buildCitationIndex(tree, file, options = {}) {
   // both channels"): the page block, and a stream message saying the same sentence
   // (libraryErrorText is that sentence's one home), anchored at the <library>. `say` is the
   // message alone, for what the run says and the page does not show: a key defined twice, where
-  // the later definition wins and nothing on the page needs fixing (principles.md, "Something
+  // the later definition wins and nothing on the page needs fixing (principles.md, "The same thing
   // defined twice"; reply 40-113, Q6).
   const say = (node, src, message, ruleId, partial = false) =>
     file?.message?.(`library-load: ${libraryErrorText(src, message, partial)}`, node, ruleId);

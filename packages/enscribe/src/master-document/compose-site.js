@@ -8,10 +8,10 @@
 // anchor reads through to the merge for its target's NATIVE number). NOTHING is flattened.
 //
 // BROWSER-PURE BY CONSTRUCTION (the point of the extraction — a guard locks it; see
-// test/compose-site-browser-pure.test.js). It imports **no `node:*`**: its one environment binding is INJECTED,
-// not imported — `read(page)`, the page read once with no site data (website.md, "One reading of a page"). The
-// built site passes readPage (master-document/read-page.js) with its reader of the disk; the live page passes its
-// own read of the files it fetched, until it reads through readPage too.
+// test/compose-site-browser-pure.test.js). It imports **no `node:*`** and reads no file: each page comes with its run,
+// the page read once with no site data (website.md, "One reading of a page"), which the caller made before it named
+// the pages from those runs (settlePageNames; website.md, "Page identity"). The built site reads through readPage
+// (master-document/read-page.js) with its reader of the disk; the live page with the files it fetched.
 //
 // Sibling to live-website.js / publish-pages.js (browser-pure by design); the static-website.js Node/fs +
 // dir-per-page WRITE side stays in the CLI. The URL scheme is the caller's `pageAt` hook — the one
@@ -25,20 +25,24 @@ import { pageOfOwner, siteOwnerOf, sitePlacesOf } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
 import { addressOfPath } from '../core/paths.js';
 
+/** The one sentence of a page the site could not number, by its name: its first read failed (each site's own reading,
+ *  before the pages are named), or its records could not be kept (composeSiteRegistry). */
+export const notNumbered = (slug, err) => `page "${slug}" failed to number for the site registry: ${err.message}`;
+
 /**
  * Number every page in its native scope, harvest, and merge into one site cross-reference registry; build the
  * read-through seed Phase 2 consumes. (website.md "Phase 1 — number natively, harvest, merge.")
  *
  * @param {object} o
- * @param {Array<{ resolved: { sourcePath: string }, slug: string }>} o.pages
- *   the pages, in nav order, each as the caller keeps it: `read` is given it. `resolved.sourcePath` names the page in
- *   a duplicate anchor's warning.
+ * @param {Array<{ resolved: { sourcePath: string }, slug: string, run: { tree: object, file: object, isBook: boolean }|null }>} o.pages
+ *   the pages, in nav order, each as the caller keeps it, named, with its run: the page read once and numbered, with no
+ *   site data (its run's tree and file, and whether it is a book), or null for a page whose read failed (the caller
+ *   said so), which adds nothing. `resolved.sourcePath` names the page in a duplicate anchor's warning.
  * @param {(page: object) => { folder: string, file: string }} o.pageAt  the URL-scheme hook: a page (of `pages`) → where it is
  *   written: its folder (`''` at the top) and its file there (`index.html`, `intro.html`; spec-internal-links.md,
  *   "Output URLs"). A book's chapter pages stand in its folder, its cover at its file. The owner→URL map is built from
- *   it; the scheme is the caller's (static vs live).
- * @param {(page: object) => { tree: object, file: object, isBook: boolean }} o.read  the page read once and
- *   numbered, with no site data: its run's tree and file, and whether it is a book (the I/O step).
+ *   it; the scheme is the caller's (static vs live). A book's cover stands at its file, so its chapters are named with
+ *   that name (pageFileStem; spec-internal-links.md, "Output URLs"), as each site's second phase names them (#1125).
  * @param {(message: string) => void} o.warn  diagnostic sink (the static build collects these into `warnings`).
  * @returns {{ siteHarvest: Map, idToOwner: Map, ownerToUrl: Map, bookFnameOwner: Map, places: object, linkedPlaces: Map, seedRegistry: () => object }}
  *   siteHarvest: anchor → { number(native), title, type } (backs the read-through, the cross-reference TEXT);
@@ -49,7 +53,7 @@ import { addressOfPath } from '../core/paths.js';
  *   linkedPlaces: a page's slug → the places the site's links name on it (linkedOn; #915);
  *   seedRegistry: () => fresh VFile.data seeding a read-through over the merged registry (one per render).
  */
-export function composeSiteRegistry({ pages, pageAt, read, warn }) {
+export function composeSiteRegistry({ pages, pageAt, warn }) {
   const siteHarvest = new Map();
   const idToOwner = new Map();
   const ownerToUrl = new Map();
@@ -73,7 +77,8 @@ export function composeSiteRegistry({ pages, pageAt, read, warn }) {
   };
 
   for (const page of pages) {
-    const { resolved, slug } = page;
+    const { resolved, slug, run } = page;
+    if (!run) continue;
     // Where the page is written (its own place: two pages may share a pinned slug), and its address, the web address of
     // that path (addressOfPath), the names made from files encoded; a chapter's page keeps the name the book gives it.
     const { folder: destPrefix, file: pageFile } = pageAt(page);
@@ -81,11 +86,12 @@ export function composeSiteRegistry({ pages, pageAt, read, warn }) {
       // The page read once, numbered in its own scope with no site data (website.md, "One reading of a page"): a book
       // with its chapters and the menu's text in its last chapter (#433), an article with its included files and the
       // menu's text at its end (#404 marker 7), a page written in the menu as that text alone (#417).
-      const { tree: numbered, file, isBook } = read(page);
+      const { tree: numbered, file, isBook } = run;
       if (isBook) {
         // prepareBook assigns chapter <book-part> ids + harvests + maps chapter-id → its `<stem>.html`,
-        // WITHOUT rendering. Tag every anchor with the CHAPTER-PAGE it renders on, not one book slug.
-        const { registry: harvest, idToUrl } = prepareBook(numbered, file);
+        // WITHOUT rendering. Tag every anchor with the CHAPTER-PAGE it renders on, not one book slug. Its chapters take
+        // no name of its cover's, which stands at the page's file (#1125).
+        const { registry: harvest, idToUrl } = prepareBook(numbered, file, undefined, pageFile);
         for (const [anchor, e] of harvest) {
           const fname = e.chapter != null ? idToUrl.get(e.chapter) : null;
           const owner = `${slug}::${fname ?? 'index.html'}`;
@@ -113,7 +119,7 @@ export function composeSiteRegistry({ pages, pageAt, read, warn }) {
         pageLinks.set(slug, file.data?.[ENSCRIBE_LINKED_PLACES]);
       }
     } catch (err) {
-      warn(`page "${slug}" failed to number for the site registry: ${err.message}`);
+      warn(notNumbered(slug, err));
     }
   }
 

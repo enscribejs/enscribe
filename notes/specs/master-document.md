@@ -838,7 +838,7 @@ Two deliberately distinct mechanisms:
 
 ## `<config>`
 
-Whitespace-separated keyword arguments; never renders. Holds theme, layout, toc-position, chapter-numbering, reference-location, and similar processing options.
+Whitespace-separated keyword arguments; never renders. Holds the document's settings, such as `theme`, `toc-location`, `number-sections` and `note-position`. Each setting, its values and its default are listed once, in the generated `<config>` options reference (`config-options-doc.js`, shown in the Authoring Guide).
 
 ## Outputs
 

@@ -429,7 +429,7 @@ export async function run() {
     both(render(`A <cite @knuth1984>.\n\n<library |\n${GOOD_A}>\n`),
       'a <library> loads only from inside a <data> block — this one was NOT loaded; 1 citation in this document cannot resolve against it. Move the <library> into a <data> block.');
     // A key defined twice is said in the run once, and the page shows no block: the later definition wins, and
-    // nothing on the page needs fixing (principles.md, "Something defined twice"; reply 40-113, Q6). Inside ONE source
+    // nothing on the page needs fixing (principles.md, "The same thing defined twice"; reply 40-113, Q6). Inside ONE source
     // it says so; across sources it says that.
     const runOnly = (r, sentence) => {
       assert.ok(!blocks(r.html).some((b) => b.includes('duplicate citation key')), `page: no block for ${sentence} — got ${JSON.stringify(blocks(r.html))}`);

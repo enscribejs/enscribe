@@ -797,8 +797,9 @@ downstream plugins; documented under each consumer):
   `enscribeNumbering` for the visitor's scope-tracking walk and
   per-scope renumbering logic.
 - `<config note-scope>` — `document` / `chapter` / `section`.
-  Default `chapter` for books, `section` for articles. See §3.11
-  `enscribeNotePlacement` for the collection-unit dispatch.
+  Default `chapter` for books, `section` for articles. In an article the scope
+  matters only to a note placed `foot`: every other note is gathered in the one
+  list at the end (§3.11, "Where an article's notes are gathered (Q9)").
 
 **Cross-reference rendering with chapter prefix:** numbered entries
 in a book document carry an `entry.data.scope = { chapter, section }`
@@ -1163,7 +1164,7 @@ needs fixing. The flags are:
 | some entries unread, some loaded | `library source "<src>": N entries could not be read and were skipped (lines …); M entries loaded` | `library:partial-load` |
 | an accepted format with no citation-js parser (`endnote-xml`) | `<library> format "<f>" is accepted but not yet supported …` | `library:unwired-format` |
 | a `<library>` outside a `<data>` block (in `<config>`/`<meta>`, or bare) | the #410 misplacement sentences | `library:misplaced` |
-| a citation key defined more than once (last-wins): said in the run only, with no page block (`principles.md`, "Something defined twice") | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
+| a citation key defined more than once (last-wins): said in the run only, with no page block (`principles.md`, "The same thing defined twice") | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
 | the merged entries cannot be built into one `Cite` | `could not merge the libraries' entries: <reason>` (the index is then set with no entries) | `library:load-failed` |
 
 The partial block carries `partial: true`, so that its sentence does not say "could not
@@ -1418,12 +1419,8 @@ written (`note:invalid-placement`), and the note stands at the end. The place is
 | `foot` | `footnotes` | (none) |
 | `margin` | `notes` | `sidenote-fallback` |
 
-All placement modes collect notes into a single `__note-list` in
-`<article-back>`. Per-section footnote collection — placing `position=foot`
-notes at the bottom of each section rather than aggregating them in
-`<article-back>` — is part of the design for the `foot` placement; the
-single-list aggregation is the current behavior pending the per-section
-walk.
+Where each place's notes are listed, the one list at an article's end or a list at the end of a
+section, is §3.11, "Where an article's notes are gathered (Q9)".
 
 When a document uses more than one placement mode, the class falls back to
 `notes` (neutral). This fallback is applied by `enscribeNotePlacement`.
@@ -1492,7 +1489,7 @@ with no per-plugin wiring). A page of a website does not yet: its read-through
 registry has no sink ([#927](https://github.com/enscribejs/enscribe/issues/927)).
 Duplicate citation keys (library-load) and duplicate data-store ids (asset-load) are
 said the same way, in the run only: the later definition wins, and the page carries no
-mark (`principles.md`, "Something defined twice"). The website site-registry merge (cross-page
+mark (`principles.md`, "The same thing defined twice"). The website site-registry merge (cross-page
 anchors) and pinned page slugs have their own collision story in the website
 assembly layer.
 
@@ -1846,10 +1843,25 @@ The `content` of each `__note-list-item` is the original `<note>` content
 (the mdast array from `remarkRecursiveContent`, now containing resolved
 `__xref-marker` / `__cite-marker` nodes).
 
-**Note list injection:** A single `__note-list` is prepended (`unshift`) to
-`article-back.content`. If no `<article-back>` exists, one is created.
-When a document uses more than one placement mode, the class on `<note-list>`
-falls back to `notes` (neutral).
+**Where an article's notes are gathered (Q9).** An article's notes are gathered in one list at its
+end, as Quarto gathers them by default. Ariel, 31 December, answering Q9 of the design review: "Yes,
+until we implement paged output. Then notes can be collected at the bottom of a page if requested."
+(reply 36-8; `principles.md`, principle 5).
+
+- **The one list.** A single `__note-list` is prepended (`unshift`) to `article-back.content`. If no
+  `<article-back>` exists, one is created. When the list holds notes of more than one place, the class
+  on `<note-list>` falls back to `notes` (neutral).
+- **A note the author places `foot`** (`position=foot`, or its other name `placement=foot`) is the one
+  input that gives a list elsewhere. It is listed at the end of the top-level section it stands in,
+  whether a `#` heading or a `<section>` tag made the section; a note in a deeper section joins the list
+  of its top-level section. With paged output, a `foot` note is to stand at the foot of its page
+  (#164).
+- **Nothing else gives a list at the end of a section.** A note with no place written, the note sign
+  `<^ …>`, and a note placed `end` or `margin` all go to the one list. The article's default
+  `note-scope=section` changes nothing for them, and `<config note-scope=document />` puts `foot` notes in
+  the one list too.
+- **In a book**, a chapter's `end` and `foot` notes are listed at the end of the chapter (`note-scope`
+  `chapter`, the book's default; `render-quality.md`, `RQ-BOOK-M5`).
 
 **Tree walk:** Uses `walkReplace()` from `core/walkers/walk-replace.js` to splice
 `__note-marker` nodes in place of the found `<note>` nodes.

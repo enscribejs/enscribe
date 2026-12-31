@@ -543,7 +543,7 @@ export function run_tests() {
   // An embedded PNG asset declared in chapter 1's <data> is referenced cross-chapter
   // from chapter 2 — the asset twin of the cross-file citation-registry merge, free via
   // the assembler hoisting child <data>. A duplicate id declared across two chapters is
-  // last-wins, said in the run with no mark on the page (principles.md, "Something defined twice"). master-document.md §<data>.
+  // last-wins, said in the run with no mark on the page (principles.md, "The same thing defined twice"). master-document.md §<data>.
   {
     const { html: raw, warnings, said } = renderAssetBook();
     // Count markup only — the standalone doc embeds tooltip JS mentioning <figure>/<img>.

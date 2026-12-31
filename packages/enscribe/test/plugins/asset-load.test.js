@@ -68,7 +68,7 @@ export function run() {
   }
 
   // 4. DUPLICATE id across two <data> blocks → LAST declaration wins, said in the run once, with no __asset-error on the
-  //    page: nothing on it needs fixing (principles.md, "Something defined twice"; reply 40-113, Q6).
+  //    page: nothing on it needs fixing (principles.md, "The same thing defined twice"; reply 40-113, Q6).
   {
     const tree = {
       type: 'root',

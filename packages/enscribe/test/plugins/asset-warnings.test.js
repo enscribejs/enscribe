@@ -1,7 +1,7 @@
 // Every asset warning is said twice, in the same words: on the page and in the run (#862;
 // notes/specs/data-store.md, "All @id errors are visible"). One function makes the warning and writes its
 // message; no caller writes a message of its own beside it, so none is said twice in the run. The one
-// exception, an id declared twice, is said in the run alone (principles.md, "Something defined twice";
+// exception, an id declared twice, is said in the run alone (principles.md, "The same thing defined twice";
 // reply 40-113, Q6): its case follows the others.
 //
 // One document for each caller of the warning. Two callers are not here: a table whose dataset names no

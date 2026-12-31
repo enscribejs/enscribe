@@ -120,7 +120,7 @@ export function makeAssetError(ref, message, run = {}) {
 /**
  * The one function that writes an asset warning's message to the run, in the page's words (`assetWarningWords`), at
  * the tag it is about. Used alone for what the run says and the page does not show: an id given twice, where the
- * later declaration wins and nothing on the page needs fixing (principles.md, "Something defined twice"; reply
+ * later declaration wins and nothing on the page needs fixing (principles.md, "The same thing defined twice"; reply
  * 40-113, Q6).
  *
  * @param {string} ref     - the reference the warning names ('' when it names none)
@@ -240,7 +240,7 @@ export function buildAssetIndex(tree, file, options = {}) {
         // block (e.g. two chapters of an assembled book). dataNodes are in
         // document order, so the set() below keeps the LAST declaration; the run
         // says so, as library-load says a key defined twice, and the page shows no
-        // flag: nothing on it needs fixing (principles.md, "Something defined twice";
+        // flag: nothing on it needs fixing (principles.md, "The same thing defined twice";
         // reply 40-113, Q6). One id namespace across assets + datasets (#313), so a
         // cross-kind clash is said too.
         sayAssetWarning('', isDataset

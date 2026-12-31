@@ -119,7 +119,6 @@ import { enscribeParser } from '../parser/index.js';
 import remarkRecursiveContent from '../parser/recursive-content.js';
 import remarkRecoverUnclosedTags, { recoverUnclosed, recoveryOf } from './plugins/recover-unclosed-tags.js';
 import { FLOW_TAGNAMES, INLINE_TAGNAMES, languageParser } from './lib/content-model.js';
-import { sayNotRead } from '../parser/reader-states.js';
 import { paragraphHandler } from './handlers/paragraph.js';
 import { toHast, defaultHandlers } from 'mdast-util-to-hast';
 import { marking, linkOf } from '../core/emd-from.js';
@@ -718,10 +717,6 @@ export function enscribeReading(options = {}) {
     return (tree, file) => readMarkdownCells(tree, readCellWords, file);
   });
 
-  // What the reader did not read as a tag, said once each, at its place (shorthand-syntax.md, "What each place reads").
-  this.use(function enscribeSayNotRead() {
-    return (tree, file) => sayNotRead(tree, file);
-  });
 }
 
 /**

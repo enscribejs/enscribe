@@ -903,12 +903,18 @@ function exitEnscribeClosingLine(token) {
 
 /**
  * A tag its place does not recognize, or a closing tag that pairs with no opener (shorthand-syntax.md, "What each place
- * reads"): words, as typed. The text node keeps why, which the reading says (sayNotRead, interpreter/index.js); the words
- * after it on its line join it, as Markdown's words do.
+ * reads"): words, as typed, a text of its own (the words after it start another, enterWords).
  */
 function enterEnscribeTypedTag(token) {
-  // `shownAsTyped`: the page shows its characters as they are, which no step of the display changes (curly quotes).
-  this.enter({ type: 'text', value: '', data: { enscribeNotRead: token._enscribeNotRead, shownAsTyped: true } }, token)
+  // Its warning, which the gate says where it stands (sayWarnings, recover-unclosed-tags.js). `shownAsTyped`: the page
+  // shows its characters as they are, which no step of the display changes (curly quotes), and the editor colours them
+  // as what Enscribe shows as typed (source-constructs.md, `shown-as-typed`).
+  const why = token._enscribeNotRead
+  this.enter({
+    type: 'text', value: '',
+    data: { enscribeWarning: { words: why.words, rule: why.closer ? 'no-opening-tag' : 'not-read' }, shownAsTyped: true },
+    constructs: [{ kind: 'shown-as-typed', start: point(token.start), end: point(token.end) }],
+  }, token)
 }
 
 /**

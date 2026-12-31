@@ -111,23 +111,3 @@ export function notReadWords(why, name, places) {
 
 /** The warning for a closing tag that pairs with no opener. */
 export const noOpenerWords = (name) => `${name} — closing tag with no opening tag; shown as typed.`
-
-/**
- * Each tag its place did not recognize, and each closing tag that paired with no opener (parser/long-form-container.js),
- * said through the run's record at its place, with its kind: `not-read`, `no-opening-tag`. The reader marks them on the
- * text it shows as typed; it has no file to say them to.
- */
-export function sayNotRead(tree, file) {
-  if (!file?.message) return
-  ;(function walk(node) {
-    const why = node.type === 'text' ? node.data?.enscribeNotRead : null
-    if (why) {
-      file.message(why.words, node.position, why.closer ? 'enscribe:no-opening-tag' : 'enscribe:not-read')
-      delete node.data.enscribeNotRead
-    }
-    // A tag's words stand in its content, what it carries read from its attributes in its parts.
-    for (const kid of node.children ?? []) walk(kid)
-    if (Array.isArray(node.content)) for (const kid of node.content) walk(kid)
-    for (const kid of node.parts ?? []) walk(kid)
-  })(tree)
-}

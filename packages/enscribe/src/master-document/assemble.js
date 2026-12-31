@@ -150,8 +150,9 @@ export function markIncludesNotFollowed(tree, say, { aFile = true } = {}) {
     const box = { ...entryBox(entry, sentence), position: entry.position };
     if (!isMasterSrcEntry(entry)) return [box];
     // The file the entry names, from the file it stands in (#619: its place says that file), as spliceSource composes it.
-    // The run has read every tag's words already, so a title it gives is a node, where assembly's is text read later.
-    return [entryElement(entry, [{ type: 'text', value: TITLE_MISSING }], composeRel(entry.position?.start?.file ?? '', entry.kwargs.src)), box];
+    // The run has read every tag's words already, so a title it gives is a node, where assembly's is text read later. One
+    // that gives none has no title, as when its file gives none (#587): no words.
+    return [entryElement(entry, [], composeRel(entry.position?.start?.file ?? '', entry.kwargs.src)), box];
   });
 }
 
@@ -419,14 +420,11 @@ function spliceSource(node, baseSrc, chain, ctx) {
   return [element, ...own];
 }
 
-// The title of a structural entry that writes none, whose file gives none (§Transclusion, point 2).
-const TITLE_MISSING = 'Title Missing';
-
 // The element a structural entry opens where it stands, its `src` taken off, whether its file is brought in or not
-// (§Transclusion, point 2; §Recursion and cycles): its title is the one the entry writes, else `untitled`; a book part
-// says the file it names (`_srcFile`). Assembly sees the title the entry writes as its text; a run, which has read it,
-// as its nodes. Shared by the splice and by the marking of an entry not followed (markIncludesNotFollowed), so the two
-// cannot differ.
+// (§Transclusion, point 2; §Recursion and cycles): its title is the one the entry writes, else `untitled`, its file's
+// (none when its file gives none or is not read: the part has no title, #587); a book part says the file it names
+// (`_srcFile`). Assembly sees the title the entry writes as its text; a run, which has read it, as its nodes. Shared by
+// the splice and by the marking of an entry not followed (markIncludesNotFollowed), so the two cannot differ.
 function entryElement(node, untitled, composed) {
   // #506: trim ASCII spacing only, never a no-break or ideographic space in a pipe title (titleWords).
   const written = typeof node.content === 'string' ? titleWords(node.content) : node.content;

@@ -439,7 +439,7 @@ export async function run() {
     // with no title, its box aside.
     const lastSection = (page) => {
       const box = page.slice(page.indexOf('<aside'), page.indexOf('</aside>'));
-      return box.slice(box.lastIndexOf('<section')).replace(/<div class="enscribe-master-src-error"[^>]*>[\s\S]*?<\/div>/, '');
+      return box.slice(box.lastIndexOf('<section')).replace(/\s*<div class="enscribe-master-src-error"[^>]*>[\s\S]*?<\/div>/, '');
     };
     const writtenThere = readThrough({
       'master.emd': '<meta type=article title="Parts" />\n\n<include src=part.emd />\n',

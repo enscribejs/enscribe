@@ -151,8 +151,8 @@ export async function run_tests() {
 
   await block('With no title the tab says the file\'s name, and with no file "Enscribe Document" (reply 91)', async () => {
     const { tabTitle, emitSingleFileShell } = await import('@enscribejs/enscribe');
-    assert.equal(tabTitle('Field Notes', 'notes/field-notes.emd'), 'Field Notes', 'the title the page shows');
-    assert.equal(tabTitle('', 'notes/field-notes.emd'), 'field-notes', 'no title: the file\'s name without its ending');
+    assert.equal(tabTitle('Field Notes', 'field/field-notes.emd'), 'Field Notes', 'the title the page shows');
+    assert.equal(tabTitle('', 'field/field-notes.emd'), 'field-notes', 'no title: the file\'s name without its ending');
     assert.equal(tabTitle('', undefined), 'Enscribe Document', 'no file: Enscribe Document');
     assert.equal(tabOf(emitSingleFileShell({ source: 'Words.\n' })), 'Enscribe Document', 'a one-file copy with no file behind it');
     console.log('PASS: the tab: the title the page shows, else the file\'s name without its ending, else "Enscribe Document"');

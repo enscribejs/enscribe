@@ -1299,9 +1299,13 @@ cross-references, and edited-volume (per-chapter) authorship.
   footnotes are collected per chapter rather than once for the whole document.
 - **`RQ-BOOK-M6`** (bibliography) — a book gets a single document-wide
   bibliography at the end of `<book-back>`.
-- **`RQ-BOOK-M7`** (reading interface) — a book rendered with a ToC (`toc` on) is
-  a **one scrolling document with three-column chapter-navigation chrome**, NOT a
-  paged one-chapter-at-a-time view. The chrome, all of it STATIC markup (so it is
+- **`RQ-BOOK-M7`** (reading interface) — a book made as one page
+  (`enscribe build --single-page`, which is `split-by=none`; `book-navigation.md`,
+  "The single-scroll surface") with a ToC (`+toc`) is a **one scrolling document
+  with three-column chapter-navigation chrome**, NOT a paged one-chapter-at-a-time
+  view. A book built as pages shows one chapter on each page by default
+  (`RQ-BOOK-M8`; Ariel, 31 December, Q10: "Yes, until we implement paged output.";
+  reply 36-8). The chrome, all of it STATIC markup (so it is
   byte-identical static≡live; the highlighting/visibility is post-render
   enhancement): a LEFT chapter rail (`<nav class="enscribe-toc enscribe-chapter-rail">`)
   listing chapters only — in reading order, region-grouped (front / body / back),

@@ -198,7 +198,11 @@ written in files beside each other whose chapters share a title (give one chapte
 folder of its own); or where two names give one place (`intro.emd` and `intro.html`, a page written in HTML). A file a
 page names that would stand where the build writes a page stops it too (`website.md`, "Two files at one place stop the
 build"). A book's chapter takes no name of its cover's (`index`, or `thesis` for a book written in `thesis.emd`): it moves to
-the next free name, as `render-quality.md`, `RQ-BOOK-M8`, says for `index`.
+the next free name, as `render-quality.md`, `RQ-BOOK-M8`, says for `index`. The cover's name is the name the page's own
+file is built at (`pageFileStem`, `master-document/live-website.js`): the home page's is `index`, another page's its
+main file's name. Both phases of a site and both sites name a book's chapters with it, so a chapter "Thesis" of
+`thesis.emd` is `thesis-2.html` on the built site and `?page=thesis&chapter=thesis-2` live, and a cross-reference from
+another page into it leads to it (before, the site's first phase named it `thesis.html`, the cover's file; #1125).
 
 **A file is one page.** A menu that names one file twice makes one page of it, at its file's address, and both of
 its items lead there: an author may list one page under two groups (reply 82 to session 42; Ariel's rule for such a

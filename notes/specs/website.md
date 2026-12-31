@@ -36,7 +36,10 @@ registry** keyed:
 
 where the *native number* is the string the target's own scope produces (a book figure's `2.1`, an
 article figure's `1`), and the *owner* is the page — or, for a book page, the specific chapter-page —
-on which the anchor renders.
+on which the anchor renders. Phase 1 reads every page first, then names the pages from their runs (§Page identity),
+then keeps each run's registry under its page's name (`composeSiteRegistry`, `master-document/compose-site.js`). A
+book's chapter pages are named as Phase 2 names them, with the book's cover name (`spec-internal-links.md`, "Output
+URLs"), so an owner is the chapter page the anchor renders on (#1125).
 
 **Phase 2 — render natively over a read-through.** Each page is rendered natively (article scope or
 book scope intact). Before rendering, the page's numbering registry is **seeded as a read-through over
@@ -152,14 +155,25 @@ page supplies *what* it is. The slug is the first of these that yields a non-emp
 3. **nav** — else the nav menu/group title, slugified;
 
 with two last resorts when none of the above applies: the `src` filename stem, then the literal
-`page`. (Tiers 1–2 require the page's loaded source; the *nav-model* pass — which has no page sources —
-resolves at the nav tier, but **both build surfaces now load each page's source** and resolve at tiers
-1–2, so the live/static identity seam is closed; see *Relationships*.) Both are read from the page's file as the
-reader reads it, by where they stand, as the reading's title-block step records them (`file.data.enscribeSlug`,
-`file.data.enscribeTitle`; `pipeline-contract.md`, row 1.6). The same step records them in a run of the page; a run
-also follows an include at the top and reads on past a tag left open, which the lift does not, so a page named from its
-run may take another title there. Read by where they stand: a `<meta slug=…>` shown in a code block or a code span is the page's words, not its name, and a figure's
-or a box's title is not the page's (#1117, #1118).
+`page`. This is the order of every name where a name is needed (`title.md`, "Names where they are needed"): the
+`<meta slug>` is the author's words for this place, then the page's title, its label in the menu, its file's name and
+one fixed word.
+
+**A page is named from its run.** Both sites read every page once, in the first phase, before they name any page
+(§The composition model). The fixed name and the title are those the run's title-block step records
+(`file.data.enscribeSlug`, `file.data.enscribeTitle`; `pipeline-contract.md`, row 1.6), read by where they stand: a
+`<meta slug=…>` shown in a code block or a code span is the page's words, not its name, and a figure's or a box's
+title is not the page's (#1117, #1118). A run follows an include at the top and reads on past a tag left open, so a
+page's name follows the title the page shows, as its tab does. Then one function, `settlePageNames`
+(`master-document/live-website.js`), names every page in the menu's order, for the built site and the live site
+alike, and asks `nameWhereNeeded` for each name; the first phase then keeps what each run holds under those names. A
+page written in the menu, and a page that cannot be read, is named by its label: it has no run that gives a name. No
+page is read a second time for its name (before, each site lifted each page's file once more to name it).
+
+**The name `not-found` is the site's.** The site's "page not found" page has the name `not-found` on both sites, so
+a page that would take it, from its title or its label, is named `not-found-2`, and the site says so. A live reader
+who types `?page=not-found` sees the site's "page not found" view, as on the built site (before, the live site gave the
+name to the page, and `<a not-found>` led to it live and nowhere on the built site; #1124).
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
 do"): the words in lower case, the letters and digits of every script kept (a vowel sign or an accent belongs to its
@@ -203,12 +217,28 @@ Slug **collisions are governed by always-render, never a build error**:
   build completes.
 
 A menu item that names a page's file again is no second page, so it makes no collision: it takes that page's slug,
-and its link leads there (`spec-internal-links.md`, "A file is one page"). So a collision is said by the builds, once,
-where each page's slug is settled from its file (`settlePageSlug` in the site's build, `mountLiveWebsite` live). A page
-that cannot be read is named there too, from the menu's title, in the menu's order, so no other page takes its name. The
+and its link leads there (`spec-internal-links.md`, "A file is one page"). So a collision is said once, where each
+page is named (`settlePageNames`, for both sites). A page that cannot be read is named there too, from the menu's
+title, in the menu's order, so no other page takes its name. The
 menu's own step (`enscribeWebsiteStructuring`), which reads no page's file and cannot tell two items that name one file
 from two pages, gives each item a distinct slug and says nothing (before, it said each collision too, so a site's
 build said it twice).
+
+**What the site says of a name.** Each fact has one sentence, made beside `settlePageNames`, and both sites say it
+once, on the site's record: the command's record of the site on the built site, and the main file's run on the live
+site, printed to the browser's console. Each names the page by its file, or a page written in the menu by its item's
+line in the main file, and says how to choose another name:
+
+| The fact | The sentence | Its kind |
+|---|---|---|
+| a name another page has already | `the page "a.emd" has the name "same-title" already: this page is named "same-title-2". To choose another name, give it a <meta slug> or another title.` (a page named by its label: `give it another label in the menu`; the name `not-found`: `the site's "page not found" page has …`) | `page-name:taken` |
+| a `<meta slug>` another page has already | `the page "a.emd" has the name "same" already: a <meta slug> is never changed, so a link to "same" leads to this page alone. To choose another name, change its <meta slug>.` | `page-name:taken` |
+| a `<meta slug>` written another way | `its <meta slug="Foo_Bar"> gives the name "foo-bar": a name keeps lower-case letters and digits, with a hyphen between words. Link to the page as <a foo-bar>.` | `page-name:written` |
+| a title too long for a name | `"<its first 40 letters>…" is too long for a name: its page is named "<the name>". To choose another name, give the page a <meta slug>.` (a page named by its label: `shorten its label in the menu`), as a book's chapter says it | `page-name:cut` |
+
+Before, the built site and the live site each said these in their own words, the live site naming no page (#1124's
+neighbours in `design-one-site-maker-1.md`, rows 2 to 4). The live folder's build names no page, as it runs none, so
+it says none of them.
 
 The full identity model and its collision rules are owned by `spec-internal-links.md`; this section
 states how the website build applies them.

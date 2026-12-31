@@ -201,6 +201,7 @@ import { filesReadRecord } from './lib/named-files.js';
 // before serialization) when the website builder has injected a resolver on file.data. Imported for USE
 // here; also re-exported at the barrel below (one home, cross-page-links.js).
 import { resolvePageSlugLinksInTree } from '../master-document/cross-page-links.js';
+import { markIncludesNotFollowed } from '../master-document/assemble.js';
 // Phase 5 slice 5c (2026-05-28): re-export the table-format parsers so
 // @enscribejs/cli can replicate the HTML pipeline's
 // thead/tbody/tr/th/td emission inside <table-wrap>. Same re-export
@@ -775,6 +776,15 @@ export function enscribeRendering(options = {}) {
   // to article). The gate's book-context detection and the structuring plugins read the
   // resolved value rather than re-reading <meta type> ad-hoc (Slice A).
   this.use(enscribeDocTypeResolve);
+  // Where an include is followed (master-document.md §Transclusion, "Where an include is followed"): assembly followed
+  // each one at the top of its file, before this run; every other one, and every structural entry that names a file
+  // there, is shown as the include's box and said once. Before a website's menu text leaves the tree, so one written in
+  // it is marked where it stands, inside the menu; before the structuring, which moves the blocks at the top into the
+  // document's parts. A box's words, read in a run of their own, are no file.
+  this.use(function enscribeIncludesNotFollowed() {
+    return (tree, file) => markIncludesNotFollowed(tree, (sentence, node) => file.message(sentence, node, 'include:not-followed'),
+      { aFile: !file.data?.[ENSCRIBE_MINIPAGE_SUBRUN] });
+  });
   // When a website's main file is read for its menu, its menu's text is its pages', and leaves the tree here, before the
   // gate reads a word of it (#1104; website.md, "One reading of a page").
   this.use(enscribeSiteMenuText);

@@ -15,12 +15,20 @@
 //   - typed-twice legality: the same file included at two sites splices twice; its
 //     duplicate ids fall to the ordinary duplicate-id handling, not an assembler error
 //   - a missing include target renders the visible load-failure marker
-//   - an <include> inside a minipage is rejected visibly (the sealed box has no
-//     outward pulls)
+//   - where an include is followed (§Transclusion, "Where an include is followed"): only at
+//     the top of its file. One standing anywhere else (a box, a quotation, a list item, a
+//     line of text, a note, a minipage) is shown as the include's box with one sentence, the
+//     same everywhere, and said once in the run; its file is not read. A page whose only
+//     include stands so is not put together, and shows the box all the same; the browser's
+//     reading shows it too. A structural entry there keeps its heading. An include at the top
+//     is still followed, and says nothing.
 
 import assert from 'node:assert/strict';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { assembleMasterDocument, hasMasterSrcEntries } from '../src/master-document/assemble.js';
+import { readPage } from '../src/master-document/read-page.js';
+import { renderMasterAsync } from '../src/interpreter/browser.js';
+import { messageFileName } from '../src/core/message-file.js';
 
 // An fs-free harness: files live in a map; resolve is identity (map keys are the
 // composed master-relative paths — exactly the browser preload shape).
@@ -42,7 +50,52 @@ function render(files, masterName = 'master.emd', warnings = [], reads = []) {
   return String(proc.stringify(proc.runSync(tree, file), file));
 }
 
-export function run() {
+// Read a page as every way of building reads it (readPage), with its files in a map: the run's tree, its file, its
+// page and the names its reader was asked for.
+function readThrough(files, name = 'master.emd') {
+  const proc = buildEnscribePipeline({});
+  const asked = [];
+  const reader = {
+    readFile: (n) => { asked.push(n); if (!(n in files)) throw new Error('file not found'); return files[n]; },
+    ran: () => {},
+  };
+  const got = readPage(files[name], { name, here: '', path: name, reader, pipelineFor: () => proc });
+  return { ...got, html: String(proc.stringify(got.tree, got.file)), asked };
+}
+
+// The sentence an include not followed says (master-document.md §Transclusion, "Where an include is followed"), and
+// what the page shows of each.
+const NOT_FOLLOWED = (tag) => `<${tag}> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.`;
+const boxes = (html, kind = 'include') => [...html.matchAll(new RegExp(`<div class="enscribe-${kind}-error"[^>]*>([\\s\\S]*?)<\\/div>`, 'g'))]
+  .map((m) => m[1].replace(/&#x3C;/g, '<'));
+// The boxes in a run's tree, with their places.
+const boxNodes = (tree) => {
+  const found = [];
+  (function walk(x) {
+    if (!x || typeof x !== 'object') return;
+    if (x.type === 'enscribeTag' && /^__(include|master-src)-error$/.test(x.tagname)) found.push(x);
+    for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
+  })(tree);
+  return found;
+};
+const notFollowedSaid = (file) => file.messages.filter((m) => m.source === 'include' && m.ruleId === 'not-followed');
+
+// One include in each place where it is not followed, written for this test; part.emd's words must appear nowhere.
+const PLACES = [
+  '<meta type=article title="Places" />', '',
+  'Lead.', '',
+  '<aside>', 'In a box.', '', '<include src=part.emd />', '</aside>', '',
+  '> In a quotation.', '>', '> <include src=part.emd />', '',
+  '<blockquote>', 'In a quotation tag.', '', '<include src=part.emd />', '</blockquote>', '',
+  '- In a list item.', '', '  <include src=part.emd />', '',
+  '<list>', '<li> In an item tag.', '', '<include src=part.emd />', '</list>', '',
+  'A line with <include src=part.emd /> in it.', '',
+  'A note.<note | Its words. <include src=part.emd />>', '',
+  '<minipage>', 'In a minipage.', '', '<include src=part.emd />', '</minipage>', '',
+  'End.', '',
+].join('\n');
+
+export async function run() {
   let passed = 0;
 
   // ── the motivating example: prose, include, prose, include, prose ───────────
@@ -328,15 +381,79 @@ export function run() {
     passed++;
   }
 
-  // ── an <include> inside a minipage is rejected (sealed box, no outward pulls) ──
+  // ── where an include is followed: only at the top of its file; anywhere else, one sentence ──
   {
+    const files = { 'master.emd': PLACES, 'part.emd': 'INCLUDED_WORDS\n' };
     const proc = buildEnscribePipeline({});
-    const file = { data: {} };
-    const html = String(proc.stringify(proc.runSync(proc.parse(
-      '<minipage caption="Box" |\n\nBox prose.\n\n<include src=extra.emd />\n\n>\n'), file), file));
-    assert.match(html, /enscribe-include-error/, 'the boxed include renders the visible rejection');
-    assert.match(html, /not allowed inside a minipage/, 'the message names the seal');
-    console.log('PASS: <include> inside a minipage is rejected visibly (no outward pulls)');
+    assert.equal(hasMasterSrcEntries(proc.parse(PLACES)), false, 'a page whose only includes stand inside something is not put together');
+    const { html, file, asked, tree } = readThrough(files);
+    assert.deepEqual(asked, [], 'no file is read');
+    // Each box stands at its include's place (a reader of the page's tree beside the source's finds it there).
+    const lines = boxNodes(tree).map((b) => b.position?.start?.line);
+    const written = PLACES.split('\n').flatMap((l, i) => (l.includes('<include') ? [i + 1] : [])).slice(0, -1);   // the minipage's last
+    assert.deepEqual(lines, written, `each box outside the minipage at its include's line: ${JSON.stringify(lines)}`);
+    assert.ok(!html.includes('INCLUDED_WORDS'), 'no included words on the page');
+    const shown = boxes(html);
+    assert.equal(shown.length, 8, `one box for each of the eight places: ${JSON.stringify(shown)}`);
+    for (const words of shown) assert.ok(words.includes(NOT_FOLLOWED('include src=part.emd')), `the one sentence: ${words}`);
+    assert.ok(!/not allowed inside a minipage/.test(html), "the minipage's own message is gone");
+    // Said once for each, at its place; a minipage's own run is not this run (its messages are not kept, #958).
+    const said = notFollowedSaid(file);
+    assert.equal(said.length, 7, `said once for each place outside the minipage: ${said.map(String).join(' | ')}`);
+    for (const m of said) {
+      assert.equal(m.reason, NOT_FOLLOWED('include src=part.emd'), 'the run says the sentence the page shows');
+      assert.ok(m.line > 0, 'at its line');
+    }
+    assert.deepEqual(file.messages.filter((m) => /unknown tag/.test(m.reason)).map(String), [], 'nothing calls it an unknown tag');
+    console.log('PASS: an include not at the top of its file: one box and one sentence in each of eight places, said once, no file read');
+    passed++;
+  }
+
+  // ── an include at the top is still followed and says nothing; one beside it in a box is marked ──
+  {
+    const { html, file, asked } = readThrough({
+      'master.emd': '<meta type=article title="Both" />\n\nBefore.\n\n<include src=part.emd />\n\n<aside>\n<include src=part.emd />\n</aside>\n\nAfter.\n',
+      'part.emd': 'INCLUDED_WORDS\n',
+    });
+    assert.deepEqual(asked, ['part.emd'], 'the file is read once, for the include at the top');
+    assert.equal(html.split('INCLUDED_WORDS').length - 1, 1, 'its words stand once, where the include at the top stands');
+    assert.ok(html.indexOf('Before.') < html.indexOf('INCLUDED_WORDS'), 'in its place');
+    assert.equal(boxes(html).length, 1, 'the include in the box is marked');
+    assert.equal(notFollowedSaid(file).length, 1, 'and said once; the one at the top says nothing');
+    console.log('PASS: an include at the top of its file is still followed and says nothing; one in a box beside it is marked');
+    passed++;
+  }
+
+  // ── a structural entry inside a box, in a file brought in: its element is kept, as when its file cannot be read ──
+  {
+    const { html, file, asked } = readThrough({
+      'master.emd': '<meta type=article title="Parts" />\n\n<include src=part.emd />\n',
+      'part.emd': 'Part words.\n\n<aside>\n<section src=inner.emd | Inside the box>\n\nBox words.\n\n<section src=untitled.emd />\n</aside>\n',
+      'inner.emd': 'INNER_WORDS\n',
+      'untitled.emd': 'UNTITLED_WORDS\n',
+    });
+    assert.deepEqual(asked, ['part.emd'], 'inner.emd and untitled.emd are not read');
+    assert.ok(!html.includes('INNER_WORDS') && !html.includes('UNTITLED_WORDS'), 'their words are not on the page');
+    assert.match(html, /Inside the box/, 'the heading as written is kept');
+    assert.match(html, /Title Missing/, 'an entry with no title of its own is "Title Missing", as when its file cannot be read');
+    assert.deepEqual(boxes(html), [], 'no include box');
+    assert.deepEqual(boxes(html, 'master-src').map((w) => w.trim().replace(/^⚠ \?\?|\?\?$/g, '')),
+      [NOT_FOLLOWED('section src=inner.emd'), NOT_FOLLOWED('section src=untitled.emd')],
+      "a structural entry's own box, as when its file cannot be read, naming the entry");
+    const said = notFollowedSaid(file);
+    assert.equal(said.length, 2, 'said once for each');
+    assert.equal(messageFileName(said[0]), 'part.emd', 'the message names the file the entry is written in');
+    console.log('PASS: a structural entry in a box of an included file keeps its element and its kind of box; its file is not read, and the run says so');
+    passed++;
+  }
+
+  // ── the browser's reading shows the same box ──
+  {
+    const html = await renderMasterAsync(PLACES, { loadSource: async () => 'INCLUDED_WORDS\n' });
+    assert.ok(!html.includes('INCLUDED_WORDS'), 'no included words');
+    assert.equal(boxes(html).length, 8, 'one box for each place');
+    assert.ok(boxes(html).every((w) => w.includes(NOT_FOLLOWED('include src=part.emd'))), 'the one sentence');
+    console.log("PASS: the browser's reading shows the same box in each place");
     passed++;
   }
 
@@ -385,6 +502,6 @@ export function run() {
     passed++;
   }
 
-  console.log(`include (#424, #426, #620): ${passed}/17 passed`);
-  assert.equal(passed, 17, 'every include case ran');
+  console.log(`include (#424, #426, #620, #627): ${passed}/20 passed`);
+  assert.equal(passed, 20, 'every include case ran');
 }

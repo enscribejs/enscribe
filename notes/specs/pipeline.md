@@ -318,9 +318,10 @@ including the mixed-content (escape-errors) path.
 
 A sequence of mdast-transform plugins runs in order: document-type resolution
 (`enscribeDocTypeResolve`, #200 — resolves the document class and stamps `<meta
-type>` so the structural plugins can branch on it), then, when a website's main file is read for its menu, the
-taking out of the menu's text (`enscribeSiteMenuText`, #1104; `website.md`, "One reading of a page"), then the
-normalization pass,
+type>` so the structural plugins can branch on it), then the marking of every include that does not stand at the
+top of its file (`enscribeIncludesNotFollowed`, #627; `master-document.md`, "Where an include is followed"), then,
+when a website's main file is read for its menu, the taking out of the menu's text (`enscribeSiteMenuText`, #1104;
+`website.md`, "One reading of a page"), then the normalization pass,
 then configuration discovery, then the structural plugins (website structuring, book structuring,
 article structuring, section nesting, and list structuring), then the minipage
 guard (#115; a no-op except on a sealed minipage sub-run), then the semantic
@@ -344,7 +345,7 @@ backward-compat alias of the same plugin.)
 **When:** Early in Stage 3 — `enscribeDocTypeResolve` (#200) runs first, immediately
 after `remarkRecursiveContent`: it resolves the document class and stamps `<meta
 type>` on the tree so the structural plugins below can branch on it; when a website's main file is read for its
-menu, `enscribeSiteMenuText` then takes the menu's text out (#1104); this normalization gate runs next. By this point both the outer `remarkParse` run and
+`enscribeIncludesNotFollowed` marks every include not at the top of its file (#627); when a website's main file is read for its menu, `enscribeSiteMenuText` then takes the menu's text out (#1104); this normalization gate runs next. By this point both the outer `remarkParse` run and
 the inner one (inside `remarkRecursiveContent`) have completed, so every
 delegated-parser node and every pipe-content subtree is present on both surfaces.
 

@@ -588,6 +588,9 @@ export function run() {
     assert.deepEqual(node._parsedCells.rows, [], 'no rows: a Markdown table\'s rows are not loaded');
     assert.equal(node._parsedCells.flags.length, 1, 'one flag in the document (channel 1)');
     assert.match(node._parsedCells.flags[0], /<include src=…>/, 'the flag names <include src=…>');
+    // #627: the form that works: the whole table in the file, brought in at the top, not an include inside the tag.
+    assert.match(node._parsedCells.flags[0], /put the whole table, its <table md> tag too, in that file, and bring it in with <include src=…> on a line of its own/,
+      'the flag names the form that works');
     assert.equal(messages.length, 1, 'exactly one warning (channel 2)');
     assert.equal(messages[0].ruleId, 'table:markdown-src', 'rule id table:markdown-src');
     assert.match(messages[0].reason, /<include src=…>/, 'the warning names <include src=…>');

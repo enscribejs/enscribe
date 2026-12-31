@@ -182,7 +182,7 @@ The rules that follow from it:
   ??…??</div>` — **do not add a new named CSS rule** (it would re-baseline every inlined-CSS golden).
 - **The marker taxonomy.** Internal marker tagnames dispatched by the interpreter's `INTERNAL_REGISTRY`
   (`interpret-plugin.js`): `__asset-error` / `__library-error` (resolution failures), `__include-error`
-  (a failed `<include>` splice), `__master-src-error` (a missing structural child, #413 S1),
+  (a failed `<include>` splice, or one not at the top of its file, which is not followed), `__master-src-error` (a missing structural child, #413 S1),
   `__placement-placeholder` (a produces-nothing placement, #413 S3), and the parser's
   `<parse-error>` / `<tag-error>`. The assembler mints its markers straight into the pre-pipeline tree;
   resolution plugins mint via `makeErrorNode` + `injectBodyErrors` (`lib/error-injection.js`).

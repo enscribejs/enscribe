@@ -571,9 +571,12 @@ function buildHtmlTableBodyHast(state, node, grid) {
 // so they are not loaded: `src=` (a file, or a stored <dataset>) takes a data format (#478).
 // This is what the document and the message stream say when one names a `src=` anyway (the
 // gate says it for `<table md src=…>`; asset resolution says it for a dataset of Markdown rows).
+// The form it names is the one that works: an include is followed only at the top of its file,
+// not inside the table's tag (master-document.md §Transclusion, "Where an include is followed").
 export const MARKDOWN_TABLE_SRC =
   `a Markdown table's rows are written in the document — src= takes a data format (${DATA_TABLE_FORMATS.join(', ')}); ` +
-  'to keep Markdown rows in a file, use <include src=…>';
+  'to keep a Markdown table in a file, put the whole table, its <table md> tag too, in that file, ' +
+  'and bring it in with <include src=…> on a line of its own';
 
 // ─── Main handler ─────────────────────────────────────────────────────────────
 

@@ -136,7 +136,8 @@ The body is sealed inline content with no outward pulls. `@src` (a body `<fig sr
 and `<data>` (the declaration host for embedded base64 / external image paths / external `<library>` sources) are
 disallowed inside a minipage — these are the outward-pull surface, so forbidding them keeps the box
 self-contained; a boxed `<library>` (in `<data>` or bare) is additionally prohibited by the #411 one-document-
-one-library rule (see the seal-policy table). A forbidden construct renders a **visible** flag (reject, never
+one-library rule (see the seal-policy table). An `<include>` in the box is not followed, as in any tag
+(`master-document.md`, "Where an include is followed"). A forbidden construct renders a **visible** flag (reject, never
 resolve, never a silent drop): an `@src` pull renders a `__asset-error` in place; a `<data>`/`<library>` renders
 its flag **injected into the box body** — a `__library-error` from the #410 misplacement family (with the
 cite-count hint) for each library, a generic `__asset-error` for other `<data>` content. The body injection is

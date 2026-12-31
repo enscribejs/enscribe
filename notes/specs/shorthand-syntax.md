@@ -477,6 +477,7 @@ The reader reads a file once, and at every place it knows what it stands in: the
 A tag's kind, as the vocabulary records it: a tag that sits in a line of text is inline, unless it shows as a block (a display); a tag on the outline ladder is a section. For any other tag (a box, a figure, a list, `<code>`, which is also a listing from `src=`, #483) the vocabulary records no kind yet (#597): no place refuses it by its kind, and it is read in any tag's words, as before, as the content-model check gives it no kind either. A tag whose name the vocabulary does not hold is read as a tag, as before, and the run says later that it is unknown.
 
 - **A heading** is a section. A Markdown heading, or a heading sign, in a place that holds no sections (a quotation, a list item, a note, a `<blockquote>`) is its line's words, shown as typed (#787; Ariel, 30 December 2026: "it should simply be printed as plain text").
+- **A sign** is asked of its place only when it writes a heading (`<# … #>`, as Markdown's `#`). Any other sign is read where it stands, as before: `<$$ … $$>` in a bold is read as a display, where `<math>` there is shown as typed. Markdown's blocks are read as Markdown too, and the content-model check marks one its holder may not hold (a list in a bold). Whether every sign follows its tag's place is not ruled yet.
 - **A closing tag that pairs with no opener** is shown as typed, the mirror of an opener left open (§"An opener whose closer never comes"): `Words </b> more.` shows `</b>`, where a browser would drop it.
 - **The author is told** at each place, with its line, through the run's record, one warning each, and the summary counts them by kind (`not-read`, `no-opening-tag`):
   - `4:1 config — not read inside <aside>; shown as typed. A <config> stands at the top of a file.`
@@ -488,7 +489,7 @@ A tag's kind, as the vocabulary records it: a tag that sits in a line of text is
   - `1:27 note — not read inside <note>, which may not hold it; shown as typed. To refer to another note, give that note a label and write <xref @label>.`
   - `1:7 b — closing tag with no opening tag; shown as typed.`
 
-  The content-model check's marks for a tag that stands where it may not (a display in a bold, a heading in a note) give way to these: such a tag is not read as one (§"What a tag may hold is checked", `shape-tokens.md`).
+  The content-model check's marks for a tag that stands where it may not (a display written as a tag in a bold, a heading in a note) give way to these: such a tag is not read as one (§"What a tag may hold is checked", `shape-tokens.md`).
 - **Where the states apply, today.** Over lines (the lines read as containers), in every tag's words, and in Markdown's quotations and list items. In a line, the finder still pairs first-closer-wins (§"Nested same-name tags") until the in-line reading pairs in order (step 2 of the design).
 
 ## Sigil-tag and DSL-tag verbatim content

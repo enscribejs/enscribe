@@ -318,7 +318,7 @@ It needs Node.js 22.12 or later, and Pandoc 3.10 or later to import and export.
 - A tag written where its place does not hold it is shown as you typed it, with a warning that names the place and
   says where the tag stands: a `<config>`, `<meta>`, `<data>` or `<library>` in a box or a quotation ("A `<library>`
   stands only in a `<data>`"), a heading or a section in a note, a quotation, a list item, a bold or a theorem, a
-  display in a bold, a link or a reference inside a link or a reference, a note inside a note (its warning says to
+  display equation written as a tag in a bold, a link or a reference inside a link or a reference, a note inside a note (its warning says to
   give that note a label and write `<xref @label>`), a `<summary>` outside a `<details>`, a `<dt>` outside a `<dl>`,
   and an `<email>` outside an author's block. Before, such a tag was read as a tag and then marked, moved or dropped.
   A closing tag that pairs with no opening tag is shown as typed, with a warning; before, it went through as HTML and

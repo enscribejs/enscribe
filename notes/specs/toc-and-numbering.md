@@ -54,6 +54,14 @@ simply `toc-location: right` (or `left`): a sidebar location is sticky and scrol
 | `number-sections` | boolean | off (all types) | Number the headings. An `<xref>` to an unnumbered heading shows its title. |
 | `number-depth` | integer | all levels | Deepest heading level that receives a number. |
 
+Both may be set in a part's own file, for what that file holds (`master-document.md`, §`<config>`), as may
+`number-<kind>` for each numbered kind. A chapter whose own file turns `number-sections` off has no numbered
+sections, though the book numbers its other chapters' sections. A section whose file gives it no number, by
+`number-sections` or `number-depth`, is outside the numbered sequence, as one marked `-numbered` is: the count of
+its level does not advance, and what it holds is not numbered. A chapter's own number is set where the chapter is
+named, by the main file's settings. Its sections' numbers start with it wherever the book numbers its chapters, as
+its elements' numbers do, whether or not its heading shows the number. The contents settings are the document's.
+
 ## Listing depth and numbering depth are independent
 
 `toc-depth` controls what the contents **list**; `number-depth` controls what gets **numbered**. They
@@ -261,7 +269,8 @@ the live one share that pass.
 
 ## Deferred (named, not in this spec)
 
-- Per-page override layering of book-wide settings.
+- Per-page override layering of the contents settings, which a part's own file does not set (the numbering
+  settings it may set: §"Section numbering").
 - The explicit `<toc>` placement marker.
 - Book navigation (chapter rail, prev/next, cover, back-to-top) — its own spec.
 

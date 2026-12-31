@@ -152,6 +152,13 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    takes the files to read, fetch or copy from assembly itself, §The files assembly reads). It is
    followed only at the top of its file (§"Where an include is followed").
 
+   **Settings tell the two apart.** A file that a part names keeps its own `<config>`, which holds
+   for what that file holds (§`<config>`). A file that an `<include>` names is read as if typed
+   where it stands, its `<config>` too, so its settings are those of the file that includes it.
+   Assembly records each file it reads, the file that names it, and whether a part or an
+   `<include>` names it, on the tree it gives (`data.enscribeFiles`), so every caller of assembly
+   hands the run the same record.
+
 ### Path resolution
 
 `src`/`include` paths resolve **relative to the including file**, recursively — each file resolves
@@ -838,7 +845,43 @@ Two deliberately distinct mechanisms:
 
 ## `<config>`
 
-Whitespace-separated keyword arguments; never renders. Holds theme, layout, toc-position, chapter-numbering, reference-location, and similar processing options.
+Settings that never render. The vocabulary entry (`packages/ehtml/elements/config.md`) and the
+options reference, generated from `config-options-doc.js`, list each setting.
+
+**Which file's settings hold** (Ariel, 31 December 2026, "Q2: Yes": a chapter keeps the settings
+written in its own file).
+- A `<config>` holds for the file it is written in, wherever in the file it stands, and for every
+  file that file brings in with `<include>`, as if typed there.
+- The main file's settings hold for the whole document.
+- A file that a part names (`<chapter src>`, `<appendix src>`, `<section src>`, …) is that part's
+  own file. Its settings hold for what it holds, and for the files it names in turn.
+- Where a part's own file and a file that names it both set a setting, the part's own file wins:
+  the setting written nearest to what it governs wins.
+- Within one file, a later `<config>` replaces an earlier one, setting by setting.
+- A part's own heading, and so its number, is written where the part is named: a chapter named in
+  the main file is numbered by the main file's settings, and its sections by its own file's. A box's
+  own number is set outside its body in the same way (`minipage.md`).
+
+One function answers every reader of a setting that a part's own file may set: `settingAt`
+(`packages/enscribe/src/interpreter/lib/config-helpers.js`), asked with the node the setting governs.
+No reader inside a run decides on its own where a setting comes from.
+
+**What a part's own file can set.** The list of settings says it, as `holdsFor: 'part'`:
+- the numbering: `number-sections`, `number-depth`, and `number-<kind>` for every numbered kind;
+- `show-source`, `parse-data-tables` and `quiet`.
+
+Every other setting holds for the whole document: the contents list, the citation style, how the
+counters reset, where notes are collected and shown, the cross-references' words, the headings'
+links, the look, `strict-mode`, a book's navigation and a website's own settings. Written in a part's
+own file, such a setting is said at its line, with the run's other messages, and it is not used.
+That is the rule for any setting that is not used (`principles.md`, "A bad setting is warned about
+only").
+
+**Open, for Ariel:** whether a `<config>` typed under a chapter's heading in the main file should hold
+for that chapter alone, as one in the chapter's own file does. A website already works so: a
+`<config>` written in its menu after a page's entry joins that page and sets it alone (§"The model",
+point 2; the Authoring Guide's page "Multi-file documents" says so).
+Until he rules, such a `<config>` holds for the whole main file, as before.
 
 ## Outputs
 

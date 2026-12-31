@@ -6,7 +6,7 @@
 
 <config toc-location=right toc=true />
 
-<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-chapter-setting #472, rough-one-page-book-sidebar #925, rough-site-bar-status #788, rough-book-cover-link #1130, rough-margin-note-in-quotation #971, rough-note-in-note #1020, rough-closing-tag-in-code #984, rough-same-name-inside #895 #672, rough-closing-tag-in-bold #672, rough-box-open-in-quotation #1114, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882., rough-heading-in-quotation #480, rough-dollar-in-formula #481, rough-word-after-dollars #481, rough-alt-from-table #490, rough-strike-over-lines #490, rough-empty-prefix #558, rough-lift-line-break #481. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
+<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-chapter-setting #472, rough-one-page-book-sidebar #925, rough-site-bar-status #788, rough-book-cover-link #1130, rough-margin-note-in-quotation #971, rough-note-in-note #1020, rough-closing-tag-in-code #984, rough-same-name-inside #895 #672, rough-closing-tag-in-bold #672, rough-box-open-in-quotation #1114, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882, rough-heading-in-quotation #480, rough-dollar-in-formula #481, rough-word-after-dollars #481, rough-alt-from-table #490, rough-strike-over-lines #490, rough-empty-prefix #558, rough-lift-line-break #481. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
 
 A few combinations that most documents never use do not work well yet. This page lists the ones we know of, grouped by what you are writing. Each line says what you write, what you see, and how to avoid the problem when there is a way. Nobody is working on these now. When one is fixed, its line comes off this page.
 
@@ -41,14 +41,14 @@ For what works today, see <a what-works | What works today>. For what changes wh
 <# Formulas #>
 
 <list>
-<li> <a #rough-dollar-in-formula />You write a dollar sign inside a formula written between dollar signs, with a backslash before it: <`$a \$ b$`>. The formula ends at that dollar sign, and the rest of it shows as words. To avoid this, write the formula with its tag: <`<inline-math | a \$ b>`>.
-<li> <a #rough-word-after-dollars />You write a word on the same line after a display's opening <`$$`>, such as a label: <`$$ label`>, then the formula, then <`$$`>. The word becomes part of the formula, and Enscribe gives no warning. To avoid this, write nothing after <`$$`>, and give the display its label with its tag: <`<display-math #eqn:sum>`>.
+<li> <a #rough-dollar-in-formula />You write a dollar sign inside a formula written between dollar signs, with a backslash before it: <`$a \$ b$`>. The formula ends at that dollar sign. The part before it shows as an error, in red, and the rest shows as words. Enscribe gives no warning. To avoid this, write the formula with its tag: <`<inline-math | a \$ b>`>.
+<li> <a #rough-word-after-dollars />You write a word on the same line after a display's opening <`$$`>, such as a label or the name of a LaTeX environment: <`$$ align`>, then the formula, then <`$$`>. The word becomes part of the formula, and Enscribe gives no warning. With an environment's name, the whole formula shows as an error, in red. To avoid this, write nothing after <`$$`>. To name the environment, write the formula with its tag: <`<math align>`>, then the formula, then <`</math>`>. To give the formula a label, write its tag with the label: <`<display-math #eqn:sum>`>.
 </list>
 
 <# Figures #>
 
 <list>
-<li> <a #rough-alt-from-table />You write a figure with a picture and a table in place of its caption: <`<fig src=cup.png |`>, then the table, then <`>`>. A screen reader reads the table's cells, run together, as the picture's description. To avoid this, give the picture its own words with <`alt=`>: <`<fig src=cup.png alt="A cup of tea." |`>.
+<li> <a #rough-alt-from-table />You write a figure with a picture and a table in place of its caption: <`<fig src=cup.png |`>, then the table, then <`>`>. The picture's description, which a screen reader reads aloud, is the table as you wrote it, bars and dashes included. Enscribe gives no warning. To avoid this, give the picture its own words with <`alt=`>: <`<fig src=cup.png alt="A cup of tea." |`>.
 </list>
 
 <# Words in a line #>

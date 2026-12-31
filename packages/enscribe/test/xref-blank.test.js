@@ -8,9 +8,10 @@
 //   1. every kind a reference can point at with its number turned off, by `-numbered` or by the document's setting:
 //      the link holds a blank, six no-break spaces the page underlines, and its spoken name is the kind's word;
 //   2. the document's word for a kind names it, and a prefix with no word is named by the id;
-//   3. what does not change: a heading's title, the author's own words, a numbered target;
-//   4. no warning, and the space written after the reference stays;
-//   5. the stylesheet draws the blank: a line under it, in the link's colour, for every theme.
+//   3. a target with no number that has a name: what it is called, an exhibit's title, a statement's name (#1123);
+//   4. what does not change: a heading's title, the author's own words, a numbered target;
+//   5. no warning, and the space written after the reference stays;
+//   6. the stylesheet draws the blank: a line under it, in the link's colour, for every theme.
 // Every input here was written for this test.
 
 import assert from 'node:assert/strict';
@@ -40,7 +41,7 @@ export function run() {
     ['a table written -numbered', '<table #tab:off -numbered caption="Counts by river.">\n| a | b |\n|---|---|\n| 1 | 2 |\n</table>', 'tab:off', 'table'],
     ['a formula written -numbered', '<display-math #eqn:off -numbered>E = mc^2</display-math>', 'eqn:off', 'equation'],
     ['a statement written -numbered', '<theorem #thm:off -numbered | Every river reaches the sea.>', 'thm:off', 'theorem'],
-    ['a box written -numbered', '<aside #box:off -numbered title="A side note">\nWords in the box.\n</aside>', 'box:off', 'box'],
+    ['a box written -numbered', '<aside #box:off -numbered>\nWords in the box.\n</aside>', 'box:off', 'box'],
     ['a code listing', '<code-block #code:off js>\nlet x = 1;\n</code-block>', 'code:off', 'listing'],
     ['a figure in a document that turns the figures\' numbers off', `<config number-figures=false />\n\n<fig #fig:plain src="${PICTURE}" | A heron.>`, 'fig:plain', 'figure'],
   ];
@@ -65,7 +66,27 @@ export function run() {
     assert.match(html, /See <a [^>]*xref-blank[^>]*>[^<]*<\/a> for the rule\./);
   });
 
-  // 3. What does not change.
+  // 3. A target with no number that has a name shows what it is called (#1123; Ariel, 31 December 2026, question 3:
+  //    "Should a tag with no words always show what its target is called, where the target has a name?" "Yes"): an
+  //    exhibit's title, a statement's name. A caption is no name.
+  const NAMED = [
+    ['a figure with a title', `<fig #fig:cup src="${PICTURE}" title="The cup" -numbered | A cup of tea.>`, 'fig:cup', 'The cup'],
+    ['a box with a title', '<aside #box:note -numbered title="A side note">\nWords in the box.\n</aside>', 'box:note', 'A side note'],
+    ['a table with a title', '<table #tab:rivers -numbered title="Rivers" caption="Counts by river.">\n| a | b |\n|---|---|\n| 1 | 2 |\n</table>', 'tab:rivers', 'Rivers'],
+    ['a statement with a name', '<remark #rem:unique -numbered name="Uniqueness" | There is one such river.>', 'rem:unique', 'Uniqueness'],
+  ];
+  for (const [label, target, id, words] of NAMED) {
+    check(`#1123: ${label}: a reference with no words says what it is called, "${words}"`, () => {
+      const { html } = render(`${target}\n\nSee <xref @${id}>.`);
+      assert.equal(linkTo(html, id), `<a href="#${id}" class="xref">${words}</a>`);
+    });
+  }
+  check('#1123: a numbered target with a title keeps its word and number', () => {
+    const { html } = render(`<fig #fig:on src="${PICTURE}" title="The cup" | A cup.>\n\nSee <xref @fig:on>.`);
+    assert.equal(linkTo(html, 'fig:on'), '<a href="#fig:on" class="xref">figure 1</a>');
+  });
+
+  // 4. What does not change.
   check('#843: a heading with no number keeps its title', () => {
     const { html } = render('<section #sec:methods | Methods>\n\nWords.\n\n<section | Results>\n\nSee <xref @sec:methods>.');
     assert.equal(linkTo(html, 'sec:methods'), '<a href="#sec:methods" class="xref">Methods</a>');
@@ -79,13 +100,13 @@ export function run() {
     assert.equal(linkTo(html, 'fig:on'), '<a href="#fig:on" class="xref">figure 1</a>');
   });
 
-  // 4. No warning (#958 lists it).
+  // 5. No warning (#958 lists it).
   check('#843: the run says nothing about a blank reference', () => {
     const { messages } = render(`<fig #fig:off src="${PICTURE}" -numbered | A cup.>\n\nSee <xref @fig:off>.`);
     assert.deepEqual(messages.filter((m) => /xref/.test(`${m.source}:${m.ruleId}`)).map((m) => m.reason), []);
   });
 
-  // 5. The stylesheet draws the blank, with no value of a theme.
+  // 6. The stylesheet draws the blank, with no value of a theme.
   check('#843: the stylesheet draws a line under the blank\'s spaces', () => {
     const css = readFileSync(new URL('../src/interpreter/assets/default.css', import.meta.url), 'utf8');
     const rule = (css.match(/a\.xref-blank\s*\{[^}]*\}/) ?? [''])[0];

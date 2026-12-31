@@ -119,6 +119,7 @@ import { enscribeParser } from '../parser/index.js';
 import remarkRecursiveContent from '../parser/recursive-content.js';
 import remarkRecoverUnclosedTags, { recoverUnclosed, recoveryOf } from './plugins/recover-unclosed-tags.js';
 import { FLOW_TAGNAMES, INLINE_TAGNAMES, languageParser } from './lib/content-model.js';
+import { sayNotRead } from '../parser/reader-states.js';
 import { paragraphHandler } from './handlers/paragraph.js';
 import { toHast, defaultHandlers } from 'mdast-util-to-hast';
 import { marking, linkOf } from '../core/emd-from.js';
@@ -716,6 +717,11 @@ export function enscribeReading(options = {}) {
   this.use(function enscribeMarkdownCells() {
     return (tree, file) => readMarkdownCells(tree, readCellWords, file);
   });
+
+  // What the reader did not read as a tag, said once each, at its place (shorthand-syntax.md, "What each place reads").
+  this.use(function enscribeSayNotRead() {
+    return (tree, file) => sayNotRead(tree, file);
+  });
 }
 
 /**
@@ -995,13 +1001,22 @@ export function enscribeRendering(options = {}) {
         // error nodes are warned about when the host draws them (handlers/parser-errors.js, #512);
         // a mark that one of the sub-run's own checks made, which warned on the sub-run's file, is
         // drawn only (`warnedAs`), so its warning is lost with that file (#958, the minipage line).
-        // The box's words, read as a document, stand where they stand in the file (#524).
-        const body = proc.parse(bodySource);
-        // Recovered with its own words, before it is placed in the file (shorthand-syntax.md, "A tag that a blank line
-        // ends"): its run has no text of its own to read again.
-        proc.data('enscribeRecoverText')(body, bodySource);
-        if (node.contentPlaces) placeIn(body.children, node.contentPlaces);
-        const resolved = proc.runSync(body, childFile);
+        // The box's words, read as a document, stand where they stand in the file (#524). They are read as the box's
+        // words: a document of its own, which also recognizes the tags the box names, its caption and its title
+        // (shorthand-syntax.md, "What each place reads").
+        const reading = proc.freeze().data('enscribeReading');
+        reading?.holders.push(node.tagname);
+        let resolved;
+        try {
+          const body = proc.parse(bodySource);
+          // Recovered with its own words, before it is placed in the file (shorthand-syntax.md, "A tag that a blank
+          // line ends"): its run has no text of its own to read again.
+          proc.data('enscribeRecoverText')(body, bodySource);
+          if (node.contentPlaces) placeIn(body.children, node.contentPlaces);
+          resolved = proc.runSync(body, childFile);
+        } finally {
+          reading?.holders.pop();
+        }
         node.minipageResolved = projectMinipageBody(resolved);
         // The box's citations, in the box's citing order: the document takes them where the box stands (#763).
         node.minipageCitations = childFile.data[ENSCRIBE_CITING] ?? [];
@@ -1436,8 +1451,10 @@ function markingAll(handlers) {
 
 /** A text: as mdast writes it, but text the reader marked `keepsSpaces`, which stands as typed. */
 function keptTextHandler(state, node) {
-  if (!node.data?.keepsSpaces) return defaultHandlers.text(state, node);
-  const result = { type: 'text', value: String(node.value) };
+  if (!node.data?.keepsSpaces && !node.data?.shownAsTyped) return defaultHandlers.text(state, node);
+  // A tag shown as typed (shorthand-syntax.md, "What each place reads") is shown as its characters: verbatim to smart
+  // typography, as an error's words are.
+  const result = { type: 'text', value: String(node.value), ...(node.data?.shownAsTyped ? { data: { verbatim: true } } : {}) };
   state.patch(node, result);
   return state.applyData(node, result);
 }

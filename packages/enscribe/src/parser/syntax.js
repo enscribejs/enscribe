@@ -7,9 +7,10 @@ import { factorySpace } from 'micromark-factory-space'
 import { makeHeldParagraph } from './held-paragraph.js'
 import { SIGIL_TO_TAGNAME, TAGNAME_TO_SIGIL, FOOTNOTE_SIGN, ITEM_SIGNS, SHORTCUT_SIGNS, SHORTCUT_BRACES } from '../core/tagname-sigil-map.js'
 import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
-import { VOID_ELEMENTS, SELF_NESTABLE_CONTAINERS } from '../core/tag-forms.js'
+import { VOID_ELEMENTS } from '../core/tag-forms.js'
 import { keepsWordsAsWritten, holdsMathematics } from '../core/dsl-registry.js'
 import { standsInBackticks } from './in-backticks.js'
+import { makeLongFormContainer, indentedContainer, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, recordDocument, nonLazyLine } from './long-form-container.js'
 
 /**
  * The one close rule of every construct the finder claims: its source ends at its closer
@@ -77,6 +78,10 @@ function sigilTagname(char, count) {
 }
 
 const LT = 60         // <
+const HASH_CODE = 35  // #, a Markdown heading's
+const SPACE = 32
+const HORIZONTAL_TAB = -2  // micromark's codes for a tab and the columns it fills
+const VIRTUAL_SPACE = -1
 const GT = 62         // >
 const PIPE = 124      // |
 const SLASH = 47      // /
@@ -103,9 +108,8 @@ const CLOSE_BRACE = charCode(SHORTCUT_BRACES.close)                        // }
 const SIGIL_CHARS = new Set(Object.keys(SIGIL_TO_TAGNAME).map(charCode)) // #, $, `
 const HASH = charCode(TAGNAME_TO_SIGIL.section) // # — the heading sign, whose body is prose (#796)
 
-// Void elements and the self-nestable containers: the finder's tables of tag forms, in core/tag-forms.js, which the
-// editor's reading of a source reads too (#815). Passed on for those who read them here.
-export { VOID_ELEMENTS, SELF_NESTABLE_CONTAINERS }
+// Void elements: the finder's table of tag forms, in core/tag-forms.js. Passed on for those who read it here.
+export { VOID_ELEMENTS }
 
 // Open list-item marker chars for the flow-only `<li>` / `<->` / `<*>` tokenizer.
 const ITEM_CHARS = new Set(ITEM_SIGNS.map(charCode)) // - *
@@ -184,7 +188,7 @@ function isTagNameContinueCode(code) {
  * @param {{ sigils?: boolean, inlineTags?: ReadonlySet<string>, displayDollars?: boolean }} [options]
  * @returns {import('micromark-util-types').Extension}
  */
-export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDollars = false } = {}) {
+export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDollars = false, places = null, reading = { holders: [] } } = {}) {
   // The open list-item markers `<li>` / `<->` / `<*>` are a container (`document`, below), claimed
   // at the start of a line ahead of every flow construct, as Markdown's `-` is (#484).
   const flowConstructs = [
@@ -221,11 +225,20 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
   if (sigils) textConstructs.push({ tokenize: tokenizeCaretTagText })
   textConstructs.push({ tokenize: tokenizeNamedTagText })
 
+  // What each place reads (shorthand-syntax.md, "What each place reads"): a tag its place does not recognize, and a
+  // closing tag that pairs with no opener, are words, tried before every other construct at their character, and before
+  // Markdown's HTML and heading, which the extension's constructs precede.
+  const typedFlow = makeTypedTagFlow({ places, reading })
+  const box = makeLongFormContainer({ inlineTags, places, reading })
   return {
-    document: { [LT]: makeItemContainer({ sigils }) },
-    flow: { [LT]: flowConstructs, null: [heldParagraph.firstLineHeld, heldParagraph.anywhere] },
+    // A long form over lines is a container of lines, read in the one reading (design-reader-states-1.md, step 1).
+    // At a line indented more than the three columns micromark gives every container, what is tried at a `<` is tried
+    // after the indentation, where the line is not Markdown's indented code (long-form-container.js, indentedContainer).
+    document: { [LT]: [makeItemContainer({ sigils }), box], [HORIZONTAL_TAB]: [indentedContainer], [VIRTUAL_SPACE]: [indentedContainer], [SPACE]: [indentedContainer], null: [recordDocument] },
+    flow: { [LT]: [closingLine, typedFlow, ...flowConstructs], [HASH_CODE]: [typedFlow], null: [heldParagraph.firstLineHeld, heldParagraph.anywhere] },
     text: {
-      [LT]: textConstructs,
+      [LT]: [makeTypedTagText({ places, reading }), ...textConstructs],
+      [HASH_CODE]: [makeTypedHeadingText({ places, reading })],
       // `^{}` / `_{}` sup/sub shortcuts stay live in EVERY mode (incl. canonical):
       // they are TeX shortcuts, not part of the sigil register (#36 design call).
       ...Object.fromEntries([...SHORTCUT_CHARS].map((char) => [char, [{ tokenize: tokenizeShortcutTag }]])),
@@ -627,7 +640,7 @@ function longFormInWords(inBackticks) {
  *   A line ending is content, in every position.
  * @returns {State}
  */
-function tagContent(effects, { close, eof, closer, context, start }) {
+function tagContent(effects, { close, eof, closer, context, start, block }) {
   let depth = 0
   /** @type {import('micromark-util-types').Point} */ let ltAt
   // The tag's text from its own `<` to the `<` just read (#812): asked only once a tag that keeps its words as written
@@ -638,7 +651,13 @@ function tagContent(effects, { close, eof, closer, context, start }) {
   /** @param {Code} code */
   function content(code) {
     if (code === null) return eof(code)
-    if (markdownLineEnding(code)) return lineEndingInRaw(effects, code, content)
+    // At block position, a line that a container around the tag does not go on to ends the tag there, as it ends
+    // Markdown's fenced code: a tag left open in a box ends with the box (long-form-container.js, nonLazyLine). In a
+    // line, Markdown's lazy line is a line of the paragraph the tag stands in.
+    if (markdownLineEnding(code)) {
+      if (!block) return lineEndingInRaw(effects, code, content)
+      return effects.check(nonLazyLine, (c) => lineEndingInRaw(effects, c, content), eof)(code)
+    }
     if (code === BACKSLASH) {
       effects.consume(code)
       return escaped
@@ -790,6 +809,7 @@ function makeSigilTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
           eof: unclosed,
           closer: { marker: sigilChar, construct: { tokenize: tokenizeClose, partial: true } },
           context: self,
+          block: multiLine,
           start: () => tagToken.start,
         })
         // The body begins after the sign's settings when the words before a `|` read as settings, else at the sign.
@@ -993,7 +1013,7 @@ function makeNamedTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
   return function tokenizeNamedTag(effects, ok, nok) {
     const self = this
     /** @type {any} */ let tagToken
-    const content = tagContent(effects, { close: afterGt, eof: atEof, context: self, start: () => tagToken.start })
+    const content = tagContent(effects, { close: afterGt, eof: atEof, context: self, start: () => tagToken.start, block: multiLine })
     /** @type {number[]} */ const nameCodes = []
 
     return start
@@ -1110,7 +1130,7 @@ function makeCaretTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     /** @type {any} */ let tagToken
     // The named tag's content rule (tagContent), the same in every position (#562): a line
     // ending is content, as it is for `<note | …>`.
-    const content = tagContent(effects, { close: afterGt, eof: atEof, context: self, start: () => tagToken.start })
+    const content = tagContent(effects, { close: afterGt, eof: atEof, context: self, start: () => tagToken.start, block: multiLine })
 
     return start
 
@@ -1192,12 +1212,27 @@ function makeItemContainer({ sigils = true } = {}) {
 
   /** @type {Tokenizer} */
   function tokenizeItemStart(effects, ok, nok) {
+    const self = this
     return start
     /** @param {Code} code */
     function start(code) {
       if (code !== LT) return nok(code)
+      const at = self.now().offset
+      self.containerState.enscribeItemAt = at
       effects.enter('enscribeItem', { _container: true })
-      return effects.attempt(marker, ok, nok)(code)
+      return effects.attempt(marker, opened, nok)(code)
+      /** @param {Code} code */
+      function opened(code) {
+        // The reader's states count it as a holder while it is open (long-form-container.js, itemsOf). micromark tries a
+        // container once to look ahead and once to read it: one entry per place.
+        const items = itemsOf(self.parser)
+        const item = { at, end: null }
+        const same = items.findIndex((i) => i.at === at)
+        if (same >= 0) items.splice(same, 1, item)
+        else items.push(item)
+        self.containerState.enscribeItem = item
+        return ok(code)
+      }
     }
   }
 
@@ -1253,11 +1288,19 @@ function makeItemContainer({ sigils = true } = {}) {
     return effects.check(markerAhead, atMarker, ok)
     /** @param {Code} code */
     function atMarker(code) {
+      // A long form opened in the item, read as a container, still owns its lines while it is open.
+      const at = self.containerState.enscribeItemAt ?? Infinity
+      if ((self.parser._enscribeContainers ?? []).some((box) => box.at > at && box.end === null && !box.closedAt)) return ok(code)
       return blockStillOpen(self) ? ok(code) : nok(code)
     }
   }
 
   function exitItem(effects) {
+    const item = this.containerState.enscribeItem
+    if (item) {
+      item.end = this.now().offset
+      this.parser._enscribeSpans = undefined
+    }
     effects.exit('enscribeItem')
   }
 }
@@ -1482,13 +1525,6 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     // be greedily claimed as a long-form opener with no matching close.
     let prevWasSlash = false
 
-    // Same-name nesting IS depth-counted for the SELF_NESTABLE_CONTAINERS (`<list>`, `<nav-group>`),
-    // so a nested `<tag>…</tag>` balances rather than the inner `</tag>` closing the outer (#292).
-    // `nestable` is set once the tag name is known; `depth` counts the nested same-name opener we are
-    // currently inside. Every other long-form tag keeps the un-counted behavior (the first same-name
-    // `</tag>` closes it).
-    let nestable = false
-    let depth = 0
     // The opener's name, for the decline of a same-line tag that sits in a line of text (#483).
     let openName = ''
     // Whether a long form opened in a line has held words: a formula tag whose opener only ends its text (spaces at most
@@ -1558,37 +1594,30 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       // match the canonical (lowercase) vocabulary names.
       const tagName = String.fromCharCode(...tagNameCodes).toLowerCase()
       openName = String.fromCharCode(...tagNameCodes) // as written, for the decline (#483)
+      // A box around it asks what is open in its lines: a tag whose words are kept as written holds every line up to its
+      // own closer, as a fence does, and another tag holds a closing line of its name (long-form-container.js, flowOpen).
+      tagToken._enscribeName = openName
+      tagToken._enscribeKept = keepsWordsAsWritten(openName)
       if (VOID_ELEMENTS.has(tagName)) return nok(code)
       // A tag that sits in a line of text is never a whole-line block, in any long-form shape (#483,
       // #596): the paragraph takes the line, and the text step reads the tag.
       if (multiLine && inlineTags.has(openName)) return nok(code)
-      // Same-name nesting is depth-counted only for the SELF_NESTABLE_CONTAINERS (`<list>`,
-      // `<nav-group>`): a nested `<tag>…</tag>` balances below so the inner `</tag>` binds to the
-      // inner open, not the outer (#292). Every other long-form tag keeps the un-counted
-      // first-close-closes-outer behavior.
-      nestable = SELF_NESTABLE_CONTAINERS.has(tagName)
+      // The first closer of its name at the start of a line closes it. A tag over lines whose words are read is a box,
+      // which pairs its closing line in order (long-form-container.js); the finder reads what a box does not: a tag
+      // whose words are kept as written, and one opened in a Markdown quotation or list item, or after a closer on its
+      // line (#811), with its settings over lines.
       return scanOpenAttrs(code)
     }
 
     /** @param {Code} code */
     function scanOpenAttrs(code) {
       if (code === null) return nok(code)
-      if (markdownLineEnding(code)) {
-        // Multi-line opener: line endings between attributes are allowed.
-        // Emit a lineEnding token inside enscribeLongFormOpen so micromark's
-        // subtokenize algorithm accounts for the boundary.
-        effects.enter('lineEnding')
-        effects.consume(code)
-        const ending = effects.exit('lineEnding')
-        prevWasSlash = false  // whitespace clears the slash tracking
-        // Where the next line's own text begins is known only when its first character comes, after a quotation's
-        // `>` or a list item's indent (as for a short tag's lines, lineEndingInRaw). The line ending carries it, for
-        // the places of the opening's parts (from-markdown.js, openerPieces; #815).
-        return function openLineStart(c) {
-          ending._enscribeNextLine = self.now()
-          return scanOpenAttrs(c)
-        }
-      }
+      // The grammar's settings hold no `<` outside a quoted value: a line that begins with the name and then runs into
+      // another tag is words.
+      if (code === LT) return nok(code)
+      // At block position the opener's lines are those the containers around it go on to (nonLazyLine).
+      if (markdownLineEnding(code) && multiLine) return effects.check(nonLazyLine, openLineEnding, nok)(code)
+      if (markdownLineEnding(code)) return openLineEnding(code)
       if (code === PIPE) return nok(code)
       if (code === BACKSLASH) {
         // An escaped pipe is one unit of an argument word, never the separator (#482, U8), so
@@ -1621,6 +1650,23 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         prevWasSlash = false
       }
       return scanOpenAttrs
+    }
+
+    /** @param {Code} code — a line ending in the opener: line endings between its settings are allowed */
+    function openLineEnding(code) {
+      // Emit a lineEnding token inside enscribeLongFormOpen so micromark's
+      // subtokenize algorithm accounts for the boundary.
+      effects.enter('lineEnding')
+      effects.consume(code)
+      const ending = effects.exit('lineEnding')
+      prevWasSlash = false  // whitespace clears the slash tracking
+      // Where the next line's own text begins is known only when its first character comes, after a quotation's
+      // `>` or a list item's indent (as for a short tag's lines, lineEndingInRaw). The line ending carries it, for
+      // the places of the opening's parts (from-markdown.js, openerPieces; #815).
+      return function openLineStart(c) {
+        ending._enscribeNextLine = self.now()
+        return scanOpenAttrs(c)
+      }
     }
 
     /** @param {Code} code — the char after a backslash in the opener's arguments */
@@ -1693,27 +1739,9 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
 
     /** @param {Code} code — the line ending after the opener: the multi-line content begins */
     function multiLineContent(code) {
-      if (!nestable) {
-        return effects.attempt(
-          { tokenize: tokenizeClose, partial: true },
-          afterClose,
-          notClose,
-        )(code)
-      }
-      // A SELF_NESTABLE_CONTAINER must depth-count from its FIRST content line, not only
-      // from the second onward. A nested opener that immediately follows the outer opener —
-      // `<nav-group>` directly inside `<nav-group>` with no item between, the group-in-group
-      // case the `references > eHTML` path (#292) needs — is otherwise consumed as content
-      // un-counted, so the first inner `</tag>` wrongly closes the outer. Route the first line
-      // through the same close/nested-open peek `content` uses below, so depth starts counting
-      // at line one. (Identical to the per-line branch in `content`; the non-nestable path above
-      // is byte-unchanged.)
-      return effects.check(
-        { tokenize: tokenizeClose, partial: true },
-        onCloseLine,
-        onNotCloseLine,
-      )(code)
+      return effects.check(nonLazyLine, nextContentLine, leftOpen)(code)
     }
+
 
     /** @param {Code} code — the first char of same-line content */
     function sameLine(code) {
@@ -1873,24 +1901,24 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       }
       if (markdownLineEnding(code)) {
         effects.exit('enscribeLongFormContent')
-        if (!nestable) {
-          // Default: the first matching `</tagname>` line closes the tag.
-          return effects.attempt(
-            { tokenize: tokenizeClose, partial: true },
-            afterClose,
-            notClose,
-          )(code)
-        }
-        // Nestable `<list>`: peek the line and depth-count nested `<list>` openers
-        // / `</list>` closers so the OUTER list closes only on its balanced close.
-        return effects.check(
-          { tokenize: tokenizeClose, partial: true },
-          onCloseLine,
-          onNotCloseLine,
-        )(code)
+        // A line that a container around the tag does not go on to ends the tag there, left open, as it ends Markdown's
+        // fenced code (nonLazyLine): a tag left open in a quotation ends with it.
+        return effects.check(nonLazyLine, nextContentLine, leftOpen)(code)
       }
       effects.consume(code)
       return content
+    }
+
+    /** @param {Code} code — the line ending before a line the tag's containers go on to */
+    function nextContentLine(code) {
+      // The first matching `</tagname>` line closes the tag.
+      return effects.attempt({ tokenize: tokenizeClose, partial: true }, afterClose, notClose)(code)
+    }
+
+    /** @param {Code} code — the line ending before a line no container around the tag goes on to */
+    function leftOpen(code) {
+      effects.exit('enscribeLongFormTag')
+      return ok(code)
     }
 
     /** @param {Code} code — the char after a closer at the start of a later line */
@@ -1967,105 +1995,6 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       effects.exit('lineEnding')
       effects.enter('enscribeLongFormContent')
       return content
-    }
-
-    /** The next line IS a `</tagname>` (peeked). Inner close → content; balanced → close. */
-    function onCloseLine(code) {
-      if (depth > 0) {
-        depth--
-        return notClose(code) // an inner `</list>` is content, not the close
-      }
-      return effects.attempt(
-        { tokenize: tokenizeClose, partial: true },
-        afterClose,
-        notClose,
-      )(code)
-    }
-
-    /** The next line is not a close — peek for a nested same-name opener. */
-    function onNotCloseLine(code) {
-      return effects.check(
-        { tokenize: tokenizeNestedOpen, partial: true },
-        onOpenLine,
-        notClose,
-      )(code)
-    }
-
-    /** The next line opens a nested `<list>` (peeked): count it, scan it as content. */
-    function onOpenLine(code) {
-      depth++
-      return notClose(code)
-    }
-
-    /**
-     * Peek partial (used via effects.check): matches a line-leading nested
-     * same-name opener — line ending + `<` + the tag name + a boundary char. It
-     * only DECIDES depth; the opener line is consumed as content afterward.
-     * @type {Tokenizer}
-     */
-    function tokenizeNestedOpen(openEffects, openOk, openNok) {
-      let nameIndex = 0
-
-      return startOpen
-
-      /** @param {Code} code */
-      function startOpen(code) {
-        if (!markdownLineEnding(code)) return openNok(code)
-        openEffects.enter('lineEnding')
-        openEffects.consume(code)
-        openEffects.exit('lineEnding')
-        return beforeOpenLt
-      }
-
-      /**
-       * #276: skip leading indentation before a nested opener, symmetric with the close
-       * tokenizer's `beforeLt`. This MUST match: a self-nestable container (`<list>`, `<nav-group>`)
-       * depth-counts inner same-name openers and closers to find its balanced close. Now that an
-       * indented `</tag>` is recognized as a (depth-decrementing) close, an indented same-name opener
-       * must likewise be recognized as a (depth-incrementing) opener — otherwise the count unbalances
-       * and the outer container closes prematurely. `markdownSpace` matches the virtual-space codes a
-       * leading tab is preprocessed into (and a literal space) — the same tab handling as `beforeLt`.
-       * @param {Code} code
-       */
-      function beforeOpenLt(code) {
-        if (markdownSpace(code)) {
-          openEffects.enter('enscribeOpenIndent')
-          return inOpenIndent(code)
-        }
-        return expectLt(code)
-      }
-
-      /** @param {Code} code */
-      function inOpenIndent(code) {
-        if (markdownSpace(code)) {
-          openEffects.consume(code)
-          return inOpenIndent
-        }
-        openEffects.exit('enscribeOpenIndent')
-        return expectLt(code)
-      }
-
-      /** @param {Code} code */
-      function expectLt(code) {
-        if (code !== LT) return openNok(code)
-        openEffects.consume(code)
-        nameIndex = 0
-        return matchName
-      }
-
-      /** @param {Code} code */
-      function matchName(code) {
-        if (nameIndex < tagNameCodes.length) {
-          if (code !== tagNameCodes[nameIndex]) return openNok(code)
-          openEffects.consume(code)
-          nameIndex++
-          return matchName
-        }
-        // A tag-name-continue char here means a longer name (`<listing>`), not our
-        // opener; any boundary (space, `>`, `/`, EOL) confirms the nested opener.
-        if (code !== null && isTagNameContinueCode(code)) return openNok(code)
-        return openOk(code)
-      }
     }
 
     /** @type {Tokenizer} */

@@ -24,6 +24,7 @@ import { enscribeNormalizeToCanonical } from '../plugins/normalize-to-canonical.
 import { unwrapSingleParagraph } from '../../core/paragraph-unwrap.js';
 import { placeIn, withoutPlaces } from '../../core/content-places.js';
 import { readMarkdownCells } from './markdown-cells.js';
+import { sayNotRead } from '../../parser/reader-states.js';
 import { ENSCRIBE_STRICT_MODE } from '../../core/file-data-keys.js';
 
 // The constructs that begin a block, by their names in micromark, CommonMark's and GFM's (remark-math's display block is
@@ -87,6 +88,9 @@ export function cellReaderOf(words, gate) {
   const read = cellWordsReaderOf(words);
   return (text, file = null, places = null) => {
     const tree = read(text, file, places);
+    // A cell read at rendering is read after the reading said what it did not read: the cell says it itself
+    // (shorthand-syntax.md, "What each place reads").
+    sayNotRead(tree, file);
     unified().use(enscribeNormalizeToCanonical, gate).runSync(tree, file ?? undefined);
     return unwrapSingleParagraph(tree.children ?? []);
   };

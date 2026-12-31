@@ -29,15 +29,12 @@ export function resolveConfigEnum(treeChildren, config, key, allowed, bookDefaul
 /**
  * Read a CONFIG-only boolean setting (audit F12 — the one place "is this config value
  * true?" is answered, for config-only readers). Returns `defaultValue` when the key is
- * absent; otherwise PRESENT-AND-NOT-EXPLICITLY-'false' → true. This is the SAME coercion
- * `readBoolKwarg` uses for its config tier and `configFlag` used for book-nav, so config
- * booleans now coerce one way everywhere.
+ * absent; otherwise the flag, `true` or `false`. `readBoolKwarg` reads its config tier through it.
  *
- * Canonical forms are byte-stable: `+X` and `=true` → 'true' → true; `-X` and `=false` → 'false' → false (config
- * discovery gives a flag as that string; a bare `<config X>` sets nothing). Any other word (`=yes`) never
+ * A flag is in the map as the gate gave it, `true` or `false` (config discovery keeps it so; `+X` and `=true` are true,
+ * `-X` and `=false` false; a bare `<config X>` sets nothing). Any other word (`=yes`) never
  * reaches here: config discovery warns and leaves it out of the map (#529), so the
- * default applies, as the warning says. NOT for tri-state resolvers like number-sections,
- * which read the map with a default of their own.
+ * default applies, as the warning says.
  *
  * @param {Map|null|undefined} configMap
  * @param {string} key
@@ -46,6 +43,5 @@ export function resolveConfigEnum(treeChildren, config, key, allowed, bookDefaul
  */
 export function readConfigBool(configMap, key, defaultValue) {
   if (!configMap || !configMap.has(key)) return defaultValue;
-  const v = configMap.get(key);
-  return v !== 'false' && v !== false;
+  return configMap.get(key) === true;
 }

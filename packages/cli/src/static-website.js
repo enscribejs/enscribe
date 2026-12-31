@@ -998,8 +998,11 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
-        // The title the page shows (its own title block's, else its menu label; resolvePageSlug), which its tab repeats.
-        rendered.push({ outPath, slug, at, title: pageInfo.get(slug).title, content: content + diagnosticsScript(pageFile.messages), editor,
+        // The tab's title: the title the page's run read (ENSCRIBE_TITLE), which the page shows; with none, its menu label.
+        // That last step is this one line, which reply 93 puts to Ariel: for the page's file name instead, write
+        // `fileStem(page.src)` for `page.title` here (a page written in the menu has no file, and keeps its label).
+        const tabWords = pageFile.data[ENSCRIBE_TITLE] || page.title;
+        rendered.push({ outPath, slug, at, title: tabWords, content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
       }

@@ -25,9 +25,9 @@ and the date. The commit log is the record of every change.
   before, it said the page's menu label. A website with no title shows no title in its bar and no empty link there,
   built and live; before, the built site said "Enscribe" there and in every tab.
   The tab's title is the one the page's own reading found, so a title an include brings in is the tab's too, rendered
-  alone, built or live, and a built website whose main file leaves an HTML comment or a tag open keeps its name in its
-  bar and tabs; before, the tab and the site's name came from a second reading of the main file alone, which missed
-  both. `discoverWebsitePages` (`@enscribejs/cli/build-live`) returns the site's pages and its title, `{ pages,
+  alone, built or live, and on a built website's page; a built website whose main file leaves an HTML comment or a
+  tag open keeps its name in its bar and tabs; before, the tab and the site's name came from a second reading of the
+  main file alone, which missed both. `discoverWebsitePages` (`@enscribejs/cli/build-live`) returns the site's pages and its title, `{ pages,
   title }`; before, it returned the list of pages.
 - A file's own title is the one in its `<meta>`. A file with no title there is no longer named by the title of a
   figure, a box or a Quarto callout in it: its tab says its file's name, and a website's page takes its menu label. A

@@ -111,6 +111,19 @@ const SITES = [
       sentence: '"A long account of the spring count of pl…" is too long for a name: its page is named "a-long-account-of-the-spring-count-of-plovers-and-herons-and-egrets-along-the". To choose another name, give the page a <meta slug>.' }],
   },
   {
+    // Its menu item has no label: the menu shows the page's name where a name is needed, its title (`shown`).
+    name: 'a page whose title an included file writes',
+    files: {
+      'inc.emd': '<include src="head.emd" />\n\nWords of a page whose title stands in another file.\n',
+      'head.emd': '<title | Brought In>\n',
+    },
+    nav: [['inc.emd', null]],
+    names: { 'home.emd': 'home', 'inc.emd': 'brought-in' },
+    shown: { 'inc.emd': 'Brought In' },
+    nowhere: [],
+    named: [],
+  },
+  {
     name: 'a book kept in its own file whose chapter shares its name (#1125)',
     files: {
       'thesis.emd': '<meta type=book>\n<title | A thesis>\n</meta>\n\n<chapter | Thesis>\n\nThe chapter that holds the figure.\n\n'
@@ -146,7 +159,7 @@ function writeSite(site) {
   writeFileSync(join(dir, 'deep', 'index.emd'), page('Deep', 'A page in a folder.'));
   writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n'
     + '<nav>\n<item src="home.emd" +homepage | Home>\n<item src="second.emd" | Second>\n<item src="deep" | Deep>\n'
-    + (site.nav ?? []).map(([src, label]) => `<item src="${src}" | ${label}>\n`).join('') + '</nav>\n'
+    + (site.nav ?? []).map(([src, label]) => (label == null ? `<item src="${src}" />\n` : `<item src="${src}" | ${label}>\n`)).join('') + '</nav>\n'
     + (site.footer ? `\n<footer src="${site.footer}" />\n` : ''));
   return { dir, main: join(dir, 'site.emd') };
 }
@@ -279,6 +292,8 @@ async function surfaces(site) {
   const builtHome = new JSDOM(readFileSync(join(builtDir, 'index.html'), 'utf8')).window.document;
   Object.assign(out['built index.html'], {
     names: nameLinks(builtHome, names, (href) => builtFileOf(href).file),
+    // The file each menu entry leads to, by its words.
+    menu: Object.fromEntries([...builtHome.querySelectorAll('.enscribe-site-header a[href]')].map((a) => [a.textContent.trim(), builtFileOf(a.getAttribute('href')).file])),
     xrefs: xrefLinks(builtHome, targets, builtFileOf),
     holds: (file, id) => existsSync(join(builtDir, `${file}.html`)) && new JSDOM(readFileSync(join(builtDir, `${file}.html`), 'utf8')).window.document.getElementById(id) != null,
   });
@@ -369,7 +384,8 @@ const ASPECTS = [
     check(site, got) {
       if (!site.names) return [];
       const faults = [];
-      const label = Object.fromEntries([['home.emd', 'Home'], ...site.nav]);
+      // An item's words in the menu: its label, or the page's name where a name is needed (`shown`).
+      const label = Object.fromEntries([['home.emd', 'Home'], ...site.nav.map(([file, words]) => [file, words ?? site.shown[file]])]);
       const leads = { built: got['built index.html'].names, copy: got.copy.names };
       for (const [file, name] of Object.entries(site.names)) {
         // The built site and the copy: the link by the name leads to the page's file (the home page's, the site's top).
@@ -378,7 +394,11 @@ const ASPECTS = [
         // The live site: the link by the name is the page's route, and the menu's entry for the page leads there.
         if (got.live.names[name] !== name) faults.push(`live: <a ${name}> leads to ${JSON.stringify(got.live.names[name])}, not to ${file}`);
         const menu = got.live.menu[label[file]];
-        if (menu && routeOf(menu).get('page') !== name) faults.push(`live: the menu's "${label[file]}" leads to ${menu}, not to ?page=${name}`);
+        if (!menu) faults.push(`live: the menu has no entry "${label[file]}"`);
+        else if (routeOf(menu).get('page') !== name) faults.push(`live: the menu's "${label[file]}" leads to ${menu}, not to ?page=${name}`);
+        // The built site's menu shows the same words, leading to the page's file.
+        const builtMenu = got['built index.html'].menu[label[file]];
+        if (builtMenu !== want) faults.push(`built: the menu's "${label[file]}" leads to ${JSON.stringify(builtMenu)}, not to ${file}`);
       }
       for (const name of site.nowhere) {
         for (const [surface, to] of Object.entries({ ...leads, live: got.live.names })) {

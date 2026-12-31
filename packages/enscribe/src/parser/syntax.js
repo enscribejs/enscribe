@@ -10,6 +10,7 @@ import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
 import { VOID_ELEMENTS } from '../core/tag-forms.js'
 import { keepsWordsAsWritten, holdsMathematics } from '../core/dsl-registry.js'
 import { standsInBackticks } from './in-backticks.js'
+import { quotedValue } from './quoted-value.js'
 import { makeLongFormContainer, indentedContainer, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, recordDocument, nonLazyLine } from './long-form-container.js'
 
 /**
@@ -249,46 +250,6 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
 }
 
 // ─── A tag's settings ────────────────────────────────────────────────────────────────
-
-/**
- * A quoted value in a tag's settings, after its opening quote mark: read on one line to the same quote
- * mark. A backslash before that mark or before another backslash is one unit with it, as the grammar's
- * `QuotedStringValue` reads it (escape-rules-spec.md, "Escapes in attributes"; #573). A line ending or the
- * end of the input inside it is `nok`: the construct is no tag. One reading for a named tag's settings, a
- * long form's opener and a heading sign's settings.
- * @param {Effects} effects
- * @param {number} quoteChar
- * @param {State} after — entered after the closing quote mark
- * @param {State} nok
- * @returns {State}
- */
-function quotedValue(effects, quoteChar, after, nok) {
-  return scanQuoted
-
-  /** @param {Code} code */
-  function scanQuoted(code) {
-    if (code === null || markdownLineEnding(code)) return nok(code)
-    if (code === quoteChar) {
-      effects.consume(code)
-      return after
-    }
-    if (code === BACKSLASH) {
-      effects.consume(code)
-      return afterQuotedBackslash
-    }
-    effects.consume(code)
-    return scanQuoted
-  }
-
-  /** @param {Code} code */
-  function afterQuotedBackslash(code) {
-    if (code === quoteChar || code === BACKSLASH) {
-      effects.consume(code)
-      return scanQuoted
-    }
-    return scanQuoted(code)
-  }
-}
 
 /**
  * A heading sign's settings: the words before its `|` (#796), read as a named tag's settings are (a quoted value

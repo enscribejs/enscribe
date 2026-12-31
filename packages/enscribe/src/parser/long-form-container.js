@@ -19,6 +19,7 @@ import { content as paragraph } from 'micromark-core-commonmark'
 import { VOID_ELEMENTS } from '../core/tag-forms.js'
 import { keepsWordsAsWritten } from '../core/dsl-registry.js'
 import { declined, MARKDOWN_QUOTATION, MARKDOWN_ITEM, notReadWords, noOpenerWords } from './reader-states.js'
+import { quotedValue } from './quoted-value.js'
 
 const LT = 60
 const GT = 62
@@ -177,7 +178,6 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
   function tokenizeStart(effects, ok, nok) {
     const self = this
     const name = []
-    let quote = null
     let slash = false
     let at = 0
     let wordsFrom = null
@@ -212,8 +212,7 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
     function settings(code) {
       if (code === null) return nok(code)
       if (markdownLineEnding(code)) return overLines(code)
-      if (quote !== null) { if (code === quote) quote = null; effects.consume(code); return settings }
-      if (code === DQUOTE || code === SQUOTE) { quote = code; slash = false; effects.consume(code); return settings }
+      if (code === DQUOTE || code === SQUOTE) { slash = false; effects.consume(code); return quotedValue(effects, code, settings, nok) }
       if (code === PIPE) return nok(code)
       if (code === GT) {
         if (slash) return nok(code)
@@ -232,13 +231,13 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
     // Markdown quotation or list item holds this line (their marks would stand in the lines read); there the finder
     // reads the tag, as before. The box then reads its opener's later lines (the continuation, below).
     function overLines(code) {
-      if (quote !== null || markdownHoldsLine(self, at)) return nok(code)
+      if (markdownHoldsLine(self, at)) return nok(code)
       return effects.check({ tokenize: tokenizeOpenerGoesOn(String.fromCharCode(...name), slash), partial: true }, openerGoesOn, nok)(code)
     }
     function openerGoesOn(code) {
       const token = effects.exit('enscribeLongFormOpen')
       token._enscribeGoesOn = true
-      return opened(code, { opening: { quote: null, slash } })
+      return opened(code, { opening: { slash } })
     }
     // Words after the opener on its line are the box's first line, unless the line also holds its closer: then it is
     // the same-line form. This looks ahead on the line only, without consuming it.
@@ -335,8 +334,8 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
         effects.exit('enscribeLongFormOpen')._enscribeGoesOn = true
         return ok(code)
       }
-      if (state.quote !== null) { if (code === state.quote) state.quote = null; effects.consume(code); return openerChar }
-      if (code === DQUOTE || code === SQUOTE) { state.quote = code; state.slash = false; effects.consume(code); return openerChar }
+      // A quoted value stands on one line (the look ahead that opened the box read it so).
+      if (code === DQUOTE || code === SQUOTE) { state.slash = false; effects.consume(code); return quotedValue(effects, code, openerChar, nok) }
       if (code === GT) {
         effects.consume(code)
         effects.exit('enscribeLongFormOpen')
@@ -380,7 +379,6 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
  */
 function tokenizeOpenerGoesOn(name, slashBefore) {
   return function tokenize(effects, ok, nok) {
-    let quote = null
     let slash = slashBefore
     let blank = true
     return lineEnding
@@ -391,11 +389,10 @@ function tokenizeOpenerGoesOn(name, slashBefore) {
     }
     function inOpener(code) {
       if (code === null) return nok(code)
-      if (markdownLineEnding(code)) return blank || quote !== null ? nok(code) : lineEnding(code)
-      if (quote !== null) { if (code === quote) quote = null; effects.consume(code); return inOpener }
+      if (markdownLineEnding(code)) return blank ? nok(code) : lineEnding(code)
       if (markdownSpace(code)) { effects.consume(code); return inOpener }
       blank = false
-      if (code === DQUOTE || code === SQUOTE) { quote = code; slash = false; effects.consume(code); return inOpener }
+      if (code === DQUOTE || code === SQUOTE) { slash = false; effects.consume(code); return quotedValue(effects, code, inOpener, nok) }
       if (code === PIPE || code === LT) return nok(code)
       if (code === GT) {
         if (slash) return nok(code)

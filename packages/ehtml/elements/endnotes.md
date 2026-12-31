@@ -36,9 +36,11 @@ interpreter_strategy: schema
 generated_by:
   - plugin: enscribeNotePlacement
     when: |
-      The document has notes. The plugin collects notes (per-chapter in a book,
-      document-level otherwise) and, when an <endnotes> marker is present, renders
-      the collected block at the marker instead of the default position.
+      The document has notes, or the author wrote an <endnotes>. The plugin collects
+      notes (per-chapter in a book, document-level otherwise) and, when an <endnotes>
+      marker is present, renders the collected block at the marker instead of the
+      default position. An <endnotes> with no notes to place becomes a block that
+      shows "No notes.", and the run says so.
 related_plugins:
   - name: enscribeNotePlacement
     runs_after: enscribeNotes

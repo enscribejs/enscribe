@@ -3550,7 +3550,7 @@ const _endnotes = Object.freeze({
     "generated_by": [
       {
         "plugin": "enscribeNotePlacement",
-        "when": "The document has notes. The plugin collects notes (per-chapter in a book,\ndocument-level otherwise) and, when an <endnotes> marker is present, renders\nthe collected block at the marker instead of the default position.\n",
+        "when": "The document has notes, or the author wrote an <endnotes>. The plugin collects\nnotes (per-chapter in a book, document-level otherwise) and, when an <endnotes>\nmarker is present, renders the collected block at the marker instead of the\ndefault position. An <endnotes> with no notes to place becomes a block that\nshows \"No notes.\", and the run says so.\n",
       },
     ],
     "related_plugins": [

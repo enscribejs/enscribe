@@ -46,6 +46,8 @@ enscribe_attributes:
         kind (notes/specs/interpreter.md §3.7). It counts in the equation
         sequence; see "Equation numbering" below.
 content:
+  shape:
+    contains: [opaque]
   notes: |
     The pipe content is LaTeX math source. It is passed directly to KaTeX
     as a string; it is not parsed as prose. The author is responsible for

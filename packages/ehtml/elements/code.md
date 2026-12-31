@@ -35,6 +35,8 @@ enscribe_attributes:
         (<code | …>) is unaffected. A file-path src is not read here (the code
         handler reads no files); source a <dataset> instead.
 content:
+  shape:
+    contains: [opaque]
   becomes: text-content
   notes: |
     Code content is preserved verbatim. No markdown idioms or enscribe

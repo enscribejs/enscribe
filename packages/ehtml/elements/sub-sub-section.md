@@ -61,6 +61,19 @@ content:
         Sub-sub-sections do not contain further nested section levels. Depth
         bottoms out at three. Documents requiring deeper nesting should
         reorganize their structure or extend the depth ladder explicitly.
+    - element: title
+      required: false
+      notes: |
+        Written by an author in the holder's own words, with the rest of its title block (a subtitle, an author, a
+        <meta>); the gate moves them into the holder's title block (interpreter.md §3.3.5; shape-tokens.md, "What a
+        holder names").
+    - element: subtitle
+      required: false
+    - element: author
+      required: false
+      multiple: true
+    - element: meta
+      required: false
 title_extraction: true
 jats_counterpart:
   element: sec

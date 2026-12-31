@@ -2,6 +2,7 @@
 semantic_role: orcid
 html_name: emd-orcid
 category: metadata
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: orcid

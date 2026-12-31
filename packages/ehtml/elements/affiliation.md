@@ -2,6 +2,7 @@
 semantic_role: affiliation
 html_name: emd-affiliation
 category: metadata
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: affiliation

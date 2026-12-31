@@ -2,6 +2,7 @@
 semantic_role: keywords
 html_name: emd-keywords
 category: metadata
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: keywords

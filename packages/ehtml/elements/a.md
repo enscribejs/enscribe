@@ -3,6 +3,7 @@ semantic_role: a
 html_name: a
 category: inline-formatting
 source_position: inline
+holds_itself: false
 semantic_family: quotation-and-sourcing
 html_output:
   element: a

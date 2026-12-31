@@ -1,6 +1,7 @@
 ---
 semantic_role: sub-sub-section-title
 category: metadata
+source_position: named
 semantic_family: declarations-and-metadata
 authoring: generated
 html_output:

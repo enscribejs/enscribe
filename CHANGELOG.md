@@ -454,6 +454,12 @@ and the date. The commit log is the record of every change.
 
 - A word a tag takes in place of a setting can be written with the setting's name: `<table format=csv>` is
   `<table csv>`, and `<list type=ordered>` is `<list ordered>`. `enscribe lift` writes the word.
+- In `@enscribejs/ehtml`, the vocabulary says where each tag may stand: beside `source_position: inline`, `top` for a
+  tag that stands only at the top of a file (`<meta>`, `<config>`, `<data>`), and `named` for one that stands only in
+  a tag whose entry names it (a `<caption>`, a `<dt>`, an `<affiliation>`). `contains: [opaque]` marks each tag whose
+  words are not read as Enscribe (code, a formula, data), and `holds_itself: false` marks `<a>`, `<xref>` and `<note>`,
+  which may not hold one of their own kind. A holder's entry names the tags an author writes in it: `<list>` holds
+  `[block, li]`, and `<meta>`, a section, a chapter and a glossary name their own title tags. No page changes.
 - A list of references names which works it holds with `references-from`: `anywhere`, the default, for every work the
   document cites; `@` and the label of a section, a chapter, a part or a titled list, for the works cited inside it,
   numbered from 1 there; `@` and the label of a library, `<library #mine>`, for every work of that library, each with

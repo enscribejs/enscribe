@@ -2,6 +2,7 @@
 semantic_role: date
 html_name: emd-date
 category: metadata
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: date

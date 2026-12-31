@@ -2,6 +2,7 @@
 semantic_role: dd
 html_name: dd
 category: block-prose
+source_position: named
 semantic_family: formal-statements
 html_output:
   element: dd

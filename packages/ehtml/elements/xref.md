@@ -4,6 +4,7 @@ html_name: emd-xref
 html_key: target
 category: citations-and-references
 source_position: inline
+holds_itself: false
 semantic_family: quotation-and-sourcing
 html_output:
   element: xref

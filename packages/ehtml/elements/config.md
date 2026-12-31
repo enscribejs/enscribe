@@ -3,6 +3,7 @@ semantic_role: config
 html_name: emd-config
 html_words: data
 category: configuration
+source_position: top
 semantic_family: declarations-and-metadata
 html_output:
   element: config

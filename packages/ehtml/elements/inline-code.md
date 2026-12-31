@@ -30,6 +30,8 @@ enscribe_attributes:
     notes: |
       Added to <code> alongside any language class.
 content:
+  shape:
+    contains: [opaque]
   notes: |
     The pipe content is verbatim code source. No markdown idioms or enscribe
     constructs are interpreted inside inline code.

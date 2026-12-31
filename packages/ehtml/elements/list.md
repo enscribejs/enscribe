@@ -47,7 +47,7 @@ enscribe_attributes:
         type in a document written in HTML (notes/specs/ehtml-spelling.md).
 content:
   shape:
-    contains: [block]
+    contains: [block, li]
   becomes: children
   notes: |
     The list's items, each an <li>, begun by a marker: `<li>`, the `<->` and `<*>` signs, or

@@ -16,6 +16,7 @@ const _a = Object.freeze({
     "html_name": "a",
     "category": "inline-formatting",
     "source_position": "inline",
+    "holds_itself": false,
     "semantic_family": "quotation-and-sourcing",
     "html_output": {
       "element": "a",
@@ -221,6 +222,7 @@ const _abstract = Object.freeze({
     "semantic_role": "abstract",
     "html_name": "emd-abstract",
     "category": "metadata",
+    "source_position": "top",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "abstract",
@@ -303,6 +305,7 @@ const _affiliation = Object.freeze({
     "semantic_role": "affiliation",
     "html_name": "emd-affiliation",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "affiliation",
@@ -354,6 +357,7 @@ const _affiliation = Object.freeze({
 const _article_back = Object.freeze({
     "semantic_role": "article-back",
     "category": "structural-regions",
+    "source_position": "top",
     "semantic_family": "structural-scaffolding",
     "authoring": "generated",
     "html_output": {
@@ -391,6 +395,7 @@ const _article_back = Object.freeze({
 const _article_body = Object.freeze({
     "semantic_role": "article-body",
     "category": "structural-regions",
+    "source_position": "top",
     "semantic_family": "structural-scaffolding",
     "authoring": "generated",
     "html_output": {
@@ -425,6 +430,7 @@ const _article_body = Object.freeze({
 const _article_front = Object.freeze({
     "semantic_role": "article-front",
     "category": "structural-regions",
+    "source_position": "top",
     "semantic_family": "structural-scaffolding",
     "authoring": "generated",
     "html_output": {
@@ -464,6 +470,7 @@ const _article_front = Object.freeze({
 const _article_subtitle = Object.freeze({
     "semantic_role": "article-subtitle",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -498,6 +505,7 @@ const _article_subtitle = Object.freeze({
 const _article_title = Object.freeze({
     "semantic_role": "article-title",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -533,6 +541,7 @@ const _article = Object.freeze({
     "semantic_role": "article",
     "html_name": "emd-article",
     "category": "document-containers",
+    "source_position": "top",
     "semantic_family": "structural-scaffolding",
     "html_output": {
       "element": "article",
@@ -728,6 +737,7 @@ const _author = Object.freeze({
     "semantic_role": "author",
     "html_name": "emd-author",
     "category": "structured-data-containers",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "author",
@@ -903,6 +913,7 @@ const _b = Object.freeze({
 const _bib_entry = Object.freeze({
     "semantic_role": "bib-entry",
     "category": "citations-and-references",
+    "source_position": "named",
     "semantic_family": "quotation-and-sourcing",
     "authoring": "generated",
     "html_output": {
@@ -1021,6 +1032,7 @@ const _bib_entry = Object.freeze({
 const _bibliography_title = Object.freeze({
     "semantic_role": "bibliography-title",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -1286,6 +1298,7 @@ const _blockquote = Object.freeze({
 const _book_back = Object.freeze({
     "semantic_role": "book-back",
     "category": "structural-regions",
+    "source_position": "top",
     "semantic_family": "structural-scaffolding",
     "authoring": "generated",
     "html_output": {
@@ -1323,6 +1336,7 @@ const _book_back = Object.freeze({
 const _book_body = Object.freeze({
     "semantic_role": "book-body",
     "category": "structural-regions",
+    "source_position": "top",
     "semantic_family": "structural-scaffolding",
     "authoring": "generated",
     "html_output": {
@@ -1356,6 +1370,7 @@ const _book_body = Object.freeze({
 const _book_front = Object.freeze({
     "semantic_role": "book-front",
     "category": "structural-regions",
+    "source_position": "top",
     "semantic_family": "structural-scaffolding",
     "authoring": "generated",
     "html_output": {
@@ -1396,6 +1411,7 @@ const _book_front = Object.freeze({
 const _book_part_subtitle = Object.freeze({
     "semantic_role": "book-part-subtitle",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -1430,6 +1446,7 @@ const _book_part_subtitle = Object.freeze({
 const _book_part_title = Object.freeze({
     "semantic_role": "book-part-title",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -1596,6 +1613,15 @@ const _book_part = Object.freeze({
             "book-part",
           ],
           "notes": "Body content sits as direct children of <book-part> after <meta>.",
+        },
+        {
+          "element": "title",
+          "required": false,
+          "notes": "A part's title and subtitle as an author writes them in its words, beside its <meta>; the gate moves them\ninto the part's <meta> (interpreter.md §3.3.5; shape-tokens.md, \"What a holder names\").\n",
+        },
+        {
+          "element": "subtitle",
+          "required": false,
         },
       ],
     },
@@ -1767,6 +1793,7 @@ const _book_part = Object.freeze({
 const _book_subtitle = Object.freeze({
     "semantic_role": "book-subtitle",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -1801,6 +1828,7 @@ const _book_subtitle = Object.freeze({
 const _book_title = Object.freeze({
     "semantic_role": "book-title",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -1836,6 +1864,7 @@ const _book = Object.freeze({
     "semantic_role": "book",
     "html_name": "emd-book",
     "category": "document-containers",
+    "source_position": "top",
     "semantic_family": "structural-scaffolding",
     "html_output": {
       "element": "book",
@@ -1927,6 +1956,7 @@ const _caption = Object.freeze({
     "semantic_role": "caption",
     "html_name": "emd-caption",
     "category": "frameables",
+    "source_position": "named",
     "semantic_family": "exhibit",
     "html_output": {
       "element": "caption",
@@ -2155,6 +2185,11 @@ const _code_block = Object.freeze({
       },
     },
     "content": {
+      "shape": {
+        "contains": [
+          "opaque",
+        ],
+      },
       "notes": "The pipe content is verbatim code source. No markdown idioms or enscribe\nconstructs are interpreted inside the code block. Newlines are preserved.\n",
     },
     "shorthand_examples": [
@@ -2230,6 +2265,11 @@ const _code = Object.freeze({
       },
     },
     "content": {
+      "shape": {
+        "contains": [
+          "opaque",
+        ],
+      },
       "becomes": "text-content",
       "notes": "Code content is preserved verbatim. No markdown idioms or enscribe\nconstructs are interpreted inside <code> elements.\n",
     },
@@ -2274,6 +2314,7 @@ const _config = Object.freeze({
     "html_name": "emd-config",
     "html_words": "data",
     "category": "configuration",
+    "source_position": "top",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "config",
@@ -2402,6 +2443,7 @@ const _data = Object.freeze({
     "html_name": "emd-data",
     "html_words": "data",
     "category": "storage-hosts",
+    "source_position": "top",
     "semantic_family": "stores",
     "html_output": {
       "element": "data",
@@ -2479,6 +2521,7 @@ const _dataset = Object.freeze({
     "html_name": "emd-dataset",
     "html_words": "data",
     "category": "storage-hosts",
+    "source_position": "named",
     "semantic_family": "stores",
     "html_output": {
       "element": "dataset",
@@ -2568,6 +2611,7 @@ const _date = Object.freeze({
     "semantic_role": "date",
     "html_name": "emd-date",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "date",
@@ -2662,6 +2706,7 @@ const _dd = Object.freeze({
     "semantic_role": "dd",
     "html_name": "dd",
     "category": "block-prose",
+    "source_position": "named",
     "semantic_family": "formal-statements",
     "html_output": {
       "element": "dd",
@@ -2914,6 +2959,11 @@ const _diagram = Object.freeze({
       },
     },
     "content": {
+      "shape": {
+        "contains": [
+          "opaque",
+        ],
+      },
       "notes": "Author writes the engine's diagram source verbatim. Enscribe preserves\nthe content unmodified inside the wrapper element; the engine's library\n(loaded from CDN at view time, or run at build time) parses the source.\n",
     },
     "jats_counterpart": {
@@ -3005,6 +3055,11 @@ const _display_math = Object.freeze({
       },
     },
     "content": {
+      "shape": {
+        "contains": [
+          "opaque",
+        ],
+      },
       "notes": "The pipe content is LaTeX math source. It is passed directly to KaTeX\nas a string; it is not parsed as prose. The author is responsible for\nvalid LaTeX math syntax.\n",
     },
     "shorthand_expansions": [
@@ -3190,6 +3245,7 @@ const _doi = Object.freeze({
     "semantic_role": "doi",
     "html_name": "emd-doi",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "quotation-and-sourcing",
     "html_output": {
       "element": "doi",
@@ -3244,6 +3300,7 @@ const _dt = Object.freeze({
     "semantic_role": "dt",
     "html_name": "dt",
     "category": "block-prose",
+    "source_position": "named",
     "semantic_family": "formal-statements",
     "html_output": {
       "element": "dt",
@@ -3295,6 +3352,7 @@ const _editor = Object.freeze({
     "semantic_role": "editor",
     "html_name": "emd-editor",
     "category": "structured-data-containers",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "editor",
@@ -3459,6 +3517,7 @@ const _email = Object.freeze({
     "semantic_role": "email",
     "html_name": "emd-email",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "email",
@@ -3912,6 +3971,7 @@ const _glossary_entry = Object.freeze({
     "semantic_role": "glossary-entry",
     "html_name": "emd-glossary-entry",
     "category": "block-prose",
+    "source_position": "named",
     "semantic_family": "formal-statements",
     "html_output": {
       "element": "glossary-entry",
@@ -3994,6 +4054,24 @@ const _glossary = Object.freeze({
           "element": "glossary-entry",
           "required": false,
           "multiple": true,
+        },
+        {
+          "element": "title",
+          "required": false,
+          "notes": "Written by an author in the holder's own words, with the rest of its title block (a subtitle, an author, a\n<meta>); the gate moves them into the holder's title block (interpreter.md §3.3.5; shape-tokens.md, \"What a\nholder names\").\n",
+        },
+        {
+          "element": "subtitle",
+          "required": false,
+        },
+        {
+          "element": "author",
+          "required": false,
+          "multiple": true,
+        },
+        {
+          "element": "meta",
+          "required": false,
         },
       ],
       "notes": "A glossary holds a sequence of <glossary-entry> children, each a\npaired term and definition. Distinct from <dl> (which uses raw\nalternating <dt>/<dd> children with flexible pairing) — a glossary\nhas a fixed entry-pair shape and is referenceable as a unit.\n",
@@ -4189,6 +4267,11 @@ const _inline_code = Object.freeze({
       },
     },
     "content": {
+      "shape": {
+        "contains": [
+          "opaque",
+        ],
+      },
       "notes": "The pipe content is verbatim code source. No markdown idioms or enscribe\nconstructs are interpreted inside inline code.\n",
     },
     "shorthand_examples": [
@@ -4247,6 +4330,11 @@ const _inline_math = Object.freeze({
       },
     },
     "content": {
+      "shape": {
+        "contains": [
+          "opaque",
+        ],
+      },
       "notes": "The pipe content is LaTeX math source. It is passed directly to KaTeX\nas a string; it is not parsed as prose. The author is responsible for\nvalid LaTeX math syntax.\n",
     },
     "shorthand_examples": [
@@ -4269,6 +4357,7 @@ const _item = Object.freeze({
     "semantic_role": "navigation-item",
     "html_name": "emd-item",
     "category": "navigation",
+    "source_position": "named",
     "semantic_family": "structural-scaffolding",
     "html_output": {
       "element": "item",
@@ -4386,6 +4475,7 @@ const _keywords = Object.freeze({
     "semantic_role": "keywords",
     "html_name": "emd-keywords",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "keywords",
@@ -4437,6 +4527,7 @@ const _lang = Object.freeze({
     "semantic_role": "lang",
     "html_name": "emd-lang",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "lang",
@@ -4606,6 +4697,7 @@ const _library = Object.freeze({
     "html_name": "emd-library",
     "html_words": "data",
     "category": "storage-hosts",
+    "source_position": "named",
     "semantic_family": "stores",
     "html_output": {
       "element": "library",
@@ -4668,6 +4760,11 @@ const _library = Object.freeze({
       },
     },
     "content": {
+      "shape": {
+        "contains": [
+          "opaque",
+        ],
+      },
       "becomes": "parsed entries (registered in citation system)",
       "notes": "Content is preserved verbatim and parsed by a format-specific parser.\nNo enscribe interpretation of the content. Authors typically copy\nthe content directly from a reference manager (Zotero, JabRef, etc.)\nor a text editor.\n",
     },
@@ -4701,6 +4798,7 @@ const _license = Object.freeze({
     "semantic_role": "license",
     "html_name": "emd-license",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "license",
@@ -4842,6 +4940,7 @@ const _list = Object.freeze({
       "shape": {
         "contains": [
           "block",
+          "li",
         ],
       },
       "becomes": "children",
@@ -4947,6 +5046,7 @@ const _meta = Object.freeze({
     "semantic_role": "meta",
     "html_name": "emd-meta",
     "category": "structured-data-containers",
+    "source_position": "top",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "title-block",
@@ -5065,6 +5165,71 @@ const _meta = Object.freeze({
         },
         {
           "element": "keywords",
+          "required": false,
+        },
+        {
+          "element": "abstract",
+          "required": false,
+          "notes": "The fields below are those an author writes straight into a <meta>, beside the ones its settings become\n(shape-tokens.md, \"What a holder names\"): an abstract, a title under its document's own name, an\nauthor's affiliation, ORCID and email when the document has one author, and the document's identifiers.\n",
+        },
+        {
+          "element": "book-title",
+          "required": false,
+        },
+        {
+          "element": "book-subtitle",
+          "required": false,
+        },
+        {
+          "element": "article-title",
+          "required": false,
+        },
+        {
+          "element": "article-subtitle",
+          "required": false,
+        },
+        {
+          "element": "book-part-title",
+          "required": false,
+        },
+        {
+          "element": "book-part-subtitle",
+          "required": false,
+        },
+        {
+          "element": "affiliation",
+          "required": false,
+        },
+        {
+          "element": "orcid",
+          "required": false,
+        },
+        {
+          "element": "email",
+          "required": false,
+        },
+        {
+          "element": "doi",
+          "required": false,
+        },
+        {
+          "element": "license",
+          "required": false,
+        },
+        {
+          "element": "lang",
+          "required": false,
+        },
+        {
+          "element": "version",
+          "required": false,
+        },
+        {
+          "element": "publication-date",
+          "required": false,
+        },
+        {
+          "element": "subject",
           "required": false,
         },
       ],
@@ -5196,6 +5361,7 @@ const _name = Object.freeze({
     "semantic_role": "name",
     "html_name": "emd-name",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "name",
@@ -5247,6 +5413,7 @@ const _nav_group = Object.freeze({
     "semantic_role": "navigation-group",
     "html_name": "emd-nav-group",
     "category": "navigation",
+    "source_position": "named",
     "semantic_family": "structural-scaffolding",
     "html_output": {
       "element": "nav-group",
@@ -5301,6 +5468,7 @@ const _nav = Object.freeze({
     "semantic_role": "navigation",
     "html_name": "emd-nav",
     "category": "navigation",
+    "source_position": "top",
     "semantic_family": "structural-scaffolding",
     "html_output": {
       "element": "nav",
@@ -5353,6 +5521,7 @@ const _nav = Object.freeze({
 const _note_list = Object.freeze({
     "semantic_role": "note-list",
     "category": "block-prose",
+    "source_position": "named",
     "semantic_family": "aside",
     "authoring": "output-only",
     "html_output": {
@@ -5418,6 +5587,7 @@ const _note = Object.freeze({
     "category": "block-prose",
     "id_prefix": "note",
     "source_position": "inline",
+    "holds_itself": false,
     "semantic_family": "aside",
     "html_output": {
       "element": "note",
@@ -5524,6 +5694,7 @@ const _orcid = Object.freeze({
     "semantic_role": "orcid",
     "html_name": "emd-orcid",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "orcid",
@@ -5835,6 +6006,7 @@ const _publication_date = Object.freeze({
     "semantic_role": "publication-date",
     "html_name": "emd-publication-date",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "publication-date",
@@ -6145,6 +6317,7 @@ const _samp = Object.freeze({
 const _section_subtitle = Object.freeze({
     "semantic_role": "section-subtitle",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -6178,6 +6351,7 @@ const _section_subtitle = Object.freeze({
 const _section_title = Object.freeze({
     "semantic_role": "section-title",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -6313,6 +6487,24 @@ const _section = Object.freeze({
             "section",
           ],
         },
+        {
+          "element": "title",
+          "required": false,
+          "notes": "Written by an author in the holder's own words, with the rest of its title block (a subtitle, an author, a\n<meta>); the gate moves them into the holder's title block (interpreter.md §3.3.5; shape-tokens.md, \"What a\nholder names\").\n",
+        },
+        {
+          "element": "subtitle",
+          "required": false,
+        },
+        {
+          "element": "author",
+          "required": false,
+          "multiple": true,
+        },
+        {
+          "element": "meta",
+          "required": false,
+        },
       ],
     },
     "title_extraction": true,
@@ -6407,6 +6599,7 @@ const _strong = Object.freeze({
 const _sub_section_subtitle = Object.freeze({
     "semantic_role": "sub-section-subtitle",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -6440,6 +6633,7 @@ const _sub_section_subtitle = Object.freeze({
 const _sub_section_title = Object.freeze({
     "semantic_role": "sub-section-title",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -6574,6 +6768,24 @@ const _sub_section = Object.freeze({
             "section",
           ],
         },
+        {
+          "element": "title",
+          "required": false,
+          "notes": "Written by an author in the holder's own words, with the rest of its title block (a subtitle, an author, a\n<meta>); the gate moves them into the holder's title block (interpreter.md §3.3.5; shape-tokens.md, \"What a\nholder names\").\n",
+        },
+        {
+          "element": "subtitle",
+          "required": false,
+        },
+        {
+          "element": "author",
+          "required": false,
+          "multiple": true,
+        },
+        {
+          "element": "meta",
+          "required": false,
+        },
       ],
     },
     "title_extraction": true,
@@ -6608,6 +6820,7 @@ const _sub_section = Object.freeze({
 const _sub_sub_section_subtitle = Object.freeze({
     "semantic_role": "sub-sub-section-subtitle",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -6641,6 +6854,7 @@ const _sub_sub_section_subtitle = Object.freeze({
 const _sub_sub_section_title = Object.freeze({
     "semantic_role": "sub-sub-section-title",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "authoring": "generated",
     "html_output": {
@@ -6774,6 +6988,24 @@ const _sub_sub_section = Object.freeze({
           ],
           "notes": "Sub-sub-sections do not contain further nested section levels. Depth\nbottoms out at three. Documents requiring deeper nesting should\nreorganize their structure or extend the depth ladder explicitly.\n",
         },
+        {
+          "element": "title",
+          "required": false,
+          "notes": "Written by an author in the holder's own words, with the rest of its title block (a subtitle, an author, a\n<meta>); the gate moves them into the holder's title block (interpreter.md §3.3.5; shape-tokens.md, \"What a\nholder names\").\n",
+        },
+        {
+          "element": "subtitle",
+          "required": false,
+        },
+        {
+          "element": "author",
+          "required": false,
+          "multiple": true,
+        },
+        {
+          "element": "meta",
+          "required": false,
+        },
       ],
     },
     "title_extraction": true,
@@ -6857,6 +7089,7 @@ const _subject = Object.freeze({
     "semantic_role": "subject",
     "html_name": "emd-subject",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "subject",
@@ -6917,6 +7150,7 @@ const _subtitle = Object.freeze({
     "semantic_role": "subtitle",
     "html_name": "emd-subtitle",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "subtitle",
@@ -6961,6 +7195,7 @@ const _summary = Object.freeze({
     "semantic_role": "summary",
     "html_name": "summary",
     "category": "block-prose",
+    "source_position": "named",
     "semantic_family": "aside",
     "html_output": {
       "element": "summary",
@@ -7132,6 +7367,11 @@ const _svg = Object.freeze({
       },
     },
     "content": {
+      "shape": {
+        "contains": [
+          "opaque",
+        ],
+      },
       "becomes": "raw-svg-source",
       "notes": "The pipe content is the SVG source — pass-through to the rendered\n<svg> element. Treated as opaque (not re-parsed by the recursive\ncontent step) because SVG is its own XML language and the parser\nhas no business interpreting it.\n",
     },
@@ -7266,6 +7506,11 @@ const _table = Object.freeze({
       },
     },
     "content": {
+      "shape": {
+        "contains": [
+          "opaque",
+        ],
+      },
       "notes": "When the format is a data format (csv, tsv, json, yaml), the content is an\nopaque data string parsed by that format's parser, in the one read of a\ndata table (\"Reading a data table\" below); a blank line in it is not a row.\nWhen the format is `md`,\nthe content is Markdown pipe rows, read by the same Markdown library that\nreads a bare pipe table: after normalization the bare table and\n`<table md>…</table>` are one node, holding the rows as its content and\nthe cells as that library read them.\nWhen no format is present, content is treated as raw HTML (escape-hatch):\nan HTML parser reads its rows and cells, and says what it does not show\n(a `<caption>` it is not given, a cell written in Enscribe's own form,\nwords outside a cell). Reading these tables with Enscribe's own reader is\na design of its own (#865).\nThe JATS importer reuses this no-format path for complex (colspan / rowspan /\nmulti-row-header) tables it can't express as a flat enscribe table (#106): it\nkeeps the grid as an HTML layout but stamps `_htmlTable` with each cell's\nconverted, resolvable inline (formula → math, xref → xref/cite, fn → note), so\nthe handler renders the grid with resolved cells rather than the raw passthrough.\n",
     },
     "jats_counterpart": {
@@ -7446,6 +7691,7 @@ const _title = Object.freeze({
     "semantic_role": "title",
     "html_name": "emd-title",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "title",
@@ -7619,6 +7865,7 @@ const _version = Object.freeze({
     "semantic_role": "version",
     "html_name": "emd-version",
     "category": "metadata",
+    "source_position": "named",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "version",
@@ -7672,6 +7919,7 @@ const _xref = Object.freeze({
     "html_key": "target",
     "category": "citations-and-references",
     "source_position": "inline",
+    "holds_itself": false,
     "semantic_family": "quotation-and-sourcing",
     "html_output": {
       "element": "xref",

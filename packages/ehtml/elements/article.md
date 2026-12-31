@@ -2,6 +2,7 @@
 semantic_role: article
 html_name: emd-article
 category: document-containers
+source_position: top
 semantic_family: structural-scaffolding
 html_output:
   element: article

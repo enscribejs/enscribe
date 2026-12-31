@@ -2,6 +2,7 @@
 semantic_role: caption
 html_name: emd-caption
 category: frameables
+source_position: named
 semantic_family: exhibit
 html_output:
   element: caption

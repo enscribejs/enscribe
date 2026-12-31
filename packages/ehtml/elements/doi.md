@@ -2,6 +2,7 @@
 semantic_role: doi
 html_name: emd-doi
 category: metadata
+source_position: named
 semantic_family: quotation-and-sourcing
 html_output:
   element: doi

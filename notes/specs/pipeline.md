@@ -926,6 +926,22 @@ scripts in the order above, theme after fonts, and the static-DSL replacement
 after `rehypeFormat` (so the formatter cannot reflow the inlined SVG). The four
 core categories below give the per-mode detail.
 
+**Each file is named.** Every file a step above puts on the page carries its name and what it serves, on its
+element (the element's `data`, which the page writer never writes; `interpreter/lib/page-files.js`). It serves one of
+three things:
+- **shared**: the document fonts and the math styles (steps 5 and 7), the same file for every page of a book or a
+  website;
+- **frame**: the page's layout and lists: the contents list's style, the margin column's style, and the book's lists'
+  styles and scripts (steps 1, 2 and 4);
+- **document**: what the document's own words and settings need: strict mode's style, the theme, the hover preview,
+  and what draws the diagrams (steps 3, 6, 8 and 9).
+
+A page that shows one part of a document, a book's chapter, carries the files its compile names for the document, in
+the compiler's order, and chooses none of them itself: their styles before the part, and their scripts after it, as a
+website's page has its scripts at its end (#717). Its layout and lists are its frame's, with their files, and the
+shared files are its frame's links, `HEAD_ASSET_LINKS` (`book-navigation.md`, "What a chapter's page carries";
+`design-page-from-its-own-tree-1.md`, step 2).
+
 **Document fonts:** Prepended on every document unless `documentFontsCss:
 'skip'`. In `'inline'` mode: a `<style>` of base64 `@font-face` rules (Inter +
 Source Code Pro; self-contained, ~190 KB). In `'link'` mode: a `<link>` to the

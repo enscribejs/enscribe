@@ -75,6 +75,27 @@ when it has one; the cover's tab, and a cover-off book's opening page, is the bo
 interface honors the same book-nav config; see "The single-scroll surface" below), so it is **not**
 deferred. Only `section` remains deferred.
 
+## What a chapter's page carries
+
+A chapter's page, built as a file of its own, shown in the live book or on a website, carries what the chapter's words
+need, as the book built as one page does (`design-page-from-its-own-tree-1.md`, step 2):
+- the theme the build is given (`--theme`), else the book's own (`<config theme>`), and its text width;
+- strict mode's style, in a book that sets `strict-mode`;
+- the hover preview, where the chapter holds a note, a cross-reference or a citation;
+- what draws its diagrams, where it holds one.
+
+The compile of the chapter names each file it puts on its page (`pipeline.md`, "Each file is named"). The page carries
+the ones named for the document, and chooses none of them itself: their styles before the chapter, so it is drawn with
+them, and their scripts after it, so its words wait for none of them (#717). A chapter with no note and no
+diagram brings no preview and no drawing program. The cover carries the files of its own compile, of the words written
+before the first chapter, or of none, so the theme reaches it too.
+
+The page's layout and its lists are its frame's: the masthead, the chapter rail, the on-this-page list, the prev/next
+links and arrows, the control back to the top. Their styles and scripts come from the book's settings, in one list
+(`bookFrameStyles` and `bookFrameScripts`, `book-nav-asset.js`), which the built pages and the live book both ask; a
+website's head holds the styles of every book's frame. The fonts and the math styles every page shares are the frame's
+links (`HEAD_ASSET_LINKS`), as on a website's pages.
+
 ## The single-scroll surface (`--single-page`)
 
 `build --single-page` renders the whole book as one scrolling standalone document — it **is** the
@@ -191,9 +212,9 @@ chapter in isolation (`renderChapter`), and #467 makes the note bodies reach tha
   and the cover, the entries of the notes it marks — **display-only, so the archival eHTML/JATS `<book-back>`
   list is untouched**. So a page lists every note it marks (`sidenotes.md`, "No note is hidden").
 
-The book+margin layering CSS and the `.enscribe-layout--margin` wrapper class ride each per-chapter
-shell (separate-pages `extraCss`, live `injectBookNavStyles`, website `universalHeadStyle`), since
-`renderChapter` keeps the chapter alone, not the compiler's copy. A **note-less** chapter in a margin book still reproduces
+The book+margin layering CSS and the `.enscribe-layout--margin` wrapper class ride each chapter's frame (the
+book's frame styles, `bookFrameStyles`, on the built pages and in the live book; a website's `universalHeadStyle`),
+since a chapter's page takes its layout from its frame ("What a chapter's page carries"). A **note-less** chapter in a margin book still reproduces
 the whole-document margin layout wrapper so it nests identically to the full render (byte-parity holds
 per chapter, its list of notes aside — see `test/margin-book-parity.test.js`).
 

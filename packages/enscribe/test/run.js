@@ -148,6 +148,7 @@ import { run as runCrossPageLinks } from './cross-page-links.test.js';
 import { run as runNoteWayBack } from './note-way-back.test.js';
 import { run as runRenderChapterParity } from './render-chapter-parity.test.js';
 import { run as runPageFromTree } from './page-from-tree.test.js';
+import { run as runPageFilesOnce } from './page-files-once.test.js';
 import { run_tests as runMarginBookParity } from './margin-book-parity.test.js';
 import { run_tests as runMarginBookConsumption } from './margin-book-consumption.test.js';
 import { run as runSeparatePagesParity } from './separate-pages-parity.test.js';
@@ -372,6 +373,7 @@ const suites = [
   ['note-way-back',                runNoteWayBack],
   ['render-chapter-parity',        runRenderChapterParity],
   ['page-from-tree',               runPageFromTree],
+  ['page-files-once',              runPageFilesOnce],
   ['margin-book-parity',           runMarginBookParity],
   ['margin-book-consumption',      runMarginBookConsumption],
   ['separate-pages-parity',        runSeparatePagesParity],

@@ -38,7 +38,8 @@
 
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { slugifyPage, titleName, uniqueId } from '../lib/slugs.js';
-import { extractDocumentTitle } from '../index.js';
+import { extractTitleFromTree, liftToCanonicalMdast } from '../index.js';
+import { titleBlockOf } from '../lib/section-kinds.js';
 import { ENSCRIBE_DOC_TYPE, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU } from '../../core/file-data-keys.js';
 import { partNotRead } from '../../core/paths.js';
 import { placesInFile } from '../../core/content-places.js';
@@ -49,17 +50,14 @@ function srcStem(src) {
   return (src.split('/').pop() ?? '').replace(/\.[^.]+$/, '');
 }
 
-// The single reader of a page's `<meta slug=…>` (retiring static-website.js's private copy, #300).
-// Captures the FULL raw value (up to whitespace/quote/`>`) so it is normalized through slugifyPage
-// rather than a permissive [a-z0-9-] capture that would silently TRUNCATE `slug=Foo_Bar` to "Foo".
-const META_SLUG_RE = /<meta\b[^>]*?\bslug\s*=\s*["']?([^\s"'>]+)/i;
-
 /**
  * The ONE page-slug resolver — the three-tier rule (decisions.md "Page slug is identity",
  * spec-internal-links.md; #300/#299). The slug is the first that yields a non-empty slugifyPage:
  *   (1) `<meta slug>`  → PINNED identity;  (2) `<meta title>`;  (3) the menu/nav title;
  * with the `src` filename stem and then `"page"` as last resorts. Tiers 1–2 read the page's own
- * loaded `source`; pass `source: null` (the live nav-model pass, which has no external sources) to
+ * loaded `source`, once, and ask its title block (titleBlockOf: its `slug`; extractTitleFromTree: its title), where they
+ * stand: a `<meta slug=…>` in a code block or a code span is the page's words, and a box's title is the box's (#1117,
+ * #1118). Pass `source: null` (the live nav-model pass, which has no external sources) to
  * resolve at tier 3. Returns the display `title` too (tier 2 else tier 3), so a caller that needs
  * the page title does not re-parse.
  *
@@ -74,8 +72,9 @@ const META_SLUG_RE = /<meta\b[^>]*?\bslug\s*=\s*["']?([^\s"'>]+)/i;
  *   a caller can say so; null otherwise. A `<meta slug>` and a file's name are the author's, and are not cut.
  */
 export function resolvePageSlug({ source = null, navTitle = '', src = null } = {}) {
-  const metaSlug = source ? (source.match(META_SLUG_RE)?.[1] ?? null) : null;
-  const metaTitle = source ? extractDocumentTitle(source) : '';
+  const tree = source ? liftToCanonicalMdast(source) : null;
+  const metaSlug = titleBlockOf(tree)?.kwargs.slug ?? null;
+  const metaTitle = tree ? extractTitleFromTree(tree) : '';
   let slug = '';
   let pinned = false;
   if (metaSlug) {

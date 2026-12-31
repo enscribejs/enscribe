@@ -153,9 +153,10 @@ const isBlankText = (node) => node?.type === 'text' && !/\S/.test(node.value ?? 
 /** A line of metadata: a paragraph that holds only metadata, comments and spaces (`<title | T> <author | A>`). */
 export const isMetadataLine = (node) => node?.type === 'paragraph' && (node.children ?? []).some(isWrittenMetadata)
   && node.children.every((child) => isWrittenMetadata(child) || isComment(child) || isBlankText(child));
-/** Whether metadata names the tag's title: a <title> written for it, or one inside a whole <meta>. The assembler asks it
- *  of the metadata in a part's file's <meta> too (assemble.js, fileTitle). */
-export const namesTitle = (node) => isEnscribeTag(node, 'title') || isEnscribeTag(node, 'book-part-title')
+/** A title tag: a `<title>`, or a part's own `<book-part-title>`. */
+const isTitleTag = (node) => isEnscribeTag(node, 'title') || isEnscribeTag(node, 'book-part-title');
+/** Whether metadata names the tag's title: a <title> written for it, or one inside a whole <meta>. */
+const namesTitle = (node) => isTitleTag(node)
   || (isEnscribeTag(node, 'meta') && (Array.isArray(node.content) ? node.content : []).some(namesTitle));
 
 /**
@@ -175,6 +176,29 @@ export function ownContentParts(node) {
     else if (!isComment(child) && !isBlankText(child)) rest.push(child);
   }
   return { metadata, rest };
+}
+
+/**
+ * A file's title block: the `<meta>` at the top of its tree, not one inside another tag (title.md, "Semantic intent").
+ * The first, as the other readers of a document's `<meta>` take it. Null when the file has none. Its `slug` is a
+ * website page's fixed name (website.md, "Page identity"), and titleOfMeta gives its title.
+ * @param {{ children?: object[] }|null|undefined} tree - a file's tree, as it was read
+ * @returns {object|null}
+ */
+export function titleBlockOf(tree) {
+  return childrenOf(tree).find((node) => isEnscribeTag(node, 'meta')) ?? null;
+}
+
+/**
+ * The title written in a `<meta>`: its title tag (a `<title>` or a `<book-part-title>`), on a line of its own or several
+ * to a line, read as a part's own metadata is (ownContentParts). The one reader of a file's title: the tab, a website
+ * page's name and a website's name ask it of the title block (extractTitleFromTree), and the assembler of a part's file
+ * (assemble.js, fileTitle). Null when the `<meta>` holds none.
+ * @param {{ content?: object[] }} meta - a `<meta>`, its content read
+ * @returns {object|null} the title tag
+ */
+export function titleOfMeta(meta) {
+  return ownContentParts(meta).metadata.find(isTitleTag) ?? null;
 }
 
 /**

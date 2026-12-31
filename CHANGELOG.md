@@ -12,6 +12,12 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A file's own title is the one in its `<meta>`. A file with no title there is no longer named by the title of a
+  figure, a box or a Quarto callout in it: its tab says its file's name, and a website's page takes its menu label. A
+  website's page is named by the `slug=` of its own `<meta>`; one shown in a code block or a code span is the page's
+  words. A `<book-part-title>` in a file's `<meta>`, which the page shows as its heading, is now its tab's title too.
+  Before, the first `<title>` anywhere in the file named the tab and the page, a `<meta slug=…>` anywhere in its text
+  named the page, and a quoted `slug="My Page"` was read only up to its space.
 - A shorthand tag's on/off settings are those of the tag it becomes: `numbered=false` and `listed=false` on
   `<appendix>`, and in a book on `<chapter>`, `<part>` or another book part's name, now take the part out of the
   numbering or the contents list, as `-numbered` and `-listed` do. Before, they were not read there, and `lift` wrote a

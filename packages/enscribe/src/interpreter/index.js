@@ -106,6 +106,7 @@
 //     elements. See src/interpreter/dsl/registry.js and notes/specs/render-quality.md §9.
 
 import { plainWords } from './lib/plain-words.js';
+import { titleBlockOf, titleOfMeta } from './lib/section-kinds.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -1772,15 +1773,6 @@ export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.j
 // at src/shell/ (exported via package.json "./shell/*").
 export { emitLiveShell, emitSingleFileShell, resolveShellAssets, SINGLE_FILE_CDN_ROOT, SINGLE_FILE_ASSETS } from '../shell/emit-shell.js';
 
-/**
- * #414: the `<title>` text of an already-parsed/imported mdast tree, or '' if it has
- * none. The tree-walking core of extractDocumentTitle (below), split out so callers
- * that already hold a tree — the CLI import commands convert JATS/pandoc input
- * straight to mdast — derive the same title without a source round-trip.
- *
- * @param {{ children?: Array }} tree - an mdast root carrying enscribeTag nodes.
- * @returns {string} the document `<title>` plain text (trimmed), or '' if absent.
- */
 // A caption's plain words (lib/plain-words.js): the one function every place that needs words asks; exported for the
 // export through Pandoc, which reads a statement's name as an attribute.
 export { plainWords };
@@ -1789,20 +1781,22 @@ export { plainWords };
 // first paragraph outside them (#992).
 export { EXHIBIT_WRAPPERS } from './lib/frameable.js';
 
+/**
+ * #414: a file's own title, in plain words, from a tree already read (lifted, or imported from JATS or Pandoc), or '' if
+ * it has none: the title of its title block (title.md, "Semantic intent"; lib/section-kinds.js, titleBlockOf and
+ * titleOfMeta). A figure's, a box's or a part's title is that tag's, never the file's (#1117). The core of
+ * extractDocumentTitle (below), for callers that hold a tree.
+ *
+ * @param {{ children?: Array }} tree - an mdast root carrying enscribeTag nodes.
+ * @returns {string} the title's plain words (frameable.md, "A caption's plain words"), or '' if absent.
+ */
 export function extractTitleFromTree(tree) {
-  let title = '';
-  (function walk(nodes) {
-    for (const n of nodes ?? []) {
-      if (title) return;
-      if (n?.type === 'enscribeTag' && n.tagname === 'title') {
-        title = plainWords(n.content ?? []);   // the title's plain words (frameable.md, "A caption's plain words")
-        return;
-      }
-      if (n?.type === 'enscribeTag' && Array.isArray(n.content)) walk(n.content);
-      if (Array.isArray(n?.children)) walk(n.children);
-    }
-  })(tree?.children ?? []);
-  return title;
+  const block = titleBlockOf(tree);
+  const title = (block && titleOfMeta(block))
+    // A <title> written at the top of the file, outside any <meta>, is its title too, as before. Reply 89, question 1,
+    // waits for Ariel: if he says no, delete the next line.
+    ?? titleOfMeta({ content: tree?.children ?? [] });
+  return title ? plainWords(title.content ?? []) : '';
 }
 
 /**

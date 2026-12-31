@@ -1026,8 +1026,8 @@ const sitsInALine = (node) => node?.type === 'enscribeTag' && INLINE_TAGNAMES.ha
 const BLOCK_TYPES = new Set(['paragraph', 'blockquote', 'thematicBreak']);
 const PHRASING_TYPES = new Set(['text', 'strong', 'emphasis', 'inlineCode', 'break', 'enscribeParseError']);
 
-// A value is written by the engine's one writer of a value (core/setting-value.js: kwargValue, bare where the grammar
-// reads it back bare, else quoted; #1099). A list's item is held to the `name=` rule as well, and asked about its place
+// A value is written by the engine's one writer of a value (core/setting-value.js: kwargValue, bare where the reader
+// reads it back bare, else quoted; #1099, #962). A list's item is held to the `name=` rule as well, and asked about its place
 // as an item of a bracketed list with another item after it: the list-item rule alone takes spaces, `|`, `<` and `>`,
 // which the tag finder — a stage ahead of the grammar — ends the attributes or the tag on.
 const listItem = (v) => bareOrQuoted(v, (s) => readsBareAfterEquals(s) && grammarReads(`[${s}, x]`, 'positional', [[s, 'x']]));

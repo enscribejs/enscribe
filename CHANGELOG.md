@@ -382,7 +382,9 @@ and the date. The commit log is the record of every change.
   - `WEBSITE_NAV_CSS` and `SHELL_ACTIONS_CSS` are the functions `websiteNavCss()` and `shellActionsCss()`, and
     `WEBSITE_SHELL_CSS` is gone: the styles and scripts a page carries for one of its parts are files in the package,
     in `src/interpreter/assets/page-parts/`, where they were strings in its scripts. `src/shell/enscribe-shell.css` no
-    longer holds the style of a book's title above its chapter list: the live book adds that style to the page itself.
+    longer holds the style of a book's title above its chapter list: the live book adds that style to the page itself;
+  - `siteFooter` is gone: `makeFooter` makes a website's footer for every surface, given how the surface reads a file,
+    writes a link and says a message, and `footerNotShown` gives the sentence for a footer that is not shown.
 - In `@enscribejs/ehtml`, the vocabulary's entry `ref` is `xref`, and fewer kinds are numbered by default.
 - In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and
   settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string to take apart,
@@ -435,6 +437,12 @@ and the date. The commit log is the record of every change.
 - A part whose name names no file, with nothing before its fragment or query (`<include src="#x">`, `src="?q"`,
   `src="./#x"`, `src="/"`, and a website's `<footer src="#x">`), is not read, on any page: the box and the run say that the name names no file, and to write the part's file name. Before,
   the command line said "illegal operation on a directory", and a live page read the page itself as the part.
+- A website's footer whose file stands outside the site's folder (`<footer src="../footer.emd">`) is not read: every
+  page shows the footer's marker, and the build says that its file stands outside the site's folder, as it says of a
+  page. Before, the built site and a page's one-file copy showed it, and the live site showed the marker. A footer that
+  is not shown is said in one sentence on the built site, in the live folder's build, on the live site and in a
+  one-file copy: `<footer src="…">: <why> — every page shows the footer's marker`. Before, each said it in its own
+  words, and the live site and the copy named no file.
 - In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
   chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
   page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took

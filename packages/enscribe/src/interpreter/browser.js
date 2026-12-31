@@ -61,7 +61,7 @@ import { readFetching, readPreloadedChild, readPage } from '../master-document/r
 import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
-import { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
+import { makeFooter, siteFooterSource, footerFolderOf, FOOTER_NOT_SHOWN } from '../master-document/site-footer.js';   // a website's footer (#1052)
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
@@ -2067,48 +2067,36 @@ export async function mountLiveWebsite(target, source, options = {}) {
     return pageBySlug.has(requested) ? { slug: requested, notFound: false } : { slug: requested, notFound: true };
   };
 
-  // The site-wide <footer src>: fetched ONCE (base-relative), rendered OUTSIDE the content region so it survives a page
-  // swap. Its file is rendered as the engine renders any file alone, and siteFooter keeps its blocks, as the built site
-  // does (master-document.md, the footer's line; #1052); what it holds of a page is said with the run's messages. A
-  // fetch failure degrades to the footer's marker.
+  // The site-wide <footer src>, made by the one maker every surface asks (makeFooter, site-footer.js; master-document.md,
+  // the footer's line; #1052): read ONCE (base-relative), rendered OUTSIDE the content region so it survives a page swap.
+  // This page gives it the fetch to read with, the site's links, and the site's record (the main file's run) to say a
+  // footer not shown on; what the footer holds of a page is said with its run's messages. Read as a page with no menu
+  // text (readPage; website.md, "One reading of a page"), inside the loop, so the files it names are fetched first and
+  // its includes are followed (#1076), with the site's links, as a page's run has them, and its names read in its own
+  // folder, where the live folder holds its files (build-live.js): every page stands at the live folder's top, so one
+  // footer serves them all (#1062).
   let footerHtml = '';
-  // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a silent absence.
-  const footerFailed = (why) => {
-    console.warn(`enscribe website: <footer src> failed to load: ${why}`);
-    footerHtml = FOOTER_ERROR_HTML;
-  };
-  // The site's footer is a part of the site (#1050; master-document.md, "A part is a file of the project"): one named by
-  // a web address is not read, by the one answer (notAFooterFile, as the built site and the live folder's build ask).
-  const footerNotRead = footerSrc ? notAFooterFile(footerSrc) : null;
-  if (footerNotRead) footerFailed(footerNotRead);
-  else if (footerSrc) {
-    try {
-      const fsrc = await fetchSourceText(footerSrc, baseUrl);
-      // Read as a page with no menu text (readPage; website.md, "One reading of a page"), inside the loop, so the files
-      // it names are fetched first and its includes are followed (#1076). With the site's links, as a page's run has
-      // them, and its names read in its own folder, where the live folder holds its files (build-live.js): every page
-      // stands at the live folder's top, so one footer serves them all (#1062).
-      // Its folder, where a name it writes is read: from the site's top for a name from `/`, as fetchSourceText reads it.
-      const footerUrl = baseUrl ? new URL(fromTheTop(footerSrc) ? footerSrc.slice(1) : footerSrc, baseUrl) : undefined;
-      const footerLoaded = {};
-      const footerRun = await readFetching({
+  if (footerSrc) {
+    // Its folder, where a name it writes is read: from the site's top for a name from `/`, as fetchSourceText reads it.
+    const footerUrl = baseUrl ? new URL(fromTheTop(footerSrc) ? footerSrc.slice(1) : footerSrc, baseUrl) : undefined;
+    const footerLoaded = {};
+    footerHtml = await makeFooter({
+      src: footerSrc,
+      readText: (src) => fetchSourceText(src, baseUrl),
+      readWith: (text) => readFetching({
         loaded: footerLoaded, load: held ? carriedFilesReader(held, (child) => fetchSourceText(child, footerUrl)) : (child) => fetchSourceText(child, footerUrl),
-        read: (reader) => readPage(fsrc, {
+        read: (reader) => readPage(text, {
           name: footerSrc.split('/').pop(), here: footerFolderOf(footerSrc).replace(/\/$/, ''), path: footerSrc, reader, pipelineFor: () => proc,
           data: { ...links.data('the footer'), [ENSCRIBE_PAGE_PLACE]: { here: footerFolderOf(footerSrc) }, [ENSCRIBE_LOADED_SOURCES]: footerLoaded },
         }),
         done: (run) => run,
-      });
-      const footerFile = footerRun.file;
-      // The compiler is given the run's file, so its data reach the steps that write the addresses and resolve the links.
+      }),
       // A cross-reference to a place on a page leads to that page, as a page's does (links.finish).
-      const footer = siteFooter(links.finish(String(footerRun.proc.stringify(footerRun.tree, footerFile)), 'the footer', footerFile.data[ENSCRIBE_PLACES]));
-      if (footer.said) footerFile.message(footer.said);
-      footerHtml = footer.html;
-      routeMessagesToConsole(footerFile);
-    } catch (err) {
-      footerFailed(readFailureReason(err));
-    }
+      finish: (html, file) => links.finish(html, 'the footer', file.data[ENSCRIBE_PLACES]),
+      // #405: a footer not shown degrades VISIBLY in its slot, and is said on the site's record, printed as its run's are.
+      say: (sentence) => routeMessagesToConsole({ messages: [navFile.message(sentence, undefined, FOOTER_NOT_SHOWN)] }),
+      ran: routeMessagesToConsole,
+    });
   }
 
   // Persistent shell built ONCE from the nav TREE (with groups): the top bar (brand + nav, a
@@ -2456,13 +2444,6 @@ export async function mountLiveDocument(target, source, options = {}) {
 async function showCopyFooter(root, site, files, proc) {
   // The footer's styles are the site's (the built page's shell holds them).
   injectWebsiteNavStyles();
-  // A footer named by what names no file of the site is not read, by the one answer, as on the built site (#1050, #1072).
-  const notRead = notAFooterFile(site.footer);
-  if (notRead) {
-    console.warn(`enscribe: <footer src="${site.footer}">: ${notRead}`);
-    root.insertAdjacentHTML('afterend', FOOTER_ERROR_HTML);
-    return;
-  }
   const folder = footerFolderOf(site.footer).replace(/\/$/, '');   // its folder from the site's top
   // A file the footer names, by the name the copy carries it under: from the site's top; a web address as it is.
   const fromTheSite = (name, here) => (isWebAddress(name) ? name : `/${pathFromTheTop(name, here)}`);
@@ -2472,26 +2453,25 @@ async function showCopyFooter(root, site, files, proc) {
   // is written (`here`, its folder; `top`, the site's), with the files the copy carries read by the footer's own names.
   const carried = new Proxy({}, { get: (_, name) => (typeof name === 'string' ? files?.[fromTheSite(name, folder)] : undefined) });
   const place = { carried, here: new URL(footerFolderOf(site.footer), site.base).href, top: site.base };
-  let html;
-  try {
-    const text = await read(fromTheSite(site.footer, ''));
-    const footerLoaded = {};
-    const run = await readFetching({
+  // What the copy says of the site's footer (its own record, delivery-modes.md, "Diagnostics"), printed as a run's are.
+  const record = new VFile();
+  const footerLoaded = {};
+  // Made by the one maker every surface asks (makeFooter, site-footer.js), from the files the copy carries.
+  const html = await makeFooter({
+    src: site.footer,
+    readText: (src) => read(fromTheSite(src, '')),
+    readWith: (text) => readFetching({
       loaded: footerLoaded, load: (name) => read(fromTheSite(name, folder)),
       read: (reader) => readPage(text, {
         name: site.footer.split('/').pop(), here: folder, path: site.footer, reader, pipelineFor: () => proc,
         data: { ...links.data(), [ENSCRIBE_PAGE_PLACE]: place, [ENSCRIBE_LOADED_SOURCES]: footerLoaded },
       }),
       done: (got) => got,
-    });
-    const footer = siteFooter(links.finish(String(run.proc.stringify(run.tree, run.file)), run.file.data[ENSCRIBE_PLACES]));
-    if (footer.said) run.file.message(footer.said);
-    routeMessagesToConsole(run.file);
-    html = footer.html;
-  } catch (err) {
-    console.warn(`enscribe: the site's footer (${site.footer}) could not be read: ${readFailureReason(err)}`);
-    html = FOOTER_ERROR_HTML;
-  }
+    }),
+    finish: (written, file) => links.finish(written, file.data[ENSCRIBE_PLACES]),
+    say: (sentence) => routeMessagesToConsole({ messages: [record.message(sentence, undefined, FOOTER_NOT_SHOWN)] }),
+    ran: routeMessagesToConsole,
+  });
   root.insertAdjacentHTML('afterend', html);
 }
 

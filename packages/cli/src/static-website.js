@@ -43,10 +43,9 @@ import {
   buildWebsiteSidebar,
   buildShellActions,
   composeWebsiteShellPage,
-  siteFooter,
+  makeFooter,
+  FOOTER_NOT_SHOWN,
   siteFooterSource,
-  notAFooterFile,
-  FOOTER_ERROR_HTML,
   documentTokensCss,
   siteLook,
   pageLook,
@@ -541,7 +540,10 @@ function buildHeadMeta({ up, description, ogTitle, siteName, icons, picture }) {
   return lines.join('\n');
 }
 
-export function buildStaticWebsite({ masterSource, masterDir, masterName = 'index.emd', defaultCss, siteBaseUrl = null, diagnostics = null, given = null, onRun = null, reader = { ran: () => {} } }) {
+export function buildStaticWebsite({ masterSource, masterDir, masterName = 'index.emd', defaultCss, siteBaseUrl = null, diagnostics = null, given = null, onRun = null, reader = { ran: () => {} }, record = new VFile({ path: join(masterDir, masterName) }) }) {
+  // `record`: the site's record (delivery-modes.md, "Diagnostics"), what this build says of the whole site; the command
+  // gives its own and prints it. The footer not shown is said there (makeFooter); the build's other sentences are still
+  // handed back as `warnings`, which the command puts on the same record.
   // The files the command fetched for the site, by address (#944, #761): every page's run reads with them, and the
   // menu's run. `onRun(file)` is called on each run's file once it has run, before its messages are said and before a
   // page lists them: the command adds its note of what it fetched there (cli.js, readFetching).
@@ -729,24 +731,16 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     warnings.push(`<meta icon="${icon}"> not found under ${masterDir} — the top bar renders without it`);
     return null;
   })();
-  // The site's footer (master-document.md, the footer's line; #1052): its file, rendered as the engine renders any file
-  // alone, made into the footer by siteFooter as the live copy makes it. It is rendered for each page's place, as the page
-  // is (#1062): a link to a page written from that page by the page-link resolver a page has, the footer's other names
-  // read in its own folder and written from the page's place (`here`, beside `top`), and the pictures it shows copied
-  // once, to their names in the footer's folder in the built site (filesToCopy), as a page's are beside it, with the files
-  // it links to.
-  // Its messages and what it holds of a page are said once. A file that cannot be read shows the footer's marker, with a
-  // warning, as the live copy does.
+  // The site's footer (master-document.md, the footer's line; #1052), made by the one maker every surface asks
+  // (makeFooter, site-footer.js): this build gives it the disk to read from, a link written from each page's place, and
+  // the site's record to say a footer not shown on. It is rendered for each page's place, as the page is (#1062): a link
+  // to a page written from that page by the page-link resolver a page has, the footer's other names read in its own
+  // folder and written from the page's place (`here`, beside `top`), and the pictures it shows copied once, to their names
+  // in the footer's folder in the built site (filesToCopy), as a page's are beside it, with the files it links to.
+  // What it says, it says once.
   const footerFor = (() => {
     const src = siteFooterSource(masterChildren);
     if (!src) return () => '';
-    const notAFile = notAFooterFile(src);
-    if (notAFile) { warnings.push(`<footer src="${src}">: ${notAFile} — every page shows the footer's marker`); return () => FOOTER_ERROR_HTML; }
-    let source;
-    try { source = readFileAt(masterDir, src, masterDir); } catch (err) {
-      warnings.push(`<footer src="${src}">: could not load "${src}": ${readFailureReason(err)} — every page shows the footer's marker`);
-      return () => FOOTER_ERROR_HTML;
-    }
     // Read in the footer's own folder, as a page's files are read in the page's (master-document.md, path resolution).
     const footerPath = fileAt(masterDir, src, masterDir) ?? join(masterDir, src);
     const footerDir = dirname(footerPath);
@@ -756,13 +750,16 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     // What it says, it says once, under its name: its own messages and its links' warnings.
     const said = new Set();
     const sayOnce = (m) => { if (!said.has(m)) { said.add(m); warnings.push(m); } };
+    const sayNotShown = (sentence) => { if (!said.has(sentence)) { said.add(sentence); record.message(sentence, undefined, FOOTER_NOT_SHOWN); } };
     let first = true;
     // Its HTML depends only on the page's depth, so it is rendered once for each depth a page stands at.
     const byDepth = new Map();
     const render = (outPath, up) => {
-      try {
+      const html = makeFooter({
+        src,
+        readText: () => readFileAt(masterDir, src, masterDir),
         // Read as a page with no menu text (readPage; website.md, "One reading of a page"), in its own folder.
-        const read = readPage(source, {
+        readWith: (text) => readPage(text, {
           name: basename(footerPath), here: fromTheProjectTop(masterDir, footerDir), path: footerPath,
           reader: pageReader(footerDir),
           pipelineFor: () => buildDocumentPipeline({ assetsDir: footerDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' }),
@@ -775,25 +772,22 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             [ENSCRIBE_SITE_LOOK]: look,
             [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` },
           },
-        });
-        const footerFile = read.file;
-        footerFile.value = String(read.proc.stringify(read.tree, footerFile));
-        if (first) { onRun?.(footerFile); diagnostics?.report(footerFile); }
-        first = false;
+        }),
         // A cross-reference to a place on a page leads to that page, as a page's does.
-        const html = rewriteCrossPageHrefs(String(footerFile), null, {
-          ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places) }, footerFile.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
-        });
-        const footer = siteFooter(html);
-        if (footer.said) sayOnce(footer.said);
-        assets.push(...filesToCopy(footerFile.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer', fromTheProjectTop(masterDir, footerPath), pageOfSource));
-        return footer.html;
-      } catch (err) {
-        // A footer that fails to render degrades as a page does (#405): its marker, and a warning; the build goes on.
-        first = false;
-        sayOnce(`<footer src="${src}"> failed to render: ${err.message} — every page shows the footer's marker`);
-        return FOOTER_ERROR_HTML;
-      }
+        finish: (written, file) => rewriteCrossPageHrefs(written, null, {
+          ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places) }, file.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
+        }),
+        say: sayNotShown,
+        ran: (file) => {
+          if (first) { onRun?.(file); diagnostics?.report(file); }
+          first = false;
+          assets.push(...filesToCopy(file.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer', fromTheProjectTop(masterDir, footerPath), pageOfSource));
+        },
+      });
+      // The disk answers at once, so the footer is made at once; a reader that answered later would leave a page with no
+      // footer in it, so it stops the build.
+      if (typeof html !== 'string') throw new Error("the footer's reader of the disk answered later: the built site needs its footer at once");
+      return html;
     };
     return (outPath) => {
       const up = upFrom(outPath);
@@ -1132,5 +1126,5 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // menu's text after the page's item, and the site's footer, as the main file names it.
   const trailingOf = new Map(pageData.map((d) => [d.slug, d.page?.src != null && d.page.body?.length ? d.page.body : undefined]));
   const footer = siteFooterSource(masterChildren) ?? null;
-  return { pages: pageMap, files, editable: files.size > 0, assets, own: written, siteAssets: siteAssets.dir, warnings, site: { references, sourceOf, look, trailingOf, footer } };
+  return { pages: pageMap, files, editable: files.size > 0, assets, own: written, siteAssets: siteAssets.dir, warnings, record, site: { references, sourceOf, look, trailingOf, footer } };
 }

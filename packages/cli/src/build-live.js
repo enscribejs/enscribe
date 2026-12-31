@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { VFile } from 'vfile';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf, tabTitle } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerNotShown, FOOTER_NOT_SHOWN, FOOTER_OUTSIDE_THE_SITE, footerFolderOf, tabTitle } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
@@ -287,7 +287,8 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     diagrams = read.diagrams;   // whether a page draws a diagram, from the read
     // The site's footer (master-document.md, the footer's line; #1052): its file, held where the live page fetches it, at
     // its name from the live folder's top, as the main file names it. Read off the main file before its run changes it.
-    // One that is not there, or stands outside the site's folder, is said; the live page then shows the footer's marker.
+    // One the site does not read, or that is not there, is said in the one sentence every surface says (footerNotShown);
+    // the live page then shows the footer's marker.
     const footerSrc = siteFooterSource(tree.children);
     // A page named by a web address is not held, and the live page shows its failed page with the rule (#1050).
     children = collectWebsitePageSrcs(read.nav, (why) => say(`${why} — skipped`, 'not-held'));
@@ -300,12 +301,13 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       else if (iconFile.to === null) say(`${masterName} names the icon ${icon}, which is outside its folder: the live folder does not hold it`, 'outside-folder');
       else plan.push(iconFile);
     }
-    const footerNotAFile = footerSrc ? notAFooterFile(footerSrc) : null;
-    if (footerNotAFile) say(`${masterName}: <footer src="${footerSrc}">: ${footerNotAFile} — every page shows the footer's marker`, 'not-a-file');
+    const footerNotRead = footerSrc ? notAFooterFile(footerSrc) : null;
+    const footerNotShownSaid = (why) => record.message(footerNotShown(footerSrc, why), undefined, FOOTER_NOT_SHOWN);
+    if (footerNotRead) footerNotShownSaid(footerNotRead);
     else if (footerSrc) {
       const footer = fileOfTheSite(footerSrc, 'site', masterDir, masterName);
-      if (footer.from === null || footer.to === null) say(`${masterName} names the footer ${footerSrc}, which is not a file in its folder: the live folder does not hold it`, 'outside-folder');
-      else if (footer.there !== 'file') say(`${masterName} names the footer ${footerSrc}: ${FILE_NOT_FOUND}; the live folder does not hold it`, 'not-found');
+      if (footer.from === null || footer.to === null) footerNotShownSaid(FOOTER_OUTSIDE_THE_SITE);
+      else if (footer.there !== 'file') footerNotShownSaid(FILE_NOT_FOUND);
       else {
         plan.push(footer);
         // The files the footer reads, shows and links to, held where the live page asks for them, as a page's are (#1062):

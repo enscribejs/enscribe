@@ -15,6 +15,8 @@ import { dirname, join } from 'node:path';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { mountLiveWebsite, mountLiveShell } from '../src/interpreter/browser.js';
 import { gearControlSpecs } from '../src/interpreter/assets/settings-panel.js';
+import { footerNotShown } from '../src/master-document/site-footer.js';
+import { FILE_NOT_FOUND } from '../src/core/read-failure.js';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'master-website');
 const read = (n) => readFileSync(join(DIR, n), 'utf8');
@@ -321,7 +323,8 @@ export async function run() {
       assert.equal(failed.length, 1, `the console says the page failed to load: ${JSON.stringify(warned)}`);
       // #919: the reason is the one wording for a file that is not there, for the page and for the footer.
       assert.ok(/failed to load: file not found/.test(failed[0]), `the page's reason: ${failed[0]}`);
-      assert.ok(warned.some((w) => /<footer src> failed to load: file not found/.test(w)), `the footer's reason: ${JSON.stringify(warned)}`);
+      // The footer is said in the one sentence every surface says (footerNotShown), with that same reason.
+      assert.ok(warned.some((w) => w.includes(footerNotShown('gone-footer.emd', FILE_NOT_FOUND))), `the footer's reason: ${JSON.stringify(warned)}`);
       const ISSUE = /(?:^|[\s(\[])#\d+/;
       assert.deepEqual(warned.filter((w) => ISSUE.test(w)), [], 'no console warning names an issue');
       console.log('PASS: a website page that cannot be fetched warns once, naming the page and no issue; the rest mounts');

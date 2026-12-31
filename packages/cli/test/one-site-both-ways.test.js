@@ -105,8 +105,9 @@ const builtPageOf = (href) => href.replace(/(?:\/index)?\.html$|\/$/, '').split(
 const livePageOf = (href) => new URLSearchParams(href.replace(/^[^?]*\?/, '').replace(/#.*$/, '')).get('page') ?? href;
 const copyPageOf = (href) => builtPageOf(new URL(href, SITE_URL).pathname);
 
-/** What a surface says of the footer: each line of its output that names the footer. */
-const footerLines = (said) => said.split('\n').filter((line) => /footer/i.test(line));
+/** What a surface says of the footer: each line of its output that names the footer (not the command's summary, which
+ *  counts each kind, `1 × footer:not-shown`). */
+const footerLines = (said) => said.split('\n').filter((line) => /footer/i.test(line) && !/^\s*\d+ × /.test(line));
 
 // ── jsdom, as a browser for the live page and the copy. ──
 function installDom(url, fetchFile) {

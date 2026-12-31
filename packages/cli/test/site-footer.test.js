@@ -24,6 +24,8 @@ import { createServer } from 'node:http';
 import { run } from '../src/cli.js';
 import { PART_NOT_READ } from '@enscribejs/enscribe/core/web-address';
 import { PART_NAMES_NO_FILE } from '@enscribejs/enscribe/core/paths';
+import { footerNotShown } from '@enscribejs/enscribe';
+import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { browserToUse, openBrowser } from './delivery-browser.mjs';
 
 /** Run the command; its error stream and its warnings (a website's build says them with console.warn, cli.js). */
@@ -218,7 +220,7 @@ export async function run_tests() {
     writeSite(missing, { sidebar: false, footer: true, footerSource: null });
     const missingRun = invoke(['build', join(missing, 'site.emd'), '-o', join(missing, 'out')]);
     assert.equal(missingRun.code, 0, missingRun.err);
-    if (!missingRun.err.includes('could not load "footer.emd"')) faults.push(`a footer whose file is not there: the build does not say so:\n${missingRun.err}`);
+    if (!missingRun.err.includes(footerNotShown('footer.emd', FILE_NOT_FOUND))) faults.push(`a footer whose file is not there: the build does not say so, in the one sentence:\n${missingRun.err}`);
     for (const p of pagesOf(join(missing, 'out'))) {
       if (!readFileSync(join(missing, 'out', p), 'utf8').includes('enscribe-footer-error')) faults.push(`a footer whose file is not there: ${p} does not show the marker`);
     }

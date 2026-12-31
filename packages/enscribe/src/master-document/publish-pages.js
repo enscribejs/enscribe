@@ -40,7 +40,7 @@ import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS, ENSCRIBE_PAGE_NAMES } from '
 import { noNames, joinNames } from '../interpreter/lib/page-addresses.js';
 import { chapterPage, frontPage, withItsFiles, NO_FILES, isMarginBook, withItsNotes } from './render-chapter.js';
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
-import { tabTitle } from '../core/tab-title.js';
+import { tabTitle } from '../core/name-where-needed.js';
 import {
   collectBookParts,
   assignSlugStems,
@@ -49,6 +49,7 @@ import {
   tellListedAddresses,
   findBook,
   bookTitleOf,
+  bookNameOf,
   escapeHtml,
   coverBodyHtml,
   coverWhenNoChapters,
@@ -190,7 +191,7 @@ const INDEX_PAGE = `${COVER_PAGE_STEM}.html`;   // the cover's page; book-scaffo
  *  fragment inside its own universal shell, while publishBookPages wraps it with pageShell
  *  for the standalone artifact. Returns `{ body, title }` (the `<title>` a host shell needs). */
 function renderPageBody(part, parts, registry, idToUrl, opts) {
-  const { proc, file, numbered, bookTitle, bookNav, homeHref } = opts;
+  const { proc, file, numbered, bookTitle, bookName, bookNav, homeHref } = opts;
   const chapterHref = (p) => p.slug;
 
   // The chapter, and the files its words need (chapterPage), which the page carries around it (withItsFiles).
@@ -198,7 +199,7 @@ function renderPageBody(part, parts, registry, idToUrl, opts) {
   const names = file.data[ENSCRIBE_PAGE_NAMES] ?? noNames();   // the files this page shows and links to (#625)
   const content = rewriteCrossPageXrefs(chapter.html, part.id, registry, idToUrl, opts.onUnowned, file, opts.marks, opts.cover);
 
-  const home = { href: homeHref, title: bookTitle };
+  const home = { href: homeHref, title: bookName };   // the link back to the cover, named where a name is needed
   // separate-pages section links are cross-page (`page#id`); only built at depth >= 2.
   const sectionHref = (p, s) => `${p.slug}#${s.id}`;
   let rail, onThisPage;
@@ -218,7 +219,7 @@ function renderPageBody(part, parts, registry, idToUrl, opts) {
 
   const body = withItsFiles(chapter.files, bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows), opts.frameScripts);
   // The page <title> names the chapter by the one label rule (toc.js entryLabel, #506): "1 · Title",
-  // an untitled chapter by its number alone, "Untitled" only with neither.
+  // an untitled chapter by its number alone; with neither, its own file's name, and "Untitled" only with no file either.
   // Then the book's title, when it has one (book-navigation.md, "A book with no title").
   const { number, title: name } = entryLabel(part);
   const title = [[number, name].filter(Boolean).join(' · '), bookTitle].filter(Boolean).join(' — ');
@@ -227,8 +228,8 @@ function renderPageBody(part, parts, registry, idToUrl, opts) {
 
 /** The "previous" and "next" links and arrows of one page, the cover (`page` null) or a part, by the book's reading
  *  order (bookPageLinks, toc.js; #960): a part's address is its page, the cover's is `homeHref`. */
-function pageLinks(parts, page, { bookNav, bookTitle, homeHref }) {
-  const { navBar, arrows } = bookPageLinks(parts, page, { cover: bookNav.cover, title: bookTitle, pageNavigation: bookNav.pageNavigation },
+function pageLinks(parts, page, { bookNav, bookName, homeHref }) {
+  const { navBar, arrows } = bookPageLinks(parts, page, { cover: bookNav.cover, name: bookName, pageNavigation: bookNav.pageNavigation },
     (p) => (p.cover ? homeHref : p.slug));
   return { prevNext: navBar ? toHtml(navBar) : '', arrows: arrows ? toHtml(arrows) : '' };
 }
@@ -269,10 +270,11 @@ function renderFrontLoose(nodes, proc, file, registry, idToUrl, onUnowned, marks
  *  carries the same return-to-cover masthead as the chapter pages (here a self-link to
  *  the cover) so the chrome is uniform across every page. */
 function renderIndexBody(parts, opts) {
-  const { bookTitle, bookNav, file, frontHtml = '', frontFiles = NO_FILES, frontNames = noNames() } = opts;
+  const { bookTitle, bookName, bookNav, file, frontHtml = '', frontFiles = NO_FILES, frontNames = noNames() } = opts;
   // `current: true` — on the cover the masthead is a self-link (index.html → itself), so
   // mark it aria-current="page" rather than presenting a 'home' link to the page you are
   // already on. Chapter pages omit it (their masthead points elsewhere).
+  // The cover's own link to itself, at the top of its chapter list, needs no name: a book with no title has none there.
   const home = { href: opts.cover ?? INDEX_PAGE, title: bookTitle, current: true };
   const sectionHref = (p, s) => `${p.slug}#${s.id}`;
   // #459 part 2 — the combined nav also fronts the cover (no active chapter → nothing expanded);
@@ -337,6 +339,7 @@ export function prepareBook(numbered, file, addresses, cover = INDEX_PAGE) {
   const bookNav = resolveBookNavConfig(file);
   bookNav.margin = isMarginBook(numbered, file);   // #467 — drives composeBookBody's --margin class + page-parts/margin.css in the frame's styles (bookFrameStyles)
   const bookTitle = bookTitleOf(bookEl);
+  const bookName = bookNameOf(bookTitle, file?.path);   // the link back to its cover, the cover's entry (book-scaffold.js)
   const parts = collectBookParts(bookEl);
   // A book with no part yet is its cover alone (#931). (Every caller checks first that the document is a book, so
   // the throw above stays a fault.)
@@ -354,11 +357,11 @@ export function prepareBook(numbered, file, addresses, cover = INDEX_PAGE) {
   // built at: `cover`, spec-internal-links.md, "Output URLs"); cover off → the book lands on the first chapter, so 'home'
   // points there and the cover redirects to it (#221).
   const homeHref = bookNav.cover ? cover : parts[0].slug;
-  return { parts, bookNav, bookTitle, registry, idToUrl, marks, homeHref, cover, frontLoose: withItsNotes(collectFrontLoose(bookEl), numbered) };
+  return { parts, bookNav, bookTitle, bookName, registry, idToUrl, marks, homeHref, cover, frontLoose: withItsNotes(collectFrontLoose(bookEl), numbered) };
 }
 
 export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }) {
-  const { parts, bookNav, bookTitle, registry, idToUrl, marks, homeHref, frontLoose } = prepareBook(numbered, file);
+  const { parts, bookNav, bookTitle, bookName, registry, idToUrl, marks, homeHref, frontLoose } = prepareBook(numbered, file);
   const { frontHtml, frontFiles, frontNames } = frontOf(frontLoose, proc, file, registry, idToUrl, onUnowned, marks);
   // #431: the book's authored default variant (`<config theme-variant=…>`) pins the appearance of
   // every standalone chapter page. Read here (not in prepareBook) so publishBookPageBodies — the
@@ -366,7 +369,7 @@ export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }
   // untouched. pageShell guards the value (light/dark only), so a book with no pin stays byte-identical.
   // (The book's theme and text width are each page's own files, from its compile: chapterPage, frontPage.)
   const themeVariant = resolveBookThemeVariant(file);
-  const opts = { proc, file, numbered, defaultCss, bookTitle, bookNav, homeHref, frontHtml, frontFiles, frontNames, onUnowned, themeVariant, marks, frameScripts: frameScripts(bookNav) };
+  const opts = { proc, file, numbered, defaultCss, bookTitle, bookName, bookNav, homeHref, frontHtml, frontFiles, frontNames, onUnowned, themeVariant, marks, frameScripts: frameScripts(bookNav) };
   const pages = new Map();
   const names = [];
   parts.forEach((part) => {
@@ -404,9 +407,9 @@ export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }
  *   meta-refresh has no body fragment to wrap).
  */
 export function publishBookPageBodies({ numbered, file, proc, onUnowned, addresses, cover = INDEX_PAGE }) {
-  const { parts, bookNav, bookTitle, registry, idToUrl, marks, homeHref, frontLoose } = prepareBook(numbered, file, addresses, cover);
+  const { parts, bookNav, bookTitle, bookName, registry, idToUrl, marks, homeHref, frontLoose } = prepareBook(numbered, file, addresses, cover);
   const { frontHtml, frontFiles, frontNames } = frontOf(frontLoose, proc, file, registry, idToUrl, onUnowned, marks, cover);
-  const opts = { proc, file, numbered, bookTitle, bookNav, homeHref, frontHtml, frontFiles, frontNames, onUnowned, marks, cover };
+  const opts = { proc, file, numbered, bookTitle, bookName, bookNav, homeHref, frontHtml, frontFiles, frontNames, onUnowned, marks, cover };
   const pages = new Map();
   parts.forEach((part) => {
     pages.set(part.slug, renderPageBody(part, parts, registry, idToUrl, opts));

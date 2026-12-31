@@ -40,7 +40,7 @@ a new warning, or after which a script that calls the package must change.
 | `<a two.html \| next>` in a chapter led to the built chapter page `two.html` | The name is read from the chapter's folder, so the link misses the built page. | Link to the chapter by its label: `<xref @ch:two>`. |
 | A picture in a table's cell, a table's caption or a box in `ch/one.emd`, named from the main file's folder: `ch/mug.png` | A picture a chapter names is looked for in the chapter's folder there too. | Write the name from the chapter's folder: `mug.png`. |
 | `<include src=part.emd />` inside a box, a quotation or a list item showed as typed, with "unknown tag" | An include is followed only on a line of its own, outside any tag. Elsewhere a box says it is not followed, and the run says so once, with its line. | Put the include on a line of its own, or move the box with its text into the included file. |
-| A chapter in its own file with no title was headed "Title Missing", and its page was `title-missing.html` | It has no title: where chapters are numbered, its number stands alone, and its page is named from its id, or `chapter.html`. | Give it a title: `<chapter src=one.emd \| Origins>`, or `<title \| Origins>` in the file's `<meta>`. |
+| A chapter in its own file with no title was headed "Title Missing", and its page was `title-missing.html` | It has no title: where chapters are numbered, its number stands alone, and its page is named from its id, or `chapter.html`. Where they are not, a list of chapters names it by its file's name. | Give it a title: `<chapter src=one.emd \| Origins>`, or `<title \| Origins>` in the file's `<meta>`. |
 | A book with no title was called "Book" on its cover, in its chapter list and in every tab | It shows no title. A chapter page's tab names the chapter alone, and the cover's tab the main file's name. | Give the book a title in its `<meta>`. |
 | **A website** | | |
 | A page's address came from its place in the menu: `about/known-rough-edges/` | A page is built where its file stands: `guide/intro.emd` at `guide/intro.html`, a folder's `index.emd` at `guide/`. Old addresses are not forwarded. | Change links from other sites. To keep a folder's address, keep the page as `index.emd` in that folder. |
@@ -48,7 +48,7 @@ a new warning, or after which a script that calls the package must change.
 | A page titled "Résumé and Café" was `r-sum-and-caf.html`; a title in Greek gave `section.html` | The page's name keeps its title's letters: `résumé-and-café.html`. | Change links from elsewhere to such a page. |
 | A `<title>` written indented in a website's `<meta>` was not read, and the site was named "Enscribe" | The site shows that title in its bar and its tab. | Nothing, unless a script read the name "Enscribe". |
 | A website with no title said "Enscribe" in its bar and in every tab | Its bar shows no title, and a page's tab says the page's own title. | Give the site a title in its main file's `<meta>`. |
-| A page with no title in its `<meta>` was named by the first title in its file, a figure's or a box's; a `<meta slug=…>` anywhere in its text named it | It takes its menu label, and its tab says its file's name; only the `slug=` of its own `<meta>` names it. | Give the page a title in its `<meta>`. |
+| A page with no title in its `<meta>` was named by the first title in its file, a figure's or a box's; a `<meta slug=…>` anywhere in its text named it | It takes its menu label, in its name and its tab, and with no label its file's name; only the `slug=` of its own `<meta>` names it. | Give the page a title in its `<meta>`. |
 | A page kept in a folder took every file of that folder into the built site | The build publishes only the files the pages show or link to, and the whole `assets/` folder. A table's data file, whose rows are written into the page, is not published. | Put a file that no page names, but that should be published, in `assets/`. |
 | Two pages, or a page and a file the build writes, landing at one place: one was written over the other, with no warning | The build stops before it writes anything, and names both. | Rename one of the two. |
 | A `<config>` after a page's item in the menu also set the site's settings | It sets that page's settings only. | Write the site's settings (`+editable`, `+sidebar`) above the menu. |
@@ -172,6 +172,7 @@ a new warning, or after which a script that calls the package must change.
 - A book built as one page per chapter keeps every word of a chapter whose words hold a `book-part` tag written as raw text. In 0.5.1, a closing tag ended that chapter's page there, and an opening one inside a drawing's words left the page empty, with no message.
 - Every page of a book built as one page per chapter, the cover too, carries what its words need, as the book built as one page does: the theme given to the build (`enscribe build book.emd --theme tufte`), the style of strict mode's marks, the preview a reader sees on pointing at a note or at a cross-reference to a place on the same page, and what draws a diagram. A chapter shown in the live book or on a website shows the preview and strict mode's marks too. In 0.5.1, such a page drew no diagram, showed no preview and had no style for strict mode's marks, and a theme given to the build reached no page.
 - A heading that holds a note is listed by its title alone, in the contents and in a chapter page's tab; in 0.5.1, the note's number ran into the title ("A heading1").
+- A book with no title keeps the link back to its cover above a chapter's list, and the first chapter's "previous" link names the cover, both by the book's file name, built and live; before, the link was gone and the "previous" link said "Untitled". A chapter, a part, a section or a glossary kept in its own file, with no number and no title, is listed by its file's name; before, "Untitled".
 
 ### A website
 
@@ -222,6 +223,7 @@ a new warning, or after which a script that calls the package must change.
 - A picture marked `.logo`, and a website's icon whose `<meta>` is marked `.logo`, is drawn light on a dark page.
 - `<a … +download>` makes the browser save the linked file instead of opening it.
 - `enscribe build --live --assets inlined` of a website says whether its pages need the network to draw their diagrams.
+- A menu entry with no label shows its page's title, else its file's name; before, it was an empty link. A page with no title takes its menu label in its tab, else its own file's name; before, the tab began with " — ", said the site's main file, or said the page's address. A menu group with no title says "Untitled" in its dropdown; before, the dropdown had no words. Only a book's cover takes the website's name in its tab when the book is the home page; before, its chapters did too.
 
 ### Tables
 
@@ -355,6 +357,7 @@ a new warning, or after which a script that calls the package must change.
 - The class `.visually-hidden` hides words from the eye only: a screen reader still reads them.
 - A document whose head shows nothing, its title hidden and no author, draws no line under the head and leaves no room
   for it.
+- Where something needs a name to work, a thing with no title takes one by one order: the words written for that place, its title, another name you gave it (a menu label, its number), its file's name, then one fixed word. The page itself shows no title it was not given.
 
 ### The editor and the live page
 
@@ -466,6 +469,7 @@ a new warning, or after which a script that calls the package must change.
 - In the tree the parser gives (`@enscribejs/enscribe/parser`), a Markdown table's cell holds its words as one unread text: a cell `*a* <b | x>` gives that text. To read a cell's contents, run the whole pipeline (`buildEnscribePipeline`).
 - In the tree `liftToCanonicalMdast` gives, a formula written between two `$$` lines stands in a paragraph of its own.
 - In `@enscribejs/ehtml`, the vocabulary's entry `ref` is `xref`, and fewer kinds are numbered by default.
+- In `@enscribejs/ehtml`, the vocabulary says where each tag may stand: beside `source_position: inline`, `top` for a tag that stands only at the top of a file (`<meta>`, `<config>`, `<data>`), and `named` for one that stands only in a tag whose entry names it (a `<caption>`, a `<dt>`, an `<affiliation>`). `contains: [opaque]` marks each tag whose words are not read as Enscribe (code, a formula, data), and `content.excludes` names the tags a tag may never hold anywhere inside it: a link and a cross-reference hold neither, and a note holds no note. A holder's entry names the tags an author writes in it: `<list>` holds `[block, li]`, and `<meta>`, a section, a chapter and a glossary name their own title tags. No page changes.
 - In `@enscribejs/ehtml`, each element an author writes has `html_name`, its name in a document written in HTML (`emd-fig`, or HTML's own `code` for `inline-code`). New fields `html_name_whole`, `html_counterparts`, `html_key`, `html_words`, `shows_as` and `list_element` describe more of each element.
 - In `@enscribejs/ehtml`, three examples of `<note>` hold only the example's HTML, so `data.js` is about a third smaller: 353 KB, where it was 541 KB.
 - `loadRows`, in `@enscribejs/ehtml/interchange`, takes no `complete` option: every converter is held to its whole table.

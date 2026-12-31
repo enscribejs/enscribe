@@ -48,6 +48,7 @@ enscribe_attributes:
       notes: |
         Optional classification. Most notes are substantive (authorial commentary).
 content:
+  excludes: [note]
   shape:
     contains: [block]
   becomes: children

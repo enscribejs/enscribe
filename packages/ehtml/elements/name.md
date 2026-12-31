@@ -2,6 +2,7 @@
 semantic_role: name
 html_name: emd-name
 category: metadata
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: name

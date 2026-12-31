@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     title:
+      summary: "The title at the top of the minipage; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: title
       notes: |
@@ -24,6 +25,7 @@ enscribe_attributes:
         <title> written inside the pipe is part of the sealed body, not the box's
         outward title.
     caption:
+      summary: "The caption at the foot of the minipage, after its number when it is numbered; a `<caption>` that opens the body sets it too."
       role: content
       lifts_to_child: caption
       notes: |
@@ -35,6 +37,7 @@ enscribe_attributes:
         written too, a <caption> that opens the body is not shown, and is flagged.
   booleans:
     numbered:
+      summary: "Whether this minipage is numbered; with no flag, the document's `number-minipages` setting decides, then whether it has a label."
       handled_by: handler
       notes: |
         Whether this minipage is numbered; with no flag and no setting for its
@@ -48,6 +51,7 @@ enscribe_attributes:
         figure, and its private body numbering must not touch the document's
         figure sequence (#115).
     border:
+      summary: "Whether the minipage is drawn with an outline; `-border` takes it away, and `border=` with a name, such as `dashed`, picks its look."
       handled_by: handler
       default: true
       notes: |

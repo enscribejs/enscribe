@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     cite:
+      summary: "The web address of the source quoted; to cite a work of the libraries, put a `<cite>` inside the quotation."
       maps_to: cite
       notes: |
         URL of the source being quoted. Maps to HTML's standard cite
@@ -21,6 +22,7 @@ enscribe_attributes:
         (citing a bibliography entry), use a <cite> element inside the
         blockquote instead.
     type:
+      summary: "The kind of quotation, which can change how it is shown and how it is exported."
       maps_to: data-blockquote-type
       values: [verse, dialogue, epigraph, pullquote, other]
       notes: |
@@ -38,7 +40,7 @@ jats_counterpart:
     type=epigraph maps to <epigraph>; everything else to <disp-quote>.
 shorthand_expansions:
   - shorthand: quote
-    expands_to: blockquote
+    expands_to: { tagname: blockquote }
     notes: |
       Authoring shortcut. <quote> is the preferred authoring form;
       <blockquote> is the eHTML element. The shorthand expands at

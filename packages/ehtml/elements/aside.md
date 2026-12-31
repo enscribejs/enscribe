@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "The kind of box, which can change how it is shown and how it is exported."
       maps_to: data-aside-type
       values: [note, sidebar, callout, warning, tip, info, caution]
       notes: |
@@ -22,6 +23,7 @@ enscribe_attributes:
         (callouts get visual emphasis; sidebars get layout treatment).
         Maps to JATS via boxed-text content-type at export.
     title:
+      summary: "The title at the top of the box; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: title
       notes: |
@@ -29,6 +31,7 @@ enscribe_attributes:
         like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `title="…"` and a <title> child are read alike
         (notes/specs/recursive-content-spec.md, "Attributes that are content").
     caption:
+      summary: "The caption at the foot of the box, after its number when the box is numbered."
       role: content
       lifts_to_child: caption
       notes: |
@@ -37,6 +40,7 @@ enscribe_attributes:
         `caption="…"` and a <caption> child are read alike (notes/specs/recursive-content-spec.md, "Attributes that are content").
   booleans:
     numbered:
+      summary: "Whether this box is numbered; with no flag, the document's `number-boxes` setting decides, then whether it has a label."
       handled_by: handler
       notes: |
         Whether this aside is numbered; with no flag and no setting for its
@@ -48,6 +52,7 @@ enscribe_attributes:
         OWN "Box N" series (the `box` counter, xref-prefix `box`), not the figure
         counter.
     border:
+      summary: "Whether the box is drawn with an outline; `-border` takes it away."
       handled_by: handler
       default: true
       notes: |

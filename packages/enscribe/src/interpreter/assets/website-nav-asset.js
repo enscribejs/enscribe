@@ -131,7 +131,11 @@ function topItemHtml(entry) {
 export function buildWebsiteTopBar({ title, icon, homeSlug, classes = [] }, entries, actions = '') {
   const iconHtml = icon ? `<img class="enscribe-site-brand-icon" src="${esc(icon)}" alt="" />` : '';
   const brandClass = ['enscribe-site-brand', ...classes].map(esc).join(' ');
-  const brand = `<a class="${brandClass}" href="?page=${esc(homeSlug || '')}">${iconHtml}${esc(title || '')}</a>`;
+  // A site with no title and no icon shows no name, and its bar holds no empty link (website.md): the name's place stays,
+  // empty, so a folded bar keeps its corner at the right.
+  const brand = title || icon
+    ? `<a class="${brandClass}" href="?page=${esc(homeSlug || '')}">${iconHtml}${esc(title || '')}</a>`
+    : `<span class="${brandClass}"></span>`;
   const nav = (entries || []).map(topItemHtml).join('');
   return `<header class="enscribe-site-header">${MENU_TOGGLE}${brand}<nav class="enscribe-site-nav" id="enscribe-site-menu">${nav}</nav>${actions}</header>`;
 }

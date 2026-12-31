@@ -54,7 +54,7 @@ jobs:
         # The site's domain, enscribe.org, is set in the repository's Pages settings (Settings → Pages).
         # A site that a workflow publishes takes its name from there: GitHub's guide to custom domains says
         # a CNAME file is not needed then, and is ignored. So this workflow writes none (#394 W10's step
-        # stays dropped). The address the build is given is `--site-url` in package.json's build:site (#824),
+        # stays dropped). The address the build is given is `config.siteUrl` in package.json (#824),
         # and `npm run docs:gen` makes the README's links from it. If the domain ever changes, change it in
         # the settings and there, and in the places that write it by hand: packages/cli/README.md (a test
         # holds its links to the build's address) and CITATION.cff. (A build has no default address, #727.)

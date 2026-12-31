@@ -22,26 +22,25 @@ enscribe_attributes:
     maps_to: id
   classes:
     maps_to: class
-  kwargs:
-    notes: |
-      <config> accepts an allowlisted set of kwargs as its flat authoring
-      form (the settled register for flat config; #134). The keys are stated
-      once, in the engine: CONFIG_KWARGS (apparatus-allowlists.js) is the
-      allowlist the gate enforces, with each key's type and status, and
-      config-options-doc.js gives each key's values, default, scope and
-      meaning, held to that allowlist by its test. The Authoring Guide's
-      generated reference, "All document <config> options", publishes them.
-      Unknown kwargs are dropped at the normalize-to-canonical gate with an
-      informative diagnostic. A <meta>-shaped kwarg (title, author, etc.) on
-      <config> additionally triggers a "did you mean <meta>?" hint. Kwargs are
-      <config>'s FLAT authoring form. Structured configuration is settled
-      (#134) to be authored as a fenced DATA BLOCK inside <config> — a bounded
-      data-language island (e.g. YAML), the same pattern <library> uses for
-      BibTeX and <$$> for LaTeX — NOT as a tree of child tags; that structured
-      register is future/unbuilt. <config> takes no
-      child elements today: the retired `<bibliography source=… />` form (#133)
-      is replaced by the body element `<library src>` (see library.md /
-      bibliography.md). See DESIGN.md "Configuration and metadata are data".
+  notes: |
+    <config> accepts an allowlisted set of kwargs as its flat authoring
+    form (the settled register for flat config; #134). The keys are stated
+    once, in the engine: CONFIG_KWARGS (apparatus-allowlists.js) is the
+    allowlist the gate enforces, with each key's type and status, and
+    config-options-doc.js gives each key's values, default, scope and
+    meaning, held to that allowlist by its test. The Authoring Guide's
+    generated reference, "All document <config> options", publishes them.
+    Unknown kwargs are dropped at the normalize-to-canonical gate with an
+    informative diagnostic. A <meta>-shaped kwarg (title, author, etc.) on
+    <config> additionally triggers a "did you mean <meta>?" hint. Kwargs are
+    <config>'s FLAT authoring form. Structured configuration is settled
+    (#134) to be authored as a fenced DATA BLOCK inside <config> — a bounded
+    data-language island (e.g. YAML), the same pattern <library> uses for
+    BibTeX and <$$> for LaTeX — NOT as a tree of child tags; that structured
+    register is future/unbuilt. <config> takes no
+    child elements today: the retired `<bibliography source=… />` form (#133)
+    is replaced by the body element `<library src>` (see library.md /
+    bibliography.md). See DESIGN.md "Configuration and metadata are data".
 content:
   notes: |
     <config> takes no child-element content. Its authoring form is kwargs

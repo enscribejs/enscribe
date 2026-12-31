@@ -43,7 +43,6 @@ import {
   notFoundViewHtml,
   flattenNavPages,
   menuPages,
-  extractDocumentTitle,
   buildReadingPipeline,
   readSourceConstructs,
   detectStrictMode,
@@ -63,7 +62,7 @@ import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
 import { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES } from '../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
@@ -1848,8 +1847,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const proc = getPipeline(pipelineOptions);
 
   // Pass 1 (cheap — the master is just `<meta>` + `<nav>`): harvest the S1 nav model (page list).
-  // Read the brand (<meta> title + icon) and the site-wide <footer src> off the master BEFORE
-  // runSync mutates it.
+  // Read the brand's icon and classes and the site-wide <footer src> off the master BEFORE runSync mutates it; the
+  // brand's title is the one the run reads (ENSCRIBE_TITLE, below).
   const masterTree = proc.parse(source);
   // Recovered with its own text as it is read: a tag or an HTML block left open hides no page from the menu.
   proc.data('enscribeRecoverText')(masterTree, source);
@@ -2126,7 +2125,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     document.head.appendChild(s);
   }
   // The icon's address from the live folder's top, where the page stands and the main file names it (#625).
-  const brand = { title: extractDocumentTitle(source) || '', icon: brandIcon && pageAddressOf(brandIcon), homeSlug, classes: brandClasses };
+  const brand = { title: navFile.data[ENSCRIBE_TITLE], icon: brandIcon && pageAddressOf(brandIcon), homeSlug, classes: brandClasses };
   // #392 chrome corner (the live SPA): the one control (#718) when the site can be edited, the GitHub mark
   // when the master carries `<config repo=…>`, and the gear. The controls stand in the persistent chrome; each
   // page it shows has an editor or has none (control.show, below).

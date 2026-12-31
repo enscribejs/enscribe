@@ -41,6 +41,7 @@ import { noNames, joinNames } from '../interpreter/lib/page-addresses.js';
 import { renderChapter, isMarginBook, withItsNotes } from './render-chapter.js';
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { makeTag } from '../core/tag.js';
+import { tabTitle } from '../core/tab-title.js';
 import {
   collectBookParts,
   assignSlugStems,
@@ -233,8 +234,9 @@ function renderPageBody(part, parts, registry, idToUrl, opts) {
   const body = bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows);
   // The page <title> names the chapter by the one label rule (toc.js entryLabel, #506): "1 · Title",
   // an untitled chapter by its number alone, "Untitled" only with neither.
+  // Then the book's title, when it has one (book-navigation.md, "A book with no title").
   const { number, title: name } = entryLabel(part);
-  const title = `${[number, name].filter(Boolean).join(' · ')} — ${bookTitle}`;
+  const title = [[number, name].filter(Boolean).join(' · '), bookTitle].filter(Boolean).join(' — ');
   return { body, title, names };
 }
 
@@ -316,13 +318,14 @@ function renderIndexBody(parts, opts) {
   const { prevNext, arrows } = pageLinks(parts, null, opts);
   const cover = coverBodyHtml(bookTitle, contentsHtml, frontHtml, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) });
   const body = bookBodyHtml(rail, cover, prevNext, '', bookNav, arrows);
-  return { body, title: bookTitle, names: frontNames };
+  return { body, title: bookTitle, names: frontNames };   // '' for a book with no title: each host names its tab
 }
 
 /** The landing/index page wrapped in the standalone page shell. */
 function renderIndex(parts, opts) {
   const { body, title, names } = renderIndexBody(parts, opts);
-  return { html: pageShell(body, title, opts.defaultCss, opts.bookNav, opts.themeVariant, opts.themeCss), names };
+  // The cover's tab: the book's title, else its main file's name (tabTitle).
+  return { html: pageShell(body, tabTitle(title, opts.file?.path), opts.defaultCss, opts.bookNav, opts.themeVariant, opts.themeCss), names };
 }
 
 /** The cover's words written in front of the first part, and the names of the files they show and link to (#625). */
@@ -400,7 +403,7 @@ export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }
     pages.set(INDEX_PAGE, cover.html);
     names.push(cover.names);
   } else {
-    pages.set(INDEX_PAGE, redirectPage(parts[0].slug, bookTitle));
+    pages.set(INDEX_PAGE, redirectPage(parts[0].slug, tabTitle(bookTitle, file?.path)));
   }
   // The run's list is then the files every page of the book shows and links to (#625).
   file.data[ENSCRIBE_PAGE_NAMES] = joinNames(names);
@@ -434,7 +437,7 @@ export function publishBookPageBodies({ numbered, file, proc, onUnowned, address
   });
   pages.set(INDEX_PAGE, bookNav.cover
     ? renderIndexBody(parts, opts)
-    : { page: redirectPage(parts[0].slug, bookTitle) });
+    : { page: redirectPage(parts[0].slug, tabTitle(bookTitle, file?.path)) });
   // The run's list is then the files every page of the book shows and links to (#625).
   file.data[ENSCRIBE_PAGE_NAMES] = joinNames([...pages.values()].map((entry) => entry.names));
   return pages;

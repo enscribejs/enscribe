@@ -66,7 +66,9 @@ Title precedence: an inline pipe title wins over the child file's title. The chi
 either spelling: `title="…"`, or a `<title>` written inside it, as `enscribe lift` writes it
 (`recursive-content-spec.md`, "Attributes that are content"; the attribute first, as there). The `<meta>`'s tags are read
 as a part's own metadata is (`interpreter.md`, "The title rule"): on lines of their own or several to a line, and a
-`<book-part-title>` there names the title as a `<title>` does. Either is read as the pipe's
+`<book-part-title>` there names the title as a `<title>` does. With no title in its `<meta>`, the file's title is the first
+`<title>` written at its top level, before its first part, as a document's is (`title.md`, "Semantic intent"); the
+assembler takes it out of the file's body with the `<meta>`. Either is read as the pipe's
 words are, so `title="On *Loxodonta*"` keeps its emphasis. If neither is present, the part has no title: it is an
 untitled section or book part, as one written in the main file with no title is (`interpreter.md`, "The title rule"). Its
 number, where the document numbers it, stands alone; nothing stands in for its title, and nothing is said, since it is

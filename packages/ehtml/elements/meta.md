@@ -26,6 +26,7 @@ enscribe_attributes:
       marking as a picture on a page (render-quality RQ-FRM-S8, #829).
   kwargs:
     title:
+      summary: "The document's title; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: title
       notes: |
@@ -34,11 +35,13 @@ enscribe_attributes:
         child the document's own title (<article-title>, <book-title>). Its plain
         words name the browser's tab.
     subtitle:
+      summary: "The document's subtitle; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: subtitle
       notes: |
         The document's subtitle; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference, as the title can.
     type:
+      summary: "The kind of document, which decides its structure; an unknown kind is said, and the document is read as an article."
       maps_to: data-document-type
       values: [article, book, book-part, website]
       default: article
@@ -60,6 +63,7 @@ enscribe_attributes:
         Default is "article" — the most common case. An absent type kwarg is the
         normal article case: silent default, no diagnostic.
     book-part-type:
+      summary: "The kind of book part a file written with `type=book-part` is, such as a preface or an appendix; other documents leave it out."
       maps_to: book-part-type
       values: [chapter, part, introduction, conclusion, other, preface, foreword, dedication, appendix, glossary, colophon, afterword]
       default: chapter
@@ -76,6 +80,7 @@ enscribe_attributes:
         documents, which route their book-parts by the <chapter> / <appendix> /
         … shorthand instead.
     icon:
+      summary: "The path or web address of the icon in a website's top bar; articles and books leave it out."
       file: shown
       maps_to: data-icon
       notes: |
@@ -84,6 +89,7 @@ enscribe_attributes:
         title; ignored by article/book documents. The brand NAME is <meta>'s title —
         there is no in-header <icon>/<title> tag.
     slug:
+      summary: "The page's lasting name on a website, which makes its address and which links name; with none, it is made from the title."
       maps_to: data-slug
       notes: |
         The page's stable public SLUG (#289) — its identity, independent of title

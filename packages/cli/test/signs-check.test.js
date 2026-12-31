@@ -8,6 +8,7 @@
 
 import assert from 'node:assert/strict';
 import { markdownOnPage } from '../../../docs-gen/check-signs.mjs';
+import { markdownMissing } from '../../../docs-gen/check-try-it-page.mjs';
 
 const PAGE = 'authoring-guide/sample.emd';
 const TRY_IT = 'try-it/index.emd';
@@ -66,13 +67,37 @@ export function run_tests() {
     for (const text of allowed) assert.deepEqual(markdownOnPage(PAGE, `${text}\n`), [], `passes: ${JSON.stringify(text)}`);
     const tryIt = [
       '<# Your first document #>', '', 'Words.', '',
-      '<# If you would rather write Markdown #>', '', '# A heading', '', '| a | b |', '|---|---|', '| c | d |', '',
+      // A heading of a lower level than the section's, as on the page: a Markdown `#` heading is a section of the
+      // section's own level, which ends it, on the page and in the tree the check reads.
+      '<# If you would rather write Markdown #>', '', '## A heading', '', '| a | b |', '|---|---|', '| c | d |', '',
       '<# The next section #>', '', 'Signs again.', '',
     ].join('\n');
     assert.deepEqual(markdownOnPage(TRY_IT, tryIt), [], 'Try It!: its Markdown section passes');
     assert.deepEqual(linesNamed(TRY_IT, `${tryIt}\n**bold** after it.\n`), [17], 'Try It!: Markdown after its section fails');
     assert.deepEqual(linesNamed(PAGE, tryIt), [7, 9, 10, 11], 'another page: the same section fails');
     console.log('PASS: signs check — a table\'s cells, an example\'s box, code and Try It!\'s Markdown section pass');
+  }
+
+  // The check that holds Try It!'s section in Markdown reads the page as a tree (review 4, row 18.4): a heading, a fence
+  // and a table with bars count only as Markdown's own nodes, so the same lines inside code or a <table> tag do not.
+  {
+    const page = (section) => ['<# Your first document #>', '', 'Words.', '', '<# If you would rather write Markdown #>', '',
+      ...section, '', '<# The next section #>', '', '# Not in the section', ''].join('\n');
+    const heading = ['## A heading'];
+    const fence = ['```', 'some code', '```'];
+    const bars = ['| a | b |', '|---|---|', '| c | d |'];
+    assert.deepEqual(markdownMissing(page([...heading, '', ...fence, '', ...bars])), [], 'a heading, a fence and a table with bars: it passes');
+    assert.deepEqual(markdownMissing(page([...heading, '', ...bars])).map((m) => m.split(' (')[0]), ['a fenced code block'],
+      'with no fence, it names the fence alone');
+    assert.equal(markdownMissing(page(heading).replace('If you would rather write Markdown', 'Another title')), null, 'a page with no such section: none');
+    assert.equal(markdownMissing(page(['<code-block>', ...heading, '', ...fence, '', ...bars, '</code-block>'])).length, 3,
+      'the three written inside a code block count for none: it fails, naming all three');
+    assert.equal(markdownMissing(page(['<``` |', ...heading, ...bars, '```>'])).length, 3, 'nor inside the code sign');
+    assert.deepEqual(markdownMissing(page([...heading, '', ...fence, '', '<table md>', ...bars, '</table>'])).map((m) => m.split(' (')[0]).length, 1,
+      'a table inside a <table> tag is not the one with bars: it is named');
+    assert.equal(markdownMissing(page(['<# A heading in signs #>', '', ...heading, '', ...fence, '', ...bars])).length, 3,
+      'a heading sign of the section\'s level ends it: what stands after that heading is not in the section');
+    console.log('PASS: signs check — Try It!\'s Markdown section is read as a tree: what code or a <table> tag holds is not Markdown');
   }
 
   // Code marked as Enscribe is code too. The walk gives the parts of the example inside it, for its colours (#17),

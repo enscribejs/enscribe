@@ -95,6 +95,11 @@ A website's menu can name one file twice, to list its page under two groups. Bot
 entries lead to the one page. The page takes what you type after the first entry.
 What you type after the second is not shown, and the build says so.
 
+The first page of a website's menu is its home page: a visitor at the site's own
+address sees it. To make another page the home page, mark its entry with
+<`+homepage`>, as in <`<item +homepage src=welcome.emd | Welcome>`>. The menu keeps
+its order.
+
 <# <`<include>`>: splice anything, anywhere #>
 
 The structural <`src`> forms are shorthand for one primitive: <`<include>`>. An

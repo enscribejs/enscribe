@@ -9,8 +9,8 @@
 //      with no words or one naming no page make it fail, naming what it met.
 //   2. The site's address is the one the docs build is given: the root `build:site` script's --site-url.
 //   3. pageAddresses() gives each page the path the static build writes it at (one rule, the build's).
-//   4. The committed README: its marked lines say where to edit, and what stands between them is what the home
-//      page makes.
+//   4. The committed README: its marked lines say where to edit, the docs site's home page as the site's build finds
+//      it (#833), and what stands between them is what the home page makes.
 //   4a. The page "What Works Today": every row works or is planned, a planned row links its issue; its table has no number.
 //   5. A website's <meta> classes go on the top bar's brand: buildWebsiteTopBar, every page of the static build,
 //      and the live site (jsdom). One way to say "this is a one-colour mark" (render-quality RQ-FRM-S8).
@@ -232,12 +232,16 @@ export async function run_tests() {
   {
     const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
     assert.ok(readme.includes(README_BEGIN) && readme.includes(README_END), 'the README has its marked lines');
-    assert.match(README_BEGIN, /docs-source\/home\.emd/, 'the opening line names the file the words are made from');
-    assert.match(README_BEGIN, /npm run docs:gen/, 'and the command that makes them');
     const docs = join(ROOT, 'docs-source');
+    // The home page is the one the site's build makes the site's top (website.md, "The home page"; #833).
+    const docsPages = pageAddresses({ masterSource: readFileSync(join(docs, 'index.emd'), 'utf8'), masterDir: docs });
+    const home = docsPages.find((p) => p.home);
+    assert.ok(home?.sourceFile, `the docs site has a home page with a file of its own: ${JSON.stringify(home)}`);
+    assert.ok(README_BEGIN.includes(` docs-source/${home.sourceFile},`), `the opening line names the file the words are made from, the home page's (${home.sourceFile})`);
+    assert.match(README_BEGIN, /npm run docs:gen/, 'and the command that makes them');
     const made = readmeWords({
-      homeSource: readFileSync(join(docs, 'home.emd'), 'utf8'),
-      pages: pageAddresses({ masterSource: readFileSync(join(docs, 'index.emd'), 'utf8'), masterDir: docs }),
+      homeSource: readFileSync(join(docs, home.sourceFile), 'utf8'),
+      pages: docsPages,
       siteUrl: siteUrlOfBuild(readFileSync(join(ROOT, 'package.json'), 'utf8')),
     });
     assert.equal(readmeRegion(readme), made, 'between the marked lines stands what the home page makes');
@@ -285,7 +289,7 @@ export async function run_tests() {
 
   // ── 5. A website's <meta> classes go on the top bar's brand ────────────────────────────────────
   {
-    const bar = (classes) => buildWebsiteTopBar({ title: 'Site', icon: 'm.svg', firstSlug: 'home', classes }, [], '');
+    const bar = (classes) => buildWebsiteTopBar({ title: 'Site', icon: 'm.svg', homeSlug: 'home', classes }, [], '');
     assert.match(bar(['logo']), /<a class="enscribe-site-brand logo" /, 'the class is on the brand');
     assert.match(bar(undefined), /<a class="enscribe-site-brand" /, 'no class, none added');
 

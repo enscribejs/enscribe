@@ -384,6 +384,7 @@ Registers:
 | attribute | kind | values / default | notes |
 |---|---|---|---|
 | `src` | kwarg |  | For an EXTERNAL page: |
+| `+homepage` / `-homepage` | flag | default off | This item's page is the website's home page: |
 </table>
 
 <# #sec:sh-nav | <`<nav>`> #>

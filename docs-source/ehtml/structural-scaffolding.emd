@@ -368,11 +368,12 @@ In HTML: <`<hr>`>. Its settings are attributes of the same names.
 | attribute | kind | values / default | notes |
 |---|---|---|---|
 | `src` | kwarg |  | For an EXTERNAL page: |
+| `+homepage` / `-homepage` | flag | default off | This item's page is the website's home page: |
 </table>
 
 Produced by: canonical <`<item>`>.
 
-In HTML: <`<emd-item>`>. Its settings are attributes of the same names.
+In HTML: <`<emd-item>`>. Its flags and settings are attributes of the same names. A flag that is off has the value false: <`homepage="false"`>.
 
 <# #eh-nav | <`<nav>`> #>
 

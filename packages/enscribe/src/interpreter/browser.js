@@ -42,7 +42,7 @@ import {
   pageErrorViewHtml,
   notFoundViewHtml,
   flattenNavPages,
-  pagesNamedAgain,
+  menuPages,
   extractDocumentTitle,
   WEBSITE_SHELL_CSS,
   buildReadingPipeline,
@@ -1886,12 +1886,14 @@ export async function mountLiveWebsite(target, source, options = {}) {
   applyDocumentThemeVariant(masterConfigMap);
   showTokens(siteTokens);
   const allPages = flattenNavPages(navModel.entries);
-  // A file is one page (pagesNamedAgain; spec-internal-links.md, "A file is one page"): an item that names a page's file
-  // again, by the file the live page fetches (pagePath: from the live build's page list, else the name as written), is
-  // not fetched; it takes the page's slug below, so its link in the menu leads there. The menu's text after it is not
-  // shown, and the console says so, as the site's build does.
-  const again = pagesNamedAgain(allPages, (p) => (p.src == null || p.refused ? null : pagePath(p.src)));
-  for (const { said } of again.values()) if (said) console.warn(`enscribe website: ${said}`);
+  // The menu read for its pages (menuPages), as the site's build reads it. A file is one page (spec-internal-links.md, "A
+  // file is one page"): an item that names a page's file again, by the file the live page fetches (pagePath: from the
+  // live build's page list, else the name as written), is not fetched; it takes the page's slug below, so its link in the
+  // menu leads there. The home page (website.md, "The home page") is the page the site's own address shows, and the
+  // site's name links to; its slug is read once each page's slug is settled, below. What the reading says (the menu's
+  // text after an item named again is not shown; two pages marked +homepage) goes to the console, as the build says it.
+  const { again, home, said: menuSaid } = menuPages(allPages, (p) => (p.src == null || p.refused ? null : pagePath(p.src)));
+  for (const said of menuSaid) console.warn(`enscribe website: ${said}`);
   // #419: an inline `<item | Title>` page is the zero-length-splice case (master-document.md §"Scope note:
   // websites") — a legal page whose BODY is its content, in-hand, with no `src` to fetch. Each read of it is
   // readPage's of its body, as on the built site (readOnePage, below); its `fetched` entry short-circuits the fetch.
@@ -2050,7 +2052,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     },
     warn: (m) => { if (typeof console !== 'undefined' && console.warn) console.warn(`enscribe website: ${m}`); },
   });
-  const firstSlug = pageData[0]?.slug ?? null;
+  const homeSlug = home?.slug ?? null;
   const pageBySlug = new Map(pageData.map((pd) => [pd.slug, pd]));
 
   // Each page is drawn at the live folder's top, and its files stand at their own paths there, its own beside its file
@@ -2058,10 +2060,10 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // (#352, #625). A page written in the main file names its files from the site's top.
   const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), look,
     placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pageFolder(pd.resolved.sourcePath) : '' }; } });
-  // Resolve `?page=` → a page (empty → the first page; unknown → not-found).
+  // Resolve `?page=` → a page (empty → the home page; unknown → not-found).
   const resolvePage = (search) => {
     const requested = new URLSearchParams(search || '').get('page');
-    if (!requested) return { slug: firstSlug, notFound: false };
+    if (!requested) return { slug: homeSlug, notFound: false };
     return pageBySlug.has(requested) ? { slug: requested, notFound: false } : { slug: requested, notFound: true };
   };
 
@@ -2124,7 +2126,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     document.head.appendChild(s);
   }
   // The icon's address from the live folder's top, where the page stands and the main file names it (#625).
-  const brand = { title: extractDocumentTitle(source) || '', icon: brandIcon && pageAddressOf(brandIcon), firstSlug, classes: brandClasses };
+  const brand = { title: extractDocumentTitle(source) || '', icon: brandIcon && pageAddressOf(brandIcon), homeSlug, classes: brandClasses };
   // #392 chrome corner (the live SPA): the one control (#718) when the site can be edited, the GitHub mark
   // when the master carries `<config repo=…>`, and the gear. The controls stand in the persistent chrome; each
   // page it shows has an editor or has none (control.show, below).
@@ -2289,9 +2291,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
       if (dest.notFound || slug == null || pd?.isError) {
         // Nothing of the reader's to show, so nothing to edit: the not-found view; an empty site; #405: the page
         // exists but failed to load — the graceful failed-page view, this page only.
-        contentRegion.innerHTML = dest.notFound ? renderNotFoundView(slug, { firstSlug })
+        contentRegion.innerHTML = dest.notFound ? renderNotFoundView(slug, { homeSlug })
           : slug == null ? ''
-            : pageErrorViewHtml(slug, pd.errorReason, firstSlug ? `?page=${firstSlug}` : '');
+            : pageErrorViewHtml(slug, pd.errorReason, homeSlug ? `?page=${homeSlug}` : '');
         shown = control?.show({});
       } else {
         // Render the page NATIVELY — an article as an article, a book as a book sub-view (#314). The

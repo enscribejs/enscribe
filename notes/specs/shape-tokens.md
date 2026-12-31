@@ -2,7 +2,7 @@
 
 Vocabulary entries classify the content an element accepts using three abstract tokens in their `content.shape` / `contains` fields. This document defines those tokens and the classification convention.
 
-> **Where these tokens are read.** Twice, and only from each element's own entry: the single-paragraph wrapping gate reads them to decide whether a tag's single paragraph is kept (§"Content model and single-paragraph wrapping"), and the content-model check reads them to flag a tag that holds a kind it may not hold (§"What a tag may hold is checked"). Dispatch keys on the tagname and the entry's `interpreter_strategy` / `enscribe_attributes`, not on `content.shape`. (An earlier schema validator that expanded the tokens into hand-written lists of tag names was removed unwired, in an earlier change; the check is not that validator: it reads the entries themselves and never refuses content.)
+> **Where these tokens are read.** Twice, and only from each element's own entry (the names a holder gives beside them, and `opaque`, are read by no step yet: §"What a holder names"): the single-paragraph wrapping gate reads them to decide whether a tag's single paragraph is kept (§"Content model and single-paragraph wrapping"), and the content-model check reads them to flag a tag that holds a kind it may not hold (§"What a tag may hold is checked"). Dispatch keys on the tagname and the entry's `interpreter_strategy` / `enscribe_attributes`, not on `content.shape`. (An earlier schema validator that expanded the tokens into hand-written lists of tag names was removed unwired, in an earlier change; the check is not that validator: it reads the entries themselves and never refuses content.)
 
 ## The three tokens
 
@@ -45,11 +45,29 @@ content:
 
 Mixing categories within one content model is normal: section bodies mix `block` and `section`; list items, asides, and blockquotes mix `inline` and `block`.
 
+### What a holder names
+
+A `contains` list may name elements beside the kinds, and a list of child elements names them: they are the elements an author writes in the holder, which it holds whatever their kind. `<list>` declares `contains: [block, li]`: it holds blocks, and its items. A holder's list names what an author writes, not only the tree the pipeline builds: a section's own `<title>`, `<subtitle>`, `<author>` and `<meta>`, which the gate moves into the section's title block (`interpreter.md` §3.3.5), are named in its entry, and so are the fields an author writes straight into a `<meta>` (`<abstract>`, `<book-title>`, `<affiliation>`, …). An element placed `named` or `top` (§"Where an element sits") stands where a holder names it.
+
+### Words that are not read: `opaque`
+
+`contains: [opaque]` says that an element's words are not read as Enscribe at all: they are code, a formula, data or another language, and no tag stands in them. `<dataset>`, `<code>`, `<code-block>`, `<inline-code>`, `<inline-math>`, `<display-math>`, `<table>` (whose rows a reader of their own reads), `<library>`, `<svg>` and `<diagram>` declare it. It is not a kind: the content-model check does not read it. Today the reader asks the registry whether a tag's words are read (`keepsWordsAsWritten`, `core/dsl-registry.js`), which also answers for names the vocabulary does not hold (`<csv>`, `<mermaid>`); a test holds that the two agree on every name the vocabulary holds.
+
+## A tag that holds no tag of its own name: `holds_itself`
+
+`holds_itself: false` says that an element may not hold an element of its own name, anywhere inside it: a link inside a link, a cross-reference inside a cross-reference, a note inside a note. Ariel ruled it on 31 December 2026: "yes, bar those tags from nesting". It is declared on `<a>`, `<xref>` and `<note>`, and on no other: every other element that holds words may hold its own name, and the two pair in order. HTML says the same of a link ("there must be no … a element descendant"), and SGML wrote it as an exclusion, `-(A)`. Pandoc and LaTeX both lose the words of a note written inside a note, without a word. The reader's states read the field; until they are built, a test holds it.
+
 ## Where an element sits: `source_position`
 
 `contains` records what an element holds, never where the element itself sits. `<note>` shows the difference: its marker sits in a line of prose, and it holds block content (a note may have paragraphs), so it declares `contains: [block]` and `source_position: inline`.
 
-Where an element sits is the frontmatter field `source_position`. It has one value, `inline`: the element sits in a line of text. It is declared on each such element — every element of the `inline-formatting` category, `inline-code`, `inline-math`, `display-math`, `xref`, `cite` and `note` — and on no other; an element without it is not read inside a line. An element's shorthands (`shorthand_expansions`) are spellings of it, and sit where it sits: `<align>` … `</align>` sits in a line of text as `<math align>` does (#482). These read it, each through the set the interpreter derives from it (`interpreter/lib/content-model.js`):
+Where an element sits is the frontmatter field `source_position`. It has three values:
+
+- **`inline`**: the element sits in a line of text. It is declared on each such element — every element of the `inline-formatting` category, `inline-code`, `inline-math`, `display-math`, `xref`, `cite` and `note` — and on no other; an element without it is not read inside a line.
+- **`top`**: the element stands only at the top of a file, outside every tag, or in a tag whose entry names it: `<meta>`, `<config>`, `<data>`, `<abstract>` (which `<meta>` names), a website's `<nav>`, and the documents and regions themselves (`<article>`, `<book>`, `<article-front>`, …).
+- **`named`**: the element stands only in a tag whose entry names it (§"What a holder names"): a `<caption>` in an exhibit, a `<dt>` in a list of terms, an `<affiliation>` in an `<author>`, a `<library>` in a `<data>`, and every title the gate builds (`<section-title>`, `<book-title>`, …).
+
+An element without the field stands as a block among blocks, or, when it is on the outline ladder, as a section (§"The three tokens"). An element's shorthands (`shorthand_expansions`) are spellings of it, and sit where it sits: `<align>` … `</align>` sits in a line of text as `<math align>` does (#482). These read it, each through the set the interpreter derives from it (`interpreter/lib/content-model.js`):
 
 - the parser's rule that a tag which sits in a line of text never changes whether a line is a paragraph (`shorthand-syntax.md`, §"A tag that sits in a line of text");
 - the serializer, which writes content holding such a tag as pipe content (`lift-lower-round-trip.md`, §"Pipe content or the long form");
@@ -58,7 +76,9 @@ Where an element sits is the frontmatter field `source_position`. It has one val
 - the reader of a document written in HTML, for which of an element's children make one paragraph (`elements/read-elements.js`);
 - the stylesheet's rule for a document written in HTML, for which tags keep no block box (less those that show as a block, below).
 
-A test in `packages/ehtml` holds that every element of the `inline-formatting` category declares it, so a formatting tag cannot be added without it. `block` and `section` are not values of the field: one word per element is not enough for every question of where an element may stand (a display equation may stand in a paragraph but not inside bold), and that design belongs to the content-model check (§"What a tag may hold is checked", #597).
+A test in `packages/ehtml` holds that every element of the `inline-formatting` category declares `inline`, so a formatting tag cannot be added without it. `block` and `section` are still not values of the field. One word per element is not enough for every question of where an element may stand: a display equation sits in a line of text and shows as a block (§"How an element shows"), so a paragraph's line holds it and a bold does not. That answer comes from three facts together: where the element sits, how it shows, and what its holder holds (`contains`). `top` and `named` say what no kind can: that an element is not content at all, but a part of the document or of the tag that holds it.
+
+**Who reads `top` and `named`.** The reader's states will (`design-reader-states-1.md`, accepted in reply 88 to session 41): a tag a state does not recognize is shown as typed, with a warning. Until they are built, no step reads the two values; a test in `packages/enscribe` (`vocabulary-places.test.js`) holds them against every document the project keeps: each element so placed stands where its place allows, or is one of the test's few cases written to show a misplaced tag.
 
 ## How an element shows: `shows_as`
 
@@ -195,7 +215,7 @@ A tag that may hold blocks may also hold inline content standing alone: that is 
 
 **A paragraph holds no heading.** Markdown's own paragraph is checked too: a section inside a paragraph stands where no section may stand, wherever that paragraph is (at the top level, in a footnote, in a theorem). This is how a heading written inside a footnote's sentence is caught: the footnote holds a paragraph, which may stand there, and the paragraph holds the heading. A block inside a paragraph is not this check's: it is split out of the paragraph for rendering (`interpreter.md`, #464), as `<aside | x> more` is. This stays the rule now that no reader puts a Markdown block inside a paragraph (#609), because a block tag written in a sentence is one the author may write (#464), and which blocks may stand in a paragraph is #597's to decide once tags have kinds.
 
-Only the declarations that list the three kinds are read. A declaration that lists child *elements* (`dl` → `dt`, `dd`; `meta` → `title`, `author`, …) is not: those lists describe sometimes what is written, sometimes the structure the pipeline builds, and several are incomplete (#598).
+Only the kinds a declaration lists are read: `[block, li]` is read as `[block]`, the element it names beside the kinds being its own part (§"What a holder names"). A declaration that lists only child *elements* (`dl` → `dt`, `dd`; `meta` → `title`, `author`, …) is not read: it names parts, not kinds.
 
 **What the author sees.** A tag holding a kind its declaration does not name gets one mark in the page and one warning on the stream, made together by one function from one wording:
 

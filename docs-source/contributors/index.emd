@@ -33,7 +33,7 @@ Goals 1 through 3 are achieved; goal 4 is demonstrated for HTML output and for b
 
 <list>
 <li> Replacing markdown for the things markdown already does well.
-<li> Replacing LaTeX for math typesetting (we delegate to KaTeX/MathJax).
+<li> Replacing LaTeX for math typesetting (we hand mathematics to KaTeX).
 <li> Building a parser from scratch (we delegate to the unified ecosystem).
 <li> Inventing yet another markdown flavor with its own bespoke extensions.
 </list>

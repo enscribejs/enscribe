@@ -74,6 +74,12 @@ In a book, chapters — and prefaces, appendices, and parts — source the same 
 <chapter src=populations.emd | Modern populations>
 ```>
 
+A part holds the chapters after it, up to the next part, as LaTeX's <`\part`> does: a
+part written <`<part | Foundations>`> before two chapters holds them. In a book that
+numbers its headings, <`<config +number-sections />`>, the part's heading reads "Part I
+Foundations", the chapters are numbered straight through the book, and a reference to
+the part reads "part I".
+
 In a website, a nav entry names its page's file:
 
 <``` #code:mf-item enscribe |
@@ -101,6 +107,16 @@ The first page of a website's menu is its home page: a visitor at the site's own
 address sees it. To make another page the home page, mark its entry with
 <`+homepage`>, as in <`<item +homepage src=welcome.emd | Welcome>`>. The menu keeps
 its order.
+
+A <`<config>`> written above the menu sets the whole site, as <`<config +sidebar />`>
+does. A <`<config>`> written in the menu, after a page's entry, sets that page alone:
+<`<config theme=tufte />`> after <`<item src=about.emd | About>`> gives the About page
+Tufte's look.
+
+A footer written once, <`<footer src="footer.emd" />`> in the main file, shows the file's
+words under every page, built and live. Its links, pictures and cross-references work
+from every page. A heading, a note or a numbered figure in the footer gets a warning:
+each belongs to one page.
 
 <# <`<include>`>: splice a file, on a line of its own #>
 
@@ -169,8 +185,17 @@ and inside <`chapters/origins.emd`>, beside its own <`figures/`> folder:
 <include src=figures/skull.emd />
 ```>
 
-This is the same rule assets and per-chapter bibliographies already follow — one
-resolution rule everywhere, and the intuition of LaTeX's <`\input`>.
+This is the rule pictures and a chapter's own libraries follow too: one rule everywhere,
+as LaTeX's <`\input`> works.
+
+<b | A name that starts with <`/`>> is read from the project's folder: the folder of the
+article, of the book's main file or of the website's main file. <`<fig src=/img/plot.png | …>`>
+names the same picture from a chapter in any folder. A full path of your computer, such as
+<`/home/me/zotero.bib`>, is not read: copy the file into the project, or name it from where
+it is, with <`../`>. A name is read as a web address is: <`my%20notes.emd`> is the file
+<`my notes.emd`>, and a tail such as <`?v=2`> or <`#intro`> is not part of the name. A
+name with a <`:`> before its first <`/`> is a web address, so a file named
+<`fig:data.csv`> is written <`fig%3Adata.csv`>.
 
 <b | You author once; how the document is delivered does not change where things land.>
 The same assembled document renders as one page or splits into per-chapter pages,
@@ -187,6 +212,16 @@ choices — assembly reconciles them so you don't have to.
 with it is the site's <`assets/icon-512.png`>, and it is named only when the build is
 told where the site is published: <`--site-url https://example.org/`>.
 
+<b | One page as one file.> <`enscribe build index.emd -o site --site-url https://example.org/ --one-file about`>
+writes the page <`about`> again as one file, beside it, with everything it needs inside
+it: a reader can keep it and open it with no network. Its links lead to the published
+site, so the build needs <`--site-url`>.
+
+<b | A live folder.> <`enscribe build index.emd --live -o live`> writes a folder that
+holds every file of the site, each at its own path, every file its pages read, show or
+link to, and a page that makes the site in the browser. Put the folder on a server and
+open it.
+
 <# A file named by a web address #>
 
 A document can name a file by its web address. What Enscribe does with it depends on
@@ -199,8 +234,8 @@ web. The page shows a box in its place, and a website's page shows the page that
 not be loaded. The run says why. Download the file into the project, and name it there.
 <li> <b | A file the document uses> — a library, a citation style, a table's data — is
 fetched when Enscribe builds the document, and the build says that it fetched it. A page
-made as one file, and a live folder of an article or a book, hold a copy, so they show it
-with no network; any other page fetches it when it opens.
+made as one file, and a live folder of an article, a book or a website, hold a copy, so
+they show it with no network; any other page fetches it when it opens.
 <li> <b | A file the page shows or links to> — a picture, a website's icon, a link —
 keeps its address, and the reader's browser loads it. A page made as one file carries
 each picture it shows that the build could fetch.

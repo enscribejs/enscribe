@@ -142,7 +142,7 @@ With a half-life of 6.5 minutes, <$k$> is about 0.107 per minute.
 </data>
 </code-block>
 
-The <`<config>`> line numbers what Quarto numbers (what carries a label) and gives each kind of reference Quarto's word ("Figure", "Equation"). Quarto's labels take Enscribe's prefixes: <`fig-curve`> is <`fig:curve`>, <`eq-cooling`> is <`eqn:cooling`>.
+Enscribe numbers what carries a label, as Quarto does, so the equation and the figure have their numbers. The <`<config>`> line gives each kind of reference Quarto's word ("Figure", "Equation"). Quarto's labels take Enscribe's prefixes: <`fig-curve`> is <`fig:curve`>, <`eq-cooling`> is <`eqn:cooling`>.
 
 <## R Markdown ##>
 

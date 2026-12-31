@@ -162,6 +162,8 @@ work of one library, give the library a label, <`<library #mine bibtex>`>, and n
 <`<bibliography references-from=@mine />`>. Enscribe also reads the older <`<bibliography type=full />`>, and writes
 it as <`references-from=library`>.
 
+A link to a work's entry in the list is written to its address, <`ref-`> and the work's key: <`<a href=#ref-reed2019 | Reed and Vale>`>. In a book cut into pages, or on a website, the link goes to the page that holds the list. A work that stands in two lists has the address <`ref-reed2019-2`> in the second.
+
 <# Choosing a citation style #>
 
 With no setting, Enscribe writes citations and the list in the APA style. To choose another style,

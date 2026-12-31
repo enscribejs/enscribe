@@ -163,8 +163,8 @@ or a markdown <`-`>), and an item runs until the next marker — so nesting is j
 </list>
 
 The inner list there is <`<list ordered>`>, so it numbers while the outer stays
-bulleted. <`marker=`> (any CSS <`list-style-type`>), <`start`>, and <`reversed`>
-are there when you need them.
+bulleted. <`marker=lower-roman`> sets the style of the markers, <`start=3`> the first
+number, and <`+reversed`> counts down, when you need them.
 
 <# Data, as a table #>
 
@@ -182,8 +182,8 @@ Canonical,most,yes,yes
 ```>
 
 The first line is the header; each line after it is a row. The <`caption`>
-attribute is rendered below the table, and the id, <`#tab:layers`>, gives the
-table its number, which Enscribe adds for you. Rendered, it is:
+stands above the table, and the id, <`#tab:layers`>, gives the table its number,
+which Enscribe adds for you. Rendered, it is:
 
 <table #tab:layers csv caption="The three authoring forms compared. All three compile to identical eHTML, so the choice between them is ergonomic, not semantic.">
 Form,Keystrokes,Carries an id,Round-trips from eHTML
@@ -203,8 +203,8 @@ id, as this one has, and it is numbered as well — you never type the number.
 Without an id it has no number, unless you ask for one: <`+numbered`> on the
 figure, or numbering turned on for every figure. Figures, tables, code blocks,
 and the rest share this one <i | frameable> capability, so they all behave the
-same way: caption below, the number folded into it when there is one, an
-optional border. The image source can be a local path or a URL:
+same way: a caption, with the number at its start when there is one, and an
+optional border. A figure's caption stands below it, and a table's above it. The image source can be a local path or a URL:
 
 <fig #fig:pipeline src=pipeline.svg | The Enscribe pipeline in one breath — shorthand is parsed, <i | lifted> to canonical eHTML, then rendered to themed HTML, with JATS export hanging off the same canonical form.>
 
@@ -307,6 +307,4 @@ away: press <b | Edit>, keep editing, and watch what changes.
 </library>
 </data>
 
-<bibliography>
-
-</bibliography>
+<bibliography | References>

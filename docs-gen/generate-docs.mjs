@@ -57,6 +57,7 @@ import { PANDOC_KINDS, EXT_TO_TABLE, tableFor, EXT_TO_FORMAT, PANDOC_WRITERS } f
 import { exportTableFor } from '../packages/cli/src/pandoc-export.js';
 import { DISPOSITIONS, labelOf } from './disposition-labels.mjs';
 import { readmeOfRepository } from './readme-words.mjs';
+import { upgradePage } from './upgrade-page.mjs';
 import { rewriteSource } from '../packages/cli/src/cli.js';
 import { buildDocumentPipeline } from '../packages/cli/src/render-document.js';
 import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
@@ -142,10 +143,11 @@ const ARGUMENT_CONVENTIONS =
   'Every element takes the same shape of arguments — **positionals**, **keywords** (`key=value`), ' +
   'and **boolean flags**. A boolean is always named for its positive (on) sense and toggled with the ' +
   'sign: `+name` turns it on, `-name` turns it off (`+numbered` / `-numbered`, `+listed` / `-listed`), ' +
-  'and a bare `name` means `+name`. There is never a negatively-named boolean to guess. The **default ' +
+  'and a bare `name` sets nothing: the run warns, and says what to write. There is never a negatively-named ' +
+  'boolean to guess. The **default ' +
   'is chosen per element, independent of the name**: a positively-named boolean may default *on* — a ' +
   '`<section>` is `listed` and `numbered`, so you opt out with `-listed` / `-numbered` — or *off* — a ' +
-  '`<proof>` is numbered only when you add `+numbered`.';
+  '`<proof>` is numbered only when it has a label or you add `+numbered`.';
 
 // ── canonical elements + alias map ───────────────────────────────────────────
 // Canonical = the VOCABULARY keys that name their own source file. Aliases (quote, figure)
@@ -1169,4 +1171,9 @@ for (const s of surfaces) {
 // (notes/specs/documentation.md, "The README's words").
 writeFileSync(join(ROOT, 'README.md'), readmeOfRepository(ROOT));
 
-console.log(`[docs-gen] generated ${pageCount} pages across ${surfaces.length} surfaces, the What translates page (${interchange.linked} issue numbers linked) and the README's words; ${canonicalNames.length} canonical elements (${elementCount / surfaces.length} per surface), ${Object.values(aliasesByCanonical).flat().length} aliases (${Object.entries(aliasesByCanonical).flatMap(([c, as]) => as.map((a) => `${a}→${c}`)).join(', ')}).`);
+// The page "Upgrading", made from the changelog's tables "What breaks" (notes/specs/documentation.md, the page table):
+// the changelog holds each row once, and this writes the page from it.
+const rootVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+writeFile(join(DOCS, 'upgrading'), 'index.emd', upgradePage(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8'), rootVersion));
+
+console.log(`[docs-gen] generated ${pageCount} pages across ${surfaces.length} surfaces, the What translates page (${interchange.linked} issue numbers linked), the Upgrading page and the README's words; ${canonicalNames.length} canonical elements (${elementCount / surfaces.length} per surface), ${Object.values(aliasesByCanonical).flat().length} aliases (${Object.entries(aliasesByCanonical).flatMap(([c, as]) => as.map((a) => `${a}→${c}`)).join(', ')}).`);

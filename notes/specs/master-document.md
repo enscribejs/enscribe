@@ -656,7 +656,7 @@ Site chrome is minimal and mostly metadata:
   site alike: `<meta type=website icon=assets/mark.svg .logo>` marks the icon as a one-colour mark,
   drawn light on a dark page, with the same marking as a picture on a page (`render-quality.md`,
   `RQ-FRM-S8`; #829). One way to say "this is a one-colour mark".
-- `<footer src="footer.emd">` is the **site-wide** footer, declared once in the master (like the nav, it is not
+- `<footer src="footer.emd" />` is the **site-wide** footer, declared once in the master (like the nav, it is not
   per-page). Every page of the built site and of the live copy shows it, below the page and in the page's room
   (#1052): beside a sidebar it stands in the room the sidebar leaves, as the page does, at most 84rem wide in its
   middle (`.enscribe-site-footer`); where the sidebar stands above the page, in a narrower window, and on a site

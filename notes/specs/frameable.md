@@ -50,8 +50,9 @@ Every frameable element carries the identical attribute set:
   target that is not numbered, a blank link: xref.md, "Labeled element that is
   not numbered"; #843).
 - **`title`** — optional title rendered at the top of the element.
-- **`caption`** — optional caption rendered at the foot of the element,
-  with the number-and-label prefix folded in when numbered.
+- **`caption`** — optional caption rendered at the foot of the element, and above the rows of a
+  table (HTML's `<caption>`, first in the table; `default.css`), with the number-and-label prefix
+  folded in when numbered.
   (`title` is **phrasing** content (a single-line heading, stays bare inline); `caption` and the
   frameable *body* — `<fig>` / `<frame>` — are **flow**, so a single-paragraph caption or body wraps
   in `<p>`, identically across the `<caption>` child / pipe-content / `caption=` kwarg authoring forms

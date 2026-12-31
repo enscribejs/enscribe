@@ -8,6 +8,7 @@
 	<item src="home" +homepage | Home>
 	<nav-group +dropdown title="Usage">
 		<item src="authoring-guide" | Authoring Guide>
+		<item src="upgrading" | Upgrading>
 		<item src="html-documents" | Writing in HTML>
 		<item src="theming" | Theming>
 		<item src="enscribe-vocabulary" | Enscribe Shorthand Vocabulary>

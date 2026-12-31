@@ -129,7 +129,7 @@ Stencila,Yes,"TeX, AsciiMath or MathML; the examples show numbers. <a https://st
 
 <table csv +parse-text>
 Tool,Grade,"Why, and where we read it"
-Enscribe,Yes,"Theorems, definitions and proofs are built in. Enscribe numbers them, and you refer to one by its label. See <a what-works#ww-theorems | What Works Today>, row “Theorems, definitions and proofs”."
+Enscribe,Yes,"Theorems, definitions and proofs are built in. Enscribe numbers one that has a label, and you refer to it by that label. See <a what-works#ww-theorems | What Works Today>, row “Theorems, definitions and proofs”."
 Quarto,Yes,"Built in, eleven kinds; proofs are not numbered. <a https://quarto.org/docs/authoring/cross-references.html | Its documentation>, read 22 December 2026."
 R Markdown,Partly,"Only with bookdown. <a https://pkg.yihui.org/bookdown/markdown-extensions-by-bookdown.html | Its documentation>, read 22 December 2026."
 Jupyter,Partly,"Only with an extension or Jupyter Book. <a https://github.com/jupyter-book/jupyterlab-myst | Its documentation>, read 22 December 2026."

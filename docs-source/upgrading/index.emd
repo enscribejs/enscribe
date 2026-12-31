@@ -1,0 +1,178 @@
+<meta type=article slug=upgrading>
+<title | Upgrading>
+</meta>
+
+<config toc-location=right +toc />
+
+A version of Enscribe can change what a document written for the version before it shows. For each version, this page lists every such change: what you wrote or saw, what you see now, and what to do. A row is also a change a script that calls the package must follow. The changelog lists every other change.
+
+<# From 0.5.1 to 0.6.0 #>
+
+<## Settings ##>
+
+<table md>
+| In 0.5.1 you wrote, or saw | In 0.6 | What to do |
+|---|---|---|
+| `<config toc />`, `<config editable />`, `<config number-figures />`, `<details open>`, `<section numbered>`, `<list ordered reversed>`: a bare name turned the setting on | `<config +toc />`, `<config +editable />`, `<config +number-figures />`, `<details +open>`, `<section +numbered>`, `<list ordered +reversed>`. A bare name sets nothing, and the run warns at its line. | Add `+` before the name, or write `toc=true`. `-toc` turns it off. A word that is a value, such as `ordered` in `<list ordered>` or `csv` in `<table csv>`, takes no sign. |
+| `<config +toc />`: a signed setting inside `<config>` did nothing | It turns the setting on. | Take out a signed setting you do not want. |
+| `<config toc=yes />` turned the list on; `toc-location=Left` was read as `left`; a wrong `strict-mode` word kept an earlier mode | A setting given a value it does not take keeps its default (`toc=yes` gives no list), and the run warns. | Write a value the setting takes: `toc=true`, `toc-location=left`. |
+| `<appendix numbered=false \| Extra>`, and in a book `<chapter listed=false \| …>`: the setting was ignored | The setting works as `-numbered` and `-listed` do: the part leaves the numbering or the contents. | Remove the setting where the part should be numbered or listed. |
+</table>
+
+<## Writing a book ##>
+
+<table md>
+| In 0.5.1 you wrote, or saw | In 0.6 | What to do |
+|---|---|---|
+| `<part \| The First Part>` took a chapter's number ("2 The First Part"), and every chapter after it was one higher | A part holds the chapters after it, as in LaTeX. In a book that numbers its headings, its heading reads "Part I", and the chapters are numbered straight through the book. | Check text that names a chapter by its number. A reference to a part reads "part I". |
+| In a book numbered by chapter, an appendix's figure read "Figure 2.3", and the first box of chapter 2 read "Box 2.2" | Every numbered kind counts within its chapter: "Figure A.1" in an appendix, "Box 2.1". A chapter after a `-numbered` chapter keeps its own number. | Nothing. `<config counter-reset-scope=none />` gives one count through the book. |
+| A file name that starts with `/`, such as `/img/plot.png`: the command line read it from the main file's folder (on a website, from the page's own folder), and a page asked the server's top | Every page reads it from the project's folder: the folder of the article, of the book's main file or of the website's main file. | On a website's page in a folder, write the name from the site's folder (`/guide/img/plot.png`), or without the `/`. |
+| `<include src=https://example.org/part.emd />`, or a chapter's `src` given as a web address: a live folder, a one-file page and the editor showed the part | No page reads a part named by a web address. A box stands in its place, and the run says to download the file. | Download the file into the project, and name it there. |
+| `<a notes.pdf \| the notes>` in `ch/one.emd` pointed to `notes.pdf` beside the book's main file | It leads to `ch/notes.pdf`, as a picture's name does. | Keep the file beside the chapter, or name it from the project's folder: `/notes.pdf`. |
+| `<a two.html \| next>` in a chapter led to the built chapter page `two.html` | The name is read from the chapter's folder, so the link misses the built page. | Link to the chapter by its label: `<xref @ch:two>`. |
+| A picture in a table's cell, a table's caption or a box in `ch/one.emd`, named from the main file's folder: `ch/mug.png` | A picture a chapter names is looked for in the chapter's folder there too. | Write the name from the chapter's folder: `mug.png`. |
+| `<include src=part.emd />` inside a box, a quotation or a list item showed as typed, with "unknown tag" | An include is followed only on a line of its own, outside any tag. Elsewhere a box says it is not followed, and the run says so once, with its line. | Put the include on a line of its own, or move the box with its text into the included file. |
+</table>
+
+<## A website ##>
+
+<table md>
+| In 0.5.1 you wrote, or saw | In 0.6 | What to do |
+|---|---|---|
+| A page's address came from its place in the menu: `about/known-rough-edges/` | A page is built where its file stands: `guide/intro.emd` at `guide/intro.html`, a folder's `index.emd` at `guide/`. Old addresses are not forwarded. | Change links from other sites. To keep a folder's address, keep the page as `index.emd` in that folder. |
+| The menu's first page was the home page; `+homepage` was not read | The page whose menu item carries `+homepage` is the home page. With no item marked, the first page is. | Mark the home page's item `+homepage`, or remove a mark you do not mean. |
+| A page kept in a folder took every file of that folder into the built site | The build publishes only the files the pages show or link to, and the whole `assets/` folder. A table's data file, whose rows are written into the page, is not published. | Put a file that no page names, but that should be published, in `assets/`. |
+| Two pages, or a page and a file the build writes, landing at one place: one was written over the other, with no warning | The build stops before it writes anything, and names both. | Rename one of the two. |
+| A `<config>` after a page's item in the menu also set the site's settings | It sets that page's settings only. | Write the site's settings (`+editable`, `+sidebar`) above the menu. |
+| A file the menu named twice was built twice | It is one page, and both items lead to it. Text written after the second item is not shown, and the build says so. | Move that text after the first item. |
+| A menu item naming a file outside the site's folder (`../notes/page.emd`) was built | It is not built. The page shows that it failed, and the build says why. | Move the file into the site's folder. |
+| A page named without its ending, `<item src="sub/page">`, read the files it names from the site's folder | It reads them from its own folder, `sub/`. | Name a file at the site's top from `/`: `/part.emd`. |
+| `enscribe build --live` put each page in a folder named after its menu item (`home.emd/index.emd`) | The live folder holds each file at its own path, as the site's folder does: `home.emd`, `sub/page.emd`. Reader addresses such as `?page=home` stay the same. | Change a script that reads the live folder. |
+| `<footer src="footer.emd">` in the main file: the built site showed no footer, and the live copy said "footer failed to load" | The footer shows on every page. A heading, a note or a numbered figure in it gets a warning. | Write the footer `<footer src="footer.emd" />`, and take such parts out of its file. |
+| The live copy kept the default theme; a page's own theme was laid over the site's | The live copy takes the main file's theme. A page that sets its own theme, `theme=default` included, shows that theme alone. | Take `theme=` off a page that should follow the site. |
+| A link to an id on its own page went to a later page that wrote the same id | It stays on its own page. | Nothing. The build warns of the id written twice. |
+| `<config playground=https://… />` drew an "Open in playground" link | The setting is gone, and the run warns of a setting it does not know. | Remove it. `<config +editable />` in the main file gives every page its own editor. |
+| `<a αρχή \| …>`, one lower-case word in another script, was an ordinary address | It links to the website's page of that name. Off a website it goes nowhere, with a warning. | For an ordinary link, write the file's name with its ending: `αρχή.html`. |
+| `<a install \| the install page>` in a document that is not a website: no warning; with no words, it showed nothing | The run says the link goes nowhere. A link with no words shows `install`. | Write the file's name with its ending, or a full address. |
+</table>
+
+<## Tables ##>
+
+<table md>
+| In 0.5.1 you wrote, or saw | In 0.6 | What to do |
+|---|---|---|
+| A JSON or YAML table showed `5.0` as 5, `010` as 10, `1e3` as 1000, and an empty value as "null" | It shows each value as you wrote it, as a CSV table does. | Write each value as it should show. |
+| A YAML table with a type tag such as `!!int` | It shows no rows, and says why. | Remove the type tags. |
+| A JSON or YAML table put a column named like a year (`2023`) first | Its columns keep the order you wrote. | Nothing; check the table. |
+| A JSON or YAML cell holding a list or a map showed its items joined by commas, or "[object Object]" | The cell is empty, and the table names its row and column. | Write one value in each cell. |
+| In a strict document, `**bold**` in a cell of a data table, an HTML table or a `<table md>` was bold | A cell reads as the rest of the document: no Markdown. | Write the tag: `<b \| bold>`. |
+| `+parse-text` or `parse-columns` on a table loaded from a file did nothing; a data table's header row showed as typed | They read a file's rows too, and `+parse-text` reads the header row: `*Crop*` shows in italics. | Remove `+parse-text` where the cells should show as typed. |
+| A row with more or fewer values than the header row; words after the bar of a table with `src=`: nothing was said | The run warns, and for the words says how to write a caption. | Even out the row. Write the caption as the run says. |
+| `<table src=fig:data.csv />` read the file | A name with a `:` before its first `/` is a web address, and is not found. | Write the `:` as `%3A`: `fig%3Adata.csv`. |
+| A stylesheet that names `caption.title` | A table's title is a `<p class="title">` inside its one `<caption>`. | Write `caption > .title`. |
+</table>
+
+<## Citations and references ##>
+
+<table md>
+| In 0.5.1 you wrote, or saw | In 0.6 | What to do |
+|---|---|---|
+| `<ref @fig:cup>` | `<xref @fig:cup>`. `<ref>` gets the warning for a tag Enscribe does not know. | Search for `<ref` and write `<xref`. |
+| `<config ref-prefix-fig="Fig." />` | `<config xref-prefix-fig="Fig." />`. The old name gets the warning for a setting Enscribe does not know. | Search for `ref-prefix-` and rename it. |
+| `<ref @fig:off>` to a figure with no number showed "off", the end of its label | `<xref @fig:off>` shows a short blank with a line under it. | Give the link its words: `<xref @fig:off \| the cup>`. |
+| The list of references held every work in the bibliography file | It holds only the works the document cites. | To list every work, write `<bibliography references-from=library />`. |
+| A document that cited works and wrote no list got one at its end | It shows no list, and the run warns and says where to write one. | Write `<bibliography />` where the list should stand. |
+| Every list had the heading "References"; `<config bibliography-heading=… />` set it | A list has a heading only when you give it a title. `bibliography-heading` is gone, and the run says what to write. | Write `<bibliography -listed \| References>` (without `-listed`, the contents list it). |
+| `<bibliography />` written between two sections was moved after the last section | It stands where you write it, in the section above it. | To keep it at the end, write it after the last section's words. |
+| In a book, a list with no title, written in a chapter or by the main file after a chapter's file, went to the end of the book | It stands where you write it, in that chapter. | Give it a title in the main file, `<bibliography \| References>`. In a book in one file, write `<book-part type=bibliography -numbered \| References>` before it. |
+| A list written in a chapter, or in a chapter's file, held only that chapter's works | It holds every work the document cites. | Label the chapter and name it on the list: `<chapter #ch:one \| Otters>` … `<bibliography references-from=@ch:one />`. |
+| `<bibliography type=hybrid>` did nothing | The list holds every work cited, and the run says the setting is gone. | Write two lists: `<bibliography />` and `<bibliography references-from=library />`. |
+| A second `<bibliography />` showed nothing; every entry's address was `ref-KEY` | Every list is filled. A work's entry in a later list has the address `ref-KEY-2`. | Check links to `#ref-KEY` that mean a later list. |
+| `<config citation-style=ieee />` or `chicago-author-date` was taken with no warning, and the page showed APA | The page still shows APA, and the run warns, naming `apa`, `vancouver` and `harvard1`. | Write one of those, or the path of a CSL file: `citation-style=styles/ieee.csl`. |
+| A `<library>` holding a DOI or a Wikidata id was fetched from the web | It is not read, and the run says so. | Write the work's entry in BibTeX. |
+| `<library src=/home/me/zotero.bib />`: a full path of your computer was read | The name is read from the project's folder, so the file is not found, and the run says where it looked. | Copy the file into the project, or name it by climbing out of the folder: `../../zotero.bib`. |
+| A heading "Résumé" had the address `#sec:r-sum`; on a numbered page with its contents at the side, `#sec:1results` | `#sec:résumé` and `#sec:results`. Of two headings with the same words, the later one gets `-2`. | Change links from elsewhere. An id you write yourself never changes. |
+| `<a href=#sec:nowhere>`: nothing was said | The run warns of a link to a place that no page holds. | Correct the address. |
+</table>
+
+<## Figures, notes, mathematics and boxes ##>
+
+<table md>
+| In 0.5.1 you wrote, or saw | In 0.6 | What to do |
+|---|---|---|
+| `<fig src=cup.png \| A cup>` read "Figure 1."; tables, equations, theorems, definitions, examples and minipages were numbered with no label; a table with no caption read "Table 1." | An item is numbered only with a label (`#fig:cup`), with numbering on for its kind, or with `+numbered`. A theorem with no number reads "Theorem." | Add a label, or write `<config +number-figures +number-tables +number-equations +number-theorems +number-definitions +number-examples +number-minipages />`. |
+| A box, a remark or a proof with a label had no number, and a reference to it printed the end of its label ("one") | It is numbered, and a reference prints "remark 1". | Write `-numbered` on it to keep the 0.5.1 look. |
+| `<$$ #eq:mass \| E = mc^2 $$>` or `<$ .key \| x $>`, written by hand or by `lift` or `enscribe import` | `<display-math #eq:mass>E = mc^2</display-math>`, `<inline-math .key>x</inline-math>`: a sign takes no settings. The old form shows KaTeX's red error, and a reference to its label is said not found; nothing says why. | Search for `<$$ #`, `<$$ -` and `<$ .`, and rewrite each as the named tag. |
+| `$$x^2$$` in a sentence was a small formula in the line | It is a centred display, as `<$$x^2$$>` is. | Write `$x^2$` for a formula in the line. |
+| `<eqnarray>` set its rows in pairs of columns | It sets three columns, right, centre and left, as LaTeX does. | Nothing; check that the rows line up as you want. |
+| A stylesheet that names `<theorem data-name>`, `figcaption > p`, `figcaption.title` or the pieces of a note in the list of notes | A theorem's name is `<theorem-name>` in its label. A one-paragraph caption has no `<p>` and stands on its label's line. A figure's title is `<p class="title">`. A note in the list is one `<p>`. A captioned diagram stands in a `<figure>`. An item holding one paragraph has no `<p>`. | Change the stylesheet, for example `figure > .title` for `figcaption.title`. |
+| The first note in `<minipage #mp:начало>` had the id `mp-note-1`; `#mp:x` and `#mp-x` gave their notes the same ids | Ids inside a box keep its id's letters: `mp-начало-note-1`. The later of two such boxes gets `-2`: `mp-x-2-note-1`. | Change links that point into such a box. |
+| A `<title>` inside a `<theorem>` | The run warns that a `<title>` is not the theorem's name, and its words stay in the statement. | Write the name as `name="…"` or as a `<name>` child. |
+</table>
+
+<## Lists and code ##>
+
+<table md>
+| In 0.5.1 you wrote, or saw | In 0.6 | What to do |
+|---|---|---|
+| `` <` python \| x = 1 `> `` showed `x = 1` as Python | With a space after the back-tick, everything up to the closer is code: `python \| x = 1`. | Write the language right after the back-tick: `` <`python \| x = 1 `> ``. |
+| `<code \| a\\b>` showed `a\b` | A backslash in `<code>` and the other tags that keep their words as typed is a plain backslash: `a\\b`. | Write one backslash. |
+| Words after a code fence's language were ignored with no warning | The fence's first line is read like a code tag's opening. Words it cannot read, and a `caption=` or `title=` on a code block, are named in the run. | Caption a listing as the run says. |
+| `- [ ] to do` drew a checkbox | It prints `[ ] to do` as typed. | No form draws a checkbox. |
+| Words before a list's first item were lost; a heading in an item took in the rest of the list; `<li>` outside a list showed as `<list-item \| >` | Words before the first item stand before the list, with a warning. A heading in an item is an ordinary line, with a warning. `<li>` outside a list shows as written, with a warning. | Move such words and headings out of the list. |
+</table>
+
+<## The title block ##>
+
+<table md>
+| In 0.5.1 you wrote, or saw | In 0.6 | What to do |
+|---|---|---|
+| A stylesheet that names `meta[data-document-type]` | The title block is `<title-block>`. | Write `title-block`. |
+| `<author \| Jane Goodall>` gave bare text inside `<author>` | `<author><name>Jane Goodall</name></author>`. `lift` and `enscribe import --emd` write `<name \| Jane Goodall>` inside the author. | Change a stylesheet or script that reads the author's text. |
+| `<license href=… \| CC BY 4.0>` in `<meta>` showed in the title block as bare words | It stands at the end of the page, under "Reuse", as a link. In the HTML it is the last child of `<article-back>` or `<book-back>`. | Change a stylesheet that styled it in the title block. |
+| A heading inside an abstract was listed in the contents and had an address | It is not listed, and has no `#` link and no id unless you write one. | Give it an id if a link points to it. |
+</table>
+
+<## Import and export ##>
+
+<table md>
+| In 0.5.1 you wrote, or saw | In 0.6 | What to do |
+|---|---|---|
+| An export to Quarto or Pandoc wrote the list of references under a "References" heading | It writes the list's block with no heading. For a document with no `<bibliography />`, it writes `suppress-bibliography: true`. | Write `<bibliography \| References>` where the list should stand. |
+| An export to LaTeX wrote biblatex's `authoryear`, `ieee` or `numeric` | It writes the style the page shows: `apa` by default. A numbered CSL file goes out as `vancouver`, any other as `authoryear`, with a warning. | Set `citation-style` to the style you want. |
+| Every theorem went to LaTeX numbered, and to JATS with a `<label>` | An unnumbered statement goes to LaTeX as `theorem*`, and to JATS with no `<label>`. | Label the statement, or turn on numbering for its kind. |
+| An export wrote `<eqnarray>` as `aligned` | It writes `\begin{array}{rcl}`. | Nothing. |
+| A book with `<part>` exported | Quarto and Pandoc get each part as an unnumbered chapter. LaTeX gets a reference to a part or a chapter as `\ref`. | Nothing. |
+| An import wrote `<config bibliography-heading=… />` | It writes `<bibliography />` where Pandoc places the list, titled from the heading above it. | Nothing. |
+| `enscribe import-jats` numbered every figure, table and equation | It numbers an item only where its `<label>` gives a number. An import from LaTeX writes one `<config>` line that numbers as LaTeX does. | Nothing. |
+</table>
+
+<## The command line ##>
+
+<table md>
+| In 0.5.1 you wrote, or saw | In 0.6 | What to do |
+|---|---|---|
+| Node.js 22 | Enscribe needs Node.js 22.12 or later. On an older Node 22, npm warns at install, and a page whose music is drawn at build time stops. | Install Node.js 22.12 or later. |
+| `enscribe lift` and `lower` wrote a code block as a Markdown fence, `@fig:x` in quotes, a link with `href=`, on/off settings bare, and a box holding a `$$` formula as `<aside \| <$$x^2$$>>` | They write `` <``` python \| `` with the code on the lines after it, values without quotes, a `\|` only where needed, `<a https://… \| words>`, on/off settings with their sign, and the box's tags on lines of their own. Both print a render's warnings. | Change a script that reads their output. |
+| `enscribe build` printed none of a render's warnings; an unknown escape such as `\q` was marked on the page only | `render` and `build` print these warnings in the terminal, each with its line. | Change a script that expects a quiet run. |
+| A Markdown link, picture or footnote shown as typed, `<img>`, `<h1>`, a ```` ```{r} ```` block or a `\label` in mathematics: nothing was said | The run says so once in each file, and says what to write. | Write what the tip says. |
+| A message about a chapter's file named the main file; one about `/parts/intro.emd` or `parts/my%20intro.emd` named it so | Each message names its file from the folder the command was given: `book/ch1.emd`, `paper/parts/intro.emd`, `paper/parts/my intro.emd`. The page's record of warnings (`data-enscribe-diagnostics`) names no folder of your computer. | Change a script that reads the messages or the record. |
+| An error Enscribe did not expect printed a page of program detail | It prints one line. `ENSCRIBE_STACK=1` prints the detail. | Set `ENSCRIBE_STACK=1` when you need it. |
+| A missing file was said in several ways: "no such file or directory", "HTTP 404 Not Found" | Every message says `file not found` or `folder not found`. | Change a script that matches the old words. |
+| `--pandoc-time` took any whole number above zero | It takes a whole number of seconds from 1 to 86400. | Give at most 86400. |
+| A picture whose path climbs out of the output's folder (`../../pics/a.png`) was written outside it | It is not copied, and the run names it. | Keep pictures inside the project's folder. |
+</table>
+
+<## For code that uses the library ##>
+
+<table md>
+| In 0.5.1 you wrote, or saw | In 0.6 | What to do |
+|---|---|---|
+| `renderLiveArticleEditView`, `renderLiveChapterEditView`, `renderLiveChapterPreviewBody`, `enscribeListStructuring` and `ENSCRIBE_SOURCE_HANDLERS` from `@enscribejs/enscribe`; `readTableData`, `parseTableData`, `buildTableBodyHast` (`…/interpreter/handlers/table`); `FRAMEABLE_LIFTABLE`, `getFrameableLiftSpec`, `isFrameableLiftable` (`…/core/frameable-elements`); `booleanValuesOf`, `configValueSpellings` (`…/interpreter/lib/config-options-doc`) | Gone. | Remove the import. |
+| The shell writers' `headExtra` option; `composeWebsiteShellPage`'s `playgroundHref`; `collectDslNames`' second argument; `loadRows`' `complete` option (`@enscribejs/ehtml/interchange`) | Gone. `loadRows` holds every converter to its whole table. | Remove them from the call. |
+| `…/interpreter/plugins/ref-resolution`, `enscribeRefResolution`, `…/core/ref-prefixes`, `harvestCrossRefRegistry`, `ENSCRIBE_CROSSREF_REGISTRY` | `…/interpreter/plugins/xref-resolution`, `enscribeXrefResolution`, `…/core/xref-prefixes`, `harvestXrefRegistry`, `ENSCRIBE_XREF_REGISTRY` | Rename them. |
+| In the HTML, a cross-reference's class `ref` (`ref-error`), `data-ref-type`, `data-ref-format`, `??ref: fig:none??`, the message kind `ref:target-not-found`; the vocabulary entry `ref` in `@enscribejs/ehtml` | `xref` (`xref-error`), `data-xref-type`, `data-xref-format`, `??xref: fig:none??`, `xref:target-not-found`; the entry `xref`. Fewer kinds are numbered by default in the vocabulary. | Rename them. |
+| `assign({ position })` in `…/core/registry.js`; `onCollision` given `position` | `assign({ node })`, and `onCollision` is given `node`. A call with `{ position }` gets no error, but its entry has no position. | Pass `{ node }`. |
+| The parser's tree (`@enscribejs/enscribe/parser`) read the emphasis, code and tags in a Markdown table's cell | A cell holds its words as one piece of text: `\| *a* <b \| x> \|` gives `*a* <b \| x>`. | Run the whole pipeline (`buildEnscribePipeline`) to have a cell read. |
+| `liftToCanonicalMdast` gave a formula written between two `$$` lines alone | The formula stands in a paragraph of its own. | Change a script that expects it alone. |
+</table>

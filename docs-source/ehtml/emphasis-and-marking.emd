@@ -9,7 +9,7 @@ Marks the author places on their own words — emphasis and the small typographi
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `title` | kwarg |  | The abbreviation's expansion. |
+| `title` | kwarg |  | The abbreviation spelled out, shown when the reader rests the pointer on it. |
 </table>
 
 Produced by: canonical <`<abbr>`>.
@@ -49,7 +49,7 @@ has already been introduced earlier in the document.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `keyword` `product-name` `lead` `offset` `other` |  |
+| `type` | kwarg | `keyword` `product-name` `lead` `offset` `other` | Why the words are bold, where they are no more important than the text around them. |
 </table>
 
 Produced by: canonical <`<b>`>; markdown <`**bold**`> or <`__bold__`>.
@@ -127,7 +127,7 @@ tag. \<em\> is reached only by the explicit form.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `foreign` `taxonomic` `technical` `thought` `ship-name` `other` | Optional classification of the italic's role. |
+| `type` | kwarg | `foreign` `taxonomic` `technical` `thought` `ship-name` `other` | Why the words are in italics, such as a foreign word or a species name, for screen readers and stylesheets. |
 </table>
 
 Produced by: canonical <`<i>`>; markdown <`*slanted*`> or <`_slanted_`>.
@@ -207,8 +207,8 @@ individual keys, both monospace.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `what` | kwarg |  | What was lost, as the importer names it. |
-| `line` | kwarg |  | The line of the source the lost thing stood on, where the importer's reader gives one (the JATS importer's XML parser does; Pandoc's tree has no positions). |
+| `what` | kwarg |  | What the import could not bring in, as the importer names it. |
+| `line` | kwarg |  | The line of the imported file the lost thing stood on, where the importer knows it: a JATS import gives one, a Pandoc import does not. |
 </table>
 
 Produced by: canonical <`<lost>`>.
@@ -264,7 +264,7 @@ display artifact); \<output\> is the result of a computation
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `outdated` `retracted` `deleted` `other` |  |
+| `type` | kwarg | `outdated` `retracted` `deleted` `other` | Why the words are struck through. |
 </table>
 
 Produced by: canonical <`<s>`>; markdown <`~~struck~~`>.
@@ -490,7 +490,7 @@ prose, without re-asserting the introduction.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `misspelling` `proper-name` `editorial-correction` `other` |  |
+| `type` | kwarg | `misspelling` `proper-name` `editorial-correction` `other` | Why the words are underlined. |
 </table>
 
 Produced by: canonical <`<u>`>.

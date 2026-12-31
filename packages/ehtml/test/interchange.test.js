@@ -415,16 +415,28 @@ provoke('a `macro` with space round it', 14, (f) => { extRow(f, 'appendix').macr
   files.ext.import.push({ id: 'list', from: 'Span[id=enscribe:list]', example: '\\printbibliography', disposition: 'maps', to: 'section',
     macro: '\\newcommand{\\printbibliography}[1][]{{}\\hypertarget{enscribe:list}{#1}}' });
   files.ext.import.push({ id: 'bounded', from: 'MacroAlreadyDefined[command=\\pandocbounded]', example: 'x', disposition: 'maps', to: 'section',
-    macro: '\\newcommand{\\pandocbounded}[1]{#1}', note: 'Measured with Pandoc 3.10; the upstream report is on the list of #654.' });
+    macro: '\\newcommand{\\pandocbounded}[1]{#1}', 'measured-with': '3.10', 'upstream-report': '654' });
   const { errors } = compile(files);
   check('check 14 accepts a mark that carries text, a default for the first argument, and a command of Pandoc\'s template in its own row', errors.length === 0, errors.map((e) => e.message).join(' | '));
 }
-const withBounded = (f, row) => f.ext.import.push({ id: 'bounded', from: 'MacroAlreadyDefined[command=\\pandocbounded]', example: 'x', disposition: 'maps', to: 'section',
-  macro: '\\newcommand{\\pandocbounded}[1]{#1}', note: 'Measured with Pandoc 3.10; the upstream report is on the list of #654.', ...row });
+// The facts a line that reads a command as its argument rests on are fields of its row (review 4, row 18.8); a field
+// given `undefined` here is left out of the row.
+const withBounded = (f, row) => f.ext.import.push(Object.fromEntries(Object.entries({ id: 'bounded', from: 'MacroAlreadyDefined[command=\\pandocbounded]', example: 'x', disposition: 'maps', to: 'section',
+  macro: '\\newcommand{\\pandocbounded}[1]{#1}', 'measured-with': '3.10', 'upstream-report': '654', ...row }).filter(([, v]) => v !== undefined)));
 provoke('a line that reads a command as its argument, in a row not keyed by that command\'s entry', 14, (f) => withBounded(f, { from: 'Span[id=enscribe:bounded]' }), { file: 'ext', row: 'bounded' });
 provoke('a line that reads a command as its argument, its row keyed by another command', 14, (f) => withBounded(f, { from: 'MacroAlreadyDefined[command=\\other]' }), { file: 'ext', row: 'bounded' });
-provoke('a line that reads a command as its argument, its row naming no Pandoc version', 14, (f) => withBounded(f, { note: 'The upstream report is on the list of #654.' }), { file: 'ext', row: 'bounded' });
-provoke('a line that reads a command as its argument, its row naming no upstream report', 14, (f) => withBounded(f, { note: 'Measured with Pandoc 3.10.' }), { file: 'ext', row: 'bounded' });
+provoke('a line that reads a command as its argument, its row naming no Pandoc version', 14, (f) => withBounded(f, { 'measured-with': undefined }), { file: 'ext', row: 'bounded' });
+provoke('a line that reads a command as its argument, its row naming no upstream report', 14, (f) => withBounded(f, { 'upstream-report': undefined }), { file: 'ext', row: 'bounded' });
+provoke('a line that reads a command as its argument, its row giving the version and the report in its note alone', 14,
+  (f) => withBounded(f, { 'measured-with': undefined, 'upstream-report': undefined, note: 'Measured with Pandoc 3.10; the upstream report is on the list of #654.' }), { file: 'ext', row: 'bounded' });
+provoke('a line that reads a command as its argument, its version not a version', 14, (f) => withBounded(f, { 'measured-with': 'Pandoc 3.10' }), { file: 'ext', row: 'bounded' });
+provoke('a line that sets a mark, its row giving a Pandoc version', 14, (f) => { extRow(f, 'appendix')['measured-with'] = '3.10'; }, { file: 'ext', row: 'appendix' });
+{
+  const files = valid();
+  withBounded(files, { note: 'Words that name no version and no report.' });
+  const { errors } = compile(files);
+  check('check 14 reads a line\'s facts from its row\'s fields, not from its note\'s words', errors.length === 0, errors.map((e) => e.message).join(' | '));
+}
 provoke('a line that reads a command as its argument, with a default for it', 14, (f) => withBounded(f, { macro: '\\newcommand{\\pandocbounded}[1][junk]{#1}' }), { file: 'ext', row: 'bounded' });
 // #908: a package's line, given only to a document that uses the package (`macro-for`); a command that links its words
 // holds its mark inside the package's own link.

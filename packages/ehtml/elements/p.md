@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "The paragraph's role in the document, for a stylesheet to use."
       maps_to: data-paragraph-type
       values: [normal, lead, intro, abstract, summary, other]
       notes: |

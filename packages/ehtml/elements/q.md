@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     cite:
+      summary: "The address of the source the quotation comes from."
       maps_to: cite
       notes: |
         URL of the source being quoted. Same as <blockquote>'s cite

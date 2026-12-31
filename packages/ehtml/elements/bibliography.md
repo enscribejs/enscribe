@@ -19,6 +19,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     style:
+      summary: "Not used yet: a citation style for this list alone."
       maps_to: data-bibliography-style
       values: [author-year, numbered, footnote, custom]
       notes: |
@@ -27,6 +28,7 @@ enscribe_attributes:
         rendered; typically inherits from the document-level citation-style,
         with this kwarg overriding for the bibliography rendering specifically.
     sort:
+      summary: "Not used yet: the order of the list's works."
       maps_to: data-bibliography-sort
       values: [alpha, citation-order, year, none]
       default: alpha
@@ -37,6 +39,7 @@ enscribe_attributes:
         author-year styles); "citation-order" is the order in which entries are
         first cited (default for numbered styles).
     references-from:
+      summary: "Which works the list shows: every work the document cites, those cited in one labelled chapter or section, or every work of the libraries."
       maps_to: data-references-from
       default: anywhere
       notes: |
@@ -51,6 +54,7 @@ enscribe_attributes:
         or something else, is said, and the list shows no work. The page
         writes the value as written, where it is not the default.
     type:
+      summary: "The older spelling of `references-from`: `full` lists every work of the libraries."
       maps_to: data-bibliography-type
       values: [cited-only, full]
       default: cited-only
@@ -60,6 +64,7 @@ enscribe_attributes:
         gate writes it as references-from.
   booleans:
     numbered:
+      summary: "Whether a titled list's heading is numbered like a section's; a list with no title has no heading."
       maps_to: numbered
       default: false
       notes: |
@@ -70,6 +75,7 @@ enscribe_attributes:
         its depth, and what the list holds after its works is numbered under
         it. A bare list has no title, so the flag does nothing there.
     listed:
+      summary: "Whether a titled list's heading appears in the contents; `-listed` keeps it out."
       maps_to: listed
       default: true
       notes: |

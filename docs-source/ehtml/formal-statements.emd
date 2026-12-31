@@ -9,8 +9,8 @@ Labeled formal units asserted in the argument — theorems, proofs, definitions,
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `name` | kwarg |  | The corollary's name, the "(…)" of "Corollary 1 (…)"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850). |
-| `+numbered` / `-numbered` | flag |  | Whether this corollary is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
+| `name` | kwarg |  | The corollary's name, shown in parentheses after "Corollary 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this corollary is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
 </table>
 
 Produced by: canonical <`<corollary>`>.
@@ -92,8 +92,8 @@ paragraph structure is preserved.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `name` | kwarg |  | The definition's name, the "(…)" of "Definition 1 (…)"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850). |
-| `+numbered` / `-numbered` | flag |  | Whether this definition is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
+| `name` | kwarg |  | The definition's name, shown in parentheses after "Definition 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this definition is numbered; with no flag, the document's `number-definitions` setting decides, then whether it has a label. |
 </table>
 
 Produced by: canonical <`<definition>`>.
@@ -225,8 +225,8 @@ pipe content normally.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `name` | kwarg |  | The example's name, the "(…)" of "Example 1 (…)"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850). |
-| `+numbered` / `-numbered` | flag |  | Whether this example is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
+| `name` | kwarg |  | The example's name, shown in parentheses after "Example 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this example is numbered; with no flag, the document's `number-examples` setting decides, then whether it has a label. |
 </table>
 
 Produced by: canonical <`<example>`>.
@@ -368,8 +368,8 @@ resolve into the entry.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `name` | kwarg |  | The lemma's name, the "(…)" of "Lemma 1 (…)"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850). |
-| `+numbered` / `-numbered` | flag |  | Whether this lemma is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
+| `name` | kwarg |  | The lemma's name, shown in parentheses after "Lemma 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this lemma is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
 </table>
 
 Produced by: canonical <`<lemma>`>.
@@ -409,7 +409,7 @@ an upper bound contains a maximal element.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `name` | kwarg |  | The proof's name, the "(…)" of "Proof (…)"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850). |
+| `name` | kwarg |  | The proof's name, shown in parentheses after "Proof"; like the text, it can hold mathematics, links and citations. |
 | `+numbered` / `-numbered` | flag |  | Whether this proof is numbered; with no flag, it is numbered when it has a label. |
 </table>
 
@@ -465,8 +465,8 @@ intervening text).>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `name` | kwarg |  | The proposition's name, the "(…)" of "Proposition 1 (…)"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850). |
-| `+numbered` / `-numbered` | flag |  | Whether this proposition is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
+| `name` | kwarg |  | The proposition's name, shown in parentheses after "Proposition 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this proposition is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
 </table>
 
 Produced by: canonical <`<proposition>`>.
@@ -506,7 +506,7 @@ $|\langle u, v \rangle| \le \|u\| \, \|v\|$.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `name` | kwarg |  | The remark's name, the "(…)" of "Remark (…)"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850). |
+| `name` | kwarg |  | The remark's name, shown in parentheses after "Remark"; like the text, it can hold mathematics, links and citations. |
 | `+numbered` / `-numbered` | flag |  | Whether this remark is numbered; with no flag, it is numbered when it has a label. |
 </table>
 
@@ -547,8 +547,8 @@ the conclusion fails (consider $f(x) = 1/x$ on $(0, 1]$).
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `name` | kwarg |  | The theorem's name, the "(…)" of "Theorem 1 (…)"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850). |
-| `+numbered` / `-numbered` | flag |  | Whether this theorem is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
+| `name` | kwarg |  | The theorem's name, shown in parentheses after "Theorem 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this theorem is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
 </table>
 
 Produced by: canonical <`<theorem>`>.

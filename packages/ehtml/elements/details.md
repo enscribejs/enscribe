@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   booleans:
     open:
+      summary: "Whether the disclosure starts open, its body showing, instead of closed."
       maps_to: open
       default: false
       notes: |

@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     type:
+      summary: "The break's role, such as a scene break or an ornament, so that a stylesheet can show each kind its own way."
       maps_to: data-hr-type
       values: [scene-break, section-break, ornamental, decorative, other]
       notes: |

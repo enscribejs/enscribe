@@ -17,6 +17,7 @@ enscribe_attributes:
     maps_to: class
   positional:
     - name: format
+      summary: "The language the table's rows are written in."
       kind: word
       values: [csv, tsv, json, yaml, md]
       notes: |
@@ -34,12 +35,14 @@ enscribe_attributes:
         that says which format words a table takes.
   booleans:
     headers:
+      summary: "Whether the first row of the data is a header row."
       handled_by: handler
       default: true
       notes: |
         Whether the first row of the data is a header row. Default true.
         Use -headers to suppress thead generation; rows render as tbody only.
     numbered:
+      summary: "Whether this table is numbered; with no flag, the document's `number-tables` setting decides, then whether it has a label."
       handled_by: handler
       notes: |
         Whether this table is numbered; with no flag and no setting for its
@@ -50,6 +53,7 @@ enscribe_attributes:
         kind (notes/specs/interpreter.md §3.7). It counts in the table sequence,
         and a numbered table carries "Table N." in its caption.
     parse-text:
+      summary: "Whether every cell of a table of data, the header row's too, is read as Enscribe's text instead of shown as written."
       handled_by: plugin
       default: false
       notes: |
@@ -65,6 +69,7 @@ enscribe_attributes:
         or taken from a dataset (#517).
   kwargs:
     parse-columns:
+      summary: "The columns, named by their headers, whose cells are read as Enscribe's text instead of shown as written."
       notes: |
         #21: comma-separated list of column names (by header) whose cells parse
         as Enscribe inline markup, leaving the other columns literal — the common
@@ -75,6 +80,7 @@ enscribe_attributes:
         It applies to a table that loads a file or uses a dataset as to one whose
         rows are written in it (#517).
     caption:
+      summary: "The table's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too."
       role: content
       lifts_to_child: caption
       notes: |
@@ -86,6 +92,7 @@ enscribe_attributes:
         (ruled 2026-12-22, #676). A table has one caption: with this attribute
         written too, a <caption> that opens the body is not shown, and is flagged.
     title:
+      summary: "The table's title, at its head; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: title
       notes: |
@@ -93,6 +100,7 @@ enscribe_attributes:
         `title="…"` is read as the same words in a `<title>` child are
         (notes/specs/recursive-content-spec.md, "Attributes that are content").
     src:
+      summary: "Where the table's rows come from: the path of a data file, from the file that names it, or `@` and a `<dataset>`'s id."
       file: used
       notes: |
         Where the table's data comes from. Either a path to a data file,
@@ -113,6 +121,7 @@ enscribe_attributes:
         whole table, its `<table md>` tag too, in that file, and bring it in
         with `<include src=…>` on a line of its own.
     type:
+      summary: "Not used yet: the table's kind, meant for styling and for the JATS export."
       maps_to: data-table-type
       values: [data, layout, comparison, schedule, results, other]
       notes: |

@@ -867,6 +867,8 @@ keyed.
 | `report` | both | `each`, `summary` (once per run, in one line) or `page` (on "What translates" alone: "The four dispositions") | no; `each`; only with `none`; `page` only on an import row of a format with an outside reader |
 | `macro` | import | one line Pandoc reads before the document, which marks a construct Pandoc's reader skips ("The macro file") | no; only in a file with a `reader` |
 | `macro-for` | import | the file of the package or class whose command the row's `macro` line marks (`RJournal.sty`, `<name>.cls`): the line is given only to a document that uses it ("The macro file", condition 3) | no; only on a row with a `macro` |
+| `measured-with` | import | the version of Pandoc with which the reader's loss was measured, for a line that reads a command of Pandoc's template as its argument (`"3.10"`; "The macro file", its one exception) | exactly on such a row |
+| `upstream-report` | import | the number of the issue that lists the report to Pandoc's project of that loss (`"654"`) | exactly on such a row |
 | `limit` | both | whose limit the loss is: `format` (the other format has no form for it), `reader` (the outside reader or writer, Pandoc, does not hand it over; `note` names the upstream issue when one is known), `language` (Enscribe has no form for it) | no; only with `degrades` or `none` |
 | `back` | export | a selector on the Enscribe side, or `text` | when the format has an import list and something comes back |
 | `round-trip` | export | `maps`, `degrades`, `none` | when the format has an import list |
@@ -1339,8 +1341,10 @@ lets Pandoc's reader keep its own reading of a command Pandoc's writer wrote, an
 command is typesetting only (it bounds a picture to the page, which Enscribe does not
 keep). The rules of such a line:
 - **Its row.** It lives beside one row, keyed by the log's entry for that command
-  (`MacroAlreadyDefined[command=\pandocbounded]`), whose note names the command, the
-  Pandoc version it was measured with and the upstream report (#654). The row says
+  (`MacroAlreadyDefined[command=\pandocbounded]`), which gives, as fields, the Pandoc
+  version it was measured with (`measured-with`) and the issue that lists the upstream
+  report (`upstream-report`, #654); its note names the command and says the same in words,
+  and check 14 reads the fields, never the note (review 4, row 18.8). The row says
   nothing in the run: nothing an author wrote goes unused, and nothing is lost. Every
   other `MacroAlreadyDefined` entry keeps its line.
 - **Only what is measured.** A line only for a command of the template that the export's
@@ -3095,8 +3099,9 @@ The generator refuses to write the module, naming the file and the row, when:
     (`\label{enscribe:…}`, or `\hypertarget{enscribe:…}{…}`, a mark that carries text)
     whose name is the `id` the row's `from` tests, or, for a command of Pandoc's template
     ("The macro file"), is `#1` alone, with one argument and no default, in a row keyed by `MacroAlreadyDefined` for that
-    command whose note names the Pandoc version it was measured with and the upstream
-    report (#654); or two rows' lines define one command, but where each is a different
+    command whose `measured-with` is the Pandoc version it was measured with (digits and dots) and whose
+    `upstream-report` is the number of the issue that lists the upstream report (#654); or a row whose line sets
+    a mark has `measured-with` or `upstream-report`; or two rows' lines define one command, but where each is a different
     package's or class's (`macro-for`), since no document is given both unless it uses
     both. A line whose row has `macro-for` holds nothing but its mark after the empty
     group: `\hypertarget{enscribe:…}{…}` carrying `#1`, `\texttt{#1}` or the words the

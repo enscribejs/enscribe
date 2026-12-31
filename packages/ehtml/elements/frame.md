@@ -15,12 +15,14 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     title:
+      summary: "The title at the top of the frame; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: title
       notes: |
         The title at the top of the frame (the frameable title-top convention);
         like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `title="…"` and a <title> child are read alike (notes/specs/recursive-content-spec.md, "Attributes that are content").
     caption:
+      summary: "The caption at the foot of the frame; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: caption
       notes: |
@@ -28,6 +30,7 @@ enscribe_attributes:
         convention); like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `caption="…"` and a <caption> child are read alike
         (notes/specs/recursive-content-spec.md, "Attributes that are content").
     type:
+      summary: "What the frame holds, such as a note, a warning or a tip, so that a stylesheet can show each kind its own way."
       maps_to: data-frame-type
       notes: |
         Optional classification of what the frame contains (note,
@@ -38,6 +41,7 @@ enscribe_attributes:
         figure[data-frame-type="note"] { … } — not a ".frame" selector.
   booleans:
     numbered:
+      summary: "Whether this frame is numbered among the figures; with no flag, the document's `number-figures` setting decides, then whether it has a label."
       handled_by: handler
       notes: |
         Whether this frame is numbered; with no flag and no setting for its
@@ -47,6 +51,7 @@ enscribe_attributes:
         `number-figures=false`), then its label: the one rule of every counted
         kind (notes/specs/interpreter.md §3.7). It shares the figure count.
     border:
+      summary: "Whether the frame is drawn with an outline; `-border` takes it away, and `border=` with a name, such as `dashed`, picks its look."
       handled_by: handler
       default: true
       notes: |

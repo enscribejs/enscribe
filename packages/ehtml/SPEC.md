@@ -216,6 +216,44 @@ words, and an element whose words neither a slot nor its compartment shows decla
 formula, a note, a citation and a library; `display-math`, `diagram`, `data`, `dataset` and `config` are not on
 them yet.
 
+### A setting's summary (the `summary` field)
+
+Every setting an author writes declares `summary`: one sentence, on one line, that says what the setting does for
+the author, in the author's words: each bare word's entry in `positional`, each entry of `kwargs` and each entry of
+`booleans`. The docs' reference tables show it beside the setting's name, its kind and its values
+(`notes/specs/documentation.md`, the page table). A setting's `notes` stay what they were, written for the code's
+keepers, and no reader takes a sentence out of them. A setting that is declared but not read yet says so in its
+summary ("Not used yet: …"). `test/data.test.js` holds every setting to having a summary of one line, and holds the
+maps `kwargs` and `booleans` to settings only: a block of prose about an element's settings goes in
+`enscribe_attributes.notes` (`config`, #603). The generator of the reference pages stops, naming the setting, when one
+has none (review 4, row 18.1).
+
+### What a shorthand stands for (`shorthand_expansions`)
+
+An entry lists the shorthands that stand for it under `shorthand_expansions`: each with its `shorthand`, the name an
+author writes, and `expands_to`, what that name is, as data. `expands_to` is a mapping of the tag (`tagname`) and,
+where the shorthand gives them, the bare words (`positional`, a list) and the settings (`kwargs`, a mapping) it adds:
+the fields the reading tree gives every tag.
+
+```yaml
+shorthand_expansions:
+  - shorthand: quote
+    expands_to: { tagname: blockquote }
+  - shorthand: chapter
+    expands_to: { tagname: book-part, kwargs: { type: chapter } }
+    html_name: emd-chapter
+  - shorthand: align
+    expands_to: { tagname: display-math, positional: [align] }
+```
+
+Every reader reads these fields, and none takes the expansion apart (review 4, row 18.2): the data-module generator
+makes a shorthand that gives nothing but its tag a second name of that entry (`quote`, `figure`, `math`); the gate reads
+a book part's short names from `book-part`'s expansions that set its `type`, and holds the math environments' to the
+table of environment words; the reader of HTML documents reads a kind with an HTML name of its own (`emd-chapter`) as
+the tag and the settings its expansion gives; the generator of the reference pages says each kind's tag and setting.
+`test/data.test.js` holds each expansion to naming an entry, and to giving only bare words and settings that entry
+takes, with one of its values where it lists them.
+
 ### Where a list tag's list stands on today's page (`list_element`)
 
 `endnotes` and `bibliography` declare `list_element`: the element that holds, on today's page, the list

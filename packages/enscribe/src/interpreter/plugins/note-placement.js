@@ -56,6 +56,7 @@ import { resolveConfigEnum } from '../lib/config-helpers.js';
 import { isBookRegionTag, bookPartUnits, isHeldPart, ownContentEnd } from '../lib/book-regions.js';
 import { notePlacement } from './notes.js';
 import { markMadeFrom } from '../../core/emd-from.js';
+import { sayEmptyList } from '../lib/empty-list.js';
 
 
 // ─── Top-level collection-unit helpers ────────────────────────────────────────
@@ -208,15 +209,21 @@ function findEndnotesWithParent(root, unit = null) {
   return null;
 }
 
-// #406: a placement marker must never render raw. Remove every remaining <endnotes>
-// marker (deep) so a stray, extra, or (on the zero-notes path) empty <endnotes>
-// renders NOTHING rather than leaking a bare `<endnotes></endnotes>` shell. Used
-// both on the zero-notes early return and after residual placement below.
-function sweepStrayEndnotes(treeChildren) {
-  let stray;
-  while ((stray = findEndnotesWithParent({ content: treeChildren }))) {
-    stray.parent.splice(stray.index, 1);
-  }
+// An <endnotes> the author wrote that holds no note shows the empty list's placeholder where it stands, and the run says
+// so once, at the tag's place: what an empty list of references does, from the one place both ask (lib/empty-list.js;
+// Ariel, 31 December 2026, review 5, Q5: "Yes, and yes to placeholder"). The tag never renders raw (#406): it becomes an
+// empty note-list, which the note-list handler fills with the placeholder.
+function emptyNotesAt(at, file) {
+  const marker = at.parent[at.index];
+  sayEmptyList(file, 'endnotes', marker);
+  at.parent.splice(at.index, 1, ...markMadeFrom([makeInternalMarker('__note-list', { classes: ['endnotes'], content: [] })], marker));
+}
+
+// Every <endnotes> still in the tree holds no note: the document has none, or an earlier <endnotes> took them. Each
+// shows the placeholder. Used on the path with no notes and after the residual list is placed below.
+function emptyEveryEndnotes(treeChildren, file) {
+  let left;
+  while ((left = findEndnotesWithParent({ content: treeChildren }))) emptyNotesAt(left, file);
 }
 
 // ─── List-item builder (shared by per-section + residual passes) ──────────────
@@ -286,11 +293,8 @@ export function enscribeNotePlacement() {
   return (tree, file) => {
     const pending = file?.data?.[ENSCRIBE_NOTES_PENDING];
     if (!pending || pending.length === 0) {
-      // #406: with zero notes there is no list to place, but an authored <endnotes>
-      // placement marker must still not render raw ("a marker must never render raw").
-      // Sweep any stray marker(s) so the zero-notes path renders NOTHING, not a bare
-      // <endnotes></endnotes> shell (the leak the #406 investigation found).
-      sweepStrayEndnotes(tree.children);
+      // With no note there is no list to place: an <endnotes> the author wrote shows the empty list's placeholder.
+      emptyEveryEndnotes(tree.children, file);
       return;
     }
 
@@ -395,8 +399,9 @@ export function enscribeNotePlacement() {
     // this branch doesn't fire).
     // Iterate collection units in authored order. #190 <endnotes>: if the unit (chapter)
     // placed an <endnotes> marker, render its collected block AT the marker; else append
-    // at the unit's end (the default). A unit with a marker but no collected notes drops
-    // the empty marker. listClassFor handles the foot/end mix per the chapter-end convention.
+    // at the unit's end (the default). A unit with a marker but no collected notes shows
+    // the empty list's placeholder there (emptyNotesAt). listClassFor handles the foot/end
+    // mix per the chapter-end convention.
     for (const unit of collectionUnits) {
       const unitPending = unitBuckets.get(unit);
       // Only a BOOK collects end-notes per chapter, so only a chapter (scope=chapter) honors an
@@ -417,7 +422,7 @@ export function enscribeNotePlacement() {
           unit.content.splice(ownContentEnd(unit), 0, list);   // a part's list ends its own text, before its chapters (#684)
         }
       } else if (at) {
-        at.parent.splice(at.index, 1); // marker, no notes in this unit → drop it
+        emptyNotesAt(at, file);   // the chapter's <endnotes>, and no note in the chapter
       }
     }
 
@@ -454,11 +459,10 @@ export function enscribeNotePlacement() {
         }
       }
     } else if (docMarker) {
-      docMarker.parent.splice(docMarker.index, 1); // marker, no residual → drop it
+      emptyNotesAt(docMarker, file);   // the document's <endnotes>, and no note left for it
     }
 
-    // Defensive: a document has at most one residual block, so remove any further stray
-    // <endnotes> markers — a marker must never render raw.
-    sweepStrayEndnotes(tree.children);
+    // The residual list stands at the first <endnotes>: any further one holds no note.
+    emptyEveryEndnotes(tree.children, file);
   };
 }

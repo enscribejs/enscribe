@@ -17,6 +17,7 @@
 // modifying the vocabulary entry or the schema dispatcher.
 
 import { convertChildren } from '../lib/ast-helpers.js';
+import { emptyListChildren } from '../lib/empty-list.js';
 
 /**
  * Note marker handler.
@@ -58,21 +59,19 @@ export function noteMarkerHandler(_state, node) {
  * @returns {import('hast').Element}
  */
 export function noteListHandler(state, node) {
-  const liChildren = convertChildren(state, node, node.content);
+  // A list that holds no note, an <endnotes> the author wrote with nothing to place, shows what lib/empty-list.js gives
+  // every empty list the author placed, in place of the list.
+  const items = Array.isArray(node.content) ? node.content : [];
+  const children = items.length
+    ? [{ type: 'element', tagName: 'ol', properties: {}, children: convertChildren(state, node, items) }]
+    : emptyListChildren('endnotes');
   return {
     type: 'element',
     tagName: 'note-list',
     properties: {
       className: node.classes,
     },
-    children: [
-      {
-        type: 'element',
-        tagName: 'ol',
-        properties: {},
-        children: liChildren,
-      },
-    ],
+    children,
   };
 }
 

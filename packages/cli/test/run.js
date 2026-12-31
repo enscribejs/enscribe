@@ -85,6 +85,7 @@ import { run_tests as runEmptyBookTests } from './empty-book.test.js';
 import { run_tests as runQuietTests } from './quiet.test.js';
 import { run_tests as runNotesInSightTests } from './notes-in-sight.test.js';
 import { run_tests as runChapterPagePreviewTests } from './chapter-page-preview.test.js';
+import { run_tests as runPreviewsAcrossPagesTests } from './previews-across-pages.test.js';
 import { run_tests as runContentsBesideNotesTests } from './contents-beside-notes.test.js';
 import { run_tests as runTocNumGapTests } from './toc-num-gap.test.js';
 import { run_tests as runChapterNavBarTests } from './chapter-nav-bar.test.js';
@@ -185,6 +186,7 @@ try {
   await runArrowsClearanceTests(); // #420 follow-up: gutter chevrons clear ALL neighbors across the width sweep (Tier 2)
   await runNotesInSightTests(); // #773: every note a page marks is on it, and in sight once (Tier 2)
   await runChapterPagePreviewTests(); // cause 3 step 2: a chapter's page shows its note's preview, built, live and on a website (Tier 2)
+  await runPreviewsAcrossPagesTests(); // cause 3 step 3: a chapter's citation and a reference to another chapter show their previews (Tier 2)
   await runContentsBesideNotesTests(); // #705: contents beside the text and notes in the margin, each in its own column (Tier 2)
   await runTocNumGapTests(); // #509: a space stands after a list entry's number, whatever its width (Tier 2)
   await runChapterNavBarTests(); // #996: the paging view keeps each chapter's own prev/next links (Tier 2)

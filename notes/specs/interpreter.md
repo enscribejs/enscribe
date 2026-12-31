@@ -2860,6 +2860,15 @@ A preview shows its target as the target stands **when the preview is shown**: t
 the figure, the equation or the bibliography entry then, not when the page starts. So a diagram in a
 referenced figure or in a note appears drawn, whenever its library came (#717).
 
+**A place on another page** (`design-page-from-its-own-tree-1.md`, step 3). A cross-reference whose link leads to
+another page of the same site, a book's chapter page or a website's page (`two.html#fig:flow`), shows the place's
+preview too: the first time the reader points at it, the script fetches that page, reads it, and shows the element of
+that id, as Quarto's preview of a place in another chapter does. Each page is fetched once. The words of the preview
+link and show their files from the page they come from. A page opened from the disk fetches nothing, so there such a
+reference shows no preview, as Quarto's does not; nor does a link to another site. A diagram in the fetched place shows
+as its source, since no script ran on that page. A live book's reference to another chapter (`?chapter=…#…`) shows no
+preview: the chapter is no page to fetch.
+
 ### 10.3 Lazy loading
 
 All asset content is lazy-loaded: module-level cache variables (`_katexCss`,

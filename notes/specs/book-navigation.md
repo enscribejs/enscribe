@@ -84,7 +84,11 @@ need, as the book built as one page does (`design-page-from-its-own-tree-1.md`, 
 - the theme the build is given (`--theme`), else the book's own (`<config theme>`), and its text width;
 - strict mode's style, in a book that sets `strict-mode`;
 - the hover preview, where the chapter holds a note, a cross-reference or a citation;
-- what draws its diagrams, where it holds one.
+- what draws its diagrams, where it holds one;
+- the entries of the lists of references for the works it cites that the page does not list itself, hidden after the
+  chapter, so a citation's preview shows the work, as Quarto's chapter page carries them (`display: none`). Each is the
+  entry the citation names (`data-refs`), as its list shows it, with its id; the chapter's own words are unchanged
+  (`render-parity.md`), and a citation's link still leads to the list (step 3).
 
 The compile of the chapter names each file it puts on its page (`pipeline.md`, "Each file is named"). The page carries
 the ones named for the document, and chooses none of them itself: their styles before the chapter, so it is drawn with
@@ -95,7 +99,7 @@ carries the files of a page that shows nothing, so it has the book's look. The f
 them, as a live view writes its own, so the live book's editor, which puts a view's files in their places at each draw,
 draws the view a reader reads. A chapter with no note and no
 diagram brings no preview and no drawing program. The cover carries the files of its own compile, of the words written
-before the first chapter, or of none, so the theme reaches it too.
+before the first chapter, or of none, so the theme reaches it too, and the entries those words cite.
 
 The page's layout and its lists are its frame's: the masthead, the chapter rail, the on-this-page list, the prev/next
 links and arrows, the control back to the top. Their styles and scripts come from the book's settings, in one list

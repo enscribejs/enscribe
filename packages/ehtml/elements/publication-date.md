@@ -2,6 +2,7 @@
 semantic_role: publication-date
 html_name: emd-publication-date
 category: metadata
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: publication-date

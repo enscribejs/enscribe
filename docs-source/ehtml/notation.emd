@@ -4,7 +4,7 @@ Foreign formal-language content a DSL owns — mathematics and code, embedded wh
 
 <## Specification ##>
 
-<`category`> <`code`> · eHTML <`<code>`> · JATS <`monospace`> (maps) · <`content`> <`empty`> → <`<text-content>`>
+<`category`> <`code`> · eHTML <`<code>`> · JATS <`monospace`> (maps) · <`content`> <`opaque`> → <`<text-content>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -61,7 +61,7 @@ but supports attributes.>
 
 <## Specification ##>
 
-<`category`> <`code`> · eHTML <`<code-block>`> · JATS <`code`> (maps), not working yet (a known problem) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`code`> · eHTML <`<code-block>`> · JATS <`code`> (maps), not working yet (a known problem) · <`content`> <`opaque`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -151,7 +151,7 @@ extraction.>
 
 <## Specification ##>
 
-<`category`> <`math`> · eHTML <`<display-math>`> · JATS <`disp-formula`> (maps with a choice) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`math`> · eHTML <`<display-math>`> · JATS <`disp-formula`> (maps with a choice) · <`content`> <`opaque`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -328,7 +328,7 @@ in new documents.>
 
 <## Specification ##>
 
-<`category`> <`code`> · eHTML <`<inline-code>`> · JATS <`monospace`> (maps) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`code`> · eHTML <`<inline-code>`> · JATS <`monospace`> (maps) · <`content`> <`opaque`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -397,7 +397,7 @@ sigil's own closer. It is read as it stands up to its closing tag. (#488)>
 
 <## Specification ##>
 
-<`category`> <`math`> · eHTML <`<inline-math>`> · JATS <`inline-formula`> (maps with a choice) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`math`> · eHTML <`<inline-math>`> · JATS <`inline-formula`> (maps with a choice) · <`content`> <`opaque`> → <`<children>`>
 
 <i | No kwargs or boolean flags.>
 

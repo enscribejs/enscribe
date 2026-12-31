@@ -2,6 +2,7 @@
 semantic_role: meta
 html_name: emd-meta
 category: structured-data-containers
+source_position: top
 semantic_family: declarations-and-metadata
 html_output:
   element: title-block
@@ -126,6 +127,42 @@ content:
       required: false
       multiple: true
     - element: keywords
+      required: false
+    - element: abstract
+      required: false
+      notes: |
+        The fields below are those an author writes straight into a <meta>, beside the ones its settings become
+        (shape-tokens.md, "What a holder names"): an abstract, a title under its document's own name, an
+        author's affiliation, ORCID and email when the document has one author, and the document's identifiers.
+    - element: book-title
+      required: false
+    - element: book-subtitle
+      required: false
+    - element: article-title
+      required: false
+    - element: article-subtitle
+      required: false
+    - element: book-part-title
+      required: false
+    - element: book-part-subtitle
+      required: false
+    - element: affiliation
+      required: false
+    - element: orcid
+      required: false
+    - element: email
+      required: false
+    - element: doi
+      required: false
+    - element: license
+      required: false
+    - element: lang
+      required: false
+    - element: version
+      required: false
+    - element: publication-date
+      required: false
+    - element: subject
       required: false
   notes: |
     The structured-child content above is one of two equivalent authoring

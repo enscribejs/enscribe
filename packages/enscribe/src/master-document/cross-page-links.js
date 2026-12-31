@@ -33,6 +33,8 @@
 import { visit } from 'unist-util-visit';
 import { TAGS } from '../core/html-tag.js';
 import { isPageTop, placeIn, spellingsOf } from '../interpreter/lib/places.js';
+import { ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
+import { NOT_FOUND_SLUG } from './live-website.js';
 
 /**
  * Rewrite a rendered fragment's CROSS-page anchor hrefs (`href="#anchor"` whose anchor is owned by
@@ -215,16 +217,21 @@ export function routesToAddresses(html, addressOf) {
  * is skipped) — non-linking pages stay byte-identical. The marker key is the kebab `data-page-slug` the
  * <a> handler sets on the raw toHast node (NOT the camelCase a serialize→reparse would have produced).
  *
+ * What the resolver says of a link (`said`, with its `kind`) the run says, on `file`, at the link (website.md, "What a
+ * link by name says").
+ *
  * @param {import('hast').Root|import('hast').Element} tree - the in-memory hast tree (pre-serialize).
- * @param {Function} resolve - (slug, { empty, place }) => { href, label } | { broken, label }
+ * @param {Function} resolve - (slug, { empty, place }) => { href, label, said?, kind? } | { broken, label, said?, kind? }
+ * @param {import('vfile').VFile} [file] - the run's file, which says what the resolver says
  */
-export function resolvePageSlugLinksInTree(tree, resolve) {
+export function resolvePageSlugLinksInTree(tree, resolve, file) {
   visit(tree, 'element', (node) => {
     if (node.tagName !== 'a' || node.properties?.['data-page-slug'] == null) return;
     const slug = String(node.properties['data-page-slug']);
     const place = node.properties['data-page-place'] == null ? null : String(node.properties['data-page-place']);
     const empty = isEmptyLabel(node);
     const r = resolve(slug, { empty, place });
+    if (r.said) file?.message?.(r.said, node, r.kind);
     delete node.properties['data-page-slug']; // the build-time markers are consumed either way
     delete node.properties['data-page-place'];
     if (r.broken) {
@@ -236,4 +243,84 @@ export function resolvePageSlugLinksInTree(tree, resolve) {
       if (empty && r.label != null) node.children = [{ type: 'text', value: r.label }];
     }
   });
+}
+
+/**
+ * What a page of a website takes from the rest of its site, the one link layer of every surface (website.md, "One link
+ * layer, every surface"; design-one-site-maker-1.md, step 3): the numbers and titles of other pages' targets, the links
+ * to other pages by their names, and the addresses of places on other pages, each written as the live site's route,
+ * `?page=<name>[&chapter=<stem>][#place]`. Each surface then writes its own address from a route (routesToAddresses):
+ * the built site from the page's depth, a one-file copy and a built page's editor the published site's, the live site
+ * the route itself. The built site, the live site, a built page's editor and a copy ask it; what differs is where the
+ * facts come from (Phase 1 here, or the site's references file) and how an address is written.
+ *
+ * @param {object} o
+ * @param {() => object} o.seedRegistry - compose-site.js `seedOf`
+ * @param {Map<string, string>} o.idToOwner - a target → the page that owns it: `slug`, or in a book `slug::<stem>.html`
+ *   (its cover `slug::index.html`)
+ * @param {Map<string, Map<string, {owner: string, kind: string}>>} o.places - every page's places, as Phase 1 learned
+ *   them (spec-internal-links.md, "A link to a place"; sitePlacesOf)
+ * @param {Map<string, Set<string>>} [o.linkedPlaces] - the places the site's links name on each page (compose-site.js
+ *   linkedOn; #915), which a page with its heading signs off keeps
+ * @param {(slug: string) => ({title: string, isDerived?: boolean}|undefined)} o.pageOf - a page of the site, by its name:
+ *   the words a link to it with none of its own shows, and whether its name is made from its title
+ * @param {object} o.look - the look the site's main file sets (`siteLook`, lib/document-tokens.js), which each page's
+ *   run takes (page-columns.md, "The text's width")
+ * @param {(slug: string) => object} [o.placeOf] - where the page `slug` stands, which its page writer writes each name's
+ *   address from (#625; core/paths.js pageAddressOf)
+ * @param {(sentence: string, kind: string) => void} [o.say] - the site's record, for what the site says of a link
+ * @returns {{ data: (slug: string) => object, finish: (html: string, slug: string|null, own?: object, current?: string|null) => string, ledToNotFound: () => boolean }}
+ *   `data`: what a run file of the page `slug` starts with; `finish`: its rendered HTML with the places on other pages
+ *   written as routes (`own`: the places the run holds, its own, #920; `current`: the page, or a book's chapter page,
+ *   the HTML renders as, whose places stay); `ledToNotFound`: whether a place led to the "page not found" page
+ */
+export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf, look, placeOf = () => ({}), say = () => {} }) {
+  // A book's chapter page in a route: `&chapter=<stem>`, none for its cover.
+  const chapterQueryOfOwner = (owner) => {
+    const fname = String(owner).split('::')[1];
+    return !fname || fname === 'index.html' ? '' : `&chapter=${fname.replace(/\.html$/, '')}`;
+  };
+  // The authored `<a {slug}>` LINK (#318), which the engine resolves in the tree at render time
+  // (resolvePageSlugLinksInTree): a name no page has degrades, and a name made from a title still leads to its page;
+  // what the link says, the page's run says at the link.
+  const linkByName = (slug, { empty, place = null }) => {
+    const page = pageOf(slug);
+    if (!page) {
+      return { broken: true, label: empty ? slug : undefined, kind: 'link:no-page',
+        said: `the link to the page \`${slug}\` goes nowhere: no page of the site has that name` };
+    }
+    // `<a page#place>`: the page's route, a book's chapter that holds the place, and the place (the engine says one the
+    // page does not hold).
+    const owner = place != null ? ownerOfPlace(sitePlacesOf(places), place, slug) : undefined;
+    const link = { href: `?page=${slug}${owner != null ? chapterQueryOfOwner(owner) : ''}${place != null ? `#${place}` : ''}`, label: empty ? page.title : undefined };
+    if (!page.isDerived) return link;
+    return { ...link, kind: 'link:derived-name',
+      said: `the link to the page \`${slug}\` names it by a name made from its title: a new title would change the name, and the link would go nowhere. To keep the name, give that page \`<meta slug="${slug}">\`.` };
+  };
+  // A place whose page is not a page of the site leads to the site's "page not found" page (row 8 of the design; the
+  // routing invariant, website.md), said once for each place.
+  const notBuilt = new Set();
+  const routeTo = (owner, anchor) => {
+    const page = pageOfOwner(owner);
+    if (pageOf(page)) return `?page=${page}${chapterQueryOfOwner(owner)}#${anchor}`;
+    if (!notBuilt.has(anchor)) {
+      notBuilt.add(anchor);
+      say(`a link to "#${anchor}" leads to a page that was not built: it leads to the site's "page not found" page instead`, 'link:not-built');
+    }
+    return `?page=${NOT_FOUND_SLUG}#${anchor}`;
+  };
+  return {
+    // The places the site's links name on the page (compose-site.js; #915): kept there with the heading signs off. Where
+    // the page stands, for the addresses of the files it shows and links to (#625).
+    data: (slug) => ({ ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: linkByName, [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),
+      [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)), [ENSCRIBE_SITE_LOOK]: look, [ENSCRIBE_PAGE_PLACE]: placeOf(slug) }),
+    // `own`: the places the rendered run holds, its own (#920): a page's read through the one reading, and the site's
+    // footer, a run that is no page (#1062), whose places stay where they are. Without them, what Phase 1 learned of it.
+    finish: (html, slug, own, current = null) => rewriteCrossPageHrefs(html, current, {
+      ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places, slug) }, own),
+      hrefFor: routeTo,
+    }),
+    // Whether a link led to the "page not found" page, which a built site then writes.
+    ledToNotFound: () => notBuilt.size > 0,
+  };
 }

@@ -242,12 +242,14 @@ const liveLeadsTo = (href) => ({ page: routeOf(href).get('page'), chapter: route
 function linesOfKind(said, source) {
   const out = [];
   let heading = null;
-  // A page's console line ends with its kind; the command's is a message line under a file (indented, with its level),
-  // whose last two columns are the rule and the source.
-  const ofKind = new RegExp(`\\[${source}:[a-z-]+\\]\\s*$|^\\s+(?:[\\d:-]+\\s+)?(?:warning|error|info)\\s.*\\s[a-z-]+\\s+${source}\\s*$`);
+  // The command's message line: its place, when it has one (`5:5-5:29`), its level, the words, the rule and the source.
+  const message = /^\s*(?:\d+:\d+(?:-\d+:\d+)?\s+)?(?:warning|error|info)\s/;
+  const ofKind = new RegExp(`\\[${source}:[a-z-]+\\]\\s*$`);
+  const ofSource = new RegExp(`\\s[a-z-]+\\s+${source}\\s*$`);
   for (const line of said.split('\n')) {
-    if (line && !/^\s/.test(line) && !line.startsWith('[enscribe]')) heading = line.trim();
-    if (!ofKind.test(line) || /^\s*\d+ × /.test(line)) continue;
+    // A file's heading: a line at the margin that is no message line and no page's console line.
+    if (line && !/^\s/.test(line) && !message.test(line) && !line.startsWith('[enscribe]')) heading = line.trim();
+    if (!(ofKind.test(line) || (message.test(line) && ofSource.test(line))) || /^\s*\d+ × /.test(line)) continue;
     const live = line.match(/^\[enscribe\] (.*?) — /);
     out.push({ line: line.trim(), file: (live ? live[1] : heading)?.replace(/(?::\d+){1,2}(?:-\d+(?::\d+)?)?$/, '') });
   }
@@ -507,7 +509,11 @@ const ASPECTS = [
           const saying = lines.filter(({ line }) => line.includes(sentence));
           if (saying.length !== 1) faults.push(`${surface} says ${saying.length} times, not once: ${sentence}`);
           else if (!withKind(saying[0].line, kind)) faults.push(`${surface} says it with another kind than ${kind}: ${saying[0].line}`);
-          else if (!(saying[0].file === 'home.emd' || saying[0].file?.endsWith('/home.emd'))) faults.push(`${surface} says it of ${saying[0].file}, not of home.emd: ${saying[0].line}`);
+          // A one-file copy's run has no path, so its console names no file for any message it says (#1133); the others
+          // name the home page's.
+          else if (surface === 'copy' ? saying[0].file !== undefined : !(saying[0].file === 'home.emd' || saying[0].file?.endsWith('/home.emd'))) faults.push(`${surface} says it of ${saying[0].file}, not of home.emd: ${saying[0].line}`);
+          // At the link's line: the command's line starts with it, a page's console line gives it after the file.
+          else if (surface !== 'copy' && !(/^\d+:\d+/.test(saying[0].line) || /^\[enscribe\] home\.emd:\d+/.test(saying[0].line))) faults.push(`${surface} says it at no line: ${saying[0].line}`);
         }
         for (const { line } of lines) {
           if (!(speaks ? site.linked : []).some(({ sentence }) => line.includes(sentence))) faults.push(`${surface} says another thing of a link: ${line}`);

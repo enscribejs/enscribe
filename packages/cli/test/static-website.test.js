@@ -36,8 +36,12 @@ const FIX = resolve(__dirname, 'fixtures/website-mini');
 
 export async function run_tests() {
   const masterSource = readFileSync(join(FIX, 'index.emd'), 'utf8');
-  const built = buildStaticWebsite({ masterSource, masterDir: FIX, defaultCss: '/* default.css */' });
-  const { pages, warnings } = built;
+  // What each page's run says, which the build reports (a link by name's sentences among it; website.md, "What a link by
+  // name says").
+  const reported = [];
+  const built = buildStaticWebsite({ masterSource, masterDir: FIX, defaultCss: '/* default.css */', diagnostics: { report: (file) => reported.push(...file.messages) } });
+  const { pages } = built;
+  const linkSaid = (rule) => reported.filter((m) => m.source === 'link' && m.ruleId === rule).map((m) => m.reason);
 
   // ── page-dir resolution (#278): a directory src resolves to <src>/index.emd ──────────────────
   {
@@ -67,11 +71,14 @@ export async function run_tests() {
     assert.ok(pages.has('guide/index.html'), 'a book page → guide/index.html (book index)');
     const guideChapters = [...pages.keys()].filter((k) => k.startsWith('guide/') && k !== 'guide/index.html');
     assert.ok(guideChapters.length >= 2, `a book page emits its chapters nested under guide/ (got ${guideChapters.length})`);
-    // The only expected warnings are #289 derived-slug link warnings (the fixture links to un-pinned
-    // pages on purpose); a render failure or any other warning is a real problem.
-    // What the build says on its record itself (a page's name) counts too (sayings).
-    assert.ok(sayings(built).every((w) => /DERIVED slug/i.test(w)),
-      `only derived-slug link warnings expected, no render failures (got: ${sayings(built).join(' | ') || 'none'})`);
+    // The only expected sentences are #289's of a link to a name made from a title (the fixture links to un-pinned
+    // pages on purpose), which each page's run says; a render failure or any other warning is a real problem. What the
+    // build says itself, its warnings and its record, holds nothing.
+    assert.deepEqual(sayings(built), [], 'the build says nothing of its own');
+    // (about.emd writes `<meta slug=about>` in a sentence, which its run says is a tag left open: the fixture's own.)
+    const others = reported.filter((m) => !(m.source === 'link' && m.ruleId === 'derived-name') && !/^meta — long-form tag has no closing tag$/.test(m.reason));
+    assert.deepEqual(others.map((m) => m.reason), [], 'only derived-name link sentences, no render failures');
+    assert.ok(reported.filter((m) => m.source === 'link').every((m) => m.line != null), 'each link sentence names its line');
     console.log('PASS: static-website — a page stands where its file stands (home→root, a grouped page at its file, book nested)');
   }
 
@@ -364,13 +371,13 @@ export async function run_tests() {
     assert.ok(about.includes('href="deep.html">the deep page</a>'),
       'a page resolves <a {slug}> to the target where its file stands');
 
-    // Derived-slug warnings: linking to the un-pinned `guide` and `deep-page` warns; linking to the
-    // EXPLICIT-<meta slug>=about page does not. Exactly two derived-slug warnings (not three).
-    const derivedWarns = warnings.filter((w) => /DERIVED slug/i.test(w));
-    assert.equal(derivedWarns.length, 2, `two derived-slug link warnings (got: ${derivedWarns.join(' | ')})`);
-    assert.ok(derivedWarns.some((w) => /<a guide>/.test(w)) && derivedWarns.some((w) => /<a deep-page>/.test(w)),
-      'the derived-slug warnings name the un-pinned targets (guide, deep-page)');
-    assert.ok(!derivedWarns.some((w) => /<a about>/.test(w)), 'a link to an EXPLICIT-slug page does NOT warn');
+    // Derived-name sentences: linking to the un-pinned `guide` and `deep-page` warns; linking to the
+    // EXPLICIT-<meta slug>=about page does not. Exactly two (not three), each said by the linking page's run.
+    const derivedWarns = linkSaid('derived-name');
+    assert.equal(derivedWarns.length, 2, `two derived-name link sentences (got: ${derivedWarns.join(' | ')})`);
+    assert.ok(derivedWarns.some((w) => w.includes('`guide`')) && derivedWarns.some((w) => w.includes('`deep-page`')),
+      'the derived-name sentences name the un-pinned targets (guide, deep-page)');
+    assert.ok(!derivedWarns.some((w) => w.includes('`about`')), 'a link to an EXPLICIT-slug page does NOT warn');
     console.log('PASS: static-website — <a {slug}> resolves to depth-relative path + auto-label; derived-slug warns, explicit does not');
   }
 
@@ -464,14 +471,18 @@ export async function run_tests() {
       writeFileSync(join(d, 'index.emd'), master('<item src="a" +homepage | Home>'));
       writeFileSync(join(d, 'a.emd'), '<meta type=article>\n<title|Home>\n</meta>\n\nGo to <a nonesuch | nowhere>.');
       let result;
-      assert.doesNotThrow(() => { result = build(d); }, 'a broken <a {slug}> does NOT throw (always-renders)');
+      const said = [];
+      assert.doesNotThrow(() => {
+        result = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '', diagnostics: { report: (file) => said.push(...file.messages) } });
+      }, 'a broken <a {slug}> does NOT throw (always-renders)');
       const home = result.pages.get('index.html');
       assert.match(home, /<a class="xref-error">nowhere<\/a>/,
         'the broken link degrades to an inert xref-error marker that keeps its authored label');
       assert.ok(!/data-page-slug/.test(home) && !/href="[^"]*nonesuch/.test(home),
         'the degraded link has no live href and leaves no data-page-slug marker');
-      assert.ok(result.warnings.some((m) => /no page has slug "nonesuch"/.test(m)),
-        'a warning names the broken slug (surfaces on the CLI)');
+      assert.deepEqual(said.filter((m) => m.source === 'link').map((m) => [m.reason, m.ruleId, m.line]),
+        [['the link to the page `nonesuch` goes nowhere: no page of the site has that name', 'no-page', 5]],
+        'the page\'s run names the broken name, at the link\'s line (surfaces on the CLI)');
     }
 
     // nested-label <a {slug}> (1-G): a link whose label contains a nested element — or another link —

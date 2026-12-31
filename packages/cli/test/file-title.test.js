@@ -251,7 +251,7 @@ export async function run_tests() {
       assert.equal(hrefOf(home, 'the notes'), 'notes.html', `<a notes> reaches the page that shows <meta slug=…> as an example: ${r.err}`);
       assert.equal(hrefOf(home, 'the birds'), 'birds.html', `<a birds> reaches the page whose box has a title: ${r.err}`);
       assert.equal(hrefOf(home, 'the fixed page'), 'fixed.html', 'the title block\'s slug names its page');
-      assert.ok(!/no page has slug/.test(r.err), `every link of the home page reaches its page: ${r.err}`);
+      assert.ok(!/no page of the site has that name/.test(r.err), `every link of the home page reaches its page: ${r.err}`);
       assert.equal(tabOf(readFileSync(join(dir, 'out', 'birds.html'), 'utf8')), 'Birds — Shore', 'the page with no title of its own takes its menu label');
       assert.equal(tabOf(readFileSync(join(dir, 'out', 'fish.html'), 'utf8')), 'Fish In Meta — Shore', 'a page with a title of its own: its tab repeats it, not its menu label');
       console.log('PASS: #1117 #1118 — a website\'s page is named by its title block\'s slug, else its title, else its menu label; never by a code example or a box');

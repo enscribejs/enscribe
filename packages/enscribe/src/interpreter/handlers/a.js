@@ -87,6 +87,9 @@ export function aHandler(state, node, vocab, opts = {}) {
     // record the slug (and the place) as a marker; keep every other property (id, classes, …) and the label children.
     const { href: _dropped, ...rest } = el.properties || {};
     el.properties = { ...rest, 'data-page-slug': page.slug, ...(page.place != null ? { 'data-page-place': page.place } : {}) };
+    // The marker keeps the link's place, so what the site's resolver says of the link the run says at its line, in its
+    // own file (resolvePageSlugLinksInTree; website.md, "What a link by name says").
+    if (node.position) el.position = node.position;
     // A page has a name only on a website, whose builder gives the run its page resolver (spec-internal-links.md, "A
     // link to a place"; #917). Off one, the link keeps its words and goes nowhere, and the render says so, once a
     // link; with no words it shows its address as written, since no page's title is known.

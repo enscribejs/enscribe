@@ -48,6 +48,8 @@ import { ENSCRIBE_CONFIG, ENSCRIBE_NUMBERING_PENDING, ENSCRIBE_COUNTER_RESET_SCO
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '../lib/section-kinds.js';   // #506: the title rule's reader
+import { exhibitTitleOf } from '../lib/frameable.js';
+import { statementNameOf, STATEMENTS } from '../handlers/theorem.js';
 import { isBodyBookPart, PART_DIVISION_TYPE } from '../lib/book-regions.js';
 import { DEFAULT_PREFIXES } from '../../core/xref-prefixes.js';
 import { resolveConfigEnum, readConfigBool } from '../lib/config-helpers.js';
@@ -214,10 +216,12 @@ export function enscribeNumbering() {
         if (!numbered && !labelled) {
           return;
         }
+        // What the target is called, where it has a name: a reference to it with no words and no number says it (#1123).
+        const called = targetNameOf(node);
         const entry = registry.assign(
           registryType,
           node.id || null,
-          { numbered, data: {}, node },
+          { numbered, data: called ? { title: called } : {}, node },
         );
         node.registryType = registryType;  // used by compile-time handlers
         // computedNumber is set later by fillNumbering(), after numberRegistry() runs.
@@ -504,6 +508,25 @@ function structuralChildren(node) {
 
 function findRegionChild(node, tagname) {
   return structuralChildren(node).find((c) => isEnscribeTag(c, tagname)) ?? null;
+}
+
+/** The statements (theorem.js), whose name is their `<name>`; every other numbered kind is an exhibit, called by its
+ *  `<title>`. */
+const STATEMENT_TAGS = new Set(STATEMENTS.map((s) => s.kind));
+
+/**
+ * What a numbered kind's target is called, where it has a name: a statement's name, an exhibit's title (`title=`), as
+ * the finder of each reads it (statementNameOf, exhibitTitleOf), in plain words; '' for one with neither, a formula or
+ * an exhibit with only a caption, whose reference with no words and no number is a blank link (#843). The reference's
+ * words read it from the target's entry, on its page and on any other (computeXrefText; harvestXrefRegistry). Ariel,
+ * 31 December 2026: "Should a tag with no words always show what its target is called, where the target has a name?"
+ * "Yes" (#1123).
+ * @param {object} node - a numbered kind's node
+ * @returns {string}
+ */
+function targetNameOf(node) {
+  const named = STATEMENT_TAGS.has(node.tagname) ? statementNameOf(node) : exhibitTitleOf(node);
+  return named ? plainWords(named) : '';
 }
 
 /** A section / book-part's title text, or null — the cross-reference label when the heading is unnumbered

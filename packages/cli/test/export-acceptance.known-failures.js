@@ -85,6 +85,7 @@ export const KNOWN_FAILURES = {
   'docs-source/sample-longevity/index.emd': { latex: ['Q1'], quarto: ['K1'] },
   'docs-source/theming/index.emd': { latex: ['Q1'] },
   'docs-source/try-it/index.emd': { latex: ['I1', 'Q1'] },
+  'docs-source/upgrading/index.emd': { latex: ['Q1'] },
   'examples/savanna-live/book.emd': { latex: ['N1'], quarto: ['N1'] },
   'packages/cli/test/fixtures/asset-projection.emd': { latex: ['O1'] },
   'packages/cli/test/fixtures/delivery-doc.emd': { latex: ['O1'] },

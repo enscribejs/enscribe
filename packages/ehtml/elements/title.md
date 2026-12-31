@@ -84,8 +84,10 @@ tags, `<title | Origins> <date | 2024>`, is its title, as on a line of its own.
 If the author writes a `<title>`, the page shows a title (Ariel, 31 December 2026: "If the author writes a title tag,
 then the rendering program must display a title. Period."). A `<title>` written at the top level of the file, outside
 its `<meta>` and before its first part (a chapter, an appendix), is the file's own, as a part's own `<title>` is the
-part's: the gate gathers it into the title block, which it makes when there is none, and the page shows it there. A
-title block holds one title. The first is the title; each further `<title>` is shown under it, and the run says so.
+part's: a step after the gate gathers it into the title block, which it makes when there is none, and the page shows it
+there. The rule is the file's: a section or a chapter kept in its own file takes the first `<title>` at the top of its
+file as its title, when that file's `<meta>` gives none (`notes/specs/master-document.md`, "Title precedence"). A title
+block holds one title. The first title tag is the title; each further one is shown under it, and the run says so.
 A `<title>` anywhere else belongs to the tag it stands in: a figure's, a box's or a part's title is never the file's
 (#1117). The page's tab, a website page's name, a website's name and the assembler of a part's file ask this one title
 (`titleOfMeta`, `packages/enscribe/src/interpreter/lib/section-kinds.js`).

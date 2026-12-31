@@ -350,10 +350,11 @@ Each static page's `<head>` carries, beyond the shared document-asset links (fon
 of per-page discovery/social metadata so a shared link unfurls richly rather than as a bare page name:
 
 - a **`<title>` suffixed with the site name** — `"<page> — <site>"`, except the home page, which is
-  the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`. A site whose
-  main file has no title has no name: its bar shows none, built and live (Ariel, 31 December 2026), a page's tab is the
-  page's title alone, and the home page's tab, like the live site's, is the main file's name (`title.md`, "Semantic
-  intent": the tab repeats the title the page shows, else the file's name).
+  the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`. `<page>` is the
+  title the page shows: its own title block's, else its menu label (`title.md`, "Semantic intent": the tab repeats the
+  title the page shows). A site whose main file has no title has no name: its bar shows no title and no empty link,
+  built and live (Ariel, 31 December 2026); a page's tab is the page's title alone, and the home page's is its own
+  title, else the main file's name.
 - a **`<meta name="description">`** derived from the page's **first prose paragraph** (tags stripped,
   whitespace collapsed, truncated at a word boundary); omitted when the page has no paragraph. A paragraph
   inside an exhibit is the exhibit's, not the page's prose: a figure's title or words, a box's, a table's

@@ -21,6 +21,11 @@ export const ENSCRIBE_DOC_TYPE           = 'enscribeDocType';
 // alone, built as one page or live, a one-file copy's, and a website's name read it after the run, so none of them
 // reads the file again for its title.
 export const ENSCRIBE_TITLE           = 'enscribeTitle';
+// A website page's fixed name as the reading found it: the `slug` of its title block (null with none), written beside its
+// title by the same step (plugins/title-block.js). resolvePageSlug reads it from the reading it makes, so a page can be
+// named from any reading of it, its run among them (website.md, "Page identity"). Unlike the retired ENSCRIBE_PAGE_SLUG
+// (above), it has a reader.
+export const ENSCRIBE_SLUG            = 'enscribeSlug';
 // (#300/#299 slice 1) ENSCRIBE_PAGE_SLUG was retired: it was set by doc-type.js but read by nobody;
 // the page slug now comes from the ONE three-tier resolver (resolvePageSlug, website-structuring.js).
 // #36 strict mode: the resolved strictness mode ('off' | 'sigil' | 'canonical'),

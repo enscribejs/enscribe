@@ -105,7 +105,7 @@ export async function run_tests() {
   try {
     const master = join(dir, 'sample.emd'); const file = join(dir, 'sample.html');
     writeFileSync(master, SAMPLE, 'utf8');
-    writeFileSync(file, buildSingleFile({ master, delivery: 'inlined', warn: () => {} }).html, 'utf8');
+    writeFileSync(file, buildSingleFile({ master, delivery: 'inlined' }).html, 'utf8');
     browser = await openBrowser(use.driver, use.executable);
     const p = await browser.page(true);
     await p.setViewport({ width: 1400, height: 1600 });

@@ -436,7 +436,7 @@ export async function run_tests() {
     //   (4) nothing overflows sideways.
     {
       const file = join(dir, 'one-control.html');
-      const { html } = buildSingleFile({ master: join(FIX, 'delivery-doc.emd'), delivery: 'inlined', warn: () => {} });
+      const { html } = buildSingleFile({ master: join(FIX, 'delivery-doc.emd'), delivery: 'inlined' });
       writeFileSync(file, html, 'utf8');
       // #1056: the gear in the floating corner of a page with no bar, on a phone, as on a website's bar above.
       {
@@ -508,7 +508,7 @@ export async function run_tests() {
         const paragraphs = Array.from({ length: 40 }, (_, i) => `${i % 8 ? '' : `<section #sec:s${i} | Part ${i / 8}>\n\n`}Paragraph ${i}. ${'Some words that fill a line or more of the page. '.repeat(6)}${i % 8 === 1 ? `<note | A note to paragraph ${i}.>` : ''}`);
         writeFileSync(source, `<meta type=article>\n<title | Layout>\n</meta>\n\n<config ${config} />\n\n${paragraphs.join('\n\n')}\n`, 'utf8');
         const file = join(dir, 'layout.html');
-        writeFileSync(file, buildSingleFile({ master: source, delivery: 'inlined', warn: () => {} }).html, 'utf8');
+        writeFileSync(file, buildSingleFile({ master: source, delivery: 'inlined' }).html, 'utf8');
         for (const w of [1000, 1400]) {
           const at = `${name}, ${w}px`;
           const p = await browser.page(true);

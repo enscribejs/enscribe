@@ -579,7 +579,7 @@ in sealed sub-runs (#411). The misplaced-library classifier walk stays separate 
 it descends INTO `<data>`, a different traversal than the harvest.
 
 **Format word.** A `<library>`'s payload language is named by the leading format
-word — the positional (`<library bibtex | …>`) or the legacy `format=` kwarg. A
+word — the positional (`<library bibtex | …>`; the gate writes the legacy `format=` kwarg as it). A
 named, known format becomes a citation-js `forceType`; omitted → citation-js
 auto-detects (the default). This is the storage-host form of the format-word
 convention (`notes/specs/format-words.md`).
@@ -1039,13 +1039,14 @@ These are processed by `enscribeConfigDiscovery` and stored in
 | key | type | consumed by | effect |
 |-----|------|-------------|--------|
 | `citation-style` | CSL style name, a style citation-js has, or a CSL file's path or web address | `buildCitationIndex` | Citation format (default: `apa`) |
-| `number-equations`, `number-figures`, … (one per numbered kind) | `'true'` \| `'false'` | `enscribeNumbering` | Which elements of that kind are numbered: every one, or none; with no setting, those with a label (`interpreter.md` §3.7, the one rule) |
+| `number-equations`, `number-figures`, … (one per numbered kind) | `true` \| `false` | `enscribeNumbering` | Which elements of that kind are numbered: every one, or none; with no setting, those with a label (`interpreter.md` §3.7, the one rule) |
 | `xref-prefix-eqn` | string | `enscribeXrefResolution` | Override "equation" word in cross-reference labels |
 | `xref-prefix-fig` | string | `enscribeXrefResolution` | Override "figure" word in cross-reference labels |
 | *(other `xref-prefix-*` keys)* | string | `enscribeXrefResolution` | Override any prefix word |
 
-Config values are strings; a flag (`<config +toc />`, `<config toc=true />`), which the gate keeps in the
-tag's `booleans`, is stored as `'true'` or `'false'`; a bare `<config toc />` sets nothing. How the `number-*` values are read is specified in `interpreter.md` §3.7.
+Config values are strings, except a flag (`<config +toc />`, `<config toc=true />`): the gate keeps it in the tag's
+`booleans`, and it is stored as the gate gave it, `true` or `false`, so every reader reads one form (`readConfigBool`;
+cause 6 of review 4). A bare `<config toc />` sets nothing. How the `number-*` values are read is specified in `interpreter.md` §3.7.
 
 ---
 

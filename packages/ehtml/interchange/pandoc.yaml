@@ -2714,26 +2714,7 @@ export:
     limit: format
     back: note
     round-trip: degrades
-  - id: note-margin-placement
-    from: note[placement=margin]
-    example: |-
-      A definition<note placement=margin | A margin note.> and more.
-    disposition: degrades
-    to: Note
-    message: "A margin note is written as a footnote."
-    limit: format
-    back: note
-    round-trip: degrades
   - id: note-end
-    from: note[placement=end]
-    example: |-
-      A claim<note placement=end | An endnote.> and more.
-    disposition: maps
-    to: Note
-    back: note
-    round-trip: maps
-    note: "Pandoc's tree has one kind of note, and each writer places it; `placement` does not come back."
-  - id: note-end-position
     from: note[position=end]
     example: |-
       A claim<note position=end | An endnote.> and more.

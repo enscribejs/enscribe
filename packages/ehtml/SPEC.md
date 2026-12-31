@@ -84,14 +84,29 @@ input.
 
 An element that sits in a line of text declares `source_position: inline`.
 It is declared on every element of the `inline-formatting` category, and on
-`inline-code`, `inline-math`, `display-math`, `xref`, `cite` and `note`; on no
-other element, and it has no other value. Unlike the markers above it is a parser input, read
-through the interpreter: a tag that sits in a line of text never changes
+`inline-code`, `inline-math`, `display-math`, `xref`, `cite` and `note`. Unlike the markers above it is a parser
+input, read through the interpreter: a tag that sits in a line of text never changes
 whether a line is a paragraph (`notes/specs/shorthand-syntax.md`, §"A tag that
 sits in a line of text"), and the serializer writes content holding such a tag
-as pipe content. `notes/specs/shape-tokens.md` defines it beside the `contains`
-tokens, which record what an element *holds*. `test/data.test.js` holds every
-`inline-formatting` element to declaring it.
+as pipe content. Two more values say where an element that is not content may stand: `top`, only at the top of a
+file or in a tag that names it (`<meta>`, `<config>`, `<data>`, `<abstract>`, `<nav>`, the documents and their
+regions), and `named`, only in a tag that names it (a `<caption>`, a `<dt>`, an `<affiliation>`, a `<library>`, every
+title the gate builds). An element without the field stands as a block, or as a section on the outline ladder.
+`notes/specs/shape-tokens.md` defines it beside the `contains` tokens, which record what an element *holds*, and the
+elements a holder names, which are those an author writes in it. `test/data.test.js` holds every `inline-formatting`
+element to declaring `inline`, the field to its three values, and every element placed `named` to a holder that names it.
+
+### A tag that holds no tag of its own name (the `holds_itself` field)
+
+`holds_itself: false` says that an element may not hold an element of its own name, anywhere inside it. It is
+declared on `a`, `xref` and `note` (Ariel, 2026-12-31: "yes, bar those tags from nesting"), and on no other element.
+`notes/specs/shape-tokens.md` defines it; `test/data.test.js` holds it to those three.
+
+### Words that are not read (`contains: [opaque]`)
+
+`contains: [opaque]` says that an element's words are not read as Enscribe: they are code, a formula, data or another
+language. It is declared on `dataset`, `code`, `code-block`, `inline-code`, `inline-math`, `display-math`, `table`,
+`library`, `svg` and `diagram`. `notes/specs/shape-tokens.md` defines it; `test/data.test.js` holds it to those ten.
 
 ### How an element shows (the `shows_as` field)
 

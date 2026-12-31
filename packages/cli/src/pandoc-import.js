@@ -3582,7 +3582,9 @@ function mapMeta(meta) {
     if (key === 'reference-section-title') { fieldHeading.push(...[built ?? []].flat()); continue; }
     for (const el of [built ?? []].flat()) {
       if (order.includes(el.tagname)) inMeta.push(el);
-      else if (host(el.tagname).length === 1) back.push(el);
+      // An element placed at the top of a file stands at the head of the body, even where a holder names it too: an
+      // <abstract>, which a <meta> may hold when an author writes it there (shape-tokens.md, "Where an element sits").
+      else if (VOCABULARY[el.tagname]?.source_position !== 'top' && host(el.tagname).length === 1) back.push(el);
       else front.push(el);
     }
   }

@@ -8,7 +8,7 @@
 // of the <meta> that holds a title is read as its tags, so the structuring finds the title among the <meta>'s own tags. A
 // title block holds one title: each title tag after the first is shown under it and said here, at its place. The title's
 // plain words go on the run's file (ENSCRIBE_TITLE), which the tab and a website's name read after the run, and beside
-// them the title block's `slug`, a website page's fixed name (ENSCRIBE_SLUG), which its name reads (resolvePageSlug).
+// them the title block's `slug`, a website page's fixed name (ENSCRIBE_SLUG), which its name reads (settlePageNames).
 //
 // The rule is each file's: the assembler has already taken a part's file's own <title> as that part's title (assemble.js,
 // loadFileBody), so what reaches this step at the top level is the document's. A box's words, read in a run of their own,

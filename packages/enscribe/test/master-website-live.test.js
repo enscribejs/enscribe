@@ -868,10 +868,11 @@ export async function run() {
       const root = await mountLiveWebsite('#root', site('twice-notes.emd'));
       assert.deepStrictEqual([...root.querySelectorAll('.enscribe-site-header a')].filter((a) => a.textContent === 'Notes').map((a) => a.getAttribute('href')),
         ['?page=notes', '?page=notes'], 'both items lead to the page');
-      assert.deepStrictEqual(warned.filter((w) => /duplicate|collision/i.test(w)), [], 'nothing is said of a duplicate name');
+      // The one sentence of a name another page has (settlePageNames, website.md, "What the site says of a name").
+      assert.deepStrictEqual(warned.filter((w) => /has the name "notes" already/.test(w)), [], 'nothing is said of a duplicate name');
       warned.length = 0;
       await mountLiveWebsite('#root', site('twice-other.emd'));
-      assert.equal(warned.filter((w) => /duplicate|collision/i.test(w)).length, 1, `two files under one label: said once: ${JSON.stringify(warned)}`);
+      assert.equal(warned.filter((w) => /has the name "notes" already/.test(w)).length, 1, `two files under one label: said once: ${JSON.stringify(warned)}`);
       console.log('PASS: the same file under one label twice (live) says nothing of a duplicate name; two files under one label are said once');
     } finally {
       console.warn = consoleWarn;
@@ -896,7 +897,7 @@ export async function run() {
       const root = await mountLiveWebsite('#root', master);
       assert.deepStrictEqual([...root.querySelectorAll('.enscribe-site-header a')].filter((a) => a.textContent === 'Draft').map((a) => a.getAttribute('href')),
         ['?page=alpha', '?page=draft', '?page=draft-2'], 'the page that cannot be loaded takes the name its label gives; the later page takes -2');
-      assert.equal(warned.filter((w) => /collision/.test(w)).length, 1, `the collision is said once: ${JSON.stringify(warned)}`);
+      assert.equal(warned.filter((w) => /has the name "draft" already/.test(w)).length, 1, `the collision is said once: ${JSON.stringify(warned)}`);
       console.log('PASS: a page that cannot be loaded (live) is named by its label, as the build names it; the collision is said once');
     } finally {
       console.warn = consoleWarn;

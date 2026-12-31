@@ -226,10 +226,13 @@ export function run_tests() {
     const readOf = (body, opts, data) => readPage(null, { body, path: join(pageDir, 'index.emd'), reader, pipelineFor: () => buildDocumentPipeline(opts), ...(data ? { data } : {}) });
     const written = ({ tree, file, proc }) => { file.value = String(proc.stringify(tree, file)); return file; };
     const body = buildDocumentPipeline({ assetsDir: pageDir }).parse(designSrc).children;
-    const { seedRegistry } = composeSiteRegistry({                // PHASE 1 — reads the page with no site data
-      pages: [{ resolved: { sourcePath: join(pageDir, 'index.emd'), pageDir }, slug: 'design', body }],
-      pageAt: () => ({ folder: '', file: 'index.html' }), read: (page) => readOf(page.body, { assetsDir: pageDir }), warn: () => {},
+    // PHASE 1 — the page read with no site data, before the site's records are kept from its run (website.md, "Page identity").
+    const { seedRegistry, places } = composeSiteRegistry({
+      pages: [{ resolved: { sourcePath: join(pageDir, 'index.emd'), pageDir }, slug: 'design', body, run: readOf(body, { assetsDir: pageDir }) }],
+      pageAt: () => ({ folder: '', file: 'index.html' }), warn: () => {},
     });
+    // Phase 1 kept the page's places: without its run, it would keep none, and the test below would compare two clean passes.
+    assert.ok(places.get('design')?.size > 0, '#428: Phase 1 ran and kept the page\'s places');
     const golden = String(written(readOf(buildDocumentPipeline({ assetsDir: pageDir }).parse(designSrc).children, renderOpts, seedRegistry())));   // single clean pass
     const twoPhaseFile = written(readOf(body, renderOpts, seedRegistry()));                                                                  // PHASE 2, after Phase 1
     const twoPhase = String(twoPhaseFile);
@@ -251,10 +254,11 @@ export function run_tests() {
     const before = JSON.stringify(body);
     const reader = { readFile: () => { throw new Error('no file'); }, ran: () => {} };
     const readOf = (data) => readPage(null, { body, reader, pipelineFor: () => buildDocumentPipeline({ assetsDir: pageDir }), ...(data ? { data } : {}) });
-    const { seedRegistry } = composeSiteRegistry({
-      pages: [{ resolved: { sourcePath: join(pageDir, 'index.emd'), pageDir }, slug: 'design', body }],
-      pageAt: () => ({ folder: '', file: 'index.html' }), read: () => readOf(), warn: () => {},
+    const { seedRegistry, places } = composeSiteRegistry({
+      pages: [{ resolved: { sourcePath: join(pageDir, 'index.emd'), pageDir }, slug: 'design', body, run: readOf() }],
+      pageAt: () => ({ folder: '', file: 'index.html' }), warn: () => {},
     });
+    assert.ok(places.get('design')?.size > 0, '#428: Phase 1 ran and kept the page\'s places');
     readOf(seedRegistry());
     assert.equal(JSON.stringify(body), before, '#428: the menu text a page is given is un-mutated by both phases (each read copies it)');
     console.log('PASS: #428 — no phase mutates the menu text it is given (each read copies it)');

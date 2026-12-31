@@ -5,6 +5,8 @@
 // hands to the parser (`languageParser`, interpreter/lib/content-model.js), as it hands it the tags that sit in a line:
 // the parser knows no tag by name.
 
+import { aOrAn } from '../core/a-or-an.js'
+
 /**
  * @typedef {object} ReaderPlaces
  * @property {(name: string) => string|null} entry - the entry a name spells (its own name, an alias's, a shorthand's), or null
@@ -100,11 +102,12 @@ export function notReadWords(why, name, places) {
       : ''
     return `${name} — not read ${where}, which may not hold it; shown as typed.${refers}`
   }
-  if (why.reason === 'top') return `${name} — not read ${where}; shown as typed. A <${name}> stands at the top of a file.`
+  const subject = `${aOrAn(name) === 'an' ? 'An' : 'A'} <${name}>`
+  if (why.reason === 'top') return `${name} — not read ${where}; shown as typed. ${subject} stands at the top of a file.`
   if (why.reason === 'named') {
     // Where it stands, when one tag names it (a library in a store): the place to move it to.
     const by = places?.heldBy?.(why.tag) ?? []
-    return `${name} — not read ${where}; shown as typed. A <${name}> stands only in ${by.length === 1 ? `a <${by[0]}>` : 'a tag that holds it'}.`
+    return `${name} — not read ${where}; shown as typed. ${subject} stands only in ${by.length === 1 ? `${aOrAn(by[0])} <${by[0]}>` : 'a tag that holds it'}.`
   }
   return `${name} — not read ${where}; shown as typed.`
 }

@@ -94,6 +94,7 @@ import { rowLengthFlags } from '../lib/table-rows.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { listKindWords, isListKindWord } from '../../core/list-kind.js';
 import { placeIn } from '../../core/content-places.js';
+import { aOrAn } from '../../core/a-or-an.js';
 import { notePlaceInOneForm } from '../lib/note-place.js';
 
 // F1/F14: "is this node a <config>?" derives from the vocab `category`, not a hand-coded
@@ -1182,8 +1183,7 @@ function structuralNames(node) {
 }
 function readClosedStructuralTag(node, file) {
   const { kind, shorthand, html } = structuralNames(node);
-  const article = /^[aeiou]/.test(kind) ? 'An' : 'A';
-  file?.message?.(`${article} ${kind} is not closed in the shorthand, so its closing tag is ignored: what is written between `
+  file?.message?.(`${aOrAn(kind) === 'an' ? 'An' : 'A'} ${kind} is not closed in the shorthand, so its closing tag is ignored: what is written between `
     + `the two tags is the ${kind}'s text, and a <title> there is its title. Write <${shorthand} | Title>, then the text. A `
     + `closed ${kind} is how a document written in HTML spells it, as <${html}>.`, node, CLOSED_IN_SHORTHAND_RULE);
   const own = node.content;

@@ -96,7 +96,7 @@ export async function run() {
     assert.equal(nested, 0, paragraph);
     assert.deepEqual(links, [['mailto:me@example.org', 'me@example.org'], ['#note-1', '1'], ['mailto:me@example.org', ' today']], `the address leads to its mailbox, and the note's mark to the note\n${paragraph}`);
     const email = render('Write to <email | me@example.org>.\n');
-    assert.deepEqual(email.messages.map((m) => m.reason), ['email — not read at the top of the file; shown as typed. A <email> stands only in a tag that holds it.'], 'an <email> in a sentence is said');
+    assert.deepEqual(email.messages.map((m) => m.reason), ['email — not read at the top of the file; shown as typed. An <email> stands only in a tag that holds it.'], 'an <email> in a sentence is said');
   }
   console.log('PASS: nested links — a mail link whose words hold a note is written in pieces around its mark; an <email> in a sentence is shown as typed');
 

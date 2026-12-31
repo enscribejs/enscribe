@@ -16,7 +16,7 @@
 // `<config number-sections=true />` (shorthand-syntax.md, "Boolean argument naming"); nothing else in them changed.
 
 import assert from 'node:assert';
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -472,10 +472,13 @@ export function run_tests() {
         writeFileSync(kept, `${c.head}${c.kept}${c.rest}`, 'utf8');
         const surfaces = (p, site) => {
           const out = { document: invoke(['render', p, '--fragment', '--no-embed']), toc: invoke(['render', p, '--fragment', '--no-embed', '--toc']), jats: invoke(['export-jats', p]) };
-          const built = invoke(['build', p, '-o', join(sub, site)]);
+          const at = join(sub, site);
+          const built = invoke(['build', p, '-o', at]);
+          // A book is built as a folder of pages, an article as one page.
+          const files = built.code !== 0 ? [] : statSync(at).isDirectory() ? readdirSync(at).sort().map((f) => [f, join(at, f)]) : [['the page', at]];
           return {
             document: stripAssets(out.document.out), toc: stripAssets(out.toc.out), jats: out.jats.out, said: `${out.document.err}${out.toc.err}${out.jats.err}${built.err}`,
-            pages: built.code === 0 ? Object.fromEntries(readdirSync(join(sub, site)).sort().map((f) => [f, stripAssets(readFileSync(join(sub, site, f), 'utf8'))])) : built.err,
+            pages: Object.fromEntries(files.map(([f, path]) => [f, stripAssets(readFileSync(path, 'utf8'))])),
           };
         };
         const a = surfaces(inline, `${slug}-inline-site`);
@@ -484,6 +487,7 @@ export function run_tests() {
           assert.ok(!b[key].includes('Title Missing'), `${name}: nothing prints "Title Missing" (${key})`);
           assert.equal(b[key], a[key], `${name}: the ${key} surface of the part kept in its own file is the one written in the main file`);
         }
+        assert.ok(Object.keys(a.pages).length > 0, `${name}: the build writes its pages`);
         assert.deepStrictEqual(Object.keys(b.pages), Object.keys(a.pages), `${name}: the same pages, by the same names`);
         for (const page of Object.keys(a.pages)) assert.equal(b.pages[page], a.pages[page], `${name}: the page ${page} is the same`);
       }

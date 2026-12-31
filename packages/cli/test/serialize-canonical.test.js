@@ -5,7 +5,7 @@
 // so that source cannot grow without the serializer following.
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
-import { liftToCanonicalMdast } from '@enscribejs/enscribe';
+import { liftToCanonicalMdast, plainWords } from '@enscribejs/enscribe';
 import { defaultEnscribeTagAttrs } from '@enscribejs/enscribe/interpreter/lib/default-tag-attrs';
 import { TAGNAME_TO_SIGIL } from '@enscribejs/enscribe/core/tagname-sigil-map';
 import { parse as parseTag } from '@enscribejs/enscribe/parser/generated/parser';
@@ -59,9 +59,7 @@ const NAMED_FORMS = [
   { tagname: 'hr',    source: 'Alpha.\n\n<hr ATTRS />\n\nBravo.\n' },
 ];
 // The named tags of mathematics, where a math tag's attributes are written (#482). Every
-// form is checked on them, but for an awkward value that ends in `/`, which cannot yet be
-// written last in a long-form opener (#962: the aside's long form above loses its content
-// there, and a math tag gets the writer's marker; mathSettingsNeverInASign holds that case).
+// form is checked on them.
 const MATH_NAMED_FORMS = [
   { tagname: 'display-math', source: 'Alpha.\n\n<display-math ATTRS>\nbravo\n</display-math>\n\nCharlie.\n' },
   { tagname: 'inline-math', source: 'Alpha <inline-math ATTRS>bravo</inline-math> charlie.\n' },
@@ -135,17 +133,18 @@ function flagOfStructuredChildSurvives() {
 // characters, or a line break, which quoted-values.test.js holds, by the rule of #573.)
 const AWKWARD_VALUES = {
   // A value may begin with `-`, `+` or `@` after `=` (#849, ruled 2026-12-18), so those three are bare now.
-  bareAfterEquals: ['plain', '50%', '3', 'true', 'α', 'a=b', 'a/', 'a\\b', 'a\\', '#sec', '.cls', './next.html', '@fig:x', '-neg', '+pos'],
-  quotedAfterEquals: ['[x]', 'a]b', 'a,b', 'a b', 'a|b', 'a>b', 'a<b', '',
+  bareAfterEquals: ['plain', '50%', '3', 'true', 'α', 'a=b', 'a\\b', 'a\\', '#sec', '.cls', './next.html', '@fig:x', '-neg', '+pos'],
+  // A value that ends in `/` is quoted: written last in a long-form opener, its slash and the `>` after it read as the
+  // tag closing itself, and the tag's words fall out of it (#962). The reader is asked, at that place.
+  quotedAfterEquals: ['[x]', 'a]b', 'a,b', 'a b', 'a|b', 'a>b', 'a<b', '', 'a/',
     "it's", 'say "hi"', 'https://example.org/a,b?c=d&e=f'],
 };
 const ALL_AWKWARD_VALUES = Object.values(AWKWARD_VALUES).flat();
 const isQuoted = (written, value) => written.includes(`"${value}"`) || written.includes(`'${value}'`);
-
 function attributeValuesReadBack() {
   let checks = 0;
-  for (const { tagname, source, math } of [...NAMED_FORMS, ...MATH_NAMED_FORMS.map((f) => ({ ...f, math: true })), ...SIGIL_FORMS]) {
-    for (const value of ALL_AWKWARD_VALUES.filter((v) => !(math && v.endsWith('/')))) {   // #962, above
+  for (const { tagname, source } of [...NAMED_FORMS, ...MATH_NAMED_FORMS, ...SIGIL_FORMS]) {
+    for (const value of ALL_AWKWARD_VALUES) {
       const tree = liftToCanonicalMdast(source.replace('ATTRS', 'width=PLACEHOLDER'));
       findTag(tree, tagname).kwargs.width = value;
       for (const target of TARGETS) {
@@ -154,6 +153,9 @@ function attributeValuesReadBack() {
         assert.ok(after, `the <${tagname}> carrying width=${JSON.stringify(value)} is still a tag after serializing to ${target}: ${JSON.stringify(written)}`);
         assert.deepStrictEqual(attributeBlock(after), { ...attributeBlock(findTag(tree, tagname)) },
           `attribute value ${JSON.stringify(value)} on <${tagname}> reads back as itself after serializing to ${target}: ${JSON.stringify(written)}`);
+        // Its words too: a value that reads back while the tag loses its words is not read back (#962).
+        assert.strictEqual(plainWords(after), plainWords(findTag(tree, tagname)),
+          `the <${tagname}> carrying width=${JSON.stringify(value)} keeps its words after serializing to ${target}: ${JSON.stringify(written)}`);
         assert.strictEqual(isQuoted(written, value), AWKWARD_VALUES.quotedAfterEquals.includes(value),
           `attribute value ${JSON.stringify(value)} is written ${AWKWARD_VALUES.quotedAfterEquals.includes(value) ? 'quoted' : 'bare'} (target ${target}): ${JSON.stringify(written)}`);
         checks++;
@@ -161,6 +163,23 @@ function attributeValuesReadBack() {
     }
   }
   return checks;
+}
+
+// #962: a box whose last setting ends in `/`, lifted and lowered, keeps its two paragraphs inside it. Written bare, the
+// slash and the `>` after it read as the box closing itself: the box came back empty, its paragraphs after it, and a
+// stray closing tag. The setting is written quoted, as the reader reads it back.
+function boxWithASlashValueKeepsItsWords() {
+  const source = '<aside .x width="a/">\nAlpha bravo.\n\nCharlie delta.\n</aside>\n\nEcho.\n';
+  const before = findTag(liftToCanonicalMdast(source), 'aside');
+  assert.strictEqual(plainWords(before), 'Alpha bravo. Charlie delta.', 'the box holds its two paragraphs (the premise of this test)');
+  for (const target of TARGETS) {
+    const written = serializeCanonical(liftToCanonicalMdast(source), { target });
+    const read = liftToCanonicalMdast(written);
+    const after = findTag(read, 'aside');
+    assert.strictEqual(after?.kwargs?.width, 'a/', `the box keeps width a/ (target ${target}): ${JSON.stringify(written)}`);
+    assert.strictEqual(plainWords(after), 'Alpha bravo. Charlie delta.', `the box keeps its two paragraphs (target ${target}): ${JSON.stringify(written)}`);
+    assert.ok(!/raw HTML|<\/aside>/.test(JSON.stringify(read.children.slice(1))), `nothing of the box is left after it (target ${target}): ${JSON.stringify(written)}`);
+  }
 }
 
 // The same values as the items of one bracketed list — each with an item after it, which is
@@ -217,10 +236,9 @@ function citeInteriorsSurvive() {
 // `|` is the formula's (#482), so the leading bar here is part of the formula and must come
 // back as such. Checked for every sigil whose content is raw text — taken from the cipher map,
 // so a sigil added there is covered here.
-// A math sign takes no settings (#482): a math tag's settings are never written in its sign, also
-// where its named tag cannot be written. A setting that ends in `/` is one such place today
-// (#962); there the writer leaves its marker and says so, and never a sign that reads the
-// settings back as part of the formula.
+// A math sign takes no settings (#482): a math tag's settings are never written in its sign. A setting that ends in `/`
+// was once a place where its named tag could not be written either, and the writer left its marker (#962); it is
+// written quoted now, in the named tag, and reads back.
 function mathSettingsNeverInASign() {
   for (const { tagname, source } of MATH_NAMED_FORMS) {
     const tree = liftToCanonicalMdast(source.replace('ATTRS', 'width=PLACEHOLDER'));
@@ -229,9 +247,9 @@ function mathSettingsNeverInASign() {
       const markers = [];
       const written = serializeCanonical(tree, { target, onNoSourceForm: (node) => markers.push(node.tagname) });
       assert.ok(!/<\$/.test(written), `<${tagname} width=a/> is not written as a sign (target ${target}): ${JSON.stringify(written)}`);
+      assert.deepEqual(markers, [], `<${tagname} width=a/> is written, with no marker (target ${target}): ${JSON.stringify(written)}`);
       const after = findTag(liftToCanonicalMdast(written), tagname);
-      assert.ok(after?.kwargs.width === 'a/' || markers.includes(tagname),
-        `<${tagname} width=a/> reads back with its setting, or the writer says it could not write it (target ${target}): ${JSON.stringify(written)}`);
+      assert.strictEqual(after?.kwargs.width, 'a/', `<${tagname} width=a/> reads back with its setting (target ${target}): ${JSON.stringify(written)}`);
     }
   }
   return MATH_NAMED_FORMS.length;
@@ -1061,7 +1079,9 @@ export function run_tests() {
   flagOfStructuredChildSurvives();
   console.log('PASS: a structured child\'s flag is kept in booleans, its one home, and written back with its sign');
   const valueChecks = attributeValuesReadBack();
-  console.log(`PASS: attribute values read back as themselves, bare where the grammar reads them bare (${ALL_AWKWARD_VALUES.length} values × form × target = ${valueChecks} checks)`);
+  console.log(`PASS: attribute values read back as themselves, with the tag's words, bare where the reader reads them bare (${ALL_AWKWARD_VALUES.length} values × form × target = ${valueChecks} checks)`);
+  boxWithASlashValueKeepsItsWords();
+  console.log('PASS: #962 — a box whose last setting ends in / keeps its paragraphs after lift and lower');
   const listItems = listItemsReadBack();
   console.log(`PASS: a bracketed-list positional reads back item for item, in every form (${listItems} items)`);
   citeInteriorsSurvive();

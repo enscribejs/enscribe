@@ -44,6 +44,14 @@
   import { keepsWordsAsWritten } from '../../core/dsl-registry.js'
   import { standsInBackticks } from '../in-backticks.js'
 
+  // An opener whose last character before its `>` is a slash, but for spaces or tabs, closes itself, as the tag finder
+  // reads it (src/parser/syntax.js, scanOpenAttrs), also where that slash ends the last value, which keeps it
+  // (shorthand-syntax.md, "An opener with no closer"; #962): `<aside width=a/>` closes itself, its width `a/`.
+  // LongFormOpener and NamedTag ask it of an opener's settings.
+  function endsInItsSlash(settings) {
+    return /\/[ \t]*$/.test(settings)
+  }
+
   function makeNode(tagname, extra) {
     return {
       type: 'enscribeTag',
@@ -374,7 +382,8 @@ NamedTag
       return node
     }
   / "<" name:TagName attrs:Attributes ">" {
-      const node = makeNode(name)
+      // A slash that the last value took (`width=a/`) still closes the tag (endsInItsSlash; #962).
+      const node = makeNode(name, { selfClosing: endsInItsSlash(attrs.rawArgs) })
       Object.assign(node, attrs)
       node.constructs = tagConstructs(location(), { name, attrs, close: ">" })
       return node
@@ -448,7 +457,7 @@ NestedLongForm
 // grammar is given `\|` as `|`), no line ending, and no `/` before the `>` with only spaces or tabs between (that is
 // the self-closing form).
 LongFormOpener
-  = settings:$(LongFormOpenerUnit*) &{ return !/\/[ \t]*$/.test(settings) }
+  = settings:$(LongFormOpenerUnit*) &{ return !endsInItsSlash(settings) }
 
 LongFormOpenerUnit
   = '"' ("\\" ["\\] / "\\" / [^"\\\n\r])* '"'

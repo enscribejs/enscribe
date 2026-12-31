@@ -1160,6 +1160,9 @@ and the date. The commit log is the record of every change.
 - `enscribe lift` and `lower` write a list that stands in a tag's words, a section's title say, as
   `<list | <li | …>>`, which reads back as the same list. Before, they wrote a marker that the list had no source
   form, and the list was lost.
+- `enscribe lift` and `lower` write a setting whose value ends in `/` in quotation marks, `width="a/"`, so a box
+  written over lines keeps its words. Before, they wrote it bare as the box's last setting, `<aside width=a/>`, which
+  reads as a box that closes itself: the box came back empty, and its paragraphs stood after it.
 - On a website, a book with its list of chapters turned off (`chapter-nav=false`) shows each chapter's text in the
   wide column, with the list of its sections to its right. Before, the text stood in a narrow strip and the list of
   sections took the wide column.

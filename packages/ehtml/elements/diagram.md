@@ -87,6 +87,8 @@ enscribe_attributes:
         "Boolean argument naming").
 
 content:
+  shape:
+    contains: [opaque]
   notes: |
     Author writes the engine's diagram source verbatim. Enscribe preserves
     the content unmodified inside the wrapper element; the engine's library

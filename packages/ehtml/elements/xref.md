@@ -92,6 +92,7 @@ enscribe_attributes:
         recovered; deliberately set aside until that intent is
         articulated. Future work, not a current feature.
 content:
+  excludes: [a, xref]
   shape:
     contains: [inline]
   becomes: children

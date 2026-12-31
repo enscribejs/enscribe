@@ -53,6 +53,10 @@ A `contains` list may name elements beside the kinds, and a list of child elemen
 
 `contains: [opaque]` says that an element's words are not read as Enscribe at all: they are code, a formula, data or another language, and no tag stands in them. `<dataset>`, `<code>`, `<code-block>`, `<inline-code>`, `<inline-math>`, `<display-math>`, `<table>` (whose rows a reader of their own reads), `<library>`, `<svg>` and `<diagram>` declare it. It is not a kind: the content-model check does not read it. Today the reader asks the registry whether a tag's words are read (`keepsWordsAsWritten`, `core/dsl-registry.js`), which also answers for names the vocabulary does not hold (`<csv>`, `<mermaid>`); a test holds that the two agree on every name the vocabulary holds.
 
+### Words that are a document of their own: `becomes`
+
+`content.becomes` says what an element's words become. Where they become a document of their own, the reader reads them as it reads the top of a file (`shorthand-syntax.md`, "What each place reads"), and also recognizes the tags the element names. Three values say it. `sealed-subdocument`: a `<minipage>`'s words are one document, sealed from the page around it. `pages`: a website's menu, `<nav>` and each `<nav-group>`, holds the pages written in it, each after its `<item>` up to the next entry (`master-document.md`, "Website structure"), and each page is a document. So a `<data>` or a `<config>` in a page written in the menu is read, as it is in a page's own file. `document`: an `<article>` or a `<book>` written as a tag holds the document itself, its `<meta>` and its body, as the file would. The reader reads these three values and no other value of the field.
+
 ## Tags a tag may never hold: `excludes`
 
 `content.excludes` names the tags an element may not hold anywhere inside it, however deep. A link and a cross-reference each declare `excludes: [a, xref]`, and a note declares `excludes: [note]`; no other element declares it. Ariel ruled both on 31 December 2026: "yes, bar those tags from nesting" (a link inside a link, a note inside a note), and "Yes to the link & xref bar" (a link and a cross-reference are both links on the page, so one inside the other is the same mistake). A note inside a link stays allowed: the link is cut around the note's number, a sensible page for a footnote on a linked phrase. Every other element that holds words may hold its own name, and the two pair in order. A note that refers to another note writes `<xref @label>`.
@@ -65,7 +69,7 @@ HTML says the same of a link ("there must be no … a element descendant"), and 
 
 Where an element sits is the frontmatter field `source_position`. It has three values:
 
-- **`inline`**: the element sits in a line of text. It is declared on each such element — every element of the `inline-formatting` category, `inline-code`, `inline-math`, `display-math`, `xref`, `cite` and `note` — and on no other; an element without it is not read inside a line.
+- **`inline`**: the element sits in a line of text. It is declared on each such element — every element of the `inline-formatting` category, `code`, `inline-code`, `inline-math`, `display-math`, `xref`, `cite` and `note` — and on no other; an element without it is not read inside a line.
 - **`top`**: the element stands only at the top of a file, outside every tag, or in a tag whose entry names it: `<meta>`, `<config>`, `<data>`, `<abstract>` (which `<meta>` names), a website's `<nav>`, and the documents and regions themselves (`<article>`, `<book>`, `<article-front>`, …).
 - **`named`**: the element stands only in a tag whose entry names it (§"What a holder names"): a `<caption>` in an exhibit, a `<dt>` in a list of terms, an `<affiliation>` in an `<author>`, a `<library>` in a `<data>`, and every title the gate builds (`<section-title>`, `<book-title>`, …).
 
@@ -206,7 +210,7 @@ the content model is its own property (`content.shape.contains`), not derived fr
 
 A tag given something its declaration does not allow is flagged (#571, #590). Enscribe never refuses or drops content; it flags what a tag may not hold.
 
-**What the reader takes from it.** A tag that stands where its place does not let it stand is not read as a tag at all: the reader shows it as typed, with a warning (`shorthand-syntax.md`, "What each place reads"). So the check no longer meets a heading or a section in a holder that holds none (a note, a quotation, an `<li>`), a box or a figure in a tag that holds only words, or a tag placed at the top of a file inside a box. It stays for what a holder holds that is not a tag it declined: the paragraphs and lists a tag holding only words runs over (a forgotten `>`), and a heading inside a Markdown paragraph.
+**What the reader takes from it.** A tag that stands where its place does not let it stand is not read as a tag at all: the reader shows it as typed, with a warning (`shorthand-syntax.md`, "What each place reads"). So the check no longer meets a heading or a section in a holder that holds none (a note, a quotation, an `<li>`), a display in a tag that holds only words, or a tag placed at the top of a file inside a box. A box, a figure or a list in a tag that holds only words is still neither refused nor marked: the vocabulary records no kind for them yet (#597). It stays for what a holder holds that is not a tag it declined: the paragraphs and lists a tag holding only words runs over (a forgotten `>`), and a heading inside a Markdown paragraph.
 
 **The rule.** Every tag whose own entry declares a list of the three kinds (`contains: [inline]`, `[block]`, `[block, section]`) has its content checked against that list. Each thing a tag holds is of one kind:
 

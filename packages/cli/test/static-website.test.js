@@ -36,7 +36,8 @@ const FIX = resolve(__dirname, 'fixtures/website-mini');
 
 export async function run_tests() {
   const masterSource = readFileSync(join(FIX, 'index.emd'), 'utf8');
-  const { pages, warnings } = buildStaticWebsite({ masterSource, masterDir: FIX, defaultCss: '/* default.css */' });
+  const built = buildStaticWebsite({ masterSource, masterDir: FIX, defaultCss: '/* default.css */' });
+  const { pages, warnings } = built;
 
   // ── page-dir resolution (#278): a directory src resolves to <src>/index.emd ──────────────────
   {
@@ -68,8 +69,9 @@ export async function run_tests() {
     assert.ok(guideChapters.length >= 2, `a book page emits its chapters nested under guide/ (got ${guideChapters.length})`);
     // The only expected warnings are #289 derived-slug link warnings (the fixture links to un-pinned
     // pages on purpose); a render failure or any other warning is a real problem.
-    assert.ok(warnings.every((w) => /DERIVED slug/i.test(w)),
-      `only derived-slug link warnings expected, no render failures (got: ${warnings.join(' | ') || 'none'})`);
+    // What the build says on its record itself (a page's name) counts too (sayings).
+    assert.ok(sayings(built).every((w) => /DERIVED slug/i.test(w)),
+      `only derived-slug link warnings expected, no render failures (got: ${sayings(built).join(' | ') || 'none'})`);
     console.log('PASS: static-website — a page stands where its file stands (home→root, a grouped page at its file, book nested)');
   }
 

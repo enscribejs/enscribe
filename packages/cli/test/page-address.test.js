@@ -520,7 +520,8 @@ kase('a file listed under two groups with the same label: one page, and no word 
     assert.equal(r.code, 0, r.err);
     const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
     assert.deepEqual([...home.matchAll(/<a [^>]*href="([^"]*)"[^>]*>Intro<\/a>/g)].map((m) => m[1]), ['guide/intro.html', 'guide/intro.html'], 'both items lead to the page');
-    assert.doesNotMatch(`${r.out}\n${r.err}`, /duplicate|collision|share a/i, `nothing is said of a duplicate name:\n${r.out}\n${r.err}`);
+    // The one sentence of a name another page has (settlePageNames; website.md, "What the site says of a name").
+    assert.doesNotMatch(`${r.out}\n${r.err}`, /has the name "[^"]*" already/, `nothing is said of a duplicate name:\n${r.out}\n${r.err}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

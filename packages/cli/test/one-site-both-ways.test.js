@@ -136,6 +136,8 @@ const SITES = [
     named: [],
     home: 'See <xref @fig:x>.',
     xrefs: [{ target: 'fig:x', book: 'thesis.emd', chapter: 'thesis-2' }],
+    // A one-file copy of the book's page names its chapters as the site does.
+    copies: [{ name: 'a-thesis', file: 'thesis.emd', chapters: ['thesis-2'] }],
   },
 ];
 
@@ -272,7 +274,7 @@ async function surfaces(site) {
   const { dir, main } = writeSite(site);
   const builtDir = join(dir, '..', 'built');
   const liveDir = join(dir, '..', 'live');
-  const built = invoke(['build', main, '-o', builtDir, '--site-url', SITE_URL, '--one-file', 'home']);
+  const built = invoke(['build', main, '-o', builtDir, '--site-url', SITE_URL, '--one-file', 'home', ...(site.copies ?? []).flatMap((c) => ['--one-file', c.name])]);
   const liveBuild = invoke(['build', main, '--live', '-o', liveDir]);
   assert.equal(built.code, 0, `${site.name}: the site builds:\n${built.said}`);
   assert.equal(liveBuild.code, 0, `${site.name}: the live folder builds:\n${liveBuild.said}`);
@@ -311,6 +313,18 @@ async function surfaces(site) {
       const doc = dom.window.document;
       out.copy = { shows: footerShown(doc, copyPageOf, (src) => /^data:/.test(src)), said: said.join('\n'),
         names: nameLinks(doc, names, (href) => publishedFileOf(href).file), xrefs: xrefLinks(doc, targets, publishedFileOf) };
+    } finally { restore(); }
+  }
+
+  // Each other copy a row asks for, mounted as the home page's is: the chapters its own routes name.
+  out.copy.chapters = {};
+  for (const copy of site.copies ?? []) {
+    const doc = new JSDOM(readFileSync(join(builtDir, copy.file.replace(/\.emd$/, '.one-file.html')), 'utf8')).window.document;
+    const carried = (id) => { const el = doc.getElementById(id); return el ? JSON.parse(el.textContent) : undefined; };
+    const { dom, restore } = installDom(SITE_URL, () => null);
+    try {
+      await mountLiveDocument('#root', doc.getElementById('enscribe-source').content.textContent, { masterName: copy.file, files: carried('enscribe-files'), site: carried('enscribe-site') });
+      out.copy.chapters[copy.name] = [...new Set([...dom.window.document.querySelectorAll('a[href*="chapter="]')].map((a) => routeOf(a.getAttribute('href')).get('chapter')))];
     } finally { restore(); }
   }
 
@@ -422,6 +436,10 @@ const ASPECTS = [
         const x = got.live.xrefs[target];
         if (!x || x.page !== site.names[book] || x.chapter !== chapter) faults.push(`live: <xref @${target}> leads to ${JSON.stringify(x)}, not to ?page=${site.names[book]}&chapter=${chapter}`);
         else if (got.live.visits[`?page=${x.page}&chapter=${x.chapter}#${target}`] !== true) faults.push(`live: ?page=${x.page}&chapter=${x.chapter} does not show #${target}`);
+      }
+      for (const { name, chapters } of site.copies ?? []) {
+        const shown = got.copy.chapters[name] ?? [];
+        if (JSON.stringify(shown) !== JSON.stringify(chapters)) faults.push(`the copy of ${name} names its chapters ${JSON.stringify(shown)}, not ${JSON.stringify(chapters)}`);
       }
       return faults;
     },

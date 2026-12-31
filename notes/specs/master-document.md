@@ -476,9 +476,10 @@ once, at the entry, the same sentence, wherever it stands:
 
 > `<include src=part.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.`
 
-A structural entry there keeps its element, with its heading as written (else "Title Missing"),
-and its own kind of box follows it (`__master-src-error`), as when its file cannot be read: the
-splice and the marking make both with the same functions (`entryElement`, `entryBox`). The box
+A structural entry there keeps its element, with its heading as written. With none written, it has
+no title, as when its file gives none ("Title precedence", above; #587). Its own kind of box
+follows it (`__master-src-error`), as when its file cannot be read: the splice and the marking make
+both with the same functions (`entryElement`, `entryBox`). The box
 stands at the entry's place. In a line of text the box splits the paragraph, as every box in a
 line does (`lib/split-block-paragraphs.js`).
 

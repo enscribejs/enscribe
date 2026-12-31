@@ -238,7 +238,7 @@ a name from `/` from the project's top:
 
 So nothing reads, fetches, places or writes a name from `/` but these four: an included file, a
 section's or a chapter's file, a library, a table's data, a picture declared in `<data>`, a link in
-its short form (`<a /notes.txt | the notes>`), and a box's own run each reach one of them with the
+its short form (`<a /notes.txt | the notes>`), and a minipage's own run each reach one of them with the
 name as the author wrote it. A website needs one top: a page reads a name from `/` from the site's
 folder, and writes its address from its place in the built site.
 
@@ -275,12 +275,12 @@ address (a scheme and `//`, as `https://…`, or `//` and a host) is not read, o
 command line, a live folder, a one-file page and the editor alike. This holds for an `<include>`'s, a
 section's at every depth, a book part's, a website's page (§Website structure) and the website's
 `<footer src>`. Assembly does not fetch such a part,
-and does not look for it on the disk. It splices the box of a part it could not load, with the rule's
+and does not look for it on the disk. It splices the page warning of a part it could not load, with the rule's
 own sentence: `could not load <include src=https://…>: a part of the document is a file of the
 project, and is not read from the web: download it into the project, and name it there`. The run
 says the same, once. The rule for every file a document names by a web address is in
 `delivery-modes.md`, "A file named by a web address". Quarto and LaTeX both stop on an include named
-by a web address (measured, `design-web-address-files-1.md`); Enscribe shows the box and goes on, as
+by a web address (measured, `design-web-address-files-1.md`); Enscribe shows the page warning and goes on, as
 for any part it cannot load.
 
 **A part's name names a file (#1072).** A part's `src` that names no file is not read either, on any
@@ -288,7 +288,7 @@ surface. A name names no file when nothing is left of it, or only `/`, once its 
 taken off ("A name is a web address" in `delivery-modes.md`: such a tail is no part of a file's name)
 and it is read in the one spelling, its `./` and `..` read (`joinPath`): `#x`, `?q`, `./#x`, `.`,
 `a/../?q`, `/`, `/#x`, or nothing. Read as an address, such a name asks for the folder or the page
-itself, which a live page would read as the part. The box and the run say: `could not load <include
+itself, which a live page would read as the part. The page warning and the run warning say: `could not load <include
 src=#x>: the name names no file: write the part's file name`. A name that begins with `@` names a file
 here: `@` means a stored item only where a figure, a table or a code block names one, and no part reads
 one. A name with a file before its tail (`ch.emd#sec`) is read as that file, as before. One function
@@ -371,7 +371,7 @@ travels with a document).
 
 Includes may include, to any depth — there is **no fixed depth limit**; the only prohibited topology
 is a **cycle**. A cycle is detected at assembly time (the chain of including files is tracked) and
-degrades visibly per always-renders: the offending include renders as a flagged marker naming the
+degrades visibly per always-renders: the offending include renders as a page warning naming the
 cycle (`??include cycle: a.emd → b.emd → a.emd??`), that splice is skipped, and assembly continues.
 Two names in the chain are one file when they give one path from the project's top (#1060; ruled in
 reply 126, "way B"). One function makes that path, `pathFromTheTop` (`core/paths.js`), and it is used
@@ -395,7 +395,7 @@ files never give one path: `x.emd` and `../x.emd` stay two, also on a page publi
 because the folders are read below a made-up top deep enough that a `..` above the project's top stays
 a `..`. A name that climbs out of the project and back in
 (`../proj/x.emd` written in `proj/main.emd`) gives another path, so a loop through it is caught at its
-second return. The marker names the files as the document writes them
+second return. The page warning names the files as the document writes them
 (`??include cycle: main.emd → /main.emd??`).
 
 Every surface gives assembly its `here`. The command line has it from the two folders it reads in (the
@@ -413,16 +413,16 @@ site's build has them (`pageReading`, from what `resolvePageSource` found): a pa
 that leads back to the master is caught at its first return, the same way live and built.
 
 A structural entry keeps its element whatever happens to its file: when the file closes a cycle or
-cannot be read, the element still opens with its title and number, and the flagged marker is its
+cannot be read, the element still opens with its title and number, and the page warning is its
 body (`<section src=f | T>` is `<section | T>` followed by the include, and only the include
-fails). An `<include>` opens nothing, so its marker stands alone.
+fails). An `<include>` opens nothing, so its page warning stands alone.
 
-**A file that cannot be read** is flagged where it stands, in both channels, in one wording for both
+**A file that cannot be read** gets a page warning where it stands and a run warning, in one wording for both
 kinds of entry: `could not load <section src=missing.emd> (resolved "ch/missing.emd"): file not
 found` — the tag and path as the author wrote them (the path bare, quoted only where a
 bare value could not hold it), the path they resolved to inside
-the document when it differs, then the reason. Neither the marker on the page nor the terminal
-message shows a path from the author's computer or Node's code for the failure: the reason is the
+the document when it differs, then the reason. Neither the page warning nor the run
+warning shows a path from the author's computer or Node's code for the failure: the reason is the
 plain one every reader gives (`principles.md`, "A file that cannot be read is said in plain words").
 The same file included at **two different sites** is *not* a cycle and is legal — pure substitution
 means it reads exactly as if its text were typed at both places (each splice is independent; ids
@@ -474,34 +474,34 @@ Anywhere else, the include is not followed, and its file is not read:
 - in a line of text, a table's cell included. Splicing into the middle of a sentence is out of
   scope: a deliberate restriction, not an oversight.
 
-There, the page shows the include's box (`__include-error`) where it stands, and the run says
+There, the page shows the include's page warning (`__include-error`) where it stands, and the run says
 once, at the entry, the same sentence, wherever it stands:
 
 > `<include src=part.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.`
 
 A structural entry there keeps its element, with its heading as written. With none written, it has
-no title, as when its file gives none ("Title precedence", above; #587). Its own kind of box
-follows it (`__master-src-error`), as when its file cannot be read: the splice and the marking make
-both with the same functions (`entryElement`, `entryBox`). The box
-stands at the entry's place. In a line of text the box splits the paragraph, as every box in a
+no title, as when its file gives none ("Title precedence", above; #587). Its own kind of page warning
+follows it (`__master-src-error`), as when its file cannot be read: the splice and the step that gives page warnings make
+both with the same functions (`entryElement`, `entryBox`). The page warning
+stands at the entry's place. In a line of text the page warning splits the paragraph, as every box in a
 line does (`lib/split-block-paragraphs.js`).
 
 Three places do not say the sentence yet. A minipage's own run keeps no messages (#958), so an
 include in a minipage is shown and not said. A `<table md>`'s words are read by the gate, after the
-marking: an include on a line of its own there is words beside the rows, which the table's own flag
+step that gives page warnings: an include on a line of its own there is words beside the rows, which the table's own page warning
 says; one in a cell is shown as typed, with the warning that the tag is unknown. A reading that puts
 no file together, the library's `render()`, which reads no file, leaves an include at the top as it
 is, shown as typed with the same warning: there no sentence about its place would be true.
 
 Why one rule, and not a list of tags on each side: a file is usually brought in with its
-headings, and a heading in a box, a quotation or a list item cannot divide anything (#787). A
+headings, and a heading in an exhibit, a quotation or a list item cannot divide anything (#787). A
 rule with a list needs a decision for each new tag.
 
 One function answers "at the top" (`blocksAtTheTop`, `master-document/assemble.js`): the assembly
 gate (`hasMasterSrcEntries`), the test of the project's files, both loops of assembly, and the
-pipeline step that marks every other entry (`enscribeIncludesNotFollowed`, `pipeline-contract.md`)
+pipeline step that gives every other entry a page warning (`enscribeIncludesNotFollowed`, `pipeline-contract.md`)
 ask it. That step runs in every run, so a page whose only include stands inside a tag, which is not
-put together, still shows the box, on every way of building.
+put together, still shows the page warning, on every way of building.
 
 ### Projection equivalence
 
@@ -586,7 +586,7 @@ how pages *relate*.
 
 ## Notes and endnotes
 
-Notes auto-collect; the collection is generated, not authored (#129). `<endnotes>` is the author's *placement* marker for the collected block, exactly parallel to `<bibliography>` — put it where the notes should render. Absent the marker, the collection lands at its default position: in a **book**, at the end of each chapter (per-chapter); in an **article**, in back-matter. An `<endnotes>` authored **inside a chapter** renders **that chapter's** collected notes there (the notes twin of per-chapter `split_bib`); a document-level `<endnotes>` relocates the collected block to the marker. The two may coexist, and note numbering stays project-wide regardless of placement. `<endnotes>` moves only the *end* collection's rendered block — the per-note mode (`end` / `foot` / `side`) and the `note-position` config (footnote-vs-endnote and location, following Quarto's `reference-location`) are separate and unchanged. The marker is the same in every file and every command: one written in the main file of a build, the master's own or a one-file book's, passes through assembly where it stands, as one in a chapter's file does, and is placed after the chapters are formed, by the same rule as in `enscribe render`. So in a book written in one file, an `<endnotes>` after `<chapter | Notes>` is that chapter's: with `note-scope=document` it gathers the book's notes there, and with the book's default, `chapter`, the Notes chapter's own (#998). Before, assembly put a box saying the marker was "deferred" in its place, though placing it needs nothing of assembly.
+Notes auto-collect; the collection is generated, not authored (#129). `<endnotes>` is the author's *placement* marker for the collected block, exactly parallel to `<bibliography>` — put it where the notes should render. Absent the marker, the collection lands at its default position: in a **book**, at the end of each chapter (per-chapter); in an **article**, in back-matter. An `<endnotes>` authored **inside a chapter** renders **that chapter's** collected notes there (the notes twin of per-chapter `split_bib`); a document-level `<endnotes>` relocates the collected block to the marker. The two may coexist, and note numbering stays project-wide regardless of placement. `<endnotes>` moves only the *end* collection's rendered block — the per-note mode (`end` / `foot` / `side`) and the `note-position` config (footnote-vs-endnote and location, following Quarto's `reference-location`) are separate and unchanged. The marker is the same in every file and every command: one written in the main file of a build, the master's own or a one-file book's, passes through assembly where it stands, as one in a chapter's file does, and is placed after the chapters are formed, by the same rule as in `enscribe render`. So in a book written in one file, an `<endnotes>` after `<chapter | Notes>` is that chapter's: with `note-scope=document` it gathers the book's notes there, and with the book's default, `chapter`, the Notes chapter's own (#998). Before, assembly put a page warning saying the marker was "deferred" in its place, though placing it needs nothing of assembly.
 
 ### Website structure
 
@@ -696,7 +696,7 @@ Site chrome is minimal and mostly metadata:
     in one line: a heading, a note, or a numbered figure, table, equation or statement keeps the address the
     footer gives it, which a page can give its own too (the footer's first note is `note-1`, as a page's is),
     and a heading enters no page's contents list; a diagram is drawn only on a page that draws one of its
-    kind. The footer's file is read in its own folder, as a page's files are. Its marker shows where the file is
+    kind. The footer's file is read in its own folder, as a page's files are. Its page warning shows where the file is
     not read:
     - where the main file names it by a web address: the footer is a part of the site, and a part is not read
       from the web ("A part is a file of the project"; the one answer, `webAddressAnswer('part')`, and the rule's
@@ -822,11 +822,11 @@ An asset may be embedded or external — `<fig #fig:scatter png>{base64}</fig>` 
 
 All `<library>` sources — the master's and any per-chapter ones — merge into a **single citation registry**, so any chapter can cite any reference and cross-references resolve project-wide.
 
-Bibliography *display* names its works, not its place (interpreter.md §3.12, "What a list holds"; design-list-scope-1.md, accepted in reply 39-100): a `<bibliography>` holds every work the book cites wherever it is written, a chapter's own file included, and one that names a place holds the works cited there, drawn from the merged registry: `<bibliography references-from=@ch:one />` lists what the chapter labelled `ch:one` cites (bookdown's `split_bib`, by name). A chapter kept in its own file is named by the label on its tag in the main file, `<chapter #ch:one src=one.emd />`. A work that is in a library and cited nowhere is listed only by a list that asks for every work (`references-from=library`).
+Bibliography *display* names its works, not its place (interpreter.md §3.12, "What a list holds"; design-list-scope-1.md, accepted in reply 39-100): a `<bibliography>` holds every work the book cites wherever it is written, a chapter's own file included, and one that names a place holds the works cited there, drawn from the merged registry: `<bibliography references-from=@ch:one />` lists what the chapter with the id `ch:one` cites (bookdown's `split_bib`, by name). A chapter kept in its own file is named by the id on its tag in the main file, `<chapter #ch:one src=one.emd />`. A work that is in a library and cited nowhere is listed only by a list that asks for every work (`references-from=library`).
 
 A reference cited in more than one chapter appears in **each** list that names one of those chapters, numbered in each from 1, as each list numbers its place's works — listed wherever it is cited, from the one registry (not duplicated as a registry entry). Where a list stands decides where it shows, never what it lists: a `<bibliography>` in any file the master names, by any route (a chapter or section tag, an `<include>`) and at any depth, stands where that file is spliced, exactly as if typed there, and a list the main file writes after a chapter file stands at the end of that chapter, as the main file's other words there do (interpreter.md, "Book placement"). So a list typed after the last chapter and the same list included there are one list. A titled list at the book's own level is a part of its own. The JATS/BITS export carries one document-wide `<ref-list>`: the first list of every work cited, or, where none is written, the works the run keeps for it (`worksInNoList`); a list narrowed to a chapter is an HTML *display* concern, not in it (per-chapter export is a later refinement).
 
-When the same `@key` is defined in more than one merged source, the last definition wins and a visible diagnostic flags the collision — the same policy as a within-file duplicate, now spanning files. The citation style is the master's: a child's `<config>` is document-wide apparatus that only the master declares, so one `citation-style` governs the whole registry. A per-chapter `<library src>` is resolved relative to the chapter file that declares it (not the master), so a chapter in a subdirectory loads its own `.bib` correctly.
+When the same `@key` is defined in more than one merged source, the last definition wins and a page warning names the collision — the same policy as a within-file duplicate, now spanning files. The citation style is the master's: a child's `<config>` is document-wide apparatus that only the master declares, so one `citation-style` governs the whole registry. A per-chapter `<library src>` is resolved relative to the chapter file that declares it (not the master), so a chapter in a subdirectory loads its own `.bib` correctly.
 
 ## Cross-references and links
 

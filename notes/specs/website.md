@@ -116,7 +116,7 @@ regardless of which page it sits on.
 > **mutates the tree in place**. So each phase MUST assemble a **fresh** tree from the page's (cached)
 > children; the two phases must never share one tree. Sharing it bakes Phase 1's results — including
 > its *unresolved* cross-page cross-references (Phase 1 runs with no seed) — into Phase 2, so a cross-page `<xref>`
-> renders as an unresolved marker even though the seed would have resolved it. A re-implementation must
+> renders unresolved, with a page warning, even though the seed would have resolved it. A re-implementation must
 > not "optimize away" the double assembly. Both surfaces keep it by reading each page anew in each
 > phase (`readPage`, above): the main file is parsed again, its files are put together again from the
 > files in hand, and the menu's text is copied into each read. (Before `readPage`, a page with no source
@@ -135,7 +135,7 @@ both load-bearing — a re-implementation must not reintroduce flattening:
    page's native scope precisely because each page is numbered on its own, before merging.
 2. **A page-isolated render cannot resolve cross-page references.** The failure mode that motivates the
    merged registry: rendering each page as a wholly separate pass (no shared registry) leaves a
-   cross-page `<xref>` with nothing to resolve against — it renders as an unresolved-reference marker.
+   cross-page `<xref>` with nothing to resolve against — it renders unresolved, with a page warning.
    The merged site registry + the read-through is what gives every page a view of every other page's
    anchors.
 
@@ -260,7 +260,7 @@ An example. A menu lists Blog, About and Welcome, and Welcome's item is `<item +
 visitor at the site's own address sees Welcome. The menu still lists Blog, About and Welcome, in that order. Blog and
 About are built where their files stand (`blog.html`, `about.html`).
 
-- `homepage` is an on/off setting of `<item>` (`packages/ehtml/elements/item.md`; `shorthand-syntax.md`, "Boolean
+- `homepage` is a switch of `<item>` (`packages/ehtml/elements/item.md`; `shorthand-syntax.md`, "Boolean
   argument naming"). `+homepage` and `homepage=true` mark the page. `-homepage`, `homepage=false` and nothing mark
   nothing. A bare `homepage` sets nothing, and the gate says so.
 - With two items marked, the first marked is the home page. The builds say so once, naming each marked page.
@@ -461,15 +461,15 @@ marker; an external/absolute/fragment href is an ordinary anchor and untouched).
 resolves each marker against the site's slug → page map:
 
 - a **resolvable** slug becomes the target page's URL in the current surface's scheme; when the
-  authored label is empty the link is auto-labelled from the target page's title;
+  link's words are empty, its words are the target page's title;
 - a link to a **derived** (un-pinned) slug also resolves, but **warns** — a derived slug is
   title-coupled, so a title rename would silently break the link;
-- a **broken** slug (no page has it) **degrades, text-preserving**: the authored label text stays, the
-  live href is dropped, and the link is flagged with the unresolved-link marker (the `xref-error`
+- a **broken** slug (no page has it) **degrades, text-preserving**: the link's words stay, the
+  live href is dropped, and the link gets the page warning of an unresolved link (the `xref-error`
   styling shared with an unresolved `<xref>`). A warning naming the slug is emitted; the **build
   completes** — a broken authored link never throws.
 
-The `<a {slug}>` form, the slug-source tiers, and the degrade marker are owned by
+The `<a {slug}>` form, the slug-source tiers, and the page warning of a degraded link are owned by
 `spec-internal-links.md`; this section describes the website path's use of them.
 
 **Places** (`spec-internal-links.md`, "A link to a place"; reply 16 to session 41). Phase 1, which numbers every page,
@@ -524,7 +524,7 @@ navigation-safe:
 3. **A link whose target page is not yet written routes to a graceful not-found view** — the same
    view the `?page=` router already has for unknown pages — never a bare dead in-page anchor, never
    a silent cover fallback, never silence. This is the navigation-layer analogue of the D1
-   resolution markers: every failure a reader can click has a visible, explicable landing.
+   page warnings of what does not resolve: every failure a reader can click has a visible, explicable landing.
 
 4. **A page a link opens starts at its top, or at the place its address names,** as a page of its own
    does in the static build: the live router scrolls there when it shows another page or chapter (an
@@ -553,19 +553,19 @@ Every page **always renders**; no website-specific condition halts the build. In
   that is not there, on the built site and the live one alike: `could not load "absent.emd": file not
   found` (`principles.md`, #919);
 - a **slug collision** uniquifies-or-warns (above), never a build error;
-- a **broken cross-page reference** renders the unresolved-reference marker inline (its target page was
+- a **broken cross-page reference** renders the page warning of an unresolved reference inline (its target page was
   never produced), never a crash;
 - a **broken `<a {slug}>`** degrades text-preserving with a warning (above);
 - a page that **fails to number or render** ships that same visible failed-page view at its address,
   with a warning naming it (#405); the rest of the site still builds;
 - a site-wide **`<footer src>` that is not read** (not there, not readable, named by a web address, outside the
-  site's folder, or failing to render) degrades to a visible in-slot marker (`.enscribe-footer-error[role=alert]`,
+  site's folder, or failing to render) degrades to a page warning in the footer's slot (`.enscribe-footer-error[role=alert]`,
   "⚠ footer failed to load"), with one sentence, the same on every surface (`master-document.md`, the footer's line):
   on the site's record on the built site and in the live copy, on the build's own record in the live folder's build,
   and in a one-file copy on the copy's (#405, #1052); the footer slot shows the failure rather than vanishing, and the
   rest of the shell is untouched.
 
-All warnings are surfaced on the console / CLI (the CLI build prints the build's collected warnings)
+All run warnings are surfaced on the console / CLI (the CLI build prints the build's collected warnings)
 and never halt rendering. The one boundary is structural rather than content: a master that declares
 `<meta type=website>` but resolves to **zero pages** is a build error — there is no site to produce.
 
@@ -608,7 +608,7 @@ and never halt rendering. The one boundary is structural rather than content: a 
 - `notes/specs/master-document.md` — general multi-file assembly; its §Website summarizes this model
   and points here.
 - `notes/specs/spec-internal-links.md` — page-slug identity (the source tiers) and the `<a {slug}>`
-  internal-link form + degrade marker.
+  internal-link form + the page warning of a degraded link.
 - `notes/specs/render-parity.md` — the one-engine live/static invariant and the website parity seam
   (display number + scheme-normalized owner).
 - `notes/specs/delivery-modes.md` — the delivery-mode model (Static / Live / single-file packaging);

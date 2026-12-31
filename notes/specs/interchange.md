@@ -30,7 +30,7 @@ through Pandoc, Quarto included:
 - **Quarto and R Markdown are read through Pandoc too,** with a table of their own
   (ruled on #187, 2026-12-10). Quarto itself reads a `.qmd` with Pandoc's Markdown
   reader and lays its conventions on the tree Pandoc returns: `@fig-x` reaches Quarto
-  as a citation whose key starts with `fig-`, an equation's label as the text
+  as a citation whose key starts with `fig-`, an equation's id as the text
   `{#eq-x}` after it. So what a `.qmd` means is what Pandoc's reader returns for it,
   and Quarto's conventions are rows of the Quarto table (`quarto.yaml`, which
   `extends` the table of Pandoc's tree). Enscribe's own Markdown register is not
@@ -57,7 +57,7 @@ table of Pandoc's tree, `packages/ehtml/interchange/pandoc.yaml` ("The table of
 Pandoc's tree", below): a row for each kind, and for each case of a kind that the
 selector cannot say. The table holds what is true of Pandoc's tree for every format
 Pandoc reads. A format that lays conventions of its own on the tree (Quarto's callouts
-and cross-reference prefixes, LaTeX's theorem environments, R Markdown's labels), or
+and cross-reference prefixes, LaTeX's theorem environments, R Markdown's ids), or
 whose reader leaves things out that Pandoc does not say (Word's tracked changes), states them in a table of its own, which names this one with `extends: pandoc`.
 
 **Which table reads a file.** A file of a format with a table of its own is read by
@@ -67,7 +67,7 @@ importer's one map of them, which the page "What translates" reads). Any other f
 the reader its extension names (`EXT_TO_FORMAT`, beside the call to Pandoc).
 
 **A format named by hand** (`--from`; ruled 2026-12-15) decides how the file is read, as the
-file's ending does: a flag never costs a file what its format's table reads or says. One
+file's ending does: an option never costs a file what its format's table reads or says. One
 rule, looked up in the tables, so a new table needs no new code:
 
 - **A format with a table of its own**, in capitals or not, by the table's name (`quarto`, `rmarkdown`, `latex`,
@@ -251,7 +251,7 @@ paper.emd
   no title, no number) is the picture alone.
 - **Code a dataset holds** (`<code-block src="@id">`, `<diagram src="@id">`) is the code
   the render reads, from the render's own run. The render reads no file a path names
-  (by design: it says so and shows a mark), and the export writes nothing for it.
+  (by design: it says so and shows a page warning), and the export writes nothing for it.
   Inline code is one line, as the page reflows it (the render says so of code that
   holds lines): its line breaks are spaces, as CommonMark reads a code span.
 - **An appendix** of an article (`<appendix>`, `book-part[type=appendix]` in the
@@ -385,7 +385,7 @@ paper.emd
   is the author's section, written as any heading. A titled list (`<bibliography | Cited Works>`) is a heading with
   its title, `.unnumbered` unless the list carries `+numbered`, then the block, then what the list holds after its
   works, which the heading holds as any heading does (`bibliography-title`). In LaTeX its title is the metadata's
-  `biblio-title`, from which Pandoc's template writes `\printbibliography[title=…]`. A document whose page shows no list (no list written outside a box)
+  `biblio-title`, from which Pandoc's template writes `\printbibliography[title=…]`. A document whose page shows no list (no list written outside an exhibit or a minipage)
   carries `suppress-bibliography: true` in its metadata, Pandoc's own field, so that the format's tool adds no list
   the page does not show. In LaTeX, biblatex prints the list where Pandoc's template puts `\printbibliography`, under
   the heading the metadata names (`biblio-title`: the title of the part that holds a book's list), and under its own
@@ -418,7 +418,7 @@ paper.emd
     its environment starred (`align*`), and its id, if it has one, is an anchor before
     it, as for any node whose form holds no id. An environment LaTeX numbers row by
     row, which the page numbers once (#541), has `\nonumber` on each row but the one that
-    carries the number and the label: the last row with words (a comment is none) that
+    carries the number and the id: the last row with words (a comment is none) that
     its author left numbered; where the author marked every row (`\notag`), the mark
     leaves the last, since the page prints a number. LaTeX prints the page's one number,
     and LaTeX's import reads one numbered display back ("The LaTeX table"). A word whose
@@ -442,8 +442,8 @@ paper.emd
     document: where the render resets its counters is a setting
     (`counter-reset-scope`), and a setting is not written. One the render does not
     number is its starred twin, its id an anchor before it. amsthm's proof has no
-    number: a proof the render numbers (`+numbered`) says so. A box (aside, frame, a
-    disclosure, a glossary) has no form in LaTeX: its content is written, with its id,
+    number: a proof the render numbers (`+numbered`) says so. A box, a frame, a
+    disclosure or a glossary has no form in LaTeX: its content is written, with its id,
     and its row says what is not.
   - **A reference** to a target whose form in LaTeX carries a number of LaTeX's own,
     the render's (a numbered display or theorem, which LaTeX's rows write; a numbered
@@ -505,33 +505,33 @@ paper.emd
   - **Labels.** Every id the export writes, the target of every reference and the
     address of every link to an id are renamed by `labels`, read the other way
     (`tab:otters` is `tbl-otters`), so Quarto knows a figure's, a table's or a
-    statement's kind by its label, and the import renames it back. An id is renamed
-    where Quarto knows the element's kind by its label: an element of a kind Quarto
-    numbers by its label (below) that the page numbers, and a heading whose id has its
+    statement's kind by its id, and the import renames it back. An id is renamed
+    where Quarto knows the element's kind by its id: an element of a kind Quarto
+    numbers by its id (below) that the page numbers, and a heading whose id has its
     kind's prefix (`<section #sec:a>`, the vocabulary's `id_prefix`). Any other
     element's id keeps its spelling (`<aside #thm:sketch>`, a frame's or a diagram's
-    `fig:side`), since Quarto takes an element whose label has a kind's prefix for one
+    `fig:side`), since Quarto takes an element whose id has a kind's prefix for one
     of that kind. Two ids that would be written the same (`thm:a` and a
     theorem's `a`, both `thm-a`) stop the export in one line naming them.
   - **What Quarto numbers by its label.** Quarto numbers a statement, an equation, a
-    figure (a drawing is one) and a table only where it has a label of its kind, and
+    figure (a drawing is one) and a table only where it has an id of its kind, and
     counts each kind on its own, in the order of the file (in a book that numbers its
     sections, within each chapter: 1.2, its chapter's number and its own; in a part Quarto
     does not number, Quarto's number is not known, so a reference to it is the page's
     words). These are the kinds the table
-    gives a label where they have none (a row `<kind>-unlabelled`); a frame and a
+    gives an id where they have none (a row `<kind>-unlabelled`); a frame and a
     diagram, whose prefix is a figure's, are none, and an asset of the document's data
     is no figure. So an element of such a kind that the page numbers is written with
-    its label, its id with Quarto's prefix: an id
+    its id, with Quarto's prefix: an id
     that does not begin with its kind's prefix takes it (`<lemma #half>` is
     `lem-half`, `<display-math #one>` is `eq-one`), and comes back with Enscribe's. One with no
-    id is given a label of its kind (`thm-1`, `eq-1`, `fig-1`, `tbl-1`), free in both
+    id is given an id of its kind (`thm-1`, `eq-1`, `fig-1`, `tbl-1`), free in both
     spellings (an author's `eq-1` is not given again), and the run says so once for each
     kind. One the page does not number keeps its id as typed, so that Quarto does not
-    number it either, as the page does not. A table with no caption carries no label,
+    number it either, as the page does not. A table with no caption carries no id,
     since Pandoc's Markdown writer drops the id of a table with no caption: it is
     unnumbered in Quarto, and its row says its number is not written. A figure with no
-    caption carries its label, which Quarto numbers; a figure that holds no single picture
+    caption carries its id, which Quarto numbers; a figure that holds no single picture
     (a caption alone) is written by Pandoc's Markdown writer in HTML, which Quarto does
     not number, so it carries none.
   - **An equation** the page numbers is Quarto's own, `$$ … $$ {#eq-x}`, round the TeX
@@ -540,11 +540,11 @@ paper.emd
     span round the display, which Quarto leaves unnumbered and a link to the id reaches;
     the Quarto import keeps no span's id, so the run says in one line that a round trip
     loses it. A numbered equation's classes are not written, and the run says so: Quarto
-    keeps nothing but the label there, and a class beside the label (`{#eq-x .boxed}`)
-    hides the label from the import, while a span round the display stops Quarto
+    keeps nothing but the id there, and a class beside the id (`{#eq-x .boxed}`)
+    hides the id from the import, while a span round the display stops Quarto
     numbering it.
   - **A theorem, lemma, corollary, proposition, definition or example** is Quarto's
-    block marked by its label, `::: {#thm-x}`, then its content, its label as above
+    block marked by its id, `::: {#thm-x}`, then its content, its id as above
     ("What Quarto numbers by its label"). Its name is the block's first heading
     (`## T`), for every name: Quarto prints it as the statement's title, with its
     markup (mathematics set), and the import reads it back as the name (ruled
@@ -554,19 +554,19 @@ paper.emd
     whose `to` writes no `name` attribute puts the name first in the block, as its
     heading (the `Div` builder); Pandoc's tree keeps it as the block's attribute
     (`Div.theorem[name]`), and LaTeX's own form writes it in the environment's
-    brackets. One the page does not number is written with no label, so Quarto shows
+    brackets. One the page does not number is written with no id, so Quarto shows
     its content alone, as the page shows it, since Quarto has no theorem without a
     number, and the run says so. **A proof** is `::: {.proof}`, **a remark**
-    `::: {.remark}`, each with its label where it has an id (`{#prf-x .proof}`,
+    `::: {.remark}`, each with its id where it has one (`{#prf-x .proof}`,
     `{#rem-x .remark}`) and its name as the block's first heading.
-  - **A reference** to a statement Quarto numbers is a citation of its label holding
+  - **A reference** to a statement Quarto numbers is a citation of its id holding
     the words the render prints before the number (`[theorem @thm-x]`, "theorem 1"), or
-    the label alone where the render prints the number alone (`-@thm-x`): Quarto prints
+    the id alone where the render prints the number alone (`-@thm-x`): Quarto prints
     the number, by its own count (each kind on its own, #528), and the import reads the
     words back as the reference's word. A reference to an equation, a figure, a table or
     a section is the same citation (`[equation @eq-x]`, `-@fig-x`) where Quarto numbers
     the target as the page does: the export counts what Quarto numbers in the order it
-    writes the document (each kind by its labels; the headings, as Pandoc numbers them,
+    writes the document (each kind by its ids; the headings, as Pandoc numbers them,
     `1`, `1.1`, where the document numbers its sections, a heading after an article's
     appendix a level down), and compares that number with the one in the page's words
     for the reference. A section's reference is Quarto's only where the document
@@ -610,7 +610,7 @@ paper.emd
   one command at a time. A pair is accepted when every step exits 0 and nothing warns
   that something is missing or unresolved (a layout warning does not count), and, for
   Quarto, when each reference Quarto prints as its own prints the number it should: paired
-  by its label, read through Quarto's `labels`, with the page's references to the same
+  by its id, read through Quarto's `labels`, with the page's references to the same
   target, a reference to an equation, a figure, a table or a section prints the page's
   number, and a reference to a statement prints the number Quarto prints on the statement
   itself, since Quarto counts each kind of statement on its own and the page counts
@@ -628,7 +628,7 @@ paper.emd
 ## Import loss accounting (#412 — placeholders + the complete account)
 
 Import is where the author cannot eyeball the source for what got lost, so a
-drop is never console-only:
+drop is never only a run warning:
 
 - **Every drop reaches the diagnostics seam** (#402) on the imported document's
   vfile — a complete, per-occurrence account (`jats-import:dropped` /
@@ -663,12 +663,12 @@ drop is never console-only:
   export says of a file it cannot read, keep rule names of their own.
 - **Content genuinely lost in the reading flow leaves a loss mark** at the loss
   point: `<lost what=… | words>`, a tag of the vocabulary
-  (`packages/ehtml/elements/lost.md`), rendered in the `??…??` marker family
+  (`packages/ehtml/elements/lost.md`), rendered in the `??…??` family of page warnings
   (`??import: what — words (source line N)??`, error-styled). Its `what` names
   what was lost and its content says why, in the row's words. Because it is a real
   tag, the `.emd` an import writes keeps it where it stood, it reads back as
   itself, and it does not end a tag it stands inside; at block position it is a
-  line holding only the mark, so a paragraph, as for any tag that sits in a line.
+  line holding only the page warning, so a paragraph, as for any tag that sits in a line.
   The author sees it on opening the file and deletes it once the loss is dealt
   with. It stands for raw content written for another format (a raw block or a
   raw inline), a node of a kind no row names (a block or an inline), a node that meets
@@ -677,8 +677,8 @@ drop is never console-only:
   unresolvable or circular footnote body, an empty `table-wrap`, an unknown JATS
   block. Degrades that keep the content
   visible warn WITHOUT a placeholder: math falling back to literal code text, an
-  unknown statement rendering as a `<theorem>`, an unknown xref keeping its link
-  text, a graphic-less `fig` keeping its caption — the reader already sees the
+  unknown statement rendering as a `<theorem>`, an unknown xref keeping its link's
+  words, a graphic-less `fig` keeping its caption — the reader already sees the
   content; the warning says it arrived degraded.
 
 An author auditing an import finds every loss point in the document AND in the
@@ -703,8 +703,8 @@ For each format and each direction, every construct has one of four dispositions
 3. **Degrades** (`degrades`). It comes through in a weaker form.
 4. **Does not translate** (`none`). It is left out.
 
-A degrade or a loss is reported to the user, on the stream and, where content is
-lost in the reading flow, by a marker in the document (the "Import loss accounting"
+A degrade or a loss is reported to the user in a run warning and, where content is
+lost in the reading flow, by a page warning in the document (the "Import loss accounting"
 section above). A setting or a piece of publishing metadata that is left out is
 listed once per run, in one line that names it, not once per occurrence. Nothing is left out with
 no report, so no row can say "never report". One kind of loss is said on the page "What
@@ -904,7 +904,7 @@ A selector names a node and tests its attributes. It has six forms, on every sid
 | `[attr^=value]` | its value starts with this | `a[href^=#]` |
 | `[attr>=number]` | the value is a whole number, and at least this | `Header[level>=4]` |
 
-On the Enscribe side the attributes are an element's kwargs, its boolean flags
+On the Enscribe side the attributes are an element's kwargs, its switches
 (`true` or `false`), its named positionals (`table[format=csv]`) and `id`; its
 classes are its classes. On the JATS side they are XML attributes. On Pandoc's side
 they are a node's id, classes and key-value attributes, and the fields the node
@@ -992,7 +992,7 @@ The selector is not Enscribe's own tag-opener syntax (`<note #id .class
 position=margin>`), although that also writes an element with classes and
 attributes, for three reasons. The tag opener has no prefix test (`a[href^=#]`
 says that an internal link's address begins with `#`) and no presence test: a bare word in the
-opener is a positional or a flag. And it would give foreign names Enscribe's
+opener is a positional or a switch. And it would give foreign names Enscribe's
 meaning: `Div.callout-note` and `boxed-text[content-type=marginnote]` are not
 Enscribe tags, and a JATS attribute such as `xlink:href` is not a kwarg.
 
@@ -1026,7 +1026,7 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   case, and that row decides, has that row as its base: `math-display-alone` (a display
   alone in its paragraph) is compared with `math-display` (`Math[type=DisplayMath]`, a
   display), not with `Math`'s main row (inline mathematics), so a display's other rows
-  (its environment, its label, its numbering) add to it and combine. A presence test
+  (its environment, its id, its numbering) add to it and combine. A presence test
   (`code[language]`, `fig[width]`) is not compared: it says that the value is the
   node's, where the node has one. Every other row *decides*: it names another element,
   or another value, or `text`, or nothing (a `none` row). The main row decides.
@@ -1051,7 +1051,7 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   adding row tests. A test with a value sets that value; a presence test takes the value
   from the node, as the converter reads that kind. Otherwise the adding row adds
   nothing. So a level-2 heading that becomes a `<sub-section>` takes `numbered=false`,
-  since the vocabulary gives `sub-section` the flag; a heading that becomes a paragraph
+  since the vocabulary gives `sub-section` the switch; a heading that becomes a paragraph
   takes none, since `p` has no such attribute. A node's id is the id of the element it
   becomes, whatever row decides, when the vocabulary gives that element an id: a
   paragraph that keeps one is the `<p>` tag. The id of a node that becomes `text` is
@@ -1083,7 +1083,7 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   both, and a block that both a class and its id mark is the author's to correct. Two
   tests of one attribute are judged here, as above.
 - **A tie at run time.** A node that does meet both such tests meets two rows of one
-  rank that disagree. It takes neither: its kind's main row maps it, and a loss mark at
+  rank that disagree. It takes neither: its kind's main row maps it, and a page warning at
   its place and a line in the run say what happened in the document, for an author:
   the block is marked as both of two kinds (its two marks, named as written: a class
   by its name, an id as `#id`, a prefix of an id as `#thm-…`), Enscribe cannot
@@ -1113,8 +1113,8 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   that two deciders name. A decider that answers anything but
   one of its rows' ids, or none, is an error that names it: the node takes none of the
   decider's rows, its other rows map it (its kind's main row, where no other deciding
-  row is met), and a loss mark at its place and a line in the run name the decider,
-  its answer and its rows; a node that also meets a tie at run time is marked for both.
+  row is met), and a page warning at its place and a line in the run name the decider,
+  its answer and its rows; a node that also meets a tie at run time gets a page warning for both.
   It never takes one of them quietly. The table of Pandoc's
   tree has one decider for the works a document holds (`meta-references-works` with
   `meta-references-markup`), and one for `\appendix` ("The table of Pandoc's tree"):
@@ -1132,11 +1132,11 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   nothing. A row whose case is that its node stands alone in a paragraph or a tight block
   (`math-display-alone`, `image-alone`) takes in that paragraph, which takes no row, and
   the node stands in its place; "alone" is read on the paragraph as its nodes stand once
-  mapped, so a span round the node does not count. A row whose case is that a label is
+  mapped, so a span round the node does not count. A row whose case is that an id is
   written as words after its node, where Pandoc leaves it as text (Quarto's
   `math-display-label`: `{#eq-x}` after display mathematics, with only space between),
-  takes in that label and the space before it: they take no row, are not words of the
-  paragraph, and do not count against "alone"; the label is the node's id. A row takes
+  takes in that id and the space before it: they take no row, are not words of the
+  paragraph, and do not count against "alone"; that id is the node's id. A row takes
   in what it takes in only when the node takes it. A paragraph that
   would hold nothing is not made, as the parser makes none. Which parts of a kind a
   builder takes in is stated once, beside the builder, in the converter.
@@ -1164,12 +1164,12 @@ A choice whose options no selector can tell apart is not declared. Two options m
 differ only in the words written (the word "Untitled", or the first heading's words,
 as an article's title) or in which entries are written (the cited ones, or the whole
 library); a selector does not test words. Such a construct's rows are `maps`, with
-the other options in `note`, until the slice that builds the flags can hold the
+the other options in `note`, until the slice that builds the options can hold the
 choice by running each option.
 
 The value used comes from three places, in this order:
 
-1. a command-line flag, generated from the table (`--margin-notes=fn`);
+1. an option of the command, generated from the table (`--margin-notes=fn`);
 2. a pin in the document's `<config>`, `<format>-<key>` (`<config jats-margin-notes=fn />`);
    the family `<format>-*` is admitted as `xref-prefix-*` is, and a key in it that no
    table declares is rejected;
@@ -1190,7 +1190,7 @@ An import writes every choice that was not the default into the `<config>` of th
 `.emd` it produces, so the file says how it was made, and a later export reverses the
 same choice.
 
-The flags and the `<config>` family are built in one later slice (`quarto-choices`).
+The options and the `<config>` family are built in one later slice (`quarto-choices`).
 Until then only the default can be used. The page shows each choice as what Enscribe
 writes today, and lists its other options under a heading that says they cannot be
 selected yet.
@@ -1270,7 +1270,7 @@ tree, where a row reads it. Ruled on #188 (Q2, 2026-12-11), on five conditions:
    author's folder.
 2. **Each line belongs to one row, and lives beside it, as data.** A row's `macro`
    holds one line: the definition of one command, whose body is one group that sets a
-   reserved mark, a label (`\renewcommand{\appendix}{{}\label{enscribe:appendix}}`) or
+   reserved mark, an id (`\renewcommand{\appendix}{{}\label{enscribe:appendix}}`) or
    an anchor that carries text (`\hypertarget{enscribe:printbibliography}{#1}`). A
    package's command that links its words (condition 3) holds its mark inside the link
    the package's own definition makes, written as the package writes it
@@ -1389,10 +1389,10 @@ of the map is written as it stands, both ways. Reading, the renaming is made onc
 whole document is mapped, by the one step `labels: target` takes (below), with the map
 as its rule. So an id the map renames onto an id another element already has (Quarto's
 `fig-a` beside a heading the author gave `fig:a`) is said in the same words, and the
-second keeps its whole label after its element's prefix (`fig:fig-a`), as there (#638).
-Every reference to each label and every link to it follow the id its element ends with,
-in a table's cell too (a cell is written as text once the renaming is made); one to a
-label no element carries is renamed by the map. A label two elements carry is said for
+second keeps its whole id after its element's prefix (`fig:fig-a`), as there (#638).
+Every reference to each id as written and every link to it follow the id its element ends with,
+in a table's cell too (a cell is written as text once the renaming is made); one to an
+id no element carries is renamed by the map. An id two elements carry is said for
 the second; a reference to it follows the last, as the engine resolves an id given
 twice. An element with no prefix of its own keeps the renamed id with a number after it
 (`fig:a-2`), so that a reference can still reach it. Which citations are references is a
@@ -1400,58 +1400,58 @@ row of the format's table, whose case reads this map ("The Quarto table").
 
 So that each direction undoes the other, the format's prefixes are different from one
 another; no prefix begins with another prefix of the same side; and each of Enscribe's
-prefixes ends with `:`, the form of an Enscribe label (check 13). Two of the format's
+prefixes ends with `:`, the form of an Enscribe id (check 13). Two of the format's
 prefixes may give one of Enscribe's where Enscribe has one kind for two of the format's
 (Quarto's listing is a figure, `lst-` and `fig-` both `fig:`; its five callouts are boxes,
 each `box:`; ruled 2026-12-17, #820): reading, each is renamed to it; writing, Enscribe's
 prefix is written as the last of them the map lists (`fig:` as `fig-`, `box:` as `nte-`), as
 the export has always read the map.
-So Enscribe's ids read back as themselves, and a label of the format's second kind reads
+So Enscribe's ids read back as themselves, and an id of the format's second kind reads
 back as the first's (`lst-a` as `fig-a`), its reference with it. The guard holds each of Enscribe's prefixes to the
 prefixes an `<xref>` knows (`xref.md`), since the compiler does not read the engine.
 
 A format's prefix may map to nothing (`'cnj-': ~`): a kind the format names and Enscribe
 has no element for. A key with that prefix is a reference whose id is written as it
-stands, and the prefix maps nothing back. Such a kind's block keeps no label, so the
-reference shows Enscribe's missing-target mark, as LaTeX's does for a label no element
+stands, and the prefix maps nothing back. Such a kind's block keeps no id, so the
+reference shows Enscribe's page warning for a missing target, as LaTeX's does for an id no element
 carries.
 
-**`labels: target`.** A format whose labels say nothing of their kind (LaTeX's
+**`labels: target`.** A format whose ids say nothing of their kind (LaTeX's
 `\label{newton}`, `\label{eq:newton}`, `\label{thm1}`) names no map, but the word
-`target`: each label is renamed by the element it names. Its new id is that element's
+`target`: each id is renamed by the element it names. Its new id is that element's
 prefix (`id_prefix` in the element's entry, the one statement of which prefix an
-element's id takes, `packages/ehtml/SPEC.md`), a colon, and the label after its own
-first colon, or the whole label when it has none, each character an Enscribe id cannot
+element's id takes, `packages/ehtml/SPEC.md`), a colon, and the id as written after its own
+first colon, or the whole id when it has none, each character an Enscribe id cannot
 hold (whitespace, `< > | " ' [ ] ,`) written `-` and said: `eq:newton` on a display is
 `eqn:newton`, `thm1` on a theorem is `thm:thm1`, `fig:river` on a figure stays
-`fig:river`. Every reference to the label and every link to it (`#eq:newton`) follow.
+`fig:river`. Every reference to the id and every link to it (`#eq:newton`) follow.
 The renaming is made once the whole document is mapped, since a reference may stand
-before its target. A label that names no element of the document (an `\item`'s, or a
-label written nowhere) is left as it stands, so a reference to it is Enscribe's
-missing-target mark. Two labels that would become one id are reported, and the second
-keeps its whole label after the prefix (`eqn:eqn:one` beside `eqn:one`), with a number
+before its target. An id that names no element of the document (an `\item`'s, or an
+id written nowhere) is left as it stands, so a reference to it is Enscribe's
+page warning for a missing target. Two ids that would become one are reported, and the second
+keeps its whole id after the prefix (`eqn:eqn:one` beside `eqn:one`), with a number
 after it when that id is given too (`eqn:q:x-2`); the report names the id given. It is not one
-to one, and need not be: writing the format, Enscribe's ids are written as labels as
+to one, and need not be: writing the format, Enscribe's ids are written as
 they stand, and an id that carries its element's own prefix reads back as itself. One
 with another prefix (`#eq:sum` on a display, whose prefix is `eqn:`) reads back renamed
 (`eqn:sum`), and a reference to it follows.
 
-**A map, then `target`.** A format whose files carry two kinds of label names both, as a
+**A map, then `target`.** A format whose files carry two kinds of id names both, as a
 list in that order: the table whose map it reads, then `target`. The R Markdown table says
-`labels: [quarto, target]` (ruled 2026-12-22, #838): a label that begins with one of
-Quarto's prefixes is read as Quarto reads it, and every other label is renamed by the
-element it names, as bookdown's are. The first rule that names a label renames it. The map
+`labels: [quarto, target]` (ruled 2026-12-22, #838): an id that begins with one of
+Quarto's prefixes is read as Quarto reads it, and every other id is renamed by the
+element it names, as bookdown's are. The first rule that names an id renames it. The map
 is the named table's own, so its prefixes are written once, and the named table is one the
 file extends. Which citations are references is the map's, as in the named table: a key
-with one of its prefixes is a reference. An element may carry a label of each kind (a
+with one of its prefixes is a reference. An element may carry an id of each kind (a
 chunk that both rows read; "The R Markdown table"): its id is the one the map gives, and a
-reference to the other reaches it too, as a reference to a display's other labels does.
+reference to the other reaches it too, as a reference to a display's other `\label`s does.
 
 ### Numbering on import
 
 Enscribe numbers an element of a counted kind by one rule (`interpreter.md` §3.7,
-ruled 2026-12-17 on #836): its own flag, then the document's setting for its kind,
-then its label. Each format numbers by a convention of its own, so an import states the
+ruled 2026-12-17 on #836): its own switch, then the document's setting for its kind,
+then whether it has an id. Each format numbers by a convention of its own, so an import states the
 source's numbering in Enscribe's terms, and no import loses a number its source shows,
 nor adds one it does not, but one: a display whose TeX holds a `\label`, in a Markdown,
 Quarto or R Markdown file, is numbered by it, though the format's own output may number
@@ -1467,20 +1467,20 @@ Pandoc's tree"):
   What LaTeX leaves without a number carries `-numbered`: a display with no environment
   or a starred one, a row ending `\nonumber`, a starred statement, and a figure or a
   table with no `\caption`. A remark, which has no setting, carries `+numbered` where
-  LaTeX numbers it. A proof LaTeX never numbers, and it never has a label of its own: a
+  LaTeX numbers it. A proof LaTeX never numbers, and it never has an id of its own: a
   `\label` inside it stands at a point in its text, as Pandoc reads it, so the rule leaves
   it unnumbered ("The LaTeX table").
-- **Quarto** numbers only what is labelled, which is the rule itself: the import writes
-  no numbering setting. A proof or a remark Quarto does not number even with a label, in
+- **Quarto** numbers only what has an id, which is the rule itself: the import writes
+  no numbering setting. A proof or a remark Quarto does not number even with an id, in
   either form (`::: {#prf-x}`, or the class with any id, `::: {.proof #x}`, as bookdown
-  writes `::: {.remark #my-remark}`): each prints "Proof.", so a labelled one carries
+  writes `::: {.remark #my-remark}`): each prints "Proof.", so one with an id carries
   `-numbered` ("The Quarto table"; R Markdown reads it through the same rows).
-- **R Markdown** (bookdown) numbers a figure only when its chunk has a caption, labelled
-  by the chunk's name, and an equation only when it has `(\#eq:…)`: labels both, so the
+- **R Markdown** (bookdown) numbers a figure only when its chunk has a caption, its id given
+  by the chunk's name, and an equation only when it has `(\#eq:…)`: both have ids, so the
   rule gives bookdown's numbers (and numbers a display by a `\label` in its TeX, the one
   number added above), and the import writes no numbering setting. What an `.Rmd` writes
-  in Quarto's forms is numbered as Quarto numbers it, by its label (#838), but for a chunk
-  labelled `fig-…` with no caption, which stays a listing, as bookdown reads it (reply 60).
+  in Quarto's forms is numbered as Quarto numbers it, by its id (#838), but for a chunk
+  whose id is `fig-…` with no caption, which stays a listing, as bookdown reads it (reply 60).
 - **JATS** states an element's number in its `<label>` ("Figure 1", "(1)", "Table S1"). A
   label holds a number when one of its words is a number, and every word before it begins
   with a capital ("Extended Data Fig. 1"). A number is a word that holds a digit ("1",
@@ -1494,7 +1494,7 @@ Pandoc's tree"):
   whose label holds a number, and `-numbered` on one with an id whose label holds none, or
   that has no label.
 - **Word** writes a caption's number into the caption's own words, as a field it fills
-  in ("Figure 1: A cup"); the import keeps the words, and a figure with no label has no
+  in ("Figure 1: A cup"); the import keeps the words, and a figure with no id has no
   number of Enscribe's, so the number shows once. Whether Word's number is read as the
   figure's own is #753's question.
 
@@ -1525,7 +1525,7 @@ are kept.
   mathematics, become `<math align | … >`. The mathematics engine is then given the form
   that prints no number of its own, so the display has one number, Enscribe's. The word
   is written without its star: whether a display is numbered is each format's
-  convention (LaTeX numbers by environment, "The LaTeX table"; Quarto by label, "The
+  convention (LaTeX numbers by environment, "The LaTeX table"; Quarto by id, "The
   Quarto table"), not the word's. A star that is not LaTeX's numbering star (mathtools'
   `pmatrix*`, which the environment table does not name) is no word, and the display's
   TeX stays as written. `multline`,
@@ -1534,27 +1534,27 @@ are kept.
 - **A `\label` in a display's TeX** (ruled 2026-12-17 on #822). A display whose TeX holds
   a `\label{…}`, in whatever format it was written (`$$ a = b \label{eq:one} $$` in
   Markdown, Quarto or R Markdown; an `equation` as Pandoc's LaTeX reader keeps it), takes
-  the label as its id, and the `\label` leaves the TeX with no trace: a line it stands
+  that id as its own, and the `\label` leaves the TeX with no trace: a line it stands
   alone on goes, and it leaves no space at a line's start or end; inside a line it is one
   space, which mathematics ignores, so no two commands are joined (`\alpha\label{x} b`
   is `\alpha b`). A comment holds no command, as TeX reads it: a `\label`, `\tag`,
   `\nonumber` or `\notag` after a `%` that no backslash escapes is no command of the
-  display's, and stays in the comment. The author means to refer to the label,
-  though LaTeX itself refuses a `\label` in a display it does not number. The label is
+  display's, and stays in the comment. The author means to refer to the id,
+  though LaTeX itself refuses a `\label` in a display it does not number. The id is
   one written in LaTeX, so it is renamed as one ("LaTeX written in Markdown", Labels):
   by what it stands on, `\label{eq:one}` as `eqn:one`, in every format; in Quarto,
   whose map knows the prefix `eq-`, `\label{eq-one}` as `eqn:one`, as `{#eq-one}` is.
   A reference to it reaches the display (`\ref{eq:one}`, a piece of LaTeX), and the
-  display is numbered by its label, as the numbering rule numbers an element that has
+  display is numbered by its id, as the numbering rule numbers an element that has
   one, where its format numbers no other way (LaTeX numbers by environment, "The LaTeX
-  table"). A labelled display whose TeX says it has no number of its own is not
+  table"). A display with an id whose TeX says it has no number of its own is not
   numbered, in every format, as LaTeX reads it: a `\tag`, which the display prints in
   place of a number (a reference to it prints the display's label, not the tag, which
   degrades), and `\nonumber` or `\notag` on each of its rows (which maps). A display holding
-  more than one label (an aligned display, a label to each row) has one id, its first; a
+  more than one `\label` (an aligned display, one to each row) has one id, its first; a
   reference to another reaches that display, and no other element that has its first
-  label, and prints its number, which degrades. A display that also has a label in its format's own markup
-  (Quarto's `{#eq-x}` after it) has that one as its id, and each label in its TeX
+  `\label`, and prints its number, which degrades. A display that also has an id in its format's own markup
+  (Quarto's `{#eq-x}` after it) has that one as its id, and each `\label` in its TeX
   reaches it, which loses nothing. These are rows of this table, so every table that
   extends it has them, LaTeX's among them.
 - **Pandoc's text has no row.** `Str`, `Space` and `SoftBreak` are the words, as
@@ -1572,10 +1572,10 @@ are kept.
   everywhere, before any row is read, and nothing is said. A picture in braces is its
   figure's picture, and so is one that stands alone in LaTeX's `center` in the figure.
 - **A node a `none` row takes leaves a marker** where it stood, in the reading flow
-  ("Import loss accounting"), and nothing of what it holds. One kind holds nothing to
-  mark: a line break (`LineBreak`, the row `line-break`) leaves the space between its two
+  ("Import loss accounting"), and nothing of what it holds. One kind holds nothing that needs a
+  page warning: a line break (`LineBreak`, the row `line-break`) leaves the space between its two
   lines, as a `SoftBreak` is a space. An entry of the metadata stands outside the
-  reading flow, so a `none` row of the metadata leaves no marker.
+  reading flow, so a `none` row of the metadata leaves no page warning.
 - **An example is written in Pandoc's Markdown,** and read by Pandoc's Markdown reader
   (`-f markdown`, the reader `enscribe import` uses for `.md`). The frame says which
   reader reads it: `html` is read by Pandoc's HTML reader, for a shape Markdown cannot
@@ -1658,7 +1658,7 @@ are kept.
   appendix is read as before. "Under an appendix" is part of where a node stands
   (`at.inAppendix`), set by the walk, as "after `\appendix`" is. With section numbers, the
   appendices are lettered A, B, … and their sections A.1, …; a reference to one prints
-  its word and letter ("section A", for a Quarto `sec-` label). "After `\appendix`" is
+  its word and letter ("section A", for a Quarto `sec-` id). "After `\appendix`" is
   part of where a node stands (`at`, which the cases read): the importer's walk of the
   blocks, in the order of the document, sets it on every block it walks after a block
   that took a command's row, including the blocks inside a fenced block (`::: …`), which
@@ -1683,7 +1683,7 @@ are kept.
   (#1073). A marker in the body stands where it is written, except after the back matter
   has begun (`div-refs-moved`, below).
   - **Where Pandoc places the list itself.** A document with no `refs` block (nor a list's
-    mark, "The LaTeX table") that cites a work (a citation of a work, not of a label, or
+    mark, "The LaTeX table") that cites a work (a citation of a work, not of an id, or
     `nocite`) and names a bibliography gets its list from Pandoc at the end. The page adds no
     list (interpreter.md, "No list written"), so the import writes the marker where Pandoc
     puts the list: `<bibliography />` after the document's last block. Where the front
@@ -1707,7 +1707,7 @@ are kept.
   - **The list's id**: the render gives the rendered list the id of the marker it replaces,
     so a link to it reaches it. The block's id `refs` is Pandoc's mark and is not kept: a
     link to `#refs` finds no target, and the run says so, once. A reference (`@…`) to the
-    list shows Enscribe's missing-target mark, as Quarto prints `?@…` (measured): the page's
+    list shows Enscribe's page warning for a missing target, as Quarto prints `?@…` (measured): the page's
     references do not reach a list.
   - **What the list holds.** The page lists the works the document cites, as Pandoc,
     Quarto and LaTeX do, so the import says nothing of it. **A request for every work**
@@ -1809,7 +1809,7 @@ are kept.
   file the document names is written as named, whether it is there or not: the saved
   file keeps which bibliography the document named. When it cannot be read, what happens
   is what happens for any document whose library cannot be read: on the HTML path the
-  page shows the engine's box where the library stands and the run says it once; with
+  page shows the engine's page warning where the library stands and the run says it once; with
   `--emd` nothing is rendered, so the import says it once, in the engine's own words
   (`library-load: could not load library source "…": …`), and finishes. The import names
   only the files the document names: it does not look for a `.bib` the document does
@@ -1873,29 +1873,29 @@ Quarto's own filters find it in Pandoc's tree (Quarto 1.11.9); a `.qmd` is read 
 and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table").
 
 - **The document.** Quarto numbers an equation, a figure, a table or a callout only
-  when it carries a label, which is Enscribe's own rule ("Numbering on import"), so the
+  when it carries an id, which is Enscribe's own rule ("Numbering on import"), so the
   import sets no numbering. A reference prints Quarto's word, with its capital
   ("Figure 1"): the row keyed by the document, `Pandoc`, sets in the document's
   `<config>` `xref-prefix-fig=Figure` and the same for tables, equations and sections, and for the
   theorems and proofs Enscribe has an element for (`xref-prefix-thm=Theorem`, …, `Remark`), and
   `xref-prefix-box=Box` for a callout, which Enscribe numbers among its boxes. The words are
   the default of the choice of reference words (ruled on #187, 2026-12-10; its value
-  `source` since 2026-12-11), which the `quarto-choices` slice turns into a flag and a pin.
+  `source` since 2026-12-11), which the `quarto-choices` slice turns into an option and a pin.
 - **Labels.** `labels` renames Quarto's prefixes `fig-`, `tbl-`, `eq-` and `sec-`, those
   of its theorems and proofs, a listing's `lst-` (to `fig:`, a listing being a figure) and
   a callout's `nte-`, `tip-`, `wrn-`, `cau-` and `imp-` (to `box:`, Enscribe's prefix for
-  an aside), each with the rows that make its target (below).
-- **Theorems and proofs.** Quarto marks a theorem-like block by its label's prefix
+  a box), each with the rows that make its target (below).
+- **Theorems and proofs.** Quarto marks a theorem-like block by its id's prefix
   (`::: {#thm-x}`) and a proof or a remark by its class (`.proof`, `.remark`) or its
   prefix (`prf-`, `rem-`), as Quarto 1.11.9's filter reads them. A row for each kind
   Enscribe has makes its element (`thm-` a theorem, `lem-` a lemma, `cor-` a corollary,
   `prp-` a proposition, `def-` a definition, `exm-` an example, `prf-` and `.proof` a
   proof, `rem-` and `.remark` a remark), with the builder every format shares
-  (`buildStatement`): the label is its id, renamed by `labels` (`thm-` to `thm:`, `lem-`
+  (`buildStatement`): its id is the block's, renamed by `labels` (`thm-` to `thm:`, `lem-`
   to `lem:`, `cor-` to `cor:`, `prp-` to `prop:`, `def-` to `def:`, `exm-` to `ex:`,
   `prf-` to `prf:`, `rem-` to `rem:`), and its title is its `name`. A proof or a remark
-  labelled by its prefix (`prf-`, `rem-`) carries `-numbered`: Quarto prints no number
-  for one, and its label would number it ("Numbering on import"). Quarto's own step
+  whose id has its prefix (`prf-`, `rem-`) carries `-numbered`: Quarto prints no number
+  for one, and its id would number it ("Numbering on import"). Quarto's own step
   finds the title (`STATEMENT_PARTS.quarto`): `name=`, read as Markdown ("Markdown written
   in an attribute"), or else a heading that is the block's first block, which is taken in
   and opens no section, its classes and attributes said as a callout's heading's are. With both, `name=` is the
@@ -1911,11 +1911,11 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   `sol-` and `.solution` a solution) keeps its text, headed by its kind's `word`
   (Quarto's English word) and its title in bold ("**Conjecture (A guess).**"), with no
   number; its blocks stand as a statement's do (a heading among them is a paragraph), and
-  its title keeps the markup its `name=` reads as, in the bold head, as a heading's does. It loses its label: `labels` maps its prefix to nothing, so a reference to it
+  its title keeps the markup its `name=` reads as, in the bold head, as a heading's does. It loses its id: `labels` maps its prefix to nothing, so a reference to it
   shows as missing and a link to it finds no target. Its row says the line of every
   format for a statement of a kind with no element, naming the kind by its `word`. **A
   block marked as two kinds** (`::: {#thm-x .proof}`, where Quarto prints both heads) is a
-  tie at run time: plain content, a mark, and a line naming both marks as the author
+  tie at run time: plain content, a page warning, and a line naming both marks as the author
   wrote them (`#thm-…`, `proof`). **Numbering differs**: Quarto counts each kind on its
   own, and Enscribe one count across theorem, lemma, corollary and proposition (#528);
   the rows' notes say so (reply 29-7).
@@ -1934,16 +1934,16 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   caption of the table it holds. What remains is the float. A caption attribute beside a
   caption paragraph is not the caption, and stays one of the float's attributes, which its
   rows say. The row
-  hands it, with the block's label, its other classes and attributes, and that caption,
+  hands it, with the block's id, its other classes and attributes, and that caption,
   to the rows of its own kind, as Pandoc's tree gives that kind when it is written the
   other way (`![A cup](cup.png){#fig-cup}`, `: Stops by town {#tbl-towns}`): so a framed
   figure takes the figure rows, its body kept inside it ("What a figure takes in"), and a
-  framed table the table rows, with what they say of an id that is not a label, of
+  framed table the table rows, with what they say of an id without its kind's prefix, of
   attributes and of cells. Nothing about a figure or a table is written a second time.
   The block's own classes and attributes are the float's, and its rows say what they keep.
   - **A figure** (`fig-`) is the figure the block frames: what it holds besides its
     caption. The commonest such block in a paper holds a code cell and its caption:
-    it is a figure, labelled and captioned, that holds the cell's listing, and the line
+    it is a figure, with an id and a caption, that holds the cell's listing, and the line
     the run gives of every cell says that nothing was run. Figures framed inside it
     (`::: {#fig-a}` in `::: {#fig-pair}`) are figures of its body, each with its own
     picture; the figure round them has no picture of its own.
@@ -1955,7 +1955,7 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
     block's caption wins in Quarto. A block
     holding no table (a
     code cell whose output, a table, is not run) cannot be a table: its blocks and its
-    caption stand as they are, its label is not kept, and its row (`quarto-tbl-no-table`)
+    caption stand as they are, its id is not kept, and its row (`quarto-tbl-no-table`)
     says so; a reference to it shows as missing.
   - **A listing** (`lst-`) is a figure that holds its code, `<fig type=code>`, numbered
     among the figures (ruled 2026-12-17): Enscribe has one series for figures of every
@@ -1964,35 +1964,35 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   - **A block with nothing but its caption**, or with nothing, frames an empty float, as
     Quarto makes one.
 - **A cell labelled by its own options** (#740; reply 45). Quarto names a figure or a
-  table that a cell draws by the cell's options as often as by a labelled block round it,
+  table that a cell draws by the cell's options as often as by a block with an id round it,
   and one figure comes in as one thing, however it is written. A cell whose options give
-  a figure's label (`label: fig-…`) is read as the labelled block Quarto would have round
+  a figure's id (`label: fig-…`) is read as the block with that id Quarto would have round
   it: the block `::: {#fig-…}` holding the cell, its caption the option `fig-cap`
   (`quarto-cell-fig`, which maps to the figure the block's row makes: the figure holding
-  the cell's listing, labelled, with that caption, numbered as such a block is). Its
+  the cell's listing, with that id and that caption, numbered as such a block is). Its
   caption is read as an attribute's is, as Markdown ("Markdown written in an attribute"),
   whether it is written in the option lines or in the header. A cell
-  whose options give a table's label (`label: tbl-…`) draws a table the import does not
+  whose options give a table's id (`label: tbl-…`) draws a table the import does not
   make, as a table's block that holds no table does: its listing stands as it is, with
-  its caption among its options, its label is not kept, and its row
+  its caption among its options, its id is not kept, and its row
   (`quarto-cell-tbl`, which adds to `cell`) says so; a reference to it shows as missing
-  (ruled 2026-12-17). The options read leave the listing: the label and the caption are
+  (ruled 2026-12-17). The options read leave the listing: the id and the caption are
   the figure's now, as a chunk's header is not shown; every other option of the cell
   stays in it as written. A cell's options are its header's and its option lines'
   ("Code cells"). The row reads an `.Rmd` too, as Quarto renders one (ruled 2026-12-22,
-  #838), with one more condition, a caption (ruled 2026-12-22, reply 60): a `fig-` label
+  #838), with one more condition, a caption (ruled 2026-12-22, reply 60): a `fig-` id
   makes a chunk a figure there only where its options give a caption (`fig-cap`, or
   bookdown's `fig.cap`, as words or as R code), as every chunk with a caption is a figure
   there (`bookdown-figure-chunk`); one with no caption stays a listing, as bookdown reads
   it. bookdown numbers a chunk's figure only when it has a caption ("By default, figures have
   no captions"; with `fig.cap` they are "automatically labeled and numbered": bookdown's own
   book, "Figures"), so a bookdown paper keeps bookdown's figure numbers. A chunk with a
-  caption and no such label is bookdown's figure, whatever its caption is written as ("The
+  caption and no such id is bookdown's figure, whatever its caption is written as ("The
   R Markdown table"). In both formats a cell whose options say that no picture is shown
   is no figure, and stays a listing, by one test that this row and bookdown's ask ("Whether
   a cell shows a picture", below; ruled 2026-12-22, reply 62, #888). A caption written as R
   code gives the figure its number and no caption, and the run says so ("A caption written
-  as R code", below). A cell with a caption and no figure's label is not changed: Quarto shows it as
+  as R code", below). A cell with a caption and no figure's id is not changed: Quarto shows it as
   a figure with no number, and the import keeps the listing with its options, as before.
 - **Whether a cell shows a picture** (one test, which `quarto-cell-fig` and the R Markdown
   table's `bookdown-figure-chunk` ask; ruled 2026-12-22, Ariel's addition to reply 61, and
@@ -2003,7 +2003,7 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   1.11.9 makes no figure of it: it shows the code (nothing at all for `include`), and a
   reference to it stays unresolved, `?@fig-…` (measured 2026-12-22, every option in the
   option lines and in the header). Such a cell is a listing in both formats, whatever its
-  label and its caption, so every later figure keeps the number Quarto and bookdown print.
+  id and its caption, so every later figure keeps the number Quarto and bookdown print.
   Whether the code of any other cell draws a picture, or how many, cannot be known without
   running it, so such a cell is read as showing one. That holds for `eval` given as
   numbers (`eval=2:3`, which runs only some of the code) or as R code (`eval: !expr x`):
@@ -2013,12 +2013,12 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   #883, #888). The import runs no code, so it cannot know the words such a caption gives.
   The figure has its number and no caption, and the code stays where it is written,
   among the cell's kept options, so that an export writes it back. The run says so once
-  for each cell, and names the cell by its label and the line the caption is written on.
+  for each cell, and names the cell by its id and the line the caption is written on.
   That line is the cell's first line for a caption in its header (`fig.cap=paste(…)`),
   and the option's own line for a caption in its option lines (`#| fig-cap: !expr
-  paste(…)`). A cell with no label is named by its line alone, and a cell whose line is
+  paste(…)`). A cell with no id is named by its line alone, and a cell whose line is
   not known (its code is not found in the file, or its option lines are one YAML map in
-  braces) by its label alone. Pandoc's tree holds no lines, so the importer notes each
+  braces) by its id alone. Pandoc's tree holds no lines, so the importer notes each
   such caption where it reads the file, as it notes option lines YAML cannot read ("Code
   cells"): an entry of the run's log, `CellCaptionCode`, for each cell that the row that
   makes a cell a figure in the table it reads by makes a figure of (`quarto-cell-fig` in a
@@ -2029,24 +2029,24 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   stays in the listing as written ("Code cells"). A cell that makes no figure has no such
   line. The importer makes the entry only for a table with a row that reads it. The row
   says it and makes nothing (`none`): the figure is the figure row's.
-- **A callout** (`::: {.callout-note}`, labelled or not) is an `<aside>` with its kind and
+- **A callout** (`::: {.callout-note}`, with an id or not) is an `<aside>` with its kind and
   its title (ruled 2026-12-17, #820): two rows for each of Quarto's five kinds, one with
   its settings and one without, decided with the floats' rows (a callout by its class,
-  then a float by its label),
+  then a float by its id),
   `callout-note`, `callout-tip`, `callout-warning` and `callout-caution` to the types of
   the same name, and `callout-important` to `callout`, Enscribe's type for emphasis, which
   its row's note says. Its **title** is `title=`, read as Markdown ("Markdown written in
-  an attribute"), or else a heading that is its first block, taken in with its markup (an
-  aside's title is a `<title>` child), as Quarto takes it; a heading taken in keeps no id,
+  an attribute"), or else a heading that is its first block, taken in with its markup (a
+  box's title is a `<title>` child), as Quarto takes it; a heading taken in keeps no id,
   as for a statement, and where it has classes or attributes the run says they are not
   kept, in the words of a heading's (`header-attributes`; ruled 2026-12-17, #828). A callout with neither has
   no title: Quarto's word ("Note") is not put in as a title the author did not write. Its
-  other blocks are its content, mapped where they stand in an aside, so a heading among
-  them is a paragraph and opens no section of the document. A **labelled** callout
-  (`#nte-…`, `#tip-…`, `#wrn-…`, `#cau-…`, `#imp-…`) is numbered, as every labelled
-  element is (`interpreter.md` §3.7), in Enscribe's one series of boxes ("Box 1"), where Quarto counts
-  each kind apart ("Note 1"), and the rows' notes say so; one with no label is not
-  numbered, as in Quarto. (One whose id is no callout's label is numbered too, where
+  other blocks are its content, mapped where they stand in a box, so a heading among
+  them is a paragraph and opens no section of the document. A callout **with an id**
+  (`#nte-…`, `#tip-…`, `#wrn-…`, `#cau-…`, `#imp-…`) is numbered, as every
+  element with an id is (`interpreter.md` §3.7), in Enscribe's one series of boxes ("Box 1"), where Quarto counts
+  each kind apart ("Note 1"), and the rows' notes say so; one with no id is not
+  numbered, as in Quarto. (One whose id has no callout's prefix is numbered too, where
   Quarto leaves it.) Its **settings for its looks** (`collapse`, `icon`, `appearance`)
   are not kept, and its row says so, as the row of a statement's attributes does
   (`quarto-callout-…-settings`); its other classes and attributes are not kept either, in
@@ -2061,7 +2061,7 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   the passage's condition as the author wrote it and its line, in the file it is in:
   "A passage written for another output is left out: `.content-visible
   when-format="pdf"` (line 12)."
-- **References.** A citation each of whose keys is a label (its prefix is one of the
+- **References.** A citation each of whose keys is an id (its prefix is one of the
   map's; a key written with a capital, `@Fig-x`, is read with a small letter, as Quarto
   looks it up) is a reference: one row (`xref`), one `<xref>` for each key, separated by
   commas, as Quarto prints several. Each reference is built from its key as Quarto builds
@@ -2073,8 +2073,8 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   print, stand after the reference, so nothing is lost. Pandoc's rows that say a
   citation loses its words' markup (`cite-markup`) or its keys' different forms
   (`cite-mixed`) are said in the Quarto table of a citation of works only, which loses
-  them; a reference keeps them. A citation that mixes labels and works (#638) is both,
-  in the order written: one row (`xref-and-cite`). Each run of labels written next to each
+  them; a reference keeps them. A citation that mixes ids and works (#638) is both,
+  in the order written: one row (`xref-and-cite`). Each run of ids written next to each
   other is a reference, as the row `xref` builds one (several separated by commas), and
   each run of works is one citation, taking the rows a citation takes (its form, and
   `cite-markup` and `cite-mixed` said of that run). `;` and a space stand between the
@@ -2082,12 +2082,12 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   lost: Quarto itself prints the references and drops the works without a word.
 - **A picture's description for screen readers** (`fig-alt`) supplies the figure's `alt`, leaving
   the caption unchanged. A captioned figure takes it from its picture (`figure-alt`). A
-  picture alone, with or without a label, reads it directly (`figure-bare`, `quarto-image-alone`).
+  picture alone, with or without an id, reads it directly (`figure-bare`, `quarto-image-alone`).
   An empty description stays empty. Without the attribute the picture's words supply the
   description as before. A picture in running text still becomes a link and reports the lost
   attribute. R Markdown inherits these rows.
 - **A picture with a figure's label and no caption** (`![](a.png){#fig-a}`) is a numbered
-  figure, as Quarto numbers it by its label (#187): one row (`figure-bare`), a picture
+  figure, as Quarto numbers it by its id (#187): one row (`figure-bare`), a picture
   alone in its paragraph whose id starts `fig-`, taking the paragraph in as the row of
   Pandoc's tree for a picture alone does (`image-alone`), but numbered. Pandoc makes a
   `Figure` only of a picture with a caption, so this one reaches the table as a picture in
@@ -2095,21 +2095,21 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   as Quarto leaves it. The two cases would tie ("Cases decided together"), and the row of
   Pandoc's tree keeps its own case there; so the Quarto table overrides `image-alone` with a
   row of its own of the same `from` and variant (`quarto-image-alone`, which adds the
-  picture's `fig-alt` to what `image-alone` reads), and one decider decides it and `figure-bare` together. A table with a
-  label and no caption (`: {#tbl-a}`) is already a numbered table: Pandoc gives it its id.
+  picture's `fig-alt` to what `image-alone` reads), and one decider decides it and `figure-bare` together. A table with an
+  id and no caption (`: {#tbl-a}`) is already a numbered table: Pandoc gives it its id.
 - **A figure or a table whose id is not its kind's label** (`![A heron.](a.png){#heron}`,
   `: Counts. {#counts}`) is not numbered, as Quarto numbers a figure or a table only by its
-  label (measured, Quarto 1.11.9): two rows (`figure-other-id`, `table-other-id`), whose
+  id (measured, Quarto 1.11.9): two rows (`figure-other-id`, `table-other-id`), whose
   case reads the table's `labels` (the node has an id, and none of the format's prefixes
   that map to the prefix of the element the row makes begins it), so the code names no
   kind. The id is kept, so a link to it still reaches it. Without them, the numbering rule
-  (a label numbers, `interpreter.md` §3.7) numbers any figure with an id, and every figure after it bears
+  (an id numbers, `interpreter.md` §3.7) numbers any figure with an id, and every figure after it bears
   a number one higher than Quarto prints. (Quarto keeps `{#counts}` after a table's caption
   as words of the caption; the import reads it as the table's id, which loses nothing.)
 - **A label written as words.** `{#eq-x}` after display mathematics, with only space
   between (Quarto reads only an id that starts `eq-` there), is the equation's id, taken
   in ("How rows combine on one node"), also where the display's TeX holds a `\label`,
-  which then reaches it (the table of Pandoc's tree, "A `\label` in a display's TeX"). A table's label is not written as words: Pandoc's
+  which then reaches it (the table of Pandoc's tree, "A `\label` in a display's TeX"). A table's id is not written as words: Pandoc's
   reader reads `{#tbl-x}` at the end of a table's caption as the table's own id (its
   `table_attributes` extension), and the table of Pandoc's tree keeps a table's id. Any
   other attribute written there (Quarto's `tbl-colwidths`) is the table's too, and
@@ -2119,7 +2119,7 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   with no row of its own is reported as the table of Pandoc's tree reports one.
 - **Code cells** (IX-Q2). A cell reaches the importer as a code block with the class
   `cell` ("The Quarto reader") and becomes a listing: a `<code-block>` with its language,
-  the class `cell`, and its header's label and options as written in `options`; its `#|`
+  the class `cell`, and its header's id and options as written in `options`; its `#|`
   lines and its code are the block's text. So an export can write it back as the same
   cell. **A cell's options** are in two places, both read (#740): its header's, in knitr's
   form (`{r curve, fig.cap="…"}`), and its option lines, its first lines that begin with
@@ -2142,10 +2142,10 @@ and an `.Rmd` by the R Markdown table, which extends it ("The R Markdown table")
   read (a caption given as a list), the other place's, which lost, and every other
   option, a YAML comment line among them, stay as written. A cell's options are read
   once: the listing made from a cell inside the figure its options frame is not read
-  as a labelled cell again, nor as a figure's chunk (`bookdown-figure-chunk`, where a
+  as a cell with an id again, nor as a figure's chunk (`bookdown-figure-chunk`, where a
   caption written as R code stays among its options; #883), nor says the cell's lines
   again. Nothing runs: the run says once, with a count, that cells were kept as listings
-  and not run, so what they would print is not on the page, and the page carries no mark
+  and not run, so what they would print is not on the page, and the page carries no page warning
   for it (ruled on #187, 2026-12-12). A cell its author hid (`echo: false`,
   `include=FALSE`) is shown like every cell, until running code is designed (ruled the
   same day). The page shows the code, not `options`.
@@ -2176,7 +2176,7 @@ Quarto table names (`reader: quarto.lua-smart`). It is the one statement of what
 fence and a shortcode are; what each becomes is a row of the Quarto table.
 
 - **A cell** opens at a line of spaces, three or more backticks, spaces, then braces
-  holding a language of letters and, after a space or a comma, the cell's label and
+  holding a language of letters and, after a space or a comma, the cell's id and
   options, with nothing after the braces but spaces. This is the rule Quarto's engines
   use to find a cell (`breakQuartoMd`, Quarto 1.8.27). Quarto's fallback reader has a
   narrower rule, which skips a header holding `=`; with no engine run, Quarto's own page
@@ -2273,7 +2273,7 @@ fence and a shortcode are; what each becomes is a row of the Quarto table.
   anything reads the text, the reader pastes each child's text where its chunk stood.
   Measured with knitr 1.51 (rmarkdown 2.31) and Quarto 1.11.9 (2026-12-22), and done the
   same way:
-  1. **Where the option is.** In the chunk's header (`{r, child="part.Rmd"}`, with a label
+  1. **Where the option is.** In the chunk's header (`{r, child="part.Rmd"}`, with an id
      or none, with spaces round `=` or none) or in its option lines (`#| child: part.Rmd`),
      the line's winning, as knitr reads them. Its value is a quoted string, or `c()` of
      quoted strings, in the header; a string, quoted or not, with a comment after it or
@@ -2460,18 +2460,18 @@ stay as typed, as Quarto shows them.
 - **`reader`** is `quarto.lua-smart`, the Quarto table's, named again: a file's reader
   is its own ("`extends`").
 - **`labels`** is `[quarto, target]` ("`labels`"; ruled 2026-12-22, #838). An author may
-  write an `.Rmd` in Quarto's forms, since Quarto renders it too, and in bookdown's. A label
+  write an `.Rmd` in Quarto's forms, since Quarto renders it too, and in bookdown's. An id
   that begins with one of Quarto's prefixes is read as Quarto reads it: `fig-cup` is
-  `fig:cup`, `@fig-cup` is a reference to it, and the figure is numbered. Every other label
-  is renamed by the element it names, as LaTeX's are (`target`): bookdown labels a chunk's
-  figure `fig:` and the chunk's label, writes an equation's label `(\#eq:…)`, and gives a
-  section its id with no prefix, so no map of prefixes reaches every label (a section's
+  `fig:cup`, `@fig-cup` is a reference to it, and the figure is numbered. Every other id
+  is renamed by the element it names, as LaTeX's are (`target`): bookdown gives a chunk's
+  figure the id `fig:` and the chunk's id, writes an equation's id `(\#eq:…)`, and gives a
+  section its id with no prefix, so no map of prefixes reaches every id (a section's
   has none, and a reference to a section reaches it only by `sec:`). `eq:cooling` on a
   display is `eqn:cooling`, a section's `methods` is `sec:methods`, a chunk's figure keeps
   `fig:curve`; every reference to it follows. A citation whose key has none of Quarto's
   prefixes is a citation, as in bookdown, whose references are `\@ref(…)`. An element's
-  label is an id that begins with a prefix the map gives its element (`fig-heron`), or with
-  its own prefix and a colon (`fig:heron`), as a renamed label does: a figure or a table
+  id names its kind when it begins with a prefix the map gives its element (`fig-heron`), or with
+  its own prefix and a colon (`fig:heron`), as a renamed id does: a figure or a table
   whose id is neither (`{#heron}`) is not numbered, as the Quarto table's `figure-other-id`
   and `table-other-id` say, and as bookdown and Quarto leave it.
 - **`\@ref(x)`** (the row `bookdown-ref`). Pandoc gives it as the word `@ref(x)`: the
@@ -2480,24 +2480,24 @@ stay as typed, as Quarto shows them.
   the word before it. What the same word holds before or after it (a closing
   parenthesis, a full stop) stays beside the reference. A word is Pandoc's text, which
   needs no main row: one that meets no row is the words ("The table of Pandoc's tree").
-  A reference to an equation, a label a math display's `(\#…)` gives, is written in
+  A reference to an equation, an id a math display's `(\#…)` gives, is written in
   parentheses, wherever it stands (the row `bookdown-ref-equation`, decided with
   `bookdown-ref`, says so for a word that holds one), as bookdown prints it: its
   references print the number of an equation in parentheses, `(1)`, and the number of a
   figure, a table, a section or a theorem bare (bookdown 0.48.1's source: `ref_to_number`
   in `R/html.R`; in LaTeX it writes `\eqref`). LaTeX's `\eqref` is read the same way
-  (`latex-eqref`). bookdown decides by the label's prefix, `eq:`, which it requires of an
-  equation's label; the import decides by the display, so the two differ only on a
-  reference to an equation label the document does not give, which bookdown prints
-  `(??)` and the import as Enscribe's missing-target mark, bare. Parentheses the author
+  (`latex-eqref`). bookdown decides by the id's prefix, `eq:`, which it requires of an
+  equation's id; the import decides by the display, so the two differ only on a
+  reference to an equation id the document does not give, which bookdown prints
+  `(??)` and the import as Enscribe's page warning for a missing target, bare. Parentheses the author
   typed round the reference stay, as bookdown keeps them: `(\@ref(eq:a))` prints
   `((1))`.
 - **`(\#eq:x)` in a display.** Pandoc gives a math environment in Markdown as raw TeX,
-  which is read as LaTeX ("LaTeX written in Markdown"). bookdown's label in it is given
+  which is read as LaTeX ("LaTeX written in Markdown"). bookdown's id in it is given
   to the reader as `\label{eq:x}`, as bookdown writes it in LaTeX, so it is the display's
   id, renamed by `labels`, as a `.tex`'s is. A display that holds more than one (an
-  aligned display, a label to each row) is read as every display with several labels is
-  ("The table of Pandoc's tree"): one id, its first, and a reference to another label
+  aligned display, one to each row) is read as every display with several `\label`s is
+  ("The table of Pandoc's tree"): one id, its first, and a reference to another of them
   reaches the display and prints its number (#541).
 - **A chunk that draws a figure** (the row `bookdown-figure-chunk`). A chunk whose
   options, its header's or its option lines' (`#| fig.cap: "…"`, `#| label: curve`;
@@ -2509,40 +2509,40 @@ stay as typed, as Quarto shows them.
   caption, and stays a listing. bookdown numbers every other chunk with a caption, so a
   bookdown paper keeps bookdown's figure numbers; the import makes one figure of each,
   since whether its code draws a picture, or how many, cannot be known without running
-  it. The figure is numbered, labelled
-  `fig:` and the chunk's label, and holds the chunk's listing where the picture would be
+  it. The figure is numbered, its id
+  `fig:` and the chunk's id, and holds the chunk's listing where the picture would be
   (ruled on #187, 2026-12-13), one element. A caption in words is its caption, its words
   as written. A caption written as R code gives no words, since the import runs no code:
   the figure has its number and no caption, and the code stays where it is written,
   among the chunk's kept options, so that an export writes it back. The run says so
   (`quarto-cell-caption-code`, "A caption written as R code", "The Quarto table"). The row maps: the chunk also takes the Quarto table's
   `cell`, which adds to the listing, and its line says what is lost (the code is not run,
-  so what it draws is not on the page), once, as for every chunk. A chunk with no label is
-  labelled as knitr labels it, `unnamed-chunk-` and its number among the document's chunks
-  with no label, so that it is numbered as bookdown numbers it. The label and the caption
+  so what it draws is not on the page), once, as for every chunk. A chunk with no id is
+  given the id knitr gives it, `unnamed-chunk-` and its number among the document's chunks
+  with no id, so that it is numbered as bookdown numbers it. The id and the caption
   read from its option lines leave the listing, as its header's are not shown. A chunk
   named as Quarto names a figure as well (`fig-flow, fig.cap="…"`) meets the R Markdown
   table's `rmarkdown-cell-fig` too: the two rows make one figure, and are taken together.
-  The figure is Quarto's, `fig:flow` by Quarto's map, and bookdown's label for it,
-  `fig:fig-flow`, is its other label, so that `\@ref(fig:fig-flow)` and `@fig-flow` reach
+  The figure is Quarto's, `fig:flow` by Quarto's map, and bookdown's id for it,
+  `fig:fig-flow`, is its other id, so that `\@ref(fig:fig-flow)` and `@fig-flow` reach
   the one figure (ruled 2026-12-22, reply 59: a bookdown paper that names its chunks
   `fig-…` keeps its references). `rmarkdown-cell-fig` states the Quarto table's
-  `quarto-cell-fig` in R Markdown's words, and overrides it: a chunk labelled `fig-…` is a
+  `quarto-cell-fig` in R Markdown's words, and overrides it: a chunk with the id `fig-…` is a
   figure only where `bookdown-figure-chunk` makes it one, so a chunk with no caption stays
   a listing and takes no number bookdown does not print (ruled 2026-12-22, reply 60). Its
-  case is `bookdown-figure-chunk`'s, and the label: one row decides whether a chunk is a
+  case is `bookdown-figure-chunk`'s, and the id: one row decides whether a chunk is a
   figure (reply 61). It stays a row of its own because only a row with the `from` and the
-  `variant` of Quarto's keeps Quarto's rule, that a figure's label alone makes a figure,
-  out of an `.Rmd` ("`extends`"). bookdown's label reaches every figure a chunk makes in
-  an `.Rmd`, whatever its caption is written as: it is the figure's id, or its other label
-  where Quarto's map names the figure. A reference to it is to a label the document gives,
+  `variant` of Quarto's keeps Quarto's rule, that a figure's id alone makes a figure,
+  out of an `.Rmd` ("`extends`"). bookdown's id reaches every figure a chunk makes in
+  an `.Rmd`, whatever its caption is written as: it is the figure's id, or its other id
+  where Quarto's map names the figure. A reference to it is to an id the document gives,
   not to what code makes.
 - **A reference to what code makes** (the row `bookdown-ref-to-code`, decided with
   `bookdown-ref`). A table that code makes (`knitr::kable(…, caption = "…")`) has its
   rows and its caption in R code, out of reach without running it: no element carries
-  its label. A reference whose target is no label the document gives (an id, a
+  its id. A reference whose target is no id the document gives (an element's, a
   display's `(\#…)`, a chunk's figure's), and whose target after its first colon is the
-  label of a chunk that stays a listing, shows Enscribe's missing-target mark, and the
+  id of a chunk that stays a listing, shows Enscribe's page warning for a missing target, and the
   run says why.
 - **Section numbering** (the row `output-number-sections`). `output:` names the format R
   Markdown renders with, the first where it names several; Pandoc's tree keeps the keys
@@ -2582,7 +2582,7 @@ stay as typed, as Quarto shows them.
      theorem, lemma, corollary, proposition, conjecture, definition, example, exercise,
      hypothesis, and proof, remark and solution.
   2. **A theorem's block, by its class** (`::: {.theorem #pyth name="Pythagoras"}`): its id
-     is the label bookdown refers to it by, its kind's prefix and its own label
+     is the one bookdown refers to it by, its kind's prefix and the id as written
      (`thm:pyth`; `prp:` for a proposition, `exm:` for an example, as bookdown's table of
      kinds gives them); an id already in Quarto's form (`#thm-pyth`) is left for the
      Quarto table's rows. A reference `\@ref(thm:pyth)` then reaches it, and both are
@@ -2597,11 +2597,11 @@ stay as typed, as Quarto shows them.
      numbers none of them; solution, which Enscribe has no element for either, keeps its
      text headed by its word and is said in the same way. bookdown numbers theorems by
      chapter or section; the page numbers them in Enscribe's one series (#528). Whether
-     bookdown numbers a theorem with no label was not measured (bookdown cannot be run
-     here); the import numbers what is labelled.
-  3. **A table's label in its caption,** `Table: (\#tab:rates) Rates of cooling.`: the label
+     bookdown numbers a theorem with no id was not measured (bookdown cannot be run
+     here); the import numbers what has an id.
+  3. **A table's label in its caption,** `Table: (\#tab:rates) Rates of cooling.`: the id written
      at the start of the caption is the table's id and leaves the caption, unless the table
-     has an id already. A caption that held only the label is none.
+     has an id already. A caption that held only the id is none.
   4. **A text reference:** a paragraph of one line, `(ref:cupcap) A cup that holds *hot*
      coffee.`, defines one, and is not kept. `(ref:cupcap)` anywhere else in the words of
      the document, its metadata, a table's cells and a caption included, is that text,
@@ -2620,7 +2620,7 @@ stay as typed, as Quarto shows them.
      not be run here to see; whoever can run it settles the question by building a book
      with such a heading.
 
-  Not read: an aligned display with a label on each row (#700, which needs a ruling on
+  Not read: an aligned display with an id on each row (#700, which needs a ruling on
   the tie rule); a book's `# (PART) …`; and the forms in a file `--from rmarkdown` reads
   whose name does not end in `.Rmd`, since the reader knows an `.Rmd` by its name.
 
@@ -2629,7 +2629,7 @@ stay as typed, as Quarto shows them.
 `latex.yaml` extends the table of Pandoc's tree and reads with `latex-auto_identifiers`
 (`reader`): in LaTeX, quotation marks and dashes are markup, so Pandoc's smart reading is
 kept, and a heading has an id only where the author wrote a `\label` (a LaTeX author
-cannot link to any other). Its labels are renamed by their target (`labels: target`). It
+cannot link to any other). Its ids are renamed by their target (`labels: target`). It
 holds LaTeX's conventions as Pandoc's LaTeX reader hands them over (Pandoc 3.10), and
 they are the forms the LaTeX export writes: an equation environment with its `\label`,
 `\ref` after the word Enscribe prints, LaTeX's own theorem environments, ids unchanged.
@@ -2665,15 +2665,15 @@ entry of Pandoc's log (below).
   display's id, and leaves the TeX, as in every format (the rows of Pandoc's tree, "A
   `\label` in a display's TeX"). Every row ending in `\nonumber` or `\notag` makes it
   unnumbered. These map. A `\tag` is printed by the display, which has no number of
-  Enscribe's, and a reference to it prints its label; several labels give one id, the
+  Enscribe's, and a reference to it prints its label; several `\label`s give one id, the
   first, and a reference to another reaches the display; an environment LaTeX numbers
   row by row (`align`, `gather`), with more than one numbered row, has one number
   (#541). These degrade.
 - **References.** Pandoc gives each reference link its command (`reference-type`) and
-  its label (`reference`). `\ref` (and `\vref`) is `<xref format=number>`, after the
+  the id it points to (`reference`). `\ref` (and `\vref`) is `<xref format=number>`, after the
   word the author typed; `\eqref` is the same in parentheses, as it prints; `\autoref`
   and `\cref` are `<xref>`, which prints Enscribe's word; `\cref{a,b}` is one `<xref>`
-  for each label, "and" before the last, as cleveref joins them. These map. `\Cref`'s
+  for each id, "and" before the last, as cleveref joins them. These map. `\Cref`'s
   capital is not kept (#558): it degrades. `link-attributes` does not count Pandoc's two
   reference attributes as lost. A reference the export writes (the word Enscribe
   prints, then `\ref`: `equation \ref{eqn:sum}`) comes back as that word, as text, and
@@ -2681,27 +2681,27 @@ entry of Pandoc's log (below).
   the export row's round trip degrades. The reader does not take a word back into the
   reference (ruled 2026-12-13): an author's own `Equation~\ref{…}` keeps the word typed.
 - **Theorems and proofs.** Pandoc gives a theorem environment as a block whose class is
-  the environment's name and whose id is its label, and prints its name, number and
+  the environment's name and whose id is the one its `\label` gives, and prints its name, number and
   title at its head (in bold, or in italics in amsthm's remark style). A row for each
   of Enscribe's statement elements (`theorem`, `lemma`, `corollary`, `proposition`,
   `definition`, `example`, `remark`) and for `proof`, which Enscribe's export writes and
-  so its import reads back (ruled 2026-12-13), makes the element: the label its id, the
+  so its import reads back (ruled 2026-12-13), makes the element: its id kept, the
   title its name, as content (#850); what
   Pandoc printed is taken in, and the italics Pandoc gives a statement in amsthm's plain
   style. `proof` is `<proof>`, its title its name, and Pandoc's closing box taken in;
   a title holding a reference keeps it. An environment the author named otherwise is
   read by the word Pandoc printed at its head ("Selectors", `statement-words`; #905):
-  `\newtheorem{thm}[prop]{Theorem}` makes a `<theorem>`, its label its id, and a
+  `\newtheorem{thm}[prop]{Theorem}` makes a `<theorem>`, its id kept, and a
   reference to it reaches it. An environment of a name no
   row knows, whose head prints no statement's word (a theorem-like block: Pandoc prints a name and a number in bold at its
   head), keeps its printed text, as any block Pandoc's table does not keep, and loses its
-  label; its row's line names the environment (`conjecture`), so a reference to it,
-  which shows Enscribe's missing-target mark, is explained. A name Enscribe has no element
+  id; its row's line names the environment (`conjecture`), so a reference to it,
+  which shows Enscribe's page warning for a missing target, is explained. A name Enscribe has no element
   for joins the table only where real papers use it (ruled 2026-12-12).
   An environment of a name with no star is numbered, as LaTeX numbers it and Pandoc
   prints it (ruled 2026-12-11: LaTeX's numbering comes from Pandoc), by the document's
   line; `remark`, which has no setting, says so on the element (`numbered=true`). A proof
-  LaTeX never numbers, and Pandoc gives it no label of its own (a `\label` inside it is a
+  LaTeX never numbers, and Pandoc gives it no id of its own (a `\label` inside it is a
   point in its text), so the rule leaves it unnumbered. Pandoc prints
   a number for an author's `\newtheorem*{remark}` too, and gives the same tree as for
   `\newtheorem{remark}` (measured), so its line says which: the view sees such a block
@@ -2757,7 +2757,7 @@ entry of Pandoc's log (below).
     one for its `\end{…}`. It is said by its own row, named by its `\begin{…}`, with its
     count and the lines of its `\begin{…}`: the environment is not kept, and what it
     holds is imported as it stands, but for a caption of its own. Pandoc drops a
-    `\caption` written straight in such an environment, its label with it, and logs
+    `\caption` written straight in such an environment, its id with it, and logs
     nothing of it (`algorithm`; #746, for Pandoc's tracker, #654), so the line says so of
     every such environment, whether it has one or not. (`table*` and its kind are no such
     environment: "Restated forms".) Its
@@ -2802,7 +2802,7 @@ entry of Pandoc's log (below).
   said again in Pandoc's words ("The call to Pandoc"). An entry of a type with no row
   is not read. A warning among those reaches the run in Pandoc's words, as before. The
   tree holds no positions, so a command that is left out leaves a line in the run,
-  not a mark where it stood (#546).
+  not a page warning where it stood (#546).
 - **Comments (#652).** Pandoc's reader drops a comment before its tree and logs
   nothing. The importer counts the comments of the document's body, in the main file (all
   of a file with no `\begin{document}`) and in each file read in there: a `%` to the end of
@@ -2873,7 +2873,7 @@ entry of Pandoc's log (below).
     spans that hold nothing (a `\label` on the line after the command). The list at the
     end with a `\label` after it stands where it was written, and nothing is said.
 - **Appendices (#659).** `\appendix` is one line of the macro file ("The macro file"). It
-  sets the reserved label `enscribe:appendix`. The row keyed by that span
+  sets the reserved id `enscribe:appendix`. The row keyed by that span
   (`latex-appendix`) writes nothing where it stands. Each first-level heading after it
   is an `<appendix>`, by the table of Pandoc's tree's own row (`header-appendix`), as
   after a Markdown file's `\appendix`. An author's own `\renewcommand{\appendix}` is
@@ -3364,7 +3364,7 @@ translates". As designed on #187 (2026-12-10), and built where the table has the
 - **Prose** — Pandoc's reading of it, mapped by the rows of Pandoc's tree; not
   Enscribe's Markdown register.
 - **Cross-references** — `@fig-x` and its kin become `<xref @fig:x>`, the prefixes
-  renamed by `labels`. `#fig-x` is a label, not a reference.
+  renamed by `labels`. `#fig-x` is an id, not a reference.
 - **Callouts** (`::: {.callout-note}` …) → `<aside type=note>`, with two choices
   (`callout-important`, `callout-collapse`).
 - **Front matter** (YAML) → `<meta>`, `<config>` and `<library src>`. A key with no
@@ -3483,7 +3483,7 @@ after Pandoc's own entries in the tree's `log`, as it does a Word file's.
 | Hands out | Pandoc's messages, as `runPandoc` does |
 
 It ends as a read does: no Pandoc, Pandoc stopped (`enscribe: Pandoc could not write
-<output>: <Pandoc's error>.`), or a limit, with the same messages and flags.
+<output>: <Pandoc's error>.`), or a limit, with the same messages and options.
 
 | How it ends | What the caller gets |
 |---|---|
@@ -3496,7 +3496,7 @@ It ends as a read does: no Pandoc, Pandoc stopped (`enscribe: Pandoc could not w
 **The Pandoc it needs.** The project needs Pandoc 3.10 or later, one minimum for every
 format, import and export, stated once beside the one place that starts Pandoc
 (`PANDOC_MINIMUM`): Pandoc 3.10 hands over what the tables read (a LaTeX display's
-environment, from 3.8; a table's label on the table, from 3.10). Before its first read
+environment, from 3.8; a table's id on the table, from 3.10). Before its first read
 or write in a run, the call reads Pandoc's version through the one place, once; an
 older Pandoc stops the run before it reads or writes anything, with one line, the same
 for every format: `enscribe: Pandoc 3.6.3 was found; Enscribe needs Pandoc 3.10 or
@@ -3518,11 +3518,11 @@ runs out. So every run of Pandoc is bounded twice:
 
 An author changes either for one run: `enscribe import --pandoc-time <seconds>
 --pandoc-memory <size>` (a size as Pandoc's runtime writes it: `512m`, `4g`), and the
-same two flags on `enscribe export`. They
-are flags, not `<config>` keys: they govern the run, not the document. The call
+same two options on `enscribe export`. They
+are options, not `<config>` keys: they govern the run, not the document. The call
 itself refuses a limit that is not of these forms (whole seconds from 1 to 86400, one
 day; a size), before Pandoc starts: Node reads a timeout of 0 as none. The command
-reads its flags with the call's own check, so a value the flag takes is one the call
+reads its options with the call's own check, so a value the option takes is one the call
 takes, and a value it refuses is said in one line, `enscribe: --pandoc-time takes a
 whole number of seconds from 1 to 86400 (got 2x)` (#932). The time has a largest value
 because Node holds a whole number exactly only up to 9007199254740991 (16 digits): above
@@ -3625,7 +3625,7 @@ Pandoc gave before it stopped:
   its memory limit (--pandoc-memory 2g) and was stopped. Pandoc reads some inputs
   without end; in LaTeX, a macro that names itself after \@ifnextchar is one.
   Simplify such a definition, or raise the limit.` For the time limit: "it ran for
-  its time limit (--pandoc-time 120)". The flag shown carries the value in force.
+  its time limit (--pandoc-time 120)". The option shown carries the value in force.
 
 When the LaTeX file that Pandoc names reads others in, either line ends with their names:
 `The fault can also stand in a file that is read in: macros.tex, sections/one.tex.` When
@@ -3656,8 +3656,8 @@ and what it holds. These are the forms, all of them:
 | `\resizebox`, `\scalebox`, `\rotatebox`, `\adjustbox` | nothing: the box and all it holds are skipped (#744) | what the box holds, in its braces |
 | `\cline`, `\cmidrule` | a rule, and the numbers of its columns as words in the next cell (#745) | `\hline` |
 | `\addlinespace`, `\hdashline` between the rows of a table | a cell that begins with the command, so a heading across the columns after it (`\multicolumn`) is lost, and a number the row begins with (#803) | `\hline` |
-| `table*`, `sidewaystable`, `sidewaystable*`, `wraptable` | the table without its caption and label, and the width of a `wraptable` as words (#746) | `table` |
-| `sidewaysfigure`, `sidewaysfigure*`, `wrapfigure` | the picture without its caption and label, and the width of a `wrapfigure` as words (#746) | `figure` |
+| `table*`, `sidewaystable`, `sidewaystable*`, `wraptable` | the table without its caption and id, and the width of a `wraptable` as words (#746) | `table` |
+| `sidewaysfigure`, `sidewaysfigure*`, `wrapfigure` | the picture without its caption and id, and the width of a `wrapfigure` as words (#746) | `figure` |
 | `longtable` with a second heading (`\endfirsthead` and `\endhead`) or a foot (`\endfoot`, `\endlastfoot`) | the second heading, and each row of a foot, as a row among the others, and a number after a foot's mark lost (#747) | a `longtable` that holds the first heading, the rows and the last foot, each once |
 | `\input chapter1`, with no braces | in the body it stops there, and nothing is imported; in the preamble it does not read the file, and says nothing, so the words of each command the file defines are lost (#778) | `\input{chapter1}` |
 | `\input{rows}` among the rows of a table, where the file holds rows or cells of it | the file's first row in one cell, each `&` a word, and none of the file's other rows (#789) | the rows themselves, in place of the `\input`, on its line |
@@ -3762,7 +3762,7 @@ a raw node of the format `tex` or `latex`. The same holds for such a node in a f
 format but LaTeX's (`.. raw:: latex` in reStructuredText, an export block in Org). The import reads each such piece as it reads
 a LaTeX file, and the LaTeX table maps what it gives. What a piece holds comes in as it
 would from a `.tex`: a table with its caption and number, bold words, a quotation, a
-display with its label, `\appendix`, a reference. What the LaTeX table says of a `.tex`,
+display with its id, `\appendix`, a reference. What the LaTeX table says of a `.tex`,
 it says of a piece.
 
 - **The second call.** Once Pandoc has read the file, each piece goes through the step
@@ -3779,10 +3779,10 @@ it says of a piece.
   attribute (the next section): **one second call for a file at most**, which reads both
   kinds. A file a piece reads in (`\input`) is found
   and restated as from a `.tex`. A piece that the reader cannot read stays the raw node it
-  was, and the row `raw-block` or `raw-inline` says so: a marker stands in its place. So
+  was, and the row `raw-block` or `raw-inline` says so: a page warning stands in its place. So
   does a piece that holds an expression knitr or Jupyter runs first (`` `r n` ``, "Inline
   expressions"), whose text is LaTeX only once that run has replaced it. A second call
-  that does not finish changes nothing: each piece stays a marker, and the run says why.
+  that does not finish changes nothing: each piece stays a page warning, and the run says why.
 - **A piece is a tree of its own.** The filter puts what it read in a block, or in a span
   for a piece in a sentence, of the class `enscribe-latex`: the root of the piece's tree,
   as `Pandoc` is the root of a document's. The LaTeX table maps what it holds, by its
@@ -3792,7 +3792,7 @@ it says of a piece.
   in the walk of the document, so `\appendix` in a piece makes each first-level heading
   after it an appendix, as Enscribe's own Quarto export writes it. What the reader makes
   metadata of (`\begin{abstract}`, `\nocite`, `\title`) joins the document's metadata,
-  where the document has none of it; where it has, the piece stays a marker.
+  where the document has none of it; where it has, the piece stays a page warning.
 - **What the run says of a piece** is what the LaTeX table says of a `.tex`: each
   message Pandoc gave while reading it (a command it skipped), which the filter keeps
   on the piece's root (`log`), each form restated in it, and its comments, read by the
@@ -3803,20 +3803,20 @@ it says of a piece.
   a file read in by `{{< include >}}` holds; a command also written as inline code), it is
   named with no line, never at another. What a file the piece reads in holds is named in
   that file. The header is said once, as before.
-- **Labels.** A label written in LaTeX, a piece's or one in a display's TeX ("The table
+- **Labels.** An id written in LaTeX, a piece's or one in a display's TeX ("The table
   of Pandoc's tree"), is renamed as the LaTeX table renames one, by what
   it stands on (`labels: target`), unless the map of the document's own table knows its
   prefix: in Quarto, a table's `\label{tbl-stops}` is renamed as `{#tbl-stops}` is, so
   `@tbl-stops` and `\ref{tbl-stops}` reach the one table, and `\label{tab:stops}` on it is
-  `tab:stops` for `\ref{tab:stops}`. R Markdown's labels are renamed by what they stand on
+  `tab:stops` for `\ref{tab:stops}`. R Markdown's ids are renamed by what they stand on
   already, and Markdown's are kept as they are, but for those a piece gives, which the
-  LaTeX table's rule renames. One label given both in LaTeX and in the document's own
-  markup (`# Results` and `\label{results}`) is one label to LaTeX, which a reference
+  LaTeX table's rule renames. One id given both in LaTeX and in the document's own
+  markup (`# Results` and `\label{results}`) is one id to LaTeX, which a reference
   reaches at the later of the two; the run says so.
 - **bookdown's labels.** In an R Markdown file a piece's `(\#eq:x)` is given to the
   reader as `\label{eq:x}`, as bookdown itself writes it in LaTeX (`resolve_refs_latex`,
-  which writes `\label{…}` for each of its kinds of label). A display's label is then the
-  LaTeX table's: a label to a row of an `align` reaches the display and prints its
+  which writes `\label{…}` for each of its kinds of id). A display's id is then the
+  LaTeX table's: an id given to a row of an `align` reaches the display and prints its
   number (#541), and
   `\@ref(eq:x)` finds it.
 - **What stays out.** The LaTeX of the header is not imported, but read before each
@@ -3824,7 +3824,7 @@ it says of a piece.
   not read (#742). Quarto's frame round a table (`::: {#tbl-x}`), which the import does
   not read for any table, Markdown's or LaTeX's: the run says that the block is not kept
   (`div`; #820). LaTeX in the document's metadata (a title or an
-  abstract written in its header) stays a marker. The files Quarto and R Markdown read
+  abstract written in its header) stays a page warning. The files Quarto and R Markdown read
   before the body (`include-in-header`, `in_header`) are not read before a piece. Quarto's
   passages for one output (`.content-visible when-format="pdf"`) come in for every output,
   so a table written for the page and again in LaTeX for the PDF comes in twice (#825). A line
@@ -3873,11 +3873,11 @@ same way, with the reader that read the file.
   tables, boxes and addresses in tables ("Restated forms"), which a caption does not hold.
 - **One call.** Markdown texts and LaTeX pieces are read by the one second call, made
   when the tree holds either. A call that does not finish changes nothing: each piece stays
-  a marker, each text keeps its words, and the run says why, in one line. A reader the call
+  a page warning, each text keeps its words, and the run says why, in one line. A reader the call
   cannot load (one Pandoc found only in its data folder, not by its path) reads no text,
   and the run says so once; the LaTeX is read all the same.
 - **What a reading keeps** is what the element keeps, and every caption, title and name keeps
-  its markup (#515, #850): a callout's title (an aside's `<title>`), a figure's, a listing's and
+  its markup (#515, #850): a callout's title (a box's `<title>`), a figure's, a listing's and
   a table's caption, and a statement's name (`<name>`).
 
 ## Relationship to existing subsystems
@@ -3893,7 +3893,7 @@ same way, with the reader that read the file.
   `<code-block>` with the class `cell` whose `options` keeps its header for export
   (IX-Q2, answered).
 - **`<html-passthrough>` (#37)** — not used on import: a raw node Pandoc hands over
-  leaves a visible marker and a warning (IX-Q1, ruled on #187), unless the table of
+  leaves a page warning and a run warning (IX-Q1, ruled on #187), unless the table of
   Pandoc's tree gives it a form (an HTML comment), or it is LaTeX, which is read ("LaTeX
   written in Markdown").
 
@@ -3905,10 +3905,10 @@ Issues, decided there, not here.
 - **IX-Q1 — Quarto v1 extension coverage.** *Answered* on #187 (2026-12-10): neither a
   classed passthrough nor a silent drop. Content always comes through in the nearest
   form that reads back, with a warning; a construct with no content to keep leaves a
-  loss mark (`<lost>`) and a warning; a setting is listed once in the run's report. The
+  page warning (`<lost>`) and a run warning; a setting is listed once in the run's report. The
   boundary of the contract is the table. Two cases were settled on 2026-12-12: what a
-  code cell would have printed leaves no mark, and the run says once that cells were not
-  run (the finish line asks for a page without error marks and a run that says what was
+  code cell would have printed leaves no page warning, and the run says once that cells were not
+  run (the finish line asks for a page without page warnings and a run that says what was
   lost); a shortcode is kept as written, and reported.
 - **IX-Q2 — code-chunk mapping before runnable code exists.** *Answered* on #187
   (2026-12-10): an inert listing that keeps the cell as written, its `#|` option lines

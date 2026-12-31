@@ -205,8 +205,8 @@ user-facing matrix even though they sit outside render/serve/edit/save.
 ## Always renders — never block the build on an error
 
 **Enscribe never blocks the build on an error. Every document *always renders*.** A mistake in the content surfaces in two
-places — **inline**, as an error or warning node at the spot in the rendered output where it occurred (so you
-see *where*), and on the **console / CLI** (so you have the log) — but it **never halts rendering or fails the
+places — **inline**, as a page warning at the spot in the rendered output where it occurred (so you
+see *where*), and as a run warning on the **console / CLI** (so you have the log) — but it **never halts rendering or fails the
 build**. There is no "compilation failed, no output" state.
 
 **Why this is a deliberate stance.** It is the break from the compile-to-PDF toolchains — LaTeX, and the
@@ -216,8 +216,8 @@ problems, never stop the world. You never lose a finished document to one malfor
 
 **It is load-bearing across subsystems** — each one bends to it rather than the reverse:
 
-- a malformed or unknown tag renders as an **inline tag-error** marker, the surrounding content untouched;
-- ambiguous shorthand under a strict-mode rung is **flagged inline**, never hard-failed (`<config
+- a malformed or unknown tag renders as an **inline tag-error** page warning, the surrounding content untouched;
+- ambiguous shorthand under a strict-mode rung gets a **page warning**, never hard-failed (`<config
   strict-mode=…>` always renders, never errors);
 - an unterminated construct yields an **inline error node spanning to EOF** rather than aborting the parse —
   the error renders at its opener and the conspicuously missing downstream content is itself the signal;

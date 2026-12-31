@@ -36,7 +36,7 @@ Conceptually, the interpreter does four things — it **shapes** the tree
 (recursive content parsing, normalization, article wrapping, section
 nesting), it **indexes** the document's content into the registry
 (configuration, citation library, notes, numbered elements,
-cross-reference labels), it **numbers** what needs numbering
+cross-reference ids), it **numbers** what needs numbering
 (equations, figures, tables, notes — one ordered pass per type), and it
 **resolves** references and citations against the now-numbered registry.
 The structural plugins below (Stage 3) realize that split even though
@@ -305,7 +305,7 @@ are converted to `enscribeParseError` nodes with `subtype: 'max-recursion-depth'
 unknown escape sequences and for empty / unterminated `^{}` and `_{}`
 shortcuts, and produces `enscribeTagError` for unterminated long-form
 constructs and for long-form openings the grammar rejects. Those nodes
-are rendered as visible markers by the interpreter's compile-step
+are rendered as page warnings by the interpreter's compile-step
 handlers (`notes/specs/interpreter.md` §11.5), honoring the
 always-renders guarantee.
 
@@ -318,7 +318,7 @@ including the mixed-content (escape-errors) path.
 
 A sequence of mdast-transform plugins runs in order: document-type resolution
 (`enscribeDocTypeResolve`, #200 — resolves the document class and stamps `<meta
-type>` so the structural plugins can branch on it), then the marking of every include that does not stand at the
+type>` so the structural plugins can branch on it), then the page warning given to every include that does not stand at the
 top of its file (`enscribeIncludesNotFollowed`, #627; `master-document.md`, "Where an include is followed"), then,
 when a website's main file is read for its menu, the taking out of the menu's text (`enscribeSiteMenuText`, #1104;
 `website.md`, "One reading of a page"), then the normalization pass,
@@ -345,7 +345,7 @@ backward-compat alias of the same plugin.)
 **When:** Early in Stage 3 — `enscribeDocTypeResolve` (#200) runs first, immediately
 after `remarkRecursiveContent`: it resolves the document class and stamps `<meta
 type>` on the tree so the structural plugins below can branch on it; when a website's main file is read for its
-`enscribeIncludesNotFollowed` marks every include not at the top of its file (#627); when a website's main file is read for its menu, `enscribeSiteMenuText` then takes the menu's text out (#1104); this normalization gate runs next. By this point both the outer `remarkParse` run and
+`enscribeIncludesNotFollowed` gives every include not at the top of its file a page warning (#627); when a website's main file is read for its menu, `enscribeSiteMenuText` then takes the menu's text out (#1104); this normalization gate runs next. By this point both the outer `remarkParse` run and
 the inner one (inside `remarkRecursiveContent`) have completed, so every
 delegated-parser node and every pipe-content subtree is present on both surfaces.
 
@@ -376,7 +376,7 @@ load-bearing). The groups — not a number to memorize — fall into these famil
   starred word as the word with `-numbered` (`format-words.md`, "The math
   environments").
 - **Kwarg → child-tag lifts** for structured-element tags (`<meta>` / `<author>`),
-  `<config>`, and frameable tags (the shared `caption` / `title` lift).
+  `<config>`, and the exhibits (the shared `caption` / `title` lift).
 - **Markdown inline lifts** (`emphasis`→`<i>`, `strong`→`<b>`, …; see
   `notes/specs/idioms.md`).
 
@@ -574,7 +574,7 @@ The exported `enscribeLibraryLoad` plugin wrapper is kept for external callers.
 before asset — both builders unshift visible error nodes at the same body target,
 so consumer order is the rendered error-block order and the `file.messages`
 order; the harvest hands LIVE node references (the strip mutates them in place);
-the harvest runs after the minipage guard, which blanks boxed `<data>`/`<library>`
+the harvest runs after the minipage guard, which blanks a minipage's `<data>`/`<library>`
 in sealed sub-runs (#411). The misplaced-library classifier walk stays separate —
 it descends INTO `<data>`, a different traversal than the harvest.
 
@@ -608,7 +608,7 @@ the deep-collect finds `<data>` at root (article) or in `<book-body>` (book).
 `file.data.enscribeCitations` is not set — unset means exactly that (#539). A declared
 library that loaded nothing still sets it (with no entries, and `incomplete: true`).
 Bibliography is then a no-op; cite resolution is **not** (#395) — every authored `<cite>`
-renders a visible `__cite-error` marker (always-renders: an authored citation never
+renders a page warning (`__cite-error`) (always-renders: an authored citation never
 silently renders empty).
 
 #### 4.4.5 enscribeTableCellParse
@@ -644,7 +644,7 @@ no-op for any table that is not a raw-HTML grid. Full detail: `interpreter.md`
 
 **What it does:** Checks every tag's content against the kinds its entry
 declares (`notes/specs/shape-tokens.md` §"What a tag may hold is checked"). A
-tag holding a kind it may not hold gets one mark in the page and one warning; a
+tag holding a kind it may not hold gets one page warning and one run warning; a
 heading that stands where no section may stand becomes an ordinary line (a
 paragraph), giving back any blocks section nesting put in it.
 
@@ -675,7 +675,7 @@ the asset the 4.4 index stored, and gives it to the tag that names it (#190, #31
 - a `<code>` gets the dataset's text as its code, and a `<code-block>` gets it as a
   block of code that keeps its lines.
 
-A reference it cannot resolve becomes an error box (`__asset-error`) and a message.
+A reference it cannot resolve becomes a page warning (`__asset-error`) and a message.
 A `<table src="@id">` is not read here: the table's own step reads it (4.4.5).
 
 It walks the tree with the shared walker (`discover`, `core/walkers/discover.js`), so a
@@ -733,11 +733,11 @@ lookup. Stores `{ node, entry }` pairs for numbered elements in
 | `$$`            | `equation`    | yes (config-overridable) | sequential equation numbering |
 | `figure`        | `figure`      | yes (config-overridable) | sequential figure numbering |
 | `table`         | `table`       | yes (config-overridable) | sequential table numbering |
-| `section`, `sub-section`, `sub-sub-section` | `section` | no | label-index entry for `<xref @sec:...>` (AUD-09) |
-| `` ``` ``       | `code`        | no | label-index entry for `<xref @code:...>` (G4 / AUD-09) |
+| `section`, `sub-section`, `sub-sub-section` | `section` | no | id-index entry for `<xref @sec:...>` (AUD-09) |
+| `` ``` ``       | `code`        | no | id-index entry for `<xref @code:...>` (G4 / AUD-09) |
 
 Section and code-block entries are `numbered: false` — they land in the
-registry's label index (when their `id` contains `:`) so `findByLabel()` can
+registry's id index (when their `id` contains `:`) so `findByLabel()` can
 resolve them, but they do not get a sequential display number.
 
 **Output:** `file.data.enscribeNumberingPending`; registry entries for numbered
@@ -749,7 +749,7 @@ order — immaterial, since each registry type numbers in its own insertion
 order, which is document order under either shape).
 
 **Numbering decision:** specified once, in `interpreter.md` §3.7 (the tag's own
-flag wins over the document's `number-*` setting).
+switch wins over the document's `number-*` setting).
 
 ---
 
@@ -774,14 +774,14 @@ elements in a single ordered pass, then writes them back to nodes.
 #### 4.7 enscribeXrefResolution
 
 **What it does:** Replaces every `<xref>` node with a `__xref-marker` (target
-found in label index) or `__xref-error` (target not found) internal node.
+found in the id index) or `__xref-error` (target not found) internal node.
 
 **Dependency on numbering:** Must run after `enscribeApplyNumbers` (step 4.6.5)
 so that all numbered elements have `computedNumber` set and their colon-ids are
-in the label index.
+in the id index.
 
 **Reference text:** Computed from the id prefix and the entry number. Known
-prefixes (`eqn`, `fig`, `note`, `tab`, `sec`, etc.) produce labeled text
+prefixes (`eqn`, `fig`, `note`, `tab`, `sec`, etc.) give the link's words a word before the number
 ("equation 3", "figure 1"). Unknown prefixes produce just the number. Unnumbered
 targets produce their title (a section or book part), else no words: a blank link
 (xref.md, "Labeled element that is not numbered"; #843). Config
@@ -832,7 +832,7 @@ resolved), `enscribeApplyNumbers` (step 4.6.5; `entry.number` must be set).
 #### 4.10 enscribeBibliography
 
 **What it does:** Renders the list of the works the document cites (every work of its
-libraries for `<bibliography references-from=library>`, the works cited in a labelled place for
+libraries for `<bibliography references-from=library>`, the works cited in a place with an id, for
 `references-from=@label`) via citation-js, where the author wrote `<bibliography>`: each marker is replaced in place,
 every one of them (interpreter.md, "What a list holds"). A list has a heading only when its author gives it a title (a titled list, a section of
 its own). Where no list is written, none is added and the run
@@ -865,7 +865,7 @@ from `mdast-util-to-hast`.
   by built-in mdast-util-to-hast rules.
 - `enscribeTag` nodes call the custom handler registered in `handlers.enscribeTag`.
 - Parser-stage error nodes (`enscribeTagError`, `enscribeParseError`) are
-  rendered by dedicated compile-step handlers as visible markers
+  rendered by dedicated compile-step handlers as page warnings
   (`<parse-error>` / `<tag-error>`), honoring
   the always-renders guarantee — see `notes/specs/interpreter.md` §11.5.
 
@@ -908,7 +908,7 @@ document → byte-identical). In call order:
 2. **Margin layout** — `page-parts/margin.css` + margin column (#33 / #333) when a note is
    relocated into the margin: `note-position=margin` (every note) or a per-note
    `<note position=margin>`.
-3. **Strict-mode flag** — the #36 flag CSS, only on a non-`off` rung
+3. **Strict mode's page warnings** — the CSS of #36's page warnings, only on a non-`off` rung
    (`sigil`/`canonical`).
 4. **Book scripts** — chapter-nav (opt-in, book ToC) → on-this-page (book right
    rail) → scroll-spy (any ToC sidebar).
@@ -988,7 +988,7 @@ constraints are called out below.
   Running any structural plugin first would mean some code paths see two node
   representations for the same construct.
 - `enscribeApplyNumbers` must precede `enscribeXrefResolution`. Cross-references
-  look up by label; labels are only in the registry after `numberRegistry()` has
+  look up by id; labels are only in the registry after `numberRegistry()` has
   assigned numbers and `fillNumbering` has written them to nodes.
 - `enscribeCiteResolution` must precede `enscribeBibliography`. The bibliography
   assembles from `citations.order`, which is populated during cite resolution.
@@ -1039,12 +1039,12 @@ These are processed by `enscribeConfigDiscovery` and stored in
 | key | type | consumed by | effect |
 |-----|------|-------------|--------|
 | `citation-style` | CSL style name, a style citation-js has, or a CSL file's path or web address | `buildCitationIndex` | Citation format (default: `apa`) |
-| `number-equations`, `number-figures`, … (one per numbered kind) | `true` \| `false` | `enscribeNumbering` | Which elements of that kind are numbered: every one, or none; with no setting, those with a label (`interpreter.md` §3.7, the one rule) |
-| `xref-prefix-eqn` | string | `enscribeXrefResolution` | Override "equation" word in cross-reference labels |
-| `xref-prefix-fig` | string | `enscribeXrefResolution` | Override "figure" word in cross-reference labels |
+| `number-equations`, `number-figures`, … (one per numbered kind) | `true` \| `false` | `enscribeNumbering` | Which elements of that kind are numbered: every one, or none; with no setting, those with an id (`interpreter.md` §3.7, the one rule) |
+| `xref-prefix-eqn` | string | `enscribeXrefResolution` | Override "equation" word in the link's words of a cross-reference |
+| `xref-prefix-fig` | string | `enscribeXrefResolution` | Override "figure" word in the link's words of a cross-reference |
 | *(other `xref-prefix-*` keys)* | string | `enscribeXrefResolution` | Override any prefix word |
 
-Config values are strings, except a flag (`<config +toc />`, `<config toc=true />`): the gate keeps it in the tag's
+Config values are strings, except a switch (`<config +toc />`, `<config toc=true />`): the gate keeps it in the tag's
 `booleans`, and it is stored as the gate gave it, `true` or `false`, so every reader reads one form (`readConfigBool`;
 cause 6 of review 4). A bare `<config toc />` sets nothing. How the `number-*` values are read is specified in `interpreter.md` §3.7.
 
@@ -1124,7 +1124,7 @@ See <xref @eqn:newton>.
 
 **Stage 3 — enscribeNumbering:**
 - `$$` node: `registryType = 'equation'`, `registry.assign('equation', 'eqn:newton', { numbered: true })` → `entry.number = 1`
-- `node.computedNumber = 1`. id `'eqn:newton'` (contains `:`) → added to label index.
+- `node.computedNumber = 1`. id `'eqn:newton'` (contains `:`) → added to the id index.
 
 **Stage 3 — enscribeXrefResolution:**
 - `registry.findByLabel('eqn:newton')` → found, `entry.number = 1`

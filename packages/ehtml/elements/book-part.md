@@ -379,7 +379,7 @@ The chapter gets an empty title. With numbering on, its number is its whole head
 
 In a separate-pages build its page is named from its id (`#ch:start` gives `ch-start.html`), or, with no id, from its type — `chapter.html`, then `chapter-2.html`, `appendix.html`, `preface.html` — so a chapter with neither an id nor a title changes address when an untitled chapter is added or removed before it. **An author who wants a stable address gives the chapter an id or a title.** Titled chapters are named first and chapters with an id next, so a titled chapter's address never depends on its untitled neighbours and an id is never taken by a type; `index.html` is always the cover: a chapter whose name would be `index` (its title, its id or its type) takes the next free name. A title or an id with no letter and no digit, such as `—`, gives no name, so a chapter titled `—` is named as an untitled one.
 
-A chapter taken from another file (`<chapter src=chapter-one.emd />`, `notes/specs/master-document.md`) takes its title from the tag's pipe content, else from that file's `<meta>` (`title=…`, or a `<title>` written inside it). With neither, it is an untitled chapter like any other, as above (#587).
+A chapter taken from another file (`<chapter src=chapter-one.emd />`, `notes/specs/master-document.md`) takes its title from the tag's pipe content, else from that file's `<meta>` (`title=…`, or a `<title>` or a `<book-part-title>` written inside it). With neither, it is an untitled chapter like any other, as above (#587).
 
 The explicit `<book-part-title>` element (or a `<title>` inside the part's `<meta>`) is available when needed — multi-line titles, or when constructing the meta wrapper explicitly. It supplies the title when the tag itself has no content.
 

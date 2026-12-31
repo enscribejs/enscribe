@@ -330,17 +330,18 @@ function loadFileBody(src, chain, ctx) {
  * read as a part's own content is (ownContentParts: on lines of its own or several to a line), and its title is what
  * names a part's title there (namesTitle: a `<title>` or a `<book-part-title>`). The words as written (ASCII spacing at
  * the ends of a title tag's aside, as a pipe title's, titleWords), which the part's own content then reads as a pipe's
- * words are. '' when the file gives none. The `<meta>`'s content is still its text here: the pipeline reads it later,
- * and the assembler takes the `<meta>` out of the file (§"Transclusion"), so it reads the title itself.
+ * words are; words holding a flagged escape are a list, text and the flag, as a pipe's are, and are given as they are.
+ * '' when the file gives none. The `<meta>`'s content is still its text here: the pipeline reads it later, and the
+ * assembler takes the `<meta>` out of the file (§"Transclusion"), so it reads the title itself.
  * @param {object|undefined} meta - the file's `<meta>`, as parsed
  * @param {{ parse: (text: string) => object }} ctx
- * @returns {string}
+ * @returns {string|Array}
  */
 function fileTitle(meta, ctx) {
-  if (meta?.kwargs?.title != null) return meta.kwargs.title;
+  if (meta?.kwargs.title != null) return meta.kwargs.title;
   if (typeof meta?.content !== 'string') return '';
-  const title = ownContentParts({ content: ctx.parse(meta.content).children }).metadata.find(namesTitle);
-  return typeof title?.content === 'string' ? titleWords(title.content) : '';
+  const words = ownContentParts({ content: ctx.parse(meta.content).children }).metadata.find(namesTitle)?.content ?? '';
+  return typeof words === 'string' ? titleWords(words) : words;
 }
 
 // A title's words as written, the ASCII spacing at their ends aside, never a no-break or ideographic space (#506).

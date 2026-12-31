@@ -197,7 +197,7 @@ chapter in isolation (`renderChapter`), and #467 makes the note bodies reach tha
 
 The book+margin layering CSS and the `.enscribe-layout--margin` wrapper class ride each per-chapter
 shell (separate-pages `extraCss`, live `injectBookNavStyles`, website `universalHeadStyle`), since
-`extractBookPart` strips the compiler's copy. A **note-less** chapter in a margin book still reproduces
+`renderChapter` keeps the chapter alone, not the compiler's copy. A **note-less** chapter in a margin book still reproduces
 the whole-document margin layout wrapper so it nests identically to the full render (byte-parity holds
 per chapter, its list of notes aside — see `test/margin-book-parity.test.js`).
 

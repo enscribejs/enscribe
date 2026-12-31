@@ -2,6 +2,7 @@
 semantic_role: subtitle
 html_name: emd-subtitle
 category: metadata
+source_position: named
 semantic_family: declarations-and-metadata
 html_output:
   element: subtitle

@@ -18,6 +18,7 @@ import { VFile } from 'vfile';
 import { buildEnscribePipeline, harvestXrefRegistry } from '../src/interpreter/index.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { renderChapter } from '../src/master-document/render-chapter.js';
+import { writtenBookParts } from './written-book-parts.mjs';
 
 const BOOK_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'margin-book');
 
@@ -48,8 +49,8 @@ export function run_tests() {
   // The full render is the ground truth. It routes the per-note margin bodies to the residual
   // <note-list> in <book-back> but still injects each <sidenote> beside its in-chapter marker, and
   // wraps the whole book in .enscribe-layout--margin.
-  const fullHtml = String(proc.stringify(numbered, file));
-  const fullParts = fullHtml.match(/<book-part\b[\s\S]*?<\/book-part>/g) ?? [];
+  // Each chapter as the book's page holds it, written from its place in the tree the compiler wrote the page from.
+  const { html: fullHtml, parts: fullParts } = writtenBookParts(proc, numbered, file);
   const parts = collectBookParts(numbered);
   assert.strictEqual(parts.length, fullParts.length, 'every book-part appears once in the full render');
   assert.strictEqual(parts.length, 3, 'margin-book has preface + 2 chapters');
@@ -92,7 +93,7 @@ export function run_tests() {
     const source = `<meta type=book>\n<title | B>\n</meta>\n\n<config note-scope=${scope} />\n\n<chapter | One>\n\nA <note position=margin | In the margin.> b <note | At the end.>.\n\n<chapter | Two>\n\nC <note | Of the second.>.\n`;
     const own = new VFile({ path: 'b.emd' });
     const tree = proc.runSync(proc.parse(source), own);
-    const whole = String(proc.stringify(tree, own)).match(/<book-part\b[\s\S]*?<\/book-part>/g);
+    const whole = writtenBookParts(proc, tree, own).parts;
     const alone = collectBookParts(tree).map((part) => renderChapter(part, harvestXrefRegistry(tree, own), { proc, file: own, numbered: tree }));
     for (const [i, ids] of [[0, ['note-1', 'note-2']], [1, ['note-3']]]) {
       assert.deepStrictEqual([...alone[i].matchAll(/<li id="([^"]+)"/g)].map((m) => m[1]), ids, `${scope}: chapter ${i + 1} lists the notes it marks, and no other`);

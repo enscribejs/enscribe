@@ -1755,12 +1755,13 @@ are kept.
   there is nothing to keep, and nothing is said. The element an entry's row decides stands in the
   document's `<meta>` when the language lets `<meta>` hold it (the gate's list of
   `<meta>`'s children: title, subtitle, author, date, keywords, lang, and the rest).
-  `<abstract>` is not on that list: it stands at the head of the document's body, and
+  `<abstract>` is not on that list: it stands where the vocabulary places it, at the top of a file
+  (`source_position: top`, though an author may write it in a `<meta>`), at the head of the document's body, and
   its blocks take rows of their own, as a container's do, so a heading in it is
   `header-nested`'s paragraph. (An abstract may hold sections; sections an importer
   builds in one are folded into a paragraph when the page is rendered, #635.)
   `<library>` stands in `<data>`, the one element whose content the vocabulary lets hold
-  it, at the end of the document, one `<library>` for each file named. Every setting the
+  it (an element that is not placed at the top goes into its one holder), at the end of the document, one `<library>` for each file named. Every setting the
   rows give (the document's row, `Pandoc`, and an entry whose row decides `<config>`)
   is written in one `<config>`, right after `<meta>` (first, when there is no `<meta>`),
   holding them all; an entry's setting wins over the document's for the same key. The works

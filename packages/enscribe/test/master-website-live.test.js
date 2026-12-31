@@ -902,8 +902,8 @@ export async function run() {
   }
 
   // ── The home page is the page an item marks +homepage (website.md, "The home page"; #833): the site's own address
-  //    shows it, the site's name links to it, and the menu keeps its order; two marked, the first is the home page, and
-  //    the console says so once, naming both, as the site's build does ──
+  //    shows it, the site's name links to it, the menu keeps its order, and a page that is not there leads back to it;
+  //    two marked, the first is the home page, and the console says so once, naming both, as the site's build does ──
   {
     const { dom, orig } = installDom();
     const warned = [];
@@ -923,6 +923,9 @@ export async function run() {
       popTo(dom, '?page=blog');
       assert.ok(content().includes('The posts.'), 'the first page of the menu is a page of its own');
       assert.deepStrictEqual(warned.filter((w) => /homepage/.test(w)), [], `nothing is said: ${JSON.stringify(warned)}`);
+      popTo(dom, '?page=nowhere');
+      const back = root.querySelector('.enscribe-website-notfound a');
+      assert.deepStrictEqual([back?.textContent, back?.getAttribute('href')], ['Go to the home page', '?page=welcome'], 'a page that is not there leads back to the home page, and says so');
       dom.window.history.pushState(null, '', '?');   // the site's own address again, for the next site
       const root2 = await mountLiveWebsite('#root', site(' +homepage', ' +homepage'));
       assert.ok(root2.querySelector('[data-enscribe-content]').innerHTML.includes('About the shore.'), 'two marked: the first marked is the home page');

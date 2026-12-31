@@ -20,8 +20,10 @@ and the date. The commit log is the record of every change.
   its title; before, that title was on no page. A second title is shown under the first, and the run says so
   (`meta:second-title`), as it now does for two written in the `<meta>`.
 - A book with no title shows none: its cover has no title, built and live, and its chapter list has no link to the
-  cover above its chapters. A chapter page's tab names the chapter alone, and the cover's tab the book's main file;
-  before, the book was called "Book" on its cover, in its chapter list and in every tab.
+  cover above its chapters. A chapter page's tab names the chapter alone, and the cover's tab the book's main file
+  (on a website, its menu label, as for a page with no title). The first chapter's "previous" link to the cover says
+  "Untitled", as any entry with neither number nor title does. Before, the book was called "Book" on its cover, in
+  its chapter list, in that link and in every tab.
 - The browser's tab repeats the title the page shows. With no title it says the file's name without its ending, in a
   live folder and a one-file copy too (`notes`, where it was `notes.emd`), and on a built website. With no file behind
   the text it says `Enscribe Document`. On a built website a page's tab says the page's own title, then the site's;

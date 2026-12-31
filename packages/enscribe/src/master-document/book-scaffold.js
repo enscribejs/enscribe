@@ -61,8 +61,9 @@ export function findBook(tree) {
   return null;
 }
 
-/** The book's title (from `<meta><book-title>`), for its cover, its chapter list's link to the cover and its pages'
- *  tabs; '' when the book has none, which then shows none (book-navigation.md, "A book with no title"). */
+/** The book's title (from `<meta><book-title>`), for its cover, its chapter list's link to the cover, the cover's entry
+ *  in its reading order (the first chapter's "previous" link) and its pages' tabs; '' when the book has none, which then
+ *  shows none (book-navigation.md, "A book with no title"). */
 export function bookTitleOf(bookEl) {
   for (const region of (bookEl.content ?? [])) {
     for (const c of (Array.isArray(region.content) ? region.content : [])) {

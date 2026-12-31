@@ -343,13 +343,14 @@ function renderIndexBody(parts, opts) {
   const { prevNext, arrows } = pageLinks(parts, null, opts);
   const cover = coverBodyHtml(bookTitle, contentsHtml, frontHtml, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) });
   const body = bookBodyHtml(rail, cover, prevNext, '', bookNav, arrows);
-  return { body, title: tabTitle(bookTitle, file?.path), names: frontNames };   // the cover's tab
+  return { body, title: bookTitle, names: frontNames };   // '' for a book with no title: each host names its tab
 }
 
 /** The landing/index page wrapped in the standalone page shell. */
 function renderIndex(parts, opts) {
   const { body, title, names } = renderIndexBody(parts, opts);
-  return { html: pageShell(body, title, opts.defaultCss, opts.bookNav, opts.themeVariant, opts.themeCss), names };
+  // The cover's tab: the book's title, else its main file's name (tabTitle).
+  return { html: pageShell(body, tabTitle(title, opts.file?.path), opts.defaultCss, opts.bookNav, opts.themeVariant, opts.themeCss), names };
 }
 
 /** The cover's words written in front of the first part, and the names of the files they show and link to (#625). */

@@ -109,7 +109,7 @@ export const STRUCTURED_ELEMENTS = new Map([
         // free-valued descriptive metadata that map to data-slug / data-icon
         // (packages/ehtml/elements/meta.md) — allowlisted, NOT lifted (no
         // child tag), exactly like `type`. They are CONSUMED today (slug in
-        // website-structuring.js resolvePageSlug, icon in browser.js's brand
+        // the site's namer, settlePageNames, icon in browser.js's brand
         // bar) but were unlisted, so normalize-to-canonical dropped them with
         // a false-positive "unknown kwarg" warning (#404 deliverable 4 / the
         // §8 family sweep: slug + icon are the only two consumed-but-unlisted

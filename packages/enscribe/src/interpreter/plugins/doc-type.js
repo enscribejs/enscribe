@@ -43,7 +43,7 @@ export function enscribeDocTypeResolve() {
     }
     if (file?.data) file.data[ENSCRIBE_DOC_TYPE] = type;
     // (#300/#299 slice 1) The page-slug is no longer exposed here: the dead `ENSCRIBE_PAGE_SLUG`
-    // derivation (set, read by nobody) was retired in favour of the ONE three-tier resolver
-    // (resolvePageSlug in website-structuring.js), which the static build reads directly.
+    // derivation (set, read by nobody) was retired in favour of the one namer of a site's pages
+    // (settlePageNames, master-document/live-website.js), which both sites ask.
   };
 }

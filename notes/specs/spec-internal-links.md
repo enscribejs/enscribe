@@ -20,12 +20,11 @@ re-resolves untouched. This is why the slug must **not** come from the nav — i
 supplied identity, a menu move would change the slug and break every link.
 
 > Change from today: **both** builds have made this move — each sources the slug from the
-> page's own `<meta>` (explicit `<meta slug=…>`, else the slugified `<meta>` title — full three-tier
-> order below). The **static** build reads the `<meta>` slug in `static-website.js`; the **live** path
-> now holds each page's source too, so it remaps the nav-model slug to the same `<meta>` identity in
-> `browser.js` (#318) rather than keeping the nav-menu-title slug the structuring pass first assigns. In
-> both paths, the nav `<item>` keeps `src` (which page) and the menu label (display text) but no
-> longer defines the slug.
+> page's own `<meta>` (explicit `<meta slug=…>`, else the slugified `<meta>` title — full
+> order below). Both read every page once and name it from its run, through one function,
+> `settlePageNames` (`website.md`, "Page identity"), rather than keeping the nav-menu-title slug the
+> structuring pass first assigns. The nav `<item>` keeps `src` (which page) and the menu label (display
+> text), which names a page only when the page gives no name of its own.
 
 ## Slug — the page's identity
 Taken from the **first of these that exists**:
@@ -198,7 +197,11 @@ written in files beside each other whose chapters share a title (give one chapte
 folder of its own); or where two names give one place (`intro.emd` and `intro.html`, a page written in HTML). A file a
 page names that would stand where the build writes a page stops it too (`website.md`, "Two files at one place stop the
 build"). A book's chapter takes no name of its cover's (`index`, or `thesis` for a book written in `thesis.emd`): it moves to
-the next free name, as `render-quality.md`, `RQ-BOOK-M8`, says for `index`.
+the next free name, as `render-quality.md`, `RQ-BOOK-M8`, says for `index`. The cover's name is the name the page's own
+file is built at (`pageFileStem`, `master-document/live-website.js`): the home page's is `index`, another page's its
+main file's name. Both phases of a site and both sites name a book's chapters with it, so a chapter "Thesis" of
+`thesis.emd` is `thesis-2.html` on the built site and `?page=thesis&chapter=thesis-2` live, and a cross-reference from
+another page into it leads to it (before, the site's first phase named it `thesis.html`, the cover's file; #1125).
 
 **A file is one page.** A menu that names one file twice makes one page of it, at its file's address, and both of
 its items lead there: an author may list one page under two groups (reply 82 to session 42; Ariel's rule for such a

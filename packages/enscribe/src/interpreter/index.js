@@ -1601,8 +1601,8 @@ const registersOnParser = () => unified().use(remarkParse).use(languageParser())
  * @param {boolean} [options.recover=false] - read an unclosed tag as the page reads it (the render's
  *   recovery), not as typed: the Pandoc export's tree (#536); `lift` leaves it off.
  * @param {import('vfile').VFile} [options.file] - the file what the gate says goes on; without one it goes on
- *   a fresh file no one reads. `lift` and `lower` give their run's file (#480). The steps write on its data too:
- *   resolvePageSlug reads a page's fixed name and title there (ENSCRIBE_SLUG, ENSCRIBE_TITLE).
+ *   a fresh file no one reads. `lift` and `lower` give their run's file (#480). The steps write on its data too, as
+ *   they do on a run's: a page's fixed name and title (ENSCRIBE_SLUG, ENSCRIBE_TITLE).
  * @returns {import('mdast').Root} the post-normalize mdast tree.
  */
 export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
@@ -1733,7 +1733,7 @@ export { renderNotFoundView, notFoundViewHtml, pageErrorViewHtml, NOT_FOUND_SLUG
 // The browser-pure website COMPOSITION core (website.md Phase 1 — the live #300, step 1, #324): number
 // each page natively → harvest → merge one site cross-reference registry → the read-through seed Phase 2 consumes.
 // Browser-pure (I/O injected); the static build calls it, a later live caller will too. See compose-site.js.
-export { composeSiteRegistry, seedOf } from '../master-document/compose-site.js';
+export { composeSiteRegistry, seedOf, notNumbered } from '../master-document/compose-site.js';
 // One reading of a page and the one loop that fetches what a read missed (website.md, "One reading of a page"): the
 // built site reads each page through readPage with its reader of the disk; the command line reads by readFetching.
 export { readPage, readFetching } from '../master-document/read-page.js';
@@ -1764,9 +1764,9 @@ export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // slugifyPage (#278 slice 1): the title → slug helper website-structuring uses for page slugs; titleName (#1054) the
 // same name cut to its length, which every name made from a title takes (a book's chapter page, a website's page, the
 // static build's nav-GROUP folders, the file Save suggests), one rule, no drift.
-// resolvePageSlug / allocatePageSlug (#300/#299 slice 1): the ONE three-tier slug resolver + the
-// always-render collision allocator, reused by the static build so both builders compute the same slug.
-export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';
+// settlePageNames (website.md, "Page identity"): the one namer of a website's pages, from their runs, which both sites
+// ask so they cannot name a page two ways; pageFileStem: the name a page's own file is built at, and so its book's cover.
+export { settlePageNames, pageFileStem } from '../master-document/live-website.js';
 export { slugifyPage, titleName } from './lib/slugs.js';
 // A name where a name is needed (core/name-where-needed.js; title.md, "Names where they are needed"): the one order every
 // place that needs a name asks, and the tab's form of it.

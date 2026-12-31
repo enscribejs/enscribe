@@ -89,7 +89,7 @@ A version of Enscribe can change what a document written for the version before 
 |---|---|---|
 | `<ref @fig:cup>` | `<xref @fig:cup>`. `<ref>` gets the warning for a tag Enscribe does not know. | Search for `<ref` and write `<xref`. |
 | `<config ref-prefix-fig="Fig." />` | `<config xref-prefix-fig="Fig." />`. The old name gets the warning for a setting Enscribe does not know. | Search for `ref-prefix-` and rename it. |
-| `<ref @fig:off>` to a figure with no number showed "off", the end of its label | `<xref @fig:off>` shows a short blank with a line under it. | Give the link its words: `<xref @fig:off \| the cup>`. |
+| `<ref @fig:off>` to a figure with no number showed "off", the end of its label | `<xref @fig:off>` shows the figure's title, where it has one (`title=`), and a short blank with a line under it where it has none. | Give the link its words: `<xref @fig:off \| the cup>`, or the figure a title. |
 | The list of references held every work in the bibliography file | It holds only the works the document cites. | To list every work, write `<bibliography references-from=library />`. |
 | A document that cited works and wrote no list got one at its end | It shows no list, and the run warns and says where to write one. | Write `<bibliography />` where the list should stand. |
 | Every list had the heading "References"; `<config bibliography-heading=… />` set it | A list has a heading only when you give it a title. `bibliography-heading` is gone, and the run says what to write. | Write `<bibliography -listed \| References>` (without `-listed`, the contents list it). |

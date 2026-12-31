@@ -15,6 +15,7 @@
 //     so; `homepage=true` marks it too, and a bare `homepage` marks nothing and is said; two marked: the first is the
 //     home page, said once, naming both; the first page marked -homepage with none marked is the home page all the
 //     same, said; an item marked +homepage that names a page's file again makes that page the home page (#833)
+//   - a failed page at the site's top leads back to the home page (the review of #833's branch)
 //   - a book page's chapter pages stand in the book's folder
 //   - a page built from its own file: its editor's source and its one-file copy are named after it
 //   - two pages the build would write at one place stop it, naming both, and nothing is written
@@ -250,6 +251,19 @@ kase('an item marked +homepage that names a page\'s file again: that page is the
     assert.match(top, /About the shore\./, "the page the item leads to is the site's top");
     assert.ok(!pagesOf(join(dir, 'out')).includes('about.html'), 'and it is built once');
     assert.equal(hrefOf(top, 'About'), hrefOf(top, 'Start here'), 'both items lead to it');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a failed page at the site\'s top leads back to the home page, as on the live site', () => {
+  // The review of #833's branch: the link was the way up to the top, '' from a page there, so it was left out.
+  const files = marked(' +homepage');
+  const dir = siteOf({ ...files, 'site.emd': files['site.emd'].replace('</nav>', '<item src="gone.emd" | Gone>\n</nav>') });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const gone = readFileSync(join(dir, 'out', 'gone.html'), 'utf8');
+    assert.match(gone, /enscribe-website-pageerror/, 'the page shows the failed page');
+    assert.equal(hrefOf(gone, 'Go to the home page'), './', 'its link leads to the home page, at the site\'s top');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

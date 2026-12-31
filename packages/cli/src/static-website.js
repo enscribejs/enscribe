@@ -170,6 +170,11 @@ function settlePageSlug(page, source, usedSlugs, warnings) {
   return { slug, pinned, pageTitle };
 }
 
+// The tab of a page that shows no title of its own, an article's or a book's cover: its menu label. That is one line,
+// this one, which reply 93 puts to Ariel: for the page's file name instead, return `page.src ? fileStem(page.src) :
+// page.title` (a page written in the menu has no file, and keeps its label).
+const untitledTab = (page) => page.title;
+
 /**
  * A website's menu: its master read through the document pipeline, which builds the nav model (#246). The
  * build's first step, shared with pageAddresses (#829). `given`: the files the command fetched (#761).
@@ -978,7 +983,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             // A book chapter's static file is `<stem>.html` (its cover is `index.html`).
             const chapterStem = fname === 'index.html' ? null : fname.replace(/\.html$/, '');
             const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, entry.names, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
-            rendered.push({ outPath, slug, at, title: entry.title, content: body + bookRecap, editor, themeCss: bookThemeCss });
+            // A book with no title gives its cover no title (book-navigation.md, "A book with no title"): its tab is an
+            // untitled page's (untitledTab).
+            rendered.push({ outPath, slug, at, title: entry.title || untitledTab(page), content: body + bookRecap, editor, themeCss: bookThemeCss });
             assets.push(...filesToCopy(entry.names, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
           }
         }
@@ -998,10 +1005,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
-        // The tab's title: the title the page's run read (ENSCRIBE_TITLE), which the page shows; with none, its menu label.
-        // That last step is this one line, which reply 93 puts to Ariel: for the page's file name instead, write
-        // `fileStem(page.src)` for `page.title` here (a page written in the menu has no file, and keeps its label).
-        const tabWords = pageFile.data[ENSCRIBE_TITLE] || page.title;
+        // The tab's title: the title the page's run read (ENSCRIBE_TITLE), which the page shows; with none, untitledTab.
+        const tabWords = pageFile.data[ENSCRIBE_TITLE] || untitledTab(page);
         rendered.push({ outPath, slug, at, title: tabWords, content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));

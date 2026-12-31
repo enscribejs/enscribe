@@ -281,6 +281,23 @@ export async function run_tests() {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
+  await block('A book with no title on a website: its cover\'s tab is as an untitled page\'s (book-without-title)', () => {
+    const dir = folderOf({
+      'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="thesis.emd" | Thesis>\n</nav>\n',
+      'home.emd': 'Home.\n',
+      'thesis.emd': '<meta type=book />\n\n<chapter | Steeping>\n\nWords.\n\n<chapter | Pouring>\n\nMore.\n',
+    });
+    try {
+      const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+      assert.equal(r.code, 0, `build exits 0: ${r.err}`);
+      const cover = readFileSync(join(dir, 'out', 'thesis.html'), 'utf8');
+      assert.ok(!cover.includes('<book-title>'), 'the cover shows no title');
+      // The same one line as an article page with no title (reply 93): its menu label, until Ariel answers.
+      assert.equal(tabOf(cover), 'Thesis — Shore', 'its tab takes its menu label, as an untitled page\'s does');
+      console.log('PASS: a book with no title on a website: its cover shows none, and its tab takes its menu label, as an untitled page\'s');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
   await block('The one resolver of a page\'s name reads the title block', () => {
     const name = (source, navTitle) => resolvePageSlug({ source, navTitle, src: 'page.emd' });
     assert.deepEqual(name('Show `<meta slug=intro>` in a code span.\n', 'Notes'), { slug: 'notes', pinned: false, title: 'Notes', rawMetaSlug: null, cutFrom: null },

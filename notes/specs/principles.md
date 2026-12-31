@@ -85,8 +85,10 @@ The rules that follow from it:
   flag naming the miss + the warning — never a silent fallthrough or a misleading auto-detect.
 
 - **A placement element that produces nothing → a visible placeholder.** A deferred master-scope
-  `<toc>`, or an authored `<bibliography>` that resolved no citations, leaves a small
-  visible placeholder where it stood (+ the warning), rather than vanishing. A placeholder is
+  `<toc>`, an authored `<bibliography>` that resolved no citations, or an authored `<endnotes>` with no
+  notes to place leaves a small visible placeholder where it stood (+ the warning, once, at the tag's
+  line), rather than vanishing. The two lists ask one place what an empty list shows and what the run
+  says (`interpreter/lib/empty-list.js`: "No citations resolved.", "No notes."). A placeholder is
   conceptually distinct from an *error* (produces-nothing vs a mistake), but it shares the error
   family's diagnostic-box **voice** — the wording ("deferred", "empty") distinguishes it. (Gated on the
   element being *authored*: a document that wrote nothing still renders nothing.)

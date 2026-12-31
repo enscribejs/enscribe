@@ -165,7 +165,7 @@ export function run() {
     // Channel 1: the placeholder is present (not removed) — a __bibliography node where the marker stood.
     assert.equal(back.content.length, 1, 'L7: an authored empty <bibliography> leaves a visible placeholder (not removed)');
     assert.equal(back.content[0].tagname, '__bibliography', 'L7: the placeholder is a __bibliography node');
-    assert.match(back.content[0].kwargs.bibBodyHtml, /No citations resolved/, 'L7: the placeholder body names the empty state');
+    assert.equal(back.content[0].kwargs.bibBodyHtml, '', 'L7: the list holds no work; its placeholder is the handler\'s, from lib/empty-list.js');
     // Channel 2: the CLI/console warning fired.
     assert.ok(file._messages.some((m) => /authored <bibliography> resolved no citations/.test(m)),
       'L7: a warning names the empty authored bibliography (second channel)');

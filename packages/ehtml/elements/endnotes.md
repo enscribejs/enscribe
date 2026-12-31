@@ -65,6 +65,10 @@ write the children directly. `<endnotes>` does not change *which* notes collect 
 (project-wide) — only the rendered block's position. The per-note mode (`end` / `foot` / `side`)
 and the `note-position` config are separate and unchanged.
 
+An `<endnotes>` with no notes to place shows "No notes." where it stands, and the run says so once,
+at its line (`endnotes:empty`), as a `<bibliography>` that resolved no citations shows "No citations
+resolved.". A document with no notes and no `<endnotes>` shows nothing.
+
 ## Authoring patterns
 
 **Per-chapter (book).** A `<endnotes>` at a chapter's end renders that chapter's collected notes:

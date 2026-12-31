@@ -9,7 +9,9 @@
 // each asserts before→after = body PRESENT in the improvised home, marker links to it.
 //
 // Folded in: the zero-notes path used to leak a raw <endnotes></endnotes> shell (a
-// "marker must never render raw" violation) — it now renders nothing.
+// "marker must never render raw" violation). It then rendered nothing; since Ariel's ruling of
+// 31 December 2026 (review 5, Q5) it shows the empty list's placeholder, as an empty
+// <bibliography> does (lib/empty-list.js; test/lib/empty-list.test.js).
 
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
@@ -73,12 +75,12 @@ export function run() {
     console.log('PASS: #406 — the improvised home is the SAME note-list structure the normal path emits');
   }
 
-  // ── Zero-notes path: an <endnotes/> marker with no notes renders NOTHING ─────
+  // ── Zero-notes path: an <endnotes/> marker with no notes is no raw shell: it is the empty list ─────
   {
     const html = render('<meta type=article title=Z />\n\nSome text, no notes at all.\n\n<endnotes />\n');
-    assert.ok(!/<endnotes\b/.test(html), '#406: the zero-notes path no longer leaks a raw <endnotes></endnotes> shell');
-    assert.ok(!/<note-list\b/.test(html), '#406: zero notes → nothing is emitted (no empty note-list either)');
-    console.log('PASS: #406 — a zero-notes <endnotes/> marker renders nothing (no raw leak)');
+    assert.ok(!/<endnotes\b/.test(html), '#406: the zero-notes path never leaks a raw <endnotes></endnotes> shell');
+    assert.ok(/<note-list class="endnotes">\s*<p><em>No notes\.<\/em><\/p>\s*<\/note-list>/.test(html), 'Q5: zero notes → the empty list\'s placeholder where the tag stood');
+    console.log('PASS: #406 — a zero-notes <endnotes/> marker is no raw shell: it shows the empty list\'s placeholder');
   }
 
   // ── Control: the normal (article-rooted) path is unchanged by the fix ────────

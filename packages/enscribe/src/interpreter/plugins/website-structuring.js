@@ -59,7 +59,9 @@ import { placesInFile } from '../../core/content-places.js';
  * @param {string|null} [o.source]   the page's loaded `.emd` source (null when unavailable)
  * @param {string}      [o.navTitle] the menu/nav title (pipe label / group title)
  * @param {string|null} [o.src]      the page's `src` (for the filename-stem last resort)
- * @returns {{ slug: string, pinned: boolean, title: string, rawMetaSlug: string|null, cutFrom: string|null }}
+ * @returns {{ slug: string, pinned: boolean, title: string, ownTitle: string, rawMetaSlug: string|null, cutFrom: string|null }}
+ *   `ownTitle` is the page's own title alone ('' with none), with no label after it, which a menu entry with no label
+ *   shows (title.md, "Names where they are needed").
  *   `rawMetaSlug` is the verbatim `<meta slug>` value (pre-slugify), so a caller can warn the author
  *   when their slug was normalized (`Foo_Bar` → `foo-bar`); null when there is no `<meta slug>`.
  *   `cutFrom` is the whole name when the slug was made from a title too long for a name and cut (titleName, #1054), so
@@ -88,7 +90,7 @@ export function resolvePageSlug({ source = null, navTitle = '', src = null } = {
   if (!slug && navTitle) slug = fromTitle(navTitle);           // tier 3
   if (!slug && src) slug = slugifyPage(fileStem(src));          // last resort: filename stem
   if (!slug) slug = 'page';
-  return { slug, pinned, title: metaTitle || navTitle || '', rawMetaSlug: metaSlug, cutFrom };
+  return { slug, pinned, title: metaTitle || navTitle || '', ownTitle: metaTitle, rawMetaSlug: metaSlug, cutFrom };
 }
 
 /**

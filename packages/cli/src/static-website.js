@@ -38,15 +38,15 @@ import {
   composeSiteRegistry,
   flattenNavPages,
   menuPages,
-  tabTitle,
+  nameWhereNeeded,
+  NO_FILE_TAB,
   buildWebsiteTopBar,
   buildWebsiteSidebar,
   buildShellActions,
   composeWebsiteShellPage,
-  siteFooter,
+  makeFooter,
+  FOOTER_NOT_SHOWN,
   siteFooterSource,
-  notAFooterFile,
-  FOOTER_ERROR_HTML,
   documentTokensCss,
   siteLook,
   pageLook,
@@ -139,9 +139,11 @@ const addressAt = ({ folder, file }) => addressOfPath(file === 'index.html' ? fo
  * @returns {{ slug: string, pinned: boolean, pageTitle: string }}
  */
 function settlePageSlug(page, source, usedSlugs, warnings) {
-  const { slug: baseSlug, pinned, title, rawMetaSlug, cutFrom } = resolvePageSlug({
+  const { slug: baseSlug, pinned, title, ownTitle, rawMetaSlug, cutFrom } = resolvePageSlug({
     source, navTitle: page.title || page.slug, src: page.src,
   });
+  // The menu's entry for the page shows its own title where the menu writes no label (website-nav-asset.js, menuName).
+  page.ownTitle = ownTitle;
   const pageTitle = title || page.slug;  // display title for <a> auto-labels (resolver's title else slug)
   if (pinned && rawMetaSlug && baseSlug !== rawMetaSlug) {
     warnings.push(
@@ -171,10 +173,10 @@ function settlePageSlug(page, source, usedSlugs, warnings) {
   return { slug, pinned, pageTitle };
 }
 
-// The tab of a page that shows no title of its own, an article's or a book's cover: its menu label. That is one line,
-// this one, which reply 93 puts to Ariel: for the page's file name instead, return `page.src ? fileStem(page.src) :
-// page.title` (a page written in the menu has no file, and keeps its label).
-const untitledTab = (page) => page.title;
+// A page's name in its tab, where a name is needed (title.md, "Names where they are needed"; reply 97): the title the
+// page shows (`title`: its run's, or what its book's page writer gave a book's page), else its menu label, else its own
+// file's name. Never empty, so a tab never begins with " — ".
+const pageTabName = (title, page) => nameWhereNeeded({ title, other: page.title, file: page.src, fixed: NO_FILE_TAB });
 
 /**
  * A website's menu: its master read through the document pipeline, which builds the nav model (#246). The
@@ -227,8 +229,8 @@ function readSitePages(entries, masterDir) {
     if (landsOutside(fromTheProjectTop(masterDir, resolved.sourcePath))) return unread(page, { outside: true });
     return named(page, resolved, readFileSync(resolved.sourcePath, 'utf8'));
   });
-  // Each item named again takes the slug its page settled, so its link in the menu leads there.
-  for (const [page, { first }] of again) page.slug = first.slug;
+  // Each item named again takes the slug its page settled, so its link in the menu leads there, and its page's title.
+  for (const [page, { first }] of again) Object.assign(page, { slug: first.slug, ownTitle: first.ownTitle });
   // Each page's place (pagePlace), its own (`at`); and by its slug, for the links to it (a pinned slug two pages share
   // leads to the later one, website.md).
   const placed = pages.map((p) => ({ ...p, home: p.page === home, at: pagePlace(p, masterDir, p.page === home) }));
@@ -407,11 +409,13 @@ function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, warnings, lab
  * @param {string} [opts.siteBaseUrl] - where the site is published (#824: `--site-url`), ending in `/` (the command's
  *   siteAddress adds it); with it, and the site's assets/icon-512.png, a shared page names its picture (#727: no
  *   default address)
- * @returns {{ pages: Map<string,string>, files: Map<string,string>, editable: boolean, assets: import('./lib/output-files.js').OutputFile[], own: Map<string,string>, warnings: string[], site: object }}
+ * @param {import('vfile').VFile} [opts.record] - the site's record (delivery-modes.md, "Diagnostics"): what the build says of
+ *   the whole site goes on it, the footer not shown among it (makeFooter); a new one, named by the main file, if none
+ * @returns {{ pages: Map<string,string>, files: Map<string,string>, editable: boolean, assets: import('./lib/output-files.js').OutputFile[], own: Map<string,string>, warnings: string[], record: import('vfile').VFile, site: object }}
  *   pages: outputPath → HTML; editable: the author asks for an editor on the pages (#719), and files: what is written
  *   beside them for it, outputPath → text; assets: the files to copy, of the one list (the files the pages show and link
  *   to, the footer's, the icon); own: each place the build writes itself (a page, a chapter page, a file for the editors)
- *   → what it is, in words; warnings: non-fatal diagnostics;
+ *   → what it is, in words; warnings: non-fatal diagnostics, which the command puts on `record`; record: the site's record;
  *   site: what a one-file copy of a page carries of the site (#824): its references (each page's place and each
  *   target's), the source each page is written in, and its look (theme, light or dark, the width and `wide` its main file sets).
  */
@@ -540,7 +544,10 @@ function buildHeadMeta({ up, description, ogTitle, siteName, icons, picture }) {
   return lines.join('\n');
 }
 
-export function buildStaticWebsite({ masterSource, masterDir, masterName = 'index.emd', defaultCss, siteBaseUrl = null, diagnostics = null, given = null, onRun = null, reader = { ran: () => {} } }) {
+export function buildStaticWebsite({ masterSource, masterDir, masterName = 'index.emd', defaultCss, siteBaseUrl = null, diagnostics = null, given = null, onRun = null, reader = { ran: () => {} }, record = new VFile({ path: join(masterDir, masterName) }) }) {
+  // `record`: the site's record (delivery-modes.md, "Diagnostics"), what this build says of the whole site; the command
+  // gives its own and prints it. The footer not shown is said there (makeFooter); the build's other sentences are still
+  // handed back as `warnings`, which the command puts on the same record.
   // The files the command fetched for the site, by address (#944, #761): every page's run reads with them, and the
   // menu's run. `onRun(file)` is called on each run's file once it has run, before its messages are said and before a
   // page lists them: the command adds its note of what it fetched there (cli.js, readFetching).
@@ -601,7 +608,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       const reason = page.refused ?? (outside ? `could not load <item src=${page.src}>: its file stands outside the site's folder`
         : `could not load "${page.src}": ${FILE_NOT_FOUND}`);
       warnings.push(`${reason} — its address ships the failed-page view`);
-      failedPages.push({ slug: page.slug, title: page.title || page.slug, reason, at });
+      failedPages.push({ slug: page.slug, title: pageTabName(page.ownTitle, page), reason, at });   // its tab: the page's name
       continue;
     }
     pageInfo.set(slug, { title: pageTitle, isDerived: !pinned, src: page.src });
@@ -617,7 +624,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   //    at the dist root where its text stands there. Keyed on meta-slugs (remapped above).
   const homeSlug = site.homeSlug;
   // The site's name: its main file's title, or none (website.md, "Page head metadata"; Ariel, 31 December 2026). The bar
-  // shows it; a page's tab says it after the page's own title, and the home page's tab is it, else the main file's name.
+  // shows it; a page's tab says it after the page's name (pageTabName), and the home page's tab is it, else the page's.
   const siteTitle = navFile.data[ENSCRIBE_TITLE];   // as the run that read the menu read it
   const pageAt = (slug) => site.placeOfPage.get(slug);   // { folder, file }
   const isPage = (slug) => site.placeOfPage.has(slug);
@@ -728,24 +735,16 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     warnings.push(`<meta icon="${icon}"> not found under ${masterDir} — the top bar renders without it`);
     return null;
   })();
-  // The site's footer (master-document.md, the footer's line; #1052): its file, rendered as the engine renders any file
-  // alone, made into the footer by siteFooter as the live copy makes it. It is rendered for each page's place, as the page
-  // is (#1062): a link to a page written from that page by the page-link resolver a page has, the footer's other names
-  // read in its own folder and written from the page's place (`here`, beside `top`), and the pictures it shows copied
-  // once, to their names in the footer's folder in the built site (filesToCopy), as a page's are beside it, with the files
-  // it links to.
-  // Its messages and what it holds of a page are said once. A file that cannot be read shows the footer's marker, with a
-  // warning, as the live copy does.
+  // The site's footer (master-document.md, the footer's line; #1052), made by the one maker every surface asks
+  // (makeFooter, site-footer.js): this build gives it the disk to read from, a link written from each page's place, and
+  // the site's record to say a footer not shown on. It is rendered for each page's place, as the page is (#1062): a link
+  // to a page written from that page by the page-link resolver a page has, the footer's other names read in its own
+  // folder and written from the page's place (`here`, beside `top`), and the pictures it shows copied once, to their names
+  // in the footer's folder in the built site (filesToCopy), as a page's are beside it, with the files it links to.
+  // What it says, it says once.
   const footerFor = (() => {
     const src = siteFooterSource(masterChildren);
     if (!src) return () => '';
-    const notAFile = notAFooterFile(src);
-    if (notAFile) { warnings.push(`<footer src="${src}">: ${notAFile} — every page shows the footer's marker`); return () => FOOTER_ERROR_HTML; }
-    let source;
-    try { source = readFileAt(masterDir, src, masterDir); } catch (err) {
-      warnings.push(`<footer src="${src}">: could not load "${src}": ${readFailureReason(err)} — every page shows the footer's marker`);
-      return () => FOOTER_ERROR_HTML;
-    }
     // Read in the footer's own folder, as a page's files are read in the page's (master-document.md, path resolution).
     const footerPath = fileAt(masterDir, src, masterDir) ?? join(masterDir, src);
     const footerDir = dirname(footerPath);
@@ -755,13 +754,16 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     // What it says, it says once, under its name: its own messages and its links' warnings.
     const said = new Set();
     const sayOnce = (m) => { if (!said.has(m)) { said.add(m); warnings.push(m); } };
+    const sayNotShown = (sentence) => { if (!said.has(sentence)) { said.add(sentence); record.message(sentence, undefined, FOOTER_NOT_SHOWN); } };
     let first = true;
     // Its HTML depends only on the page's depth, so it is rendered once for each depth a page stands at.
     const byDepth = new Map();
     const render = (outPath, up) => {
-      try {
+      const html = makeFooter({
+        src,
+        readText: () => readFileAt(masterDir, src, masterDir),
         // Read as a page with no menu text (readPage; website.md, "One reading of a page"), in its own folder.
-        const read = readPage(source, {
+        readWith: (text) => readPage(text, {
           name: basename(footerPath), here: fromTheProjectTop(masterDir, footerDir), path: footerPath,
           reader: pageReader(footerDir),
           pipelineFor: () => buildDocumentPipeline({ assetsDir: footerDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' }),
@@ -774,25 +776,22 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             [ENSCRIBE_SITE_LOOK]: look,
             [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` },
           },
-        });
-        const footerFile = read.file;
-        footerFile.value = String(read.proc.stringify(read.tree, footerFile));
-        if (first) { onRun?.(footerFile); diagnostics?.report(footerFile); }
-        first = false;
+        }),
         // A cross-reference to a place on a page leads to that page, as a page's does.
-        const html = rewriteCrossPageHrefs(String(footerFile), null, {
-          ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places) }, footerFile.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
-        });
-        const footer = siteFooter(html);
-        if (footer.said) sayOnce(footer.said);
-        assets.push(...filesToCopy(footerFile.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer', fromTheProjectTop(masterDir, footerPath), pageOfSource));
-        return footer.html;
-      } catch (err) {
-        // A footer that fails to render degrades as a page does (#405): its marker, and a warning; the build goes on.
-        first = false;
-        sayOnce(`<footer src="${src}"> failed to render: ${err.message} — every page shows the footer's marker`);
-        return FOOTER_ERROR_HTML;
-      }
+        finish: (written, file) => rewriteCrossPageHrefs(written, null, {
+          ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places) }, file.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
+        }),
+        say: sayNotShown,
+        ran: (file, made) => {
+          if (first) { onRun?.(file); diagnostics?.report(file); }
+          first = false;
+          if (made) assets.push(...filesToCopy(file.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer', fromTheProjectTop(masterDir, footerPath), pageOfSource));
+        },
+      });
+      // The disk answers at once (readFileAt, and readPage with the disk's reader): the command's loop reads the whole site
+      // again after it fetches a file, never in the middle of it. So makeFooter gives the footer itself here, not a promise
+      // of it; one-site-both-ways.test.js would find a page with no footer if it did not.
+      return html;
     };
     return (outPath) => {
       const up = upFrom(outPath);
@@ -982,9 +981,10 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             // A book chapter's static file is `<stem>.html` (its cover is `index.html`).
             const chapterStem = fname === 'index.html' ? null : fname.replace(/\.html$/, '');
             const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, entry.names, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
-            // A book with no title gives its cover no title (book-navigation.md, "A book with no title"): its tab is an
-            // untitled page's (untitledTab).
-            rendered.push({ outPath, slug, at, title: entry.title || untitledTab(page), content: body + bookRecap, editor, themeCss: bookThemeCss });
+            // A book with no title gives its cover no title (book-navigation.md, "A book with no title"): its tab is the
+            // page's name (pageTabName). Only the book's cover is the home page's page: each chapter has its own tab.
+            rendered.push({ outPath, slug, at, title: pageTabName(entry.title, page), home: slug === homeSlug && fname === 'index.html',
+              content: body + bookRecap, editor, themeCss: bookThemeCss });
             assets.push(...filesToCopy(entry.names, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
           }
         }
@@ -1004,9 +1004,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
-        // The tab's title: the title the page's run read (ENSCRIBE_TITLE), which the page shows; with none, untitledTab.
-        const tabWords = pageFile.data[ENSCRIBE_TITLE] || untitledTab(page);
-        rendered.push({ outPath, slug, at, title: tabWords, content: content + diagnosticsScript(pageFile.messages), editor,
+        // The tab's title: the page's name (pageTabName), from the title the page's run read (ENSCRIBE_TITLE).
+        rendered.push({ outPath, slug, at, title: pageTabName(pageFile.data[ENSCRIBE_TITLE], page), home: slug === homeSlug,
+          content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
       }
@@ -1015,7 +1015,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       warnings.push(`page "${slug}" failed to render: ${err.message} — its address ships the failed-page view`);
       // What the page had added before it failed is taken back: its failed page stands at its place alone.
       rendered.length = renderedBefore;
-      failedPages.push({ slug, title: page.title || slug, reason: err.message, at });
+      failedPages.push({ slug, title: pageTabName(page.ownTitle, page), reason: err.message, at });   // its tab: the page's name
       continue;
     }
   }
@@ -1028,7 +1028,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   if (needsNotFound) {
     const outPath = `${NOT_FOUND_SLUG}/index.html`;
     rendered.push({
-      outPath, slug: NOT_FOUND_SLUG, title: 'Page not found',
+      outPath, slug: NOT_FOUND_SLUG, title: 'Page not found', home: false,
       content: notFoundViewHtml('this page', relToFor(outPath)(homeSlug)),   // the home page's address from here
     });
   }
@@ -1041,7 +1041,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   for (const f of failedPages) {
     const outPath = `${f.at.folder}${f.at.file}`;
     rendered.push({
-      outPath, slug: f.slug, at: f.at, title: f.title,
+      outPath, slug: f.slug, at: f.at, title: f.title, home: f.slug === homeSlug,
       content: pageErrorViewHtml(f.slug, f.reason, relToFor(outPath)(homeSlug)),   // './' from a page at the top
     });
   }
@@ -1078,15 +1078,14 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // FRAMING PASS — frame each rendered fragment in the universal shell, with the runtime of the diagrams
   // the page itself holds (#298, #717), then staticize its `?page=` chrome links for the page's depth. (The
   // authored `<a {slug}>` content links were already resolved per fragment in PHASE 2.)
-  for (const { outPath, slug, at, title, content, page, editor, themeCss = siteThemeCss } of rendered) {
+  for (const { outPath, slug, at, title, home, content, page, editor, themeCss = siteThemeCss } of rendered) {
     // A redirect stub (cover-OFF book root) is hosted as-is — no shell, no head, no CTA.
     if (page != null) { pageMap.set(outPath, staticize(page, outPath)); continue; }
     // #393/W12 — the per-page head: the `<title>` suffixed with the site name (the home page stays the
     // bare site name, not "Home — Enscribe"), a meta description from the page's first paragraph, favicon
     // links to the icons the site has (depth-relative to site/assets/), and OpenGraph/Twitter cards (#727).
     const up = '../'.repeat((outPath.match(/\//g) || []).length);
-    const words = slug === homeSlug ? siteTitle || title : !siteTitle || title === siteTitle ? title : `${title} — ${siteTitle}`;
-    const pageTitle = tabTitle(words, masterName);
+    const pageTitle = home ? siteTitle || title : !siteTitle || title === siteTitle ? title : `${title} — ${siteTitle}`;
     const headMeta = buildHeadMeta({
       up, description: firstParagraphText(content), ogTitle: pageTitle, siteName: siteTitle, icons, picture,
     });
@@ -1131,5 +1130,5 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // menu's text after the page's item, and the site's footer, as the main file names it.
   const trailingOf = new Map(pageData.map((d) => [d.slug, d.page?.src != null && d.page.body?.length ? d.page.body : undefined]));
   const footer = siteFooterSource(masterChildren) ?? null;
-  return { pages: pageMap, files, editable: files.size > 0, assets, own: written, siteAssets: siteAssets.dir, warnings, site: { references, sourceOf, look, trailingOf, footer } };
+  return { pages: pageMap, files, editable: files.size > 0, assets, own: written, siteAssets: siteAssets.dir, warnings, record, site: { references, sourceOf, look, trailingOf, footer } };
 }

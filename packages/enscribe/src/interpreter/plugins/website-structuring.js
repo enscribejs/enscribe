@@ -66,8 +66,8 @@ import { placesInFile } from '../../core/content-places.js';
  *   a caller can say so; null otherwise. A `<meta slug>` and a file's name are the author's, and are not cut.
  */
 export function resolvePageSlug({ source = null, navTitle = '', src = null } = {}) {
-  // The page's fixed name and title as its reading's title-block step records them (ENSCRIBE_SLUG, ENSCRIBE_TITLE), as a
-  // run of the page records them too.
+  // The page's fixed name and title as its reading's title-block step records them (ENSCRIBE_SLUG, ENSCRIBE_TITLE). A run
+  // of the page records them with the same step, after following an include and reading on past a tag left open.
   const read = source ? new VFile() : null;
   if (read) liftToCanonicalMdast(source, { file: read });
   const metaSlug = read?.data[ENSCRIBE_SLUG] ?? null;

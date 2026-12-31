@@ -26,7 +26,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { resolvePageSlug } from '@enscribejs/enscribe';
+import { resolvePageSlug, buildEnscribePipeline } from '@enscribejs/enscribe';
+import { VFile } from 'vfile';
 import { pandocVersion } from '../src/pandoc-import.js';
 
 const CLI = join(import.meta.dirname, '..', 'bin', 'enscribe.js');
@@ -298,7 +299,7 @@ export async function run_tests() {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  await block('The one resolver of a page\'s name reads the title block', async () => {
+  await block('The one resolver of a page\'s name reads the title block', () => {
     const name = (source, navTitle) => resolvePageSlug({ source, navTitle, src: 'page.emd' });
     assert.deepEqual(name('Show `<meta slug=intro>` in a code span.\n', 'Notes'), { slug: 'notes', pinned: false, title: 'Notes', rawMetaSlug: null, cutFrom: null },
       'a code span is the page\'s words');
@@ -308,10 +309,8 @@ export async function run_tests() {
     assert.deepEqual(name('<meta slug="My Page" />\n\nWords.\n', 'Notes').slug, 'my-page', 'a quoted slug is read whole, as the reader reads it');
     assert.deepEqual(name('Words.\n\n<aside title="A box title" | In a box.>\n', 'Notes').slug, 'notes', 'a box\'s title is not the page\'s');
     assert.deepEqual(name('<meta>\n<title | Its Title> <author | Ann>\n</meta>\n\nWords.\n', 'Notes').slug, 'its-title', 'the title block\'s title');
-    // The run records the page's fixed name beside its title (slug-from-the-run; pipeline-contract.md, row 1.6), which
-    // resolvePageSlug reads, so a page can be named from any reading of it, a run among them.
-    const { buildEnscribePipeline } = await import('@enscribejs/enscribe');
-    const { VFile } = await import('vfile');
+    // The run records the page's fixed name beside its title (slug-from-the-run; pipeline-contract.md, row 1.6), with the
+    // step that records them for resolvePageSlug's reading. For a page of one file, with no tag left open, the two agree.
     const recorded = (source) => {
       const proc = buildEnscribePipeline({});
       const file = new VFile({ value: source, path: 'page.emd' });
@@ -320,7 +319,15 @@ export async function run_tests() {
     };
     assert.deepEqual(recorded('<meta slug=intro>\n<title | Its Title>\n</meta>\n\nWords.\n'), { slug: 'intro', title: 'Its Title' }, 'the run records the fixed name and the title');
     assert.deepEqual(recorded('Show `<meta slug=intro>` in a code span.\n'), { slug: null, title: '' }, 'a code span\'s example is no fixed name');
-    console.log('PASS: #1117 #1118 — resolvePageSlug reads the title block\'s slug and title, not a code example or a box; a run records them alike');
+    for (const source of [
+      'Show `<meta slug=intro>` in a code span.\n', '```\n<meta slug=intro>\n```\n', '<meta slug=intro />\n\nWords.\n',
+      '<meta slug="My Page" />\n\nWords.\n', 'Words.\n\n<aside title="A box title" | In a box.>\n',
+      '<meta>\n<title | Its Title> <author | Ann>\n</meta>\n\nWords.\n', '<title | At The Top>\n\nWords.\n',
+    ]) {
+      const named = name(source, '');
+      assert.deepEqual(recorded(source), { slug: named.rawMetaSlug, title: named.title }, `a run and the resolver agree: ${JSON.stringify(source)}`);
+    }
+    console.log('PASS: #1117 #1118 — resolvePageSlug reads the title block\'s slug and title, not a code example or a box; a run of a page of one file records the same');
   });
 
   const version = pandocVersion();

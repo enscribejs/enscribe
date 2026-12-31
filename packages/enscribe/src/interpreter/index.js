@@ -1604,7 +1604,8 @@ const registersOnParser = () => unified().use(remarkParse).use(languageParser())
  * @param {boolean} [options.recover=false] - read an unclosed tag as the page reads it (the render's
  *   recovery), not as typed: the Pandoc export's tree (#536); `lift` leaves it off.
  * @param {import('vfile').VFile} [options.file] - the file what the gate says goes on; without one it goes on
- *   a fresh file no one reads. `lift` and `lower` give their run's file (#480).
+ *   a fresh file no one reads. `lift` and `lower` give their run's file (#480). The steps write on its data too:
+ *   resolvePageSlug reads a page's fixed name and title there (ENSCRIBE_SLUG, ENSCRIBE_TITLE).
  * @returns {import('mdast').Root} the post-normalize mdast tree.
  */
 export function liftToCanonicalMdast(source, { recover = false, file } = {}) {

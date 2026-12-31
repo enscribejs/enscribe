@@ -114,16 +114,25 @@ const SITES = [
   // its kind, about the home page, where the links stand).
   {
     name: 'links to pages by their names',
-    files: { 'b.emd': page('B Title', 'A page named from its title.') },
-    nav: [['b.emd', 'B']],
-    names: { 'home.emd': 'home', 'b.emd': 'b-title' },
+    files: {
+      'b.emd': page('B Title', 'A page named from its title.'),
+      'guide.emd': '<meta type=book>\n<title | A guide>\n</meta>\n\n<chapter | Part>\n\nSee <a nowhere-else | elsewhere>.\n',
+    },
+    nav: [['b.emd', 'B'], ['guide.emd', 'Guide']],
+    names: { 'home.emd': 'home', 'b.emd': 'b-title', 'guide.emd': 'a-guide' },
     nowhere: ['nowhere'],
     named: [],
     linked: [
       { kind: 'link:derived-name', sentence: 'the link to the page `home` names it by a name made from its title: a new title would change the name, and the link would go nowhere. To keep the name, give that page `<meta slug="home">`.' },
       { kind: 'link:derived-name', sentence: 'the link to the page `b-title` names it by a name made from its title: a new title would change the name, and the link would go nowhere. To keep the name, give that page `<meta slug="b-title">`.' },
+      { kind: 'link:derived-name', sentence: 'the link to the page `a-guide` names it by a name made from its title: a new title would change the name, and the link would go nowhere. To keep the name, give that page `<meta slug="a-guide">`.' },
       { kind: 'link:no-page', sentence: 'the link to the page `nowhere` goes nowhere: no page of the site has that name' },
     ],
+    // A link in a book's chapter: the book's run says it when the chapter is written, on the built site, the live site
+    // shown at the chapter, and a one-file copy of the book's page shown at it.
+    bookLinked: { book: 'a-guide', file: 'guide.emd', chapter: 'part', kind: 'link:no-page',
+      sentence: 'the link to the page `nowhere-else` goes nowhere: no page of the site has that name' },
+    copies: [{ name: 'a-guide', file: 'guide.emd', chapters: ['part'], route: '?chapter=part' }],
   },
   {
     // Its menu item has no label: the menu shows the page's name where a name is needed, its title (`shown`).
@@ -343,10 +352,11 @@ async function surfaces(site) {
   for (const copy of site.copies ?? []) {
     const doc = new JSDOM(readFileSync(join(builtDir, copy.file.replace(/\.emd$/, '.one-file.html')), 'utf8')).window.document;
     const carried = (id) => { const el = doc.getElementById(id); return el ? JSON.parse(el.textContent) : undefined; };
-    const { dom, restore } = installDom(SITE_URL, () => null);
+    const { dom, said, restore } = installDom(`${SITE_URL}${copy.route ?? ''}`, () => null);
     try {
       await mountLiveDocument('#root', doc.getElementById('enscribe-source').content.textContent, { masterName: copy.file, files: carried('enscribe-files'), site: carried('enscribe-site') });
       out.copy.chapters[copy.name] = [...new Set([...dom.window.document.querySelectorAll('a[href*="chapter="]')].map((a) => routeOf(a.getAttribute('href')).get('chapter')))];
+      (out.copy.saidOf ??= {})[copy.name] = said.join('\n');
     } finally { restore(); }
   }
 
@@ -386,6 +396,8 @@ async function surfaces(site) {
       const route = `?page=${x.page}${x.chapter ? `&chapter=${x.chapter}` : ''}`;
       out.live.visits[`${route}#${t}`] = (await mountAt(route, (doc) => doc.getElementById(t) != null)).got;
     }
+    // A book's chapter shown: what the live site says then.
+    if (site.bookLinked) out.live.bookSaid = (await mountAt(`?page=${site.bookLinked.book}&chapter=${site.bookLinked.chapter}`, () => null)).said;
   }
   return out;
 }
@@ -515,10 +527,24 @@ const ASPECTS = [
           // At the link's line: the command's line starts with it, a page's console line gives it after the file.
           else if (surface !== 'copy' && !(/^\d+:\d+/.test(saying[0].line) || /^\[enscribe\] home\.emd:\d+/.test(saying[0].line))) faults.push(`${surface} says it at no line: ${saying[0].line}`);
         }
+        // The built site writes every page, so it says the book chapter's sentence too (below).
+        const allowed = [...(speaks ? site.linked : []), ...(surface.startsWith('built') && site.bookLinked ? [site.bookLinked] : [])];
         for (const { line } of lines) {
-          if (!(speaks ? site.linked : []).some(({ sentence }) => line.includes(sentence))) faults.push(`${surface} says another thing of a link: ${line}`);
+          if (!allowed.some(({ sentence }) => line.includes(sentence))) faults.push(`${surface} says another thing of a link: ${line}`);
         }
         for (const old of ['DERIVED slug', 'no page has slug']) if (said.includes(old)) faults.push(`${surface} still says "${old}"`);
+      }
+      // A link in a book's chapter: said once, with its kind, by the built site (of the book's file), by the live site shown
+      // at the chapter, and by a one-file copy of the book's page shown at it.
+      if (site.bookLinked) {
+        const { sentence, kind, file, book } = site.bookLinked;
+        const builtSaid = Object.entries(got).find(([surface, { said }]) => surface.startsWith('built') && said !== null)[1].said;
+        for (const [surface, said] of [['built', builtSaid], ['live at the chapter', got.live.bookSaid], ['the copy of the book at the chapter', got.copy.saidOf?.[book] ?? '']]) {
+          const saying = linesOfKind(said, 'link').filter(({ line }) => line.includes(sentence));
+          if (saying.length !== 1) faults.push(`${surface} says ${saying.length} times, not once: ${sentence}`);
+          else if (!withKind(saying[0].line, kind)) faults.push(`${surface} says it with another kind than ${kind}: ${saying[0].line}`);
+          else if (surface === 'built' && !saying[0].file?.endsWith(`/${file}`)) faults.push(`${surface} says it of ${saying[0].file}, not of ${file}`);
+        }
       }
       return faults;
     },

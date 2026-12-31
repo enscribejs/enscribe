@@ -43,8 +43,6 @@ import {
   notFoundViewHtml,
   flattenNavPages,
   menuPages,
-  extractDocumentTitle,
-  WEBSITE_SHELL_CSS,
   buildReadingPipeline,
   readSourceConstructs,
   detectStrictMode,
@@ -64,7 +62,7 @@ import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
 import { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES } from '../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
@@ -72,9 +70,10 @@ import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
 import { isPlainClick } from './assets/plain-click.js';
 import { injectBookNavStyles, bindBackToTop } from './assets/book-nav-asset.js';
+import { pagePart } from './assets/page-parts.js';
 import {
   injectWebsiteNavStyles, buildWebsiteTopBar, buildWebsiteSidebar, composeWebsiteShell,
-  setActivePage, bindWebsiteDropdowns, bindBarHeight, buildShellActions, SHELL_ACTIONS_CSS,
+  setActivePage, bindWebsiteDropdowns, bindBarHeight, buildShellActions, shellActionsCss,
 } from './assets/website-nav-asset.js';
 import { bindSettingsPanel, buildDocumentTier, gearControlSpecs, readerVariant } from './assets/settings-panel.js';
 import { readersState, readersChange, sayStatus } from './assets/page-editor-asset.js';
@@ -374,7 +373,7 @@ function injectFloatingShellActions({ modes = false } = {}) {
   if (!document.getElementById('enscribe-shell-actions-style')) {
     const s = document.createElement('style');
     s.id = 'enscribe-shell-actions-style';
-    s.textContent = SHELL_ACTIONS_CSS;
+    s.textContent = shellActionsCss();
     document.head.appendChild(s);
   }
   const holder = document.createElement('div');
@@ -427,7 +426,8 @@ function wireDocumentTier({ proc, getSource, setSource, siteVariant = null, show
 function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
   const cfg = readMasterConfig(proc, getSource());
   // #445: one generic wire per gear control, from the SAME spec list the markup generated from. Read-back
-  // reflects the source truthfully: a flag, written with its sign or `=`, coerces exactly as readConfigBool does (`!== 'false'`),
+  // reflects the source truthfully: a flag, written with its sign or `=`, is in the map as the gate gave it, true or false,
+  // and the select shows its word,
   // a retired word (#836: a numbering key's `labeled`) is no setting and shows as Default, since config
   // discovery leaves it out of the map, and a pinned value OUTSIDE the offered set (e.g. toc-depth=9) gets a one-off option rather than the
   // select silently showing "Default" over a real pin — see-what-you-set holds in both directions. Writes:
@@ -440,7 +440,7 @@ function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
     const raw = has ? String(cfg.get(spec.key)) : null;
     let value;
     if (!has) value = spec.gear.noUnset ? (sel.options[0]?.value ?? '') : '';
-    else if (spec.type === 'boolean') value = raw !== 'false' ? 'true' : 'false';
+    else if (spec.type === 'boolean') value = cfg.get(spec.key) === true ? 'true' : 'false';
     else value = raw;
     if (value !== '' && !Array.prototype.some.call(sel.options, (o) => o.value === value)) {
       const extra = document.createElement('option');
@@ -1848,8 +1848,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const proc = getPipeline(pipelineOptions);
 
   // Pass 1 (cheap — the master is just `<meta>` + `<nav>`): harvest the S1 nav model (page list).
-  // Read the brand (<meta> title + icon) and the site-wide <footer src> off the master BEFORE
-  // runSync mutates it.
+  // Read the brand's icon and classes and the site-wide <footer src> off the master BEFORE runSync mutates it; the
+  // brand's title is the one the run reads (ENSCRIBE_TITLE, below).
   const masterTree = proc.parse(source);
   // Recovered with its own text as it is read: a tag or an HTML block left open hides no page from the menu.
   proc.data('enscribeRecoverText')(masterTree, source);
@@ -2116,17 +2116,17 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // route() swaps ONLY `[data-enscribe-content]`, so the chrome survives every page swap.
   injectWebsiteNavStyles();
   // Converge the live shell onto the STATIC website shell: inject the static `.content` region CSS
-  // (WEBSITE_SHELL_CSS) so a live page's content lays out identically — a bare article constrained to
+  // (page-parts/website-shell.css) so a live page's content lays out identically — a bare article constrained to
   // the reading column, a book/config-toc page carrying its OWN layout untouched. The shell is now
   // nav + content (the page owns its layout); no shell rail, no content-column grid. Idempotent (id).
   if (typeof document !== 'undefined' && !document.getElementById('enscribe-website-shell-style')) {
     const s = document.createElement('style');
     s.id = 'enscribe-website-shell-style';
-    s.textContent = WEBSITE_SHELL_CSS;
+    s.textContent = pagePart('website-shell.css');
     document.head.appendChild(s);
   }
   // The icon's address from the live folder's top, where the page stands and the main file names it (#625).
-  const brand = { title: extractDocumentTitle(source) || '', icon: brandIcon && pageAddressOf(brandIcon), homeSlug, classes: brandClasses };
+  const brand = { title: navFile.data[ENSCRIBE_TITLE], icon: brandIcon && pageAddressOf(brandIcon), homeSlug, classes: brandClasses };
   // #392 chrome corner (the live SPA): the one control (#718) when the site can be edited, the GitHub mark
   // when the master carries `<config repo=…>`, and the gear. The controls stand in the persistent chrome; each
   // page it shows has an editor or has none (control.show, below).

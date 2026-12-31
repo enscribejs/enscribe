@@ -11,8 +11,8 @@
 //   node scripts/gen-theme-tokens.mjs --check    # verify it is fresh; non-zero + diff on drift
 //
 // The check also holds every stylesheet Enscribe ships to the tokens (docs-source/theming, "The token reference";
-// #1106): it reads the engine's list of them (scripts/lib/shipped-stylesheets.mjs), fails when a package holds a `.css`
-// file or exports a `…_CSS` string the list does not name, and fails on a token read with a fallback value, a token
+// #1106): it reads every `.css` file in the packages' source (scripts/lib/shipped-stylesheets.mjs), fails when a script
+// keeps a stylesheet as a string (an exported `…_CSS`), and fails on a token read with a fallback value, a token
 // no stylesheet but a theme defines, and a colour written anywhere but as a token's value in a :root block of
 // default.css or a theme.
 //
@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 // accent/border/tint, alias/fixed) — is contract information, single-sourced in the
 // derivation lib so the table column and the derivation itself cannot drift apart.
 import { ROLES } from './lib/theme-token-roles.mjs';
-import { shippedStylesheets, stylesheetsInSource, unlistedStylesheets, tokenRuleFaults } from './lib/shipped-stylesheets.mjs';
+import { shippedStylesheets, stylesheetsInScripts, tokenRuleFaults } from './lib/shipped-stylesheets.mjs';
 import { VFile } from 'vfile';
 import { rewriteSource } from '../packages/cli/src/cli.js';
 
@@ -205,8 +205,7 @@ if (check) {
     console.error('[theme-tokens] Run: node scripts/gen-theme-tokens.mjs');
     process.exit(1);
   }
-  const { sheets, listed } = await shippedStylesheets();
-  const faults = [...unlistedStylesheets(stylesheetsInSource(), listed), ...tokenRuleFaults(sheets)];
+  const faults = [...stylesheetsInScripts(), ...tokenRuleFaults(shippedStylesheets())];
   if (faults.length) {
     console.error('[theme-tokens] a shipped stylesheet breaks the token rule (defined tokens only, no fallback value, every colour through a token):');
     for (const f of faults) console.error(`  ✗ ${f}`);

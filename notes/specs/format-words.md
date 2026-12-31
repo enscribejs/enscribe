@@ -219,6 +219,10 @@ Three rules govern the shorthands:
   duplicate-key behavior. **Host names and core-vocabulary names are reserved** —
   a shorthand may not shadow them, so a loadable shorthand can never capture a
   name the vocabulary already owns.
+  The gate's own shorthands are registered as its module loads, before any document is
+  read, so there is no run to say a clobber or a reserved name to: either is a fault in
+  that table, and it stops the load, as the other checks of the code's own tables at load
+  do. The warning is for a shorthand registered with a run's record to say it to.
 
 ## Authored forms
 

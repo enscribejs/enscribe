@@ -299,8 +299,7 @@ kase("a live folder built with no read given reads the site as the command does:
     'heron.png': 'a heron',
   });
   try {
-    const quiet = console.warn; console.warn = () => {};
-    try { buildLiveFolder({ master: join(dir, 'site.emd'), outDir: join(dir, 'live'), delivery: 'cdn' }); } finally { console.warn = quiet; }
+    buildLiveFolder({ master: join(dir, 'site.emd'), outDir: join(dir, 'live'), delivery: 'cdn' });
     assert.ok(listing(join(dir, 'live')).includes('heron.png'), `the picture is held:\n${listing(join(dir, 'live')).join('\n')}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -9,11 +9,11 @@ The author steps aside in their own secondary voice — notes, boxed asides, and
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `note` `sidebar` `callout` `warning` `tip` `info` `caution` | Optional classification of the aside's role. |
-| `title` | kwarg |  | The title at the top of the aside (the frameable title-top convention, #31); like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. |
-| `caption` | kwarg |  | The caption at the foot of the aside (frameable caption-bottom convention, #31), with the "Box N." label folded in when numbered; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. |
-| `+numbered` / `-numbered` | flag |  | Whether this aside is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
-| `+border` / `-border` | flag | default on | Frameable surface (#31). |
+| `type` | kwarg | `note` `sidebar` `callout` `warning` `tip` `info` `caution` | The kind of box, which can change how it is shown and how it is exported. |
+| `title` | kwarg |  | The title at the top of the box; like the text, it can hold mathematics, links and citations. |
+| `caption` | kwarg |  | The caption at the foot of the box, after its number when the box is numbered. |
+| `+numbered` / `-numbered` | flag |  | Whether this box is numbered; with no flag, the document's `number-boxes` setting decides, then whether it has a label. |
+| `+border` / `-border` | flag | default on | Whether the box is drawn with an outline; `-border` takes it away. |
 </table>
 
 Produced by: canonical <`<aside>`>.
@@ -65,7 +65,7 @@ It can contain multiple paragraphs and other content like
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `+open` / `-open` | flag | default off | HTML's open attribute on &lt;details&gt;: |
+| `+open` / `-open` | flag | default off | Whether the disclosure starts open, its body showing, instead of closed. |
 </table>
 
 Produced by: canonical <`<details>`>.
@@ -132,9 +132,9 @@ In HTML: <`<emd-endnotes>`>. Enscribe makes what it holds.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `placement` | kwarg | `end` `foot` `margin` (default `end`) | The note's position — one note type, three positions. |
-| `position` | kwarg | `end` `foot` `margin` | Alias for "placement" (same values, same data-note-placement output). |
-| `type` | kwarg | `substantive` `technical` `editorial` `translator` `other` (default `substantive`) | Optional classification. |
+| `position` | kwarg | `end` `foot` `margin` (default `end`) | Where the note's words are shown: gathered at the end, gathered as footnotes, or in the margin beside its number. |
+| `placement` | kwarg | `end` `foot` `margin` | Another name for `position`, read as it: `<note placement=foot>` is `<note position=foot>`. |
+| `type` | kwarg | `substantive` `technical` `editorial` `translator` `other` (default `substantive`) | The note's role; most notes are the author's own comments. |
 </table>
 
 Produced by: canonical <`<note>`>.
@@ -152,11 +152,11 @@ Some text<note | A substantive note about the text.>.
 </minipage>
 
 <code #code:eh-note-2 language=enscribe>
-A claim<note placement=foot | A footnote.>.
+A claim<note position=foot | A footnote.>.
 </code>
 
 <minipage #mp:eh-note-2 -numbered>
-A claim<note placement=foot | A footnote.>.
+A claim<note position=foot | A footnote.>.
 </minipage>
 
 <code #code:eh-note-3 language=enscribe>
@@ -191,7 +191,7 @@ A definition<note position=margin | A margin note.>.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `end-notes` `chapter-notes` `footnotes-collected` `other` (default `end-notes`) |  |
+| `type` | kwarg | `end-notes` `chapter-notes` `footnotes-collected` `other` (default `end-notes`) | The kind of list of notes, such as one chapter's notes; Enscribe sets it when it gathers the notes, and an author does not write it. |
 </table>
 
 Produced by: canonical <`<note-list>`>.

@@ -15,20 +15,24 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     width:
+      summary: "The drawing's width, a CSS length or a plain number, given to the SVG as written."
       maps_to: width
       notes: |
         SVG width attribute. CSS length or unitless number. Maps directly
         to the rendered <svg> element's width attribute.
     height:
+      summary: "The drawing's height, a CSS length or a plain number, given to the SVG as written."
       maps_to: height
       notes: |
         SVG height attribute. Same shape as width.
     viewBox:
+      summary: "The drawing's coordinates, given to the SVG as written."
       maps_to: viewBox
       notes: |
         SVG viewBox attribute. Defines the coordinate system. Passes
         through to the rendered <svg> element.
     caption:
+      summary: "The drawing's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too."
       role: content
       lifts_to_child: caption
       notes: |
@@ -39,6 +43,7 @@ enscribe_attributes:
         carried beside it. A drawing has one caption: with caption= written too, a
         <caption> that opens the body is not shown, and is flagged.
     title:
+      summary: "The drawing's title, at its head; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: title
       notes: |
@@ -47,6 +52,7 @@ enscribe_attributes:
         (notes/specs/recursive-content-spec.md, "Attributes that are content").
   booleans:
     numbered:
+      summary: "Whether this drawing is numbered; with no flag, the document's `number-figures` setting decides, then whether it has a label."
       handled_by: handler
       notes: |
         Whether this SVG is numbered; with no flag and no setting for its kind,
@@ -57,6 +63,7 @@ enscribe_attributes:
         kind (notes/specs/interpreter.md §3.7). It shares the figure count with
         <fig>, <mermaid> and <abc>.
     border:
+      summary: "Whether the drawing is shown with a border."
       handled_by: handler
       default: false
       notes: |

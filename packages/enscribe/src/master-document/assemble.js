@@ -36,7 +36,8 @@ import { walkNormalize } from '../core/walkers/walk-normalize.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { endsABookPart } from '../interpreter/lib/back-matter.js';
-import { SECTION_TAGNAMES, ownContentParts, namesTitle } from '../interpreter/lib/section-kinds.js';
+import { SECTION_TAGNAMES, titleOfMeta, takeOwnTitles } from '../interpreter/lib/section-kinds.js';
+import { titleBlockOf } from '../interpreter/lib/classify-doc-type.js';
 
 // The tagnames that, carrying a `src`, name a file (master-document.md §Structure entries): exactly the
 // structural elements — the sections at every depth (SECTION_TAGNAMES, the vocab's `sections`
@@ -287,12 +288,21 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  * @param {object}   ctx   - { readFile, resolve, parse, warn }
  * @returns {{ body: object[], metaTitle: string }}
  */
-function loadFileBody(src, chain, ctx) {
+function loadFileBody(src, chain, ctx, structural) {
   const tree = ctx.parse(ctx.readFile(ctx.resolve(src)));
   // #619: each place says the file it stands in, written once, as the file is read.
-  const kids = placesInFile(blocksAtTheTop(tree), src);
-  const meta = kids.find((c) => isEnscribeTag(c, 'meta'));
-  const metaTitle = fileTitle(meta, ctx);
+  let kids = placesInFile(blocksAtTheTop(tree), src);
+  let metaTitle = fileTitle(titleBlockOf({ children: kids }), ctx);
+  // The rule is the file's (title.md, "Semantic intent"; master-document.md, "Title precedence"): a part's file with no
+  // title in its <meta> takes the first <title> at its top as its title, which leaves the body as the <meta> does. An
+  // include's file is read as if typed where it stands, so its <title> is the including file's (title-block.js).
+  if (structural && !metaTitle) {
+    const { titles: [own], rest } = takeOwnTitles(kids, isBookPartEntry, { limit: 1 });
+    if (own) {
+      metaTitle = wordsOfTitle(own.content);
+      kids = rest;
+    }
+  }
 
   const body = [];
   for (const c of kids) {
@@ -326,23 +336,28 @@ function loadFileBody(src, chain, ctx) {
 /**
  * A file's title (master-document.md, "Title precedence"): its `<meta>`'s, in either spelling, as an attribute and its
  * child are read alike (recursive-content-spec.md, "Attributes that are content"): `title="…"`, else a `<title>` written
- * inside it, as `enscribe lift` writes it. The attribute first, as where both are written. The `<meta>`'s metadata is
- * read as a part's own content is (ownContentParts: on lines of its own or several to a line), and its title is what
- * names a part's title there (namesTitle: a `<title>` or a `<book-part-title>`). The words as written (ASCII spacing at
+ * inside it, as `enscribe lift` writes it. The attribute first, as where both are written. The `<meta>` is the file's
+ * title block (titleBlockOf, classify-doc-type.js), and its title is the one reader's (titleOfMeta, section-kinds.js: a
+ * `<title>` or a `<book-part-title>`, each line of the `<meta>` read tag by tag), as for a file's tab. `title=` is read
+ * here itself, before the reader asks titleOfMeta, since the `<meta>` is still as written: the reading makes it a
+ * `<title>` later. The words as written (ASCII spacing at
  * the ends of a title tag's aside, as a pipe title's, titleWords), which the part's own content then reads as a pipe's
  * words are; words holding a flagged escape are a list, text and the flag, as a pipe's are, and are given as they are.
  * '' when the file gives none. The `<meta>`'s content is still its text here: the pipeline reads it later, and the
  * assembler takes the `<meta>` out of the file (§"Transclusion"), so it reads the title itself.
- * @param {object|undefined} meta - the file's `<meta>`, as parsed
+ * @param {object|null} meta - the file's title block, its `<meta>` as parsed
  * @param {{ parse: (text: string) => object }} ctx
  * @returns {string|Array}
  */
 function fileTitle(meta, ctx) {
   if (meta?.kwargs.title != null) return meta.kwargs.title;
   if (typeof meta?.content !== 'string') return '';
-  const words = ownContentParts({ content: ctx.parse(meta.content).children }).metadata.find(namesTitle)?.content ?? '';
-  return typeof words === 'string' ? titleWords(words) : words;
+  return wordsOfTitle(titleOfMeta({ content: ctx.parse(meta.content).children })?.content);
 }
+
+// A title tag's words, as the pipe's are read: text with its ASCII ends trimmed (titleWords), or the list of text and the
+// flag of an escape it does not know, as it is.
+const wordsOfTitle = (words) => (typeof words === 'string' ? titleWords(words) : words ?? '');
 
 // A title's words as written, the ASCII spacing at their ends aside, never a no-break or ideographic space (#506).
 const titleWords = (text) => text.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
@@ -392,7 +407,7 @@ function spliceSource(node, baseSrc, chain, ctx) {
   } else {
     if (ctx.onRead) ctx.onRead(composed, baseSrc, structural);
     try {
-      ({ body, metaTitle } = loadFileBody(composed, [...chain, link], ctx));
+      ({ body, metaTitle } = loadFileBody(composed, [...chain, link], ctx, structural));
     } catch (err) {
       // One wording for both kinds of entry, the same on the page and in the message (#620): the tag
       // and path as the author wrote them, the path they resolved to inside the document when that

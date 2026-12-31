@@ -311,7 +311,7 @@ const ATTRIBUTE_REASONS = {
   A6: 'its element is built by part 2 of pandoc-export (#536); until then the export stops on it',
   A7: 'no effect on the page (reserved), or a behaviour of the page that no file the export writes has',
   A8: 'decided by the render\'s own run, which a case reads (whether it numbered the node)',
-  A9: 'an older spelling the gate writes as another attribute, so no canonical tree holds it (`type=full` is `references-from=library`)',
+  A9: 'an older spelling the gate writes as another attribute, so no canonical tree holds it (`type=full` is `references-from=library`; a note\'s `placement` is its `position`)',
 };
 const ATTRIBUTES_WITHOUT_ROW = {
   'a.href': 'A1', 'fig.src': 'A1', 'fig.alt': 'A1', 'fig.width': 'A1', 'code.language': 'A1', 'code-block.language': 'A1', 'inline-code.language': 'A1',
@@ -320,13 +320,13 @@ const ATTRIBUTES_WITHOUT_ROW = {
   'cite.keys': 'A1', 'cite.page': 'A1', 'cite.chapter': 'A1', 'cite.section': 'A1', 'cite.prefix': 'A1', 'cite.suffix': 'A1', 'library.format': 'A1', 'library.src': 'A1', 'diagram.engine': 'A1', 'xref.format': 'A1', 'meta.type': 'A1',
   'aside.title': 'A2', 'aside.caption': 'A2', 'fig.caption': 'A2', 'fig.title': 'A2', 'meta.title': 'A2', 'meta.subtitle': 'A2', 'frame.title': 'A2', 'frame.caption': 'A2', 'minipage.title': 'A2', 'minipage.caption': 'A2', 'author.name': 'A2', 'author.affiliation': 'A2', 'author.orcid': 'A2', 'author.email': 'A2',
   'abbr.title': 'A3', 'lost.what': 'A3', 'lost.line': 'A3', 'aside.numbered': 'A3', 'aside.border': 'A3', 'frame.numbered': 'A3', 'frame.border': 'A3', 'theorem.numbered': 'A3', 'lemma.numbered': 'A3', 'corollary.numbered': 'A3', 'proposition.numbered': 'A3', 'definition.numbered': 'A3', 'example.numbered': 'A3', 'remark.numbered': 'A3', 'proof.numbered': 'A3', 'details.open': 'A3', 'diagram.caption': 'A3',
-  'config.notes': 'A4', 'editor.name': 'A4', 'editor.affiliation': 'A4', 'editor.orcid': 'A4', 'editor.email': 'A4', 'editor.role': 'A4', 'item.src': 'A4', 'item.homepage': 'A4', 'nav-group.title': 'A4', 'license.href': 'A4', 'dataset.format': 'A4', 'dataset.src': 'A4',
+  'editor.name': 'A4', 'editor.affiliation': 'A4', 'editor.orcid': 'A4', 'editor.email': 'A4', 'editor.role': 'A4', 'item.src': 'A4', 'item.homepage': 'A4', 'nav-group.title': 'A4', 'license.href': 'A4', 'dataset.format': 'A4', 'dataset.src': 'A4',
   'bib-entry.type': 'A5', 'note-list.type': 'A5',
   'book.numbering-style': 'A6', 'book.note-position': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 
   'xref.preview': 'A7', 'xref.title': 'A7', 'table.type': 'A7', 'bibliography.style': 'A7', 'bibliography.sort': 'A7',
   'list.reversed': 'A7',
   'display-math.numbered': 'A8', 'fig.numbered': 'A8', 'svg.numbered': 'A8', 'diagram.numbered': 'A8', 'table.numbered': 'A8',
-  'bibliography.type': 'A9',
+  'bibliography.type': 'A9', 'note.placement': 'A9',
 };
 
 /** The attribute check over the export rows of the table of Pandoc's tree: what fails, as messages. */

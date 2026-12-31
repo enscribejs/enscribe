@@ -41,6 +41,7 @@ import { noNames, joinNames } from '../interpreter/lib/page-addresses.js';
 import { renderChapter, isMarginBook, withItsNotes } from './render-chapter.js';
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { makeTag } from '../core/tag.js';
+import { tabTitle } from '../core/tab-title.js';
 import {
   collectBookParts,
   assignSlugStems,
@@ -59,20 +60,14 @@ import {
   resolveBookTheme,
 } from './book-scaffold.js';
 import { documentTokensCss } from '../interpreter/lib/document-tokens.js';
-import { SCROLL_SPY_JS } from '../interpreter/assets/scroll-spy-asset.js';
-import { ON_THIS_PAGE_JS } from '../interpreter/assets/on-this-page-asset.js';
+import { pagePart } from '../interpreter/assets/page-parts.js';
 import { HEAD_ASSET_LINKS } from '../interpreter/assets/font-loader.js';
 import {
   composeBookBody,
-  BOOK_NAV_DEPTH_CSS,
-  BACK_TO_TOP_CSS,
   BACK_TO_TOP_HTML,
   BACK_TO_TOP_JS,
-  CHAPTER_ARROWS_CSS,
-  COMBINED_NAV_CSS,
   COMBINED_NAV_JS,
 } from '../interpreter/assets/book-nav-asset.js';
-import { MARGIN_CSS } from '../interpreter/assets/margin-css.js';   // #467 — book+margin layering on separate-pages
 
 /** P1 projection: each chapter's PAGE URL is the shared neutral stem + `.html`
  *  (`counting-elephants.html`, `field-data-sheets.html`, `about-this-book.html` — the title slug,
@@ -123,25 +118,6 @@ function rewriteCrossPageXrefs(html, currentChapterId, registry, idToUrl, onUnow
   });
 }
 
-// The return-to-cover masthead's CSS (#206). It lives HERE, not in default.css,
-// because the masthead is separate-pages-only chrome: default.css is inlined verbatim
-// into every single-page golden's <style>, so adding this rule there would change all
-// of them with a rule they never use (breaking the single-page byte-stability
-// contract). Confined to the separate-pages shell, it touches only these pages. Styled
-// off default.css's own design tokens so it matches the rail visually. The selector is
-// scoped `.enscribe-layout--book .enscribe-toc a.enscribe-book-home` (specificity 0,3,1)
-// SO IT WINS the cascade against the general rail-anchor rules it would otherwise inherit:
-// `.enscribe-toc a` (0,1,1 — muted color + vertical padding) and
-// `.enscribe-layout--book .enscribe-toc a` (0,2,1 — chapter-link left indent + transparent
-// left border). A bare `.enscribe-book-home` (0,1,0) loses to both, leaving the masthead
-// muted and indented like a rail link; the explicit padding/border-left resets neutralise
-// the inherited indent so it reads as a full-width home title.
-// Exported (#214) so the shell-layer asset (src/shell/enscribe-shell.css, which the LIVE shell
-// links) can be guarded character-identical to this masthead CSS — the STATIC pages inline it
-// here, the live shell links it there, and test/shell-assets.test.js asserts they never drift.
-export const BOOK_HOME_CSS = `.enscribe-layout--book .enscribe-toc a.enscribe-book-home { display: block; font-family: var(--enscribe-font-sans); font-weight: 700; font-size: 1rem; line-height: var(--enscribe-line-height-tight); color: var(--enscribe-text-primary); text-decoration: none; padding: 0 0 var(--enscribe-space-3); margin-bottom: var(--enscribe-space-3); border-left: 0; border-radius: 0; border-bottom: 1px solid var(--enscribe-border); }
-.enscribe-layout--book .enscribe-toc a.enscribe-book-home:hover { color: var(--enscribe-link); }`;
-
 /** Wrap a body in a standalone HTML document: default.css (+ the separate-pages masthead
  *  CSS) inlined, the LINKED document assets (fonts + KaTeX, via the shared HEAD_ASSET_LINKS
  *  — #297, so book math/code render styled like the website + single-article shells), and
@@ -157,11 +133,11 @@ function pageShell(body, title, defaultCss, bookNav, themeVariant, themeCss = ''
   // Conditional book-nav assets (#221), appended AFTER default.css so a DEFAULT book
   // (chapter-nav on, depth 1, back-to-top off) appends nothing and stays byte-identical.
   const extraCss = [];
-  if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) extraCss.push(BOOK_NAV_DEPTH_CSS);   // #459 part 2 — combined renders sections
-  if (bookNav.backToTop) extraCss.push(BACK_TO_TOP_CSS);
-  if (bookNav.pageNavigation) extraCss.push(CHAPTER_ARROWS_CSS);   // #293 — same gate as the bottom prev/next bar
-  if (bookNav.combined) extraCss.push(COMBINED_NAV_CSS);   // #459 part 2 — the expand/collapse layer
-  if (bookNav.margin) extraCss.push(MARGIN_CSS);   // #467 — the book+margin layering (extractBookPart stripped the compiler's copy)
+  if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) extraCss.push(pagePart('book-nav-depth.css'));   // #459 part 2 — combined renders sections
+  if (bookNav.backToTop) extraCss.push(pagePart('back-to-top.css'));
+  if (bookNav.pageNavigation) extraCss.push(pagePart('chapter-arrows.css'));   // #293 — same gate as the bottom prev/next bar
+  if (bookNav.combined) extraCss.push(pagePart('combined-nav.css'));   // #459 part 2 — the expand/collapse layer
+  if (bookNav.margin) extraCss.push(pagePart('margin.css'));   // #467 — the book+margin layering (extractBookPart stripped the compiler's copy)
   const css = extraCss.length ? `\n${extraCss.join('\n')}` : '';
   const extraJs = (bookNav.backToTop ? `\n<script>${BACK_TO_TOP_JS}</script>` : '')
     + (bookNav.combined ? `\n<script>${COMBINED_NAV_JS}</script>` : '');   // #459 part 2 — click-to-expand
@@ -181,13 +157,13 @@ function pageShell(body, title, defaultCss, bookNav, themeVariant, themeCss = ''
 ${HEAD_ASSET_LINKS}
 <style>
 ${defaultCss}
-${BOOK_HOME_CSS}${css}
+${pagePart('book-home.css')}${css}
 </style>${themeStyle}
 </head>
 <body>
 ${body}
-<script>${SCROLL_SPY_JS}</script>
-<script>${ON_THIS_PAGE_JS}</script>${extraJs}
+<script>${pagePart('scroll-spy.js')}</script>
+<script>${pagePart('on-this-page.js')}</script>${extraJs}
 </body>
 </html>
 `;
@@ -258,8 +234,9 @@ function renderPageBody(part, parts, registry, idToUrl, opts) {
   const body = bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows);
   // The page <title> names the chapter by the one label rule (toc.js entryLabel, #506): "1 · Title",
   // an untitled chapter by its number alone, "Untitled" only with neither.
+  // Then the book's title, when it has one (book-navigation.md, "A book with no title").
   const { number, title: name } = entryLabel(part);
-  const title = `${[number, name].filter(Boolean).join(' · ')} — ${bookTitle}`;
+  const title = [[number, name].filter(Boolean).join(' · '), bookTitle].filter(Boolean).join(' — ');
   return { body, title, names };
 }
 
@@ -341,13 +318,14 @@ function renderIndexBody(parts, opts) {
   const { prevNext, arrows } = pageLinks(parts, null, opts);
   const cover = coverBodyHtml(bookTitle, contentsHtml, frontHtml, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) });
   const body = bookBodyHtml(rail, cover, prevNext, '', bookNav, arrows);
-  return { body, title: bookTitle, names: frontNames };
+  return { body, title: bookTitle, names: frontNames };   // '' for a book with no title: each host names its tab
 }
 
 /** The landing/index page wrapped in the standalone page shell. */
 function renderIndex(parts, opts) {
   const { body, title, names } = renderIndexBody(parts, opts);
-  return { html: pageShell(body, title, opts.defaultCss, opts.bookNav, opts.themeVariant, opts.themeCss), names };
+  // The cover's tab: the book's title, else its main file's name (tabTitle).
+  return { html: pageShell(body, tabTitle(title, opts.file?.path), opts.defaultCss, opts.bookNav, opts.themeVariant, opts.themeCss), names };
 }
 
 /** The cover's words written in front of the first part, and the names of the files they show and link to (#625). */
@@ -375,7 +353,7 @@ export function prepareBook(numbered, file, addresses, cover = INDEX_PAGE) {
   if (!bookEl) throw new Error('publishBookPages: no <book> element — separate-pages is a book-only build');
 
   const bookNav = resolveBookNavConfig(file);
-  bookNav.margin = isMarginBook(numbered, file);   // #467 — drives composeBookBody's --margin class + the extraCss MARGIN_CSS
+  bookNav.margin = isMarginBook(numbered, file);   // #467 — drives composeBookBody's --margin class + page-parts/margin.css in extraCss
   const bookTitle = bookTitleOf(bookEl);
   const parts = collectBookParts(bookEl);
   // A book with no part yet is its cover alone (#931). (Every caller checks first that the document is a book, so
@@ -425,7 +403,7 @@ export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }
     pages.set(INDEX_PAGE, cover.html);
     names.push(cover.names);
   } else {
-    pages.set(INDEX_PAGE, redirectPage(parts[0].slug, bookTitle));
+    pages.set(INDEX_PAGE, redirectPage(parts[0].slug, tabTitle(bookTitle, file?.path)));
   }
   // The run's list is then the files every page of the book shows and links to (#625).
   file.data[ENSCRIBE_PAGE_NAMES] = joinNames(names);
@@ -459,7 +437,7 @@ export function publishBookPageBodies({ numbered, file, proc, onUnowned, address
   });
   pages.set(INDEX_PAGE, bookNav.cover
     ? renderIndexBody(parts, opts)
-    : { page: redirectPage(parts[0].slug, bookTitle) });
+    : { page: redirectPage(parts[0].slug, tabTitle(bookTitle, file?.path)) });
   // The run's list is then the files every page of the book shows and links to (#625).
   file.data[ENSCRIBE_PAGE_NAMES] = joinNames([...pages.values()].map((entry) => entry.names));
   return pages;

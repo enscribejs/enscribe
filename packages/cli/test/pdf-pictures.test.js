@@ -40,16 +40,17 @@ function pdfOf(pages = 1) {
 }
 
 const sink = () => { const s = { text: '', write(chunk) { s.text += chunk; return true; } }; return s; };
-/** The command, run here, with what it writes, and what it warns (the build's lines go to the console's warnings). */
+/** The command, run here, with what it writes, and what it warns: the lines of standard error, where the command prints
+ *  the run's record, a message a line (delivery-modes.md, "Diagnostics"). Nothing is printed to the console beside it. */
 function invoke(argv) {
   const out = sink(), err = sink();
-  const warned = [];
+  const consoled = [];
   const was = console.warn;
-  console.warn = (...a) => { warned.push(a.join(' ')); };
-  try {
-    const code = run(argv, { stdout: out, stderr: err });
-    return { code, out: out.text, err: err.text, warned };
-  } finally { console.warn = was; }
+  console.warn = (...a) => { consoled.push(a.join(' ')); };
+  let code;
+  try { code = run(argv, { stdout: out, stderr: err }); } finally { console.warn = was; }
+  assert.deepEqual(consoled, [], 'nothing is printed outside the run\'s record');
+  return { code, out: out.text, err: err.text, warned: err.text.split('\n').filter(Boolean) };
 }
 /** A folder of files, made from a map of paths to texts. */
 function folderOf(files) {
@@ -197,7 +198,7 @@ export async function run_tests() {
       assert.equal(unread.length, 1, `said once: ${JSON.stringify(r.warned)}`);
       assert.ok(!/May not be a PDF/.test(unread[0]), `the reason is Poppler's last line, not its warning: ${unread[0]}`);
       // The words are the build's one line for a file that is not there (notThere), as every build says it.
-      assert.ok(r.warned.includes(notThere('paper.emd', 'gone.pdf')), `the missing PDF, by its name: ${JSON.stringify(r.warned)}`);
+      assert.ok(r.warned.some((m) => m.includes(notThere('paper.emd', 'gone.pdf'))), `the missing PDF, by its name: ${JSON.stringify(r.warned)}`);
       assert.deepEqual(listing(join(root, 'out')), ['paper.html'], 'no SVG of either');
     } finally { rmSync(root, { recursive: true, force: true }); }
   });

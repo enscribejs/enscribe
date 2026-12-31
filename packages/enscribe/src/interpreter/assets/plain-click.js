@@ -3,9 +3,9 @@
 // new window, Alt saves it. (A browser sends a middle press as `auxclick`, not `click`; the button is checked all the
 // same, so the rule says what it means.)
 //
-// The live router (browser.js, bindRouteNav) and the paging script of a book (chapter-nav-asset.js) take a plain click
-// only. The router imports this function, and the paging script, which a page carries as text, carries its source
-// (`isPlainClick.toString()`), so the two cannot differ. It is written for that: no closure, no newer syntax.
+// The live router (browser.js, bindRouteNav) and the paging script of a book (page-parts/chapter-nav.js) take a plain
+// click only. The router imports this function, and the paging script, which a page carries as text, is filled with its
+// source (`isPlainClick.toString()`, chapter-nav-asset.js), so the two cannot differ. It is written for that: no closure, no newer syntax.
 
 /**
  * Is `ev` a plain click: the main button, with no Ctrl, Cmd, Shift or Alt?

@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     format:
+      summary: "A hint for how the date is read and shown, with the same choices as `format` on `<date>`."
       maps_to: data-date-format
       values: [iso, ymd, ymd-time, mdy, dmy, custom]
       notes: |

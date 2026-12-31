@@ -146,14 +146,20 @@ both load-bearing — a re-implementation must not reintroduce flattening:
 A page's stable identity is its **slug**, unique site-wide; the nav supplies *where* a page sits, the
 page supplies *what* it is. The slug is the first of these that yields a non-empty value:
 
-1. **pinned** — an explicit `<meta slug>` in the page source (the permanent identity);
-2. **derived** — else the page's `<meta title>`, slugified;
+1. **pinned** — the `slug` setting of the page's title block, its `<meta slug=…>` at the top of its file (the
+   permanent identity);
+2. **derived** — else the title of that title block (`title.md`, "Semantic intent"), slugified;
 3. **nav** — else the nav menu/group title, slugified;
 
 with two last resorts when none of the above applies: the `src` filename stem, then the literal
 `page`. (Tiers 1–2 require the page's loaded source; the *nav-model* pass — which has no page sources —
 resolves at the nav tier, but **both build surfaces now load each page's source** and resolve at tiers
-1–2, so the live/static identity seam is closed; see *Relationships*.)
+1–2, so the live/static identity seam is closed; see *Relationships*.) Both are read from the page's file as the
+reader reads it, by where they stand, as the reading's title-block step records them (`file.data.enscribeSlug`,
+`file.data.enscribeTitle`; `pipeline-contract.md`, row 1.6). The same step records them in a run of the page; a run
+also follows an include at the top and reads on past a tag left open, which the lift does not, so a page named from its
+run may take another title there. Read by where they stand: a `<meta slug=…>` shown in a code block or a code span is the page's words, not its name, and a figure's
+or a box's title is not the page's (#1117, #1118).
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
 do"): the words in lower case, the letters and digits of every script kept (a vowel sign or an accent belongs to its
@@ -347,7 +353,12 @@ Each static page's `<head>` carries, beyond the shared document-asset links (fon
 of per-page discovery/social metadata so a shared link unfurls richly rather than as a bare page name:
 
 - a **`<title>` suffixed with the site name** — `"<page> — <site>"`, except the home page, which is
-  the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`.
+  the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`. `<page>` is the
+  title the page shows, as the page's run read it (`file.data.enscribeTitle`; `title.md`, "Semantic intent": the tab
+  repeats the title the page shows), an include's title among them; with none, its menu label. That last step waits for
+  Ariel (reply 93) and is one line, `static-website.js`, `untitledTab`, which a book's cover with no title asks too. A site whose main file has no title has no name: its bar shows no title and no empty link,
+  built and live (Ariel, 31 December 2026); a page's tab is the page's title alone, and the home page's is its own
+  title, else the main file's name.
 - a **`<meta name="description">`** derived from the page's **first prose paragraph** (tags stripped,
   whitespace collapsed, truncated at a word boundary); omitted when the page has no paragraph. A paragraph
   inside an exhibit is the exhibit's, not the page's prose: a figure's title or words, a box's, a table's
@@ -371,7 +382,8 @@ and the site has the picture, `assets/icon-512.png`: the address followed by `as
 default address**: a build not told it names no shared picture, so an author's site never names Enscribe's, and it
 says nothing about it, since a site that is not published needs no address. The help of `--site-url` and the
 Authoring Guide ("Multi-file documents") say that the address is what gives a shared page its picture. The docs build
-is told its own (`--site-url` in the root `build:site` script), and the README's links to the site are made from it
+is told its own (the root package.json's `config.siteUrl`, which its `build:site` script passes as `--site-url`), and
+the README's links to the site are made from it
 (`documentation.md`, "The README's words").
 
 The rule holds for every way of building a page. The folder for live editing (`--live`) and the one-file copy of a

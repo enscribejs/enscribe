@@ -14,24 +14,29 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     name:
+      summary: "The editor's name, the same as a `<name>` inside the `<editor>`."
       lifts_to_child: name
       notes: |
         The editor's name. Authored as a kwarg, lifted at the
         normalize-to-canonical gate to a <name> child tag. Equivalent
         to authoring <name | ...> inside the <editor>'s child-tag form.
     affiliation:
+      summary: "The institution the editor belongs to, the same as an `<affiliation>` inside the `<editor>`."
       lifts_to_child: affiliation
       notes: |
         Editor's institutional affiliation. Lifts to <affiliation>.
     orcid:
+      summary: "The editor's ORCID identifier, the same as an `<orcid>` inside the `<editor>`."
       lifts_to_child: orcid
       notes: |
         Editor's ORCID identifier. Lifts to <orcid>.
     email:
+      summary: "The editor's email address, the same as an `<email>` inside the `<editor>`."
       lifts_to_child: email
       notes: |
         Editor's contact email address. Lifts to <email>.
     role:
+      summary: "The editor's role, such as series editor: the one field that sets an editor apart from an author."
       maps_to: data-role
       values: [editor, co-editor, series-editor, volume-editor, guest-editor, other]
       default: editor

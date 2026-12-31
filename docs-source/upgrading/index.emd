@@ -33,6 +33,7 @@ A version of Enscribe can change what a document written for the version before 
 | A picture in a table's cell, a table's caption or a box in `ch/one.emd`, named from the main file's folder: `ch/mug.png` | A picture a chapter names is looked for in the chapter's folder there too. | Write the name from the chapter's folder: `mug.png`. |
 | `<include src=part.emd />` inside a box, a quotation or a list item showed as typed, with "unknown tag" | An include is followed only on a line of its own, outside any tag. Elsewhere a box says it is not followed, and the run says so once, with its line. | Put the include on a line of its own, or move the box with its text into the included file. |
 | A chapter in its own file with no title was headed "Title Missing", and its page was `title-missing.html` | It has no title: where chapters are numbered, its number stands alone, and its page is named from its id, or `chapter.html`. | Give it a title: `<chapter src=one.emd \| Origins>`, or `<title \| Origins>` in the file's `<meta>`. |
+| A book with no title was called "Book" on its cover, in its chapter list and in every tab | It shows no title. A chapter page's tab names the chapter alone, and the cover's tab the main file's name. | Give the book a title in its `<meta>`. |
 </table>
 
 <## A website ##>
@@ -44,6 +45,8 @@ A version of Enscribe can change what a document written for the version before 
 | The menu's first page was the home page; `+homepage` was not read | The page whose menu item carries `+homepage` is the home page. With no item marked, the first page is. | Mark the home page's item `+homepage`, or remove a mark you do not mean. |
 | A page titled "Résumé and Café" was `r-sum-and-caf.html`; a title in Greek gave `section.html` | The page's name keeps its title's letters: `résumé-and-café.html`. | Change links from elsewhere to such a page. |
 | A `<title>` written indented in a website's `<meta>` was not read, and the site was named "Enscribe" | The site shows that title in its bar and its tab. | Nothing, unless a script read the name "Enscribe". |
+| A website with no title said "Enscribe" in its bar and in every tab | Its bar shows no title, and a page's tab says the page's own title. | Give the site a title in its main file's `<meta>`. |
+| A page with no title in its `<meta>` was named by the first title in its file, a figure's or a box's; a `<meta slug=…>` anywhere in its text named it | It takes its menu label, and its tab says its file's name; only the `slug=` of its own `<meta>` names it. | Give the page a title in its `<meta>`. |
 | A page kept in a folder took every file of that folder into the built site | The build publishes only the files the pages show or link to, and the whole `assets/` folder. A table's data file, whose rows are written into the page, is not published. | Put a file that no page names, but that should be published, in `assets/`. |
 | Two pages, or a page and a file the build writes, landing at one place: one was written over the other, with no warning | The build stops before it writes anything, and names both. | Rename one of the two. |
 | A `<config>` after a page's item in the menu also set the site's settings | It sets that page's settings only. | Write the site's settings (`+editable`, `+sidebar`) above the menu. |
@@ -105,6 +108,7 @@ A version of Enscribe can change what a document written for the version before 
 |---|---|---|
 | `<fig src=cup.png \| A cup>` read "Figure 1."; tables, equations, theorems, definitions, examples and minipages were numbered with no label; a table with no caption read "Table 1." | An item is numbered only with a label (`#fig:cup`), with numbering on for its kind, or with `+numbered`. A theorem with no number reads "Theorem." | Add a label, or write `<config +number-figures +number-tables +number-equations +number-theorems +number-definitions +number-examples +number-minipages />`. |
 | A box, a remark or a proof with a label had no number, and a reference to it printed the end of its label ("one") | It is numbered, and a reference prints "remark 1". | Write `-numbered` on it to keep the 0.5.1 look. |
+| `<note placement=foot position=margin>`: one of the two was dropped without a word | It is placed by `placement`, and the run says that `position` was not used. | Write one place: `position=foot`. |
 | `<$$ #eq:mass \| E = mc^2 $$>` or `<$ .key \| x $>`, written by hand or by `lift` or `enscribe import` | `<display-math #eq:mass>E = mc^2</display-math>`, `<inline-math .key>x</inline-math>`: a sign takes no settings. The old form shows KaTeX's red error, and a reference to its label is said not found; nothing says why. | Search for `<$$ #`, `<$$ -` and `<$ .`, and rewrite each as the named tag. |
 | `$$x^2$$` in a sentence was a small formula in the line | It is a centred display, as `<$$x^2$$>` is. | Write `$x^2$` for a formula in the line. |
 | `<eqnarray>` set its rows in pairs of columns | It sets three columns, right, centre and left, as LaTeX does. | Nothing; check that the rows line up as you want. |
@@ -131,6 +135,7 @@ A version of Enscribe can change what a document written for the version before 
 | In 0.5.1 you wrote, or saw | In 0.6 | What to do |
 |---|---|---|
 | A stylesheet that names `meta[data-document-type]` | The title block is `<title-block>`. | Write `title-block`. |
+| A `<title>` written at the top of the file, outside the `<meta>`, was on no page, and only the tab showed it | It heads the page. | Take it out if it was not meant to show, or move it into the `<meta>`. |
 | `<author \| Jane Goodall>` gave bare text inside `<author>` | `<author><name>Jane Goodall</name></author>`. `lift` and `enscribe import --emd` write `<name \| Jane Goodall>` inside the author. | Change a stylesheet or script that reads the author's text. |
 | `<license href=… \| CC BY 4.0>` in `<meta>` showed in the title block as bare words | It stands at the end of the page, under "Reuse", as a link. In the HTML it is the last child of `<article-back>` or `<book-back>`. | Change a stylesheet that styled it in the title block. |
 | A heading inside an abstract was listed in the contents and had an address | It is not listed, and has no `#` link and no id unless you write one. | Give it an id if a link points to it. |
@@ -158,6 +163,8 @@ A version of Enscribe can change what a document written for the version before 
 | Node.js 22 | Enscribe needs Node.js 22.12 or later. On an older Node 22, npm warns at install, and a page whose music is drawn at build time stops. | Install Node.js 22.12 or later. |
 | `enscribe lift` and `lower` wrote a code block as a Markdown fence, `@fig:x` in quotes, a link with `href=`, on/off settings bare, and a box holding a `$$` formula as `<aside \| <$$x^2$$>>` | They write `` <``` python \| `` with the code on the lines after it, values without quotes, a `\|` only where needed, `<a https://… \| words>`, on/off settings with their sign, and the box's tags on lines of their own. Both print a render's warnings. | Change a script that reads their output. |
 | `enscribe build` printed none of a render's warnings; an unknown escape such as `\q` was marked on the page only | `render` and `build` print these warnings in the terminal, each with its line. | Change a script that expects a quiet run. |
+| Lines beginning `[enscribe] warning:`, `enscribe build (website):` or `enscribe build (--live):` | Each is a line of the run, under its file, counted in the summary. | Change a script that matched those words. |
+| `enscribe lift` wrote `<note placement=foot>` and `<xref target=sec:a>` | It writes `<note position=foot>` and `<xref @sec:a>`. | Nothing: the page is the same. |
 | A Markdown link, picture or footnote shown as typed, `<img>`, `<h1>`, a ```` ```{r} ```` block or a `\label` in mathematics: nothing was said | The run says so once in each file, and says what to write. | Write what the tip says. |
 | A message about a chapter's file named the main file; one about `/parts/intro.emd` or `parts/my%20intro.emd` named it so | Each message names its file from the folder the command was given: `book/ch1.emd`, `paper/parts/intro.emd`, `paper/parts/my intro.emd`. The page's record of warnings (`data-enscribe-diagnostics`) names no folder of your computer. | Change a script that reads the messages or the record. |
 | An error Enscribe did not expect printed a page of program detail | It prints one line. `ENSCRIBE_STACK=1` prints the detail. | Set `ENSCRIBE_STACK=1` when you need it. |
@@ -178,4 +185,8 @@ A version of Enscribe can change what a document written for the version before 
 | `assign({ position })` in `…/core/registry.js`; `onCollision` given `position` | `assign({ node })`, and `onCollision` is given `node`. A call with `{ position }` gets no error, but its entry has no position. | Pass `{ node }`. |
 | The parser's tree (`@enscribejs/enscribe/parser`) read the emphasis, code and tags in a Markdown table's cell | A cell holds its words as one piece of text: `\| *a* <b \| x> \|` gives `*a* <b \| x>`. | Run the whole pipeline (`buildEnscribePipeline`) to have a cell read. |
 | `liftToCanonicalMdast` gave a formula written between two `$$` lines alone | The formula stands in a paragraph of its own. | Change a script that expects it alone. |
+| `WEBSITE_NAV_CSS`, `SHELL_ACTIONS_CSS` and `WEBSITE_SHELL_CSS` | `websiteNavCss()` and `shellActionsCss()`; `WEBSITE_SHELL_CSS` is gone. | Call the functions. |
+| `buildSingleFile` and `buildLiveFolder` printed their warnings and took `warn`; `discoverWebsitePages` returned the list of pages | They print nothing, and their result's `record` holds what they say; `discoverWebsitePages` returns `{ pages, title }`. | Read the `record`; take `pages`. |
+| `file.data.enscribeConfig` gave an on/off setting as `'true'` or `'false'` | `true` or `false`. | Compare with the values. |
+| In `@enscribejs/ehtml`, `expands_to` was a string, `book-part type="chapter"` | `{ tagname: 'book-part', kwargs: { type: 'chapter' } }` | Read its fields. |
 </table>

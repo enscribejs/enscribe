@@ -12,7 +12,8 @@
 import { toHtml } from 'hast-util-to-html';
 import { buildList } from '../lib/toc.js';
 import { escapeHtmlAttr } from '../../core/escape-html.js';
-import { buildSettingsPanel, SETTINGS_PANEL_CSS } from './settings-panel.js';
+import { buildSettingsPanel } from './settings-panel.js';
+import { pagePart } from './page-parts.js';
 import { MODES } from '../../master-document/live-edit-view.js';
 
 // The shared 4-entity attribute escaper (#316/1-A), wrapped to keep the inline copy's null-safe
@@ -79,223 +80,18 @@ export function buildShellActions({ modes = false, repoUrl = null, floating = fa
   return `<div class="enscribe-shell-actions${floating ? ' enscribe-shell-actions--floating' : ''}">${parts.join('')}</div>`;
 }
 
-// The corner's CSS — exported SEPARATELY so standalone live shells (which never load the website
-// chrome CSS) can inject exactly this block; WEBSITE_NAV_CSS includes it below (one source).
-export const SHELL_ACTIONS_CSS = `
-.enscribe-shell-actions { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--enscribe-space-2); }
-.enscribe-shell-action {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 2rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: var(--enscribe-radius);
-  color: var(--enscribe-text-muted); background: none; border: none; cursor: pointer;
-  font-family: var(--enscribe-font-sans); font-size: 0.9rem; font-weight: 600; text-decoration: none;
+// The corner's CSS: its own (page-parts/shell-actions.css), then the settings panel's (page-parts/settings-panel.css).
+// Exported SEPARATELY so standalone live shells (which never load the website chrome CSS) can inject exactly this;
+// websiteNavCss includes it (one source).
+export function shellActionsCss() {
+  return pagePart('shell-actions.css') + pagePart('settings-panel.css');
 }
-.enscribe-shell-action:hover { color: var(--enscribe-text-primary); background: var(--enscribe-bg-subtle); }
-.enscribe-shell-action--github svg { display: block; }
-/* #718: the one control — a row of buttons, the one in force filled in. Save and the status stand beside it. */
-.enscribe-modes { display: inline-flex; border: 1px solid var(--enscribe-border); border-radius: 7px; overflow: hidden; }
-.enscribe-modes[hidden] { display: none; }
-.enscribe-mode {
-  appearance: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; padding: 0.25rem 0.65rem;
-  border: 0; border-inline-start: 1px solid var(--enscribe-border); background: none; cursor: pointer;
-  color: var(--enscribe-text-muted); font-family: var(--enscribe-font-sans); font-size: 0.85rem; font-weight: 600; white-space: nowrap;
-}
-.enscribe-mode:first-child { border-inline-start: 0; }
-.enscribe-mode[hidden] { display: none; }
-.enscribe-mode:hover { color: var(--enscribe-text-primary); background: var(--enscribe-bg-subtle); }
-.enscribe-mode[aria-pressed="true"] { color: var(--enscribe-bg); background: var(--enscribe-link); }
-@media print { .enscribe-modes.enscribe-modes, .enscribe-edit-says { display: none; } }
-.enscribe-edit-save { appearance: none; min-height: 2rem; padding: 0.25rem 0.75rem; border: 0; border-radius: var(--enscribe-radius); background: var(--enscribe-link); color: var(--enscribe-bg); cursor: pointer; font-family: var(--enscribe-font-sans); font-size: 0.85rem; font-weight: 600; }
-.enscribe-edit-save[hidden] { display: none; }
-.enscribe-edit-save:hover { filter: brightness(0.94); }
-.enscribe-edit-save:disabled { opacity: 0.6; cursor: default; }
-.enscribe-edit-status { font-family: var(--enscribe-font-sans); font-size: 0.8rem; color: var(--enscribe-text-secondary); }
-.enscribe-edit-says { display: inline-flex; align-items: center; gap: 0.35rem; }
-/* Empty, it takes no room but stays in the accessibility tree: a status that appears with its words is not announced. */
-.enscribe-edit-says:has(> .enscribe-edit-status:empty) { margin-inline-start: calc(-1 * var(--enscribe-space-2)); }
-/* Its note opens to the left, away from the edge of the window, and is large enough to a finger. */
-.enscribe-edit-why[hidden] { display: none; }
-.enscribe-edit-why > summary::after { content: ""; position: absolute; inset: -0.45rem; }
-.enscribe-edit-why > .enscribe-settings-info-body { left: auto; right: -0.5rem; }
-/* Standalone live shells (no top bar): the corner floats fixed top-right — the same pill the
-   #398 settings gear will join. Sits above the reading column; the gutter chevrons are vertically
-   centered, so the corner (top-anchored) shares no band with them. */
-.enscribe-shell-actions--floating {
-  position: fixed; top: 0.6rem; right: 0.75rem; z-index: 120; margin-left: 0;
-  background: var(--enscribe-bg); border: 1px solid var(--enscribe-border);
-  border-radius: 10px; padding: 0.2rem 0.45rem; box-shadow: var(--enscribe-shadow);
-}
-/* The corner stands over the page, so the page begins below it: on a phone it covered the title (#718). */
-body:has(> .enscribe-shell-actions-holder) { margin-top: max(var(--enscribe-space-12), 4.25rem); }
-${SETTINGS_PANEL_CSS}`;
 
-// The website chrome CSS. Modeled on the original docs-site site.css (now in notes/archive/old-docs-site/), retoken'd to --enscribe-*.
-export const WEBSITE_NAV_CSS = `${SHELL_ACTIONS_CSS}
-/* #246: a website mounts its FULL app shell (header + multi-column layout) inside the document
-   <body>. default.css sizes <body> for a single reading column (a centred content-width column with
-   side padding), which traps the whole site at article width — the content collapses to a sliver. The
-   website resets the body it lives in. Scoped to a <body> that CONTAINS a mounted site, so it only
-   fires for the website: book/article never inject this stylesheet, so their <body> is byte-identical. */
-body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
-/* Positioned, so that in a window narrower than 56.25em, where the bar does not fold (scripts do not run), it is the
-   frame a group's list stands in (below); from 56.25em up it is sticky, which positions it too. */
-.enscribe-site-header {
-  position: relative; display: flex; align-items: center; gap: var(--enscribe-space-6); flex-wrap: wrap;
-  padding: var(--enscribe-space-3) var(--enscribe-space-5);
-  border-bottom: 1px solid var(--enscribe-border);
-  z-index: 100; background: var(--enscribe-bg);
+// The website chrome CSS: the corner's, then the bar's, the menus' and the sidebar's (page-parts/website-nav.css), modeled
+// on the original docs-site site.css (now in notes/archive/old-docs-site/), retoken'd to --enscribe-*.
+export function websiteNavCss() {
+  return shellActionsCss() + pagePart('website-nav.css');
 }
-.enscribe-site-brand {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em;
-  color: var(--enscribe-text-primary); text-decoration: none;
-}
-.enscribe-site-brand-icon { height: 1.4rem; width: auto; display: block; }
-.enscribe-site-nav { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; }
-.enscribe-site-nav-link, .enscribe-site-dropdown-toggle {
-  font-size: 0.9rem; color: var(--enscribe-text-muted);
-  text-decoration: none; background: none; border: none; padding: 0; cursor: pointer; font: inherit;
-}
-.enscribe-site-nav-link:hover, .enscribe-site-dropdown-toggle:hover { color: var(--enscribe-text-primary); }
-.enscribe-site-nav-link[aria-current="page"] { color: var(--enscribe-text-primary); font-weight: 600; }
-/* The folded bar's menu button (#1065): drawn only where the bar folds, below. */
-.enscribe-site-menu-toggle { display: none; }
-/* The bar folds in a narrow window (master-document.md, "The bar folds in a narrow window"; #1065): one bar, shown two
-   ways. Below 56.25em, on a page the bar's script has marked (data-enscribe-bar-folds; without the script the bar
-   wraps as it always did), the bar is one row, the menu button, the site's name and the corner, and its own <nav> is
-   a column under that row, across the bar, in the page's flow, drawn only while the button has opened it
-   (data-menu-open). A group's list opens in place in that column, under its name, as in Quarto's folded bar. The
-   site's name takes the room the button and the corner leave, its words wrapping, so the three keep one row with a
-   long name and with the editor's controls in the corner. On screens only: a printed page shows the bar's items. */
-@media screen and (not (min-width: 56.25em)) {
-  :root[data-enscribe-bar-folds] .enscribe-site-header { column-gap: var(--enscribe-space-3); row-gap: 0; }
-  :root[data-enscribe-bar-folds] .enscribe-site-menu-toggle {
-    display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
-    padding: 0; border: 1px solid var(--enscribe-border); border-radius: var(--enscribe-radius); background: none;
-    color: var(--enscribe-text-primary); cursor: pointer;
-  }
-  :root[data-enscribe-bar-folds] .enscribe-site-menu-toggle svg { width: 1.25rem; height: 1.25rem; }
-  :root[data-enscribe-bar-folds] .enscribe-site-brand { flex: 1 1 0; min-width: 0; }
-  /* nowrap: a column that wraps is as wide as its widest item, and a long word in a group's list would widen it. */
-  :root[data-enscribe-bar-folds] .enscribe-site-nav {
-    order: 1; flex-basis: 100%; min-width: 0; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0;
-    padding: var(--enscribe-space-2) 0 0;
-  }
-  :root[data-enscribe-bar-folds] .enscribe-site-header:not([data-menu-open]) > .enscribe-site-nav { display: none; }
-  :root[data-enscribe-bar-folds] .enscribe-site-nav > * { padding: 0.45rem 0; border-top: 1px solid var(--enscribe-border); }
-  /* A group's name is a full row, as a page's link is, so a tap anywhere on the row opens it. */
-  :root[data-enscribe-bar-folds] .enscribe-site-nav .enscribe-site-dropdown-toggle { display: block; }
-  :root[data-enscribe-bar-folds] .enscribe-site-dropdown-panel {
-    position: static; margin: 0.3rem 0 0; padding: 0 0 0 1rem; border: 0; border-radius: 0; box-shadow: none;
-  }
-  :root[data-enscribe-bar-folds] .enscribe-site-dropdown-panel::before { display: none; }
-}
-/* The dropdown (a <nav-group> in the top bar) — a native <details> disclosure; bindWebsiteDropdowns adds the hover
-   and the closing (master-document.md, "A group's menu"). */
-/* <summary> is the toggle: drop the default disclosure marker (both engines) and keep the nav-link look. */
-.enscribe-site-dropdown-toggle { display: inline-block; list-style: none; cursor: pointer; }
-.enscribe-site-dropdown-toggle::-webkit-details-marker { display: none; }
-.enscribe-site-dropdown[open] > .enscribe-site-dropdown-toggle { color: var(--enscribe-text-primary); }
-/* The panel: hidden by default, revealed when the <details> is open. Where it stands (master-document.md, "Where the
-   list stands"): in a window narrower than 56.25em the bar folds, and the list opens in place in the menu's column (the
-   folded block below, #1065); where it does not fold (scripts do not run) the bar's items wrap and a group may stand
-   anywhere in it, so the list lies over the page just under the bar, across the bar's width within its padding (the
-   bar's own --enscribe-space-5), its titles wrapping (#1058); from 56.25em up it hangs from the group's name (the wide
-   block below). */
-.enscribe-site-dropdown-panel {
-  display: none;
-  position: absolute; top: 100%; left: var(--enscribe-space-5); right: var(--enscribe-space-5);
-  margin-top: 0.4rem; padding: 0.3rem 0;
-  border: 1px solid var(--enscribe-border); border-radius: var(--enscribe-radius);
-  background: var(--enscribe-bg); box-shadow: var(--enscribe-shadow-raised); z-index: 110;
-}
-.enscribe-site-dropdown[open] > .enscribe-site-dropdown-panel { display: block; }
-/* From 56.25em up the list stands a little below the name, and this strip fills the gap, so a pointer moving down
-   from the name into the list never leaves the menu on the way (master-document.md, "On hover"). In a narrower
-   window a pointer does not open a list (bindWebsiteDropdowns), so there is no way down to fill; where the bar folds,
-   the strip is not drawn (the folded block). The strip exists only while the list is open. */
-.enscribe-site-dropdown-panel::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(0.4rem + 1px);
-}
-.enscribe-site-dropdown-item {
-  display: block; padding: 0.35rem 0.9rem; font-size: 0.9rem;
-  color: var(--enscribe-text-muted); text-decoration: none; overflow-wrap: break-word;
-}
-.enscribe-site-dropdown-item:hover { background: var(--enscribe-bg-subtle); color: var(--enscribe-text-primary); }
-.enscribe-site-dropdown-item[aria-current="page"] { color: var(--enscribe-text-primary); font-weight: 600; }
-/* The layout: nav bar + content. The PAGE owns its own layout (an article's config-toc, a book's
-   3-col) from default.css + WEBSITE_SHELL_CSS — the SAME .content model the static website shell uses.
-   The shell imposes no on-this-page rail and no content-column grid. An opted-in config-sidebar sits
-   to the left of the content; without it the content is a plain full-width .content block. */
-/* The site's content box is the page's room (page-columns.md, "When a page becomes one column"; #987): the page's
-   switches ask its width, not the window's, so beside the sidebar a page has its three columns only where the room left
-   to it holds them. Without a sidebar, and below 56.25em where the sidebar stands above the page, it is as wide as the
-   window. Named by its place in the site's frame: the editor's pane that holds the page also carries \`content\`, for
-   the site's other rules (live-edit-view.js, buildEditFrame), and is not a room (its frame draws no box in View). */
-.enscribe-site > .content, .enscribe-site-withsidebar > .content { container: enscribe-room / inline-size; }
-.enscribe-site-sidebar { padding: 1.5rem 1rem; }
-.enscribe-site-sidebar ul { list-style: none; margin: 0; padding-left: 0.75rem; }
-.enscribe-site-sidebar > ul { padding-left: 0; }
-.enscribe-site-sidebar a, .enscribe-site-sidebar nav-label {
-  display: block; padding: 0.2rem 0; font-size: 0.9rem;
-  color: var(--enscribe-text-muted); text-decoration: none;
-}
-.enscribe-site-sidebar a:hover { color: var(--enscribe-link); }
-.enscribe-site-sidebar a[aria-current="page"] { color: var(--enscribe-text-primary); font-weight: 600; }
-.enscribe-site-sidebar nav-label { font-weight: 600; color: var(--enscribe-text-primary); }
-.enscribe-site-footer {
-  max-width: 84rem; margin: 2.5rem auto 0; padding: 1rem 1.75rem 2rem;
-  border-top: 1px solid var(--enscribe-border);
-  font-size: 0.85rem; color: var(--enscribe-text-muted);
-}
-/* The bar's height below 56.25em, before bindBarHeight writes it and where scripts do not run: there the bar scrolls
-   away with the page and covers nothing, so 0. Said here and not as a fallback where it is read (#1106). */
-:root:has(.enscribe-site) { --enscribe-site-nav-height: 0px; }
-@media (min-width: 56.25em) {
-  /* #782, #459: the top bar's height, said once (master-document.md, the site chrome). The bar stays at the top of
-     the window while the page scrolls, so what stands below it asks how tall it is. In a wide window, where a
-     page's lists may stand beside it too (from the page's own switch, page-columns.md), the page's root says so: bindBarHeight (below) measures the bar, whatever its
-     name, menu and corner make of it, and writes its height here; the value below is a one-row bar's, for the time
-     before that and where scripts do not run. The rails, the sidebar and the boxes of a book's lists stick below it,
-     and the page, the element that scrolls, keeps that much clear at its top, so a heading opened by its address
-     (a contents list, a # link, another page) stands below the bar. On the root and not on .enscribe-site: scroll
-     padding counts only on the element that scrolls, and what reads the height inherits it from the root as from
-     .enscribe-site. A standalone book has no .enscribe-site, and no bar to clear.
-     The bar keeps its own layout. It stays in place only here, in the wide window: below 56.25em (900 px at the
-     browser's default text size) it scrolls away with
-     the page (ruled 2026-12-18), so nothing covers a heading opened by its address and nothing reads the height. */
-  .enscribe-site-header { position: sticky; top: 0; }
-  /* A group's list hangs from its name, as wide as its longest title and at least 12rem (master-document.md, "Where
-     the list stands"). */
-  .enscribe-site-dropdown { position: relative; }
-  .enscribe-site-dropdown-panel { left: 0; right: auto; min-width: 12rem; }
-  .enscribe-site-dropdown-item { white-space: nowrap; }
-  :root:has(.enscribe-site) {
-    --enscribe-site-nav-height: 3.75rem;
-    scroll-padding-top: calc(var(--enscribe-site-nav-height) + var(--enscribe-space-4));
-  }
-  /* Sidebar opt-in (config sidebar): a left nav column + the content. The content column is
-     UNCONSTRAINED (minmax(0,1fr)) so the page lays ITSELF out within it (no 46rem crush). Without a
-     sidebar there is no wrapper at all — the content is the plain .content block (static parity). The frame is the
-     whole window: the sidebar stands at its left edge, and the rest is the page's room (master-document.md; reply 80,
-     which lifted an 84rem limit that held a book's text at 496 px in any wider window). */
-  .enscribe-site-withsidebar {
-    display: grid; column-gap: var(--enscribe-space-8); align-items: start;
-    grid-template-columns: 14rem minmax(0, 1fr); grid-template-rows: auto 1fr;
-  }
-  /* The site's footer stands in the page's room, below the content (master-document.md, the footer's line): the
-     content's column's second row, with its own margin above it, as on a site with no sidebar; the sidebar spans both
-     rows, so it stays beside the page and the footer as the reader scrolls. The first row is the page's height and the
-     second takes the rest, so beside a sidebar taller than the page the footer still follows the page, and the
-     sidebar's length goes below it. The footer's marker, where its file could not be read, stands there too. */
-  .enscribe-site-withsidebar > .enscribe-site-sidebar { grid-row: 1 / span 2; }
-  .enscribe-site-withsidebar > :is(.enscribe-site-footer, .enscribe-footer-error) { grid-column: 2; }
-  .enscribe-site-withsidebar > .enscribe-site-footer { width: 100%; }   /* its column's width, at most 84rem (its own rule) */
-  .enscribe-site-sidebar {
-    position: sticky; top: calc(var(--enscribe-site-nav-height) + 0.5rem);
-    max-height: calc(100vh - var(--enscribe-site-nav-height) - 1rem); overflow: auto;
-  }
-}
-`;
 
 /** Inject the website chrome CSS once into the document head (idempotent via a fixed id). */
 export function injectWebsiteNavStyles(doc) {
@@ -303,7 +99,7 @@ export function injectWebsiteNavStyles(doc) {
   if (!d || d.getElementById('enscribe-website-nav-style')) return;
   const style = d.createElement('style');
   style.id = 'enscribe-website-nav-style';
-  style.textContent = WEBSITE_NAV_CSS;
+  style.textContent = websiteNavCss();
   d.head.appendChild(style);
 }
 
@@ -335,7 +131,11 @@ function topItemHtml(entry) {
 export function buildWebsiteTopBar({ title, icon, homeSlug, classes = [] }, entries, actions = '') {
   const iconHtml = icon ? `<img class="enscribe-site-brand-icon" src="${esc(icon)}" alt="" />` : '';
   const brandClass = ['enscribe-site-brand', ...classes].map(esc).join(' ');
-  const brand = `<a class="${brandClass}" href="?page=${esc(homeSlug || '')}">${iconHtml}${esc(title || '')}</a>`;
+  // A site with no title and no icon shows no name, and its bar holds no empty link (website.md): the name's place stays,
+  // empty, so a folded bar keeps its corner at the right.
+  const brand = title || icon
+    ? `<a class="${brandClass}" href="?page=${esc(homeSlug || '')}">${iconHtml}${esc(title || '')}</a>`
+    : `<span class="${brandClass}"></span>`;
   const nav = (entries || []).map(topItemHtml).join('');
   return `<header class="enscribe-site-header">${MENU_TOGGLE}${brand}<nav class="enscribe-site-nav" id="enscribe-site-menu">${nav}</nav>${actions}</header>`;
 }
@@ -368,7 +168,7 @@ export function buildWebsiteSidebar(entries) {
 
 /** The frame of a website's page, on both shells (master-document.md; #1052): the top nav bar + the page content +
  *  the site-wide footer (site-footer.js). The shell's job is the NAV BAR; the PAGE owns its own layout (an article's
- *  `<config toc>` rail, a book's 3-col chapter-rail/reading-column/on-this-page) from default.css + WEBSITE_SHELL_CSS.
+ *  `<config toc>` rail, a book's 3-col chapter-rail/reading-column/on-this-page) from default.css + page-parts/website-shell.css.
  *  The shell imposes NO on-this-page rail and NO content-column grid (which crushed a book and double-railed a
  *  config-toc article). An opted-in sidebar (`<config sidebar>`) sits to the left of the content; without it the
  *  content is a plain full-width `.content` block. The live shell gives the empty region its router fills (the
@@ -493,7 +293,7 @@ export function bindWebsiteDropdowns() {
   });
   // A mouse coming onto a group opens its list, as a click would, and closes any other. Moves within the menu are
   // not comings (relatedTarget inside), so after Escape the list opens again only when the pointer comes back.
-  // Only where the list hangs from its name: in a window 56.25em wide and up, the width WEBSITE_NAV_CSS asks. In a
+  // Only where the list hangs from its name: in a window 56.25em wide and up, the width page-parts/website-nav.css asks. In a
   // narrower one the list stands under the whole bar, and the way down to it crosses the bar's padding and, in a bar
   // of several rows, perhaps another group's name, which would open that group's list in the same place. There a
   // click opens it, as a tap does (master-document.md, "On hover"). Where matchMedia is missing, as before.
@@ -545,7 +345,7 @@ export const BAR_FOLDS_JS = "document.documentElement.setAttribute('data-enscrib
 // #782: the top bar's height, measured and said once. The bar stays at the top of the window and takes as many rows
 // as its name, menu and corner need, so its height is read from the bar itself and written on the page's root,
 // `--enscribe-site-nav-height`, where the page's scroll padding, the rails and the boxes of a book's lists read it
-// (WEBSITE_NAV_CSS states a one-row bar's height there for the time before this runs, and where scripts do not).
+// (page-parts/website-nav.css states a one-row bar's height there for the time before this runs, and where scripts do not).
 // A ResizeObserver keeps it true as the window or the bar changes; a bar the page no longer holds stops it. The bar
 // can grow after the page went to a heading's address (its corner's controls appear once the page's editor is ready,
 // a font arrives): then the element the address names, if it now stands under the bar, is brought below it again —

@@ -19,6 +19,7 @@ enscribe_attributes:
     maps_to: class
   positional:
     - name: format
+      summary: "The format the references in the body are written in; with none, Enscribe tells it from the references, and `endnote-xml` is not read yet."
       kind: word
       values: [bibtex, csl-json, ris, endnote-xml, other]
       notes: |
@@ -34,6 +35,7 @@ enscribe_attributes:
         silent auto-detect that cannot detect it. `other` defers to auto-detect.
   kwargs:
     format:
+      summary: "The references' format, written as a setting instead of the word after `library`; with neither, Enscribe tells it from the references."
       maps_to: data-format
       values: [bibtex, csl-json, ris, endnote-xml, other]
       required: false
@@ -44,6 +46,7 @@ enscribe_attributes:
         auto-detects the format via citation-js (works reliably for BibTeX and
         CSL-JSON). A named format is passed to citation-js as a forceType.
     src:
+      summary: "The file or web address the references are read from, as references written in the body are read."
       file: used
       maps_to: data-src
       required: false

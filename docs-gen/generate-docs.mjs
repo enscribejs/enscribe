@@ -57,6 +57,7 @@ import { PANDOC_KINDS, EXT_TO_TABLE, tableFor, EXT_TO_FORMAT, PANDOC_WRITERS } f
 import { exportTableFor } from '../packages/cli/src/pandoc-export.js';
 import { DISPOSITIONS, labelOf } from './disposition-labels.mjs';
 import { readmeOfRepository } from './readme-words.mjs';
+import { linkIssues } from './issue-links.mjs';
 import { upgradePage } from './upgrade-page.mjs';
 import { rewriteSource } from '../packages/cli/src/cli.js';
 import { buildDocumentPipeline } from '../packages/cli/src/render-document.js';
@@ -292,30 +293,33 @@ function contentWord(el) {
   return 'empty';
 }
 
-// Argument rows across every option surface: positional format words, kwargs, boolean flags.
+// Argument rows across every option surface: positional format words, kwargs, boolean flags. A row's last cell is
+// the setting's summary, a field of its entry written for the table (packages/ehtml/SPEC.md, "A setting's summary");
+// its notes, written for the code's keepers, stay off the table.
 function argumentRows(el) {
   const a = el.enscribe_attributes ?? {};
   const rows = [];
   for (const p of a.positional ?? []) {
-    rows.push([code(p.name), 'format-word', (p.values ?? []).map(code).join(' '), firstSentence(p.notes)]);
+    rows.push([code(p.name), 'format-word', (p.values ?? []).map(code).join(' '), summaryOf(p, el, p.name)]);
   }
   for (const [k, v] of Object.entries(a.kwargs ?? {})) {
     const vals = (v.values ?? []).map(code).join(' ') + (v.default ? ` (default ${code(v.default)})` : '');
-    rows.push([code(k), 'kwarg', vals.trim(), firstSentence(v.notes)]);
+    rows.push([code(k), 'kwarg', vals.trim(), summaryOf(v, el, k)]);
   }
   for (const [k, v] of Object.entries(a.booleans ?? {})) {
     const dflt = v.default === true ? 'default on' : v.default === false ? 'default off' : '';
-    rows.push([code('+' + k) + ' / ' + code('-' + k), 'flag', dflt, firstSentence(v.notes)]);
+    rows.push([code('+' + k) + ' / ' + code('-' + k), 'flag', dflt, summaryOf(v, el, k)]);
   }
   return rows;
 }
 
-// Notes in frontmatter are multi-paragraph; the reference tables want one tight sentence.
-function firstSentence(notes) {
-  if (!notes) return '';
-  const flat = String(notes).replace(/\s+/g, ' ').trim();
-  const m = flat.match(/^(.*?[.:])(\s|$)/);
-  return esc((m ? m[1] : flat).slice(0, 240));
+// A setting's summary, as its entry gives it. A setting with none would leave its row's cell empty, so the page is
+// not written (the vocabulary's test holds every setting to having one).
+function summaryOf(def, el, setting) {
+  if (typeof def?.summary !== 'string' || def.summary.trim() === '') {
+    throw new Error(`generate-docs: the setting ${setting} of packages/ehtml/elements/${el._sourceFile} has no summary, so its row in the reference tables would be empty`);
+  }
+  return esc(def.summary);
 }
 
 // The examples for an element: spec shorthand_examples (rendered), or none.
@@ -564,30 +568,6 @@ function siteRepository() {
   return String(repo).replace(/\/+$/, '');
 }
 
-/**
- * Every issue number the page prints (`#496`) as a link to that issue at the site's repository address. A
- * number inside a code span is left as typed (a code span shows its text as written); a code span is a run of
- * backticks and the next run of the same length, as Markdown reads it (the same rule esc() follows). In a
- * table row the link's own pipe is written `\|`, as a tag's pipe in a cell is. Returns the page and the count.
- */
-function linkIssues(page, repo) {
-  let linked = 0;
-  const lines = page.split('\n').map((line) => {
-    const pipe = line.startsWith('|') ? '\\|' : '|';
-    let out = '', i = 0;
-    const text = (t) => t.replace(/#(\d+)/g, (_, n) => { linked++; return `<a href="${repo}/issues/${n}" ${pipe} #${n}>`; });
-    for (;;) {
-      const m = /`+/.exec(line.slice(i));
-      if (!m) { out += text(line.slice(i)); break; }
-      const start = i + m.index, run = m[0], close = line.indexOf(run, start + run.length);
-      if (close === -1) { out += text(line.slice(i)); break; }
-      out += text(line.slice(i, start)) + line.slice(start, close + run.length);
-      i = close + run.length;
-    }
-    return out;
-  });
-  return { page: lines.join('\n'), linked };
-}
 
 /**
  * A part's rows (a family of the vocabulary, or a part of the document), as the page shows them
@@ -850,19 +830,23 @@ function inHtmlLine(el) {
   if (el.html_words === 'arguments') {
     said.push("Its citation items are the tag's words, between its opening and closing tags.");
   }
-  // A kind is an expansion that sets one setting, read as the reader reads it (read-elements.js, NAMES): the element,
-  // the setting, its value (`book-part type="chapter"`). Another expansion is a second name in the shorthand only.
-  const expansions = (el.shorthand_expansions ?? [])
-    .map((k) => ({ k, m: /^(\S+) (\S+)="([^"]*)"$/.exec(k.expands_to) })).filter(({ m }) => m);
-  const named = expansions.filter(({ k }) => k.html_name);
-  const unnamed = expansions.filter(({ k }) => !k.html_name);
-  const written = ({ m }) => code(`<${el.html_name} ${m[2]}="${m[3]}">`);
+  // A kind is an expansion that gives one setting and no word (`expands_to: { tagname: book-part, kwargs: { type:
+  // chapter } }`), read from its fields as the reader reads them (read-elements.js, NAMES). Another expansion is a
+  // second name in the shorthand only.
+  const kinds = (el.shorthand_expansions ?? [])
+    .filter((k) => !k.expands_to.positional && Object.keys(k.expands_to.kwargs ?? {}).length === 1);
+  const named = kinds.filter((k) => k.html_name);
+  const unnamed = kinds.filter((k) => !k.html_name);
+  const written = (k) => {
+    const [[setting, value]] = Object.entries(k.expands_to.kwargs);
+    return code(`<${el.html_name} ${setting}="${value}">`);
+  };
   if (named.length) {
-    said.push(`Its kinds have tags of their own: ${named.map(({ k }) => code('<' + k.html_name + '>')).join(', ')}.`);
-    said.push(`${code('<' + named[0].k.html_name + '>')} means the same as ${written(named[0])}.`);
+    said.push(`Its kinds have tags of their own: ${named.map((k) => code('<' + k.html_name + '>')).join(', ')}.`);
+    said.push(`${code('<' + named[0].html_name + '>')} means the same as ${written(named[0])}.`);
   }
   for (const u of unnamed) {
-    said.push(`The kind ${code(u.k.shorthand)} has no tag of its own: it is written ${written(u)}.`);
+    said.push(`The kind ${code(u.shorthand)} has no tag of its own: it is written ${written(u)}.`);
   }
   return said.join(' ');
 }

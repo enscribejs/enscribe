@@ -65,7 +65,7 @@ export function run() {
   }
   {
     const { tree, file } = readHtmlFixture('chapter-alone.html');
-    const chapter = VOCABULARY['book-part'].shorthand_expansions.find((e) => e.expands_to === 'book-part type="chapter"').html_name;
+    const chapter = VOCABULARY['book-part'].shorthand_expansions.find((e) => e.expands_to.tagname === 'book-part' && e.expands_to.kwargs?.type === 'chapter').html_name;
     const at = lineOf('chapter-alone.html', `<${chapter}`);
     assert.deepEqual(file.messages.map((m) => m.line), [at], `the chapter is said once, at its line: ${file.messages.map((m) => `${m.line}: ${m.reason}`).join(' | ')}`);
     assert.match(file.messages[0].reason, new RegExp(`<${chapter}>.*book`), `the message says a chapter stands in a book: ${file.messages[0].reason}`);
@@ -117,5 +117,26 @@ export function run() {
     assert.deepEqual(ruled(`<${section}><${title}>B</${title}><p>b</p></${section}>`), ['after-section'], 'a list in the body after a section\'s end tag is said');
     assert.deepEqual(ruled(''), [], 'a list after the body\'s end stands apart, as back matter, and nothing is said');
     console.log('PASS: a list of references after a section\'s end tag joins that section, and the reader says so; one at the end is back matter');
+  }
+
+  // A note's place in its one form, as the gate writes it for the shorthand (lib/note-place.js; cause 6 of review 4): the
+  // reader of a document written in HTML stands above the gate, so it writes `position` too, and says what the gate says.
+  {
+    const [article, note] = ['article', 'note'].map((key) => VOCABULARY[key].html_name);
+    const read = (attrs) => {
+      const html = `<${article}><p>A claim<${note} ${attrs}>Its words.</${note}>.</p></${article}>`;
+      const file = new VFile({ path: 'note.html', value: html });
+      const found = [];
+      (function walk(n) {
+        if (!n || typeof n !== 'object') return;
+        if (n.type === 'enscribeTag' && n.tagname === 'note') found.push(n);
+        for (const k of ['children', 'content']) if (Array.isArray(n[k])) n[k].forEach(walk);
+      })(readHtmlDocument(html, { file }).tree);
+      return [found[0]?.kwargs, file.messages.map((m) => `${m.source}:${m.ruleId}`)];
+    };
+    assert.deepEqual(read('placement="margin"'), [{ position: 'margin' }, []], 'the other name is read as `position`');
+    assert.deepEqual(read('position="side"'), [{ position: 'margin' }, []], 'the old word is read as `margin`');
+    assert.deepEqual(read('placement="foot" position="margin"'), [{ position: 'foot' }, ['note:two-places']], 'two places: said, as in the shorthand');
+    console.log('PASS: a note\'s place written in HTML is read in its one form, `position`, as the gate writes it');
   }
 }

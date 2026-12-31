@@ -16,6 +16,16 @@ export const ENSCRIBE_REGISTRY           = 'enscribeRegistry';
 // book-context detection read this instead of re-reading <meta type> ad-hoc; the
 // <book>/<article> wrapper they build is the derived artifact downstream keys off.
 export const ENSCRIBE_DOC_TYPE           = 'enscribeDocType';
+// The document's title, in plain words ('' with none), as the run read it: the title of its title block, written by the
+// step that settles the title block (plugins/title-block.js; title.md, "Semantic intent"). The tab of a page rendered
+// alone, built as one page or live, a one-file copy's, and a website's name read it after the run, so none of them
+// reads the file again for its title.
+export const ENSCRIBE_TITLE           = 'enscribeTitle';
+// A website page's fixed name as the reading found it: the `slug` of its title block (null with none), written beside its
+// title by the same step (plugins/title-block.js). resolvePageSlug reads it from the lift it makes; a run of the page
+// records it too, which no step reads yet: session 29's site-names-once is to name a page from its run (website.md,
+// "Page identity"). Unlike the retired ENSCRIBE_PAGE_SLUG (below), it has a reader.
+export const ENSCRIBE_SLUG            = 'enscribeSlug';
 // (#300/#299 slice 1) ENSCRIBE_PAGE_SLUG was retired: it was set by doc-type.js but read by nobody;
 // the page slug now comes from the ONE three-tier resolver (resolvePageSlug, website-structuring.js).
 // #36 strict mode: the resolved strictness mode ('off' | 'sigil' | 'canonical'),

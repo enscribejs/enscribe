@@ -75,7 +75,7 @@ export async function run_tests() {
       return;
     }
     const file = join(dir, 'page.html');
-    writeFileSync(file, buildSingleFile({ master: coloured, delivery: 'inlined', warn: () => {} }).html, 'utf8');
+    writeFileSync(file, buildSingleFile({ master: coloured, delivery: 'inlined' }).html, 'utf8');
     browser = await openBrowser(use.driver, use.executable);
     const p = await browser.page(true);
     await p.setViewport({ width: 1400, height: 900 });

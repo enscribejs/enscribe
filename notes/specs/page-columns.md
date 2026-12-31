@@ -48,7 +48,7 @@ column by its name, never by its place in the page's HTML.
 
 The stylesheet works each margin's width out from what the page holds, in one place and in one order: the boxes the
 page holds, its notes, the margins a book keeps, and with `wide` the margins nothing stands in (`default.css`, "The
-page's columns"). `margin-css.js` only floats the notes into the right margin.
+page's columns"). `page-parts/margin.css` only floats the notes into the right margin.
 
 **When the page's room is narrower than the three columns**, the space outside them goes first; then the text narrows,
 and the margins keep their width, down to the text's smallest width. Narrower than that, the page is one column: the

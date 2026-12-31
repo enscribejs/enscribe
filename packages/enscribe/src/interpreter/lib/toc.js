@@ -284,7 +284,7 @@ export function buildChapterRail(parts, chapterHref = (p) => `#${p.id}`, activeI
   // #459 part 2: `combined` turns this rail into the combined expanding nav — one panel where the
   // CURRENT chapter is expanded to its sections and the others are collapsed. It only changes markup
   // hooks (a `--combined` nav class, an `--open` li on the active chapter, a hidden caret per chapter
-  // with sections); the collapse/show is CSS (COMBINED_NAV_CSS) and the click-to-expand is the
+  // with sections); the collapse/show is CSS (page-parts/combined-nav.css) and the click-to-expand is the
   // enhancement script (COMBINED_NAV_JS). Off (the default) → byte-identical to the separate rail.
   const { navDepth = 1, sectionHref = (p, s) => `#${s.id}`, combined = false } = opts;
   // A part's chapters stand under its entry (#684), at every depth: chapter-nav-depth counts from the chapter.
@@ -410,7 +410,8 @@ function chapterLink(dir, part, chapterHref = (p) => `#${p.id}`) {
  * A book's pages in reading order (#960; book-navigation.md, `page-navigation`): its cover first, where the book has
  * one, then its parts. Every surface builds the order with this, and reads the pages beside a page with
  * prevNextParts, so the cover leads to the first part and the first part back to the cover whether or not the chapter
- * list is shown. The cover's entry is named by the book's title (entryLabel); each surface's address function gives
+ * list is shown. The cover's entry is named by the book's title (entryLabel); a book with no title gives it none, so
+ * entryLabel names it "Untitled", as any entry with neither number nor title (#506). Each surface's address function gives
  * `cover` entries the cover's own address.
  *
  * @param {object[]} parts - the book's parts, in order
@@ -465,7 +466,7 @@ export function chapterNavBar(parts, i, chapterHref = (p) => `#${p.id}`) {
 }
 
 /** A single prev/next chapter arrow (#293) — `‹` prev / `›` next. ONE control with two responsive
- *  renderings (styled in CHAPTER_ARROWS_CSS): a compact GUTTER chevron on the desktop reading
+ *  renderings (styled in page-parts/chapter-arrows.css): a compact GUTTER chevron on the desktop reading
  *  layout, and an in-flow tappable FOOT button on mobile that also shows the destination chapter
  *  title (the FPP3 pattern). So the markup carries BOTH a glyph span (always) and a title-label span
  *  (shown only in the mobile foot rendering; hidden in the desktop gutter). The glyph is aria-hidden

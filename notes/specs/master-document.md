@@ -66,7 +66,9 @@ Title precedence: an inline pipe title wins over the child file's title. The chi
 either spelling: `title="…"`, or a `<title>` written inside it, as `enscribe lift` writes it
 (`recursive-content-spec.md`, "Attributes that are content"; the attribute first, as there). The `<meta>`'s tags are read
 as a part's own metadata is (`interpreter.md`, "The title rule"): on lines of their own or several to a line, and a
-`<book-part-title>` there names the title as a `<title>` does. Either is read as the pipe's
+`<book-part-title>` there names the title as a `<title>` does. With no title in its `<meta>`, the file's title is the first
+`<title>` written at its top level, before its first part, as a document's is (`title.md`, "Semantic intent"); the
+assembler takes it out of the file's body with the `<meta>`. Either is read as the pipe's
 words are, so `title="On *Loxodonta*"` keeps its emphasis. If neither is present, the part has no title: it is an
 untitled section or book part, as one written in the main file with no title is (`interpreter.md`, "The title rule"). Its
 number, where the document numbers it, stands alone; nothing stands in for its title, and nothing is said, since it is
@@ -699,7 +701,7 @@ Site chrome is minimal and mostly metadata:
   `page-columns.md`); so what stands below it asks how tall it is (#782), and the page says so
   once: `--enscribe-site-nav-height` on the page's root (`:root:has(.enscribe-site)`). The bar is measured,
   whatever its name, its menu and its corner make of it, and its height is written there; before that, and where
-  scripts do not run, the website's stylesheet (`WEBSITE_NAV_CSS`) gives the height of a bar of one row, the one
+  scripts do not run, the website's stylesheet (`page-parts/website-nav.css`) gives the height of a bar of one row, the one
   place a value is written. An article's contents sidebar and the boxes of a book's lists stick below it, and a heading opened by its address
   (from a contents list, a `#` link or another page) stands below it with a little room, because the page, the
   element that scrolls, keeps that much clear at its top (`scroll-padding-top`). The bar can grow after the page
@@ -773,7 +775,7 @@ Site chrome is minimal and mostly metadata:
     moves past a closed group to the next item.
   - A page that stands in the bar by itself, not in a group, is a link, as before.
   - The rules are the bar's one script, `bindWebsiteDropdowns` (`website-nav-asset.js`), which a static page runs as
-    an inline script and the live website calls, and the website's stylesheet (`WEBSITE_NAV_CSS`): the groups, and
+    an inline script and the live website calls, and the website's stylesheet (`page-parts/website-nav.css`): the groups, and
     the folded bar's menu button.
     Where scripts do not run, the list opens on a click only, as the native disclosure does.
 

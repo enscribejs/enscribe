@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     href:
+      summary: "Where the link leads; a relative address is read from the folder of the file the link is written in."
       file: linked
       maps_to: href
       notes: |
@@ -25,21 +26,25 @@ enscribe_attributes:
         `ch/one.emd`, `notes.pdf` is `ch/notes.pdf`. A page's name, a place,
         a web address and a name from `/` are not read so.
     target:
+      summary: "How the link opens; `_blank` opens it in a new tab or window."
       maps_to: target
       values: [_self, _blank, _parent, _top]
       notes: |
         How the link opens. _blank opens in a new tab/window.
     rel:
+      summary: "How the page relates to the link's target, such as `nofollow` or `noopener`."
       maps_to: rel
       notes: |
         Relationship between the current document and the link target.
         Common values: nofollow, noopener, noreferrer, external.
     title:
+      summary: "The words shown when the reader rests the pointer on the link."
       maps_to: title
       notes: |
         Tooltip text shown on hover.
   booleans:
     download:
+      summary: "Whether the browser saves the linked file instead of opening it; an export leaves it out."
       maps_to: download
       default: false
       notes: |
@@ -49,6 +54,7 @@ enscribe_attributes:
         page named download.
   positional:
     - name: href
+      summary: "Where the link leads, written first in the tag; an address that starts with `#` or holds a space or `>` needs `href=`."
       kind: address
       notes: |
         The link target as the first positional argument:

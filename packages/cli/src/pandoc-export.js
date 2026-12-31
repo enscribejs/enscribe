@@ -104,7 +104,7 @@ const CASES = {
   // A reference whose target's form in LaTeX carries no number of LaTeX's, the render's (latexNumbers).
   'xref-words': (n, at) => {
     if (at.doc.xrefWords(n) === null) return false;
-    const target = at.doc.targetOf(String(n.atRefs?.[0] ?? n.kwargs?.target ?? ''));
+    const target = at.doc.targetOf(String(n.atRefs?.[0] ?? ''));
     return target === null || !latexNumbers(target, at);
   },
   // Whether the render numbered it: the one decision (numbering.js), read from the render's own run.
@@ -119,7 +119,7 @@ const CASES = {
   'xref-unresolved-quarto xref-statement xref-numbered': (n, at) => {
     if (at.doc.xrefWords(n) === null) return 'xref-unresolved-quarto';
     if (valueOf(n, 'link') === 'false') return null;
-    const target = at.doc.targetOf(String(n.atRefs?.[0] ?? n.kwargs?.target ?? ''));
+    const target = at.doc.targetOf(String(n.atRefs?.[0] ?? ''));
     if (!target) return null;
     if (quartoNumbers(target, at)) return 'xref-statement';
     return quartoNumbersAsThePage(n, target, at) ? 'xref-numbered' : null;
@@ -412,7 +412,7 @@ function contentOf(n, at) {
   if (n.type === 'enscribeTagError') return [typed(String(n.source ?? `<${n.tagname}${n.rawArgs?.trim() ? ` ${n.rawArgs.trim()}` : ''}>`))];
   if (n.type === 'enscribeTag' && n.tagname === 'xref') {
     const words = at.doc.xrefWords(n);
-    return [{ type: 'text', value: words ?? `??xref: ${n.atRefs?.[0] ?? n.kwargs?.target ?? ''}??` }];
+    return [{ type: 'text', value: words ?? `??xref: ${n.atRefs?.[0] ?? ''}??` }];
   }
   // A statement's name is its head's, not its body's (#850).
   if (n.type === 'enscribeTag' && isStatement(n)) return children(n).filter((c) => !isTagNamed(c, 'name'));
@@ -435,7 +435,7 @@ const PANDOC_STYLE = { decimal: 'Decimal', 'lower-alpha': 'LowerAlpha', 'upper-a
  * the row's `to` names; an attribute with no entry is the node's own of that name.
  */
 const VALUE_OF = {
-  target: (n) => (n.tagname === 'xref' ? `#${n.atRefs?.[0] ?? n.kwargs?.target ?? ''}` : enscribeView(n)?.attrs.get('href') ?? null),
+  target: (n) => (n.tagname === 'xref' ? `#${n.atRefs?.[0] ?? ''}` : enscribeView(n)?.attrs.get('href') ?? null),
   start: (n) => (isTagNamed(n, 'list') && isOrderedList(n) ? String(n.kwargs?.start ?? 1) : null),
   style: (n) => (isTagNamed(n, 'list') ? PANDOC_STYLE[n.kwargs?.marker] ?? null : null),
 };
@@ -774,7 +774,7 @@ function latexTheorem(n, at) {
  * (`\\hyperref`), or alone where it links nothing. The words are Pandoc's, which its writer escapes.
  */
 function latexReference(n, at) {
-  const id = String(n.atRefs?.[0] ?? n.kwargs?.target ?? '');
+  const id = String(n.atRefs?.[0] ?? '');
   const label = latexLabel(id);
   const links = valueOf(n, 'link') !== 'false';
   const raw = (text) => ({ t: 'RawInline', c: ['latex', text] });
@@ -889,7 +889,7 @@ function writeOption(tree, option) {
  * label is the target's id, renamed with the others (renameLabels).
  */
 function xrefCitation(n, at) {
-  const id = String(n.atRefs?.[0] ?? n.kwargs?.target ?? '');
+  const id = String(n.atRefs?.[0] ?? '');
   const parts = at.doc.xrefParts(n) ?? { before: '', after: '' };
   const before = parts.before.trim();
   const citation = { citationId: id, citationPrefix: textInlines(before), citationSuffix: [], citationMode: { t: before ? 'NormalCitation' : 'SuppressAuthor' }, citationNoteNum: 0, citationHash: 0 };
@@ -1022,9 +1022,9 @@ function quartoDisplay(n, at) {
   return { text: tex.includes(NL) ? `$$${NL}${tex}${NL}$$ {#${label}}` : `$$${tex}$$ {#${label}}`, anchored: true };
 }
 
-/** Whether the document numbers its sections: the render's value of `number-sections` (RENDER_SETTINGS). */
+/** Whether the document numbers its sections: the render's value of `number-sections`, read as the render reads it. */
 function numbersSections(doc) {
-  return String(doc.config?.get('number-sections') ?? RENDER_SETTINGS['number-sections'].default) === 'true';
+  return readConfigBool(doc.config, 'number-sections', RENDER_SETTINGS['number-sections'].default === 'true');
 }
 
 /**

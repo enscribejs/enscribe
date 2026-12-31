@@ -126,7 +126,7 @@ export function run() {
     const eq1 = makeDisplayMath('eqn:a');
     const eq2 = makeDisplayMath('eqn:b');
     const tree = makeArticleTree(eq1, eq2);
-    const config = new Map([['number-equations', 'false']]);
+    const config = new Map([['number-equations', false]]);
     const file = { data: { enscribeConfig: config } };
     enscribeNumbering()(tree, file);
     ensureRegistry(file).numberRegistry();
@@ -141,7 +141,7 @@ export function run() {
   {
     const eq1 = makeDisplayMath(null, { numbered: true });  // explicit +numbered
     const tree = makeArticleTree(eq1);
-    const config = new Map([['number-equations', 'false']]);
+    const config = new Map([['number-equations', false]]);
     const file = { data: { enscribeConfig: config } };
     enscribeNumbering()(tree, file);
     ensureRegistry(file).numberRegistry();
@@ -485,7 +485,8 @@ export function run() {
         const plus = el(null, { numbered: true });
         const minus = el('k:d', { numbered: false });
         const tree = makeArticleTree(labelled, unlabelled, plus, minus);
-        const config = setting === 'none' ? new Map() : new Map([[key, setting]]);
+        // The setting as the gate gives it: the flag itself, true or false.
+        const config = setting === 'none' ? new Map() : new Map([[key, setting === 'true']]);
         const file = { data: { enscribeConfig: config } };
         enscribeNumbering()(tree, file);
         ensureRegistry(file).numberRegistry();

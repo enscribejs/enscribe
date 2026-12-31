@@ -10,19 +10,19 @@ import assert from 'node:assert/strict';
 import { findViolations, shippedSources, ALLOWED } from '../../../scripts/check-case-transform.mjs';
 
 const DEFAULT_CSS = 'packages/enscribe/src/interpreter/assets/default.css';
-const SETTINGS_PANEL = 'packages/enscribe/src/interpreter/assets/settings-panel.js';
+const SETTINGS_PANEL = 'packages/enscribe/src/interpreter/assets/page-parts/settings-panel.css';
 
 export function run() {
   const real = shippedSources();
   /** The real sources, with `extra` appended to the file at `path`. */
   const withExtra = (path, extra) => real.map((f) => (f.path === path ? { ...f, text: f.text + extra } : f));
 
-  // ── The check finds the shipped CSS by search, in a stylesheet and in a script ──
+  // ── The check finds the shipped CSS by search: default.css and a page's part (the CSS a script holds is tried below) ──
   {
     const paths = real.map((f) => f.path);
     assert.ok(paths.includes(DEFAULT_CSS), 'default.css is read');
-    assert.ok(paths.includes(SETTINGS_PANEL), "the settings panel's injected CSS is read");
-    console.log('PASS: #511 — the check reads the default stylesheet and the CSS a script injects');
+    assert.ok(paths.includes(SETTINGS_PANEL), "the settings panel's stylesheet is read");
+    console.log("PASS: #511 — the check reads the default stylesheet and the settings panel's");
   }
 
   // ── The real tree passes ──

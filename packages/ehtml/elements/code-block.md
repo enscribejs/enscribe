@@ -20,6 +20,7 @@ html_output:
 enscribe_attributes:
   positional:
     - name: language
+      summary: "The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours."
       kind: word
       role: language
       notes: |
@@ -37,6 +38,7 @@ enscribe_attributes:
       Added to <code> alongside any language class.
   kwargs:
     options:
+      summary: "An imported Quarto or R Markdown cell's label and options, kept so that an export writes the cell back as it was."
       notes: |
         A code cell's label and options, as its header wrote them. An imported Quarto or R
         Markdown cell (```{r setup, echo=FALSE}) is a code block with the class `cell`, and
@@ -44,6 +46,7 @@ enscribe_attributes:
         (notes/specs/interchange.md, "The Quarto table"). Enscribe does not read the value,
         and the page does not show it.
     src:
+      summary: "Fills the code block with a stored `<dataset>`, named `@id`, keeping its lines and spaces exactly; a file's path is not read."
       notes: |
         An @id reference (Option A / #313) that pulls a stored <dataset> declared in
         <data> and renders its opaque bytes as the code block's verbatim body —

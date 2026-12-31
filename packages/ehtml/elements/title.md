@@ -74,6 +74,36 @@ The document title, when authored inside `<meta>`. Promoted to `<article-title>`
 
 `<title>` inside `<meta>` is the structured form for specifying a document's title. It mirrors HTML's `<title>` (in `<head>`) and the YAML `title:` field in RMarkdown/Quarto frontmatter. The element is part of enscribe's structured metadata vocabulary.
 
+A file's own title is the `<title>` of its title block: the first `<meta>` at the top of the file, not one inside
+another tag (`titleBlockOf`, `packages/enscribe/src/interpreter/lib/classify-doc-type.js`, the rule that also reads the
+document's `type`). It is written there as `<title | …>`, or as the `<meta>`'s `title="…"`, which the reading writes as
+that `<title>` (`notes/specs/recursive-content-spec.md`, "Attributes that are content"). A part's own
+`<book-part-title>` there names it too. The `<meta>`'s lines are read tag by tag: a `<title>` on a line with other
+tags, `<title | Origins> <date | 2024>`, is its title, as on a line of its own.
+
+If the author writes a `<title>`, the page shows a title (Ariel, 31 December 2026: "If the author writes a title tag,
+then the rendering program must display a title. Period."). A `<title>` written at the top level of the file, outside
+its `<meta>` and before its first part (a chapter, an appendix), is the file's own, as a part's own `<title>` is the
+part's: a step after the gate gathers it into the title block, which it makes when there is none, and the page shows it
+there. The rule is the file's: a section or a chapter kept in its own file takes the first `<title>` at the top of its
+file as its title, when that file's `<meta>` gives none (`notes/specs/master-document.md`, "Title precedence"). A title
+block holds one title. The first title tag is the title; each further one is shown under it, and the run says so.
+A `<title>` anywhere else belongs to the tag it stands in: a figure's, a box's or a part's title is never the file's
+(#1117). The page's tab, a website page's name, a website's name and the assembler of a part's file ask this one title
+(`titleOfMeta`, `packages/enscribe/src/interpreter/lib/section-kinds.js`).
+
+The browser's tab repeats the title the page shows (Ariel: "I see the browser page title as recapitulating the
+document title, not the other way around."). With no title, the tab says the file's name without its ending
+(`field-notes.emd` gives `field-notes`). With no file behind the text, as in the editor in the browser, it says
+`Enscribe Document`. One function gives these words (`tabTitle`, `packages/enscribe/src/core/tab-title.js`), and a page
+rendered alone, a built website, a live folder and a one-file copy ask it. For a page rendered alone, built as one page
+or live, a one-file copy and a website's name, the title it is given is the one the run that shows the page read: the
+step that settles the title block writes it on the run's file (`file.data.enscribeTitle`), so a title an include brings
+in, or one after a tag left open, is the tab's as it is the page's, and none of them reads the file again for it. A
+website page's tab takes the title its page is named with (`website.md`, "Page identity"), read from the page's file
+before any run of it. The page itself shows no title when the
+document has none: the file's name and `Enscribe Document` are for the tab only.
+
 This element is distinct from HTML's `<title>`, despite sharing a name. HTML's `<title>` sits in `<head>` and represents the browser tab text. Enscribe's `<title>` is a metadata field; the render-mode plugin maps it to HTML's `<title>` for browser rendering.
 
 ## Authoring

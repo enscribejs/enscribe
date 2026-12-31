@@ -151,8 +151,8 @@ import commands by #414; and to `build --single-page` by #454).** Every CLI comm
 a single document — `render`, `import`, `import-jats`, and `build --single-page` (which assembles a
 whole book or a multi-file article into one file) — shares one default and one option surface. Each
 emits a **complete, styled, standalone page by default**: doctype,
-`<html lang>`, charset/viewport, a `<title>` derived from the document's `<title>` element
-(fallback: the input filename; `--title` overrides), and the default stylesheet **inlined** —
+`<html lang>`, charset/viewport, a `<title>` that repeats the document's title (fallback: the input
+file's name without its ending; `--title` overrides; `title.md`, "Semantic intent"), and the default stylesheet **inlined** —
 what an author pipes to a file and opens, matching the expectation set by `quarto render` /
 `pandoc -s` (with the toggle pointing the right way for this audience: standalone is the
 default, the fragment is the opt-in). The frame is the minimal document shell
@@ -184,6 +184,27 @@ them. The option surface:
 The pipeline accumulates diagnostics on the vfile (`file.message(...)` — the unified model);
 **every document-emitting command surfaces that one stream through three channels**, all consumed
 at one seam (`packages/cli/src/diagnostics.js`); no pipeline plugin knows channels exist.
+
+**A message is said in one way, to the run** (cause 4 of review 4; Ariel: "Why be clever. Just report what actually
+happened."). Every message the engine or a command makes about a document goes on a run's record, a file (a `VFile`),
+and nothing prints a message to the console beside it. The terminal, the summary and the page's record are each
+printed from that record. So the summary counts every message the terminal prints, and the page's record holds every
+message said before the page is written.
+- The engine's own warnings go on the run's file, with the node they are about (`interpreter.md` §11.1). A step or a
+  handler given no file has no record: it draws its mark on the page and says nothing.
+- What `render`, `build`, `import` and `import-jats` say of the files a page shows and links to goes on the run's file
+  before the page is written, so the page's record holds it: a file that is not there, a file outside the document's
+  folder, a picture in PDF of several pages or one that cannot be read (the command makes each SVG before it writes the
+  page). Its kind is `files:` and what happened, such as `files:not-found`. The files are written beside the page after
+  it. A page written to standard output says a file that is not there too.
+- What a website's build says of the whole site, about no one page, goes on a record of the site's main file. The
+  command prints that record once the site is written, before it says what it wrote.
+- What a live folder's build and a one-file page's build say of the files they hold goes on the build's own record. The
+  command prints it with the note of each address it fetched. The page says its run's own messages when it is opened.
+- What a command says of what it wrote ("Wrote …", "Copied …") is its result, on standard output. It is not a message.
+- A message moved onto the record keeps its words. The words the console needed to say who spoke (`[enscribe]
+  warning:`, `enscribe build (website):`, `enscribe build (--live):`) are gone: the record's channels say it, by the file,
+  the word `warning` and the kind, as for the JATS export's two events (below).
 
 1. **Terminal, as they occur.** Each document's messages print to stderr when that document's
    run completes — per-document granularity (once for a single document; per page as a website
@@ -294,8 +315,8 @@ a build or the browser's console does not know one; an issue number goes in a co
 code that makes the message. This holds for every message the engine and the builders print,
 including a website's build warnings and the live site's console warning, and for a placeholder's
 words on the page. No one place refuses such a message, as check 8 of the table compiler refuses
-one in a table: the messages are made in code at many places and reach the author three ways (this
-seam, the website builder's warnings, the live site's console), so the test that provokes a message
+one in a table: the messages are made in code at many places and reach the author two ways (this
+seam, which prints a website's build's warnings too, and the live site's console), so the test that provokes a message
 holds it. A pattern over the source cannot tell a message from a stylesheet's colour or a comment
 inside generated HTML. A thrown error the package makes only when its own code has drifted (a
 vocabulary or a dependency changed under it) may name the issue: it is a developer's message, and a
@@ -410,10 +431,13 @@ the file (#524).
 - `<config +quiet>` (per-document) clears `file.messages` **in-pipeline**
   (`enscribeQuietSuppression`), so all three channels are naturally silent for that document —
   the document opts out entirely, artifact included. It is applied at the tail of each phase that
-  makes messages: the transforms', the compiler's, and the JATS export's, which adds its own two
-  events after the run (#576). It does not reach `lift` or `lower`: it is applied after config
-  discovery, and the lift path runs neither. `--quiet` governs those two commands.
-- `--quiet` (per-invocation) silences the **terminal** channels (1 + 2) only. The artifact keeps
+  makes messages: the transforms', the compiler's, the JATS export's, which adds its own two
+  events after the run (#576), and the step that says what goes beside a page. It does not reach `lift` or `lower`: it is applied after config
+  discovery, and the lift path runs neither. `--quiet` governs those two commands. It clears the run's record only: what
+  a whole website's build, a live folder's build or a one-file page's build says is the build's own record, which only
+  `--quiet` silences.
+- `--quiet` (per-invocation) silences the **terminal** channels (1 + 2) only. It is a choice about printing the
+  record: the command prints none of it. Nothing else needs silencing, since nothing else prints a message. The artifact keeps
   its record (channel 3): #415's point is that the terminal can be ignored — the artifact
   travels with its provenance. For a command that writes source there is no channel 3, and
   `--quiet` changes nothing but the terminal: standard output and the `-o` file hold the same

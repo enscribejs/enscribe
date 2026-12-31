@@ -94,6 +94,7 @@ import { rowLengthFlags } from '../lib/table-rows.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { listKindWords, isListKindWord } from '../../core/list-kind.js';
 import { placeIn } from '../../core/content-places.js';
+import { notePlaceInOneForm } from '../lib/note-place.js';
 
 // F1/F14: "is this node a <config>?" derives from the vocab `category`, not a hand-coded
 // tagname check — the one place category is read is lib/vocab-categories.js. Parity today:
@@ -106,15 +107,15 @@ const CONFIGURATION_TAGS = tagnamesInCategory('configuration');
 // read from `book-part.md`'s `shorthand_expansions` block, the one list of a
 // book part's kinds and their names (ehtml-spelling.md, "A book's parts"; the
 // vocabulary's test holds it to the kinds). The build-time vocab generator
-// skips these (they have spaces in their expands_to values) so the expansion
-// has to happen at the gate.
+// skips these (each expansion gives a setting, `kwargs: { type: … }`, which an
+// alias cannot carry) so the expansion has to happen at the gate.
 //
 // Exported (Slice B / #190): the multi-file assembler resolves a `src` on any
 // of these tags (a book master's `<chapter src>`, `<preface src>`, …) exactly as
 // it resolves `<section src>`, so it keys off THIS list — one authority, no drift.
 export const BOOK_PART_SHORTHANDS = new Set(
   (VOCABULARY['book-part']?.shorthand_expansions ?? [])
-    .filter((entry) => entry.expands_to === `book-part type="${entry.shorthand}"`)
+    .filter(({ shorthand, expands_to: to }) => to.tagname === 'book-part' && to.kwargs?.type === shorthand)
     .map((entry) => entry.shorthand),
 );
 
@@ -163,7 +164,14 @@ const TAGNAME_ALIASES = new Map([
   ['figure', 'fig'],
   ['math', 'display-math'],
 ]);
-const shorthandRegistry = createShorthandRegistry({ reservedNames: RESERVED_NAMES });
+// The gate's shorthands are Enscribe's own, registered below as this module loads, before any document is read, so there
+// is no run to say a clobber or a reserved name to: either is a fault in this table, and it stops the load, as the other
+// checks of the code's own tables at load do (apparatus-allowlists.js, frameable.js, classify-doc-type.js). The
+// registry's later-wins+warn policy (format-words.md) is for a shorthand registered with a run's record to say it to.
+const shorthandRegistry = createShorthandRegistry({
+  reservedNames: RESERVED_NAMES,
+  warn: (words) => { throw new Error(`normalize-to-canonical: a built-in shorthand is registered wrongly, so the gate does not load: ${words}`); },
+});
 
 // Book-part family (slice 2): each book-part shorthand rewrites to
 // `<book-part type="<name>">`, gated on book context so `<glossary>`
@@ -291,8 +299,8 @@ for (const tag of MATH_ENVIRONMENT_TAGS) {
 }
 {
   const declared = (VOCABULARY['display-math']?.shorthand_expansions ?? [])
-    .filter((e) => e.expands_to !== 'display-math')
-    .map((e) => `${e.shorthand} → ${e.expands_to}`);
+    .filter((e) => e.expands_to.positional)
+    .map((e) => `${e.shorthand} → ${e.expands_to.tagname} ${e.expands_to.positional.join(' ')}`);
   const table = MATH_ENVIRONMENT_TAGS.map((tag) => `${tag} → display-math ${tag}`);
   if (declared.join('; ') !== table.join('; ')) {
     throw new Error(
@@ -1697,19 +1705,15 @@ const FORMAT_WORD_HOSTS = ['table', 'diagram', 'library', 'display-math'];
 // can never disagree with dispatch:
 //   - table   (handlers/table.js):   node.positional[0]
 //   - diagram (handlers/diagram.js): node.positional[0]
-//   - library (plugins/library-load.js): node.positional[0] ?? node.kwargs.format
+//   - library (plugins/library-load.js): node.positional[0]
 //   - display-math (handlers/math.js): node.positional[0], the environment word (#543)
+// A word's named spelling (`<library format=bibtex>`) is the word by then (readPositionalNames).
 // Returns null when no format word is present (the host uses its default —
 // e.g. a `<table>` with no format word, the raw-HTML escape hatch). If a handler's format
 // accessor ever changes, update this in lockstep.
 export function hostFormatWord(node) {
   const positional = node.positional?.[0];
-  if (positional != null && positional !== '') return positional;
-  if (node.tagname === 'library') {
-    const kw = node.kwargs?.format;
-    if (kw != null && kw !== '') return kw;
-  }
-  return null;
+  return positional != null && positional !== '' ? positional : null;
 }
 
 // A list's word is its kind (list.md, `type`): `ordered`, or none for a bulleted list. Any other word names no kind, and
@@ -2077,19 +2081,8 @@ function needsGateVisit(node) {
  * written with its bar or its slash (`<b | >`, `<b/>`) is whole as written. Asked of the tag's canonical name.
  */
 function leftWithoutCloser(node) {
-  if (!isEnscribeTag(node) || node.form !== 'short' || node.content != null || node.selfClosing || endsInSlash(node)) return false;
+  if (!isEnscribeTag(node) || node.form !== 'short' || node.content != null || node.selfClosing) return false;
   return !wholeWithoutCloser(canonicalTagname(node.tagname), node);
-}
-
-/**
- * An opener whose last character before its `>` is a slash, as `<aside width=a/>`. The finder reads it as closing
- * itself (parser/syntax.js, `scanOpenAttrs`: a slash before `>` leaves the tag to the named-tag tokenizer), while the
- * grammar reads the slash as the end of the last value (`width` is `a/`), so the node does not say `selfClosing`
- * (#962). It is written with its slash, as the finder read it. Lifespan: until #962 makes the two readings agree;
- * then `selfClosing` says it, and this goes.
- */
-function endsInSlash(node) {
-  return /\/\s*$/.test(node.rawArgs ?? '');
 }
 
 /** Such an opener as every opener left open is: its flag, with the one warning its handler says. */
@@ -2097,13 +2090,46 @@ function asLeftOpen(node) {
   return { ...node, type: 'enscribeTagError', form: 'long', content: '', error: NO_CLOSING_TAG, opener: `<${node.tagname}${node.rawArgs ?? ''}>` };
 }
 
-/** Merged per-node process: values on one line, promote (pre-alias, rule 1 above), then
+/**
+ * A cross-reference's target in one form (cause 6 of review 4): `@id`, the reference sign (xref.md, `target`). `target=id`
+ * is its old form, read as it. Both written, naming two places: the author asked for two, and a reference goes to one;
+ * the `@id` is followed, as it always was, and the run says so.
+ * @param {object} node - an `xref` tag
+ * @param {(words: string, node: object, origin: string) => void} say
+ */
+function xrefTargetInOneForm(node, say) {
+  const target = node.kwargs?.target;
+  if (target === undefined) return;
+  const at = node.atRefs?.[0];
+  if (at !== undefined && at !== target) {
+    say(`\`<xref @${at} target=${target}>\`: two places are given; the reference goes to \`@${at}\`, and \`target=${target}\` is not used.`,
+      node, 'normalize-to-canonical:xref-two-targets');
+  }
+  if (at === undefined) node.atRefs = [String(target)];
+  delete node.kwargs.target;
+}
+
+/**
+ * The settings a tag reads in more than one form, written in their one form, so a step after the gate reads one (cause 6
+ * of review 4): a note's place (lib/note-place.js) and a cross-reference's target. By the name the gate gives the tag.
+ */
+function settingsInOneForm(node, file) {
+  const say = (words, at, origin) => file?.message?.(words, at, origin);
+  const tag = canonicalTagname(node.tagname);
+  if (tag === 'note') notePlaceInOneForm(node, say);
+  else if (tag === 'xref') xrefTargetInOneForm(node, say);
+}
+
+/** Merged per-node process: values on one line, promote (pre-alias, rule 1 above), the settings in their one form, then
  *  dispatch. A node with no rule returns itself — walkNormalize's identity-splice path,
  *  whose descent is identical to the non-match branch. */
 function promoteThenNormalize(node, file, run) {
   if (leftWithoutCloser(node)) return asLeftOpen(node);
   if (isAuthoredTag(node)) valuesOnOneLine(node, file);
-  if (isEnscribeTag(node)) promoteNodeBareBooleans(node, file);
+  if (isEnscribeTag(node)) {
+    promoteNodeBareBooleans(node, file);
+    settingsInOneForm(node, file);
+  }
   return isNormalizable(node) ? normalizeNode(node, file, run) : node;
 }
 

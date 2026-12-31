@@ -43,6 +43,7 @@ import { run as runCitationJsInPart } from './citation-js-in-part.test.js';
 import { run as runReadFailure } from './read-failure.test.js';
 import { run as runFileNotFound } from './file-not-found.test.js';
 import { run as runEmptyBook } from './empty-book.test.js';
+import { run as runBookWithoutTitle } from './book-without-title.test.js';
 import { run as runAssetLoad } from './plugins/asset-load.test.js';
 import { run as runAssetWarnings } from './plugins/asset-warnings.test.js';
 import { run as runAssetCells } from './asset-cells.test.js';
@@ -266,6 +267,7 @@ const suites = [
   ['read-failure',                 runReadFailure],
   ['file-not-found',               runFileNotFound],     // #919: a file that is not there, from the disk as from the web
   ['empty-book',                   runEmptyBook],        // #931: a book with no chapters yet, on every surface
+  ['book-without-title',           runBookWithoutTitle], // reply 93: a book with no title shows none, and no "Book"
   ['plugins/asset-load',           runAssetLoad],
   ['plugins/asset-warnings',       runAssetWarnings],
   ['asset-cells',                  runAssetCells],

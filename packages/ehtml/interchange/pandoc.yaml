@@ -449,7 +449,7 @@ import:
     to: list
     message: The space between a list's items is not kept.
     limit: language
-    note: A flag on `<list>` for it is ruled and not built (#484).
+    note: The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).
   - id: ordered-list
     from: OrderedList
     example: |-
@@ -505,7 +505,7 @@ import:
     to: list[type=ordered]
     message: The space between a list's items is not kept.
     limit: language
-    note: A flag on `<list>` for it is ruled and not built (#484).
+    note: The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).
   - id: definition-list
     from: DefinitionList
     example: |-
@@ -2714,26 +2714,7 @@ export:
     limit: format
     back: note
     round-trip: degrades
-  - id: note-margin-placement
-    from: note[placement=margin]
-    example: |-
-      A definition<note placement=margin | A margin note.> and more.
-    disposition: degrades
-    to: Note
-    message: "A margin note is written as a footnote."
-    limit: format
-    back: note
-    round-trip: degrades
   - id: note-end
-    from: note[placement=end]
-    example: |-
-      A claim<note placement=end | An endnote.> and more.
-    disposition: maps
-    to: Note
-    back: note
-    round-trip: maps
-    note: "Pandoc's tree has one kind of note, and each writer places it; `placement` does not come back."
-  - id: note-end-position
     from: note[position=end]
     example: |-
       A claim<note position=end | An endnote.> and more.

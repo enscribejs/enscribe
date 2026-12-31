@@ -77,6 +77,22 @@ function holds(node, name) {
 
 const listOf = (words) => words.split(/, | and | or /);
 
+/**
+ * The name the shorthand reads a setting under, after the gate (ehtml-spelling.md, "One to one": a tree has one spelling,
+ * and the shorthand keeps its many): its own, or the one the gate writes it as (a note's `placement` is its `position`,
+ * lib/note-place.js). The reader of HTML reads it as the shorthand's (documentation.md, rule 10).
+ */
+function nameAfterTheGate(name, setting) {
+  let found = null;
+  (function walk(node) {
+    if (found) return;
+    if (node.type === 'enscribeTag' && node.tagname === name) { found = node; return; }
+    for (const child of node.children ?? []) walk(child);
+    if (Array.isArray(node.content)) for (const child of node.content) walk(child);
+  })(liftToCanonicalMdast(`<${name} ${setting}=v1>x</${name}>`, { file: { data: {}, message: () => {} } }));
+  return Object.entries(found?.kwargs ?? {}).find(([, value]) => value === 'v1')?.[0] ?? setting;
+}
+
 export function run_tests() {
   const sections = inHtmlLines();
   const faults = [];
@@ -121,8 +137,11 @@ export function run_tests() {
     }
     if (!namedWords.length) says(false, '', 'With its word');
     says(flags.length > 0, `${flags[0]}="false"`, 'A flag that is off');
-    const kinds = (entry.shorthand_expansions ?? []).map((k) => [k, /^(\S+) (\S+)="([^"]*)"$/.exec(k.expands_to)])
-      .filter(([, m]) => m);
+    // A kind: an expansion that gives one setting and no word, read from its fields (`expands_to: { tagname, kwargs }`),
+    // as [the expansion, [, its tag, the setting, its value]].
+    const kinds = (entry.shorthand_expansions ?? [])
+      .filter((k) => !k.expands_to.positional && Object.keys(k.expands_to.kwargs ?? {}).length === 1)
+      .map((k) => [k, [null, k.expands_to.tagname, ...Object.entries(k.expands_to.kwargs)[0]]]);
     const named = kinds.filter(([k]) => k.html_name);
     says(named.length > 0, `Its kinds have tags of their own: ${named.map(([k]) => `<${k.html_name}>`).join(', ')}.`,
       'Its kinds have tags');
@@ -166,7 +185,8 @@ export function run_tests() {
         if (!readBack(`<${html}>x</${html}>`, name)?.positional?.includes(value)) lost.add(`${name} ${value}`);
       }
     }
-    // Every other setting and flag keeps its name: written with it, it reads back under it.
+    // Every other setting and flag keeps its name: written with it, it reads back as the shorthand reads it, under its
+    // name, or under the one the gate writes it as (nameAfterTheGate).
     const other = [...Object.keys(attrs.kwargs ?? {}), ...flags].filter((k) => !claimedWords.includes(k) && !items.some((p) => p.name === k)
       && k !== claimedKey && !children.some(([c]) => c === k) && k !== rootSays?.[1]);
     if (other.length && !sameNames) fault(`it does not say that ${other.join(', ')} keep their names`);
@@ -174,14 +194,14 @@ export function run_tests() {
     for (const k of other) {
       const flag = flags.includes(k);
       const tag = readBack(`<${entry.html_name} ${k}="${flag ? 'false' : 'v1'}">x</${entry.html_name}>`, name);
-      const ok = flag ? tag?.booleans?.[k] === false : tag?.kwargs?.[k] === 'v1';
+      const ok = flag ? tag?.booleans?.[k] === false : tag?.kwargs?.[nameAfterTheGate(name, k)] === 'v1';
       if (!ok) lost.add(`${name} ${k}`);
     }
     for (const [k, m] of kinds) {
       const html = k.html_name ? `<${k.html_name}><emd-title>T</emd-title><p>x</p></${k.html_name}>`
         : `<${entry.html_name} ${m[2]}="${m[3]}"><emd-title>T</emd-title><p>x</p></${entry.html_name}>`;
       if (readBack(html, m[1], 'emd-book')?.kwargs?.[m[2]] !== m[3]) {
-        fault(`the reader does not read ${html} as ${k.expands_to}`);
+        fault(`the reader does not read ${html} as ${m[1]} ${m[2]}="${m[3]}"`);
       }
     }
     if (entry.html_words === 'arguments') {

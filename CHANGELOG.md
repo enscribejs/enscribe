@@ -41,11 +41,14 @@ a new warning, or after which a script that calls the package must change.
 | A picture in a table's cell, a table's caption or a box in `ch/one.emd`, named from the main file's folder: `ch/mug.png` | A picture a chapter names is looked for in the chapter's folder there too. | Write the name from the chapter's folder: `mug.png`. |
 | `<include src=part.emd />` inside a box, a quotation or a list item showed as typed, with "unknown tag" | An include is followed only on a line of its own, outside any tag. Elsewhere a box says it is not followed, and the run says so once, with its line. | Put the include on a line of its own, or move the box with its text into the included file. |
 | A chapter in its own file with no title was headed "Title Missing", and its page was `title-missing.html` | It has no title: where chapters are numbered, its number stands alone, and its page is named from its id, or `chapter.html`. | Give it a title: `<chapter src=one.emd \| Origins>`, or `<title \| Origins>` in the file's `<meta>`. |
+| A book with no title was called "Book" on its cover, in its chapter list and in every tab | It shows no title. A chapter page's tab names the chapter alone, and the cover's tab the main file's name. | Give the book a title in its `<meta>`. |
 | **A website** | | |
 | A page's address came from its place in the menu: `about/known-rough-edges/` | A page is built where its file stands: `guide/intro.emd` at `guide/intro.html`, a folder's `index.emd` at `guide/`. Old addresses are not forwarded. | Change links from other sites. To keep a folder's address, keep the page as `index.emd` in that folder. |
 | The menu's first page was the home page; `+homepage` was not read | The page whose menu item carries `+homepage` is the home page. With no item marked, the first page is. | Mark the home page's item `+homepage`, or remove a mark you do not mean. |
 | A page titled "Résumé and Café" was `r-sum-and-caf.html`; a title in Greek gave `section.html` | The page's name keeps its title's letters: `résumé-and-café.html`. | Change links from elsewhere to such a page. |
 | A `<title>` written indented in a website's `<meta>` was not read, and the site was named "Enscribe" | The site shows that title in its bar and its tab. | Nothing, unless a script read the name "Enscribe". |
+| A website with no title said "Enscribe" in its bar and in every tab | Its bar shows no title, and a page's tab says the page's own title. | Give the site a title in its main file's `<meta>`. |
+| A page with no title in its `<meta>` was named by the first title in its file, a figure's or a box's; a `<meta slug=…>` anywhere in its text named it | It takes its menu label, and its tab says its file's name; only the `slug=` of its own `<meta>` names it. | Give the page a title in its `<meta>`. |
 | A page kept in a folder took every file of that folder into the built site | The build publishes only the files the pages show or link to, and the whole `assets/` folder. A table's data file, whose rows are written into the page, is not published. | Put a file that no page names, but that should be published, in `assets/`. |
 | Two pages, or a page and a file the build writes, landing at one place: one was written over the other, with no warning | The build stops before it writes anything, and names both. | Rename one of the two. |
 | A `<config>` after a page's item in the menu also set the site's settings | It sets that page's settings only. | Write the site's settings (`+editable`, `+sidebar`) above the menu. |
@@ -89,6 +92,7 @@ a new warning, or after which a script that calls the package must change.
 | **Figures, notes, mathematics and boxes** | | |
 | `<fig src=cup.png \| A cup>` read "Figure 1."; tables, equations, theorems, definitions, examples and minipages were numbered with no label; a table with no caption read "Table 1." | An item is numbered only with a label (`#fig:cup`), with numbering on for its kind, or with `+numbered`. A theorem with no number reads "Theorem." | Add a label, or write `<config +number-figures +number-tables +number-equations +number-theorems +number-definitions +number-examples +number-minipages />`. |
 | A box, a remark or a proof with a label had no number, and a reference to it printed the end of its label ("one") | It is numbered, and a reference prints "remark 1". | Write `-numbered` on it to keep the 0.5.1 look. |
+| `<note placement=foot position=margin>`: one of the two was dropped without a word | It is placed by `placement`, and the run says that `position` was not used. | Write one place: `position=foot`. |
 | `<$$ #eq:mass \| E = mc^2 $$>` or `<$ .key \| x $>`, written by hand or by `lift` or `enscribe import` | `<display-math #eq:mass>E = mc^2</display-math>`, `<inline-math .key>x</inline-math>`: a sign takes no settings. The old form shows KaTeX's red error, and a reference to its label is said not found; nothing says why. | Search for `<$$ #`, `<$$ -` and `<$ .`, and rewrite each as the named tag. |
 | `$$x^2$$` in a sentence was a small formula in the line | It is a centred display, as `<$$x^2$$>` is. | Write `$x^2$` for a formula in the line. |
 | `<eqnarray>` set its rows in pairs of columns | It sets three columns, right, centre and left, as LaTeX does. | Nothing; check that the rows line up as you want. |
@@ -103,6 +107,7 @@ a new warning, or after which a script that calls the package must change.
 | Words before a list's first item were lost; a heading in an item took in the rest of the list; `<li>` outside a list showed as `<list-item \| >` | Words before the first item stand before the list, with a warning. A heading in an item is an ordinary line, with a warning. `<li>` outside a list shows as written, with a warning. | Move such words and headings out of the list. |
 | **The title block** | | |
 | A stylesheet that names `meta[data-document-type]` | The title block is `<title-block>`. | Write `title-block`. |
+| A `<title>` written at the top of the file, outside the `<meta>`, was on no page, and only the tab showed it | It heads the page. | Take it out if it was not meant to show, or move it into the `<meta>`. |
 | `<author \| Jane Goodall>` gave bare text inside `<author>` | `<author><name>Jane Goodall</name></author>`. `lift` and `enscribe import --emd` write `<name \| Jane Goodall>` inside the author. | Change a stylesheet or script that reads the author's text. |
 | `<license href=… \| CC BY 4.0>` in `<meta>` showed in the title block as bare words | It stands at the end of the page, under "Reuse", as a link. In the HTML it is the last child of `<article-back>` or `<book-back>`. | Change a stylesheet that styled it in the title block. |
 | A heading inside an abstract was listed in the contents and had an address | It is not listed, and has no `#` link and no id unless you write one. | Give it an id if a link points to it. |
@@ -118,6 +123,8 @@ a new warning, or after which a script that calls the package must change.
 | Node.js 22 | Enscribe needs Node.js 22.12 or later. On an older Node 22, npm warns at install, and a page whose music is drawn at build time stops. | Install Node.js 22.12 or later. |
 | `enscribe lift` and `lower` wrote a code block as a Markdown fence, `@fig:x` in quotes, a link with `href=`, on/off settings bare, and a box holding a `$$` formula as `<aside \| <$$x^2$$>>` | They write `` <``` python \| `` with the code on the lines after it, values without quotes, a `\|` only where needed, `<a https://… \| words>`, on/off settings with their sign, and the box's tags on lines of their own. Both print a render's warnings. | Change a script that reads their output. |
 | `enscribe build` printed none of a render's warnings; an unknown escape such as `\q` was marked on the page only | `render` and `build` print these warnings in the terminal, each with its line. | Change a script that expects a quiet run. |
+| Lines beginning `[enscribe] warning:`, `enscribe build (website):` or `enscribe build (--live):` | Each is a line of the run, under its file, counted in the summary. | Change a script that matched those words. |
+| `enscribe lift` wrote `<note placement=foot>` and `<xref target=sec:a>` | It writes `<note position=foot>` and `<xref @sec:a>`. | Nothing: the page is the same. |
 | A Markdown link, picture or footnote shown as typed, `<img>`, `<h1>`, a ```` ```{r} ```` block or a `\label` in mathematics: nothing was said | The run says so once in each file, and says what to write. | Write what the tip says. |
 | A message about a chapter's file named the main file; one about `/parts/intro.emd` or `parts/my%20intro.emd` named it so | Each message names its file from the folder the command was given: `book/ch1.emd`, `paper/parts/intro.emd`, `paper/parts/my intro.emd`. The page's record of warnings (`data-enscribe-diagnostics`) names no folder of your computer. | Change a script that reads the messages or the record. |
 | An error Enscribe did not expect printed a page of program detail | It prints one line. `ENSCRIBE_STACK=1` prints the detail. | Set `ENSCRIBE_STACK=1` when you need it. |
@@ -132,11 +139,16 @@ a new warning, or after which a script that calls the package must change.
 | `assign({ position })` in `…/core/registry.js`; `onCollision` given `position` | `assign({ node })`, and `onCollision` is given `node`. A call with `{ position }` gets no error, but its entry has no position. | Pass `{ node }`. |
 | The parser's tree (`@enscribejs/enscribe/parser`) read the emphasis, code and tags in a Markdown table's cell | A cell holds its words as one piece of text: `\| *a* <b \| x> \|` gives `*a* <b \| x>`. | Run the whole pipeline (`buildEnscribePipeline`) to have a cell read. |
 | `liftToCanonicalMdast` gave a formula written between two `$$` lines alone | The formula stands in a paragraph of its own. | Change a script that expects it alone. |
+| `WEBSITE_NAV_CSS`, `SHELL_ACTIONS_CSS` and `WEBSITE_SHELL_CSS` | `websiteNavCss()` and `shellActionsCss()`; `WEBSITE_SHELL_CSS` is gone. | Call the functions. |
+| `buildSingleFile` and `buildLiveFolder` printed their warnings and took `warn`; `discoverWebsitePages` returned the list of pages | They print nothing, and their result's `record` holds what they say; `discoverWebsitePages` returns `{ pages, title }`. | Read the `record`; take `pages`. |
+| `file.data.enscribeConfig` gave an on/off setting as `'true'` or `'false'` | `true` or `false`. | Compare with the values. |
+| In `@enscribejs/ehtml`, `expands_to` was a string, `book-part type="chapter"` | `{ tagname: 'book-part', kwargs: { type: 'chapter' } }` | Read its fields. |
 
 ### Writing a book
 
 - In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: in a book that numbers its headings, its heading reads "Part I", and the chapters are numbered straight through the book. In 0.5.1, a part took a chapter's number, and every chapter after it was numbered one higher.
 - A chapter, a section or another part kept in its own file with no title has none: where the book numbers its chapters, its number stands alone, and a `<title>` in the file's `<meta>` gives it its title. In 0.5.1, it was headed "Title Missing", and its page was `title-missing.html`.
+- A book with no title shows none: its cover has no title, built and live, and its chapter list no link to the cover above its chapters. In 0.5.1, the book was called "Book" on its cover, in its chapter list and in every tab.
 - In a book whose figures are numbered by chapter, every numbered kind counts within its chapter, and one in an appendix carries the appendix's letter ("Figure A.1"). In 0.5.1, an appendix went on with the last chapter's number ("Figure 2.3"), and boxes counted through the whole book; `<config counter-reset-scope=none />` gives one count through the book.
 - An include, `<include src=part.emd />`, is followed only on a line of its own, outside any tag, quotation or list item. One written inside a box, a list item or a line of text shows a box with one sentence where it stands, and the run says so; in 0.5.1, it showed as typed and was called an unknown tag.
 - A file name that starts with `/`, such as `/img/plot.png`, is read from the project's folder (the folder of the article, the book's main file or the website's main file), in every file and on every page. A full path of the computer, such as `/home/me/zotero.bib`, is not read: copy the file into the project, or name it with `../`.
@@ -165,6 +177,8 @@ a new warning, or after which a script that calls the package must change.
 - A page's file name keeps the accents and the scripts of its title: "Résumé and Café" is `résumé-and-café.html`, where 0.5.1 wrote `r-sum-and-caf.html`, and a title in Greek gives a Greek name, where 0.5.1 wrote `section.html`.
 - A page name made from a very long title is cut at a word within 80 characters, and the run says so; in 0.5.1, a title of about 250 letters stopped the build. A name leaves out characters that show nothing, and a chapter titled only with signs (—) is named from its id.
 - A `<title>` written indented in a website's `<meta>` is read as the title: the site shows its own name in its bar and its tab. In 0.5.1, the site was named "Enscribe".
+- A website with no title shows no title in its bar, built and live; in 0.5.1, the built site said "Enscribe" there and in every tab.
+- A website's page is named by the `slug=` of its own `<meta>`: a `slug=` shown in a code block is the page's words, and a quoted `slug="My Page"` is read whole. In 0.5.1, a `<meta slug=…>` anywhere in the page's text named it.
 - The home page is the page whose menu item carries `+homepage`, as in `<item +homepage src=welcome.emd | Welcome>`; with no item marked, it is the menu's first page, as in 0.5.1.
 - A footer written once in the main file, `<footer src="footer.emd" />`, shows under every page, built and live, and its links, pictures and cross-references work from every page. In 0.5.1, the built site showed no footer, and the live copy said "footer failed to load".
 - A footer that holds something that belongs to one page (a heading, a note, a numbered figure) gets one warning.
@@ -245,6 +259,7 @@ a new warning, or after which a script that calls the package must change.
 - A cross-reference is written `<xref @fig:cup>`, and its label word is set with `xref-prefix-fig`. 0.5.1's `<ref @fig:cup>` and `ref-prefix-fig` now get the warnings for an unknown tag and an unknown setting.
 - A cross-reference with no words of its own, pointing to an unnumbered figure, table, equation, statement, box or listing, shows a short underlined blank that links to the target. Give it words: `<xref @fig:off | the cup>`; in 0.5.1, it showed the end of the label ("off").
 - `<xref @term:otter>` links to that glossary entry and shows its term, "Otter". In 0.5.1, it showed an error mark.
+- A cross-reference's target is its `@id`: `enscribe lift` and `lower` write `<xref target=sec:a>` as `<xref @sec:a>`. A reference given both an `@id` and another `target=` follows the `@id`, and the run says so.
 - A link to an entry of the list, `<a href=#ref-KEY>`, gets no warning. In a book cut into pages or on a website, it goes to the page that holds the entry.
 - `citation-style` takes `apa` (the default), `vancouver`, `harvard1`, or a CSL style file, such as `<config citation-style=styles/nature.csl />`, and every style is written in English. Another name, such as `ieee` or `chicago-author-date`, gets a warning and the page shows APA; 0.5.1 accepted such a name without a word.
 - In a numbered style such as `vancouver`, each citation shows its work's number, in the order the document first cites the works. In 0.5.1, every citation read (1).
@@ -281,6 +296,7 @@ a new warning, or after which a script that calls the package must change.
 - Every note shows. In 0.5.1, on a wide screen a note set in the margin hid all the others, and a chapter's own page or a book's cover lacked the notes listed elsewhere.
 - A note's number sits against the word before it, "every prime.¹", on the page and in an article's JATS export; in 0.5.1, a space stood before the number.
 - After a note in the margin, the space before the next word stays: "three seasons.¹ Each count"; in 0.5.1, the words ran into the note's number.
+- A note's place is `position` (`end`, `foot` or `margin`), and `placement` is another name for it; `enscribe lift` and `lower` write `position`. A note given two places, `<note placement=foot position=margin>`, is placed by `placement`, and the run says which it used; in 0.5.1, the other was dropped without a word.
 - In the list of notes, each note's number, words and arrow back sit on one line, as in a printed footnote. A numbered list inside a note shows its numbers and its indent; in 0.5.1, it showed neither.
 - An `<endnotes />` written in a document's main file gathers the notes where it stands, with `enscribe build` as with `render`, live and on a website; in 0.5.1, the build showed a box there saying the placement was "deferred".
 - The page sets an `<eqnarray>` (or `<math eqnarray>`) as LaTeX does, in three columns (right, centre, left), so the right-hand sides line up; in 0.5.1, it set the rows in pairs of columns.
@@ -311,6 +327,8 @@ a new warning, or after which a script that calls the package must change.
 ### The title block
 
 - A document's title and subtitle in its `<meta>` can hold mathematics, emphasis, code and links, read as the text's words are.
+- A `<title>` you write is shown: one at the top of the file outside its `<meta>`, or before the first chapter, heads the page, and one on a line of the `<meta>` with another tag is shown too. A second title stands under the first, and the run says so. In 0.5.1, such a title was on no page, and only the tab showed it.
+- A file's own title is the one in its `<meta>`: a file with no title there is not named by the title of a figure, a box or a Quarto callout in it.
 - Under a document's title, each author is a row: the name, then beside it each affiliation and the email, one to a line, as Quarto shows them. The date and the keywords (after "Keywords:") each have a line of their own; in 0.5.1, all of these ran on as one line.
 - An editor is a row like an author's, marked "Editor" or with its role: `role=series-editor` shows "Series editor". In 0.5.1, nothing told an editor from an author.
 - A document's licence, `<license href=… | CC BY 4.0>` in its `<meta>`, stands at the end of the page, after the notes and the references, under "Reuse", and its name is a link. In 0.5.1, it stood in the title block as bare words, with no link.
@@ -323,6 +341,7 @@ a new warning, or after which a script that calls the package must change.
 
 ### The page, as its reader sees it
 
+- The browser's tab repeats the title the page shows. With no title, it shows the file's name without its ending (`notes`, where it was `notes.emd`); with no file, as in the browser's editor, `Enscribe Document`. On a built website, a page's tab says its own title, then the site's; in 0.5.1, it said the page's menu label.
 - Every heading has an address and a `#` beside it that links to it. `<config heading-links=false />` hides the `#`, and a link to the heading still lands on it.
 - A heading's address keeps the accents and the scripts of its words: "Résumé" is `#sec:résumé`, where 0.5.1 gave `#sec:r-sum`. An id you write yourself never changes.
 - A page follows the browser's own text size, and the gear's text size applies on top, on a phone too. In 0.5.1, a page stayed at 16 pixels, and the gear's text size did nothing on a phone.
@@ -385,6 +404,7 @@ a new warning, or after which a script that calls the package must change.
 - JATS: an import numbers an item only where its `<label>` gives a number ("Figure 1"); in 0.5.1, every figure, table and equation was numbered.
 - Every import keeps what a figure holds besides its picture (a table, code, words, panels), every picture of a figure made of several, and the mathematics and emphasis of a table's caption and a theorem's name.
 - Every import says more about what it leaves out: the words of a left-out LaTeX command, a `\footnotetext` Pandoc drops, a Word file's heading numbers and the words of a text box in a cell or a note, and a picture in PDF, EPS, PS, EMF or WMF, with what to do.
+- `enscribe import-jats --help` says what the import reads: the title block, sections, lists, quotations, formulas, figures, tables, boxes, statements, code, notes, cross-references, citations with their list of references, and appendices. In 0.5.1, it said that citations, formulas, figures and tables were dropped with a note.
 - `enscribe import` says when a picture named by a full path of the computer (`/home/me/fig.png`) is not in the project, and how to bring it in. An import into another folder takes its pictures with it.
 - A file that asks for every work (`nocite: "@*"`, `\nocite{*}`) imports as `<bibliography references-from=library />`, and an export gives the same request back.
 - An import writes `<bibliography />` where Pandoc places the list of references, takes its title from the heading over it or from `reference-section-title`, and writes no `bibliography-heading`.
@@ -398,6 +418,8 @@ a new warning, or after which a script that calls the package must change.
 
 ### The command line
 
+- Every warning a command prints is one of the run's messages: the terminal shows it under its file, the summary counts it, and a page's record holds it. No line begins with `[enscribe] warning:`, `enscribe build (website):` or `enscribe build (--live):` any more, and `render` to standard output now says a missing picture. A `<config +quiet />` document no longer prints what `render` and `build` say of its files; `--quiet` still prints nothing.
+- A book built as separate pages with no `-o` folder is refused before its pages are made; in 0.5.1, the refusal came after them, with their warnings.
 - Enscribe needs Node.js 22.12 or later; 0.5.1 asked for Node.js 22. On an older Node 22, npm warns at install, and a page whose music is drawn at build time stops with an error.
 - Commands end without Node's two warning lines about `punycode`; in 0.5.1, Node 22 before 22.14 printed them after every command.
 - When a command cannot go on, it says why in one line; when the cause is a fault inside Enscribe, a second line says so and asks for a report. `ENSCRIBE_STACK=1` adds the stack trace; in 0.5.1, a page of program detail followed every unexpected error.
@@ -424,6 +446,7 @@ a new warning, or after which a script that calls the package must change.
 - `enscribe lower` writes a link with its address first, `<a https://example.org | words>`; in 0.5.1, it wrote `href=`.
 - `enscribe lift` and `lower` write a list's `reversed` with its sign, after its settings: `<list ordered start=3 +reversed>`. In 0.5.1, they wrote the bare word first.
 - `enscribe lift` and `lower` write a box, a quotation, a list item or a theorem that holds only a `$$` formula the same way every run, with `<aside>`, `<$$x^2$$>` and `</aside>` on lines of their own; in 0.5.1, each run rewrote it.
+- `enscribe lift` and `lower` write a setting whose value ends in `/` in quotation marks, `width="a/"`, so a box written over lines keeps its words. They wrote it bare, `<aside width=a/>`, which reads as a box that closes itself: the box came back empty, and its paragraphs stood after it.
 - `enscribe lift`, `lower` and the Pandoc export read words indented inside a tag as words, not as code; `lift` keeps an indented `<aside>` body, and a `<table md>` in it, as written.
 - Enscribe installs semver 7.8.6 and reads HTML with parse5 8.1.1, which mend two security advisories. In 0.5.1, two low surrogates in a row, which only the editor or a script can pass, stopped a render or broke a formula.
 
@@ -441,6 +464,10 @@ a new warning, or after which a script that calls the package must change.
 - In `@enscribejs/ehtml`, each element an author writes has `html_name`, its name in a document written in HTML (`emd-fig`, or HTML's own `code` for `inline-code`). New fields `html_name_whole`, `html_counterparts`, `html_key`, `html_words`, `shows_as` and `list_element` describe more of each element.
 - In `@enscribejs/ehtml`, three examples of `<note>` hold only the example's HTML, so `data.js` is about a third smaller: 353 KB, where it was 541 KB.
 - `loadRows`, in `@enscribejs/ehtml/interchange`, takes no `complete` option: every converter is held to its whole table.
+- `WEBSITE_NAV_CSS` and `SHELL_ACTIONS_CSS` are the functions `websiteNavCss()` and `shellActionsCss()`, and `WEBSITE_SHELL_CSS` is gone: the styles and scripts of a page's parts are files in `src/interpreter/assets/page-parts/`, where they were strings in its scripts.
+- `buildSingleFile` and `buildLiveFolder` (`@enscribejs/cli/build-live`) print nothing and take no `warn`: what they say is in the `record` of their result. `discoverWebsitePages` returns the site's pages and its title, `{ pages, title }`, where it returned the list of pages.
+- A program that reads the run's settings (`file.data.enscribeConfig`) gets an on/off setting as `true` or `false`, where it got the words `'true'` and `'false'`.
+- In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string, `book-part type="chapter"`. Every setting's entry has a `summary`, one sentence for an author, and `<config>`'s entry has no `kwargs`: its words are in `enscribe_attributes.notes`.
 
 ## 0.5.1 — 2026-12-15
 

@@ -1,23 +1,14 @@
-// #218: config-driven contents-listing CSS (notes/specs/toc-and-numbering.md).
-//
-// Injected as a scoped <style> ONLY when a `<config toc>` listing is rendered (index.js
-// gates it on the applyConfigToc shape). A document without `<config toc>` gets nothing
-// added — the listing is opt-in / additive, so existing fixtures and the inlined-CSS
-// goldens stay byte-identical. A STRING CONSTANT, not an fs read, so the browser bundle
-// stays fs-free (matching MARGIN_CSS / SCROLL_SPY_JS).
-//
-// Reuses the `--enscribe-*` tokens from the consumer's default.css, and its page's columns
-// (notes/specs/page-columns.md) for where a sidebar stands.
-//
-// Three placements:
-//   - body (default): `.enscribe-contents` — an in-flow block at the top of the body,
-//     shown in full. NOT a `.enscribe-toc`, so the sidebar rules never touch it.
-//   - left, right: the listing stands in the box of that margin (applyConfigToc), which
-//     default.css lays out and keeps in place.
-// A left/right listing is `.enscribe-toc--collapsible`: its per-parent nested <details>
-// give toc-expand its initial collapse (baked at build time), interactive on desktop.
+/* page-parts/toc-config.css — the contents list that config's `toc` asks for (#218; notes/specs/toc-and-numbering.md).
+ * A page carries it only when such a list is written (interpreter/index.js, injectToc). It reads default.css's
+ * `--enscribe-*` tokens, and its page's columns (notes/specs/page-columns.md) for where a sidebar stands.
+ *
+ * Three places:
+ *   - body (the default): `.enscribe-contents`, a block at the top of the text, shown in full. Not a `.enscribe-toc`,
+ *     so the sidebar's rules never touch it.
+ *   - left, right: the list stands in the box of that margin (applyConfigToc), which default.css lays out and keeps in
+ *     place. Such a list is `.enscribe-toc--collapsible`: its nested details elements give toc-expand its first collapse,
+ *     set when the page is built. */
 
-export const TOC_CONFIG_CSS = `
 /* Body listing — an in-flow contents block, after the title block, shown in full. */
 .enscribe-contents {
   font-family: var(--enscribe-font-sans);
@@ -58,4 +49,3 @@ export const TOC_CONFIG_CSS = `
   list-style-position: outside;
 }
 .enscribe-toc--collapsible .enscribe-toc-sub-summary a { display: inline; }
-`;

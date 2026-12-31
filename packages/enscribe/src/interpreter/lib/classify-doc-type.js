@@ -52,6 +52,19 @@ const HANDLED_DOC_TYPES = ['article', 'book', 'book-part', 'website'];
 }
 
 /**
+ * A document's title block: the first `<meta>` enscribeTag among the tree's top-level children, not one inside another
+ * tag. The ONE rule of where a document's `<meta>` stands: its `type` (classifyDocType, below), its title (titleOfMeta,
+ * lib/section-kinds.js; title.md, "Semantic intent") and a website page's fixed name, its `slug` (website.md, "Page
+ * identity"). Null when the document has none.
+ *
+ * @param {import('mdast').Root|null|undefined} tree - a PARSED tree
+ * @returns {object|null}
+ */
+export function titleBlockOf(tree) {
+  return (tree?.children ?? []).find((n) => isEnscribeTag(n, 'meta')) ?? null;
+}
+
+/**
  * Classify a parsed document tree by its `<meta type>`. The ONE rule: find the first `<meta>`
  * enscribeTag among the tree's top-level children, read `type`, validate against DOC_TYPES, fall
  * back to DEFAULT_DOC_TYPE. Pure — no VFile, no mutation. The caller decides what to do with the
@@ -64,7 +77,7 @@ const HANDLED_DOC_TYPES = ['article', 'book', 'book-part', 'website'];
  *   is no `<meta>` or no `type`); `known` is whether `raw` is a declared class; `metaNode` is the node.
  */
 export function classifyDocType(tree) {
-  const metaNode = (tree?.children ?? []).find((n) => isEnscribeTag(n, 'meta')) ?? null;
+  const metaNode = titleBlockOf(tree);
   const raw = metaNode?.kwargs?.type ?? null;
   const known = raw != null && DOC_TYPES.has(raw);
   return { type: known ? raw : DEFAULT_DOC_TYPE, raw, known, metaNode };

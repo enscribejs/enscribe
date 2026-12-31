@@ -106,6 +106,7 @@
 //     elements. See src/interpreter/dsl/registry.js and notes/specs/render-quality.md §9.
 
 import { plainWords } from './lib/plain-words.js';
+import { titleOfMeta } from './lib/section-kinds.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -133,7 +134,8 @@ import { enscribeHeadingAddresses } from './plugins/heading-addresses.js';
 import { smartTypography } from './smart-typography.js';
 
 import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, contentAttributesOf, fenceLanguage, leadingChildOf, isBookDocType } from './plugins/normalize-to-canonical.js';
-import { classifyDocType } from './lib/classify-doc-type.js';
+import { enscribeTitleBlock } from './plugins/title-block.js';
+import { classifyDocType, titleBlockOf } from './lib/classify-doc-type.js';
 import { sourceConstructs } from './lib/source-constructs.js';
 import { enscribeDocTypeResolve } from './plugins/doc-type.js';
 import { enscribeConfigDiscovery } from './plugins/config-discovery.js';
@@ -226,43 +228,36 @@ import { readConfigBool } from './lib/config-helpers.js';
 // #33 / #333: the margin column. applySidenotes relocates margin-note content into
 // the margin — every numbered note when note-position=margin, or just the per-note
 // `<note position=margin>` otherwise; markMarginLayout establishes the shared margin
-// layout when anything was relocated. The mdast tree (and thus JATS) is untouched. MARGIN_CSS is
-// injected only when the margin is actually used, so default output — and the
-// existing fixtures — stay byte-identical.
+// layout when anything was relocated. The mdast tree (and thus JATS) is untouched. Its stylesheet,
+// page-parts/margin.css, is added only when the margin is actually used.
 import { applySidenotes, markMarginLayout } from './lib/sidenotes.js';
 import { ensurePageLayout, readWide } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
-import { MARGIN_CSS } from './assets/margin-css.js';
-// #218: the config-driven contents-listing CSS — injected as a scoped <style> only when a
-// `<config toc>` listing is rendered (additive; non-ToC docs stay byte-identical), the same
-// opt-in injection model as MARGIN_CSS. The sidebar stands where default.css's page's columns put it.
-import { TOC_CONFIG_CSS } from './assets/toc-config-css.js';
+// The stylesheets and scripts a page carries only when it holds their part, each a file in assets/page-parts/: the
+// margin's (above); #218's config-driven contents listing, added as a <style> only when a `<config toc>` listing is
+// rendered (the sidebar stands where default.css's page's columns put it); strict mode's marks; and the book's reading
+// interface scripts (below).
+import { pagePart } from './assets/page-parts.js';
 // #36 strict mode: the strictness register switch — parse off; re-parse with the
 // register(s) disabled for sigil/canonical. `sigil` turns the markdown register
 // off (canonical + sigils keep interpreting); `canonical` turns markdown AND
 // sigils off (via the sigil-less enscribeSyntax variant), leaving only canonical
-// named tags. flagStrictText + STRICT_FLAG_CSS add the lint, injected only when
+// named tags. flagStrictText + page-parts/strict-flag.css add the lint, added only when
 // non-`off` (the sidenote-injection model).
 import { resolveStrictMode, applyStrictModeReparse, disableMarkdownIdioms, flagStrictText, detectStrictMode, buildStrictOffProcessor } from './lib/strict-mode.js';
-import { STRICT_FLAG_CSS } from './assets/strict-flag-css.js';
 import { createLazyAsset } from './lib/lazy-asset.js';
-// Phase 8 Slice 3: chapter-navigation client script (a string constant — no fs
-// read — so the browser bundle stays fs-free). Now an OPT-IN paging escape hatch
-// (chapterNav:true), NOT the book default — see the one-scroll reading interface
+// Phase 8 Slice 3: chapter-navigation client script, page-parts/chapter-nav.js. Now an OPT-IN paging
+// escape hatch (chapterNav:true), NOT the book default — see the one-scroll reading interface
 // (Slice C) below; injected only when explicitly opted in for a book + ToC.
-import { CHAPTER_NAV_JS } from './assets/chapter-nav-asset.js';
-// Slice C: the "on this page" rail client script (string constant, fs-free).
-// Injected only for a book + ToC; drives the right rail of the one-scroll book
-// reading interface. A pure progressive enhancement over static rail markup.
-import { ON_THIS_PAGE_JS } from './assets/on-this-page-asset.js';
-// #20: scroll-spy client script — the first first-party hand-authored render JS
-// (distinct from the bundled DSL-rendering libraries). Injected whenever a ToC
-// sidebar is rendered; a pure progressive enhancement over the existing ToC.
-import { SCROLL_SPY_JS } from './assets/scroll-spy-asset.js';
+import { chapterNavJs } from './assets/chapter-nav-asset.js';
+// Slice C: the "on this page" rail client script, page-parts/on-this-page.js. Injected only for a
+// book + ToC; drives the right rail of the one-scroll book reading interface. #20: scroll-spy,
+// page-parts/scroll-spy.js, injected whenever a ToC sidebar is rendered. Both are pure progressive
+// enhancements over static markup.
 // #454: the conditional book-nav CSS the single-scroll interface needs when its config asks for a
-// non-default rail — the SAME shared assets the separate-pages pageShell injects (one source,
-// book-nav-asset.js): the sub-section styling at chapter-nav-depth >= 2, and the combined nav's
-// expand/collapse layer. default.css carries the book's layout, the same for every combination (#952).
-import { BOOK_NAV_DEPTH_CSS, COMBINED_NAV_CSS, COMBINED_NAV_JS } from './assets/book-nav-asset.js';
+// non-default rail — the SAME part files the separate-pages pageShell injects: the sub-section
+// styling at chapter-nav-depth >= 2, and the combined nav's expand/collapse layer. default.css
+// carries the book's layout, the same for every combination (#952).
+import { COMBINED_NAV_JS } from './assets/book-nav-asset.js';
 
 export { detectStrictMode, buildStrictOffProcessor, resolveAssemblyStrict } from './lib/strict-mode.js';   // #460: registers-off assembly
 export { INLINE_TAGNAMES, FLOW_TAGNAMES, BLOCK_SHOWING_TAGNAMES, showsParagraphBare, tagsShownBare, paragraphShowsBare, languageParser } from './lib/content-model.js';
@@ -791,6 +786,9 @@ export function enscribeRendering(options = {}) {
   // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
   // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
   this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, readCellWords: makeCellWordsReader() });
+  // A <title> the author writes for the document stands in its title block, as the page shows it (title-block.js): after
+  // the gate, which has made each part a <book-part>.
+  this.use(enscribeTitleBlock);
 
   // 2–4. Structural transformation.
   this.use(enscribeConfigDiscovery);
@@ -1057,8 +1055,8 @@ export function enscribeRendering(options = {}) {
   //     vfile's `fatal` field is the future hook if a hard-error tier is ever wanted —
   //     narrow suppressMessagesIfQuiet to `!m.fatal` then. Today the pipeline emits no
   //     fatal messages (errors render as inline nodes, never `file.fail`), so clearing
-  //     all == clearing warnings. NOTE: the `--quiet` CLI flag (a console.warn swap) is
-  //     the orthogonal GLOBAL operator; this is the per-document one. They compose — one
+  //     all == clearing warnings. NOTE: the `--quiet` CLI flag (the command prints none of the
+  //     run's record) is the orthogonal GLOBAL operator; this is the per-document one. They compose — one
   //     "quiet" notion, two scopes — and neither forks a new mechanism.
   this.use(function enscribeQuietSuppression() {
     return (tree, file) => suppressMessagesIfQuiet(file);
@@ -1100,14 +1098,14 @@ export function enscribeRendering(options = {}) {
       // #454: inject the conditional book-nav CSS the non-default rail needs (the same shared blocks
       // pageShell injects for separate-pages) — only when the interface actually rendered as a book.
       if (tocType === 'book' && bookNav) {
-        if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) hast.children.unshift(makeStyleElement(BOOK_NAV_DEPTH_CSS));
+        if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) hast.children.unshift(makeStyleElement(pagePart('book-nav-depth.css')));
         // #459 part 2: the combined expand/collapse layer. (Where each nav stands is default.css's book
         // columns, the same on every surface, #952: nothing to deliver for it here.)
-        if (bookNav.combined) hast.children.unshift(makeStyleElement(COMBINED_NAV_CSS));
+        if (bookNav.combined) hast.children.unshift(makeStyleElement(pagePart('combined-nav.css')));
       }
     }
     if (configTocShape) {
-      hast.children.unshift(makeStyleElement(TOC_CONFIG_CSS));
+      hast.children.unshift(makeStyleElement(pagePart('toc-config.css')));
     }
     return { tocType, configTocShape, bookNav };
   }
@@ -1117,7 +1115,7 @@ export function enscribeRendering(options = {}) {
   // relocates every numbered note; a per-note `<note position=margin>` relocates just
   // that note. applySidenotes projects both (all when the doc default is margin, else
   // only the margin notes) and reports whether anything moved into the column;
-  // markMarginLayout + MARGIN_CSS fire only then → a default document adds nothing.
+  // markMarginLayout + page-parts/margin.css fire only then → a default document adds nothing.
   // Display-only (the mdast tree / JATS export is unchanged).
   function injectMarginLayout(hast, assets, configMap, file) {
     // Wave-1 gate (re-arming #48's per-asset discipline; the `assets` param had been dead
@@ -1139,7 +1137,7 @@ export function enscribeRendering(options = {}) {
     });
     if (relocated) {
       markMarginLayout(hast);
-      hast.children.unshift(makeStyleElement(MARGIN_CSS));
+      hast.children.unshift(makeStyleElement(pagePart('margin.css')));
     }
   }
 
@@ -1149,7 +1147,7 @@ export function enscribeRendering(options = {}) {
     const strictMode = file?.data?.[ENSCRIBE_STRICT_MODE];
     if (strictMode === 'sigil' || strictMode === 'canonical') {
       flagStrictText(hast, strictMode);
-      hast.children.unshift(makeStyleElement(STRICT_FLAG_CSS));
+      hast.children.unshift(makeStyleElement(pagePart('strict-flag.css')));
     }
   }
 
@@ -1159,13 +1157,13 @@ export function enscribeRendering(options = {}) {
   // a body listing needs none). Pure progressive enhancements; articles inject none.
   function injectBookScripts(hast, tocType, configTocShape, bookNav) {
     if (tocType === 'book' && chapterNavOption === true) {
-      hast.children.unshift(makeScriptElement(CHAPTER_NAV_JS));
+      hast.children.unshift(makeScriptElement(chapterNavJs()));
     }
     if (tocType === 'book') {
-      hast.children.unshift(makeScriptElement(ON_THIS_PAGE_JS));
+      hast.children.unshift(makeScriptElement(pagePart('on-this-page.js')));
     }
     if (tocType || configTocShape === 'sidebar') {
-      hast.children.unshift(makeScriptElement(SCROLL_SPY_JS));
+      hast.children.unshift(makeScriptElement(pagePart('scroll-spy.js')));
     }
     // #459 part 2: the combined nav's click-to-expand. Pure progressive enhancement — the current
     // chapter is expanded by static markup + CSS, so a no-JS reader is unaffected; this just reveals
@@ -1599,7 +1597,8 @@ const registersOnParser = () => unified().use(remarkParse).use(languageParser())
  * @param {boolean} [options.recover=false] - read an unclosed tag as the page reads it (the render's
  *   recovery), not as typed: the Pandoc export's tree (#536); `lift` leaves it off.
  * @param {import('vfile').VFile} [options.file] - the file what the gate says goes on; without one it goes on
- *   a fresh file no one reads. `lift` and `lower` give their run's file (#480).
+ *   a fresh file no one reads. `lift` and `lower` give their run's file (#480). The steps write on its data too:
+ *   resolvePageSlug reads a page's fixed name and title there (ENSCRIBE_SLUG, ENSCRIBE_TITLE).
  * @returns {import('mdast').Root} the post-normalize mdast tree.
  */
 export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
@@ -1662,6 +1661,8 @@ export function canonicalizeTree(tree, file) {
     // The gate reads a tagged Markdown table's rows with the inner reader, as the render's gate does: no code by
     // indentation, so the rows of a `<table md>` in an indented container are its rows (#478, #991).
     .use(enscribeNormalizeToCanonical, { processor: innerReader(), readCellWords: makeCellWordsReader() })
+    // The document's <title>s in its title block, as the render's step after the gate does (title-block.js).
+    .use(enscribeTitleBlock)
     .runSync(tree, file);
   return tree;
 }
@@ -1745,12 +1746,12 @@ export { rewriteCrossPageHrefs, routesToAddresses, resolvePageSlugLinksInTree, s
 // the live shell mounts. The live shell's interactive helpers (injectWebsiteNavStyles needs a DOM;
 // setActivePage/buildOnThisPage are runtime) stay internal to the browser entry. (The top-bar dropdown
 // is a native <details> disclosure — CSS-only — so it needs no JS wiring on either surface.)
-export { buildWebsiteTopBar, buildWebsiteSidebar, WEBSITE_NAV_CSS, buildShellActions, SHELL_ACTIONS_CSS, GITHUB_MARK_SVG } from './assets/website-nav-asset.js';
+export { buildWebsiteTopBar, buildWebsiteSidebar, websiteNavCss, buildShellActions, shellActionsCss, GITHUB_MARK_SVG } from './assets/website-nav-asset.js';
 // Static website SHELL (#295): one shell frames every static page — the universal head + the
 // sticky top nav (the outer frame) + the page's content fragment in `.content`. Replaces the old
 // per-page-type composition (decorateBookPage / composeArticlePage) so the book top nav is visible
 // by construction. composeWebsiteShellPage is the full-document builder the static build calls.
-export { composeWebsiteShellPage, WEBSITE_SHELL_CSS, collectDslNames, buildWebsiteDslHead } from '../master-document/website-shell.js';
+export { composeWebsiteShellPage, collectDslNames, buildWebsiteDslHead } from '../master-document/website-shell.js';
 // A website's footer, on both shells (site-footer.js; #1052): the built site and the live build find and make it so.
 export { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';
 // The pinned external-DSL CDN URLs — re-exported (symmetry with KATEX_CDN_URL above) so the static-website
@@ -1763,6 +1764,8 @@ export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // always-render collision allocator, reused by the static build so both builders compute the same slug.
 export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';
 export { slugifyPage, titleName } from './lib/slugs.js';
+// The browser's tab (core/tab-title.js; title.md, "Semantic intent"): the one place every surface asks.
+export { tabTitle } from '../core/tab-title.js';
 // The editor's frame and words (#216/#718): the source pane beside the page, one for article, chapter and
 // website page. browser.js fills it and wires the one control.
 export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.js';
@@ -1772,15 +1775,6 @@ export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.j
 // at src/shell/ (exported via package.json "./shell/*").
 export { emitLiveShell, emitSingleFileShell, resolveShellAssets, SINGLE_FILE_CDN_ROOT, SINGLE_FILE_ASSETS } from '../shell/emit-shell.js';
 
-/**
- * #414: the `<title>` text of an already-parsed/imported mdast tree, or '' if it has
- * none. The tree-walking core of extractDocumentTitle (below), split out so callers
- * that already hold a tree — the CLI import commands convert JATS/pandoc input
- * straight to mdast — derive the same title without a source round-trip.
- *
- * @param {{ children?: Array }} tree - an mdast root carrying enscribeTag nodes.
- * @returns {string} the document `<title>` plain text (trimmed), or '' if absent.
- */
 // A caption's plain words (lib/plain-words.js): the one function every place that needs words asks; exported for the
 // export through Pandoc, which reads a statement's name as an attribute.
 export { plainWords };
@@ -1789,27 +1783,28 @@ export { plainWords };
 // first paragraph outside them (#992).
 export { EXHIBIT_WRAPPERS } from './lib/frameable.js';
 
+/**
+ * #414: a file's own title, in plain words, from a tree already read (lifted, read from a document written in HTML, or
+ * imported from JATS or Pandoc), or '' if it has none: the title of its title block (title.md, "Semantic intent";
+ * titleBlockOf, lib/classify-doc-type.js; titleOfMeta, lib/section-kinds.js). In a lifted tree, the step after the gate
+ * has gathered a `<title>` written at the document's top level into the title block, as the page shows it
+ * (title-block.js); an importer, and the reader of a document written in HTML, write the title there themselves. A
+ * figure's, a box's or a part's title is that tag's, never the file's (#1117).
+ * The core of extractDocumentTitle (below), for callers that hold a tree.
+ *
+ * @param {{ children?: Array }} tree - an mdast root carrying enscribeTag nodes.
+ * @returns {string} the title's plain words (frameable.md, "A caption's plain words"), or '' if absent.
+ */
 export function extractTitleFromTree(tree) {
-  let title = '';
-  (function walk(nodes) {
-    for (const n of nodes ?? []) {
-      if (title) return;
-      if (n?.type === 'enscribeTag' && n.tagname === 'title') {
-        title = plainWords(n.content ?? []);   // the title's plain words (frameable.md, "A caption's plain words")
-        return;
-      }
-      if (n?.type === 'enscribeTag' && Array.isArray(n.content)) walk(n.content);
-      if (Array.isArray(n?.children)) walk(n.children);
-    }
-  })(tree?.children ?? []);
-  return title;
+  const block = titleBlockOf(tree);
+  const title = block && titleOfMeta(block);
+  return title ? plainWords(title.content ?? []) : '';
 }
 
 /**
- * #228: the document's `<title>` text, or '' if it has none. A source-introspection
- * helper used to default a live-shell `<title>` to the
- * document's own title instead of its filename. Uses liftToCanonicalMdast so the
- * `<title>` (raw text inside `<meta>` at parse stage) is structured, then the shared
+ * #228: the document's `<title>` text, or '' if it has none, for a program that holds a source and no run of it. Every
+ * surface asks the run it made instead (file.data.enscribeTitle, plugins/title-block.js). Uses liftToCanonicalMdast so
+ * the `<title>` (raw text inside `<meta>` at parse stage) is structured, then the shared
  * plain-text collector (so inline markup in the title is stripped, not literal).
  *
  * @param {string} source - enscribe/markdown source text.

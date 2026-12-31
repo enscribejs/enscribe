@@ -357,7 +357,7 @@ export async function run_tests() {
         const src = join(dir, 'editor-colours.emd');
         writeFileSync(src, '<meta type=article title="Editor colours" />\n\n<# A heading #>\n\nA line with <b | bold> words.\n\nAnother line.\n', 'utf8');
         const file = join(dir, 'editor-colours.html');
-        writeFileSync(file, buildSingleFile({ master: src, delivery: 'inlined', warn: () => {} }).html, 'utf8');
+        writeFileSync(file, buildSingleFile({ master: src, delivery: 'inlined' }).html, 'utf8');
         const faults = [];
         for (const scheme of ['light', 'dark']) {
           const pg = await browser.page(true);

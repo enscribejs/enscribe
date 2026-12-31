@@ -18,6 +18,7 @@ enscribe_attributes:
     maps_to: class
   positional:
     - name: environment
+      summary: "The LaTeX environment the display is set in, `equation` when none is given; a starred word such as `align*` leaves it unnumbered."
       kind: word
       values: [equation, align, gather, alignat, eqnarray, cases, dcases, rcases, matrix, pmatrix, bmatrix, Bmatrix, vmatrix, Vmatrix, smallmatrix]
       notes: |
@@ -34,6 +35,7 @@ enscribe_attributes:
         "The math environments" (#543).
   booleans:
     numbered:
+      summary: "Whether this equation is numbered; with no flag, the document's `number-equations` setting decides, then whether it has a label."
       handled_by: handler
       notes: |
         Whether this equation is numbered; with no flag and no setting for its
@@ -50,7 +52,7 @@ content:
     valid LaTeX math syntax.
 shorthand_expansions:
   - shorthand: math
-    expands_to: display-math
+    expands_to: { tagname: display-math }
     notes: |
       `<math>` is the long-form authoring alias for the canonical
       `<display-math>` — the counterpart of `<$$ … $$>`. It is an ALIAS,
@@ -66,22 +68,22 @@ shorthand_expansions:
       (`<mathml>` is reserved for future real-MathML passthrough — see
       `notes/specs/ehtml-naming.md` — which alone would emit a valid `<math>`.)
   - shorthand: align
-    expands_to: display-math align
+    expands_to: { tagname: display-math, positional: [align] }
     notes: |
       A loadable shorthand of display math with the environment word `align`
       (#543): `<align>` … `</align>` is `<math align>` … `</math>`. The gate
       registers it from the table in `core/math-environments.js`, which keeps
       the tags listed here; a load-time check binds this list to it.
   - shorthand: cases
-    expands_to: display-math cases
+    expands_to: { tagname: display-math, positional: [cases] }
     notes: |
       `<cases>` is `<math cases>`.
   - shorthand: matrix
-    expands_to: display-math matrix
+    expands_to: { tagname: display-math, positional: [matrix] }
     notes: |
       `<matrix>` is `<math matrix>`.
   - shorthand: eqnarray
-    expands_to: display-math eqnarray
+    expands_to: { tagname: display-math, positional: [eqnarray] }
     notes: |
       `<eqnarray>` is `<math eqnarray>`, set as LaTeX sets it: three columns,
       right, centre and left (#549).

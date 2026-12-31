@@ -5,7 +5,9 @@
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tokenRuleFaults, shippedStylesheets, unlistedStylesheets } from './shipped-stylesheets.mjs';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { tokenRuleFaults, shippedStylesheets, stylesheetsInScripts } from './shipped-stylesheets.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -64,24 +66,24 @@ assert.deepEqual(
   'a token only a theme declares is undefined',
 );
 
-// A stylesheet in the source that the list does not name: a .css file outside the listed files and folders, and a
-// …_CSS string the list does not hold.
-const at = (p) => join(ROOT, 'packages/x/src', p);
-const listed = { names: new Set(['ARROWS_CSS']), files: [at('default.css')], folders: [at('themes/')] };
+// A stylesheet kept as a string in a script is found, with its name; a script with none, and a string that is not a
+// stylesheet, give nothing.
+const scripts = mkdtempSync(join(tmpdir(), 'shipped-stylesheets-'));
+writeFileSync(join(scripts, 'arrows.js'), 'export const ARROWS_CSS = `.a { color: var(--enscribe-bg); }`;\nexport const ARROWS_HTML = `<b>`;\n');
+writeFileSync(join(scripts, 'plain.js'), 'export function plain() { return 1; }\n');
 assert.deepEqual(
-  unlistedStylesheets([
-    { file: at('default.css') }, { file: at('themes/dusk.css') }, { file: at('arrows.js'), name: 'ARROWS_CSS' },
-    { file: at('print.css') }, { file: at('menu.js'), name: 'MENU_CSS' },
-  ], listed).map((m) => m.replace(/ \(.*$/, '')),
-  ['packages/x/src/print.css: is a stylesheet, which the list of shipped stylesheets does not name',
-    'packages/x/src/menu.js: exports MENU_CSS, which the list of shipped stylesheets does not name'],
-  'a stylesheet file and a CSS string the list does not name are found; a listed file, a file in a listed folder and a listed string are not',
+  stylesheetsInScripts([join(scripts, 'arrows.js'), join(scripts, 'plain.js')]).map((m) => m.replace(/^.*arrows\.js: /, 'arrows.js: ').replace(/;.*$/, '')),
+  ['arrows.js: keeps the stylesheet ARROWS_CSS as a string'],
+  'a stylesheet kept as a string in a script is found; a script with none, and another string, are not',
 );
 
-// The engine's list reads its files and the scripts' CSS.
-const { sheets } = await shippedStylesheets();
-assert.ok(sheets.some((s) => s.label === 'interpreter/assets/default.css' && s.kind === 'default'), 'the list reads default.css');
-assert.ok(sheets.some((s) => s.label === 'themes/tufte.css' && s.kind === 'theme'), 'the list reads the themes');
-assert.ok(sheets.some((s) => s.label === 'CHAPTER_ARROWS_CSS' && s.text.includes('.enscribe-chapter-arrow')), 'the list reads the scripts\' CSS');
+// The engine's stylesheets are its .css files: default.css, the themes and the page's parts; and no script keeps one.
+const sheets = shippedStylesheets();
+const labelled = (end) => sheets.find((s) => s.label.endsWith(end));
+assert.equal(labelled('/interpreter/assets/default.css')?.kind, 'default', 'the check reads default.css');
+assert.equal(labelled('/interpreter/assets/themes/tufte.css')?.kind, 'theme', 'the check reads the themes');
+assert.ok(labelled('/interpreter/assets/page-parts/chapter-arrows.css')?.text.includes('.enscribe-chapter-arrow') && !labelled('/interpreter/assets/page-parts/chapter-arrows.css').kind,
+  "the check reads the page's parts, as stylesheets of no kind");
+assert.deepEqual(stylesheetsInScripts(), [], 'no script in the packages keeps a stylesheet as a string');
 
 console.log('shipped-stylesheets: OK');

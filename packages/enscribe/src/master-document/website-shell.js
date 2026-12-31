@@ -3,7 +3,7 @@
 // A website is built like a normal site: ONE shell owns the page frame (a universal head +
 // the sticky top nav), and each page's CONTENT FRAGMENT is pasted into it. There is no
 // body-extraction and no chrome stapled onto a finished page — the bug #295 fixes (the old
-// decorateBookPage did `replace(/<body…>/, …topBar…)`, and WEBSITE_NAV_CSS carries the literal
+// decorateBookPage did `replace(/<body…>/, …topBar…)`, and the website's stylesheet carries the literal
 // `<body>` inside a CSS comment, so the top bar was spliced into the stylesheet in <head> as
 // dead text and the book top nav never rendered). With the shell wrapping a fragment, the top
 // nav is the OUTER frame and is visible by construction.
@@ -17,61 +17,45 @@
 // This module is a PURE string builder (no fs), like composeBookBody / pageShell — the caller
 // (the CLI static-website build) reads default.css and passes it in.
 
-import { WEBSITE_NAV_CSS, WEBSITE_DROPDOWN_JS, BAR_HEIGHT_JS, BAR_FOLDS_JS, composeWebsiteShell } from '../interpreter/assets/website-nav-asset.js';
+import { websiteNavCss, WEBSITE_DROPDOWN_JS, BAR_HEIGHT_JS, BAR_FOLDS_JS, composeWebsiteShell } from '../interpreter/assets/website-nav-asset.js';
 import { SETTINGS_PANEL_JS } from '../interpreter/assets/settings-panel.js';
 import { pageEditorScripts } from '../interpreter/assets/page-editor-asset.js';
-import {
-  BOOK_NAV_DEPTH_CSS,
-  BACK_TO_TOP_CSS,
-  BACK_TO_TOP_JS,
-  CHAPTER_ARROWS_CSS,
-  COMBINED_NAV_CSS,
-  COMBINED_NAV_JS,
-} from '../interpreter/assets/book-nav-asset.js';
-import { MARGIN_CSS } from '../interpreter/assets/margin-css.js';   // #467 — book+margin layering on website book pages
-import { SCROLL_SPY_JS } from '../interpreter/assets/scroll-spy-asset.js';
-import { ON_THIS_PAGE_JS } from '../interpreter/assets/on-this-page-asset.js';
+import { BACK_TO_TOP_JS, COMBINED_NAV_JS } from '../interpreter/assets/book-nav-asset.js';
+import { pagePart } from '../interpreter/assets/page-parts.js';
+import { createLazyAsset } from '../interpreter/lib/lazy-asset.js';
 import { HEAD_ASSET_LINKS } from '../interpreter/assets/font-loader.js';
 import { getRegisteredDsls } from '../interpreter/dsl/registry.js';
-import { BOOK_HOME_CSS } from './publish-pages.js';
 import { escapeHtml } from './book-scaffold.js';
 
-// The static shell's own CSS — the content region below the sticky top nav. The body itself is
-// reset to full width by WEBSITE_NAV_CSS's `body:has(.enscribe-site)` rule (every page is wrapped
+// The static shell's own CSS, page-parts/website-shell.css — the content region below the sticky top nav. The body
+// itself is reset to full width by page-parts/website-nav.css's `body:has(.enscribe-site)` rule (every page is wrapped
 // in `.enscribe-site`, so that reset still fires — unchanged from slice 1). These rules then:
 //   - push what stays in place beside the text — the box of a margin's lists: an article's contents
 //     sidebar, a book's chapter rail and on-this-page rail (notes/specs/page-columns.md) — BELOW the
 //     sticky nav (default.css sticks them at `top: space-8` ≈ 2rem, which would slide them UNDER the
-//     top bar — this clears it, by the bar's height, which the website states once: WEBSITE_NAV_CSS,
+//     top bar — this clears it, by the bar's height, which the website states once: page-parts/website-nav.css,
 //     #782; 0 where the bar scrolls away). It sets the box's top and bottom room (default.css, "The
 //     page's columns"), which matter only while a box stays in place, beside the text; a higher
 //     specificity (0,3,0 > 0,1,0) wins the cascade. A page's width and centring are its layout's own,
 //     as on a page of its own: every page, a plain article too, stands in it.
-export const WEBSITE_SHELL_CSS = `
-/* Static website shell (#295): each page's content fragment sits below the sticky top nav. */
-.enscribe-site .content { padding-top: var(--enscribe-space-6); }
-.enscribe-site .content .enscribe-layout--columns {
-  --enscribe-box-top: calc(var(--enscribe-site-nav-height) + var(--enscribe-space-4));
-  --enscribe-box-bottom: var(--enscribe-space-4);
-}`;
 
 /** The ONE universal website head — the union of every page type's current head-assets. Article
- *  heads carry default.css + WEBSITE_NAV_CSS; book heads (pageShell) carry default.css +
- *  BOOK_HOME_CSS (+ conditional book-nav CSS) and the website added WEBSITE_NAV_CSS. This union
+ *  heads carry default.css + the website's CSS (websiteNavCss); book heads (pageShell) carry default.css +
+ *  page-parts/book-home.css (+ conditional book-nav CSS) and the website added its own. This union
  *  folds them all together: default.css, the nav/dropdown CSS (slice 1, unchanged), the book
  *  pageShell CSS (the #206 masthead + the chapter-rail / reading-column rules live in default.css),
  *  and the conditional book-nav CSS — each scoped to a class that only appears when its feature is
  *  active (`.enscribe-rail-sections`, `.enscribe-back-to-top`), so it is INERT on a
- *  page that does not use it and is safe to include on every page. WEBSITE_SHELL_CSS is last so its
+ *  page that does not use it and is safe to include on every page. website-shell.css is last so its
  *  content-region overrides win. (The KaTeX + document-fonts CSS are LINKED separately — see
  *  HEAD_ASSET_LINKS — not inlined here.) */
 function universalHeadStyle(defaultCss) {
   return [
     defaultCss,
-    WEBSITE_NAV_CSS,
-    BOOK_HOME_CSS,
-    BOOK_NAV_DEPTH_CSS,
-    BACK_TO_TOP_CSS,
+    websiteNavCss(),
+    pagePart('book-home.css'),
+    pagePart('book-nav-depth.css'),
+    pagePart('back-to-top.css'),
     // #420: the #293 chapter-arrows CSS — its markup reaches website book pages via the
     // shared composeBookBody (gated there on bookNav.pageNavigation, the ONE gate), but
     // this union omitted the stylesheet, so the arrows rendered as raw ‹Prev›/‹Next›
@@ -79,16 +63,16 @@ function universalHeadStyle(defaultCss) {
     // fully class-scoped (.enscribe-chapter-arrow*) — inert on any page without the
     // markup — so it rides the universal head unconditionally (the BACK_TO_TOP
     // precedent: gated at emission in pageShell, unconditional-inert here).
-    CHAPTER_ARROWS_CSS,
+    pagePart('chapter-arrows.css'),
     // #459 part 2: the combined expanding nav's expand/collapse layer — fully scoped to
     // .enscribe-chapter-rail--combined, inert on any page without a combined nav, so it rides the
     // union unconditionally like its siblings.
-    COMBINED_NAV_CSS,
+    pagePart('combined-nav.css'),
     // #467: the book+margin layering — fully class-scoped (.enscribe-layout--book.enscribe-layout--margin
     // …), inert on any page without a margin book, so it rides the union unconditionally like its
     // siblings (the per-chapter surface can't inject the compiler's copy — extractBookPart strips it).
-    MARGIN_CSS,
-    WEBSITE_SHELL_CSS,
+    pagePart('margin.css'),
+    pagePart('website-shell.css'),
   ].join('\n');
 }
 
@@ -108,13 +92,13 @@ function universalHeadStyle(defaultCss) {
 // counterpart of the live shell's direct bindWebsiteDropdowns() call, so a static page's bar works like the live
 // one's. Its handlers find nothing to do on a page whose bar has no group open and no menu open.
 // Uniform shell, no per-page-type branching.
-const SHELL_BODY_SCRIPTS =
-  `<script>${SCROLL_SPY_JS}</script>\n` +
-  `<script>${ON_THIS_PAGE_JS}</script>\n` +
+const shellBodyScripts = createLazyAsset(() =>
+  `<script>${pagePart('scroll-spy.js')}</script>\n` +
+  `<script>${pagePart('on-this-page.js')}</script>\n` +
   `<script>${BACK_TO_TOP_JS}</script>\n` +
   `<script>${COMBINED_NAV_JS}</script>\n` +   // #459 part 2: guards on nav.enscribe-chapter-rail--combined; no-op otherwise
   `<script>${WEBSITE_DROPDOWN_JS}</script>\n` +
-  `<script>${SETTINGS_PANEL_JS}</script>`;   // #430: the reader-tier gear (static delivery)
+  `<script>${SETTINGS_PANEL_JS}</script>`);   // #430: the reader-tier gear (static delivery)
 
 // The external-DSL contract marker the diagram handler emits on every diagram's `<pre>` container,
 // regardless of render mode (the value is the DSL's registry name). collectDslNames reads it back
@@ -220,7 +204,7 @@ export function composeWebsiteShellPage({ defaultCss, title, topBar, content, ds
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title || 'Enscribe')}</title>
+<title>${escapeHtml(title)}</title>
 ${headMeta ? headMeta + '\n' : ''}${HEAD_ASSET_LINKS}
 <style>
 ${universalHeadStyle(defaultCss)}
@@ -230,7 +214,7 @@ ${universalHeadStyle(defaultCss)}
 <div class="enscribe-site">
 ${frame}
 </div>
-${SHELL_BODY_SCRIPTS}${editor.open ? `\n${editor.open}` : ''}${dslHead ? `\n${dslHead}` : ''}
+${shellBodyScripts()}${editor.open ? `\n${editor.open}` : ''}${dslHead ? `\n${dslHead}` : ''}
 </body>
 </html>
 `;

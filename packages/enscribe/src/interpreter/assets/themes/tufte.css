@@ -6,7 +6,7 @@
  * tokens and carries the whole look — serif body and headings, a warm cream page, a
  * classic reading measure, generous leading. Margin notes are the Tufte hallmark; the
  * theme makes them the presented default LOOK by retuning the tokens the margin-column
- * layout (margin-css.js, active on note-position=margin) already reads — no structural
+ * layout (page-parts/margin.css, active on note-position=margin) already reads — no structural
  * rule needed for the sidenotes themselves.
  *
  * Then a SMALL structural block (the contract's third rung — full-selector themes, worked

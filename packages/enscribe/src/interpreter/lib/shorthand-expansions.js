@@ -40,10 +40,11 @@
  * @param {object} [opts]
  * @param {Set<string>} [opts.reservedNames]  host + core-vocabulary names a
  *   shorthand may not shadow (only enforced for UNCONDITIONAL shorthands).
- * @param {(msg: string) => void} [opts.warn]  warning sink (default console.warn).
+ * @param {(msg: string) => void} opts.warn  where a clobber or a reserved name is said: the caller's, as the registry
+ *   has no record of its own (delivery-modes.md, "Diagnostics": a message is said in one way, to the run).
  * @returns {{ register: Function, matches: Function, expand: Function, map: Map }}
  */
-export function createShorthandRegistry({ reservedNames = new Set(), warn = console.warn } = {}) {
+export function createShorthandRegistry({ reservedNames = new Set(), warn }) {
   const map = new Map();
 
   /**
@@ -57,11 +58,11 @@ export function createShorthandRegistry({ reservedNames = new Set(), warn = cons
     // Reservation: an UNCONDITIONAL shorthand may not shadow a reserved name.
     // A conditional shorthand is allowed to coexist (the condition disambiguates).
     if (!condition && reservedNames.has(shorthand)) {
-      warn(`[enscribe] shorthand "${shorthand}" is reserved (host or core-vocabulary name); not registered`);
+      warn(`shorthand "${shorthand}" is reserved (host or core-vocabulary name); not registered`);
       return false;
     }
     if (map.has(shorthand)) {
-      warn(`[enscribe] shorthand "${shorthand}" already registered; later definition wins`);
+      warn(`shorthand "${shorthand}" already registered; later definition wins`);
     }
     map.set(shorthand, { tagname, positional, kwargs, condition });
     return true;

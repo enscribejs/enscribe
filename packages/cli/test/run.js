@@ -52,6 +52,7 @@ import { run_tests as runBuildLiveTests } from './build-live.test.js';
 import { run_tests as runDeliveryModesTests } from './delivery-modes.test.js';
 import { run_tests as runStaticWebsiteTests } from './static-website.test.js';
 import { run_tests as runPageAddressTests } from './page-address.test.js';
+import { run_tests as runFileTitleTests } from './file-title.test.js';
 import { run_tests as runPlaceLinkTests } from './place-links.test.js';
 import { run_tests as runHeadingAddressWebsiteTests } from './heading-address-website.test.js';
 import { run_tests as runLiveChapterTopTests } from './live-chapter-top.test.js';
@@ -73,6 +74,7 @@ import { run_tests as runLongCodeBreaksTests } from './long-code-breaks.test.js'
 import { run_tests as runDocsCleanGuardTests } from './docs-clean-guard.test.js';
 import { run_tests as runExamplePairsTests } from './example-pairs.test.js';
 import { run_tests as runSignsCheckTests } from './signs-check.test.js';
+import { run_tests as runIssueLinksTests } from './issue-links.test.js';
 import { run_tests as runUpgradePageTests } from './upgrade-page.test.js';
 import { run_tests as runCodeLanguagesCheckTests } from './code-languages-check.test.js';
 import { run_tests as runRegistersMarkdownTests } from './registers-markdown.test.js';
@@ -159,6 +161,7 @@ try {
   await runDeliveryModesTests(); // #369: delivery-modes regression matrix + offline render/editor (async: Tier 2 browser)
   await runStaticWebsiteTests(); // #246/#278: enscribe build (static website — dir-per-page)
   await runPageAddressTests(); // #939, #1089: a built page stands where its file stands in the site's folder
+  await runFileTitleTests(); // #1117, #1118: a file's title and a page's fixed name are its title block's, never a box's or a code example's
   await runPlaceLinkTests(); // a link to a place on a website and in a book cut into pages (reply 16)
   await runHeadingAddressWebsiteTests(); // #915: with the signs off, a link from another page of a website keeps the heading's address
   await runLiveChapterTopTests(); // #774: a page a link opens starts at its top, live as built; Back and Forward keep the place (Tier 2)
@@ -219,6 +222,7 @@ try {
   runDocsCleanGuardTests(); // #427: docs-clean guard rejects anonymous (input) messages categorically
   runExamplePairsTests(); // #808: a docs example's source block and its box must be alike
   runSignsCheckTests(); // #772: the docs pages hold Markdown only in a table's cells, an example's box, code and Try It!'s section
+  runIssueLinksTests(); // the generated pages' issue numbers link to their issues, read as the parser reads the page (review 4, 18.3)
   runUpgradePageTests(); // the page "Upgrading" is made from the changelog's tables "What breaks" (documentation.md)
   runXrefNameTests(); // #355: an import writes <xref> and xref-prefix-<kind>; the JATS export reads <xref>
   runCodeLanguagesCheckTests(); // every code box on a docs page names its language (documentation.md)

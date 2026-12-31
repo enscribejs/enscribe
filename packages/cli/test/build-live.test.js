@@ -106,13 +106,13 @@ export function run_tests() {
     assert.strictEqual(shellTitleFor({ master: EXAMPLE_MASTER, title: 'Override' }), 'Override',
       'an explicit --title overrides the document <title>');
 
-    // a title-less master → fall back to the filename
+    // a title-less master → the file's name without its ending (tabTitle; title.md, "Semantic intent")
     const bareDir = mkdtempSync(join(tmpdir(), 'enscribe-live-bare-'));
     try {
       const bare = join(bareDir, 'untitled.emd');
       writeFileSync(bare, '<meta type=article>\n<author | X>\n</meta>\n\nBody.\n');
-      assert.strictEqual(shellTitleFor({ master: bare }), 'untitled.emd',
-        'a master with no <title> falls back to the filename');
+      assert.strictEqual(shellTitleFor({ master: bare }), 'untitled',
+        'a master with no <title> falls back to the file\'s name without its ending');
     } finally {
       rmSync(bareDir, { recursive: true, force: true });
     }
@@ -302,7 +302,7 @@ export function run_tests() {
       writeFileSync(soloPath, selfContained);
 
       // self-contained → editable, one file, source embedded + mounted via mountLiveDocument (no fetch)
-      const solo = buildSingleFile({ master: soloPath, warn: () => {} });
+      const solo = buildSingleFile({ master: soloPath });
       assert.strictEqual(solo.editable, true, 'a self-contained document is editable');
       assert.deepStrictEqual(solo.childSrcs, [], 'no `<… src>` children');
       assert.ok(solo.html.includes('<template id="enscribe-source">'), 'the source is embedded in a <template>');
@@ -319,8 +319,8 @@ export function run_tests() {
       // a document WITH `<… src>` children → render-only (gate C): warns, no editor wired
       const multiPath = join(dir, 'multi.emd');
       writeFileSync(multiPath, '<meta type=article>\n<title | Multi>\n</meta>\n\n<section src=a.emd />\n<section src=b.emd />');
-      const warned = [];
-      const multi = buildSingleFile({ master: multiPath, warn: (m) => warned.push(m) });
+      const multi = buildSingleFile({ master: multiPath });
+      const warned = multi.record.messages.map((m) => m.reason);   // the build's own record (delivery-modes.md, "Diagnostics")
       assert.strictEqual(multi.editable, false, 'a document with `<… src>` children is NOT editable (read-only)');
       assert.deepStrictEqual([...multi.childSrcs].sort(), ['a.emd', 'b.emd'], 'the files it names are found by its assembly');
       assert.ok(warned.some((m) => /opens read-only/.test(m)), `a document kept in several files opens read-only, and the build says so: ${warned.join(' | ')}`);
@@ -371,7 +371,7 @@ export function run_tests() {
       const figPath = join(dir, 'ext-fig.emd');
       const figSrc = '<meta type=article>\n<title | F</title>\n</meta>\n\n<section | S>\n\n<fig src="cat.png" | A cat.>';
       writeFileSync(figPath, figSrc);
-      const fig = buildSingleFile({ master: figPath, warn: () => {} });
+      const fig = buildSingleFile({ master: figPath });
       assert.deepStrictEqual(fig.carried, ['cat.png'], 'external fig: the picture is carried');
       assert.strictEqual(carriedFiles(fig.html)['cat.png']?.b64, PNG_B64, 'external fig: the PNG bytes are carried');
       assert.strictEqual(embeddedSource(fig.html), figSrc, 'external fig: the source is carried exactly as written');
@@ -382,7 +382,7 @@ export function run_tests() {
       const tabPath = join(dir, 'ext-table.emd');
       const tabSrc = '<meta type=article>\n<title | T</title>\n</meta>\n\n<section | S>\n\n<table csv src="data.csv" />';
       writeFileSync(tabPath, tabSrc);
-      const tab = buildSingleFile({ master: tabPath, warn: () => {} });
+      const tab = buildSingleFile({ master: tabPath });
       assert.deepStrictEqual(tab.carried, ['data.csv'], 'external table: its data is carried');
       assert.strictEqual(embeddedSource(tab.html), tabSrc, 'external table: the source is carried exactly as written');
       const tabHtml = renderEmbedded(tab.html);
@@ -397,7 +397,7 @@ export function run_tests() {
       const mdPath = join(dir, 'ext-md-table.emd');
       const mdSrc = '<meta type=article>\n<title | T</title>\n</meta>\n\n<section | S>\n\n<table md src="rows.md" />';
       writeFileSync(mdPath, mdSrc);
-      const md = buildSingleFile({ master: mdPath, warn: () => {} });
+      const md = buildSingleFile({ master: mdPath });
       assert.deepStrictEqual(md.carried, [], 'Markdown table with src=: its file is not read, so it is not carried');
       const marker = /class="enscribe-table-error"[^>]*>⚠ a Markdown table.s rows are written in the document/;
       const mdSingle = renderEmbedded(md.html);
@@ -415,7 +415,7 @@ export function run_tests() {
         '<section | S>', '', '<fig src="@logo" | logo>', '', '<table src="@grid" />', '',
         '<data>', `<fig #logo png>${PNG_B64}</fig>`, '<dataset #grid csv>\na,b\n1,2\n</dataset>', '</data>',
       ].join('\n'));
-      const emb = buildSingleFile({ master: embPath, warn: () => {} });
+      const emb = buildSingleFile({ master: embPath });
       assert.deepStrictEqual(emb.carried, [], 'embedded asset + dataset: no file to carry (they travel in the source)');
       const embHtml = renderEmbedded(emb.html);
       assert.match(embHtml, new RegExp(`<img[^>]*src="data:image/png;base64,${PNG_B64.slice(0, 16)}`), 'embedded @id fig still resolves to a data: URI img');
@@ -424,7 +424,7 @@ export function run_tests() {
       // (4) @id / data: / http(s) src are NOT treated as external files (left untouched).
       const skipPath = join(dir, 'skip.emd');
       writeFileSync(skipPath, '<meta type=article>\n<title | K</title>\n</meta>\n\n<section | S>\n\n<fig src="@a" | x>\n\n<fig src="data:image/png;base64,ZZ" | y>\n\n<fig src="https://example.com/i.png" | z>');
-      const skip = buildSingleFile({ master: skipPath, warn: () => {} });
+      const skip = buildSingleFile({ master: skipPath });
       assert.deepStrictEqual(skip.carried, [], '@id / data: / http(s) srcs name no file — none carried');
       assert.ok(skip.html.includes('https://example.com/i.png'), 'an http(s) src is left untouched (portable from the web)');
 
@@ -498,12 +498,12 @@ export function run_tests() {
       const soloPath = join(dir, 'solo.emd');
       writeFileSync(soloPath, '<meta type=article>\n<title | Solo</title>\n</meta>\n\n<section | S>\n\nProse with $x$ math.');
 
-      const cdn = buildSingleFile({ master: soloPath, warn: () => {} });   // delivery defaults to cdn
+      const cdn = buildSingleFile({ master: soloPath });   // delivery defaults to cdn
       assert.strictEqual(cdn.delivery, 'cdn', 'single-file delivery defaults to cdn');
       assert.ok(cdn.html.includes(`src="${SINGLE_FILE_CDN_ROOT}dist/enscribe.browser.global.js"`),
         'cdn single-file: engine referenced from jsDelivr');
 
-      const inl = buildSingleFile({ master: soloPath, delivery: 'inlined', warn: () => {} });
+      const inl = buildSingleFile({ master: soloPath, delivery: 'inlined' });
       assert.strictEqual(inl.delivery, 'inlined', 'single-file delivery inlined recorded');
       const inlShell = stripEngine(inl.html);   // exclude the inlined engine's <link>/<script src> string literals
       assert.ok(!inlShell.includes('<script src=') && !inlShell.includes('<link rel="stylesheet"'),
@@ -515,7 +515,7 @@ export function run_tests() {
       assert.deepStrictEqual(netRefs(inl.html), [],
         'inlined single-file: ZERO network references — fully offline, read AND edit (#365)');
 
-      assert.throws(() => buildSingleFile({ master: soloPath, delivery: 'siblings', warn: () => {} }),
+      assert.throws(() => buildSingleFile({ master: soloPath, delivery: 'siblings' }),
         /siblings is invalid for a single file/, 'single-file rejects siblings (it has no siblings)');
       console.log('PASS: #363/#364/#365 cli — buildSingleFile cdn (default) vs inlined (fully offline); siblings rejected');
     } finally {
@@ -569,11 +569,14 @@ export function run_tests() {
       assert.ok(existsSync(join(out, 'ch1.emd')), 'C2: the present child is still copied');
       assert.ok(!existsSync(join(out, 'gone.emd')), 'C2: the missing child is skipped, not copied');
       assert.ok(res.children.includes('ch1.emd'), 'C2: the present child is reported');
-      // The CLI names the missing source (channel: console/CLI warning).
-      assert.ok(warns.some((w) => /names gone\.emd: file not found/.test(w)),
-        'C2: the CLI names the missing chapter source');
+      // The build names the missing source, on its own record, which the command prints (delivery-modes.md,
+      // "Diagnostics"); nothing is printed beside it.
+      const said = res.record.messages.map((m) => m.reason);
+      assert.ok(said.some((w) => /names gone\.emd: file not found/.test(w)),
+        'C2: the build names the missing chapter source');
+      assert.deepEqual(warns, [], 'C2: nothing is printed outside the record');
       // No-stack: the warning is a clean line, not a raw Node fs stack.
-      assert.ok(!warns.some((w) => / at | node:fs/.test(w)), 'C2: the missing-chapter warning is clean (no raw stack)');
+      assert.ok(!said.some((w) => / at | node:fs/.test(w)), 'C2: the missing-chapter warning is clean (no raw stack)');
       console.log('PASS: #413 C2 — a missing <chapter src> never fails the --live build; the CLI names it, no stack, the shell renders a placeholder');
     } finally {
       console.warn = origWarn;

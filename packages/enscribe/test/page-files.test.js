@@ -18,7 +18,7 @@ import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import {
   getTippyCss, getTippyLightBorderCss, getHoverPreviewCss, getPopperJs, getTippyJs, getHoverPreviewJs,
 } from '../src/interpreter/assets/hover-preview-assets.js';
-import { MARGIN_CSS } from '../src/interpreter/assets/margin-css.js';
+import { pagePart } from '../src/interpreter/assets/page-parts.js';
 import { PREVIEW_JS_PATH } from './render-fixtures.js';
 
 // Each file a page may carry, by the name a failure gives, with a function that gives its text, in the order the page
@@ -31,7 +31,7 @@ const PREVIEW_FILES = {
   "Tippy's script": getTippyJs,
   "the hover preview's script": getHoverPreviewJs,
 };
-const MARGIN = { "the margin column's stylesheet": () => MARGIN_CSS };
+const MARGIN = { "the margin column's stylesheet": () => pagePart('margin.css') };
 
 /** What is wrong with the files the page holds: each must stand once, before the document, in the order given. */
 export function misplacedFiles(html, files) {
@@ -58,7 +58,7 @@ const render = (source) => String(buildEnscribePipeline({}).processSync(source))
 export async function run() {
   const withNote = render('Some words<note | A note of mine.>.\n');
   assert.deepEqual(misplacedFiles(withNote, PREVIEW_FILES), [], "a page with a note holds each of the hover preview's files once, before the document, in order");
-  assert.ok(!withNote.includes(MARGIN_CSS), 'a page with a plain note holds no margin stylesheet');
+  assert.ok(!withNote.includes(pagePart('margin.css')), 'a page with a plain note holds no margin stylesheet');
 
   const withMarginNote = render('A term<note position=margin | A margin note of mine.>.\n');
   assert.deepEqual(misplacedFiles(withMarginNote, { ...PREVIEW_FILES, ...MARGIN }), [],

@@ -79,10 +79,10 @@ Registers:
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | format-word | `unordered` `ordered` | The list's kind: |
-| `start` | kwarg |  | The number of an ordered list's first item. |
-| `marker` | kwarg | `none` `disc` `circle` `square` `decimal` `decimal-leading-zero` `lower-alpha` `lower-latin` `upper-alpha` `upper-latin` `lower-roman` `upper-roman` `lower-greek` | The marker's style, a CSS list-style-type (decimal, lower-roman, upper-alpha, disc, …), on any list, written as the list's style="list-style-type: |
-| `+reversed` / `-reversed` | flag | default off | An ordered list numbered downward. |
+| `type` | format-word | `unordered` `ordered` | The list's kind; `<list ordered>` and `<list type=ordered>` both make a numbered list. |
+| `start` | kwarg |  | The number of a numbered list's first item. |
+| `marker` | kwarg | `none` `disc` `circle` `square` `decimal` `decimal-leading-zero` `lower-alpha` `lower-latin` `upper-alpha` `upper-latin` `lower-roman` `upper-roman` `lower-greek` | The style of the list's markers, on any list; a value not listed is flagged, and the browser's own marker is kept. |
+| `+reversed` / `-reversed` | flag | default off | Whether a numbered list counts down. |
 </table>
 
 <# #sec:sh-p | <`<p>`> #>
@@ -131,5 +131,5 @@ delineate paragraphs. The explicit \<p\> form is used when attributes
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `normal` `lead` `intro` `abstract` `summary` `other` | Optional classification of the paragraph's role. |
+| `type` | kwarg | `normal` `lead` `intro` `abstract` `summary` `other` | The paragraph's role in the document, for a stylesheet to use. |
 </table>

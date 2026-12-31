@@ -4963,8 +4963,8 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "note-foot",
-          "from": "note[placement=foot]",
-          "example": "A claim<note placement=foot | A footnote.> and more.",
+          "from": "note[position=foot]",
+          "example": "A claim<note position=foot | A footnote.> and more.",
           "disposition": "maps",
           "to": "fn",
           "back": "note",
@@ -4977,7 +4977,7 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "placement",
+                  "name": "position",
                   "op": "=",
                   "value": "foot",
                 },
@@ -14164,78 +14164,7 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "note-margin-placement",
-          "from": "note[placement=margin]",
-          "example": "A definition<note placement=margin | A margin note.> and more.",
-          "disposition": "degrades",
-          "to": "Note",
-          "message": "A margin note is written as a footnote.",
-          "limit": "format",
-          "back": "note",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "margin",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "note-end",
-          "from": "note[placement=end]",
-          "example": "A claim<note placement=end | An endnote.> and more.",
-          "disposition": "maps",
-          "to": "Note",
-          "back": "note",
-          "round-trip": "maps",
-          "note": "Pandoc's tree has one kind of note, and each writer places it; `placement` does not come back.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "end",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "note-end-position",
           "from": "note[position=end]",
           "example": "A claim<note position=end | An endnote.> and more.",
           "disposition": "maps",
@@ -19107,7 +19036,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -19302,7 +19231,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -22691,6 +22620,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "fig",
           "macro": "\\newcommand{\\pandocbounded}[1]{#1}",
+          "measured-with": "3.10",
+          "upstream-report": "654",
           "note": "A command of Pandoc's template (\"The macro file\", its one exception; ruled 2026-12-13, #661): Pandoc's LaTeX writer defines `\\pandocbounded` in every complete document's preamble and wraps a picture with no size in it, and Pandoc's reader, measured with Pandoc 3.10, loses the picture by expanding that definition, though it reads the command itself where no definition is given (Pandoc's test 11140). The line reads it as its argument, so the picture is read; the entry for the document's definition is taken, and nothing is said: it bounded a picture to the page, which Enscribe does not keep. The upstream report is on the list of #654. When Pandoc's reader reads the command in a complete document, the line and this row are deleted.",
           "selectors": {
             "from": {
@@ -27475,76 +27406,7 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "note-margin-placement",
-          "from": "note[placement=margin]",
-          "example": "A definition<note placement=margin | A margin note.> and more.",
-          "disposition": "degrades",
-          "to": "Note",
-          "message": "A margin note is written as a footnote.",
-          "limit": "format",
-          "back": "note",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "margin",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "note-end",
-          "from": "note[placement=end]",
-          "example": "A claim<note placement=end | An endnote.> and more.",
-          "disposition": "maps",
-          "to": "Note",
-          "back": "note",
-          "round-trip": "maps",
-          "note": "Pandoc's tree has one kind of note, and each writer places it; `placement` does not come back.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "end",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "note-end-position",
           "from": "note[position=end]",
           "example": "A claim<note position=end | An endnote.> and more.",
           "disposition": "maps",
@@ -31675,7 +31537,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -31864,7 +31726,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -38101,78 +37963,7 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "note-margin-placement",
-          "from": "note[placement=margin]",
-          "example": "A definition<note placement=margin | A margin note.> and more.",
-          "disposition": "degrades",
-          "to": "Note",
-          "message": "A margin note is written as a footnote.",
-          "limit": "format",
-          "back": "note",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "margin",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "note-end",
-          "from": "note[placement=end]",
-          "example": "A claim<note placement=end | An endnote.> and more.",
-          "disposition": "maps",
-          "to": "Note",
-          "back": "note",
-          "round-trip": "maps",
-          "note": "Pandoc's tree has one kind of note, and each writer places it; `placement` does not come back.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "end",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "note-end-position",
           "from": "note[position=end]",
           "example": "A claim<note position=end | An endnote.> and more.",
           "disposition": "maps",
@@ -43340,7 +43131,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -43535,7 +43326,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -48625,7 +48416,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -48820,7 +48611,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -54459,7 +54250,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -54654,7 +54445,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "list[type=ordered]",
           "message": "The space between a list's items is not kept.",
           "limit": "language",
-          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "note": "The space between a list's items is the stylesheet's to set; no flag on `<list>` and no setting will carry it. An author who wants it puts a class on the list (#631, settled 2026-12-12).",
           "frame": "body",
           "selectors": {
             "from": {

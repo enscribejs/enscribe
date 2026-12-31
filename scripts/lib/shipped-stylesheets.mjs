@@ -1,75 +1,66 @@
 // Every stylesheet Enscribe writes, as the checks read it (docs-source/theming, "The token reference"; #1106).
 //
-// The list is the engine's own (packages/enscribe/src/interpreter/assets/stylesheets.js): its stylesheet files and
-// the CSS its scripts carry. The token check (gen-theme-tokens.mjs --check) holds every one of them to the rule:
-// defined tokens only, with no fallback value, and every colour through a token; and it fails when a package holds a
-// stylesheet the list does not name. The dark check needs no list: the tokens it derives are default.css's and the
+// A stylesheet is a `.css` file in a package's source: default.css, the themes, the hover preview's, the shell's, and the
+// page's parts (packages/enscribe/src/interpreter/assets/page-parts/). The token check (gen-theme-tokens.mjs --check)
+// reads every one of them, with no list to keep, and holds each to the rule: defined tokens only, with no fallback value,
+// and every colour through a token. It also fails when a script keeps a stylesheet as a string (an exported `…_CSS`),
+// which no check would read as CSS. The dark check needs no list: the tokens it derives are default.css's and the
 // themes', and every other stylesheet reads them.
 
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, dirname, relative, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join, dirname, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ASSETS = join(ROOT, 'packages/enscribe/src/interpreter/assets');
-const SRC = join(ROOT, 'packages/enscribe/src');
+const DEFAULT_CSS = join(ASSETS, 'default.css');
+const THEMES = join(ASSETS, 'themes');
 const PACKAGES = join(ROOT, 'packages');
 
-/**
- * Every stylesheet on the list, `{ label, text, kind }`, and what the list names: the scripts' CSS by name, and the
- * files and folders by path. `kind` is `default` for default.css, `theme` for a theme (it retunes default.css's tokens
- * and defines none of its own, as a page may load no theme), and absent for any other stylesheet.
- */
-export async function shippedStylesheets() {
-  const { STYLESHEET_FILES, SCRIPT_CSS } = await import(pathToFileURL(join(ASSETS, 'stylesheets.js')).href);
-  const sheets = [];
-  const files = [], folders = [];
-  for (const entry of STYLESHEET_FILES) {
-    if (entry.endsWith('/')) {
-      folders.push(join(ASSETS, entry));
-      for (const f of readdirSync(join(ASSETS, entry)).filter((n) => n.endsWith('.css')).sort()) {
-        sheets.push({ label: `${entry}${f}`, text: readFileSync(join(ASSETS, entry, f), 'utf8'), kind: 'theme' });
-      }
-    } else {
-      files.push(join(ASSETS, entry));
-      sheets.push({ label: relative(SRC, join(ASSETS, entry)), text: readFileSync(join(ASSETS, entry), 'utf8'), ...(entry === 'default.css' && { kind: 'default' }) });
-    }
-  }
-  for (const [name, text] of Object.entries(SCRIPT_CSS)) sheets.push({ label: name, text });
-  return { sheets, listed: { names: new Set(Object.keys(SCRIPT_CSS)), files, folders } };
-}
-
-/** Every stylesheet in the packages' source: each `.css` file, and each `export const …_CSS` string, as `{ file, name? }`. */
-export function stylesheetsInSource() {
+// Every file in the packages' source, by its path, for a name that passes `keep`.
+function sourceFiles(keep) {
   const out = [];
   const walk = (dir) => {
     for (const ent of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, ent.name);
       if (ent.isDirectory()) { if (ent.name !== 'node_modules' && ent.name !== 'generated') walk(p); continue; }
-      if (ent.name.endsWith('.css')) out.push({ file: p });
-      if (!ent.name.endsWith('.js')) continue;
-      for (const m of readFileSync(p, 'utf8').matchAll(/^export const ([A-Z][A-Z0-9_]*_CSS)\s*=\s*[`'"]/gm)) out.push({ file: p, name: m[1] });
+      if (keep(ent.name)) out.push(p);
     }
   };
   for (const pkg of readdirSync(PACKAGES, { withFileTypes: true })) {
     if (pkg.isDirectory()) { try { walk(join(PACKAGES, pkg.name, 'src')); } catch (e) { if (e.code !== 'ENOENT') throw e; } }
   }
-  return out;
+  return out.sort();
 }
 
 /**
- * The stylesheets found in the source that the list does not name, each as a message.
+ * Every stylesheet the packages ship, `{ label, text, kind }`: each `.css` file in a package's source, labelled by its
+ * path from the repository's top. `kind` is `default` for default.css, `theme` for a theme (it retunes default.css's
+ * tokens and defines none of its own, as a page may load no theme), and absent for any other stylesheet.
+ */
+export function shippedStylesheets() {
+  return sourceFiles((name) => name.endsWith('.css')).map((file) => ({
+    label: relative(ROOT, file),
+    text: readFileSync(file, 'utf8'),
+    ...(file === DEFAULT_CSS ? { kind: 'default' } : dirname(file) === THEMES ? { kind: 'theme' } : {}),
+  }));
+}
+
+/**
+ * The stylesheets a script keeps as a string, each as a message: an exported `…_CSS` string in a `.js` file of a
+ * package's source.
  *
- * @param {{ file: string, name?: string }[]} found - from stylesheetsInSource
- * @param {{ names: Set<string>, files: string[], folders: string[] }} listed - from shippedStylesheets
+ * @param {string[]} [files] - the scripts to read; every `.js` file in a package's source when not given
  * @returns {string[]}
  */
-export function unlistedStylesheets(found, listed) {
-  const LIST = 'packages/enscribe/src/interpreter/assets/stylesheets.js';
-  return found.filter(({ file, name }) => (name
-    ? !listed.names.has(name)
-    : !listed.files.includes(file) && !listed.folders.some((f) => file.startsWith(f.endsWith(sep) ? f : f + sep))))
-    .map(({ file, name }) => `${relative(ROOT, file)}: ${name ? `exports ${name}` : 'is a stylesheet'}, which the list of shipped stylesheets does not name (${LIST})`);
+export function stylesheetsInScripts(files = sourceFiles((name) => name.endsWith('.js'))) {
+  const out = [];
+  for (const file of files) {
+    for (const m of readFileSync(file, 'utf8').matchAll(/^export const ([A-Z][A-Z0-9_]*_CSS)\s*=\s*[`'"]/gm)) {
+      out.push(`${relative(ROOT, file)}: keeps the stylesheet ${m[1]} as a string; a stylesheet is a .css file, which the checks read (a page's part goes in packages/enscribe/src/interpreter/assets/page-parts/)`);
+    }
+  }
+  return out;
 }
 
 // A comment blanked character by character, so that a place in the text keeps its line.

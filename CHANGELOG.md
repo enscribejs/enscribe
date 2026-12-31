@@ -876,7 +876,7 @@ a new warning, or after which a script that calls the package must change.
 - A DOI or a web address in the list of references is a link.
 - In APA, a section locator is spelled out: `<cite @smith2023, sec. 3.4.1>` shows "Section 3.4.1".
 - A `<library>` whose text is a DOI or a Wikidata id is not read from the web, and the run says it could not be read. In 0.5.1, the entry was fetched.
-- A reference with no words, to a target with no number, shows what the target is called where it has a name: a figure's, a table's or a box's title (`title=`), a statement's name, as it shows a heading's title. A caption is no name. Before, it was a blank link on the target's page, and on another page it showed the figure's words, its caption among them; the two read the same now.
+- A reference with no words, to a target with no number, shows what the target is called where it has a name: a figure's, a table's or a box's title (`title=`), a statement's name, as it shows a heading's title. A caption is no name. Before, it was a blank link on the target's page, and on another page it showed the figure's words, its caption among them; the two read the same now. So does a reference on another page to a formula, a code listing or a glossary entry with no number: before, it showed the formula's TeX, the listing's code, or the term with its definition; now a blank link, a blank link, and the term.
 
 ### Settings
 

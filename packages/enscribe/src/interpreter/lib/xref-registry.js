@@ -2,8 +2,8 @@
 //
 // A book's GLOBAL pass (proc.runSync) numbers every referenceable target and
 // resolves every <xref> against the numbering registry (core/registry.js, on
-// file.data.enscribeRegistry) — WITHOUT rendering. This harvests that registry,
-// plus titles read off the tree, into a self-contained Map:
+// file.data.enscribeRegistry) — WITHOUT rendering. This harvests that registry, with what each target is called as
+// the numbering keeps it (#1123), into a self-contained Map:
 //
 //   anchor (colon-id)  ->  { number, title, type }
 //

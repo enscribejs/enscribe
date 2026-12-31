@@ -47,8 +47,8 @@ Every frameable element carries the identical attribute set:
 
 - **`id`** — cross-reference target. Optional; always carried through.
   An `<xref @id>` elsewhere resolves to the element's number (or, for a
-  target that is not numbered, a blank link: xref.md, "Labeled element that is
-  not numbered"; #843).
+  target that is not numbered, its title where it has one, else a blank link:
+  xref.md, "Labeled element that is not numbered"; #843, #1123).
 - **`title`** — optional title rendered at the top of the element.
 - **`caption`** — optional caption rendered at the foot of the element, and above the rows of a
   table (HTML's `<caption>`, first in the table; `default.css`), with the number-and-label prefix

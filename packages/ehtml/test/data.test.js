@@ -134,25 +134,64 @@ const SEMANTIC_FAMILIES = new Set([
   check(`all 10 semantic families are represented (have ${used.size}/10)`, used.size === 10);
 }
 
-// source_position (#483): where an element itself sits, beside `contains` (what it holds).
-// One value, `inline`: the element sits in a line of text, so a line holding only it is a
-// paragraph (notes/specs/shorthand-syntax.md, "A tag that sits in a line of text"). Every
-// formatting tag sits in a line, so a new `inline-formatting` element cannot be added without
-// the field; and the field has no other value (`block` / `section` are #571's to design).
+// source_position (#483; shape-tokens.md, "Where an element sits"): where an element itself sits, beside `contains`
+// (what it holds). `inline`: it sits in a line of text, so a line holding only it is a paragraph; every formatting tag
+// does, so a new `inline-formatting` element cannot be added without it. `top`: it stands only at the top of a file, or
+// in a tag that names it. `named`: it stands only in a tag that names it. No other value: an element without the field
+// stands as a block, or as a section on the outline ladder.
 {
+  const VALUES = new Set(['inline', 'top', 'named']);
   const badValue = [];
   const formattingWithout = [];
   let declared = 0;
   for (const [name, entry] of Object.entries(VOCABULARY)) {
     if ('source_position' in entry) {
       declared++;
-      if (entry.source_position !== 'inline') badValue.push(`${name}=${entry.source_position}`);
+      if (!VALUES.has(entry.source_position)) badValue.push(`${name}=${entry.source_position}`);
     }
     if (entry.category === 'inline-formatting' && entry.source_position !== 'inline') formattingWithout.push(name);
   }
   check(`source_position is declared somewhere (${declared} entries)`, declared > 0);
-  check(`source_position has the one value "inline" (bad: ${badValue.join(', ') || 'none'})`, badValue.length === 0);
+  check(`source_position is inline, top or named (bad: ${badValue.join(', ') || 'none'})`, badValue.length === 0);
   check(`every inline-formatting element declares source_position: inline (missing: ${formattingWithout.join(', ') || 'none'})`, formattingWithout.length === 0);
+}
+
+// What a holder names (shape-tokens.md, "What a holder names"): the elements a `contains` list names beside the kinds,
+// a list of child elements, and the child an attribute that is content becomes (`lifts_to_child`). An element placed
+// `named` stands only where a holder names it, so some holder must name it; one placed `top` stands at the top of a
+// file too, and needs no holder.
+{
+  const TOKENS = new Set(['inline', 'block', 'section', 'opaque']);
+  const named = new Set();
+  for (const entry of new Set(Object.values(VOCABULARY))) {
+    const shape = entry.content?.shape;
+    const lists = Array.isArray(shape) ? shape : [shape ?? {}];
+    for (const part of lists) {
+      if (part?.element) named.add(part.element);
+      for (const c of part?.contains ?? []) if (!TOKENS.has(c)) named.add(c);
+    }
+    for (const def of Object.values(entry.enscribe_attributes?.kwargs ?? {})) if (def?.lifts_to_child) named.add(def.lifts_to_child);
+  }
+  // An entry's own name is its file's (`_sourceFile`); an alias shares its target's entry.
+  const orphans = Object.entries(VOCABULARY).filter(([n, e]) => e.source_position === 'named' && e._sourceFile === `${n}.md` && !named.has(n)).map(([n]) => n);
+  check(`every element placed "named" is named by a holder (orphans: ${orphans.join(', ') || 'none'})`, orphans.length === 0);
+}
+
+// Words that are not read (shape-tokens.md, "Words that are not read: opaque"): `opaque` stands alone in its list,
+// and the tags whose words are code, a formula, data or another language declare it.
+{
+  const OPAQUE = ['code', 'code-block', 'dataset', 'diagram', 'display-math', 'inline-code', 'inline-math', 'library', 'svg', 'table'];
+  const mixed = Object.entries(VOCABULARY).filter(([, e]) => (e.content?.shape?.contains ?? []).includes('opaque') && e.content.shape.contains.length > 1).map(([n]) => n);
+  const without = OPAQUE.filter((n) => !(VOCABULARY[n]?.content?.shape?.contains ?? []).includes('opaque'));
+  check(`opaque stands alone in a contains list (mixed: ${mixed.join(', ') || 'none'})`, mixed.length === 0);
+  check(`the tags whose words are not read declare contains: [opaque] (missing: ${without.join(', ') || 'none'})`, without.length === 0);
+}
+
+// holds_itself (shape-tokens.md, "A tag that holds no tag of its own name"): false on a link, a cross-reference and a
+// note (Ariel, 2026-12-31: "yes, bar those tags from nesting"), and on no other entry.
+{
+  const declaring = [...new Set(Object.values(VOCABULARY))].filter((e) => 'holds_itself' in e).map((e) => `${e._sourceFile.replace(/\.md$/, '')}=${e.holds_itself}`).sort();
+  check(`holds_itself is false on a, note and xref, and on no other entry (got: ${declaring.join(', ') || 'none'})`, JSON.stringify(declaring) === JSON.stringify(['a=false', 'note=false', 'xref=false']));
 }
 
 // shows_as (#482): how an element shows, beside where it sits. One value, `block`: the element shows as a block

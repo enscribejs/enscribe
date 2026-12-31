@@ -208,8 +208,7 @@ export async function run_tests() {
       assert.match(home, /<a class="enscribe-site-brand"[^>]*>Shore<\/a>/, 'the site with the comment left open: its bar shows its title, read by the run that reads its menu');
       assert.equal(tabOf(home), 'Shore', 'and its home page\'s tab');
       assert.equal(tabOf(readFileSync(join(dir, 'out', 'birds.html'), 'utf8')), 'Shore Birds — Shore', 'a page\'s tab repeats the title its run read, one an include brings in too');
-      // With no title of its own, a page's tab takes its menu label: one line, which reply 93 puts to Ariel
-      // (static-website.js, "the tab's title").
+      // With no title of its own, a page's tab takes its menu label (rule 2, step 3; title.md, "Names where they are needed").
       assert.equal(tabOf(readFileSync(join(dir, 'out', 'fish.html'), 'utf8')), 'Fish of the lake — Shore', 'a page with no title: its menu label, as before');
       // Not built live here: `build --live` tells the site's kind from a reading with no recovery, so it takes this site
       // for an article (review 4, shape 7; "Seen and left" of title-from-the-reading-1).
@@ -300,7 +299,6 @@ export async function run_tests() {
       assert.deepEqual(menu(homeHtml), ['Home', 'All the birds', 'fish', 'Frogs of the pond', 'missing'],
         'a menu entry: its label, else the page\'s title, else its file\'s name; never an empty link');
       assert.match(homeHtml, /<summary class="enscribe-site-dropdown-toggle">Untitled<\/summary>/, 'a group with no title: its dropdown, which needs words to be opened, says "Untitled"');
-      assert.match(homeHtml, /<nav-label><\/nav-label>|<span class="[^"]*nav-label[^"]*"><\/span>|<nav-label\s*\/>/, 'its label in the sidebar, which no one clicks, shows no title it was not given');
       const tab = (page) => tabOf(readFileSync(join(titled, 'out', `${page}.html`), 'utf8'));
       assert.equal(tab('birds'), 'All the birds — Pond', 'a page\'s tab: its title');
       assert.equal(tab('fish'), 'fish — Pond', 'with no title and no label: its own file\'s name, and no stray dash');
@@ -314,7 +312,9 @@ export async function run_tests() {
       assert.equal(tabOf(readFileSync(join(bare, 'out', 'fish.html'), 'utf8')), 'fish', 'a site with no title: the page\'s own file\'s name, not the main file\'s');
     } finally { rmSync(bare, { recursive: true, force: true }); }
     // The live site builds its bar with the same builder, from the same model.
-    const { buildWebsiteTopBar } = await import('@enscribejs/enscribe');
+    const { buildWebsiteTopBar, buildWebsiteSidebar } = await import('@enscribejs/enscribe');
+    const group = { kind: 'group', title: '', children: [{ kind: 'page', slug: 'toads', title: 'Toads', src: 'toads.emd' }] };
+    assert.match(buildWebsiteSidebar([group]), /<nav-label><\/nav-label>/, 'a group with no title: its label in the sidebar, which no one clicks, shows no title it was not given');
     const bar = buildWebsiteTopBar({ title: 'Pond', icon: null, homeSlug: 'home' }, [
       { kind: 'page', slug: 'birds', title: '', ownTitle: 'All the birds', src: 'birds.emd' },
       { kind: 'page', slug: 'fish', title: '', ownTitle: '', src: 'fish.emd' },
@@ -357,7 +357,7 @@ export async function run_tests() {
       assert.equal(r.code, 0, `build exits 0: ${r.err}`);
       const cover = readFileSync(join(dir, 'out', 'thesis.html'), 'utf8');
       assert.ok(!cover.includes('<book-title>'), 'the cover shows no title');
-      // The same one line as an article page with no title (reply 93): its menu label, until Ariel answers.
+      // As an article page with no title: its menu label (static-website.js, pageTabName).
       assert.equal(tabOf(cover), 'Thesis — Shore', 'its tab takes its menu label, as an untitled page\'s does');
       console.log('PASS: a book with no title on a website: its cover shows none, and its tab takes its menu label, as an untitled page\'s');
     } finally { rmSync(dir, { recursive: true, force: true }); }

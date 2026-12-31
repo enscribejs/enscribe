@@ -4,8 +4,9 @@
 // element, made from the tag's own content (pipe or long form) before its body is gathered. A book part
 // with no title has an EMPTY title element; it holds the number, and every surface reads it — the
 // heading, the rails, prev/next, the page file and <title>, a reference, JATS. A list names an untitled
-// entry by its number alone, and "Untitled" only when it has neither (toc-and-numbering.md
-// §"Scope and links"). An untitled chapter's page is named from its id, else its type (RQ-BOOK-M8).
+// entry by its number alone; with neither, by its own file's name when it is kept in a file of its own, and "Untitled"
+// only with no file either (toc-and-numbering.md §"Scope and links"; title.md, "Names where they are needed"). An untitled
+// chapter's page is named from its id, else its type (RQ-BOOK-M8).
 // #587: a part kept in its own file with no title anywhere is such a part, on every surface, as written in the main file;
 // a chapter file's title may be written as a <title> inside its <meta>, as `lift` writes it.
 //
@@ -456,7 +457,7 @@ export function run_tests() {
           head: HEAD + NUMBERED, rest: '\n\n<chapter #ch:b | Second Chapter>\n\nSee <xref @ch:a> for the start.\n' },
         'chapter with neither number nor id': { named: true, file: OPENING, inline: '<chapter />', kept: '<chapter src=thefile.emd />',
           head: HEAD, rest: '\n\n<chapter | Second Chapter>\n\nMore words.\n' },
-        'section of an article': { named: true, file: 'Words of a section kept in its own file.\n', inline: '<section />', kept: '<section src=thefile.emd />',
+        'section of an article': { file: 'Words of a section kept in its own file.\n', inline: '<section />', kept: '<section src=thefile.emd />',
           head: '<meta type=article title="Probe Article" />\n\n' + NUMBERED, rest: '\n\n<section | Second>\n\nMore words.\n' },
         'part': { file: '<chapter | Inside>\n\nWords of a chapter inside the part.\n', inline: '<part />', kept: '<part src=thefile.emd />',
           head: HEAD + NUMBERED, rest: '\n\n<part | Second Part>\n\n<chapter | Later>\n\nMore words.\n' },
@@ -489,7 +490,8 @@ export function run_tests() {
         // (title.md, "Names where they are needed"; reply 97). Every other word of every surface is the same.
         const unnamed = (text) => text.replaceAll('thefile', 'Untitled');
         // A part with no number and no title is named by its file where a name is needed (so `unnamed` maps something
-        // back): the chapter with neither, the glossary and the article's section (a numbered one shows its number).
+        // back): the chapter with neither and the glossary (a numbered part, and this article's numbered section, show
+        // their number).
         if (c.named) assert.ok(b.toc.includes('>thefile<'), `${name}: the contents list names it by its file`);
         for (const key of ['document', 'toc', 'jats', 'said']) {
           assert.ok(!b[key].includes('Title Missing'), `${name}: nothing prints "Title Missing" (${key})`);

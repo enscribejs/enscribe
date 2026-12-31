@@ -125,10 +125,11 @@ function topItemHtml(entry) {
 }
 
 // A menu entry's words, where a name is needed (title.md, "Names where they are needed"): the label the menu writes for
-// it, else its page's title as the page's reading found it (`pageTitle`, which each site's naming of its pages puts
-// beside the label), else its file's name. Never an empty link.
+// it, else its page's own title as the reading that names the page found it (`ownTitle`, which each site's naming of its
+// pages puts beside the label), else its file's name. Never an empty link; a group's dropdown, which is opened by its
+// words, the same. A group's label in the sidebar, which no one clicks, shows only the title it was given (rule 1).
 function menuName(entry) {
-  return nameWhereNeeded({ written: entry.title, title: entry.pageTitle, file: entry.src, fixed: UNTITLED });
+  return nameWhereNeeded({ written: entry.title, title: entry.ownTitle, file: entry.src, fixed: UNTITLED });
 }
 
 /** The sticky top bar: brand (`<meta>` title + optional icon, linking to the home page, homePage) + the nav
@@ -162,7 +163,7 @@ const MENU_TOGGLE = `<button type="button" class="enscribe-site-menu-toggle" ari
 function navToListEntries(entries) {
   return (entries || []).map((e) =>
     e.kind === 'group'
-      ? { id: null, clean: menuName(e), children: navToListEntries(e.children) }
+      ? { id: null, clean: e.title, children: navToListEntries(e.children) }
       : { id: e.slug, clean: menuName(e), children: navToListEntries(e.children) },
   );
 }

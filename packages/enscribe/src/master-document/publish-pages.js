@@ -41,7 +41,7 @@ import { noNames, joinNames } from '../interpreter/lib/page-addresses.js';
 import { renderChapter, isMarginBook, withItsNotes } from './render-chapter.js';
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { makeTag } from '../core/tag.js';
-import { tabTitle, nameWhereNeeded, UNTITLED } from '../core/name-where-needed.js';
+import { tabTitle } from '../core/name-where-needed.js';
 import {
   collectBookParts,
   assignSlugStems,
@@ -50,6 +50,7 @@ import {
   tellListedAddresses,
   findBook,
   bookTitleOf,
+  bookNameOf,
   escapeHtml,
   coverBodyHtml,
   coverWhenNoChapters,
@@ -233,7 +234,7 @@ function renderPageBody(part, parts, registry, idToUrl, opts) {
 
   const body = bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows);
   // The page <title> names the chapter by the one label rule (toc.js entryLabel, #506): "1 · Title",
-  // an untitled chapter by its number alone, "Untitled" only with neither.
+  // an untitled chapter by its number alone; with neither, its own file's name, and "Untitled" only with no file either.
   // Then the book's title, when it has one (book-navigation.md, "A book with no title").
   const { number, title: name } = entryLabel(part);
   const title = [[number, name].filter(Boolean).join(' · '), bookTitle].filter(Boolean).join(' — ');
@@ -292,7 +293,8 @@ function renderIndexBody(parts, opts) {
   // `current: true` — on the cover the masthead is a self-link (index.html → itself), so
   // mark it aria-current="page" rather than presenting a 'home' link to the page you are
   // already on. Chapter pages omit it (their masthead points elsewhere).
-  const home = { href: opts.cover ?? INDEX_PAGE, title: bookName, current: true };
+  // The cover's own link to itself, at the top of its chapter list, needs no name: a book with no title has none there.
+  const home = { href: opts.cover ?? INDEX_PAGE, title: bookTitle, current: true };
   const sectionHref = (p, s) => `${p.slug}#${s.id}`;
   // #459 part 2 — the combined nav also fronts the cover (no active chapter → nothing expanded);
   // otherwise the depth>=2 chapter rail, as before.
@@ -355,9 +357,7 @@ export function prepareBook(numbered, file, addresses, cover = INDEX_PAGE) {
   const bookNav = resolveBookNavConfig(file);
   bookNav.margin = isMarginBook(numbered, file);   // #467 — drives composeBookBody's --margin class + page-parts/margin.css in extraCss
   const bookTitle = bookTitleOf(bookEl);
-  // The book's name where a name is needed (the link back to its cover, the cover's entry in its order of pages): its
-  // title, else its main file's name (title.md, "Names where they are needed"). Its cover shows its title alone (rule 1).
-  const bookName = nameWhereNeeded({ title: bookTitle, file: file?.path, fixed: UNTITLED });
+  const bookName = bookNameOf(bookTitle, file?.path);   // the link back to its cover, the cover's entry (book-scaffold.js)
   const parts = collectBookParts(bookEl);
   // A book with no part yet is its cover alone (#931). (Every caller checks first that the document is a book, so
   // the throw above stays a fault.)

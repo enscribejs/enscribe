@@ -134,7 +134,7 @@ function collectEntries(container) {
     if (child.type !== 'element') continue;
     if (isNavSection(child)) {
       const { number, clean: cleanTitle } = titleParts(child);
-      out.push({ el: child, number, clean: cleanTitle, id: child.properties?.id ?? null, children: collectEntries(child) });
+      out.push({ el: child, number, clean: cleanTitle, id: child.properties?.id ?? null, ownFile: child.data?.ownFile ?? null, children: collectEntries(child) });
     } else if (!UNLISTED_SECTION_HOLDERS.has(child.tagName)) {
       // Descend into ordinary non-section wrappers; a top-down walk means the skip is simply
       // NOT recursing into a box or an abstract (no `closest` needed — that idiom was for
@@ -153,13 +153,14 @@ function collectEntries(container) {
  * empty. Read by the contents listing, the sidebar and the rails (entryLink), the prev/next link and arrow, and a
  * separate-pages chapter's `<title>` (publish-pages.js).
  *
- * @param {{number?: string, clean?: string, src?: string|null}} e - an entry: `number`, the number-less `clean` title,
- *   and the file it is kept in (`src`, a book's part; none for one written in the main file)
+ * @param {{number?: string, clean?: string, ownFile?: string|null}} e - an entry: `number`, the number-less `clean`
+ *   title, and the file it is kept in as its own (`ownFile`, a part or a section named with `src`; none for one written
+ *   in a file, a part's file among them)
  * @returns {{number: string, title: string}} either may be '' — never both
  */
 export function entryLabel(e) {
   const number = e.number || '';
-  const name = nameWhereNeeded({ title: e.clean, other: number, file: e.src, fixed: UNTITLED });
+  const name = nameWhereNeeded({ title: e.clean, other: number, file: e.ownFile, fixed: UNTITLED });
   // The number stands in a column of its own (#965), so a name that is the number is no title beside it.
   return { number, title: e.clean || (name === number ? '' : name) };
 }
@@ -231,7 +232,7 @@ function collectBookParts(bookEl) {
       number,
       clean: cleanTitle,
       id: node.properties?.id ?? null,
-      src: node.data?.srcFile ?? null,   // the file the part is kept in (interpret-plugin.js), which names it where needed
+      ownFile: node.data?.ownFile ?? null,   // the file the part is kept in (interpret-plugin.js), which names it where needed
       sections: collectEntries(node).filter((e) => e.el.tagName !== 'book-part'),   // its own; a part's chapters are entries of their own
       within: within ? entryOf.get(within) : null,
     };
@@ -716,14 +717,14 @@ export function buildContentsListing(parts, { chapterHref, sectionHref, title = 
     if (level > depth) return [];
     return (secs ?? []).map((s) => {
       hrefById.set(s.id, sectionHref(part, s));
-      return { id: s.id, clean: s.clean, number: s.number, children: sectionEntries(part, s.children, level + 1) };
+      return { id: s.id, clean: s.clean, number: s.number, ownFile: s.ownFile, children: sectionEntries(part, s.children, level + 1) };
     });
   };
   // A part's chapters stand under its entry, at the chapters' level (#684): a part stands above the depth.
   const entryOf = (p) => {
     hrefById.set(p.id, chapterHref(p));
     const held = parts.filter((q) => q.within === p).map(entryOf);
-    return { id: p.id, clean: p.clean, number: p.number, src: p.src, children: [...sectionEntries(p, p.sections, 2), ...held] };
+    return { id: p.id, clean: p.clean, number: p.number, ownFile: p.ownFile, children: [...sectionEntries(p, p.sections, 2), ...held] };
   };
   const entries = parts.filter((p) => !p.within).map(entryOf);
   return contentsNav(entries, title, (e) => hrefById.get(e.id) ?? `#${e.id}`);

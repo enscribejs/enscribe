@@ -38,10 +38,12 @@ and its first chapter, as LaTeX's part page shows its heading alone; its chapter
 beside it shows them, under the part's entry.
 
 **A book with no title** (Ariel, 31 December 2026: `title.md`, "Names where they are needed"; replies 93 and 97). Its
-cover shows no title, built and live (rule 1). Where a name is needed for the book (rule 2), it is its main file's name:
-the link back to the cover above the chapter list (`book-home-title`), the cover's entry in the book's order of pages
-(the first chapter's "previous" link and arrow), the cover's tab and a cover-off book's opening page. A chapter's
-page's tab names the chapter, then the book's title when it has one.
+cover shows no title, built and live (rule 1). Where a name is needed for the book (rule 2), it is its main file's name
+(`bookNameOf`, given the file by name on the live book): the link back to the cover above a chapter's list
+(`book-home-title`), the cover's entry in the book's order of pages (the first chapter's "previous" link and arrow), the
+cover's tab and a cover-off book's opening page. On the cover itself that link would lead to the page it stands on,
+and needs no name: an untitled book's cover has none. A chapter's page's tab names the chapter, then the book's title
+when it has one.
 
 ## Pagination (`split-by`)
 

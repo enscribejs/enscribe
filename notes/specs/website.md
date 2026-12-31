@@ -360,9 +360,13 @@ of per-page discovery/social metadata so a shared link unfurls richly rather tha
   December 2026); a page's tab is then the page's name alone, and the home page's too. Only a book's cover is its home
   page's page: the book's chapters, at the home page's place too, each have their own tab.
 - **a menu entry's words** are the item's name where a name is needed (`title.md`, "Names where they are needed"): the
-  label the menu writes for it, else the page's title as the page's reading found it, else its file's name. A menu
-  entry is never an empty link. The built site and the live site ask the one function (`nameWhereNeeded`), given the
-  menu's model, where each page's title is put beside its label (`pageTitle`).
+  label the menu writes for it, else the page's own title as the reading that names the page found it (`ownTitle`,
+  beside the label in the menu's model), else its file's name. A menu entry is never an empty link, and a group's
+  dropdown, opened by its words, says "Untitled" when the group has no `title=`; a group's label in the sidebar, which
+  no one clicks, shows only the title it was given. The built site and the live site ask the one function
+  (`nameWhereNeeded`). The reading that names a page follows no include, so a page whose title an include brings in is
+  named by its file in the menu while its tab says that title, until a page is named from its run (session 29's
+  `site-names-once`).
 - a **`<meta name="description">`** derived from the page's **first prose paragraph** (tags stripped,
   whitespace collapsed, truncated at a word boundary); omitted when the page has no paragraph. A paragraph
   inside an exhibit is the exhibit's, not the page's prose: a figure's title or words, a box's, a table's

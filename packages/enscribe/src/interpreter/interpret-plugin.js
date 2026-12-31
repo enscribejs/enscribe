@@ -182,13 +182,13 @@ export function schemaDispatch(state, node, vocab) {
   const children = convertContent(state, node, vocab);
 
   // #643: a heading's computed address, where its author wrote no id (heading-levels.js). `data` is not written: it
-  // tells the page's last step (toc.js dropUnlistedAddresses) which ids are computed. A book's part kept in a file of
-  // its own carries that file the same way (`srcFile`, from the assembler's `_srcFile`), for the page's lists, which
-  // name a part with no number and no title by its file (toc.js, entryLabel; title.md, "Names where they are needed").
+  // tells the page's last step (toc.js dropUnlistedAddresses) which ids are computed. A part or a section kept in a file
+  // of its own carries that file the same way (`ownFile`, the assembler's `_ownFile`), for the page's lists, which name
+  // one with no number and no title by its file (toc.js, entryLabel; title.md, "Names where they are needed").
   const computed = properties.id == null && node.computedAddress != null;
   if (computed) properties.id = node.computedAddress;
-  const data = computed || node._srcFile != null
-    ? { ...(computed && { computedAddress: true }), ...(node._srcFile != null && { srcFile: node._srcFile }) }
+  const data = computed || node._ownFile != null
+    ? { ...(computed && { computedAddress: true }), ...(node._ownFile != null && { ownFile: node._ownFile }) }
     : undefined;
 
   // #57: section numbering. When the section-numbering pass stamped a computed

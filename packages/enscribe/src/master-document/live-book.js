@@ -40,7 +40,6 @@ import { buildWebsiteDslHead, collectDslNames } from './website-shell.js';
 import { resolveAssemblyStrict } from '../interpreter/lib/strict-mode.js';
 import { makeTag } from '../core/tag.js';
 import { VFile } from 'vfile';
-import { nameWhereNeeded, UNTITLED } from '../core/name-where-needed.js';
 import { ENSCRIBE_LOADED_SOURCES } from '../core/file-data-keys.js';
 import {
   collectBookParts,
@@ -49,6 +48,7 @@ import {
   tellListedAddresses,
   findBook,
   bookTitleOf,
+  bookNameOf,
   coverBodyHtml,
   coverWhenNoChapters,
   hasChapters,
@@ -128,15 +128,16 @@ export const sectionHref = (p, s, pageSlug = null) => `${chapterHref(p, pageSlug
  * @param {object} opts.proc - a configured pipeline (unused here directly; the chapter
  *   render takes it via ctx — kept in the signature for symmetry with publishBookPages)
  * @param {Map} [opts.addresses] - the chapters' addresses, kept from build to build (assignSlugStems)
+ * @param {string|null} [opts.bookFile] - the book's main file, by name, which names a book with no title where a name
+ *   is needed (bookNameOf): the live run's file has no path
  * @returns {{ parts: object[], bookTitle: string, registry: Map, stemToIndex: Map<string,number>, idToStem: Map<string,string> }}
  */
-export function buildLiveBook({ numbered, file, pageSlug = null, addresses }) {
+export function buildLiveBook({ numbered, file, pageSlug = null, addresses, bookFile = null }) {
   const bookEl = findBook(numbered);
   if (!bookEl) throw new Error('buildLiveBook: no <book> element — the live app-shell render is a book-only path');
 
   const bookTitle = bookTitleOf(bookEl);
-  // The book's name where a name is needed: its title, else its main file's name (title.md, "Names where they are needed").
-  const bookName = nameWhereNeeded({ title: bookTitle, file: file?.path, fixed: UNTITLED });
+  const bookName = bookNameOf(bookTitle, bookFile);   // its main file given by name: the live run's file has no path
   const parts = collectBookParts(bookEl);
 
   assignSlugStems(parts, addresses);
@@ -329,7 +330,7 @@ function renderLiveFrontLoose(model, ctx) {
 
 export function renderLiveCoverView(model, ctx) {
   const { parts, bookTitle, bookName, bookNav, contents, pageSlug } = model;
-  const home = { href: coverHref(pageSlug), title: bookName, current: true };
+  const home = { href: coverHref(pageSlug), title: bookTitle, current: true };   // the cover's own link needs no name
   const rail = liveRail(parts, null, home, bookNav, pageSlug);
   // #226: a `<config toc>` book renders its whole-book contents overview on the cover view —
   // the live counterpart of the separate-pages cover, structurally identical (static≡live),
@@ -499,7 +500,7 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
     const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loadedSources, ...fileData() } });   // a run file of its own (#973)
     tree.children = spliceBookInterstitial(tree.children, trailing);
     const numbered = proc.runSync(tree, file);
-    const model = buildLiveBook({ numbered, file, pageSlug, addresses });
+    const model = buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName });
     return { numbered, file, model };
   }
 

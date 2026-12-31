@@ -142,7 +142,7 @@ function settlePageSlug(page, source, usedSlugs, warnings) {
     source, navTitle: page.title || page.slug, src: page.src,
   });
   // The menu's entry for the page shows its own title where the menu writes no label (website-nav-asset.js, menuName).
-  page.pageTitle = ownTitle;
+  page.ownTitle = ownTitle;
   const pageTitle = title || page.slug;  // display title for <a> auto-labels (resolver's title else slug)
   if (pinned && rawMetaSlug && baseSlug !== rawMetaSlug) {
     warnings.push(
@@ -230,7 +230,7 @@ function readSitePages(entries, masterDir) {
     return named(page, resolved, readFileSync(resolved.sourcePath, 'utf8'));
   });
   // Each item named again takes the slug its page settled, so its link in the menu leads there, and its page's title.
-  for (const [page, { first }] of again) Object.assign(page, { slug: first.slug, pageTitle: first.pageTitle });
+  for (const [page, { first }] of again) Object.assign(page, { slug: first.slug, ownTitle: first.ownTitle });
   // Each page's place (pagePlace), its own (`at`); and by its slug, for the links to it (a pinned slug two pages share
   // leads to the later one, website.md).
   const placed = pages.map((p) => ({ ...p, home: p.page === home, at: pagePlace(p, masterDir, p.page === home) }));
@@ -605,7 +605,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       const reason = page.refused ?? (outside ? `could not load <item src=${page.src}>: its file stands outside the site's folder`
         : `could not load "${page.src}": ${FILE_NOT_FOUND}`);
       warnings.push(`${reason} — its address ships the failed-page view`);
-      failedPages.push({ slug: page.slug, title: page.title || page.slug, reason, at });
+      failedPages.push({ slug: page.slug, title: pageTabName(page.ownTitle, page), reason, at });   // its tab: the page's name
       continue;
     }
     pageInfo.set(slug, { title: pageTitle, isDerived: !pinned, src: page.src });
@@ -621,7 +621,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   //    at the dist root where its text stands there. Keyed on meta-slugs (remapped above).
   const homeSlug = site.homeSlug;
   // The site's name: its main file's title, or none (website.md, "Page head metadata"; Ariel, 31 December 2026). The bar
-  // shows it; a page's tab says it after the page's own title, and the home page's tab is it, else the main file's name.
+  // shows it; a page's tab says it after the page's name (pageTabName), and the home page's tab is it, else the page's.
   const siteTitle = navFile.data[ENSCRIBE_TITLE];   // as the run that read the menu read it
   const pageAt = (slug) => site.placeOfPage.get(slug);   // { folder, file }
   const isPage = (slug) => site.placeOfPage.has(slug);
@@ -1020,7 +1020,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       warnings.push(`page "${slug}" failed to render: ${err.message} — its address ships the failed-page view`);
       // What the page had added before it failed is taken back: its failed page stands at its place alone.
       rendered.length = renderedBefore;
-      failedPages.push({ slug, title: page.title || slug, reason: err.message, at });
+      failedPages.push({ slug, title: pageTabName(page.ownTitle, page), reason: err.message, at });   // its tab: the page's name
       continue;
     }
   }

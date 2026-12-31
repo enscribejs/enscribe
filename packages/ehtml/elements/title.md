@@ -114,8 +114,12 @@ A thing with no title has two rules (Ariel, 31 December 2026: "I agree with your
 One function gives these names (`nameWhereNeeded`, `packages/enscribe/src/core/name-where-needed.js`; `tabTitle` is
 the tab's form of it), and every place that needs one asks it: a page's tab rendered alone, built or live, and a
 one-file copy's; a website's page tabs and its menu entries; a book's lists of chapters and contents, its "previous"
-and "next" links, the link back to its cover and the cover's tab. A name from it goes only where something cannot work
-without one; it never becomes a heading, a cover's title or the bar's words. A tab names the page's title as the run
+and "next" links, the link back to its cover and the cover's tab. Two places keep an order of their own until session
+29's plan reaches them: the words of a link to a website's page by its name (`site-links-once`), and the live site's
+tab, which is set once and follows no page. A name from it goes only where something cannot work
+without one; it never becomes a heading, a cover's title or the bar's words. An export whose format requires a title
+keeps its format's own word (BITS's `<article-title>` says "Untitled"): that is the format's, not a name where needed.
+A tab names the page's title as the run
 that shows the page read it (`file.data.enscribeTitle`), so a title an include brings in, or one after a tag left open,
 is the tab's as it is the page's.
 

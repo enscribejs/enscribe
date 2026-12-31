@@ -157,8 +157,23 @@ const ENTRY_OF = (() => {
   return byName;
 })();
 
-/** The tags an entry names: its child elements, the names its `contains` gives beside the kinds, its attributes' children. */
+/**
+ * The tags an entry names: its child elements, the names its `contains` gives beside the kinds, its attributes' children;
+ * and, for a tag whose kind is its `type` (a book's part), what each kind that is an element of its own names (a
+ * `<book-part type=glossary>`, as `lift` writes a book's glossary, holds a glossary's entries).
+ */
 function partsNamedBy(spec) {
+  const out = new Set();
+  for (const kind of spec?.enscribe_attributes?.kwargs?.type?.values ?? []) {
+    const own = VOCABULARY[kind];
+    if (own && own !== spec && own._sourceFile === `${kind}.md`) for (const part of ownPartsNamedBy(own)) out.add(part);
+  }
+  for (const part of ownPartsNamedBy(spec)) out.add(part);
+  return out;
+}
+
+/** The tags an entry names itself: its child elements, its `contains` names, its attributes' children. */
+function ownPartsNamedBy(spec) {
   const out = new Set();
   const shape = spec?.content?.shape;
   for (const part of Array.isArray(shape) ? shape : [shape ?? {}]) {

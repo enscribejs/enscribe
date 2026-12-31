@@ -1,16 +1,14 @@
 // Conditionally-injected CSS/JS for the configurable book navigation chrome (#221).
 //
-// These live OUTSIDE default.css (which is inlined verbatim into every book page's
-// <style>) so a DEFAULT book — chapter-nav on, chapter-nav-depth 1, back-to-top off —
-// receives NONE of them and stays byte-identical to before. Each block is appended
-// only when its feature is active, by BOTH the static page shell (publish-pages.js)
-// and the live shell — the MARGIN_CSS / TOC_CONFIG_CSS / BOOK_HOME_CSS pattern, so the
-// static build and the live render gate the same chrome with the same assets.
-// Authority: notes/specs/book-navigation.md.
+// The stylesheets are files in page-parts/ (page-parts.js), outside default.css, so a DEFAULT
+// book — chapter-nav on, chapter-nav-depth 1, back-to-top off — receives NONE of them. Each is
+// appended only when its feature is active, by BOTH the static page shell (publish-pages.js)
+// and the live shell, so the static build and the live render gate the same chrome with the
+// same files. Authority: notes/specs/book-navigation.md.
 
 // The book layout class list: the page's layout (notes/specs/page-columns.md) and what it is. Single-sourced here so
 // the static and live book bodies cannot drift, and written with the class names the compiler's page-layout.js uses.
-import { MARGIN_CSS } from './margin-css.js';
+import { pagePart } from './page-parts.js';
 import { PAGE_LAYOUT_CLASSES, MARGIN_BOX_CLASS, WIDE_LAYOUT_CLASS } from '../lib/page-layout.js';
 
 export const BOOK_LAYOUT = [...PAGE_LAYOUT_CLASSES, 'enscribe-layout--toc', 'enscribe-layout--book'].join(' ');
@@ -52,12 +50,12 @@ export function composeBookBody({ rail = '', content = '', prevNext = '', onThis
   // `arrows` (#293): the persistent edge prev/next chapter arrows, per chapter (so the live router re-renders them
   // with the right targets on each chapter swap). Their box must be the LAST child of `<main>`: it is as wide as the
   // text, which places the arrows in the gaps beside it, and it sticks at the window's middle only within `<main>`,
-  // from its end up (CHAPTER_ARROWS_CSS; book-navigation.md, "The columns"; #970).
+  // from its end up (page-parts/chapter-arrows.css; book-navigation.md, "The columns"; #970).
   const main = `<main class="enscribe-body">${content}${prevNext}${backToTop}${arrows}</main>`;
 
   // #467: on the per-chapter surfaces the compiler's markMarginLayout (which stamps --margin + wraps
   // in single-scroll) is stripped by extractBookPart, so a MARGIN book carries the class HERE instead
-  // — the shell delivers MARGIN_CSS to match (see publish-pages / injectBookNavStyles / website-shell).
+  // — the shell delivers page-parts/margin.css to match (see publish-pages / injectBookNavStyles / website-shell).
   // `bookNav.margin` is set from isMarginBook where the numbered tree is available. Non-margin books
   // leave it falsy → BOOK_LAYOUT is byte-identical to before. `bookNav.wide` is the book's `<config wide>`, else its
   // website's (resolveBookNavConfig → readWide), which the compiler's mark is stripped with too (page-columns.md, "The
@@ -77,22 +75,12 @@ export function composeBookBody({ rail = '', content = '', prevNext = '', onThis
 }
 
 // chapter-nav-depth >= 2: the rail nests each chapter's sections beneath it. The nested
-// list reuses the rail anchor styling; this indents and de-emphasises the section links.
-export const BOOK_NAV_DEPTH_CSS = `.enscribe-chapter-rail .enscribe-rail-sections {
-  list-style: none;
-  margin: 0;
-  padding-left: var(--enscribe-space-3);
-}
-.enscribe-chapter-rail .enscribe-rail-section a {
-  font-size: var(--enscribe-text-xs);
-  color: var(--enscribe-text-muted);
-}
-.enscribe-chapter-rail .enscribe-rail-section a:hover { color: var(--enscribe-link); }`;
+// list reuses the rail anchor styling; page-parts/book-nav-depth.css indents and de-emphasises
+// the section links.
 
 // #293 (+ the mobile follow-up) — prev/next chapter arrows (`‹` / `›`). ONE control (chapterNavArrows),
-// reading ONE prev/next source (prevNextParts), with TWO responsive renderings. Gated on
-// `page-navigation` (the SAME flag as the bottom prev/next bar); lives here (not default.css) so a
-// `page-navigation=false` book stays byte-identical.
+// reading ONE prev/next source (prevNextParts), with TWO responsive renderings, styled by
+// page-parts/chapter-arrows.css. Gated on `page-navigation` (the SAME flag as the bottom prev/next bar).
 //
 //  - MOBILE (< 61.5em, 984px at the browser's default text size; single full-width column, no gutter): the
 //    arrows render IN-FLOW at the FOOT of the chapter as tappable buttons showing the chevron + the
@@ -109,141 +97,19 @@ export const BOOK_NAV_DEPTH_CSS = `.enscribe-chapter-rail .enscribe-rail-section
 // Guarded by a headless width-sweep-vs-all-neighbors check (packages/cli/test/arrows-clearance.test.js):
 // both chevrons rect-intersect none of {column, left rail, right rail, back-to-top} across 984–1700px;
 // and in every combination of a book's lists by packages/cli/test/book-columns.test.js.
-export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
-  display: flex;
-  align-items: stretch;
-  gap: var(--enscribe-space-3);
-  margin-top: var(--enscribe-space-8);
-}
-.enscribe-chapter-arrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--enscribe-space-2);
-  max-width: 48%;
-  min-height: 2.75rem;
-  box-sizing: border-box;
-  padding: var(--enscribe-space-2) var(--enscribe-space-3);
-  border: 1px solid var(--enscribe-border);
-  border-radius: var(--enscribe-radius);
-  background: var(--enscribe-bg);
-  color: var(--enscribe-text-secondary);
-  font-size: var(--enscribe-text-sm);
-  line-height: 1.2;
-  text-decoration: none;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-.enscribe-chapter-arrow--next { margin-left: auto; text-align: right; }
-.enscribe-chapter-arrow-glyph { flex: none; font-size: 1.4rem; line-height: 1; }
-.enscribe-chapter-arrow-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.enscribe-chapter-arrow:hover,
-.enscribe-chapter-arrow:focus-visible { color: var(--enscribe-link); border-color: var(--enscribe-link); }
-.enscribe-chapter-arrow:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--enscribe-link) 35%, transparent); }
-@media (max-width: 61.49875em) {
-  .enscribe-chapter-nav { display: none; }   /* on mobile the foot arrows REPLACE the text links (no stacking) */
-}
-@media (min-width: 61.5em) {
-  /* Drawn only while the page has its three columns, as there is no gap beside the text in one column (default.css,
-     "The page's columns": --enscribe-arrows-display), where the foot links lead on. The box stands at the end of the
-     text and is as wide as it; with no height, it stays at the window's middle while the reader scrolls (sticky), and
-     goes up with the chapter's end once that rises past the middle. Nothing here reads the window's width, so the
-     arrows stand beside the text wherever the text stands, beside a website's sidebar too (book-navigation.md,
-     "The columns"; #970). */
-  .enscribe-chapter-arrows {
-    margin-top: 0; display: var(--enscribe-arrows-display);
-    position: sticky; bottom: 50vh; height: 0; z-index: 20;
-  }
-  /* A chevron stands in the gap between the text and a margin. A margin that \`wide\` gives to the text has no gap, so
-     no chevron stands on its side (default.css, "The page's columns": --enscribe-left-arrow, --enscribe-right-arrow;
-     page-columns.md, "The text's width"); the chapter's foot links lead on. */
-  .enscribe-chapter-arrow--prev { display: var(--enscribe-left-arrow); }
-  .enscribe-chapter-arrow--next { display: var(--enscribe-right-arrow); }
-  .enscribe-layout--book {
-    /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
-       default.css, "The page's columns") between the text and a margin. It is two thirds of the gap wide, and
-       at most 2rem, so at least a sixth of the gap stays clear on each side in every theme (book-navigation.md,
-       "The columns"; #1051): 2rem in the default theme's 3rem gap (0.5rem each side), about 1.17rem in compact's
-       1.75rem, and 2rem still where an author widens the gap. */
-    --enscribe-book-arrow-size: min(2rem, calc(var(--enscribe-space-12) * 2 / 3));
-  }
-  .enscribe-chapter-arrow {
-    position: absolute;
-    top: 0;
-    transform: translateY(-50%);
-    z-index: 20;
-    justify-content: center;
-    gap: 0;
-    width: var(--enscribe-book-arrow-size);
-    height: var(--enscribe-book-arrow-size);
-    min-height: 0;
-    max-width: none;
-    padding: 0;
-    border-radius: 50%;
-    font-size: calc(var(--enscribe-book-arrow-size) * 0.7);   /* 1.4rem in a 2rem chevron: the glyph follows its size */
-    line-height: 1;
-    /* Quiet at rest by its colour, not by an opacity: the muted text colour, which the dark check holds to 3:1
-       against the page, as WCAG asks of what shows a control (book-navigation.md, "The columns"; #1106). Pointed
-       at or focused, it takes the link colour (above). */
-    color: var(--enscribe-text-muted);
-    box-shadow: var(--enscribe-shadow);
-  }
-  .enscribe-chapter-arrow--next { margin-left: 0; }
-  .enscribe-chapter-arrow-label { display: none; }   /* bare chevron in the gutter */
-  .enscribe-chapter-arrow-glyph { font-size: inherit; }   /* the chevron's own size, above */
-  /* A chevron takes a click anywhere in a square 24 px across around its middle, whatever its size, as WCAG 2.2 asks
-     of a target (2.5.8: a square 24 by 24 CSS pixels fits inside it), and never wider than the gap it stands in less
-     a pixel on each side, so that rounding never puts it over the text or into the margin (a gap narrower than
-     26 px: a small text size in the browser, or a gap an author narrows). The square draws nothing and moves
-     nothing; it is centred on the chevron's box, so its border does not count. compact's chevron, about 18.7 px,
-     takes a click up to 12 px either side of its middle; the default theme's round 2rem one takes it in the
-     square's corners too (book-navigation.md, "The columns"; #1051). */
-  .enscribe-chapter-arrow::after {
-    content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: min(24px, var(--enscribe-space-12) - 2px); height: min(24px, var(--enscribe-space-12) - 2px);
-  }
-  /* Each chevron stands CENTERED in the gap between the text and its margin, on every book surface: its box is the
-     text's width, so the gap's middle is half a gap outside the box's edge, and the chevron's middle stands there. */
-  .enscribe-chapter-arrow--prev { left: calc(-1 * (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2); }
-  .enscribe-chapter-arrow--next { right: calc(-1 * (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2); }
-}`;
 
 // #459 part 2 — the scrollable expanding COMBINED nav. Engaged by `<config combined-nav>`: the chapter
 // rail becomes `.enscribe-chapter-rail--combined` and ABSORBS the on-this-page rail (one panel). It
-// stands in its side's box like any nav (default.css gives the box its place and its scroll), so this
-// block only adds the EXPAND/COLLAPSE behavior on top: every chapter's section list is collapsed by
+// stands in its side's box like any nav (default.css gives the box its place and its scroll), so
+// page-parts/combined-nav.css only adds the EXPAND/COLLAPSE behavior on top: every chapter's section list is collapsed by
 // default and shown ONLY under an `--open` chapter. The CURRENT chapter is `--open` in the static
 // markup (buildChapterRail combined) — so it is expanded with NO JS (the ruling's static-correctness
 // constraint). COMBINED_NAV_JS reveals the carets and toggles `--open` on click (progressive
-// enhancement for other chapters). Depends on BOOK_NAV_DEPTH_CSS for the nested-section styling (the
+// enhancement for other chapters). Depends on page-parts/book-nav-depth.css for the nested-section styling (the
 // caller ships both when combined). Authority: notes/specs/book-navigation.md ("The combined expanding nav").
-export const COMBINED_NAV_CSS = `.enscribe-chapter-rail--combined .enscribe-rail-sections { display: none; }
-.enscribe-chapter-rail--combined .enscribe-rail-item--open > .enscribe-rail-sections { display: block; }
-.enscribe-chapter-rail--combined .enscribe-rail-item { position: relative; }
-.enscribe-chapter-rail--combined .enscribe-rail-item > a { padding-left: var(--enscribe-space-4); }
-.enscribe-chapter-rail--combined .enscribe-rail-toggle {
-  position: absolute;
-  left: 0;
-  top: 0.15em;
-  width: var(--enscribe-space-4);
-  height: 1.3em;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--enscribe-text-muted);
-  font-size: 0.9em;
-  line-height: 1;
-  cursor: pointer;
-  transition: transform 0.15s ease, color 0.15s ease;
-}
-.enscribe-chapter-rail--combined .enscribe-rail-item--open > .enscribe-rail-toggle { transform: rotate(90deg); }
-.enscribe-chapter-rail--combined .enscribe-rail-toggle:hover,
-.enscribe-chapter-rail--combined .enscribe-rail-toggle:focus-visible { color: var(--enscribe-link); }
-.enscribe-chapter-rail--combined .enscribe-rail-toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--enscribe-link) 35%, transparent); }`;
 
 // #459 part 2 — the combined nav's click-to-expand (progressive enhancement). Pure layer over static
-// markup, mirroring ON_THIS_PAGE_JS: with JS off, the CURRENT chapter is expanded (CSS `--open` in the
+// markup, mirroring page-parts/on-this-page.js: with JS off, the CURRENT chapter is expanded (CSS `--open` in the
 // static markup) and the others are collapsed with no dead affordance (the carets are `hidden`). With
 // JS on, this reveals the carets and toggles `--open` (with its aria-expanded) on click, so any chapter
 // expands/collapses in place. Idempotent (a per-button dataset flag) and re-runnable, so it rides
@@ -271,29 +137,8 @@ export const COMBINED_NAV_JS = `(function () {
   else run();
 })();`;
 
-// back-to-top ON: a fixed scroll-to-top control, hidden until the reader scrolls down
-// past one viewport. JS off → the control stays `hidden` (no broken affordance).
-export const BACK_TO_TOP_CSS = `.enscribe-back-to-top {
-  position: fixed;
-  right: var(--enscribe-space-6);
-  bottom: var(--enscribe-space-6);
-  width: 2.75rem;
-  height: 2.75rem;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid var(--enscribe-border);
-  border-radius: 50%;
-  background: var(--enscribe-bg);
-  color: var(--enscribe-text-secondary);
-  font-size: 1.1rem;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: var(--enscribe-shadow);
-}
-.enscribe-back-to-top.enscribe-back-to-top--visible { display: flex; }
-.enscribe-back-to-top:hover { color: var(--enscribe-link); border-color: var(--enscribe-link); }`;
+// back-to-top ON: a fixed scroll-to-top control (page-parts/back-to-top.css), hidden until the
+// reader scrolls down past one viewport. JS off → the control stays `hidden` (no broken affordance).
 
 // The control markup, inserted into each chapter view when back-to-top is on. `hidden`
 // until the script enables it, so a no-JS reader never sees a dead button.
@@ -322,30 +167,29 @@ export const BACK_TO_TOP_JS = `(${bindBackToTop.toString()})();`;
 
 /** Inject the active book-nav CSS as a single <style> in the document head — the live
  *  path, where chapter views are swapped via innerHTML (so they can't carry head CSS).
- *  At defaults a book injects only the chapter-arrows CSS (#293 — `page-navigation` is on by
- *  default); with page-navigation off (and chapter-nav on, depth 1, back-to-top off) it
- *  injects nothing. Idempotent-UPDATE via a fixed element id (#420): a live website mounts
+ *  Every book gets the return-to-cover masthead's CSS (page-parts/book-home.css, which a book's
+ *  static pages carry too); at defaults the chapter-arrows CSS joins it (#293 — `page-navigation`
+ *  is on by default). Idempotent-UPDATE via a fixed element id (#420): a live website mounts
  *  different books under one document, so a second book with a different nav config must
  *  REFRESH the style element, not inherit the first book's (the old early-return did the
  *  latter; a standalone book, which calls this once, is unaffected). */
 export function injectBookNavStyles(bookNav, doc) {
   const d = doc || (typeof document !== 'undefined' ? document : null);
   if (!d) return;
-  const css = [];
-  // BOOK_NAV_DEPTH_CSS styles the nested section list — needed at chapter-nav-depth>=2 AND for the
+  const css = [pagePart('book-home.css')];
+  // book-nav-depth.css styles the nested section list — needed at chapter-nav-depth>=2 AND for the
   // combined nav (which renders the current chapter's sections). #459 part 2.
-  if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) css.push(BOOK_NAV_DEPTH_CSS);
-  if (bookNav.backToTop) css.push(BACK_TO_TOP_CSS);
-  if (bookNav.pageNavigation) css.push(CHAPTER_ARROWS_CSS);   // #293 — same gate as the bottom prev/next bar
-  if (bookNav.combined) css.push(COMBINED_NAV_CSS);   // #459 part 2 — the expand/collapse layer
-  if (bookNav.margin) css.push(MARGIN_CSS);   // #467 — the book+margin layering (extractBookPart stripped the compiler's copy)
+  if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) css.push(pagePart('book-nav-depth.css'));
+  if (bookNav.backToTop) css.push(pagePart('back-to-top.css'));
+  if (bookNav.pageNavigation) css.push(pagePart('chapter-arrows.css'));   // #293 — same gate as the bottom prev/next bar
+  if (bookNav.combined) css.push(pagePart('combined-nav.css'));   // #459 part 2 — the expand/collapse layer
+  if (bookNav.margin) css.push(pagePart('margin.css'));   // #467 — the book+margin layering (extractBookPart stripped the compiler's copy)
   const text = css.join('\n');
   const existing = d.getElementById('enscribe-book-nav-style');
   if (existing) {
     if (existing.textContent !== text) existing.textContent = text;
     return;
   }
-  if (!text) return;
   const style = d.createElement('style');
   style.id = 'enscribe-book-nav-style';
   style.textContent = text;

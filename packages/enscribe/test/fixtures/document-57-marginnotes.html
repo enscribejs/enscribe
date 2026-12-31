@@ -12,7 +12,20 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<style>/* Margin column (#33) — margin notes relocated beside their markers; injected only when used. */
+<style>/* page-parts/margin.css — margin notes (#33 / #333): every numbered note with `note-position=margin`, or a
+ * note with `position=margin`, copied into the page's right margin. A page carries it only when a note was copied there
+ * (interpreter/index.js, injectMarginLayout); a page whose notes stand at its end gets nothing.
+ *
+ * The page's layout is default.css's ("The page's columns"; notes/specs/page-columns.md): three columns, and each
+ * margin as wide as what stands in it, the notes' width included (`--enscribe-margin-notes-width`), decided there in
+ * one place. What this adds is the notes' float into the right margin and the list entries it hides. Everything is
+ * scoped to `.enscribe-layout--margin`, so nothing here affects a page without margin notes.
+ *
+ * In one column the margin's `sidenote` copy hides and the list of notes at the end shows; with the page's three
+ * columns, the copy floats into the right margin beside its marker, and its entry in the list hides (#773: that one
+ * only). Which the page has is default.css's: the values it sets at each page's switch (page-columns.md). Aligning a
+ * note exactly to its marker's line needs a script (deferred, #33). */
+/* Margin column (#33) — margin notes relocated beside their markers; injected only when used. */
 
 /* The relocated margin copy stands in the margin only while the page has its three columns (default.css, "The page's
    columns": --enscribe-note-display and the list's values); in one column the page's list of notes shows instead. */

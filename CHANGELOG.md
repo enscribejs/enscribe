@@ -358,7 +358,11 @@ and the date. The commit log is the record of every change.
   - `readTableData`, `parseTableData` and `buildTableBodyHast` are gone from `…/interpreter/handlers/table`;
     `FRAMEABLE_LIFTABLE`, `getFrameableLiftSpec` and `isFrameableLiftable` from `…/core/frameable-elements`;
     `booleanValuesOf` and `configValueSpellings` from `…/interpreter/lib/config-options-doc`;
-    `ENSCRIBE_SOURCE_HANDLERS`, and the shell writers' `headExtra` option.
+    `ENSCRIBE_SOURCE_HANDLERS`, and the shell writers' `headExtra` option;
+  - `WEBSITE_NAV_CSS` and `SHELL_ACTIONS_CSS` are the functions `websiteNavCss()` and `shellActionsCss()`, and
+    `WEBSITE_SHELL_CSS` is gone: the styles and scripts a page carries for one of its parts are files in the package,
+    in `src/interpreter/assets/page-parts/`, where they were strings in its scripts. `src/shell/enscribe-shell.css` no
+    longer holds the style of a book's title above its chapter list: the live book adds that style to the page itself.
 - In `@enscribejs/ehtml`, the vocabulary's entry `ref` is `xref`, and fewer kinds are numbered by default.
 - In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and
   settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string to take apart,

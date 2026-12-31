@@ -1,0 +1,45 @@
+
+.enscribe-shell-actions { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--enscribe-space-2); }
+.enscribe-shell-action {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: var(--enscribe-radius);
+  color: var(--enscribe-text-muted); background: none; border: none; cursor: pointer;
+  font-family: var(--enscribe-font-sans); font-size: 0.9rem; font-weight: 600; text-decoration: none;
+}
+.enscribe-shell-action:hover { color: var(--enscribe-text-primary); background: var(--enscribe-bg-subtle); }
+.enscribe-shell-action--github svg { display: block; }
+/* #718: the one control — a row of buttons, the one in force filled in. Save and the status stand beside it. */
+.enscribe-modes { display: inline-flex; border: 1px solid var(--enscribe-border); border-radius: 7px; overflow: hidden; }
+.enscribe-modes[hidden] { display: none; }
+.enscribe-mode {
+  appearance: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; padding: 0.25rem 0.65rem;
+  border: 0; border-inline-start: 1px solid var(--enscribe-border); background: none; cursor: pointer;
+  color: var(--enscribe-text-muted); font-family: var(--enscribe-font-sans); font-size: 0.85rem; font-weight: 600; white-space: nowrap;
+}
+.enscribe-mode:first-child { border-inline-start: 0; }
+.enscribe-mode[hidden] { display: none; }
+.enscribe-mode:hover { color: var(--enscribe-text-primary); background: var(--enscribe-bg-subtle); }
+.enscribe-mode[aria-pressed="true"] { color: var(--enscribe-bg); background: var(--enscribe-link); }
+@media print { .enscribe-modes.enscribe-modes, .enscribe-edit-says { display: none; } }
+.enscribe-edit-save { appearance: none; min-height: 2rem; padding: 0.25rem 0.75rem; border: 0; border-radius: var(--enscribe-radius); background: var(--enscribe-link); color: var(--enscribe-bg); cursor: pointer; font-family: var(--enscribe-font-sans); font-size: 0.85rem; font-weight: 600; }
+.enscribe-edit-save[hidden] { display: none; }
+.enscribe-edit-save:hover { filter: brightness(0.94); }
+.enscribe-edit-save:disabled { opacity: 0.6; cursor: default; }
+.enscribe-edit-status { font-family: var(--enscribe-font-sans); font-size: 0.8rem; color: var(--enscribe-text-secondary); }
+.enscribe-edit-says { display: inline-flex; align-items: center; gap: 0.35rem; }
+/* Empty, it takes no room but stays in the accessibility tree: a status that appears with its words is not announced. */
+.enscribe-edit-says:has(> .enscribe-edit-status:empty) { margin-inline-start: calc(-1 * var(--enscribe-space-2)); }
+/* Its note opens to the left, away from the edge of the window, and is large enough to a finger. */
+.enscribe-edit-why[hidden] { display: none; }
+.enscribe-edit-why > summary::after { content: ""; position: absolute; inset: -0.45rem; }
+.enscribe-edit-why > .enscribe-settings-info-body { left: auto; right: -0.5rem; }
+/* Standalone live shells (no top bar): the corner floats fixed top-right — the same pill the
+   #398 settings gear will join. Sits above the reading column; the gutter chevrons are vertically
+   centered, so the corner (top-anchored) shares no band with them. */
+.enscribe-shell-actions--floating {
+  position: fixed; top: 0.6rem; right: 0.75rem; z-index: 120; margin-left: 0;
+  background: var(--enscribe-bg); border: 1px solid var(--enscribe-border);
+  border-radius: 10px; padding: 0.2rem 0.45rem; box-shadow: var(--enscribe-shadow);
+}
+/* The corner stands over the page, so the page begins below it: on a phone it covered the title (#718). */
+body:has(> .enscribe-shell-actions-holder) { margin-top: max(var(--enscribe-space-12), 4.25rem); }

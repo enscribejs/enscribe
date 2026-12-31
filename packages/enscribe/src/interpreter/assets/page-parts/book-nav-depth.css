@@ -1,0 +1,10 @@
+.enscribe-chapter-rail .enscribe-rail-sections {
+  list-style: none;
+  margin: 0;
+  padding-left: var(--enscribe-space-3);
+}
+.enscribe-chapter-rail .enscribe-rail-section a {
+  font-size: var(--enscribe-text-xs);
+  color: var(--enscribe-text-muted);
+}
+.enscribe-chapter-rail .enscribe-rail-section a:hover { color: var(--enscribe-link); }

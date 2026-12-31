@@ -43,7 +43,6 @@ import {
   notFoundViewHtml,
   flattenNavPages,
   menuPages,
-  WEBSITE_SHELL_CSS,
   buildReadingPipeline,
   readSourceConstructs,
   detectStrictMode,
@@ -71,9 +70,10 @@ import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
 import { isPlainClick } from './assets/plain-click.js';
 import { injectBookNavStyles, bindBackToTop } from './assets/book-nav-asset.js';
+import { pagePart } from './assets/page-parts.js';
 import {
   injectWebsiteNavStyles, buildWebsiteTopBar, buildWebsiteSidebar, composeWebsiteShell,
-  setActivePage, bindWebsiteDropdowns, bindBarHeight, buildShellActions, SHELL_ACTIONS_CSS,
+  setActivePage, bindWebsiteDropdowns, bindBarHeight, buildShellActions, shellActionsCss,
 } from './assets/website-nav-asset.js';
 import { bindSettingsPanel, buildDocumentTier, gearControlSpecs, readerVariant } from './assets/settings-panel.js';
 import { readersState, readersChange, sayStatus } from './assets/page-editor-asset.js';
@@ -373,7 +373,7 @@ function injectFloatingShellActions({ modes = false } = {}) {
   if (!document.getElementById('enscribe-shell-actions-style')) {
     const s = document.createElement('style');
     s.id = 'enscribe-shell-actions-style';
-    s.textContent = SHELL_ACTIONS_CSS;
+    s.textContent = shellActionsCss();
     document.head.appendChild(s);
   }
   const holder = document.createElement('div');
@@ -2115,13 +2115,13 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // route() swaps ONLY `[data-enscribe-content]`, so the chrome survives every page swap.
   injectWebsiteNavStyles();
   // Converge the live shell onto the STATIC website shell: inject the static `.content` region CSS
-  // (WEBSITE_SHELL_CSS) so a live page's content lays out identically — a bare article constrained to
+  // (page-parts/website-shell.css) so a live page's content lays out identically — a bare article constrained to
   // the reading column, a book/config-toc page carrying its OWN layout untouched. The shell is now
   // nav + content (the page owns its layout); no shell rail, no content-column grid. Idempotent (id).
   if (typeof document !== 'undefined' && !document.getElementById('enscribe-website-shell-style')) {
     const s = document.createElement('style');
     s.id = 'enscribe-website-shell-style';
-    s.textContent = WEBSITE_SHELL_CSS;
+    s.textContent = pagePart('website-shell.css');
     document.head.appendChild(s);
   }
   // The icon's address from the live folder's top, where the page stands and the main file names it (#625).

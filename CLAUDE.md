@@ -16,6 +16,9 @@ Enscribe is an academic publishing system that uses HTML+CSS+JS as its substrate
 The project is built as a set of plugins on the [unified](https://unifiedjs.com/) ecosystem (remark/rehype). The shorthand parser uses a hybrid approach: a micromark extension finds tag boundaries in the source stream, and a Peggy grammar parses the internals of each tag.
 
 The relevant docs are:
+- `notes/specs/principles.md` — the principles every design decision follows: Ariel's nine, each in his words, and the older ones. Read it first.
+- `notes/decisions.md` — the decisions about the project: the order of the work and the plan to 0.6 and 0.7, how far import and export go, how rare cases and missing warnings are handled, the default views. Read it second.
+- `notes/session-start.md` — orientation for a fresh chat session: what to read for a task, and how the work is run.
 - `README.md` — project premise.
 - `DESIGN.md` — design rationale.
 - `STATUS.md` — current state, what's done, what's next.

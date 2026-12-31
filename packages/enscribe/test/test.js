@@ -1164,6 +1164,19 @@ console.log('\n--- Parser Maturity: self-closing form ---')
   console.log('PASS PM-18: <img src="photo.jpg" /> self-closing with quoted kwarg')
 }
 
+// PM-19: an opener whose last character before its `>` is a slash closes itself, also where that slash ends the last
+// value, which keeps it (shorthand-syntax.md, "An opener with no closer"; #962). The finder reads such an opener so;
+// the node says it too, so that nothing after the reading has to look at the opener's text again.
+{
+  const width = parseTag('<aside width=a/>')
+  assert.equal(width.selfClosing, true, '<aside width=a/> closes itself, as the finder reads it')
+  assert.equal(width.kwargs.width, 'a/', 'and its width keeps the slash')
+  const address = parseTag('<a https://example.org/>')
+  assert.equal(address.selfClosing, true, '<a https://example.org/> closes itself')
+  assert.deepEqual(address.positional, ['https://example.org/'], 'and its address keeps the slash')
+  console.log('PASS PM-19: a slash before > closes the tag, and stays in the value it ends (#962)')
+}
+
 console.log('\nAll parser maturity tests passed.')
 
 // ─── F1 ordering pin: AtRef before Positional ─────────────────────────────

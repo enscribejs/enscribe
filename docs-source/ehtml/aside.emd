@@ -132,8 +132,8 @@ In HTML: <`<emd-endnotes>`>. Enscribe makes what it holds.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `placement` | kwarg | `end` `foot` `margin` (default `end`) | The note's position — one note type, three positions. |
-| `position` | kwarg | `end` `foot` `margin` | Alias for "placement" (same values, same data-note-placement output). |
+| `position` | kwarg | `end` `foot` `margin` (default `end`) | The note's position — one note type, three positions. |
+| `placement` | kwarg | `end` `foot` `margin` | Another name for "position" (same values, same data-note-placement output), which the gate writes as "position". |
 | `type` | kwarg | `substantive` `technical` `editorial` `translator` `other` (default `substantive`) | Optional classification. |
 </table>
 
@@ -152,11 +152,11 @@ Some text<note | A substantive note about the text.>.
 </minipage>
 
 <code #code:eh-note-2 language=enscribe>
-A claim<note placement=foot | A footnote.>.
+A claim<note position=foot | A footnote.>.
 </code>
 
 <minipage #mp:eh-note-2 -numbered>
-A claim<note placement=foot | A footnote.>.
+A claim<note position=foot | A footnote.>.
 </minipage>
 
 <code #code:eh-note-3 language=enscribe>

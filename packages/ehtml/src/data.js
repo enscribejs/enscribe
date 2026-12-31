@@ -5241,18 +5241,6 @@ const _note = Object.freeze({
         },
       },
       "kwargs": {
-        "placement": {
-          "maps_to": {
-            "html": "data-note-placement",
-          },
-          "values": [
-            "end",
-            "foot",
-            "margin",
-          ],
-          "default": "end",
-          "notes": "The note's position — one note type, three positions. \"end\" collects at\narticle-back; \"foot\" collects per top-level unit (footnotes); \"margin\"\nprojects the note's content into the page margin beside its numbered\nmarker (a margin note), per-note and independent of the document\n`note-position` default. \"side\" is a legacy alias for \"margin\" (#333).\nNumbering is independent of position. Document-wide default is \"end\".\n",
-        },
         "position": {
           "maps_to": {
             "html": "data-note-placement",
@@ -5262,7 +5250,19 @@ const _note = Object.freeze({
             "foot",
             "margin",
           ],
-          "notes": "Alias for \"placement\" (same values, same data-note-placement output).\n`<note position=margin>` is the canonical spelling for a margin note.\n",
+          "default": "end",
+          "notes": "The note's position — one note type, three positions. \"end\" collects at\narticle-back; \"foot\" collects per top-level unit (footnotes); \"margin\"\nprojects the note's content into the page margin beside its numbered\nmarker (a margin note), per-note and independent of the document\n`note-position` default. \"side\" is another word for \"margin\" (#333),\nwhich the gate writes as \"margin\".\nNumbering is independent of position. Document-wide default is \"end\".\n",
+        },
+        "placement": {
+          "maps_to": {
+            "html": "data-note-placement",
+          },
+          "values": [
+            "end",
+            "foot",
+            "margin",
+          ],
+          "notes": "Another name for \"position\" (same values, same data-note-placement\noutput), which the gate writes as \"position\". A note given both, with\ntwo places, is placed by \"placement\", and the run says so.\n",
         },
         "type": {
           "maps_to": {
@@ -5299,7 +5299,7 @@ const _note = Object.freeze({
         "ehtml": "<article><article-body><p>Some text<sup data-note-id=\"note-1\" id=\"noteref-1\"><a href=\"#note-1\">1</a></sup>.</p></article-body><article-back><note-list class=\"endnotes\"><ol><li id=\"note-1\"><p><sup>1</sup> A substantive note about the text. <a aria-label=\"back to text\" class=\"note-backref\" href=\"#noteref-1\">↩</a></p></li></ol></note-list></article-back></article>",
       },
       {
-        "source": "A claim<note placement=foot | A footnote.>.",
+        "source": "A claim<note position=foot | A footnote.>.",
         "ehtml": "<article><article-body><p>A claim<sup data-note-id=\"note-1\" id=\"noteref-1\"><a href=\"#note-1\">1</a></sup>.</p></article-body><article-back><note-list class=\"footnotes\"><ol><li id=\"note-1\"><p><sup>1</sup> A footnote. <a aria-label=\"back to text\" class=\"note-backref\" href=\"#noteref-1\">↩</a></p></li></ol></note-list></article-back></article>",
       },
       {
@@ -7452,7 +7452,7 @@ const _xref = Object.freeze({
       "kwargs": {
         "target": {
           "handled_by": "handler",
-          "notes": "The id of the element being referenced. The canonical form uses the\n@id prefix (@ is the reference sigil): <xref @eqn:model>. A #id prefix\non an <xref> declares an id ON THE <xref> ELEMENT ITSELF (not a target),\nso <xref #eqn:model> is a broken reference. A kwarg form is also\naccepted as legacy: <xref target=eqn:model>.\nIMPORTANT (current implementation): only colon-ids (ids containing\na colon, e.g., eqn:model, fig:scatter) are in the label index and\ncan be resolved. Non-colon ids produce an unresolved error marker.\nThis restriction may be relaxed in a future slice.\n",
+          "notes": "The id of the element being referenced. The canonical form uses the\n@id prefix (@ is the reference sigil): <xref @eqn:model>. A #id prefix\non an <xref> declares an id ON THE <xref> ELEMENT ITSELF (not a target),\nso <xref #eqn:model> is a broken reference. A kwarg form is also\naccepted as legacy: <xref target=eqn:model>, which the gate writes as\n<xref @eqn:model>. Given both, naming two places, the @id is followed,\nand the run says so.\nIMPORTANT (current implementation): only colon-ids (ids containing\na colon, e.g., eqn:model, fig:scatter) are in the label index and\ncan be resolved. Non-colon ids produce an unresolved error marker.\nThis restriction may be relaxed in a future slice.\n",
         },
         "type": {
           "maps_to": {

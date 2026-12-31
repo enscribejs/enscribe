@@ -64,9 +64,10 @@ export function enscribeConfigDiscovery() {
 
     visitConfigs(tree.children ?? [], (node) => {
       // A flag is kept with the tag's flags (shorthand-syntax.md, "Boolean argument naming"), whichever way it was written
-      // (`+toc`, `toc=true`): it is the setting, `true` or `false`, as the text every reader of the settings reads. A
-      // signed name that is not one of <config>'s flags is no setting (`+flooble`).
-      const flags = Object.entries(node.booleans ?? {}).filter(([key]) => isBooleanConfigKwarg(key)).map(([key, on]) => [key, on ? 'true' : 'false']);
+      // (`+toc`, `toc=true`): it is the setting, `true` or `false`, in the one form the gate gave it, which every reader of
+      // the settings reads (cause 6 of review 4: a setting has one form below the gate). A signed name that is not one of
+      // <config>'s flags is no setting (`+flooble`).
+      const flags = Object.entries(node.booleans ?? {}).filter(([key]) => isBooleanConfigKwarg(key));
       const kwargs = { ...(node.kwargs ?? {}), ...Object.fromEntries(flags) };
       for (const [key, value] of Object.entries(kwargs)) {
         // #836: a word the key once took and no longer means anything by (the numbering keys'

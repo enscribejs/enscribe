@@ -149,24 +149,8 @@ export function run() {
     console.log('PASS: xref-resolution: cross-reference with no target id → __xref-error');
   }
 
-  // --- legacy kwarg form <xref target=eqn:newton> also resolves ---
-  {
-    const file = { data: {} };
-    const registry = ensureRegistry(file);
-    registry.assign('equation', 'eqn:newton', { numbered: true, data: {} });
-    registry.numberRegistry();
-
-    const xref = makeXref(null, 'eqn:newton');  // id=null, target kwarg set
-    const tree = makeArticleTree(para(xref));
-    enscribeXrefResolution()(tree, file);
-
-    const paraNode = getBodyChildren(tree)[0];
-    const marker = paraNode.children[0];
-    assert.equal(marker.tagname, '__xref-marker');
-    assert.equal(marker.kwargs.targetId, 'eqn:newton');
-    assert.equal(marker.kwargs.text, 'equation 1');
-    console.log('PASS: xref-resolution: legacy target kwarg form resolves');
-  }
+  // --- the target is the `@id` alone: the gate writes `<xref target=eqn:newton>` as `@eqn:newton`, and says which of
+  //     two it follows (normalize-to-canonical.test.js, "A setting in one form below the gate") ---
 
   // --- cross-reference inside a section content is found ---
   {
@@ -208,26 +192,6 @@ export function run() {
   }
 
   // --- node.atRefs[0] takes priority over node.kwargs.target ---
-  {
-    const file = { data: {} };
-    const registry = ensureRegistry(file);
-    registry.assign('equation', 'eqn:primary', { numbered: true, data: {} });
-    registry.assign('equation', 'eqn:secondary', { numbered: true, data: {} });
-    registry.numberRegistry();
-
-    // Both atRefs and target kwarg set — atRefs wins
-    const xref = {
-      ...makeXref('eqn:primary'),
-      kwargs: { target: 'eqn:secondary' },
-    };
-    const tree = makeArticleTree(para(xref));
-    enscribeXrefResolution()(tree, file);
-
-    const paraNode = getBodyChildren(tree)[0];
-    const marker = paraNode.children[0];
-    assert.equal(marker.kwargs.targetId, 'eqn:primary', 'node.atRefs[0] takes priority');
-    console.log('PASS: xref-resolution: node.atRefs[0] takes priority over kwargs.target');
-  }
 
   // --- unregistered prefix renders just the number ---
   {

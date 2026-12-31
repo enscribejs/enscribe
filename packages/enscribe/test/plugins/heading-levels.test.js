@@ -87,7 +87,7 @@ export function run() {
   // --- the config gate: heading-tags=false stamps nothing ---
   {
     const tree = deepBookTree();
-    enscribeHeadingLevels()(tree, fileWith([['heading-tags', 'false']]));
+    enscribeHeadingLevels()(tree, fileWith([['heading-tags', false]]));
     for (const tag of ['book-title', 'book-part-title', 'section-title']) {
       assert.equal(findTag(tree.children, tag)[0].computedHeadingLevel, undefined, `${tag} unstamped when off`);
     }

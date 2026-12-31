@@ -28,7 +28,9 @@ enscribe_attributes:
         @id prefix (@ is the reference sigil): <xref @eqn:model>. A #id prefix
         on an <xref> declares an id ON THE <xref> ELEMENT ITSELF (not a target),
         so <xref #eqn:model> is a broken reference. A kwarg form is also
-        accepted as legacy: <xref target=eqn:model>.
+        accepted as legacy: <xref target=eqn:model>, which the gate writes as
+        <xref @eqn:model>. Given both, naming two places, the @id is followed,
+        and the run says so.
         IMPORTANT (current implementation): only colon-ids (ids containing
         a colon, e.g., eqn:model, fig:scatter) are in the label index and
         can be resolved. Non-colon ids produce an unresolved error marker.

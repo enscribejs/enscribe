@@ -50,7 +50,7 @@ import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '../lib/section-kinds.js';   // #506: the title rule's reader
 import { isBodyBookPart, PART_DIVISION_TYPE } from '../lib/book-regions.js';
 import { DEFAULT_PREFIXES } from '../../core/xref-prefixes.js';
-import { resolveConfigEnum } from '../lib/config-helpers.js';
+import { resolveConfigEnum, readConfigBool } from '../lib/config-helpers.js';
 import { buildNoteRegistration } from './notes.js';
 
 // Maps the canonical post-gate tagname to the registry type used for display
@@ -529,8 +529,7 @@ function structuralTitleText(node) {
  * unnumbered until each page asks for numbers.)
  */
 function resolveNumberSections(treeChildren, config) {
-  const cv = config?.get?.('number-sections');
-  return cv === true || cv === 'true';
+  return readConfigBool(config, 'number-sections', false);
 }
 
 /**

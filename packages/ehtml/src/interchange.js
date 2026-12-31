@@ -4963,8 +4963,8 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "note-foot",
-          "from": "note[placement=foot]",
-          "example": "A claim<note placement=foot | A footnote.> and more.",
+          "from": "note[position=foot]",
+          "example": "A claim<note position=foot | A footnote.> and more.",
           "disposition": "maps",
           "to": "fn",
           "back": "note",
@@ -4977,7 +4977,7 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "placement",
+                  "name": "position",
                   "op": "=",
                   "value": "foot",
                 },
@@ -14164,78 +14164,7 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "note-margin-placement",
-          "from": "note[placement=margin]",
-          "example": "A definition<note placement=margin | A margin note.> and more.",
-          "disposition": "degrades",
-          "to": "Note",
-          "message": "A margin note is written as a footnote.",
-          "limit": "format",
-          "back": "note",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "margin",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "note-end",
-          "from": "note[placement=end]",
-          "example": "A claim<note placement=end | An endnote.> and more.",
-          "disposition": "maps",
-          "to": "Note",
-          "back": "note",
-          "round-trip": "maps",
-          "note": "Pandoc's tree has one kind of note, and each writer places it; `placement` does not come back.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "end",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "note-end-position",
           "from": "note[position=end]",
           "example": "A claim<note position=end | An endnote.> and more.",
           "disposition": "maps",
@@ -27477,76 +27406,7 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "note-margin-placement",
-          "from": "note[placement=margin]",
-          "example": "A definition<note placement=margin | A margin note.> and more.",
-          "disposition": "degrades",
-          "to": "Note",
-          "message": "A margin note is written as a footnote.",
-          "limit": "format",
-          "back": "note",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "margin",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "note-end",
-          "from": "note[placement=end]",
-          "example": "A claim<note placement=end | An endnote.> and more.",
-          "disposition": "maps",
-          "to": "Note",
-          "back": "note",
-          "round-trip": "maps",
-          "note": "Pandoc's tree has one kind of note, and each writer places it; `placement` does not come back.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "end",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "note-end-position",
           "from": "note[position=end]",
           "example": "A claim<note position=end | An endnote.> and more.",
           "disposition": "maps",
@@ -38103,78 +37963,7 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "note-margin-placement",
-          "from": "note[placement=margin]",
-          "example": "A definition<note placement=margin | A margin note.> and more.",
-          "disposition": "degrades",
-          "to": "Note",
-          "message": "A margin note is written as a footnote.",
-          "limit": "format",
-          "back": "note",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "margin",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "note-end",
-          "from": "note[placement=end]",
-          "example": "A claim<note placement=end | An endnote.> and more.",
-          "disposition": "maps",
-          "to": "Note",
-          "back": "note",
-          "round-trip": "maps",
-          "note": "Pandoc's tree has one kind of note, and each writer places it; `placement` does not come back.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "note",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "placement",
-                  "op": "=",
-                  "value": "end",
-                },
-              ],
-            },
-            "to": {
-              "name": "Note",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "note",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "note-end-position",
           "from": "note[position=end]",
           "example": "A claim<note position=end | An endnote.> and more.",
           "disposition": "maps",

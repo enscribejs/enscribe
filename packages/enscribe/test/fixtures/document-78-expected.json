@@ -1182,6 +1182,364 @@
               "data": {
                 "computedAddress": true
               }
+            },
+            {
+              "type": "element",
+              "tagName": "section",
+              "properties": {
+                "id": "sec:tags-written-over-lines-pair-in-order"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "section-title",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "h2",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "section-number",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "4"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": "Tags written over lines pair in order",
+                          "position": {
+                            "start": {
+                              "line": 64,
+                              "column": 3,
+                              "offset": 1209
+                            },
+                            "end": {
+                              "line": 64,
+                              "column": 40,
+                              "offset": 1246
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "a",
+                      "properties": {
+                        "className": [
+                          "enscribe-heading-link"
+                        ],
+                        "href": "#sec:tags-written-over-lines-pair-in-order",
+                        "ariaLabel": "Link to this heading: Tags written over lines pair in order"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tagName": "aside",
+                  "properties": {
+                    "className": [
+                      "frameable-border"
+                    ]
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "p",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "The outer box.",
+                          "position": {
+                            "start": {
+                              "line": 67,
+                              "column": 1,
+                              "offset": 1256
+                            },
+                            "end": {
+                              "line": 67,
+                              "column": 15,
+                              "offset": 1270
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 67,
+                          "column": 1,
+                          "offset": 1256
+                        },
+                        "end": {
+                          "line": 67,
+                          "column": 15,
+                          "offset": 1270
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "aside",
+                      "properties": {
+                        "className": [
+                          "frameable-border"
+                        ]
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "The inner box, inside a box of its own name.",
+                              "position": {
+                                "start": {
+                                  "line": 70,
+                                  "column": 1,
+                                  "offset": 1280
+                                },
+                                "end": {
+                                  "line": 70,
+                                  "column": 45,
+                                  "offset": 1324
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 70,
+                              "column": 1,
+                              "offset": 1280
+                            },
+                            "end": {
+                              "line": 70,
+                              "column": 45,
+                              "offset": 1324
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "p",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "The outer box goes on after the inner one.",
+                          "position": {
+                            "start": {
+                              "line": 73,
+                              "column": 1,
+                              "offset": 1335
+                            },
+                            "end": {
+                              "line": 73,
+                              "column": 43,
+                              "offset": 1377
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 73,
+                          "column": 1,
+                          "offset": 1335
+                        },
+                        "end": {
+                          "line": 73,
+                          "column": 43,
+                          "offset": 1377
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tagName": "aside",
+                  "properties": {
+                    "className": [
+                      "frameable-border"
+                    ]
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "p",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "A box shows its own closing tag in a fenced code block:",
+                          "position": {
+                            "start": {
+                              "line": 77,
+                              "column": 1,
+                              "offset": 1396
+                            },
+                            "end": {
+                              "line": 77,
+                              "column": 56,
+                              "offset": 1451
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 77,
+                          "column": 1,
+                          "offset": 1396
+                        },
+                        "end": {
+                          "line": 77,
+                          "column": 56,
+                          "offset": 1451
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "pre",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "code",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "</aside>\n"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "p",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "The box goes on after the code.",
+                          "position": {
+                            "start": {
+                              "line": 83,
+                              "column": 1,
+                              "offset": 1471
+                            },
+                            "end": {
+                              "line": 83,
+                              "column": 32,
+                              "offset": 1502
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 83,
+                          "column": 1,
+                          "offset": 1471
+                        },
+                        "end": {
+                          "line": 83,
+                          "column": 32,
+                          "offset": 1502
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A closing tag with no opening tag is shown as typed: words ",
+                      "position": {
+                        "start": {
+                          "line": 86,
+                          "column": 1,
+                          "offset": 1513
+                        },
+                        "end": {
+                          "line": 86,
+                          "column": 60,
+                          "offset": 1572
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": "</b>",
+                      "position": {
+                        "start": {
+                          "line": 86,
+                          "column": 60,
+                          "offset": 1572
+                        },
+                        "end": {
+                          "line": 86,
+                          "column": 64,
+                          "offset": 1576
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": " more.",
+                      "position": {
+                        "start": {
+                          "line": 86,
+                          "column": 64,
+                          "offset": 1576
+                        },
+                        "end": {
+                          "line": 86,
+                          "column": 70,
+                          "offset": 1582
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 86,
+                      "column": 1,
+                      "offset": 1513
+                    },
+                    "end": {
+                      "line": 86,
+                      "column": 70,
+                      "offset": 1582
+                    }
+                  }
+                }
+              ],
+              "data": {
+                "computedAddress": true
+              }
             }
           ]
         },
@@ -2064,9 +2422,9 @@
       "offset": 0
     },
     "end": {
-      "line": 63,
+      "line": 87,
       "column": 1,
-      "offset": 1206
+      "offset": 1583
     }
   }
 }

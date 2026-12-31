@@ -608,12 +608,20 @@ export function run() {
     assert.ok(/<p>&#x3C;sub-section #sec:in-note \| A heading in a note><\/p>/.test(html), 'doc78: the heading written as a tag in a note is shown as typed');
     assert.ok(html.includes('??xref: sec:in-note??'), 'doc78: a <xref> to it prints the unresolved marker');
     const numbers = [...html.matchAll(/<section-number>([^<]*)<\/section-number>/g)].map((m) => m[1]);
-    assert.deepEqual(numbers, ['1', '2', '2.1', '3'], `doc78: the sections keep their numbers — ${numbers}`);
+    assert.deepEqual(numbers, ['1', '2', '2.1', '3', '4'], `doc78: the sections keep their numbers — ${numbers}`);
     const toc = (html.match(/<nav[\s\S]*?<\/nav>/) ?? [''])[0];
     assert.ok(!/A heading in a note|Untitled|A heading in an aside/.test(toc), 'doc78: the contents list only real sections');
     assert.ok(/<sub-section-title>\s*<h3>A heading in an aside<\/h3>/.test(html), 'doc78: the aside\'s heading stays a section');
+    // Tags written over lines pair in order (shorthand-syntax.md, "A long form whose closer starts a later line"): an
+    // aside holds an aside of its name (#895), a fence in a box shows the box's closing tag (#984), and a closing tag
+    // with no opening tag is shown as typed.
+    assert.ok(/<aside[^>]*>\s*<p>The outer box\.<\/p>\s*<aside[^>]*>\s*<p>The inner box, inside a box of its own name\.<\/p>\s*<\/aside>\s*<p>The outer box goes on after the inner one\.<\/p>\s*<\/aside>/.test(html),
+      'doc78: an aside holds an aside of its name');
+    assert.ok(/<pre><code>&#x3C;\/aside>\n<\/code><\/pre>\s*<p>The box goes on after the code\.<\/p>\s*<\/aside>/.test(html),
+      'doc78: a fence in a box shows the box\'s closing tag, and the box goes on');
+    assert.ok(html.includes('words &#x3C;/b> more.'), 'doc78: a closing tag with no opening tag is shown as typed');
     snapshotHast('document-78', hast);
-    console.log('PASS: integration doc78 (a tag holding what it may not is flagged; a heading where no section may stand is shown as typed)');
+    console.log('PASS: integration doc78 (a tag holding what it may not is flagged; a heading where no section may stand is shown as typed; tags over lines pair in order)');
   }
 
   // ── Document 79: the names the code and math signs stand for (#488) ──────

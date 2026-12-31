@@ -180,6 +180,63 @@ Warning.
 After.
 </minipage>
 
+<# A tag inside a tag of its name #>
+
+<``` #code:tal-box-in-box enscribe |
+<aside>
+The outer note.
+
+<aside>
+The inner note.
+</aside>
+
+The outer note goes on.
+</aside>
+```>
+
+<minipage #mp:tal-box-in-box -numbered>
+<aside>
+The outer note.
+
+<aside>
+The inner note.
+</aside>
+
+The outer note goes on.
+</aside>
+</minipage>
+
+A box can hold a box of its own name. When you write a tag over lines, a closing tag at the
+start of a line ends the innermost open tag of its name. In a code block nothing is a tag, so
+a fenced block in a box can show the box's own closing tag. In one line of text, the first
+closing tag of a name still ends the outer tag. There, write the inner tag with a bar:
+<`<b>a <b | b> c</b>`>.
+
+<# A tag where it cannot stand #>
+
+<``` #code:tal-not-read enscribe |
+<aside>
+<config number-sections=true />
+
+The note's words.
+</aside>
+```>
+
+<minipage #mp:tal-not-read -numbered>
+<aside>
+<config number-sections=true />
+
+The note's words.
+</aside>
+</minipage>
+
+Some tags stand only in certain places. A <`<config>`> stands at the top of a file. A
+<`<caption>`> stands in the figure or table it names. A heading stands where a section can
+begin, so not in a note or a quotation. If you write a tag anywhere else, Enscribe does not
+read it. The page shows the tag as you typed it, and the run says where the tag stands:
+<`config — not read inside <aside>; shown as typed. A <config> stands at the top of a file.`>
+A closing tag with no opening tag is also shown as you typed it, and the run says so.
+
 <# When a <`>`> is left out #>
 
 A tag ends at the first <`>`> that does not close a tag nested inside it. So a <`>`>

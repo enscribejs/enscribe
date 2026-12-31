@@ -1194,6 +1194,9 @@ and the date. The commit log is the record of every change.
   import`, `enscribe import-jats`), now says that the run does not fetch a web address, and what does: every enscribe
   command but import and import-jats, a live page and the engine's renderAsync. Before, the run said that the source
   "needs an async render", or, for a table, that only `enscribe render` and a live page read a web address.
+- `enscribe import-jats --help` says what the import reads: the title block, sections, lists, quotations, formulas,
+  figures, tables, boxes, statements, code, notes, cross-references, citations with their list of references, and
+  appendices. Before, it said that citations, formulas, figures and tables were dropped with a note.
 - A reference to a stored dataset or picture in a table's cell, such as `<code src="@snip" />` or `<fig src="@pic"
   />`, shows the dataset or the picture, as it does in a paragraph; so does a reference to a dataset in a table's
   caption. For a dataset that does not exist, the page shows an error there and the build warns of it. Before, the

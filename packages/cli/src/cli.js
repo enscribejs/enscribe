@@ -122,9 +122,14 @@ Options:
   --quiet              Suppress warnings (including dropped-element notes)
   -h, --help           Show this help
 
-Import is deliberately lossy and incremental: this release maps the structural
-skeleton and inline formatting; citations, math, figures, tables, and the rest
-are dropped with a note (later Phase 13 slices add them).
+The import reads an article's title block (its title, authors, affiliations,
+dates, abstract and keywords), its sections, paragraphs and inline formatting,
+lists, quotations, formulas, figures, tables, boxes, statements, code, notes,
+cross-references, citations with their list of references, and appendices.
+What it leaves out, such as the journal's details, a translated title or
+abstract, supplementary material or a picture in running text, it says in a
+note. The page "What translates" lists every element, and the parts the import
+loses or changes without a note.
 `;
 
 const IMPORT_HELP = `enscribe import — import LaTeX / Quarto / DOCX / … via pandoc

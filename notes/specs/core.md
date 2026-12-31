@@ -147,7 +147,7 @@ output-stage code that uses them. Core remains dependency-light.
 
 Code that one folder uses and no other ever will (the interpreter's
 plugin-specific helpers in `src/interpreter/lib/ast-helpers.js`,
-`lib/bool-kwarg.js`, `lib/errors.js`) stays with that folder.
+`lib/bool-kwarg.js`) stays with that folder.
 
 ## The build-time vs run-time seam (= the browser-safety boundary)
 

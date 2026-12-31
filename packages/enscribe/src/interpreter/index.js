@@ -1057,8 +1057,8 @@ export function enscribeRendering(options = {}) {
   //     vfile's `fatal` field is the future hook if a hard-error tier is ever wanted —
   //     narrow suppressMessagesIfQuiet to `!m.fatal` then. Today the pipeline emits no
   //     fatal messages (errors render as inline nodes, never `file.fail`), so clearing
-  //     all == clearing warnings. NOTE: the `--quiet` CLI flag (a console.warn swap) is
-  //     the orthogonal GLOBAL operator; this is the per-document one. They compose — one
+  //     all == clearing warnings. NOTE: the `--quiet` CLI flag (the command prints none of the
+  //     run's record) is the orthogonal GLOBAL operator; this is the per-document one. They compose — one
   //     "quiet" notion, two scopes — and neither forks a new mechanism.
   this.use(function enscribeQuietSuppression() {
     return (tree, file) => suppressMessagesIfQuiet(file);

@@ -677,6 +677,63 @@ a new warning, or after which a script that calls the package must change.
 - A page of a built website keeps the strict mode it sets when the menu has text after its item. In 0.5.1, that text turned the page's strict mode off.
 - A website shown live prints its warnings in the browser's console, each with its file and line.
 - A picture marked `.logo`, and a website's icon whose `<meta>` is marked `.logo`, is drawn light on a dark page.
+- A word a tag takes in place of a setting can be written with the setting's name: `<table format=csv>` is
+  `<table csv>`, and `<list type=ordered>` is `<list ordered>`. `enscribe lift` writes the word.
+- In `@enscribejs/ehtml`, the vocabulary says where each tag may stand: beside `source_position: inline`, `top` for a
+  tag that stands only at the top of a file (`<meta>`, `<config>`, `<data>`), and `named` for one that stands only in
+  a tag whose entry names it (a `<caption>`, a `<dt>`, an `<affiliation>`). `contains: [opaque]` marks each tag whose
+  words are not read as Enscribe (code, a formula, data), and `content.excludes` names the tags a tag may never hold
+  anywhere inside it: a link and a cross-reference hold neither, and a note holds no note. A holder's entry names the tags an author writes in it: `<list>` holds
+  `[block, li]`, and `<meta>`, a section, a chapter and a glossary name their own title tags. No page changes.
+- In `@enscribejs/ehtml`, `content.becomes` says where a tag's words are a document of their own: `pages` for `<nav>`
+  and `<nav-group>`, `document` for `<article>` and `<book>`, beside a `<minipage>`'s `sealed-subdocument`. The
+  examples of `<summary>`, `<dt>`, `<dd>`, `<date>` and `<glossary-entry>` show each in the tag that holds it.
+- A list of references names which works it holds with `references-from`: `anywhere`, the default, for every work the
+  document cites; `@` and the label of a section, a chapter, a part or a titled list, for the works cited inside it,
+  numbered from 1 there; `@` and the label of a library, `<library #mine>`, for every work of that library, each with
+  the number it has in the document; `library` for every work of every library, cited or not. A label that names
+  nothing, or something else, gives a warning, and the list shows no work. The page writes the value on the list,
+  `data-references-from`. An export to Quarto, Pandoc or LaTeX writes a list named to a place or a library as its
+  format's one list of every work cited, and says so; the JATS file holds one list of every work cited.
+- A list of references can carry a title of its own: `<bibliography | Cited Works>`, or
+  `<bibliography>Cited Works</bibliography>`. The title is a heading, listed in the contents unless the list carries
+  `-listed`, with no number unless it carries `+numbered`; in eHTML it is the list's `<emd-title>`. A titled list a
+  book's main file writes outside a chapter stands in a chapter of its own, titled by the list's title.
+- A list of references written in a table's cell is not shown, and the run says so (#1090). Before, the cell showed
+  an empty list and the run warned that the document had no list.
+- A page you can edit has three buttons: View, Edit and Side by side, on an article and on a book's chapter. Switching
+  does not load the page again, and the next page opens the same way. While you edit, a page shows the text it takes
+  from other files. On a website, a change stays in the browser tab until the tab is closed or the page is loaded
+  again, and the page says "Changed here only". Before, a live page had an Edit/Read button that loaded the page again
+  and dropped a change, Source and Preview tabs, and a layout button.
+- Every page of a website can be edited in the reader's browser when the website's main file has `<config editable
+  />`. The build then publishes each page's source beside it, comments included, with the files it reads, and says so.
+- The editor colours the source as Enscribe reads it, so the colours and the page agree. A tag left open has a wavy
+  red line under it, and a tag Enscribe does not know a dotted one. Enscribe's own marks are one grey, your words keep
+  their strength, and code reads as code. A theme can set the editor's colours, with a light and a dark value each. A
+  code box marked `enscribe` on a page takes the same colours.
+- Every heading has an address, and a `#` beside it links to it. The sign shows when you point at the heading or reach
+  it with the keyboard, and always on a phone. `<config heading-links=false />` turns it off.
+- A picture's `width` sizes it on the page: `width=50%` is half the column, and `5cm` or `300px` is that length, never
+  wider than the column. `align=left`, `right` or `full-width` places it. Before, the page ignored both. A width the
+  page cannot read is named in the run.
+- Two settings set the text's width. `<config text-width=46rem />` makes the lines of text exactly that wide (also in
+  `px`, `em`, or `ch` for a count of characters); the reader's own text width still wins. `<config wide />` lets the
+  text take each margin where no list and no margin note stands, on every page of a book. In a website's main file,
+  each sets every page of the site, and a page can set its own. Before, only the theme or the author's own CSS set the
+  width, and an empty margin stayed empty.
+- A caption, title or theorem name written as a setting (`caption="…"`) holds what any text holds: mathematics,
+  emphasis, code, links, references, citations and notes. A `<caption>` written first inside a table, a drawing, a
+  diagram or a minipage is its caption, also on the same line as the rest. Before, Enscribe asked for `caption="…"`.
+- A dataset can be kept in a file: `<dataset #harvest src=harvest.csv />`.
+- `enscribe build` of a website takes `--site-url <address>`, where the site is published, and `--one-file <slug>`,
+  which writes that page a second time as one file whose links lead to the published site.
+- A website's one-file copy of a page (`--one-file`) shows the site's footer and the text written after the page's item
+  in the menu, as the built page does. Before, it showed neither.
+- In a website's one-file copy of a page that includes another file, a reference to a figure on another page shows its
+  number. Before, it showed `??xref`.
+- In the editor on a live website or on a built page, a link to a place the page has just been given stays on that page.
+  Before, it went to another page that held a place of that name when the site was opened.
 - `<a … +download>` makes the browser save the linked file instead of opening it.
 - `enscribe build --live --assets inlined` of a website says whether its pages need the network to draw their diagrams.
 - A menu entry with no label shows its page's title, else its file's name; before, it was an empty link. A page with no title takes its menu label in its tab, else its own file's name; before, the tab began with " — ", said the site's main file, or said the page's address. A menu group with no title says "Untitled" in its dropdown; before, the dropdown had no words. Only a book's cover takes the website's name in its tab when the book is the home page; before, its chapters did too.
@@ -1017,15 +1074,6 @@ a new warning, or after which a script that calls the package must change.
 - In the tree the parser gives (`@enscribejs/enscribe/parser`), a Markdown table's cell holds its words as one unread text: a cell `*a* <b | x>` gives that text. To read a cell's contents, run the whole pipeline (`buildEnscribePipeline`).
 - In the tree `liftToCanonicalMdast` gives, a formula written between two `$$` lines stands in a paragraph of its own.
 - In `@enscribejs/ehtml`, the vocabulary's entry `ref` is `xref`, and fewer kinds are numbered by default.
-- In `@enscribejs/ehtml`, the vocabulary says where each tag may stand: beside `source_position: inline`, `top` for a
-  tag that stands only at the top of a file (`<meta>`, `<config>`, `<data>`), and `named` for one that stands only in
-  a tag whose entry names it (a `<caption>`, a `<dt>`, an `<affiliation>`). `contains: [opaque]` marks each tag whose
-  words are not read as Enscribe (code, a formula, data), and `content.excludes` names the tags a tag may never hold
-  anywhere inside it: a link and a cross-reference hold neither, and a note holds no note. A holder's entry names the tags an author writes in it: `<list>` holds
-  `[block, li]`, and `<meta>`, a section, a chapter and a glossary name their own title tags. No page changes.
-- In `@enscribejs/ehtml`, `content.becomes` says where a tag's words are a document of their own: `pages` for `<nav>`
-  and `<nav-group>`, `document` for `<article>` and `<book>`, beside a `<minipage>`'s `sealed-subdocument`. The
-  examples of `<summary>`, `<dt>`, `<dd>`, `<date>` and `<glossary-entry>` show each in the tag that holds it.
 - In `@enscribejs/ehtml`, each element an author writes has `html_name`, its name in a document written in HTML (`emd-fig`, or HTML's own `code` for `inline-code`). New fields `html_name_whole`, `html_counterparts`, `html_key`, `html_words`, `shows_as` and `list_element` describe more of each element.
 - In `@enscribejs/ehtml`, three examples of `<note>` hold only the example's HTML, so `data.js` is about a third smaller: 353 KB, where it was 541 KB.
 - `loadRows`, in `@enscribejs/ehtml/interchange`, takes no `complete` option: every converter is held to its whole table.

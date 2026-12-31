@@ -3,7 +3,8 @@
  *
  * Attaches Tippy.js tooltips to:
  *   - <sup data-note-id="..."> note markers (showing note content)
- *   - <a class="xref" href="#..."> cross-reference links (showing the target element)
+ *   - <a class="xref" href="#..."> cross-reference links (showing the target element); a link to a place on another
+ *     page of the site, that page read the first time the reader points at it (a served page only)
  *   - <cite class="cite" data-keys="..."> citation markers (showing bib entries)
  *
  * Each preview reads its target when it is shown, not when the page starts: a diagram is drawn later
@@ -154,6 +155,88 @@
   }
 
   /**
+   * A place on another page of the site (interpreter.md §10.2, "A place on another page"): the page is read the first
+   * time the reader points at a reference to it, as Quarto's preview of a place in another chapter is, and each page
+   * once. The place's element is brought into this page, and its links and files point where they did on its own page.
+   * Resolves to null where the page cannot be read or holds no such place.
+   *
+   * @param {URL} url  The reference's address: another page of this site, with the place's id after `#`.
+   * @returns {Promise<Element|null>}
+   */
+  var pagesRead = {};
+  function placeOnPage(url) {
+    var page = url.href.split('#')[0];
+    if (!pagesRead[page]) {
+      pagesRead[page] = fetch(page)
+        .then(function (r) { return r.ok ? r.text() : null; })
+        .then(function (text) { return text == null ? null : new DOMParser().parseFromString(text, 'text/html'); })
+        .catch(function () { return null; });
+    }
+    return pagesRead[page].then(function (doc) {
+      var found = doc && doc.getElementById(decodeURIComponent(url.hash.slice(1)));
+      if (!found) return null;
+      var el = document.importNode(found, true);
+      [el].concat(Array.prototype.slice.call(el.querySelectorAll('[src], [href]'))).forEach(function (n) {
+        ['src', 'href'].forEach(function (name) {
+          var value = n.getAttribute(name);
+          if (value != null) n.setAttribute(name, new URL(value, page).href);
+        });
+      });
+      return el;
+    });
+  }
+
+  /**
+   * Attach a Tippy tooltip to a reference to a place on another page. It shows once the place is read, if the reader
+   * still points at it, and at once after that.
+   *
+   * @param {Element} linkEl  The <a class="xref"> element.
+   * @param {URL} url  Its address (placeOnPage).
+   */
+  function attachPageXrefTooltip(linkEl, url) {
+    var over = false;
+    var tip = tippy(linkEl, {
+      content: '',
+      onShow: function (instance) { return !!instance.props.content; },   // only once the place is read
+      allowHTML: true,
+      interactive: false,
+      placement: 'top',
+      theme: 'light-border',
+      maxWidth: 420,
+      appendTo: document.body,
+    });
+    linkEl.addEventListener('mouseenter', function () {
+      over = true;
+      placeOnPage(url).then(function (el) {
+        var content = el ? getXrefTargetContent(el) : '';
+        if (!content) return;
+        var t = el.tagName.toLowerCase();
+        tip.setProps({ maxWidth: t === 'display-math' ? 500 : t === 'table' ? 600 : 420 });
+        tip.setContent(content);
+        if (over) tip.show();
+      });
+    });
+    linkEl.addEventListener('mouseleave', function () { over = false; });
+  }
+
+  /**
+   * A reference's place: on this page (`#id`), on another page of this site (attachPageXrefTooltip), or none to preview:
+   * a page opened from the disk fetches nothing, a link to another site is not followed, and a link to this page's own
+   * file with another query (a live book's chapter, `?chapter=…#…`) is no page to fetch.
+   *
+   * @param {Element} linkEl  The <a class="xref"> element.
+   */
+  function attachAnyXrefTooltip(linkEl) {
+    var href = linkEl.getAttribute('href') || '';
+    if (href.charAt(0) === '#') { attachXrefTooltip(linkEl); return; }
+    if (linkEl.getAttribute('data-no-preview') === 'true' || location.protocol === 'file:') return;
+    var url;
+    try { url = new URL(href, location.href); } catch (e) { return; }
+    if (url.origin !== location.origin || !url.hash || url.pathname === location.pathname) return;
+    attachPageXrefTooltip(linkEl, url);
+  }
+
+  /**
    * Build tooltip content for a <cite class="cite"> element.
    * For each key in data-keys, shows the entry the citation names (data-refs) where the page holds it, else the work's
    * first entry on the page (data-csl-entry-id), returning its innerHTML. Keys missing from every list on the page get a
@@ -209,7 +292,7 @@
 
   function init() {
     document.querySelectorAll('sup[data-note-id]').forEach(attachNoteTooltip);
-    document.querySelectorAll('a.xref[href^="#"]').forEach(attachXrefTooltip);
+    document.querySelectorAll('a.xref[href]').forEach(attachAnyXrefTooltip);
     document.querySelectorAll('cite.cite').forEach(attachCiteTooltip);
   }
 

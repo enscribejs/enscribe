@@ -274,7 +274,7 @@ export function renderLiveChapterView(model, idx, ctx) {
   const part = parts[idx];
 
   const chapter = liveChapterPage(part, model, ctx);
-  const content = rewriteCrossChapterXrefs(chapter.html, part.id, model);
+  const content = rewriteCrossChapterXrefs(chapter.html, part.id, model) + chapter.cited;   // the entries it cites, hidden after it
   // cover off → the masthead 'home' points at the first chapter (the landing), not the cover.
   const home = { href: bookNav.cover ? coverHref(pageSlug) : chapterHref(parts[0], pageSlug), title: bookName };
   const rail = liveRail(parts, part.id, home, bookNav, pageSlug);
@@ -309,8 +309,8 @@ export function renderLiveChapterView(model, idx, ctx) {
  *  where the book has no such words). Neither when no ctx is supplied (older callers) — the cover stays byte-identical. */
 function renderLiveFrontLoose(model, ctx) {
   if (!ctx?.proc) return { html: '', files: NO_FILES };
-  const front = frontPage(model.frontLoose ?? [], ctx);
-  return { html: front.html ? rewriteCrossChapterXrefs(front.html, COVER_STEM, model) : '', files: front.files };
+  const front = frontPage(model.frontLoose ?? [], { numbered: model.numbered, ...ctx });
+  return { html: (front.html ? rewriteCrossChapterXrefs(front.html, COVER_STEM, model) : '') + front.cited, files: front.files };
 }
 
 export function renderLiveCoverView(model, ctx) {

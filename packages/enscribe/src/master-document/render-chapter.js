@@ -29,6 +29,7 @@ import { ENSCRIBE_CONFIG, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.j
 import { findPageLayout } from '../interpreter/lib/page-layout.js';
 import { writePage } from '../interpreter/lib/page-writer.js';
 import { documentFiles } from '../interpreter/lib/page-files.js';
+import { listWorks } from '../interpreter/handlers/cite.js';
 import { VFile } from 'vfile';
 
 // ── #467 / #773: the notes of a page ──────────────────────────────────────────────────────
@@ -86,6 +87,52 @@ export function isMarginBook(numbered, file) {
     for (const kids of [node?.children, node?.content, node?.minipageResolved]) if (Array.isArray(kids)) for (const kid of kids) walk(kid);
   })(numbered);
   return marked.some((id) => wanted.has(id));
+}
+
+// ── The entries a page carries for the works it cites (design-page-from-its-own-tree-1.md, step 3) ─────────────────
+
+/** Every entry of the lists in `nodes`, in order, as the list shows it (listWorks): the elements with a work's key. */
+function entriesOf(nodes) {
+  const entries = [];
+  const collect = (node) => {
+    if (node?.type !== 'element') return;
+    if (node.properties?.dataCslEntryId != null) entries.push(node);
+    else for (const child of node.children ?? []) collect(child);
+  };
+  discover({ children: nodes }, new Map([['__bibliography', (list) => listWorks(list).forEach(collect)]]));
+  return entries;
+}
+
+/**
+ * The entries of the book's lists for the works the words cite and do not list themselves, hidden, for the page that
+ * shows the words (book-navigation.md, "What a chapter's page carries"; step 3; #1107). For each citation, the entry it
+ * names (its `refs`, aligned with its `keys`), else the work's first entry in the book, with its id: so a citation's
+ * preview finds its work on the page, as Quarto's chapter page carries the entries it cites (`display: none`). A work
+ * the words' own list holds, and a work no list holds, bring none.
+ * @param {object[]} content - the words a page shows (a chapter's, the cover's)
+ * @param {object} numbered - the book's numbered tree
+ * @returns {string} the hidden list, written, or '' for none
+ */
+export function citedEntries(content, numbered) {
+  const cited = [];
+  discover({ children: content }, new Map([['__cite-marker', (marker) => {
+    const refs = String(marker.kwargs?.refs ?? '').split(',');
+    String(marker.kwargs?.keys ?? '').split(',').forEach((key, i) => {
+      if (key.trim()) cited.push({ key: key.trim(), ref: refs[i] && refs[i] !== '-' ? refs[i].trim() : null });
+    });
+  }]]));
+  if (cited.length === 0 || !numbered) return '';
+  const listed = new Set(entriesOf(content).map((entry) => String(entry.properties.dataCslEntryId)));
+  const inTheBook = entriesOf([numbered]);
+  const carried = new Map();
+  for (const { key, ref } of cited) {
+    if (listed.has(key)) continue;
+    const entry = (ref && inTheBook.find((e) => e.properties.id === ref && String(e.properties.dataCslEntryId) === key))
+      ?? inTheBook.find((e) => String(e.properties.dataCslEntryId) === key);
+    if (entry) carried.set(entry.properties.id ?? key, entry);
+  }
+  if (carried.size === 0) return '';
+  return writePage({ type: 'element', tagName: 'div', properties: { className: ['csl-bib-body', 'enscribe-cited-here'], hidden: true }, children: [...carried.values()] });
 }
 
 // The one element named `name` among a node's children. The stand-in page a book's part is compiled in holds exactly one
@@ -188,7 +235,8 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
  * @param {object} bookPartNode - as renderChapter's
  * @param {Map} registry - as renderChapter's
  * @param {object} opts - as renderChapter's
- * @returns {{ html: string, files: { styles: string, scripts: string } }} the chapter's `<book-part>` HTML, and its page's files, written
+ * @returns {{ html: string, files: { styles: string, scripts: string }, cited: string }} the chapter's `<book-part>` HTML, its
+ *   page's files, written, and the entries it cites that its page carries hidden after it (citedEntries)
  */
 export function chapterPage(bookPartNode, registry, opts = {}) {
   const { proc, file, numbered, within = null } = opts;
@@ -206,7 +254,7 @@ export function chapterPage(bookPartNode, registry, opts = {}) {
   // (design-page-from-its-own-tree-1.md, step 1).
   const tree = pageTree(makeTag('book', [makeTag('book-body', [placed])]), proc, file);
   const outer = onlyChild(bookBodyOf(tree), 'book-part');
-  return { html: writePage(within ? onlyChild(outer, 'book-part') : outer), files: filesForTheDocument(tree) };
+  return { html: writePage(within ? onlyChild(outer, 'book-part') : outer), files: filesForTheDocument(tree), cited: citedEntries(part.content, numbered) };
 }
 
 /**
@@ -215,10 +263,12 @@ export function chapterPage(bookPartNode, registry, opts = {}) {
  * document. A book that writes no words there gives the files of a page with none, so its theme reaches the cover too
  * (book-navigation.md, "What a chapter's page carries").
  * @param {object[]} nodes - the words before the first part (publish-pages.js, collectFrontLoose), with their notes
- * @param {{ proc: object, file?: object }} run - the pipeline and the run's file, as chapterPage's
- * @returns {{ html: string, files: { styles: string, scripts: string } }} the words' HTML ('' for none), and the page's files, written
+ * @param {{ proc: object, file?: object, numbered?: object }} run - the pipeline, the run's file and the numbered tree, as
+ *   chapterPage's
+ * @returns {{ html: string, files: { styles: string, scripts: string }, cited: string }} the words' HTML ('' for none),
+ *   the page's files, written, and the entries the words cite that the page carries hidden after them (citedEntries)
  */
-export function frontPage(nodes, { proc, file }) {
+export function frontPage(nodes, { proc, file, numbered = null }) {
   const tree = pageTree(makeTag('book', [makeTag('book-body', nodes)]), proc, file);
-  return { html: writePage({ type: 'root', children: bookBodyOf(tree).children }).trim(), files: filesForTheDocument(tree) };
+  return { html: writePage({ type: 'root', children: bookBodyOf(tree).children }).trim(), files: filesForTheDocument(tree), cited: citedEntries(nodes, numbered) };
 }

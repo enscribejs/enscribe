@@ -119,6 +119,20 @@ export function libraryErrorHandler(_state, node) {
 }
 
 /**
+ * A list's works, as elements: read from the HTML citation-js writes (or the empty list's placeholder), so the list is
+ * a block to the step that splits a paragraph around one, which reads elements only (lib/split-block-paragraphs.js,
+ * #464), and a list written in a line stands between the paragraph's two halves (interpreter.md, "Placement").
+ * Positions point into citation-js's string, not the document: stripped, as the math handler strips KaTeX's. The one
+ * reading of a list's works: the page's list (bibliographyHandler) and the entries a page carries for the works it
+ * cites (render-chapter.js, citedEntries).
+ * @param {object} node - the `__bibliography` node
+ * @returns {object[]} hast nodes
+ */
+export function listWorks(node) {
+  return stripPositions(fromHtml(node.kwargs.bibBodyHtml, { fragment: true }).children);
+}
+
+/**
  * Handler for __bibliography nodes (the rendered bibliography block).
  *
  * @param {object} state - mdast-util-to-hast state (renders a titled list's title and what follows its works)
@@ -126,11 +140,7 @@ export function libraryErrorHandler(_state, node) {
  * @returns {import('hast').Element}
  */
 export function bibliographyHandler(state, node) {
-  // Its body as elements, read from the HTML citation-js writes (or the empty list's placeholder): so the list is a
-  // block to the step that splits a paragraph around one, which reads elements only (lib/split-block-paragraphs.js,
-  // #464), and a list written in a line stands between the paragraph's two halves (interpreter.md, "Placement").
-  // Positions point into citation-js's string, not the document: stripped, as the math handler strips KaTeX's.
-  const works = stripPositions(fromHtml(node.kwargs.bibBodyHtml, { fragment: true }).children);
+  const works = listWorks(node);   // its body as elements
   // A titled list (interpreter.md §3.12, "A titled list") holds its title element first, as a section does, then its
   // works, then what follows them up to the next heading of its depth; a list with no title holds its works alone.
   const content = Array.isArray(node.content) ? node.content : [];

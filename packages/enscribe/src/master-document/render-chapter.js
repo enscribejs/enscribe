@@ -92,7 +92,7 @@ export function isMarginBook(numbered, file) {
 // at each step down to the part, so any other count is a fault of the compiler, said as such, not a document's.
 function onlyChild(node, name) {
   const found = (node?.children ?? []).filter((c) => c.type === 'element' && c.tagName === name);
-  if (found.length !== 1) throw new Error(`renderChapter: the page a book's part is compiled in holds ${found.length} <${name}> where it holds one`);
+  if (found.length !== 1) throw new Error(`render-chapter: the page a book's part is compiled in holds ${found.length} <${name}> where it holds one`);
   return found[0];
 }
 
@@ -107,7 +107,7 @@ function onlyChild(node, name) {
  */
 function pageTree(book, proc, file) {
   if (!proc || typeof proc.stringify !== 'function') {
-    throw new Error('renderChapter: opts.proc must be a configured pipeline (buildEnscribePipeline(options))');
+    throw new Error("render-chapter: a book's part needs opts.proc, a configured pipeline (buildEnscribePipeline(options))");
   }
   const run = file ?? new VFile();   // the compiler gives its tree through the run's file
   const asked = {};
@@ -125,29 +125,34 @@ function pageTree(book, proc, file) {
 // nests as deep as the whole book's does, with notes or without.
 function bookBodyOf(tree) {
   const layout = findPageLayout(tree ?? {});
-  if (!layout) throw new Error("renderChapter: the page a book's part is compiled in holds no layout");
+  if (!layout) throw new Error("render-chapter: the page a book's part is compiled in holds no layout");
   return onlyChild(onlyChild(onlyChild(layout, 'main'), 'book'), 'book-body');
 }
 
-// The files the page's compile put on it for the document (pipeline.md, "Each file is named"), written in their order:
-// the styles, each on a line of its own, and the scripts, with nothing between them, as a live view writes its own (a
-// live book's edit moves a view's scripts, and nothing else, to its end: browser.js, liveBook); '' for none.
+// The files the page's compile put on it for the document (pipeline.md, "Each file is named"), written in their order,
+// the styles and the scripts, each with nothing between them, as a live view writes its own: a live book's edit moves a
+// view's files, and nothing else, to their places (browser.js, liveBook); '' for none.
 function filesForTheDocument(tree) {
   const files = documentFiles(tree);
-  const written = (elements, between) => elements.map(writePage).join(between);
-  return { styles: written(files.filter((el) => el.tagName !== 'script'), '\n'), scripts: written(files.filter((el) => el.tagName === 'script'), '') };
+  const written = (elements) => elements.map(writePage).join('');
+  return { styles: written(files.filter((el) => el.tagName !== 'script')), scripts: written(files.filter((el) => el.tagName === 'script')) };
 }
+
+/** A page's files when its compile gave it none (a live view drawn with no pipeline). */
+export const NO_FILES = Object.freeze({ styles: '', scripts: '' });
 
 /**
  * A page that shows a book's part, with the files its compile put on it for the document (book-navigation.md, "What a
- * chapter's page carries"): their styles before the part (`body`), so it is drawn with them, and their scripts after it,
- * so its words wait for none of them, as a website's page has its scripts at its end (#717).
+ * chapter's page carries"): their styles before the part (`body`), so it is drawn with them, and their scripts at the
+ * page's end, so its words wait for none of them, after the frame's own (`frame`), which wait for none either: a website's
+ * page has its scripts in that order (#717; website-shell.js, the shell's scripts and then a page's diagrams').
  * @param {{ styles: string, scripts: string }} files - the files (chapterPage, frontPage)
  * @param {string} body - what the page shows
+ * @param {string} [frame] - the frame's scripts, written ('' when the page's host writes its own)
  * @returns {string}
  */
-export function withItsFiles(files, body) {
-  return `${files.styles ? `${files.styles}\n` : ''}${body}${files.scripts}`;
+export function withItsFiles(files, body, frame = '') {
+  return `${files.styles}${body}${frame}${files.scripts}`;
 }
 
 /**

@@ -16,9 +16,10 @@ import {
   buildEnscribePipeline, publishBookPages, publishBookPageBodies, buildLiveBook, renderLiveChapterView, renderLiveCoverView,
   TIPPY_CDN_JS_URL, DOCUMENT_FONTS_CDN_URL, getThemeCss,
 } from '../src/interpreter/index.js';
+import { renderLiveNotFoundView } from '../src/master-document/live-book.js';
 import { getRegisteredDsls } from '../src/interpreter/dsl/registry.js';
 import { pagePart } from '../src/interpreter/assets/page-parts.js';
-import { getHoverPreviewCss } from '../src/interpreter/assets/hover-preview-assets.js';
+import { getHoverPreviewCss, getHoverPreviewJs } from '../src/interpreter/assets/hover-preview-assets.js';
 
 const BOOK = `<meta type=book>
 <title | A book of mine>
@@ -42,15 +43,37 @@ Plain words of mine.
 
 const THEME = getThemeCss('tufte');
 const STRICT = pagePart('strict-flag.css');
+const SCROLL_SPY = pagePart('scroll-spy.js');   // a frame's script: the book's lists'
 const MERMAID = getRegisteredDsls().find((dsl) => dsl.name === 'mermaid').liveAssets.initScript;
 const count = (text, part) => text.split(part).length - 1;
 
 /** The book read by a pipeline made with these options, as a build reads it. */
-function read(options) {
+function read(options, book = BOOK) {
   const proc = buildEnscribePipeline(options);
-  const file = new VFile({ path: 'book.emd', value: BOOK });   // strict mode reads the run's source again
-  return { proc, file, numbered: proc.runSync(proc.parse(BOOK), file) };
+  const file = new VFile({ path: 'book.emd', value: book });   // strict mode reads the run's source again
+  return { proc, file, numbered: proc.runSync(proc.parse(book), file) };
 }
+
+// A book whose notes stand in the margin, built with the contents list on: the compile of a chapter puts the margin's
+// style and the lists' scripts on its stand-in page too, and they are the frame's, which brings them once.
+const MARGIN_BOOK = `<meta type=book>
+<title | A book of margins>
+</meta>
+
+<config note-position=margin />
+
+<chapter | Margins>
+
+A word<note | A note in the margin.> of mine.
+
+<section | A section>
+
+More words.
+
+<chapter | After>
+
+Words after.
+`;
 
 export async function run() {
   // Built as pages, with the CLI's options: everything inside the page, diagrams drawn by the library inside it, and a
@@ -70,7 +93,8 @@ export async function run() {
       assert.equal(count(html, STRICT), 1, `${name}: the style of strict mode's marks stands once on the page`);
     }
     assert.ok(marked.includes('<md-flag'), `${markedName}: the chapter's stars are marked`);
-    assert.ok(marked.includes(getHoverPreviewCss()), `${markedName}: the chapter holds a note, and its page brings the preview`);
+    assert.equal(count(marked, getHoverPreviewCss()), 1, `${markedName}: the chapter holds a note, and its page brings the preview, once`);
+    assert.ok(marked.indexOf(SCROLL_SPY) < marked.indexOf(getHoverPreviewJs()), `${markedName}: the frame's scripts stand before the page's own, which wait for none of them`);
     assert.equal(count(marked, MERMAID), 1, `${markedName}: the chapter holds a diagram, and its page starts its drawing once (#1126)`);
     assert.ok(!plain.includes(getHoverPreviewCss()), `${plainName}: the chapter holds no note, and its page brings no preview`);
     assert.ok(!plain.includes(MERMAID), `${plainName}: the chapter holds no diagram, and its page brings no drawing`);
@@ -90,13 +114,35 @@ export async function run() {
     assert.equal(count(marked, STRICT), 1, "live, the marked chapter: the view brings the style of strict mode's marks, once");
     assert.equal(count(marked, TIPPY_CDN_JS_URL), 1, 'live, the marked chapter: the view brings the preview, once');
     assert.equal(count(marked, MERMAID), 1, 'live, the marked chapter: the view starts its drawing once');
+    assert.ok(marked.indexOf(SCROLL_SPY) < marked.indexOf(TIPPY_CDN_JS_URL), "live, the marked chapter: the frame's scripts stand before the view's own, which wait for the web");
     assert.ok(!plain.includes(TIPPY_CDN_JS_URL), 'live, the plain chapter: the view brings no preview');
     assert.ok(!plain.includes(MERMAID), 'live, the plain chapter: the view brings no drawing');
+    // An address the book does not hold: the router's view has the book's look, as every view has.
+    assert.equal(count(renderLiveNotFoundView({ proc, file }, '<p>Not here.</p>'), THEME), 1, "live, an address the book does not hold: the view has the book's theme");
+  }
+
+  // The frame's files are the frame's: a margin book with its contents list on carries the margin's style and the lists'
+  // scripts once on each page, built, and its live view brings the lists' scripts once (the margin's style is in the
+  // live page's head: injectBookNavStyles).
+  {
+    const { proc, file, numbered } = read({ toc: true }, MARGIN_BOOK);
+    const pages = publishBookPages({ numbered, file, proc, defaultCss: '' });
+    for (const [name, html] of pages) {
+      assert.equal(count(html, pagePart('margin.css')), 1, `${name}: the margin's style stands once on the page`);
+      assert.equal(count(html, SCROLL_SPY), 1, `${name}: the lists' script stands once on the page`);
+      assert.equal(count(html, pagePart('on-this-page.js')), 1, `${name}: the on-this-page list's script stands once on the page`);
+    }
+    const book = buildLiveBook({ numbered, file });
+    for (const [i, part] of book.parts.entries()) {
+      const view = renderLiveChapterView(book, i, { proc, file });
+      assert.equal(count(view, SCROLL_SPY), 1, `live, ${part.stem}: the lists' script stands once in the view`);
+      assert.equal(count(view, pagePart('margin.css')), 0, `live, ${part.stem}: the margin's style is the page's head's, not the view's`);
+    }
   }
 
   // On a website, whose head links the fonts and the math styles, and whose shell starts the diagrams (#298).
   {
-    const { proc, file, numbered } = read({ theme: 'tufte' });
+    const { proc, file, numbered } = read({});   // a website's book is compiled with the library's defaults
     const bodies = publishBookPageBodies({ numbered, file, proc });
     const bodyOf = (words) => [...bodies.values()].find((entry) => entry.body?.includes(words))?.body;
     const marked = bodyOf('A word of mine');
@@ -105,7 +151,7 @@ export async function run() {
       assert.equal(count(body, STRICT), 1, `website, ${name}: the page brings the style of strict mode's marks, once`);
       assert.ok(!body.includes(DOCUMENT_FONTS_CDN_URL), `website, ${name}: the page leaves the fonts to the site's head`);
     }
-    assert.ok(marked.includes(getHoverPreviewCss()), 'website, the marked chapter: the page brings the preview');
+    assert.equal(count(marked, getHoverPreviewCss()), 1, 'website, the marked chapter: the page brings the preview, once');
     assert.ok(!plain.includes(getHoverPreviewCss()), 'website, the plain chapter: the page brings no preview');
   }
   console.log("PASS: #1126 #1127 — a chapter's page carries the files its words need, built, live and on a website: the theme given to the build, strict mode's style, the preview where it holds a note, the drawing where it holds a diagram; each once, the shared fonts left to the frame");

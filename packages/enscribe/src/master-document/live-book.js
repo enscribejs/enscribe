@@ -29,7 +29,7 @@
 import { toHtml } from 'hast-util-to-html';
 import { buildChapterRail, buildCombinedNav, buildOnThisPage, buildContentsListing, bookPageLinks } from '../interpreter/lib/toc.js';
 import { harvestXrefRegistry } from '../interpreter/lib/xref-registry.js';
-import { chapterPage, frontPage, withItsFiles, isMarginBook, withItsNotes } from './render-chapter.js';
+import { chapterPage, frontPage, withItsFiles, NO_FILES, isMarginBook, withItsNotes } from './render-chapter.js';
 import { rewriteCrossPageHrefs, bookChapterOf } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
 import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS } from '../core/file-data-keys.js';
@@ -284,7 +284,7 @@ export function renderLiveChapterView(model, idx, ctx) {
     rail, content, prevNext, onThisPage, arrows,
     backToTop: bookNav.backToTop ? BACK_TO_TOP_HTML : '',
     bookNav,   // #459 — the nav-placement sides: which side's box holds each nav (static≡live, #952)
-  })) + liveRailScripts(bookNav);
+  }), liveRailScripts(bookNav));
 }
 
 /**
@@ -304,7 +304,7 @@ export function renderLiveChapterView(model, idx, ctx) {
  *  the owning chapter; front→front stays a bare in-page anchor), and the files the cover's page carries (its theme,
  *  where the book has no such words). Neither when no ctx is supplied (older callers) — the cover stays byte-identical. */
 function renderLiveFrontLoose(model, ctx) {
-  if (!ctx?.proc) return { html: '', files: { styles: '', scripts: '' } };
+  if (!ctx?.proc) return { html: '', files: NO_FILES };
   const front = frontPage(model.frontLoose ?? [], ctx);
   return { html: front.html ? rewriteCrossChapterXrefs(front.html, COVER_STEM, model) : '', files: front.files };
 }
@@ -333,7 +333,19 @@ export function renderLiveCoverView(model, ctx) {
     prevNext, arrows,
     backToTop: bookNav.backToTop ? BACK_TO_TOP_HTML : '',
     bookNav,   // #459 — the cover's chapter rail stands in its side's box too (static≡live, #952)
-  })) + liveRailScripts(bookNav);
+  }), liveRailScripts(bookNav));
+}
+
+/**
+ * The view of an address the live book does not hold (#404, the router's not-found view): the shared not-found body,
+ * with the files of a page of the book that shows nothing (frontPage, as a cover with no words of its own has), so it
+ * has the book's look, as each of its views does.
+ * @param {object} ctx - { proc, file }, as renderLiveCoverView's
+ * @param {string} body - the not-found body (notFoundViewHtml)
+ * @returns {string}
+ */
+export function renderLiveNotFoundView(ctx, body) {
+  return withItsFiles(ctx?.proc ? frontPage([], ctx).files : NO_FILES, body);
 }
 
 /**

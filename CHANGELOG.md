@@ -570,9 +570,10 @@ and the date. The commit log is the record of every change.
   page empty, with no message of its own; the book built as one page showed them.
 - Every page of a book built as one page per chapter, the cover too, carries what its words need, as the book built as
   one page does: the theme given to the build (`enscribe build book.emd --theme tufte`), the style of strict mode's
-  marks, the preview a reader sees on pointing at a note, a cross-reference or a citation, and what draws a diagram. A
-  chapter shown in the live book or on a website carries them too. Before, such a page drew no diagram, showed no
-  preview and had no style for strict mode's marks, and a theme given to the build reached no page.
+  marks, the preview a reader sees on pointing at a note or a cross-reference to a place on the same page, and what
+  draws a diagram. A chapter shown in the live book or on a website now shows the preview and strict mode's marks too.
+  Before, such a page drew no diagram, showed no preview and had no style for strict mode's marks, and a theme given to
+  the build reached no page.
 - A picture named in a chapter kept in a folder is found in that folder wherever the chapter names it: in a cell of a
   table written in HTML, in a caption a table carries, in the rows of a `<table md>` and in a box. Before, the page
   looked for each of these beside the main file. A tip and a message about a file a chapter names quote the name as the

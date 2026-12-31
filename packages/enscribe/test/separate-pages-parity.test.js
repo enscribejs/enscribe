@@ -24,6 +24,8 @@ import { HEAD_ASSET_LINKS, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL } from '../src/
 import { escapeHtml } from '../src/core/escape-html.js';
 import { addressOf } from '../src/interpreter/lib/section-kinds.js';
 import { BOOK_PAGES_CSS, BOOK_PAGES_OPTIONS, bookPageAsWritten } from './render-fixtures.js';
+import { bookFrameScripts } from '../src/interpreter/assets/book-nav-asset.js';
+import { resolveBookNavConfig } from '../src/master-document/book-scaffold.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = join(__dirname, 'fixtures');
@@ -185,6 +187,7 @@ export async function run() {
       parse: (s) => proc.parse(s),
     }), file2);
     const bodies = publishBookPageBodies({ numbered: numbered2, file: file2, proc });
+    const frameScripts = bookFrameScripts(resolveBookNavConfig(file2), { backToTop: true }).map((js) => `\n<script>${js}</script>`).join('');
 
     assert.deepStrictEqual([...bodies.keys()].sort(), [...pages.keys()].sort(),
       'publishBookPageBodies emits the same filenames as publishBookPages');
@@ -195,8 +198,9 @@ export async function run() {
       assert.ok(typeof entry.title === 'string' && entry.title.length > 0, `${name}: the fragment carries a <title>`);
       assert.ok(!/<!DOCTYPE html>/i.test(entry.body) && !/<html[\s>]/.test(entry.body),
         `${name}: the body is a FRAGMENT (no <!DOCTYPE>/<html> shell)`);
-      assert.ok(pages.get(name).includes(entry.body),
-        `${name}: the standalone full page contains the body fragment verbatim (full page = pageShell(fragment))`);
+      // The page's own scripts stand at its end, after the frame's (withItsFiles), which a website's shell writes itself.
+      assert.ok(pages.get(name).replace(frameScripts, '').includes(entry.body),
+        `${name}: the standalone full page contains the body fragment verbatim, the frame's scripts aside (full page = pageShell(fragment))`);
     }
     console.log(`PASS: #295 — publishBookPageBodies returns the body half of each page (${bodies.size} fragments; same set; full page ⊇ fragment)`);
   }

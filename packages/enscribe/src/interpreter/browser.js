@@ -54,7 +54,7 @@ import { routeMessagesToConsole } from './lib/diagnostics-format.js';
 const isCutName = (m) => m.source === 'page-name' && m.ruleId === 'cut';
 const sayCutNamesOnce = (file) => routeMessagesToConsole({ messages: (file?.messages ?? []).filter(isCutName) });
 import { serializeSavedFile, writeSavedFile, suggestedFileName } from '../master-document/save-single-file.js';
-import { COVER_STEM, editedText } from '../master-document/live-book.js';
+import { COVER_STEM, editedText, renderLiveNotFoundView } from '../master-document/live-book.js';
 import { fileOfChapter } from '../master-document/book-scaffold.js';
 import { TWO_COLUMNS } from '../master-document/live-edit-view.js';
 import { readFetching, readPreloadedChild, readPage } from '../master-document/read-page.js';   // the one loop (website.md, "One reading of a page")
@@ -1280,10 +1280,13 @@ function liveBook({
       }
       own.replaceChildren(...fresh.childNodes);
       markUnbuiltPdfPictures(own);
-      // The lists' scripts are the view's own: they come with it, and run for all of it.
-      const scripts = (el) => [...el.children].filter((child) => child.tagName === 'SCRIPT');
-      for (const script of scripts(region)) script.remove();
-      region.append(...scripts(view));
+      // The view's files are its own, as it writes them (withItsFiles): its styles before it, and its scripts, the lists'
+      // and its words', after it. They come with each draw, so a style a change needs (a first note's preview) is there
+      // too, and the scripts run for all of it.
+      const filesOf = (el, tags) => [...el.children].filter((child) => tags.includes(child.tagName));
+      for (const file of filesOf(region, ['STYLE', 'LINK', 'SCRIPT'])) file.remove();
+      region.prepend(...filesOf(view, ['STYLE', 'LINK']));
+      region.append(...filesOf(view, ['SCRIPT']));
       executeAssets(region).catch(() => {});
       if (model.bookNav.backToTop) bindBackToTop();
       changes.drawn(src, viewOf(current));
@@ -1298,7 +1301,7 @@ function liveBook({
     if (dest == null) {
       // #404 routing invariant point 3: an unknown ?chapter= stem shows the graceful not-found view (the shared
       // body the website router uses) — never a silent stale view, never the cover. Home = the no-chapter route.
-      region.innerHTML = notFoundViewHtml(`chapter "${String(chapter)}"`, coverHref(pageSlug));
+      region.innerHTML = renderLiveNotFoundView(ctx, notFoundViewHtml(`chapter "${String(chapter)}"`, coverHref(pageSlug)));   // with the book's look
       current = 'not found';
       shown = control?.show({});
       goToAddress(control);   // another view: it starts at its top (website.md, "The routing invariant", 4)

@@ -38,7 +38,7 @@ import { rewriteCrossPageHrefs, bookChapterOf } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
 import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS, ENSCRIBE_PAGE_NAMES } from '../core/file-data-keys.js';
 import { noNames, joinNames } from '../interpreter/lib/page-addresses.js';
-import { chapterPage, frontPage, withItsFiles, isMarginBook, withItsNotes } from './render-chapter.js';
+import { chapterPage, frontPage, withItsFiles, NO_FILES, isMarginBook, withItsNotes } from './render-chapter.js';
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { tabTitle } from '../core/tab-title.js';
 import {
@@ -114,14 +114,12 @@ function rewriteCrossPageXrefs(html, currentChapterId, registry, idToUrl, onUnow
   });
 }
 
-/** Wrap a body in a standalone HTML document: default.css and the book's frame styles inlined, the LINKED document
+/** Wrap a body in a standalone HTML document: default.css and the book's frame styles inlined, and the LINKED document
  *  assets (fonts + KaTeX, via the shared HEAD_ASSET_LINKS — #297, so book math/code render styled like the website +
- *  single-article shells), and the book's frame scripts (scroll-spy drives the left rail — a no-op when its links are
- *  page URLs; on-this-page drives the right rail's in-page highlight). The frame's styles and scripts are the book's one
- *  list (bookFrameStyles, bookFrameScripts: a DEFAULT book — chapter-nav on, depth 1, back-to-top off — gets the
- *  masthead's and the arrows' alone). The files the page's own words need are in its body, around what it shows
- *  (withItsFiles: its theme, strict mode's style, a preview, what draws a diagram; book-navigation.md, "What a chapter's
- *  page carries").
+ *  single-article shells). The frame's styles are the book's one list (bookFrameStyles: a DEFAULT book — chapter-nav on,
+ *  depth 1, back-to-top off — gets the masthead's and the arrows' alone). The body holds the rest, as withItsFiles writes
+ *  it: the files the page's own words need around what it shows (its theme, strict mode's style, a preview, what draws a
+ *  diagram; book-navigation.md, "What a chapter's page carries"), and the frame's scripts (frameScripts).
  *
  *  #431: `themeVariant` ('light'/'dark') stamps data-theme-variant on <html> — the hook the
  *  baked dark CSS keys on — so an authored `<config theme-variant=…>` pins the book's default
@@ -131,7 +129,6 @@ function rewriteCrossPageXrefs(html, currentChapterId, registry, idToUrl, onUnow
 function pageShell(body, title, defaultCss, bookNav, themeVariant) {
   const variantAttr = themeVariant === 'light' || themeVariant === 'dark'
     ? ` data-theme-variant="${themeVariant}"` : '';
-  const scripts = bookFrameScripts(bookNav, { backToTop: true }).map((js) => `<script>${js}</script>`).join('\n');
   return `<!DOCTYPE html>
 <html lang="en"${variantAttr}>
 <head>
@@ -146,11 +143,15 @@ ${bookFrameStyles(bookNav).join('\n')}
 </head>
 <body>
 ${body}
-${scripts}
 </body>
 </html>
 `;
 }
+
+/** The book's frame scripts on one of its own pages, each on a line of its own (bookFrameScripts: scroll-spy drives the
+ *  left rail — a no-op when its links are page URLs; on-this-page drives the right rail's in-page highlight; the
+ *  back-to-top control and the combined nav's, where the book shows them). A website's book page has its shell's. */
+const frameScripts = (bookNav) => bookFrameScripts(bookNav, { backToTop: true }).map((js) => `\n<script>${js}</script>`).join('');
 
 /** cover off (#221): the book lands on the first chapter, so index.html is a minimal
  *  redirect to it. The masthead 'home' on every page also points straight at the
@@ -215,7 +216,7 @@ function renderPageBody(part, parts, registry, idToUrl, opts) {
   }
   const { prevNext, arrows } = pageLinks(parts, part, opts);
 
-  const body = withItsFiles(chapter.files, bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows));
+  const body = withItsFiles(chapter.files, bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows), opts.frameScripts);
   // The page <title> names the chapter by the one label rule (toc.js entryLabel, #506): "1 · Title",
   // an untitled chapter by its number alone, "Untitled" only with neither.
   // Then the book's title, when it has one (book-navigation.md, "A book with no title").
@@ -268,7 +269,7 @@ function renderFrontLoose(nodes, proc, file, registry, idToUrl, onUnowned, marks
  *  carries the same return-to-cover masthead as the chapter pages (here a self-link to
  *  the cover) so the chrome is uniform across every page. */
 function renderIndexBody(parts, opts) {
-  const { bookTitle, bookNav, file, frontHtml = '', frontFiles = { styles: '', scripts: '' }, frontNames = noNames() } = opts;
+  const { bookTitle, bookNav, file, frontHtml = '', frontFiles = NO_FILES, frontNames = noNames() } = opts;
   // `current: true` — on the cover the masthead is a self-link (index.html → itself), so
   // mark it aria-current="page" rather than presenting a 'home' link to the page you are
   // already on. Chapter pages omit it (their masthead points elsewhere).
@@ -297,7 +298,7 @@ function renderIndexBody(parts, opts) {
     : '';
   const { prevNext, arrows } = pageLinks(parts, null, opts);
   const cover = coverBodyHtml(bookTitle, contentsHtml, frontHtml, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) });
-  const body = withItsFiles(frontFiles, bookBodyHtml(rail, cover, prevNext, '', bookNav, arrows));
+  const body = withItsFiles(frontFiles, bookBodyHtml(rail, cover, prevNext, '', bookNav, arrows), opts.frameScripts);
   return { body, title: bookTitle, names: frontNames };   // '' for a book with no title: each host names its tab
 }
 
@@ -334,7 +335,7 @@ export function prepareBook(numbered, file, addresses, cover = INDEX_PAGE) {
   if (!bookEl) throw new Error('publishBookPages: no <book> element — separate-pages is a book-only build');
 
   const bookNav = resolveBookNavConfig(file);
-  bookNav.margin = isMarginBook(numbered, file);   // #467 — drives composeBookBody's --margin class + page-parts/margin.css in extraCss
+  bookNav.margin = isMarginBook(numbered, file);   // #467 — drives composeBookBody's --margin class + page-parts/margin.css in the frame's styles (bookFrameStyles)
   const bookTitle = bookTitleOf(bookEl);
   const parts = collectBookParts(bookEl);
   // A book with no part yet is its cover alone (#931). (Every caller checks first that the document is a book, so
@@ -365,7 +366,7 @@ export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }
   // untouched. pageShell guards the value (light/dark only), so a book with no pin stays byte-identical.
   // (The book's theme and text width are each page's own files, from its compile: chapterPage, frontPage.)
   const themeVariant = resolveBookThemeVariant(file);
-  const opts = { proc, file, numbered, defaultCss, bookTitle, bookNav, homeHref, frontHtml, frontFiles, frontNames, onUnowned, themeVariant, marks };
+  const opts = { proc, file, numbered, defaultCss, bookTitle, bookNav, homeHref, frontHtml, frontFiles, frontNames, onUnowned, themeVariant, marks, frameScripts: frameScripts(bookNav) };
   const pages = new Map();
   const names = [];
   parts.forEach((part) => {

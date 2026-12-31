@@ -86,7 +86,12 @@ need, as the book built as one page does (`design-page-from-its-own-tree-1.md`, 
 
 The compile of the chapter names each file it puts on its page (`pipeline.md`, "Each file is named"). The page carries
 the ones named for the document, and chooses none of them itself: their styles before the chapter, so it is drawn with
-them, and their scripts after it, so its words wait for none of them (#717). A chapter with no note and no
+them, and their scripts at its end, after the frame's, so its words and its lists wait for none of them (#717). A
+website's pages are compiled with no diagram's program (`dslMode` `skip`): there the website's shell brings each page's,
+from the diagrams the page holds (`render-quality.md`, the static website's diagrams). A live view the router draws for an address the book does not hold
+carries the files of a page that shows nothing, so it has the book's look. The files are written with nothing between
+them, as a live view writes its own, so the live book's editor, which puts a view's files in their places at each draw,
+draws the view a reader reads. A chapter with no note and no
 diagram brings no preview and no drawing program. The cover carries the files of its own compile, of the words written
 before the first chapter, or of none, so the theme reaches it too.
 

@@ -109,8 +109,7 @@ export async function run_tests() {
         return { shown: document.body.textContent.includes('Hills stand still.'), tippy: [...document.querySelectorAll('script')].some((s) => /tippy/i.test(s.src || s.textContent.slice(0, 2000))) };
       });
       if (!hills.shown) faults.push(`${surface}: the chapter with no note shows no words`);
-      // In the live folder the engine itself holds the preview's library; a page there brings nothing of its own for it.
-      if (surface !== 'its live folder' && hills.tippy) faults.push(`${surface}: the chapter with no note brings the preview's library`);
+      if (hills.tippy) faults.push(`${surface}: the chapter with no note brings the preview's library`);
     }
     assert.deepEqual(faults, [], `a chapter's note, previewed:\n  ${faults.join('\n  ')}`);
     console.log(`PASS: chapter-page-preview — on a book built as one page per chapter, in its live folder and on a website, `

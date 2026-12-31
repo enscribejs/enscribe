@@ -937,8 +937,8 @@ three things:
   and what draws the diagrams (steps 3, 6, 8 and 9).
 
 A page that shows one part of a document, a book's chapter, carries the files its compile names for the document, in
-the compiler's order, and chooses none of them itself: their styles before the part, and their scripts after it, as a
-website's page has its scripts at its end (#717). Its layout and lists are its frame's, with their files, and the
+the compiler's order, and chooses none of them itself: their styles before the part, and their scripts at the page's
+end, after the frame's, as a website's page has its scripts (#717). Its layout and lists are its frame's, with their files, and the
 shared files are its frame's links, `HEAD_ASSET_LINKS` (`book-navigation.md`, "What a chapter's page carries";
 `design-page-from-its-own-tree-1.md`, step 2).
 

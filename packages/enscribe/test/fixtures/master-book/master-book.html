@@ -16,7 +16,7 @@
  * whenever the page has a contents sidebar, an article's or a book's (interpreter/index.js, injectBookScripts).
  *
  * It was Enscribe's first hand-written script for a page, and it set the rule such scripts follow: self-contained
- * JavaScript with no library; added as an inline <script>, so the page needs no other file; and a pure progressive
+ * JavaScript with no library; added inline, in a script element, so the page needs no other file; and a pure progressive
  * enhancement, so the page works fully without it. It adds only a highlight over markup already there (the contents'
  * links and the sections they lead to). With scripts off, the contents still lead to each section. The only thing it
  * adds is the active hook (aria-current and classes), set and cleared as the reader scrolls.
@@ -131,7 +131,7 @@
  * rail, so the two never compete.
  *
  * As in scroll-spy.js, an IntersectionObserver asks for a recompute, and the recompute finds the last heading above a
- * line near the top. The chapter in view (the `<book-part>`) chooses the group shown; the section in view is
+ * line near the top. The chapter in view (its book-part element) chooses the group shown; the section in view is
  * highlighted within it. */
 (function () {
   function init() {

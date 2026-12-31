@@ -8,7 +8,7 @@
  * rail, so the two never compete.
  *
  * As in scroll-spy.js, an IntersectionObserver asks for a recompute, and the recompute finds the last heading above a
- * line near the top. The chapter in view (the `<book-part>`) chooses the group shown; the section in view is
+ * line near the top. The chapter in view (its book-part element) chooses the group shown; the section in view is
  * highlighted within it. */
 (function () {
   function init() {

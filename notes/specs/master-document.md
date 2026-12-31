@@ -454,21 +454,30 @@ are its shorthand, so the same rule holds for them. A chapter, a part and a sect
 of its own after it is at the top, and is followed.
 
 Anywhere else, the include is not followed, and its file is not read:
-- inside a tag: a box, a `<blockquote>`, an `<li>`, a note, a minipage, a `<table md>`, or a
-  chapter or section written closed around its text (which the shorthand does not read as closed;
-  `shorthand-syntax.md`);
+- inside a tag: a box, a `<blockquote>`, an `<li>`, a note, a minipage, a `<table md>`, a
+  website's menu (a page written in the menu), or a chapter or section written closed around its
+  text (which the shorthand does not read as closed; `shorthand-syntax.md`, and the run says so);
 - inside a Markdown quotation or list item;
-- in a line of text. Splicing into the middle of a sentence is out of scope: a deliberate
-  restriction, not an oversight.
+- in a line of text, a table's cell included. Splicing into the middle of a sentence is out of
+  scope: a deliberate restriction, not an oversight.
 
 There, the page shows the include's box (`__include-error`) where it stands, and the run says
 once, at the entry, the same sentence, wherever it stands:
 
 > `<include src=part.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.`
 
-A structural entry there keeps its element, with its heading as written, and the box follows it,
-as when its file cannot be read. A minipage's own run keeps no messages (#958), so an include in a
-minipage is shown and not said. In a `<table md>` the table's own flag says what its rows lack.
+A structural entry there keeps its element, with its heading as written (else "Title Missing"),
+and its own kind of box follows it (`__master-src-error`), as when its file cannot be read: the
+splice and the marking make both with the same functions (`entryElement`, `entryBox`). The box
+stands at the entry's place. In a line of text the box splits the paragraph, as every box in a
+line does (`lib/split-block-paragraphs.js`).
+
+Three places do not say the sentence yet. A minipage's own run keeps no messages (#958), so an
+include in a minipage is shown and not said. A `<table md>`'s words are read by the gate, after the
+marking: an include on a line of its own there is words beside the rows, which the table's own flag
+says; one in a cell is shown as typed, with the warning that the tag is unknown. A reading that puts
+no file together, the library's `render()`, which reads no file, leaves an include at the top as it
+is, shown as typed with the same warning: there no sentence about its place would be true.
 
 Why one rule, and not a list of tags on each side: a file is usually brought in with its
 headings, and a heading in a box, a quotation or a list item cannot divide anything (#787). A

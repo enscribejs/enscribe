@@ -502,8 +502,9 @@ and the date. The commit log is the record of every change.
   item, as before. One written inside a box, a quotation, a list item, a line of text or a minipage now shows a box where
   it stands, with one sentence, the same everywhere, and the run says it once, with its line (`include:not-followed`).
   Before, the page showed the tag as typed and the run called it an unknown tag; in a minipage, the box said that an
-  include is not allowed there. A `<section src>` or `<chapter src>` written inside a tag gets the same box after its
-  heading; before, its file was left out and nothing was said.
+  include is not allowed there. A `<section src>` or `<chapter src>` written inside a tag keeps its heading, with the
+  box of a file that cannot be read after it, saying the same sentence; before, its file was left out and nothing was
+  said.
 - An export to Quarto writes a list of references that the page shows with more of the article after it where the page
   shows it, with its heading at the page's level and its `::: {#refs}` block. Before, it wrote the list after the last
   section. An export to LaTeX still prints it at the end, where Pandoc's template puts it.

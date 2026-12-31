@@ -67,7 +67,7 @@ const DOC = [
 //                        GFM table lift re-normalizes each cell that holds markup, in
 //                        the header row as in a body row (DOC has one such cell); and the
 //                        walk that marks every include not at the top of its file (#627,
-//                        step 1.47): a deliberate walk of its own. It puts two nodes in the
+//                        step 1.42): a deliberate walk of its own. It puts two nodes in the
 //                        place of one (a structural entry keeps its heading, and the box
 //                        follows it), which discover cannot; the gate's rule walk, which can,
 //                        runs in `enscribe lift` too, which writes the tree back as the

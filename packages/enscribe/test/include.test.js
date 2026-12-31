@@ -66,8 +66,18 @@ function readThrough(files, name = 'master.emd') {
 // The sentence an include not followed says (master-document.md §Transclusion, "Where an include is followed"), and
 // what the page shows of each.
 const NOT_FOLLOWED = (tag) => `<${tag}> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.`;
-const boxes = (html) => [...html.matchAll(/<div class="enscribe-include-error"[^>]*>([\s\S]*?)<\/div>/g)]
+const boxes = (html, kind = 'include') => [...html.matchAll(new RegExp(`<div class="enscribe-${kind}-error"[^>]*>([\\s\\S]*?)<\\/div>`, 'g'))]
   .map((m) => m[1].replace(/&#x3C;/g, '<'));
+// The boxes in a run's tree, with their places.
+const boxNodes = (tree) => {
+  const found = [];
+  (function walk(x) {
+    if (!x || typeof x !== 'object') return;
+    if (x.type === 'enscribeTag' && /^__(include|master-src)-error$/.test(x.tagname)) found.push(x);
+    for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
+  })(tree);
+  return found;
+};
 const notFollowedSaid = (file) => file.messages.filter((m) => m.source === 'include' && m.ruleId === 'not-followed');
 
 // One include in each place where it is not followed, written for this test; part.emd's words must appear nowhere.
@@ -376,8 +386,12 @@ export async function run() {
     const files = { 'master.emd': PLACES, 'part.emd': 'INCLUDED_WORDS\n' };
     const proc = buildEnscribePipeline({});
     assert.equal(hasMasterSrcEntries(proc.parse(PLACES)), false, 'a page whose only includes stand inside something is not put together');
-    const { html, file, asked } = readThrough(files);
+    const { html, file, asked, tree } = readThrough(files);
     assert.deepEqual(asked, [], 'no file is read');
+    // Each box stands at its include's place (a reader of the page's tree beside the source's finds it there).
+    const lines = boxNodes(tree).map((b) => b.position?.start?.line);
+    const written = PLACES.split('\n').flatMap((l, i) => (l.includes('<include') ? [i + 1] : [])).slice(0, -1);   // the minipage's last
+    assert.deepEqual(lines, written, `each box outside the minipage at its include's line: ${JSON.stringify(lines)}`);
     assert.ok(!html.includes('INCLUDED_WORDS'), 'no included words on the page');
     const shown = boxes(html);
     assert.equal(shown.length, 8, `one box for each of the eight places: ${JSON.stringify(shown)}`);
@@ -410,22 +424,26 @@ export async function run() {
     passed++;
   }
 
-  // ── a structural entry inside a box, in a file brought in: its heading is kept, its file not read ──
+  // ── a structural entry inside a box, in a file brought in: its element is kept, as when its file cannot be read ──
   {
     const { html, file, asked } = readThrough({
       'master.emd': '<meta type=article title="Parts" />\n\n<include src=part.emd />\n',
-      'part.emd': 'Part words.\n\n<aside>\n<section src=inner.emd | Inside the box>\n\nBox words.\n</aside>\n',
+      'part.emd': 'Part words.\n\n<aside>\n<section src=inner.emd | Inside the box>\n\nBox words.\n\n<section src=untitled.emd />\n</aside>\n',
       'inner.emd': 'INNER_WORDS\n',
+      'untitled.emd': 'UNTITLED_WORDS\n',
     });
-    assert.deepEqual(asked, ['part.emd'], 'inner.emd is not read');
-    assert.ok(!html.includes('INNER_WORDS'), 'its words are not on the page');
+    assert.deepEqual(asked, ['part.emd'], 'inner.emd and untitled.emd are not read');
+    assert.ok(!html.includes('INNER_WORDS') && !html.includes('UNTITLED_WORDS'), 'their words are not on the page');
     assert.match(html, /Inside the box/, 'the heading as written is kept');
-    assert.deepEqual(boxes(html).map((w) => w.trim().replace(/^⚠ \?\?|\?\?$/g, '')), [NOT_FOLLOWED('section src=inner.emd')],
-      'one box, naming the structural entry');
+    assert.match(html, /Title Missing/, 'an entry with no title of its own is "Title Missing", as when its file cannot be read');
+    assert.deepEqual(boxes(html), [], 'no include box');
+    assert.deepEqual(boxes(html, 'master-src').map((w) => w.trim().replace(/^⚠ \?\?|\?\?$/g, '')),
+      [NOT_FOLLOWED('section src=inner.emd'), NOT_FOLLOWED('section src=untitled.emd')],
+      "a structural entry's own box, as when its file cannot be read, naming the entry");
     const said = notFollowedSaid(file);
-    assert.equal(said.length, 1, 'said once');
+    assert.equal(said.length, 2, 'said once for each');
     assert.equal(messageFileName(said[0]), 'part.emd', 'the message names the file the entry is written in');
-    console.log('PASS: a structural entry in a box of an included file keeps its heading; its file is not read, and the run says so');
+    console.log('PASS: a structural entry in a box of an included file keeps its element and its kind of box; its file is not read, and the run says so');
     passed++;
   }
 

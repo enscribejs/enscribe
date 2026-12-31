@@ -2,7 +2,7 @@
 
 Vocabulary entries classify the content an element accepts using three abstract tokens in their `content.shape` / `contains` fields. This document defines those tokens and the classification convention.
 
-> **Where these tokens are read.** Twice, and only from each element's own entry (the names a holder gives beside them, `opaque` and `excludes` are read by no step yet: §"What a holder names"): the single-paragraph wrapping gate reads them to decide whether a tag's single paragraph is kept (§"Content model and single-paragraph wrapping"), and the content-model check reads them to flag a tag that holds a kind it may not hold (§"What a tag may hold is checked"). Dispatch keys on the tagname and the entry's `interpreter_strategy` / `enscribe_attributes`, not on `content.shape`. (An earlier schema validator that expanded the tokens into hand-written lists of tag names was removed unwired, in an earlier change; the check is not that validator: it reads the entries themselves and never refuses content.)
+> **Where these tokens are read.** Three times, and only from each element's own entry: by the reader's states, which recognize in a holder's words a tag of a kind it holds (`shorthand-syntax.md`, "What each place reads"; they read the names it gives, `opaque` and `excludes` too), and by the two steps below: the single-paragraph wrapping gate reads them to decide whether a tag's single paragraph is kept (§"Content model and single-paragraph wrapping"), and the content-model check reads them to flag a tag that holds a kind it may not hold (§"What a tag may hold is checked"). Dispatch keys on the tagname and the entry's `interpreter_strategy` / `enscribe_attributes`, not on `content.shape`. (An earlier schema validator that expanded the tokens into hand-written lists of tag names was removed unwired, in an earlier change; the check is not that validator: it reads the entries themselves and never refuses content.)
 
 ## The three tokens
 
@@ -57,7 +57,7 @@ A `contains` list may name elements beside the kinds, and a list of child elemen
 
 `content.excludes` names the tags an element may not hold anywhere inside it, however deep. A link and a cross-reference each declare `excludes: [a, xref]`, and a note declares `excludes: [note]`; no other element declares it. Ariel ruled both on 31 December 2026: "yes, bar those tags from nesting" (a link inside a link, a note inside a note), and "Yes to the link & xref bar" (a link and a cross-reference are both links on the page, so one inside the other is the same mistake). A note inside a link stays allowed: the link is cut around the note's number, a sensible page for a footnote on a linked phrase. Every other element that holds words may hold its own name, and the two pair in order. A note that refers to another note writes `<xref @label>`.
 
-HTML says the same of a link ("there must be no … a element descendant"), and SGML wrote such a rule as an exclusion, `-(A)`, whose name the field takes. Pandoc and LaTeX both lose the words of a note written inside a note, without a word. The reader's states read the field; until they are built, a test holds it.
+HTML says the same of a link ("there must be no … a element descendant"), and SGML wrote such a rule as an exclusion, `-(A)`, whose name the field takes. Pandoc and LaTeX both lose the words of a note written inside a note, without a word. The reader's states read the field (`shorthand-syntax.md`, "What each place reads"), and a test holds it.
 
 ## Where an element sits: `source_position`
 
@@ -80,7 +80,7 @@ An element without the field stands as a block among blocks, or, when it is on t
 
 A test in `packages/ehtml` holds that every element of the `inline-formatting` category declares `inline`, so a formatting tag cannot be added without it. `block` and `section` are still not values of the field. One word per element is not enough for every question of where an element may stand: a display equation sits in a line of text and shows as a block (§"How an element shows"), so a paragraph's line holds it and a bold does not. That answer comes from three facts together: where the element sits, how it shows, and what its holder holds (`contains`). `top` and `named` say what no kind can: that an element is not content at all, but a part of the document or of the tag that holds it.
 
-**Who reads `top` and `named`.** The reader's states will (`design-reader-states-1.md`, accepted in reply 88 to session 41): a tag a state does not recognize is shown as typed, with a warning. Until they are built, no step reads the two values; a test in `packages/enscribe` (`vocabulary-places.test.js`) holds them against every document the project keeps: each element so placed stands where its place allows, or is one of the test's few cases written to show a misplaced tag.
+**Who reads `top` and `named`.** The reader's states do (`shorthand-syntax.md`, "What each place reads"; `design-reader-states-1.md`): a tag a place does not recognize is shown as typed, with a warning. A test in `packages/enscribe` (`vocabulary-places.test.js`) holds them against every document the project keeps: each element so placed stands where its place allows, or is one of the test's few cases written to show a misplaced tag.
 
 ## How an element shows: `shows_as`
 
@@ -205,6 +205,8 @@ the content model is its own property (`content.shape.contains`), not derived fr
 ## What a tag may hold is checked
 
 A tag given something its declaration does not allow is flagged (#571, #590). Enscribe never refuses or drops content; it flags what a tag may not hold.
+
+**What the reader takes from it.** A tag that stands where its place does not let it stand is not read as a tag at all: the reader shows it as typed, with a warning (`shorthand-syntax.md`, "What each place reads"). So the check no longer meets a heading or a section in a holder that holds none (a note, a quotation, an `<li>`), a box or a figure in a tag that holds only words, or a tag placed at the top of a file inside a box. It stays for what a holder holds that is not a tag it declined: the paragraphs and lists a tag holding only words runs over (a forgotten `>`), and a heading inside a Markdown paragraph.
 
 **The rule.** Every tag whose own entry declares a list of the three kinds (`contains: [inline]`, `[block]`, `[block, section]`) has its content checked against that list. Each thing a tag holds is of one kind:
 

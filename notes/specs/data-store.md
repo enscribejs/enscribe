@@ -140,7 +140,10 @@ visible `__asset-error` *only* for `<fig>`; `<table src="@id">` treated `src` as
 through the **same** `assetError` → `__asset-error` path (the inline block naming the reference, never a
 broken `<img src="@…">` / a silent-empty table). That one function also writes the warning's message
 to the run, in the same words, at the tag it replaces (#862): every asset warning is said on the page
-and in the run, and no caller writes a message of its own beside it. The neutral resolver returns the not-found *signal*
+and in the run, and no caller writes a message of its own beside it. The one exception is an id declared
+twice: the later declaration wins and nothing on the page needs fixing, so the run alone says it, through
+the half of that function that writes the message (`sayAssetWarning`; `principles.md`, "Something defined
+twice"). The neutral resolver returns the not-found *signal*
 uniformly; each consumer renders that — and its own kind mismatch — the same way, before numbering (so
 an errored use-site is never counted).
 

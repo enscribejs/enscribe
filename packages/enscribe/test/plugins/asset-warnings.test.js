@@ -1,6 +1,8 @@
 // Every asset warning is said twice, in the same words: on the page and in the run (#862;
 // notes/specs/data-store.md, "All @id errors are visible"). One function makes the warning and writes its
-// message; no caller writes a message of its own beside it, so none is said twice in the run.
+// message; no caller writes a message of its own beside it, so none is said twice in the run. The one
+// exception, an id declared twice, is said in the run alone (principles.md, "Something defined twice";
+// reply 40-113, Q6): its case follows the others.
 //
 // One document for each caller of the warning. Two callers are not here: a table whose dataset names no
 // format (the table's own read says that, data-table-read.test.js), and a minipage's <data>, whose
@@ -28,9 +30,11 @@ const CASES = [
   ['code-block: a file path', '<code-block src=x.js></code-block>\n', 5],
   ['dataset: the pipe form', '<data>\n<dataset #s csv | a,b>\n</data>\n', 6],
   ['dataset: no id', '<data>\n<dataset csv>\na,b\n</dataset>\n</data>\n', 6],
-  ['dataset: an id declared twice', '<data>\n<dataset #d csv>\na\n</dataset>\n</data>\n\n<data>\n<dataset #d csv>\nb\n</dataset>\n</data>\n', 12],
   ['fig: both a file and picture data', '<fig src="@p" | A picture.>\n\n<data>\n<fig #p png src=p.png>iVBORw0KGgo=</fig>\n</data>\n', 8],
 ];
+
+// An id declared twice: said in the run once, at the later declaration's line, and not on the page.
+const TWICE = '<data>\n<dataset #d csv>\na\n</dataset>\n</data>\n\n<data>\n<dataset #d csv>\nb\n</dataset>\n</data>\n';
 
 // The page's words, as a reader reads them: the escapes undone, the page's curly quotes and arrows put back.
 const plain = (s) => s
@@ -64,5 +68,16 @@ export function run() {
       console.log(`FAIL: #862 — ${name}\n  ${String(err.message).split('\n').join('\n  ')}`);
     }
   }
-  if (failed.length) throw new Error(`asset-warnings: ${failed.length} of ${CASES.length} cases failed`);
+  try {
+    const file = buildEnscribePipeline({}).processSync(HEAD + TWICE);
+    assert.deepEqual(warningsOnPage(String(file)), [], 'the page shows no warning');
+    const said = file.messages.filter((m) => /^duplicate data-store id "d" declared in more than one <data> block — last declaration wins$/.test(plain(m.reason)));
+    assert.equal(said.length, 1, `the run says it once (it says: ${file.messages.map((m) => m.reason).join(' | ') || 'nothing'})`);
+    assert.equal(said[0].line, 12, 'the message is placed at the later declaration\'s line');
+    console.log('PASS: #862 — dataset: an id declared twice: the run says it once, at the later one; the page shows no warning');
+  } catch (err) {
+    failed.push('dataset: an id declared twice');
+    console.log(`FAIL: #862 — dataset: an id declared twice\n  ${String(err.message).split('\n').join('\n  ')}`);
+  }
+  if (failed.length) throw new Error(`asset-warnings: ${failed.length} of ${CASES.length + 1} cases failed`);
 }

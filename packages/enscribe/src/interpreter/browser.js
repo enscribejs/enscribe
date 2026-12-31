@@ -332,7 +332,7 @@ function applyDocumentThemeVariant(configMap) {
 }
 
 // #452: inject the document's `<config theme>` tokens into the head as an id'd <style> at mount. The
-// per-chapter book render (renderChapter → extractBookPart) discards the compiler's root-prepended theme
+// per-chapter book render (renderChapter, which keeps the chapter alone) leaves out the compiler's root-prepended theme
 // <style>, so a LIVE standalone book would render themeless; this re-injects it, mirroring the static
 // pageShell. Its `<config text-width>` rides with it (documentTokensCss; page-columns.md, "The text's
 // width"). Idempotent (one #enscribe-doc-theme node, replaced on re-apply); a document that sets neither
@@ -2367,7 +2367,7 @@ export async function mountLiveDocument(target, source, options = {}) {
   // theme-variant> default on the root (the live variant-drop fix) so the corner's bindSettingsPanel captures
   // it as the document default the reader tier falls back to.
   if (type !== 'website') {
-    // #452: a live standalone BOOK loses its `<config theme>` at the renderChapter/extractBookPart seam, so
+    // #452: a live standalone BOOK loses its `<config theme>` at renderChapter, which keeps the chapter alone, so
     // inject the token theme into the head here (the static separate-pages book does the same in pageShell).
     // Article-only surfaces keep their theme from their own render, so this is scoped to the book.
     // #824: a one-file copy of a website's page looks as the page does on the site: the site's light or dark, and in the

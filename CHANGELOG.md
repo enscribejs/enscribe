@@ -378,6 +378,8 @@ It needs Node.js 22.12 or later, and Pandoc 3.10 or later to import and export.
 - For code that uses the library:
   - `renderLiveArticleEditView`, `renderLiveChapterEditView` and `renderLiveChapterPreviewBody` are gone from
     `@enscribejs/enscribe`;
+  - `extractBookPart` is gone: `renderChapter` writes a chapter from its place in the tree the compiler wrote, and no
+    code cuts a chapter out of a page's HTML;
   - the path `…/interpreter/plugins/ref-resolution` is now `…/xref-resolution`, `enscribeRefResolution` is
     `enscribeXrefResolution`, `…/core/ref-prefixes` is `…/core/xref-prefixes`, `harvestCrossRefRegistry` is
     `harvestXrefRegistry`, and `ENSCRIBE_CROSSREF_REGISTRY` is `ENSCRIBE_XREF_REGISTRY`;
@@ -677,6 +679,100 @@ a new warning, or after which a script that calls the package must change.
 - What a link to a page by its name says is said at the link's line, under its page's file, by the built site, the live site and a one-file copy (a book's when its chapter is written): ``the link to the page `notes` goes nowhere: no page of the site has that name``, and a sentence for a link to a name made from a page's title. Before, the built site said these among the build's own warnings, and the live site and a one-file copy on the console, each in its own words, with no line.
 
 ### Tables
+### Changed
+- A book built as one page per chapter keeps every word of a chapter whose words hold a `book-part` tag written as raw
+  text. Before, a closing tag ended that chapter's page there, and an opening one inside a drawing's words left the
+  page empty, with no message of its own; the book built as one page showed them.
+- A picture named in a chapter kept in a folder is found in that folder wherever the chapter names it: in a cell of a
+  table written in HTML, in a caption a table carries, in the rows of a `<table md>` and in a box. Before, the page
+  looked for each of these beside the main file. A tip and a message about a file a chapter names quote the name as the
+  chapter writes it (`<fig src=mug.png | …>`, `could not load data.csv`), and a tag the page shows as typed shows it
+  so; before, they named it from the main file's folder (`ch/mug.png`). A name in a cell of a CSV, TSV or JSON table
+  is still looked for beside the main file.
+- In the book editor, an edit of a file that the book names two ways (`one.emd` in one place, `/one.emd` in another)
+  shows in both places. Before, the place that used the other name showed the old words until the page was loaded again.
+- An include, `<include src=part.emd />`, is followed only on a line of its own, outside any tag, quotation or list
+  item, as before. One written inside a box, a quotation, a list item, a line of text or a minipage now shows a box where
+  it stands, with one sentence, the same everywhere, and the run says it once, with its line (`include:not-followed`).
+  Before, the page showed the tag as typed and the run called it an unknown tag; in a minipage, the box said that an
+  include is not allowed there. A `<section src>` or `<chapter src>` written inside a tag keeps its heading, with the
+  box of a file that cannot be read after it, saying the same sentence; before, its file was left out and nothing was
+  said.
+- An export to Quarto writes a list of references that the page shows with more of the article after it where the page
+  shows it, with its heading at the page's level and its `::: {#refs}` block. Before, it wrote the list after the last
+  section. An export to LaTeX still prints it at the end, where Pandoc's template puts it.
+- Under a document's title, each author is a row: the name, then in a column beside it each affiliation and an email,
+  one to a line, the column starting at the same place for every author, as Quarto's title block shows them. An editor
+  is a row the same way, and the page says it is an editor: last in its second column, "Editor", or its role, such as
+  "Series editor" for `role=series-editor`. The date and the keywords each stand on a line of their own, the keywords
+  after "Keywords:". Before, the authors, their affiliations, the editors, the date and the keywords ran on as one line
+  ("Imogen Farrow University of Leeds , Tarun Banerjee 2025-03-04 moths, …"), with a space before each comma, and
+  nothing told an editor from an author. The page's words are the same but for each editor's role (its HTML gains each
+  author's `<name>`: see "Breaking changes").
+- Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
+  showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
+  stayed empty.
+- A list of references written in a chapter of a book in one file stands in that chapter, and the chapter goes on
+  after it. Before, the list went to the end of the book, and the chapter's words after it left the chapter.
+- A book built with one page for each chapter, a website's books included, gives a titled list its main file writes
+  outside a chapter a page of its own, named from its title (`references.html` for "References"): at the end of the
+  book, or between the two chapter files its main file writes it between. The list of chapters and the "previous" and
+  "next" links show it. Before, that list was on no page. A book with no chapter yet that writes such a list has that
+  page too, and its warning says "its pages are its cover and its list of references".
+- A titled list a book's main file writes outside a chapter stands in a chapter of its own, titled by the list's title
+  and with no number, as in LaTeX and Quarto. The words
+  the main file writes after the list, up to the next chapter, are in that chapter, with their notes and headings. In
+  a book with one page for each chapter they are on the list's page; before, they were on no page. A titled list written
+  before the first chapter stands there, a page before chapter one; before, it went to the end of the book. The contents of a
+  book on one page list that chapter; before, they left the book's list out. The JATS export writes the chapter as a
+  `<book-part book-part-type="bibliography">`. The Quarto export writes a list a chapter of a book in one file holds in
+  that chapter, as the page shows it; before, it wrote the list at the end of the book.
+- A link to an entry of a list of references (`<a href=#ref-KEY>`) no longer gets the warning that it finds no such
+  place. In a book with one page for each chapter, and on a website, it goes to the page that holds the entry.
+- The record of warnings a page carries (`data-enscribe-diagnostics`) names no folder of the author's computer. Each
+  warning names its file as the document names it (`ch1.emd`). A warning made of Pandoc's words, such as a reader's,
+  says on the page only that Pandoc warned; the command prints Pandoc's words, unless it runs with `--quiet`. Before,
+  a warning named the path given on the command line, and the page carried Pandoc's words with the paths they name.
+- With the heading signs turned off (`heading-links=false`), a link the author writes to a heading lands on it: on the
+  same page, from another chapter of a book cut into pages, and from another page of a website, built or live. Before,
+  the heading had no address and the browser did not move.
+- In `@enscribejs/ehtml`, three examples of `<note>` hold only the example's HTML. Before, each held the whole page,
+  with the hover preview's stylesheet and script: about 60,000 characters. `data.js` is about a third smaller: 541 KB
+  before, 353 KB now.
+- A list of references written between two sections (`<bibliography />`) stands there, as a section of its own at their
+  level. Before, it was moved after the last section. A list written after the last section stays at the end. An import of
+  a Pandoc Markdown, Quarto, R Markdown or LaTeX file says the list is moved only when it stands after an appendix.
+- A reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number
+  shows a short blank with a line under it, a link to the target; a screen reader names it by the target's kind
+  ("figure"). Before, it showed the end of the target's label ("off" for `fig:off`). A heading with no number still
+  shows its title, and `<xref @fig:off | the cup>` shows the words given.
+- A reference to a glossary entry with an id (`<xref @term:otter>`) is a link into the entry, showing its term ("Otter"). Before,
+  the page showed an error mark and the run said the target was not found.
+- The page sets an `<eqnarray>` (or `<math eqnarray>`) as LaTeX sets it: in three columns, right, centre and left, so
+  the right-hand sides line up under one another and the `=` stands in a column of its own. A fraction in the first or
+  last column keeps its full size. Before, the rows were set in pairs of columns, right then left, so the right-hand
+  sides did not line up and a gap followed the `=`. An export to JATS, Quarto or Pandoc writes the display as LaTeX's
+  array of the same three columns, `\begin{array}{rcl}`, where a fraction in an outer column is set smaller than on the
+  page; before, it wrote `aligned`.
+- A display equation stays in its paragraph, as in LaTeX, in every spelling (`<$$ … $$>`, `<display-math>`, `<math>`,
+  `<align>` and the other environment tags): the words after it go on with the paragraph, and a display on the line
+  under a list item's or a quotation's words goes on with that item or quotation. A display alone between blank lines
+  shows as before. Before, a display that stood on lines of its own ended its paragraph, and the words after it began
+  a new one. The JATS export writes a display inside a paragraph as a `<disp-formula>` in the `<p>`; before, it wrote
+  the formula's TeX as words.
+- An inline formula opened alone on its line with a setting and never closed, `<inline-math .k>`, is flagged where it
+  opens. Before, it showed an empty formula, with no message.
+- A formula with a mistake, or a command the formula does not know, is drawn in the theme's error colour, so it is easy
+  to read in dark mode and follows the theme. Before, it was always the same dark red, hard to read on a dark page.
+- A note's number sits against the word before it when one space or a line break stands between them: "every
+  prime.¹". Before, the page showed a space before the number ("every prime. ¹"), as did the JATS export. Two spaces
+  still show one. Citations and cross-references keep their space.
+- A heading that holds a note is listed by its title alone: in the contents, the book's chapter rail and "on this
+  page" rail, and a separate chapter page's title. Before, the note's number was glued to the title ("A heading1").
+- A heading inside an abstract, such as a structured abstract's Background and Methods, is not listed in the
+  contents, the sidebar of `--toc`, or a book's lists, as a heading inside a box is not. It still shows in the
+  abstract, with no `#` link of its own and no `id` unless its author wrote one. Before, it was listed among the
+  paper's sections, and `--toc=auto` counted it.
 
 - A table that loads a file takes its format from the file's ending (`.csv`, `.tsv`, `.json`, `.yaml`), so `<table src=yields.csv />` shows its rows. In 0.5.1, it drew an empty table and said nothing.
 - A table written in JSON or YAML shows each value as you wrote it (`5.0`, `010`, `~`), where 0.5.1 showed 5, 10 and "null". A YAML table with a type tag such as `!!int` shows no rows and says why.

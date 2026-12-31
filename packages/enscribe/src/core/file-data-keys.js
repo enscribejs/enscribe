@@ -56,6 +56,11 @@ export const ENSCRIBE_LOADED_SOURCES     = 'enscribeLoadedSources';
 // ehtml-spelling.md, "The link"): the library reads each tag's parts from it (elements/compartments.js).
 // Set by the compiler just before it writes the page; a document read from the shorthand keeps none.
 export const ENSCRIBE_PAGE_TREE          = 'enscribePageTree';
+// The tree the compiler writes the page from, for a caller that asks for it: the caller puts an empty object here
+// before the run is written, and the compiler gives it the tree as its `tree` (renderChapter, which writes a book's
+// chapter page from the chapter's place in it; design-page-from-its-own-tree-1.md, step 1). A run that does not ask
+// keeps none.
+export const ENSCRIBE_WRITTEN_TREE       = 'enscribeWrittenTree';
 // #626: the run's record of every file it read — a library, a table's data (the one reader) and the files
 // assembly read (its callers) — keyed by the file's one name:
 //   Map<name, { content: string } | { error: string, from: 'given' | 'disk' } | { missing: true, url: boolean }

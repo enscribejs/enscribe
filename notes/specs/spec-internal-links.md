@@ -29,9 +29,10 @@ supplied identity, a menu move would change the slug and break every link.
 
 ## Slug — the page's identity
 Taken from the **first of these that exists**:
-1. **Explicit** — `<meta slug=…>` in the page source, if present. A deliberate, permanent handle,
+1. **Explicit** — `<meta slug=…>` in the page's title block (its `<meta>` at the top of its file), if present. A
+   deliberate, permanent handle,
    independent of title and position — the pinned identity.
-2. **Derived from the page title** — else slugify the page's `<meta>` title.
+2. **Derived from the page title** — else slugify the title of the page's title block (`website.md`, "Page identity").
 3. **Derived from the nav title** — else, last resort, slugify the title in the page's nav item
    (`<item src | Title>`).
 

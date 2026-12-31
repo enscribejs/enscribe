@@ -146,14 +146,17 @@ both load-bearing — a re-implementation must not reintroduce flattening:
 A page's stable identity is its **slug**, unique site-wide; the nav supplies *where* a page sits, the
 page supplies *what* it is. The slug is the first of these that yields a non-empty value:
 
-1. **pinned** — an explicit `<meta slug>` in the page source (the permanent identity);
-2. **derived** — else the page's `<meta title>`, slugified;
+1. **pinned** — the `slug` setting of the page's title block, its `<meta slug=…>` at the top of its file (the
+   permanent identity);
+2. **derived** — else the title of that title block (`title.md`, "Semantic intent"), slugified;
 3. **nav** — else the nav menu/group title, slugified;
 
 with two last resorts when none of the above applies: the `src` filename stem, then the literal
 `page`. (Tiers 1–2 require the page's loaded source; the *nav-model* pass — which has no page sources —
 resolves at the nav tier, but **both build surfaces now load each page's source** and resolve at tiers
-1–2, so the live/static identity seam is closed; see *Relationships*.)
+1–2, so the live/static identity seam is closed; see *Relationships*.) Both are read from the page's reading, where
+they stand: a `<meta slug=…>` shown in a code block or a code span is the page's words, not its name, and a figure's
+or a box's title is not the page's (#1117, #1118).
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
 do"): the words in lower case, the letters and digits of every script kept (a vowel sign or an accent belongs to its

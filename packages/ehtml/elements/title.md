@@ -74,6 +74,15 @@ The document title, when authored inside `<meta>`. Promoted to `<article-title>`
 
 `<title>` inside `<meta>` is the structured form for specifying a document's title. It mirrors HTML's `<title>` (in `<head>`) and the YAML `title:` field in RMarkdown/Quarto frontmatter. The element is part of enscribe's structured metadata vocabulary.
 
+A file's own title is the `<title>` of its `<meta>`: the `<meta>` at the top of the file, its title block, not one
+inside another tag. It is written there as `<title | …>`, or as the `<meta>`'s `title="…"`, which the lift writes as
+that `<title>` (`notes/specs/recursive-content-spec.md`, "Attributes that are content"). A part's own
+`<book-part-title>` in that `<meta>` names it too. A `<title>` anywhere else belongs to the tag it stands in: a
+figure's, a box's or a part's title is never the file's (#1117). The page's tab, a website page's name and a website's
+name ask this one title (`titleBlockOf` and `titleOfMeta`, `packages/enscribe/src/interpreter/lib/section-kinds.js`). A
+`<title>` written at the top of the file outside any `<meta>` is taken as the file's title when the `<meta>` gives none,
+as before; whether it should be waits for Ariel's answer.
+
 This element is distinct from HTML's `<title>`, despite sharing a name. HTML's `<title>` sits in `<head>` and represents the browser tab text. Enscribe's `<title>` is a metadata field; the render-mode plugin maps it to HTML's `<title>` for browser rendering.
 
 ## Authoring

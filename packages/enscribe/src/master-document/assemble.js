@@ -241,7 +241,7 @@ function loadFileBody(src, chain, ctx) {
   // #619: each place says the file it stands in, written once, as the file is read.
   const kids = placesInFile(tree.children ?? [], src);
   const meta = kids.find((c) => isEnscribeTag(c, 'meta'));
-  const metaTitle = meta?.kwargs?.title ?? '';
+  const metaTitle = fileTitle(meta, ctx);
 
   const body = [];
   for (const c of kids) {
@@ -271,6 +271,28 @@ function loadFileBody(src, chain, ctx) {
   }
   return { body, metaTitle };
 }
+
+/**
+ * A file's title (master-document.md, "Title precedence"): its `<meta>`'s, in either spelling, as an attribute and its
+ * child are read alike (recursive-content-spec.md, "Attributes that are content"): `title="…"`, else a `<title>` written
+ * inside it, as `enscribe lift` writes it. The attribute first, as where both are written. The words as written (ASCII
+ * spacing at the ends of a `<title>`'s aside, as a pipe title's, titleWords), which the part's own content then reads as
+ * a pipe's words are.
+ * '' when the file gives none. The `<meta>`'s content is still its text here: the pipeline reads it later, and the
+ * assembler takes the `<meta>` out of the file (§"Transclusion"), so it reads the `<title>` itself.
+ * @param {object|undefined} meta - the file's `<meta>`, as parsed
+ * @param {{ parse: (text: string) => object }} ctx
+ * @returns {string}
+ */
+function fileTitle(meta, ctx) {
+  if (meta?.kwargs?.title != null) return meta.kwargs.title;
+  if (typeof meta?.content !== 'string') return '';
+  const title = (ctx.parse(meta.content).children ?? []).find((c) => isEnscribeTag(c, 'title'));
+  return typeof title?.content === 'string' ? titleWords(title.content) : '';
+}
+
+// A title's words as written, the ASCII spacing at their ends aside, never a no-break or ideographic space (#506).
+const titleWords = (text) => text.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
 
 // A chapter, or another part of a book, says which file it is written in (`_srcFile`, the file's one name): an
 // editor shows a chapter that file (#718). One written in the master has none.
@@ -335,9 +357,10 @@ function spliceSource(node, baseSrc, chain, ctx) {
   if (!structural) return body;
 
   // #506: trim ASCII spacing only, never a no-break or ideographic space in a pipe title.
-  const pipeTitle = typeof node.content === 'string' ? node.content.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') : '';
-  // Title precedence (spec): inline pipe override > the file's own title > "Title Missing".
-  const title = pipeTitle || metaTitle || 'Title Missing';
+  const pipeTitle = typeof node.content === 'string' ? titleWords(node.content) : '';
+  // Title precedence (spec): inline pipe override > the file's own title (fileTitle). With neither, the part has no title,
+  // as one written in the main file with no title (#587; Ariel: "Treat like any other"): no word stands in for it.
+  const title = pipeTitle || metaTitle;
   const marker = { ...node, kwargs: stripSrc(node.kwargs), content: title };
   if (!isBookPartEntry(node)) return [marker, ...body];
   // A part says the file it is written in (`_srcFile`), and so does each list of references its file writes, by any

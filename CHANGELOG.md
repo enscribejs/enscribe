@@ -236,6 +236,12 @@ and the date. The commit log is the record of every change.
   from elsewhere to such a page needs its address changed. A name made from a title keeps at most its first 80
   characters and 200 bytes, cut at the end of a word, and the run says each name it cut; a heading's address, a
   `<meta slug>` and an id stay whole. Before, a title of about 250 letters stopped the build with "could not write".
+- A chapter, a section or another part kept in its own file, with no title on its tag or in its file, has no title, as
+  one written in the main file with no title has none: where the document numbers it, its number stands alone ("1"), and
+  with no number the contents lists name it "Untitled". Its page in a built book is named from its id, else its type
+  (`chapter.html`). Nothing is said, since it is not a mistake. Before, it was headed "Title Missing", and its page was
+  `title-missing.html`. A chapter file whose `<meta>` holds a `<title>`, as `enscribe lift` writes it, now takes that
+  title; before, it was headed "Title Missing" too.
 - A link whose address is one word in lower case in any script, such as `<a αρχή | …>`, is a link to the website's
   page of that name, as a word of the letters a to z already was. Before, it was an ordinary address. Off a website
   such a link goes nowhere and the run warns of it, as for an English word.

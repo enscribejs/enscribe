@@ -641,7 +641,7 @@ export function numberSections(tree, file) {
         if (!isEnscribeTag(part, 'book-part')) continue;
         if ((part.kwargs?.type ?? 'other') !== 'appendix') continue;
         if (part.booleans?.numbered === false) continue; // #218/#230: -numbered — no letter, no advance.
-        const letter = String.fromCharCode(65 + appendixIdx); // A, B, C, …
+        const letter = appendixLetter(appendixIdx);
         appendixIdx += 1;
         numberBookPart(part, letter);
       }
@@ -687,7 +687,7 @@ function bookPartNumbers(book) {
   }
   let appendices = 0;
   for (const part of bookParts(findRegionChild(book, 'book-back'))) {
-    if ((part.kwargs?.type ?? 'other') === 'appendix' && counted(part)) numbers.set(part, String.fromCharCode(65 + appendices++)); // A, B, …
+    if ((part.kwargs?.type ?? 'other') === 'appendix' && counted(part)) numbers.set(part, appendixLetter(appendices++));
   }
   return numbers;
 }
@@ -702,6 +702,15 @@ function isPartDivision(node) {
 function partWord(config) {
   const word = String(config?.get?.('xref-prefix-part') || DEFAULT_PREFIXES.part);
   return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+/**
+ * An appendix's letter, by its place among the appendices from 0: A, B, C, as LaTeX's `\appendix` letters them. The
+ * letters run to Z, the 26th. A 27th appendix gets the character after Z, `[`: no author writes 27 appendices, so it
+ * gets a line on the page Known rough edges, not a fix (Ariel, 28 December: a rare combination is not supported).
+ */
+function appendixLetter(index) {
+  return String.fromCharCode('A'.charCodeAt(0) + index);
 }
 
 /** A positive whole number in Roman numerals, as LaTeX's `\part` numbers: 1 → "I", 4 → "IV", 14 → "XIV". */

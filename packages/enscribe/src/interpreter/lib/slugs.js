@@ -43,6 +43,21 @@ export const SHOWS_NOTHING = /[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu;
 // lwarp's 80 characters, and a cap in bytes that leaves room under a file system's 255 for `-2` and `.html`.
 const TITLE_NAME_CHARACTERS = 80;
 const TITLE_NAME_BYTES = 200;
+
+// How much of a title a message about it quotes: its first 40 letters, half of what a name may hold, then `…`. Enough to
+// tell which title it is, and short enough that the message, which also gives the name, fits a terminal's line.
+const TITLE_LETTERS_QUOTED = 40;
+
+/**
+ * A title as a message quotes it: its first letters (TITLE_LETTERS_QUOTED), then `…` where it is longer. The one rule
+ * for every message that names a page by its title, the run's and the website's build's.
+ * @param {unknown} title
+ * @returns {string}
+ */
+export function titleAsQuoted(title) {
+  const letters = [...String(title ?? '')];
+  return letters.length > TITLE_LETTERS_QUOTED ? `${letters.slice(0, TITLE_LETTERS_QUOTED).join('')}…` : letters.join('');
+}
 // A character of a name: a letter, a digit or a `-`, with the marks that belong to it (website.md: "a letter with its
 // marks is one"). Read by this pattern, not by Intl.Segmenter, so Node and every browser count alike (Firefox has the
 // segmenter only from 125, and an older ICU counts some conjuncts otherwise).

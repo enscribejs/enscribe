@@ -94,6 +94,10 @@ const _trees = new Map();
 function nodesOf(text) {
   if (text.length > LONGEST) return [];
   if (!_trees.has(text)) {
+    // The map lives as long as the process, which can run many imports (the test suite runs hundreds): it is emptied
+    // whole when it holds more than 50 texts, so it never holds every text the process read. A run reads its few texts
+    // (the main file and the files it reads in) twice at most, for its forms and for its facts, so 50 is more than one
+    // run needs; any bound above that would do.
     if (_trees.size > 50) _trees.clear();
     try { _trees.set(text, LatexPegParser.parse(asKnown(text)).content); } catch { _trees.set(text, []); }
   }

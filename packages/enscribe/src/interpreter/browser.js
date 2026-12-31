@@ -471,6 +471,11 @@ const BROWSER_DEFAULTS = {
   dslMode: 'live-link',
 };
 
+// How long the editor waits after the last key before it draws the page again, in milliseconds (`editDebounceMs` sets
+// another): a quarter of a second, long enough that typing a word does not redraw the page at each key, and short enough
+// that the page follows the words.
+const EDIT_DEBOUNCE_MS = 250;
+
 // #48: memoize the built pipeline. The pipeline build depends only on the
 // resolved options (the plugin set is fixed; options configure the interpreter),
 // NOT on the source — which arrives later, per call, via processSync. So one
@@ -848,7 +853,7 @@ function bindRouteNav(root, route, onNav) {
  *   editing surface (e.g. a CodeMirror 6 instance) and calls `onChange(newSource)` on edits.
  * @param {boolean} [options.edit] - open the page editing.
  * @param {object} [options.editor] - an adapter already built: the same as a factory for it, with `edit`.
- * @param {number} [options.editDebounceMs=250] - debounce (ms) before a rebuild on edit.
+ * @param {number} [options.editDebounceMs=EDIT_DEBOUNCE_MS] - debounce (ms) before a rebuild on edit.
  * @returns {Promise<Element>} the mounted element (after the initial view renders).
  */
 export async function mountLiveBook(target, source, options = {}) {
@@ -1194,7 +1199,7 @@ function editArticle({ region, file, changes, undrawn, render, reading = null, e
  *   show what the address says; `edit`: show the standing chapter to the control
  */
 function liveBook({
-  region, proc, source, masterName, numbered = null, file = null, loaded, load = null, changes = pageChanges(textsIn(loaded)), control, debounceMs = 250,
+  region, proc, source, masterName, numbered = null, file = null, loaded, load = null, changes = pageChanges(textsIn(loaded)), control, debounceMs = EDIT_DEBOUNCE_MS,
   pageSlug = null, fileData = () => ({}), trailing, finish = (html) => html, addresses = new Map(), standing = null, undrawn = false,
   here = null,
 }) {
@@ -1361,7 +1366,7 @@ function liveBook({
  * @param {object} [options.editor] - an adapter already built: the same as a factory for it, with `edit`.
  * @param {string|null} [options.pristineHtml] - a one-file page's own file, as it was before anything was drawn
  *   into it: what Save writes the edited source into (#351).
- * @param {number} [options.editDebounceMs=250] - debounce (ms) before a re-render on edit.
+ * @param {number} [options.editDebounceMs=EDIT_DEBOUNCE_MS] - debounce (ms) before a re-render on edit.
  * @returns {Promise<Element>} the mounted element (after the article renders).
  */
 export async function mountLiveArticle(target, source, options = {}) {
@@ -1405,7 +1410,7 @@ export async function mountLiveArticle(target, source, options = {}) {
   const shown = control.show({
     region: root, changes,
     begin: (adapter) => editArticle({
-      region: root, file: masterName, changes, render, reading: { loaded, load }, editor: adapter, debounceMs: editDebounceMs ?? 250,
+      region: root, file: masterName, changes, render, reading: { loaded, load }, editor: adapter, debounceMs: editDebounceMs ?? EDIT_DEBOUNCE_MS,
       control, pristineHtml, documentTier: { proc }, strictMode: pipelineOptions.strictMode,
     }),
   });
@@ -1587,7 +1592,7 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   const file = page.chapter == null ? source.main : fileOfChapter(addresses, page.chapter);   // the one whose source it shows
   const changes = pageChanges(textsIn(loaded), { tab: readersChange(page.mark), gone });
   if (kept) changes.texts.set(file, kept.text);
-  const shown = { control, region, changes, undrawn: !!kept && kept.html === undefined, debounceMs: 250 };   // the files a page shows stand beside it
+  const shown = { control, region, changes, undrawn: !!kept && kept.html === undefined, debounceMs: EDIT_DEBOUNCE_MS };   // the files a page shows stand beside it
   const finish = (html, own) => links.finish(html, page.slug, own);
   if (page.chapter == null) {
     // Opening the editor changes nothing of the page, so its own light or dark is not shown until the reader picks one.
@@ -1842,7 +1847,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // named, any other name a folder's `index.emd`; a page a site holds as `<src>.emd` is then not found.
   const pagePath = (src) => (pages?.[src] ? [pageFolder(src), pageMasterName(src)].filter(Boolean).join('/') : pageFileName(src));
   const editable = !!editor || typeof editorFactory === 'function';
-  const debounceMs = editDebounceMs ?? 250;
+  const debounceMs = editDebounceMs ?? EDIT_DEBOUNCE_MS;
   const root = typeof target === 'string' ? document.querySelector(target) : target;
   if (!root) throw new Error(`mountLiveWebsite: target not found: ${String(target)}`);
   const proc = getPipeline(pipelineOptions);

@@ -1758,11 +1758,12 @@ export { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ER
 export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // slugifyPage (#278 slice 1): the title → slug helper website-structuring uses for page slugs; titleName (#1054) the
 // same name cut to its length, which every name made from a title takes (a book's chapter page, a website's page, the
-// static build's nav-GROUP folders, the file Save suggests), one rule, no drift.
+// static build's nav-GROUP folders, the file Save suggests), one rule, no drift; titleAsQuoted how a message quotes a
+// long title (its first 40 letters), for the run's messages and the website's build's.
 // resolvePageSlug / allocatePageSlug (#300/#299 slice 1): the ONE three-tier slug resolver + the
 // always-render collision allocator, reused by the static build so both builders compute the same slug.
 export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';
-export { slugifyPage, titleName } from './lib/slugs.js';
+export { slugifyPage, titleName, titleAsQuoted } from './lib/slugs.js';
 // The editor's frame and words (#216/#718): the source pane beside the page, one for article, chapter and
 // website page. browser.js fills it and wires the one control.
 export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.js';

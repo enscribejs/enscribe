@@ -239,6 +239,9 @@ function readDelimited(text, delimiter) {
     const own = raw.trimStart();
     const inside = (own.match(/\r\n|\r|\n/g) ?? []).length - (/(\r\n|\r|\n)$/.test(own) ? 1 : 0);
     const start = lineStarts[info.lines - 1 - inside] ?? 0;
+    // Where the caption's words start on its line: past its spaces and tabs, read from the line's first 256 characters,
+    // which bounds the pattern's work to one line's start. A caption indented further is placed at the 256th character,
+    // a case no author writes.
     captionRows.push({ index, at: start + /^[ \t]*/.exec(text.slice(start, start + 256))[0].length });
   });
   return { rows, problems, captionRows };

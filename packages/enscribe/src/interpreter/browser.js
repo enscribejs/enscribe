@@ -42,6 +42,7 @@ import {
   pageErrorViewHtml,
   notFoundViewHtml,
   flattenNavPages,
+  pagesNamedAgain,
   extractDocumentTitle,
   WEBSITE_SHELL_CSS,
   buildReadingPipeline,
@@ -1885,6 +1886,12 @@ export async function mountLiveWebsite(target, source, options = {}) {
   applyDocumentThemeVariant(masterConfigMap);
   showTokens(siteTokens);
   const allPages = flattenNavPages(navModel.entries);
+  // A file is one page (pagesNamedAgain; spec-internal-links.md, "A file is one page"): an item that names a page's file
+  // again, by the file the live page fetches (pagePath: from the live build's page list, else the name as written), is
+  // not fetched; it takes the page's slug below, so its link in the menu leads there. The menu's text after it is not
+  // shown, and the console says so, as the site's build does.
+  const again = pagesNamedAgain(allPages, (p) => (p.src == null || p.refused ? null : pagePath(p.src)));
+  for (const { said } of again.values()) if (said) console.warn(`enscribe website: ${said}`);
   // #419: an inline `<item | Title>` page is the zero-length-splice case (master-document.md §"Scope note:
   // websites") — a legal page whose BODY is its content, in-hand, with no `src` to fetch. Each read of it is
   // readPage's of its body, as on the built site (readOnePage, below); its `fetched` entry short-circuits the fetch.
@@ -1911,7 +1918,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     console.warn(`[enscribe] website page "${p.slug ?? p.src}" failed to load: ${why} — the rest of the site mounts; this page shows the failed-page view`);
     return { p, error: reason };
   };
-  const fetched = await Promise.all(allPages.map((p) => (async () => {
+  const fetched = await Promise.all(allPages.filter((p) => !again.has(p)).map((p) => (async () => {
     if (p.src == null) return { p, inline: true };   // #419: an inline page's body is in-hand — nothing to fetch
     // A page named by a web address is not read (#1050): the website's step gave it the rule's sentence.
     if (p.refused) return failedToLoad(p, p.refused, p.refused);
@@ -1958,14 +1965,22 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const dirOfSrc = (s) => { const i = String(s).lastIndexOf('/'); return i < 0 ? '' : String(s).slice(0, i); };
   const loadedBySrc = new Map();               // a page's src → the files it read, and those its editor fetched since (#629)
   const usedSlugs = new Set();
+  // A page named by its label in the menu, in the menu's order, as the site's build names it (static-website.js,
+  // settlePageSlug): one written in the menu, and one that could not be loaded, which has no source to name it. So no
+  // other page takes its name, and a collision is said (website.md, "Page identity").
+  const nameByLabel = (p) => {
+    const { slug: baseSlug, title, cutFrom } = resolvePageSlug({ source: null, navTitle: p.title || p.slug, src: p.src ?? null });
+    const slug = allocatePageSlug(baseSlug, false, usedSlugs, (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}")`));
+    if (cutFrom) console.warn(`enscribe website: a page's title is too long for a name: the page is named "${slug}"`);
+    p.slug = slug;
+    return { slug, title };
+  };
   const pageData = fetched.map(({ p, src, isBook, loaded, error, inline }) => {
     // #405: a page that failed to fetch/parse becomes an ERROR PAGE in the model — its nav
     // entry stays (the universal shell keeps routing), the router renders the shared
     // failed-page view for its slug, and it is excluded from Phase-1 composition.
     if (error != null) {
-      const slug = allocatePageSlug(p.slug || 'page', false, usedSlugs,
-        (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}")`));
-      p.slug = slug;
+      const { slug } = nameByLabel(p);
       return { slug, isError: true, errorReason: error, title: p.title || slug };
     }
     // #419: an inline `<item | Title>` page — the zero-length-splice case. Its authored body IS its
@@ -1973,15 +1988,11 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // isBook is false. Each read of it is readPage's of its body (website.md, "One reading of a page"). Its files
     // are read from the site's top, where its name (`<slug>.emd`, which no file has) stands.
     if (inline) {
-      const { slug: baseSlug, pinned, title, cutFrom } = resolvePageSlug({ source: '', navTitle: p.title || p.slug, src: null });
-      const slug = allocatePageSlug(baseSlug, pinned, usedSlugs,
-        (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}"${kind === 'pinned' ? ' — pinned slugs are not renamed; the pages collide on ?page=' : ''})`));
-      if (cutFrom) console.warn(`enscribe website: a page's title is too long for a name: the page is named "${slug}"`);
-      p.slug = slug;
+      const { slug, title } = nameByLabel(p);
       return {
         resolved: { sourcePath: `${slug}.emd`, pageDir: '' }, source: '',
         body: p.body ?? [], slug, isBook: false, inline: true,
-        title: title || p.title || slug, isDerived: !pinned,
+        title: title || p.title || slug, isDerived: true,
       };
     }
     const { slug: baseSlug, pinned, title, cutFrom } = resolvePageSlug({ source: src, navTitle: p.title || p.slug, src: p.src });
@@ -2004,6 +2015,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const trailing = !isBook && p.body && p.body.length > 0 ? p.body : undefined;
     return { resolved: { sourcePath: p.src, pageDir: dirOfSrc(p.src) }, source: src, slug, isBook, bookTrailing, trailing, title: title || p.title || slug, isDerived: !pinned };
   });
+  // Each item that names a page's file again takes the slug its page settled, so its link in the menu leads there.
+  for (const [p, { first }] of again) p.slug = first.slug;
 
   // A page read once (readPage; website.md, "One reading of a page"): its main file, or its text in the menu, put together
   // from the files `reader` has, with the menu's text after its item, in the pipeline `pipe`. Every read of a page is

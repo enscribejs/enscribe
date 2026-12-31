@@ -51,6 +51,11 @@ const FILES = {
   // another article and a heading in a book's second chapter, by both forms.
   'pl-from': '<meta type=article slug=from>\n<title | From>\n</meta>\n\nSee <a to#row-pdf | the row>, <a href=#row-pdf | the same row>, <a href=#sec:second | the second section> and <a bi-book#sec:second | it again>.\n',
   'pl-to': '<meta type=article slug=to>\n<title | To>\n</meta>\n\n| What | Today |\n|---|---|\n| <a #row-pdf />PDF | Works. |\n',
+  // A file the menu names twice (spec-internal-links.md, "A file is one page").
+  'twice-notes.emd': 'The notes, named twice.\n',
+  'twice-other.emd': 'Other notes, under the same label.\n',
+  'twice-real.emd': 'The real draft.\n',
+  'twice-alpha.emd': '<meta type=article slug=alpha>\n<title | Alpha>\n</meta>\n\nA draft with a name of its own.\n',
   // #629: files the author names while editing a page, read next to it.
   'tide-gauges.emd': 'Words about tide gauges, from a file of their own.\n',
   'harbour-marks.emd': 'Words about harbour marks, from a file named just before leaving.\n',
@@ -789,6 +794,107 @@ export async function run() {
         `#433 (live): it routes to the book's LAST chapter page (?page=bi-book&chapter=two#fig:liveinter) — got "${m[1]}"`);
       console.log('PASS: #433 (live) — a book-item interstitial is harvested + rendered; its cross-page cross-reference resolves to the chapter page');
     } finally { restoreDom(orig); }
+  }
+
+  // ── A file the menu names twice is one page (spec-internal-links.md, "A file is one page"; reply 82 to session 42):
+  //    both items lead to it, the file is fetched once, the first item's text joins the page, and the console says the
+  //    second item's text is not shown, naming the file and the item, as the built site's build does ──
+  {
+    const { dom, orig } = installDom();
+    const fetches = [];
+    const fetchOne = global.fetch;
+    global.fetch = async (u) => { fetches.push(String(u)); return fetchOne(u); };
+    const warned = [];
+    const consoleWarn = console.warn;
+    console.warn = (...a) => { warned.push(a.join(' ')); };
+    try {
+      const master = [
+        '<meta type=website>', '<title | Twice>', '</meta>', '',
+        '<nav>',
+        '<item src="home.emd" | Home>',
+        '<nav-group title="Start">',
+        '<item src="twice-notes.emd" | Notes>', '', 'Read this first.', '',
+        '</nav-group>',
+        '<nav-group title="Reference">',
+        '<item src="twice-notes.emd" | Notes again>', '', 'Read this again.', '',
+        '</nav-group>',
+        '</nav>',
+      ].join('\n');
+      const root = await mountLiveWebsite('#root', master);
+      const menuHref = (words) => [...root.querySelectorAll('.enscribe-site-header a')].find((a) => a.textContent === words)?.getAttribute('href');
+      assert.strictEqual(menuHref('Notes'), '?page=notes', 'the first item leads to the page');
+      assert.strictEqual(menuHref('Notes again'), '?page=notes', 'the second item, with its own words, leads to the same page');
+      assert.strictEqual(fetches.filter((u) => /twice-notes\.emd$/.test(u)).length, 1, `the file is fetched once: ${fetches.join(' ')}`);
+      clickLink(dom, root, '?page=notes');
+      const html = root.querySelector('[data-enscribe-content]').innerHTML;
+      assert.ok(html.includes('The notes, named twice.'), 'the page shows its file');
+      assert.ok(html.includes('Read this first.'), "the first item's text joins the page");
+      assert.ok(!html.includes('Read this again.'), "the second item's text is not shown");
+      popTo(dom, '?page=notes-again');
+      assert.ok(root.querySelector('.enscribe-website-notfound'), 'the second item makes no page of its own');
+      const said = warned.filter((w) => /twice-notes\.emd/.test(w) && /again/.test(w));
+      assert.equal(said.length, 1, `the console says it once: ${JSON.stringify(warned)}`);
+      assert.match(said[0], /"Notes again"/, 'it names the item');
+      assert.match(said[0], /not shown/, 'it says the text is not shown');
+      console.log("PASS: a file the menu names twice (live) — one page both items lead to, fetched once; the second item's text is said not to be shown");
+    } finally {
+      console.warn = consoleWarn;
+      restoreDom(orig);
+    }
+  }
+
+  // ── The same file under two groups with the same label says nothing of a duplicate name; two files under one label
+  //    are two pages, and the console says their names collide once (the review of reply 82's branch) ──
+  {
+    const { orig } = installDom();
+    const warned = [];
+    const consoleWarn = console.warn;
+    console.warn = (...a) => { warned.push(a.join(' ')); };
+    const site = (second) => [
+      '<meta type=website>', '<title | Twice>', '</meta>', '',
+      '<nav>', '<item src="home.emd" | Home>',
+      '<nav-group title="Start">', '<item src="twice-notes.emd" | Notes>', '</nav-group>',
+      '<nav-group title="Reference">', `<item src="${second}" | Notes>`, '</nav-group>',
+      '</nav>',
+    ].join('\n');
+    try {
+      const root = await mountLiveWebsite('#root', site('twice-notes.emd'));
+      assert.deepStrictEqual([...root.querySelectorAll('.enscribe-site-header a')].filter((a) => a.textContent === 'Notes').map((a) => a.getAttribute('href')),
+        ['?page=notes', '?page=notes'], 'both items lead to the page');
+      assert.deepStrictEqual(warned.filter((w) => /duplicate|collision/i.test(w)), [], 'nothing is said of a duplicate name');
+      warned.length = 0;
+      await mountLiveWebsite('#root', site('twice-other.emd'));
+      assert.equal(warned.filter((w) => /duplicate|collision/i.test(w)).length, 1, `two files under one label: said once: ${JSON.stringify(warned)}`);
+      console.log('PASS: the same file under one label twice (live) says nothing of a duplicate name; two files under one label are said once');
+    } finally {
+      console.warn = consoleWarn;
+      restoreDom(orig);
+    }
+  }
+
+  // ── A page that cannot be loaded is named by its label in the menu's order, as the site's build names it: a later
+  //    page of the same label is named `-2`, each item leads to its own page, and the console says the collision once ──
+  {
+    const { orig } = installDom();
+    const warned = [];
+    const consoleWarn = console.warn;
+    console.warn = (...a) => { warned.push(a.join(' ')); };
+    try {
+      const master = [
+        '<meta type=website>', '<title | Drafts>', '</meta>', '',
+        // The first item of the label names its page by its own <meta slug>, so the menu's step counted a name the page
+        // does not take: the names come from the pages, in the menu's order.
+        '<nav>', '<item src="home.emd" | Home>', '<item src="twice-alpha.emd" | Draft>', '<item src="twice-gone.emd" | Draft>', '<item src="twice-real.emd" | Draft>', '</nav>',
+      ].join('\n');
+      const root = await mountLiveWebsite('#root', master);
+      assert.deepStrictEqual([...root.querySelectorAll('.enscribe-site-header a')].filter((a) => a.textContent === 'Draft').map((a) => a.getAttribute('href')),
+        ['?page=alpha', '?page=draft', '?page=draft-2'], 'the page that cannot be loaded takes the name its label gives; the later page takes -2');
+      assert.equal(warned.filter((w) => /collision/.test(w)).length, 1, `the collision is said once: ${JSON.stringify(warned)}`);
+      console.log('PASS: a page that cannot be loaded (live) is named by its label, as the build names it; the collision is said once');
+    } finally {
+      console.warn = consoleWarn;
+      restoreDom(orig);
+    }
   }
 
   // ── A link to a place on the live surface: `<a page#place>` and `<a href=#place>` reach the page, or a book's

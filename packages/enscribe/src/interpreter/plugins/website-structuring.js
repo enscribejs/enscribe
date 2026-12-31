@@ -31,9 +31,10 @@
 // / group title), with the `src` filename stem as a last resort. Tiers 1–2 read the page's own
 // source, which only the caller that loads it (the static build) has; this nav-model pass has no
 // external sources, so it resolves at tier 3 (full live parity is #299 slice 3). Collisions are
-// ALWAYS-RENDER (never a build error): a derived (tier 2/3) slug uniquifies + warns; a pinned
-// `<meta slug>` duplicate is NOT renamed — it warns and the dependent link won't resolve, but the
-// build completes.
+// ALWAYS-RENDER (never a build error): a derived (tier 2/3) slug uniquifies; a pinned `<meta slug>`
+// duplicate is NOT renamed, and the dependent link won't resolve, but the build completes. The builds,
+// which read each page's file, say a collision (allocatePageSlug's `onCollision`); this pass, which
+// cannot tell two items that name one file from two pages, says none.
 
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { slugifyPage, titleName, uniqueId } from '../lib/slugs.js';
@@ -276,27 +277,14 @@ export function enscribeWebsiteStructuring() {
     const nav = children.find((c) => isEnscribeTag(c, 'nav'));
 
     const used = new Set();
-    // The live nav-model pass has no external page sources, so resolvePageSlug resolves at tier 3
-    // (the menu/nav title) here — full meta-slug/title parity is #299 slice 3. Every slug on this
-    // path is therefore DERIVED, so the slug value and the dedup diagnostic are byte-identical to
-    // before; the pinned branch only fires once the static build (which has sources) reuses the
-    // same allocator.
+    // The nav-model pass has no page sources, so resolvePageSlug resolves at tier 3 (the menu/nav title) here, and
+    // every slug on this path is DERIVED. A collision is made distinct here and not said: both builds read each page's
+    // file, settle its slug and say a collision there (static-website.js settlePageSlug, browser.js mountLiveWebsite),
+    // and only they know when two items name one file, which is one page and no collision (spec-internal-links.md, "A
+    // file is one page"; website.md, "Page identity").
     const assignSlug = (navTitle, src) => {
       const { slug, pinned } = resolvePageSlug({ source: null, navTitle, src });
-      return allocatePageSlug(slug, pinned, used, (kind, s) => {
-        if (!file?.message) return;
-        file.message(
-          kind === 'pinned'
-            ? `website: duplicate pinned slug "${s}" (<meta slug>) — not renamed; links to it ` +
-                `won't resolve, but the build completes`
-            : `website: duplicate page slug "${s}" — disambiguated, but two pages share a ?page= id; ` +
-                `set distinct titles (or a slug) so the public URLs are stable`,
-          undefined,
-          kind === 'pinned'
-            ? 'website-structuring:slug-collision-pinned'
-            : 'website-structuring:slug-collision',
-        );
-      });
+      return allocatePageSlug(slug, pinned, used);
     };
 
     if (!nav && file?.message) {

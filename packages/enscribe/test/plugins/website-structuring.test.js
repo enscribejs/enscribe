@@ -1,6 +1,6 @@
 // #246 S1 — enscribeWebsiteStructuring: build the website nav model on file.data from
 // the master's <nav>. Asserts the model SHAPE (external page, inline page, group,
-// top-level item after a group), the ?page= slugs + the collision diagnostic, and that
+// top-level item after a group), the ?page= slugs (a collision disambiguated, and said by the builds, not here), and that
 // the plugin is a strict no-op for non-website documents (the byte-identity guard).
 
 import assert from 'node:assert/strict';
@@ -100,7 +100,9 @@ export function run() {
   }
   console.log('PASS: website-structuring — inline page captures its peer-closed body');
 
-  // Slug collision: two pages with the same title → disambiguated AND surfaced.
+  // Slug collision: two items with the same title → disambiguated here, and said by the builds, which read each page's
+  // file: two items may name one file, which is one page (spec-internal-links.md, "A file is one page"), and the menu's
+  // step cannot tell (website.md, "Page identity").
   {
     const src = [
       '<meta type=website>',
@@ -114,11 +116,11 @@ export function run() {
     assert.deepEqual(model.entries.map((e) => e.slug), ['home', 'home-2'],
       'colliding slugs are disambiguated, not silently merged');
     assert.ok(
-      messages.some((m) => m.source === 'website-structuring' && m.ruleId === 'slug-collision'),
-      'the collision is surfaced with a visible diagnostic, never a silent suffix',
+      !messages.some((m) => m.source === 'website-structuring' && /slug-collision/.test(m.ruleId ?? '')),
+      'the menu step says nothing of it: the builds, which know each item\'s file, say a collision once',
     );
   }
-  console.log('PASS: website-structuring — slug collisions are disambiguated and surfaced');
+  console.log('PASS: website-structuring — slug collisions are disambiguated; the builds say them');
 
   // No-op for non-website documents (the byte-identity guard): no model is written.
   {

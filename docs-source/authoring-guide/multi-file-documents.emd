@@ -91,6 +91,10 @@ initial content, and <b | stays open> — so anything you type after it, up to t
 peer, belongs to it, by the pasted-in-place rule above. The pipe title overrides the
 child file's own title; drop the pipe and the child's <`<title>`> is used instead.
 
+A website's menu can name one file twice, to list its page under two groups. Both
+entries lead to the one page. The page takes what you type after the first entry.
+What you type after the second is not shown, and the build says so.
+
 <# <`<include>`>: splice anything, anywhere #>
 
 The structural <`src`> forms are shorthand for one primitive: <`<include>`>. An

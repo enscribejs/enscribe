@@ -46,8 +46,21 @@ and the date. The commit log is the record of every change.
   keep their names (`enscribe-source.json`, `<slug>.html`).
 - A website's build stops, before it writes anything, when two of its pages would be written at one place, and names
   both and what can be done: a page written in the menu named `about` and a page's file `about.emd`; two books written in
-  files beside each other whose chapters share a title. It also stops when the menu names one file twice. Before, each page stood in a folder named
-  after it, and a page named twice was built twice.
+  files beside each other whose chapters share a title. Before, each page stood in a folder named after it.
+- A file a website's menu names twice is one page, at its file's address, which both items lead to, built and live;
+  the menu's text written after the second item is not shown, and the build (or, live, the browser's console) says so.
+  Before, the page was built twice, once for each item, and the live site showed it twice.
+- Two pages of a website whose names collide are said once: by the build, in the line that names the page's file
+  (`duplicate page slug "notes" — "b/notes.emd" disambiguated; …`), and in the live page's console. The menu's line
+  `website: duplicate page slug "…" — disambiguated, but two pages share a ?page= id; …` is gone: it was said as well,
+  and it was said too when one file stands twice in the menu, which is one page.
+- A website's page that cannot be read is named by its label, in the menu's order, built and live alike: a later page
+  of the same label is named `-2`, each menu item leads to its own page, and the collision is said. Before, the built
+  site gave the later page the same name, so both items, and a link by that name, led to the later page; the live site
+  could give the failed page another name than the built site did, and say nothing.
+- When a website page named by its label in the menu (one written in the menu, or one that cannot be read) is renamed
+  for a collision, the build says to give it another label in the menu. Before, it said to give it a `<meta slug>`, and
+  it named a page written in the menu as "undefined".
 - In a website, a page whose file is not there is shown failed where its name points (`drafts/missing.html`), and a
   page whose file stands outside the site's folder is not built: it is shown failed beside the main file, and the build
   says why. Before, both stood in folders named after their titles, and the second was read from outside the site.

@@ -8,6 +8,7 @@
 //   - #974: a warning about the menu's text after a page's item names the site's main file, at its line
 //   - #1104: a warning one of the earliest steps makes about the menu's text is said once
 //   - #1095: an edit made on one page shows on another page that includes the edited file
+//   - #1095: an edit of a page's own file shows when the reader comes back by the menu's second item for that file
 //
 // Every case runs the real browser entry in jsdom, with each file served by its full URL path under BASE, and every
 // input is written here.
@@ -207,10 +208,13 @@ export async function run() {
     } finally { restore(); }
   });
 
-  kase("#1095 — an edit of a page's own file shows on another page whose file it is", async () => {
+  // A file the menu names twice is one page, which both items lead to (spec-internal-links.md, "A file is one page"; reply
+  // 82 to session 42): an edit of its file shows when the reader comes back to it by the second item.
+  kase("#1095 — an edit of a page's own file shows when the reader comes back by the menu's second item for that file", async () => {
     const SITE = {
-      'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="home.emd" | Again>\n</nav>\n',
+      'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="other.emd" | Other>\n<item src="home.emd" | Again>\n</nav>\n',
       'home.emd': 'The old words of home.\n',
+      'other.emd': 'Another page.\n',
     };
     const mounts = [];
     const editor = { mount(el, { value, onChange }) { const h = { el, value, onChange, destroy() {} }; el.textContent = value; mounts.push(h); return h; } };
@@ -221,10 +225,16 @@ export async function run() {
       await tick();
       mounts.at(-1).onChange('The new words of home.\n');
       await tick(60);
-      popTo(dom, '?page=again&edit');
+      popTo(dom, '?page=other&edit');
+      await tick(60);
+      const menuLink = (words) => [...root.querySelectorAll('.enscribe-site-header a')].find((a) => a.textContent === words);
+      const again = menuLink('Again');
+      assert.ok(again, 'the menu shows the second item');
+      assert.equal(again.getAttribute('href'), menuLink('Home').getAttribute('href'), 'the second item leads to the page the first makes');
+      popTo(dom, `${again.getAttribute('href')}&edit`);
       await tick(60);
       const page = () => root.querySelector('[data-edit-pane="preview"]') ?? content(root);
-      assert.match(text(page()), /The new words of home\./, `the other page of the same file shows the edit:\n${text(page()).slice(0, 300)}`);
+      assert.match(text(page()), /The new words of home\./, `the page the second item leads to shows the edit:\n${text(page()).slice(0, 300)}`);
     } finally { restore(); }
   });
 

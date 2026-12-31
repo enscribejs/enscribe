@@ -23,6 +23,7 @@ enscribe_attributes:
     maps_to: class
   positional:
     - name: engine
+      summary: "The diagram language the body is written in, which chooses the program that draws it."
       kind: word
       values: [mermaid, abc]
       notes: |
@@ -34,6 +35,7 @@ enscribe_attributes:
         `format-words.md` and `DESIGN.md` §"The two axes: host and language".
   kwargs:
     caption:
+      summary: "The diagram's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too."
       role: content
       lifts_to_child: caption
       notes: |
@@ -44,6 +46,7 @@ enscribe_attributes:
         carried beside it. A diagram has one caption: with caption= written too, a
         <caption> that opens the body is not shown, and is flagged.
     title:
+      summary: "The diagram's title, at its head; like the text, it can hold mathematics, links and citations."
       role: content
       lifts_to_child: title
       notes: |
@@ -51,6 +54,7 @@ enscribe_attributes:
         `title="…"` is read as the same words in a `<title>` child are
         (notes/specs/recursive-content-spec.md, "Attributes that are content").
     src:
+      summary: "Draws the diagram from a dataset stored in `<data>`, named `@id`, instead of from source written in the body."
       notes: |
         An @id reference (#313 consumer wiring) that pulls a stored <dataset>
         declared in <data> and feeds its opaque bytes as the diagram's engine
@@ -71,6 +75,7 @@ enscribe_attributes:
         <dataset mermaid>…</dataset> — see notes/specs/data-store.md.
   booleans:
     numbered:
+      summary: "Whether this diagram is numbered among the figures; with no flag, the document's `number-figures` setting decides, then whether it has a label."
       handled_by: handler
       notes: |
         Whether this diagram is numbered; it counts in the document's figure

@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   positional:
     - name: type
+      summary: "The list's kind; `<list ordered>` and `<list type=ordered>` both make a numbered list."
       kind: word
       values: [unordered, ordered]
       default: unordered
@@ -25,15 +26,18 @@ enscribe_attributes:
         (packages/ehtml/SPEC.md, the html_name field).
   booleans:
     reversed:
+      summary: "Whether a numbered list counts down."
       default: false
       notes: |
         An ordered list numbered downward. HTML's own boolean attribute on <ol>.
   kwargs:
     start:
+      summary: "The number of a numbered list's first item."
       maps_to: start
       notes: |
         The number of an ordered list's first item. HTML's own attribute on <ol>.
     marker:
+      summary: "The style of the list's markers, on any list; a value not listed is flagged, and the browser's own marker is kept."
       maps_to: style
       values: [none, disc, circle, square, decimal, decimal-leading-zero, lower-alpha, lower-latin, upper-alpha, upper-latin, lower-roman, upper-roman, lower-greek]
       notes: |

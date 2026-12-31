@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     title:
+      summary: "The abbreviation spelled out, shown when the reader rests the pointer on it."
       maps_to: title
       notes: |
         The abbreviation's expansion. Standard HTML <abbr title="..."> —

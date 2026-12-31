@@ -332,6 +332,11 @@ and the date. The commit log is the record of every change.
     `booleanValuesOf` and `configValueSpellings` from `…/interpreter/lib/config-options-doc`;
     `ENSCRIBE_SOURCE_HANDLERS`, and the shell writers' `headExtra` option.
 - In `@enscribejs/ehtml`, the vocabulary's entry `ref` is `xref`, and fewer kinds are numbered by default.
+- In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and
+  settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string to take apart,
+  `book-part type="chapter"`. Every setting's entry has a `summary`, one sentence for an author, which the docs'
+  tables of settings show; and `<config>`'s entry has no `kwargs`, where it held a block of words named `notes`, which
+  the docs showed as a setting. The words are in its `enscribe_attributes.notes`.
 - A citation style is one that citation-js has: `apa` (the default), `vancouver` and `harvard1`. A name it does not
   have, such as `ieee`, `chicago-author-date` or `author-year`, now gets a warning that names these three, where it was
   accepted in silence; the page shows APA, as it did. The default's name is `apa` where it was `chicago-author-date`,

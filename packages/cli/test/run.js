@@ -73,6 +73,7 @@ import { run_tests as runLongCodeBreaksTests } from './long-code-breaks.test.js'
 import { run_tests as runDocsCleanGuardTests } from './docs-clean-guard.test.js';
 import { run_tests as runExamplePairsTests } from './example-pairs.test.js';
 import { run_tests as runSignsCheckTests } from './signs-check.test.js';
+import { run_tests as runIssueLinksTests } from './issue-links.test.js';
 import { run_tests as runCodeLanguagesCheckTests } from './code-languages-check.test.js';
 import { run_tests as runRegistersMarkdownTests } from './registers-markdown.test.js';
 import { run_tests as runEhtmlBookNamesTests } from './ehtml-book-names.test.js';
@@ -218,6 +219,7 @@ try {
   runDocsCleanGuardTests(); // #427: docs-clean guard rejects anonymous (input) messages categorically
   runExamplePairsTests(); // #808: a docs example's source block and its box must be alike
   runSignsCheckTests(); // #772: the docs pages hold Markdown only in a table's cells, an example's box, code and Try It!'s section
+  runIssueLinksTests(); // the generated pages' issue numbers link to their issues, read as the parser reads the page (review 4, 18.3)
   runXrefNameTests(); // #355: an import writes <xref> and xref-prefix-<kind>; the JATS export reads <xref>
   runCodeLanguagesCheckTests(); // every code box on a docs page names its language (documentation.md)
   runRegistersMarkdownTests(); // the vocabulary's "Markdown:" lines come from the rows of Markdown forms (idioms.md)

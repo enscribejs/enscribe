@@ -403,11 +403,13 @@ function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, warnings, lab
  * @param {string} [opts.siteBaseUrl] - where the site is published (#824: `--site-url`), ending in `/` (the command's
  *   siteAddress adds it); with it, and the site's assets/icon-512.png, a shared page names its picture (#727: no
  *   default address)
- * @returns {{ pages: Map<string,string>, files: Map<string,string>, editable: boolean, assets: import('./lib/output-files.js').OutputFile[], own: Map<string,string>, warnings: string[], site: object }}
+ * @param {import('vfile').VFile} [opts.record] - the site's record (delivery-modes.md, "Diagnostics"): what the build says of
+ *   the whole site goes on it, the footer not shown among it (makeFooter); a new one, named by the main file, if none
+ * @returns {{ pages: Map<string,string>, files: Map<string,string>, editable: boolean, assets: import('./lib/output-files.js').OutputFile[], own: Map<string,string>, warnings: string[], record: import('vfile').VFile, site: object }}
  *   pages: outputPath → HTML; editable: the author asks for an editor on the pages (#719), and files: what is written
  *   beside them for it, outputPath → text; assets: the files to copy, of the one list (the files the pages show and link
  *   to, the footer's, the icon); own: each place the build writes itself (a page, a chapter page, a file for the editors)
- *   → what it is, in words; warnings: non-fatal diagnostics;
+ *   → what it is, in words; warnings: non-fatal diagnostics, which the command puts on `record`; record: the site's record;
  *   site: what a one-file copy of a page carries of the site (#824): its references (each page's place and each
  *   target's), the source each page is written in, and its look (theme, light or dark, the width and `wide` its main file sets).
  */
@@ -778,15 +780,15 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
           ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places) }, file.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
         }),
         say: sayNotShown,
-        ran: (file) => {
+        ran: (file, made) => {
           if (first) { onRun?.(file); diagnostics?.report(file); }
           first = false;
-          assets.push(...filesToCopy(file.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer', fromTheProjectTop(masterDir, footerPath), pageOfSource));
+          if (made) assets.push(...filesToCopy(file.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer', fromTheProjectTop(masterDir, footerPath), pageOfSource));
         },
       });
-      // The disk answers at once, so the footer is made at once; a reader that answered later would leave a page with no
-      // footer in it, so it stops the build.
-      if (typeof html !== 'string') throw new Error("the footer's reader of the disk answered later: the built site needs its footer at once");
+      // The disk answers at once (readFileAt, and readPage with the disk's reader): the command's loop reads the whole site
+      // again after it fetches a file, never in the middle of it. So makeFooter gives the footer itself here, not a promise
+      // of it; one-site-both-ways.test.js would find a page with no footer if it did not.
       return html;
     };
     return (outPath) => {

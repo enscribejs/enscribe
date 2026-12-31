@@ -442,7 +442,7 @@ and the date. The commit log is the record of every change.
   page. Before, the built site and a page's one-file copy showed it, and the live site showed the marker. A footer that
   is not shown is said in one sentence on the built site, in the live folder's build, on the live site and in a
   one-file copy: `<footer src="…">: <why> — every page shows the footer's marker`. Before, each said it in its own
-  words, and the live site and the copy named no file.
+  words, and the live site's named no file.
 - In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
   chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
   page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took

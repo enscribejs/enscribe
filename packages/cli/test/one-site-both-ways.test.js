@@ -11,21 +11,22 @@
 //   - built: `enscribe build site.emd -o built --site-url … --one-file home`, its pages read as HTML;
 //   - copy: that build's one-file copy of the home page, mounted as its shell mounts it (its source, its carried files
 //     and its site, mountLiveDocument), in jsdom;
-//   - live: `enscribe build site.emd --live -o live`, its main file mounted from the live folder (mountLiveWebsite), in
-//     jsdom, reading each file from the folder;
+//   - live: `enscribe build site.emd --live -o live`, mounted as the live folder's page mounts it (mountLiveShell, with
+//     the pages and held files its page carries), in jsdom, reading each file from the folder;
 //   - the live folder's build, which shows nothing and says what it holds.
-// What a surface says is the command's error stream (each build prints its record there) or the page's console. The
-// address a link is written with is each surface's own (`page/`, `?page=page`, the published address), by design (the
-// design's row 9), so a link is compared by the page it leads to.
+// What a surface says is the command's error stream (each build prints its record there) or the page's console; a
+// sentence must be said once, with its kind. The built site is read on every page, at every depth. The address a link
+// is written with is each surface's own (`page/`, `?page=page`, the published address), by design (the design's row 9),
+// so a link is compared by the page it leads to, and a picture by whether the surface really holds it.
 //
 // Every input below was written for this test.
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { join, dirname, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { run } from '../src/cli.js';
-import { mountLiveWebsite, mountLiveDocument } from '../../enscribe/src/interpreter/browser.js';
+import { mountLiveShell, mountLiveDocument } from '../../enscribe/src/interpreter/browser.js';
 
 const SITE_URL = 'https://example.org/site/';
 const LIVE_URL = 'https://example.com/live/';
@@ -39,8 +40,9 @@ const SITES = [
     name: 'a footer whose file is not there',
     footer: 'gone.emd',
     files: {},
-    // The one sentence every surface says, and what every page shows.
+    // The one sentence every surface says, once, with its kind; and what every page shows.
     says: ['<footer src="gone.emd">: file not found — every page shows the footer\'s marker'],
+    kind: 'footer:not-shown',
     shows: 'marker',
   },
   {
@@ -59,6 +61,7 @@ const SITES = [
     footer: '../shared-footer.emd',
     files: { '../shared-footer.emd': 'A footer shared by two sites.\n' },
     says: ['<footer src="../shared-footer.emd">: its file stands outside the site\'s folder — every page shows the footer\'s marker'],
+    kind: 'footer:not-shown',
     shows: 'marker',
   },
 ];
@@ -75,8 +78,11 @@ function writeSite(site) {
     mkdirSync(dirname(join(dir, name)), { recursive: true });
     writeFileSync(join(dir, name), text);
   }
+  // A page in a folder of its own, so the built site writes the footer for a page one folder down too.
+  mkdirSync(join(dir, 'deep'));
+  writeFileSync(join(dir, 'deep', 'index.emd'), page('Deep', 'A page in a folder.'));
   writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n'
-    + '<nav>\n<item src="home.emd" +homepage | Home>\n<item src="second.emd" | Second>\n</nav>\n\n'
+    + '<nav>\n<item src="home.emd" +homepage | Home>\n<item src="second.emd" | Second>\n<item src="deep" | Deep>\n</nav>\n\n'
     + `<footer src="${site.footer}" />\n`);
   return { dir, main: join(dir, 'site.emd') };
 }
@@ -89,15 +95,17 @@ function invoke(argv) {
 }
 
 // ── Reading what a surface shows: the footer's element in its page, by where it stands. ──
-/** The footer a page shows: 'marker', 'none', or its words, the pages its links lead to and how many pictures it holds. */
-function footerShown(doc, pageOfLink) {
-  if (doc.querySelector('.enscribe-footer-error')) return 'marker';
+/** The footer a page shows: 'marker', 'none', or its words, the pages its links lead to and how many of its pictures
+ *  the surface holds (`holds(src)`). A marker beside a footer is a fault of its own. */
+function footerShown(doc, pageOfLink, holds) {
+  const marker = doc.querySelector('.enscribe-footer-error');
   const footer = doc.querySelector('footer.enscribe-site-footer');
+  if (marker) return footer ? 'marker and footer' : 'marker';
   if (!footer) return 'none';
   return {
     words: footer.textContent.replace(/\s+/g, ' ').trim(),
     links: [...footer.querySelectorAll('a[href]')].map((a) => pageOfLink(a.getAttribute('href'))),
-    pictures: footer.querySelectorAll('img').length,
+    pictures: [...footer.querySelectorAll('img')].filter((img) => holds(img.getAttribute('src'))).length,
   };
 }
 // Each surface writes the address of a page its own way; the page it leads to is the same.
@@ -108,6 +116,10 @@ const copyPageOf = (href) => builtPageOf(new URL(href, SITE_URL).pathname);
 /** What a surface says of the footer: each line of its output that names the footer (not the command's summary, which
  *  counts each kind, `1 × footer:not-shown`). */
 const footerLines = (said) => said.split('\n').filter((line) => /footer/i.test(line) && !/^\s*\d+ × /.test(line));
+/** Whether a line says its message with this kind: the command prints `… not-shown footer`, a page `… [footer:not-shown]`. */
+const withKind = (line, kind) => line.includes(`[${kind}]`) || new RegExp(`\\s${kind.split(':').reverse().join(' ')}\\s*$`).test(line);
+/** The pages a folder holds, by their paths in it. */
+const pagesIn = (dir) => { const out = []; (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html')) out.push(relative(dir, p)); } })(dir); return out.sort(); };
 
 // ── jsdom, as a browser for the live page and the copy. ──
 function installDom(url, fetchFile) {
@@ -149,10 +161,16 @@ async function surfaces(site) {
   const liveBuild = invoke(['build', main, '--live', '-o', liveDir]);
   assert.equal(built.code, 0, `${site.name}: the site builds:\n${built.said}`);
   assert.equal(liveBuild.code, 0, `${site.name}: the live folder builds:\n${liveBuild.said}`);
-  const out = { built: null, copy: null, live: null, 'live folder': { shows: null, said: liveBuild.said } };
+  const out = { copy: null, live: null, 'live folder': { shows: null, said: liveBuild.said } };
 
-  // Built: the home page, as written.
-  out.built = { shows: footerShown(new JSDOM(readFileSync(join(builtDir, 'index.html'), 'utf8')).window.document, builtPageOf), said: built.said };
+  // Built: every page the site writes, at every depth (the footer is written for each page's place), but the copy.
+  const builtPages = pagesIn(builtDir).filter((p) => p !== 'home.html');
+  assert.ok(builtPages.some((p) => p.includes('/')), `${site.name}: the built site has a page one folder down (${builtPages.join(', ')})`);
+  for (const p of builtPages) {
+    const holds = (src) => existsSync(join(builtDir, dirname(p), decodeURIComponent(src)));
+    out[`built ${p}`] = { shows: footerShown(new JSDOM(readFileSync(join(builtDir, p), 'utf8')).window.document, builtPageOf, holds), said: null };
+  }
+  out[`built ${builtPages[0]}`].said = built.said;
 
   // The copy: its source, carried files and site, as its shell reads them (by each one's id), mounted as its shell mounts it.
   const copyFile = join(builtDir, 'home.html');
@@ -164,7 +182,7 @@ async function surfaces(site) {
     const { dom, said, restore } = installDom(SITE_URL, () => null);
     try {
       await mountLiveDocument('#root', source, { masterName: 'home.emd', files: json('enscribe-files'), site: json('enscribe-site') });
-      out.copy = { shows: footerShown(dom.window.document, copyPageOf), said: said.join('\n') };
+      out.copy = { shows: footerShown(dom.window.document, copyPageOf, (src) => /^data:/.test(src)), said: said.join('\n') };
     } finally { restore(); }
   }
 
@@ -175,10 +193,15 @@ async function surfaces(site) {
       const file = join(liveDir, decodeURIComponent(url.pathname.slice(new URL(LIVE_URL).pathname.length)));
       return file.startsWith(liveDir) && existsSync(file) ? readFileSync(file, 'utf8') : null;
     };
+    // The options its page gives (live/index.html): the pages and held files it carries, each by its id.
+    const livePage = new JSDOM(readFileSync(join(liveDir, 'index.html'), 'utf8')).window.document;
+    const carriedJson = (id) => { const el = livePage.getElementById(id); return el ? JSON.parse(el.textContent) : undefined; };
+    const opts = { pages: carriedJson('enscribe-pages'), ...(carriedJson('enscribe-held') ? { held: carriedJson('enscribe-held') } : {}) };
     const { dom, said, restore } = installDom(LIVE_URL, fromLive);
     try {
-      await mountLiveWebsite('#root', readFileSync(join(liveDir, 'site.emd'), 'utf8'));
-      out.live = { shows: footerShown(dom.window.document, livePageOf), said: said.join('\n') };
+      await mountLiveShell('#root', 'site.emd', opts);
+      const holds = (src) => fromLive(new URL(src, LIVE_URL)) != null;
+      out.live = { shows: footerShown(dom.window.document, livePageOf, holds), said: said.join('\n') };
     } finally { restore(); }
   }
   return out;
@@ -196,8 +219,13 @@ const ASPECTS = [
         }
       }
       for (const [surface, { said }] of Object.entries(got)) {
+        if (said === null) continue;   // a built page beside the first: the build says once, for every page
         const lines = footerLines(said);
-        for (const sentence of site.says) if (!lines.some((line) => line.includes(sentence))) faults.push(`${surface} does not say: ${sentence}`);
+        for (const sentence of site.says) {
+          const saying = lines.filter((line) => line.includes(sentence));
+          if (saying.length !== 1) faults.push(`${surface} says ${saying.length} times, not once: ${sentence}`);
+          else if (!withKind(saying[0], site.kind)) faults.push(`${surface} says it with another kind than ${site.kind}: ${saying[0].trim()}`);
+        }
         for (const line of lines) if (!site.says.some((sentence) => line.includes(sentence))) faults.push(`${surface} says another thing of the footer: ${line.trim()}`);
       }
       return faults;

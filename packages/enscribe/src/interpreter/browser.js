@@ -2077,20 +2077,23 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // footer serves them all (#1062).
   let footerHtml = '';
   if (footerSrc) {
-    // Its folder, where a name it writes is read: from the site's top for a name from `/`, as fetchSourceText reads it.
-    const footerUrl = baseUrl ? new URL(fromTheTop(footerSrc) ? footerSrc.slice(1) : footerSrc, baseUrl) : undefined;
     const footerLoaded = {};
     footerHtml = await makeFooter({
       src: footerSrc,
       readText: (src) => fetchSourceText(src, baseUrl),
-      readWith: (text) => readFetching({
-        loaded: footerLoaded, load: held ? carriedFilesReader(held, (child) => fetchSourceText(child, footerUrl)) : (child) => fetchSourceText(child, footerUrl),
-        read: (reader) => readPage(text, {
-          name: footerSrc.split('/').pop(), here: footerFolderOf(footerSrc).replace(/\/$/, ''), path: footerSrc, reader, pipelineFor: () => proc,
-          data: { ...links.data('the footer'), [ENSCRIBE_PAGE_PLACE]: { here: footerFolderOf(footerSrc) }, [ENSCRIBE_LOADED_SOURCES]: footerLoaded },
-        }),
-        done: (run) => run,
-      }),
+      readWith: (text) => {
+        // Its folder, where a name it writes is read: from the site's top for a name from `/`, as fetchSourceText reads
+        // it. Worked out here, once the maker has asked whether the site reads the footer at all.
+        const footerUrl = baseUrl ? new URL(fromTheTop(footerSrc) ? footerSrc.slice(1) : footerSrc, baseUrl) : undefined;
+        return readFetching({
+          loaded: footerLoaded, load: held ? carriedFilesReader(held, (child) => fetchSourceText(child, footerUrl)) : (child) => fetchSourceText(child, footerUrl),
+          read: (reader) => readPage(text, {
+            name: footerSrc.split('/').pop(), here: footerFolderOf(footerSrc).replace(/\/$/, ''), path: footerSrc, reader, pipelineFor: () => proc,
+            data: { ...links.data('the footer'), [ENSCRIBE_PAGE_PLACE]: { here: footerFolderOf(footerSrc) }, [ENSCRIBE_LOADED_SOURCES]: footerLoaded },
+          }),
+          done: (run) => run,
+        });
+      },
       // A cross-reference to a place on a page leads to that page, as a page's does (links.finish).
       finish: (html, file) => links.finish(html, 'the footer', file.data[ENSCRIBE_PLACES]),
       // #405: a footer not shown degrades VISIBLY in its slot, and is said on the site's record, printed as its run's are.
@@ -2449,10 +2452,6 @@ async function showCopyFooter(root, site, files, proc) {
   const fromTheSite = (name, here) => (isWebAddress(name) ? name : `/${pathFromTheTop(name, here)}`);
   const read = carriedFilesReader(files ?? {});
   const links = linksOfCopy(site, files);
-  // Where the footer stands on the published site, which its page writer writes its names from, as the built page's footer
-  // is written (`here`, its folder; `top`, the site's), with the files the copy carries read by the footer's own names.
-  const carried = new Proxy({}, { get: (_, name) => (typeof name === 'string' ? files?.[fromTheSite(name, folder)] : undefined) });
-  const place = { carried, here: new URL(footerFolderOf(site.footer), site.base).href, top: site.base };
   // What the copy says of the site's footer (its own record, delivery-modes.md, "Diagnostics"), printed as a run's are.
   const record = new VFile();
   const footerLoaded = {};
@@ -2460,14 +2459,21 @@ async function showCopyFooter(root, site, files, proc) {
   const html = await makeFooter({
     src: site.footer,
     readText: (src) => read(fromTheSite(src, '')),
-    readWith: (text) => readFetching({
-      loaded: footerLoaded, load: (name) => read(fromTheSite(name, folder)),
-      read: (reader) => readPage(text, {
-        name: site.footer.split('/').pop(), here: folder, path: site.footer, reader, pipelineFor: () => proc,
-        data: { ...links.data(), [ENSCRIBE_PAGE_PLACE]: place, [ENSCRIBE_LOADED_SOURCES]: footerLoaded },
-      }),
-      done: (got) => got,
-    }),
+    readWith: (text) => {
+      // Where the footer stands on the published site, which its page writer writes its names from, as the built page's
+      // footer is written (`here`, its folder; `top`, the site's), with the files the copy carries read by the footer's
+      // own names. Worked out here, once the maker has asked whether the site reads the footer at all.
+      const carried = new Proxy({}, { get: (_, name) => (typeof name === 'string' ? files?.[fromTheSite(name, folder)] : undefined) });
+      const place = { carried, here: new URL(footerFolderOf(site.footer), site.base).href, top: site.base };
+      return readFetching({
+        loaded: footerLoaded, load: (name) => read(fromTheSite(name, folder)),
+        read: (reader) => readPage(text, {
+          name: site.footer.split('/').pop(), here: folder, path: site.footer, reader, pipelineFor: () => proc,
+          data: { ...links.data(), [ENSCRIBE_PAGE_PLACE]: place, [ENSCRIBE_LOADED_SOURCES]: footerLoaded },
+        }),
+        done: (got) => got,
+      });
+    },
     finish: (written, file) => links.finish(written, file.data[ENSCRIBE_PLACES]),
     say: (sentence) => routeMessagesToConsole({ messages: [record.message(sentence, undefined, FOOTER_NOT_SHOWN)] }),
     ran: routeMessagesToConsole,

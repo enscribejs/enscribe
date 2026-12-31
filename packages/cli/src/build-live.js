@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { VFile } from 'vfile';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerNotShown, FOOTER_NOT_SHOWN, FOOTER_OUTSIDE_THE_SITE, footerFolderOf, tabTitle } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerNotShown, FOOTER_NOT_SHOWN, footerFolderOf, tabTitle } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
@@ -305,9 +305,10 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     const footerNotShownSaid = (why) => record.message(footerNotShown(footerSrc, why), undefined, FOOTER_NOT_SHOWN);
     if (footerNotRead) footerNotShownSaid(footerNotRead);
     else if (footerSrc) {
+      // A name the site reads, but that addresses no file here (`C:/x/footer.emd`, an escaped `/`), is not there, as the
+      // built site finds it: notAFooterFile has already refused a name that climbs out of the site's folder.
       const footer = fileOfTheSite(footerSrc, 'site', masterDir, masterName);
-      if (footer.from === null || footer.to === null) footerNotShownSaid(FOOTER_OUTSIDE_THE_SITE);
-      else if (footer.there !== 'file') footerNotShownSaid(FILE_NOT_FOUND);
+      if (footer.from === null || footer.to === null || footer.there !== 'file') footerNotShownSaid(FILE_NOT_FOUND);
       else {
         plan.push(footer);
         // The files the footer reads, shows and links to, held where the live page asks for them, as a page's are (#1062):
@@ -635,7 +636,8 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   // A one-file copy of a website's page carries the site's footer and the files the footer reads and shows, each under
   // its name from the site's top (`/footer.emd`), by which the copy reads it (showCopyFooter, browser.js; the design's
   // question 2, reply 70); a picture in PDF as the SVG made of it, a file fetched from the web under its address. A
-  // footer that is not there, or names no file, the site's build has said; the copy shows the footer's marker.
+  // footer the site does not read (notAFooterFile), or that is not there, is not carried; the copy shows the footer's
+  // marker and says why.
   const footerCarried = [];   // the footer's files, under their names from the site's top: said apart from the page's
   const footerPath = site?.footer && !notAFooterFile(site.footer) ? fileAt(topDir, site.footer, topDir) : null;
   if (footerPath !== null && isFileOn(footerPath)) {

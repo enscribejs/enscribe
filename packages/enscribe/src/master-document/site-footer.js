@@ -10,7 +10,8 @@ import { DEFAULT_PREFIXES } from '../core/xref-prefixes.js';
 import { partNotRead, pathFromTheTop } from '../core/paths.js';
 import { readFailureReason } from '../core/read-failure.js';
 
-/** What a footer whose file could not be read shows in its place, on both shells (website.md; #405). */
+/** What a footer that is not shown shows in its place, on every surface (website.md; #405): one the site does not
+ *  read, or whose file is not there, cannot be read or fails to render. */
 export const FOOTER_ERROR_HTML = '<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>';
 
 /**
@@ -74,8 +75,7 @@ export const FOOTER_OUTSIDE_THE_SITE = "its file stands outside the site's folde
 export function notAFooterFile(src) {
   const notRead = partNotRead(src);
   if (notRead) return notRead;
-  const fromTheTop = pathFromTheTop(src, '');
-  return fromTheTop === '..' || fromTheTop.startsWith('../') ? FOOTER_OUTSIDE_THE_SITE : null;
+  return pathFromTheTop(src, '').startsWith('../') ? FOOTER_OUTSIDE_THE_SITE : null;
 }
 
 /**
@@ -118,9 +118,10 @@ function whenIn(get, next, fail) {
  *   where it stands (`file.data` holds the run's own places)
  * @param {(sentence: string) => void} o.say - says a sentence of the footer not shown (its kind: FOOTER_NOT_SHOWN), on
  *   the record of whoever speaks of the footer
- * @param {(file: import('vfile').VFile) => void} o.ran - given the footer's run once the footer is made, with its
- *   messages: what it holds of a page is among them; the surface says them as it says a run's, and does what else it
- *   does with a run (the built site copies the pictures it shows)
+ * @param {(file: import('vfile').VFile, made: boolean) => void} o.ran - given the footer's run once it has run, whether
+ *   or not its footer could be made from it (`made`): the surface says its messages as it says a run's (what the
+ *   footer holds of a page is among them), and does what else it does with a run that made its footer (the built site
+ *   copies the pictures it shows)
  * @returns {string|Promise<string>} the footer's HTML, or its marker
  */
 export function makeFooter({ src, readText, readWith, finish, say, ran }) {
@@ -128,9 +129,13 @@ export function makeFooter({ src, readText, readWith, finish, say, ran }) {
   const notRead = notAFooterFile(src);
   if (notRead) return notShown(notRead);
   return whenIn(() => readText(src), (text) => whenIn(() => readWith(text), (run) => {
-    const footer = siteFooter(finish(String(run.proc.stringify(run.tree, run.file)), run.file));
-    if (footer.said) run.file.message(footer.said, undefined, 'footer:holds-a-page-part');
-    ran(run.file);
+    let footer = null;
+    try {
+      footer = siteFooter(finish(String(run.proc.stringify(run.tree, run.file)), run.file));
+      if (footer.said) run.file.message(footer.said, undefined, 'footer:holds-a-page-part');
+    } finally {
+      ran(run.file, footer !== null);   // its messages are said whether or not its footer was made
+    }
     return footer.html;
   }, (err) => notShown(`failed to render: ${err?.message ?? err}`)), (err) => notShown(readFailureReason(err)));
 }
@@ -138,8 +143,8 @@ export function makeFooter({ src, readText, readWith, finish, say, ran }) {
 /**
  * The footer, from its file as the engine renders it alone (a whole document: a layout, a `<main>`, the head's
  * assets): the blocks of the document, inside `<footer class="enscribe-site-footer">`, with nothing of the page around
- * them. And, when the footer holds what belongs to a page, one line that says so, for the shell to report as it reports
- * its runs (the built site's warnings, the live copy's console).
+ * them. And, when the footer holds what belongs to a page, one line that says so, which makeFooter says on the footer's
+ * own run (`footer:holds-a-page-part`).
  * @param {string} html - the footer's file, rendered alone
  * @returns {{ html: string, said: string|null }}
  */

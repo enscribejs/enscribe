@@ -999,7 +999,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
-        rendered.push({ outPath, slug, at, title: page.title, content: content + diagnosticsScript(pageFile.messages), editor,
+        // The title the page shows (its own title block's, else its menu label; resolvePageSlug), which its tab repeats.
+        rendered.push({ outPath, slug, at, title: pageInfo.get(slug).title, content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
       }
@@ -1078,7 +1079,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     // bare site name, not "Home — Enscribe"), a meta description from the page's first paragraph, favicon
     // links to the icons the site has (depth-relative to site/assets/), and OpenGraph/Twitter cards (#727).
     const up = '../'.repeat((outPath.match(/\//g) || []).length);
-    const words = slug === homeSlug || title === siteTitle ? siteTitle : [title, siteTitle].filter(Boolean).join(' — ');
+    const words = slug === homeSlug ? siteTitle || title : !siteTitle || title === siteTitle ? title : `${title} — ${siteTitle}`;
     const pageTitle = tabTitle(words, masterName);
     const headMeta = buildHeadMeta({
       up, description: firstParagraphText(content), ogTitle: pageTitle, siteName: siteTitle, icons, picture,

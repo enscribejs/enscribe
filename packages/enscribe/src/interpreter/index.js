@@ -134,6 +134,7 @@ import { enscribeHeadingAddresses } from './plugins/heading-addresses.js';
 import { smartTypography } from './smart-typography.js';
 
 import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, contentAttributesOf, fenceLanguage, leadingChildOf, isBookDocType } from './plugins/normalize-to-canonical.js';
+import { enscribeTitleBlock } from './plugins/title-block.js';
 import { classifyDocType, titleBlockOf } from './lib/classify-doc-type.js';
 import { sourceConstructs } from './lib/source-constructs.js';
 import { enscribeDocTypeResolve } from './plugins/doc-type.js';
@@ -792,6 +793,9 @@ export function enscribeRendering(options = {}) {
   // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
   // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
   this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, readCellWords: makeCellWordsReader() });
+  // A <title> the author writes for the document stands in its title block, as the page shows it (title-block.js): after
+  // the gate, which has made each part a <book-part>.
+  this.use(enscribeTitleBlock);
 
   // 2–4. Structural transformation.
   this.use(enscribeConfigDiscovery);
@@ -1663,6 +1667,8 @@ export function canonicalizeTree(tree, file) {
     // The gate reads a tagged Markdown table's rows with the inner reader, as the render's gate does: no code by
     // indentation, so the rows of a `<table md>` in an indented container are its rows (#478, #991).
     .use(enscribeNormalizeToCanonical, { processor: innerReader(), readCellWords: makeCellWordsReader() })
+    // The document's <title>s in its title block, as the render's step after the gate does (title-block.js).
+    .use(enscribeTitleBlock)
     .runSync(tree, file);
   return tree;
 }
@@ -1786,9 +1792,10 @@ export { EXHIBIT_WRAPPERS } from './lib/frameable.js';
 /**
  * #414: a file's own title, in plain words, from a tree already read (lifted, read from a document written in HTML, or
  * imported from JATS or Pandoc), or '' if it has none: the title of its title block (title.md, "Semantic intent";
- * titleBlockOf, lib/classify-doc-type.js; titleOfMeta, lib/section-kinds.js). The gate has gathered a `<title>` written
- * at the document's top level into the title block, as the page shows it (normalize-to-canonical.js, gatherTitleBlock);
- * an importer writes the title there. A figure's, a box's or a part's title is that tag's, never the file's (#1117).
+ * titleBlockOf, lib/classify-doc-type.js; titleOfMeta, lib/section-kinds.js). In a lifted tree, the step after the gate
+ * has gathered a `<title>` written at the document's top level into the title block, as the page shows it
+ * (title-block.js); an importer, and the reader of a document written in HTML, write the title there themselves. A
+ * figure's, a box's or a part's title is that tag's, never the file's (#1117).
  * The core of extractDocumentTitle (below), for callers that hold a tree.
  *
  * @param {{ children?: Array }} tree - an mdast root carrying enscribeTag nodes.

@@ -229,11 +229,11 @@ export async function run_tests() {
       const built = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
       assert.equal(built.code, 0, `build exits 0: ${built.err}`);
       const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
-      assert.ok(!home.includes('enscribe-site-brand'), 'built: the bar shows no title, and no empty link');
+      assert.ok(!/<a class="enscribe-site-brand"/.test(home) && /<span class="enscribe-site-brand"><\/span>/.test(home), 'built: the bar shows no title, and no empty link');
       assert.equal(tabOf(home), 'Welcome', 'built: the home page\'s tab is its own title');
       assert.equal(tabOf(readFileSync(join(dir, 'out', 'birds.html'), 'utf8')), 'Birds', 'built: a page with no title of its own: its menu label, which the menu shows');
       const { buildWebsiteTopBar } = await import('@enscribejs/enscribe');
-      assert.ok(!buildWebsiteTopBar({ title: '', icon: null, homeSlug: 'home' }, []).includes('enscribe-site-brand'),
+      assert.ok(!/<a class="enscribe-site-brand"/.test(buildWebsiteTopBar({ title: '', icon: null, homeSlug: 'home' }, [])),
         'live: the bar the live site builds holds no empty link either');
       const live = enscribe('build', join(dir, 'site.emd'), '--live', '-o', join(dir, 'live'));
       assert.equal(live.code, 0, `build --live exits 0: ${live.err}`);

@@ -58,7 +58,7 @@
 import { pictureWidth } from '../lib/picture-width.js';
 import { getContentHandler } from '../../core/dsl-registry.js';
 import { makeTag, makeOpaqueTag, isEnscribeTag } from '../../core/tag.js';
-import { ENSCRIBE_DOC_TYPE, ENSCRIBE_MINIPAGE_SUBRUN } from '../../core/file-data-keys.js';
+import { ENSCRIBE_DOC_TYPE } from '../../core/file-data-keys.js';
 import { walkNormalize } from '../../core/walkers/walk-normalize.js';
 import { discover } from '../../core/walkers/discover.js';
 import { SIGIL_TO_TAGNAME, TAGNAME_TO_SIGIL, isSigilTagname } from '../../core/tagname-sigil-map.js';
@@ -88,9 +88,7 @@ import { sayLeftOpen } from './recover-unclosed-tags.js';
 import { wholeWithoutCloser } from '../../core/opener-shows.js';
 import { NO_CLOSING_TAG } from '../../parser/from-markdown.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
-import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts, isMetadataLine, isLineOfTags, enclosesItsBody } from '../lib/section-kinds.js';
-import { titleBlockOf } from '../lib/classify-doc-type.js';
-import { plainWords } from '../lib/plain-words.js';
+import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts, isMetadataLine, enclosesItsBody } from '../lib/section-kinds.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { rowLengthFlags } from '../lib/table-rows.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
@@ -1193,53 +1191,6 @@ function readClosedStructuralTag(node, file) {
   return [node, ...after];
 }
 
-// A document's title stands in its title block (title.md, "Semantic intent"; Ariel, 31 December 2026: "If the author
-// writes a title tag, then the rendering program must display a title. Period."). The title block is the document's
-// first <meta> at its top level (titleBlockOf), and a <meta> holds tags only: each of its lines, a paragraph of tags, is
-// read as its tags, as a <meta> of one line already is, so the structuring finds a title on a line with a <date>. A
-// <title> written at the document's top level, outside its <meta> and before its first part, is the document's own, as
-// a part's own <title> is the part's (book-structuring.js, restructureBookPart): on a line of its own or on a line of
-// tags, it is gathered into the title block, which is made at the top when there is none, after the block's own titles.
-// What follows a part's heading is the part's. A title block holds one title: each <title> after the first is shown under
-// it and said here, at its place. A box's words, read in a run of their own, are no document.
-const SECOND_TITLE_RULE = 'meta:second-title';
-function gatherTitleBlock(tree, file) {
-  if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) return;
-  const children = tree.children ?? [];
-  const firstPart = children.findIndex((node) => isEnscribeTag(node, 'book-part'));
-  const gathered = [];
-  const kept = children.flatMap((node, i) => {
-    if (firstPart >= 0 && i >= firstPart) return [node];
-    if (isEnscribeTag(node, 'title')) { gathered.push(node); return []; }
-    if (!isLineOfTags(node) || !node.children.some((child) => isEnscribeTag(child, 'title'))) return [node];
-    gathered.push(...node.children.filter((child) => isEnscribeTag(child, 'title')));
-    // The rest of the line stays where it was written: its other tags, and a comment.
-    const rest = node.children.filter((child) => !isEnscribeTag(child, 'title'));
-    return rest.some((child) => child.type !== 'text' || /\S/.test(child.value ?? '')) ? [{ ...node, children: rest }] : [];
-  });
-  let block = titleBlockOf(tree);
-  if (gathered.length > 0) {
-    tree.children = kept;
-    if (!block) {
-      block = makeTag('meta', []);
-      tree.children.unshift(block);
-    }
-  }
-  if (!block) return;
-  if (gathered.length > 0 && !Array.isArray(block.content)) block.content = [];   // `<meta … />` written with no words
-  if (!Array.isArray(block.content)) return;
-  if (gathered.length > 0 || block.content.some(isLineOfTags)) {
-    const own = block.content.flatMap((node) => (isLineOfTags(node) ? node.children : [node]));
-    const afterTitles = own.reduce((at, node, i) => (isEnscribeTag(node, 'title') ? i + 1 : at), 0);
-    block.content = [...own.slice(0, afterTitles), ...gathered, ...own.slice(afterTitles)];
-  }
-  const [first, ...more] = block.content.filter((node) => isEnscribeTag(node, 'title'));
-  for (const second of more) {
-    file?.message?.(`This document's title is "${plainWords(first.content ?? [])}", so this second <title> is shown under it. `
-      + 'Write one <title>, or make this one a <subtitle>.', second, SECOND_TITLE_RULE);
-  }
-}
-
 // #857: a code block has no caption and no title (#820: a listing with a caption is a figure that holds its code). One
 // written on it is not shown, and the run says so, and how to write one; the attribute is kept, so `lift` and `lower`
 // write it back and the author's words stay in the source.
@@ -2184,9 +2135,6 @@ export function enscribeNormalizeToCanonical(options = {}) {
       sayLeftOpen(tree, file);
       // #219 + the rule walk, ONE traversal (see the merge header above).
       walkNormalize(tree.children ?? [], needsGateVisit, (node) => promoteThenNormalize(node, file, run));
-      // A <title> the author writes for the document stands in its title block, as the page shows it: after the walk,
-      // which has made each part a <book-part>.
-      gatherTitleBlock(tree, file);
       // #85: validate host format words against their accept-sets. Runs AFTER
       // canonicalization so gate shorthands (e.g. `<csv>` → `<table csv>`) have
       // already injected their format positional. Observe-only — `discover`

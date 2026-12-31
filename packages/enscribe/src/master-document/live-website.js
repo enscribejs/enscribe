@@ -1,7 +1,8 @@
 // Live website nav helpers (live track — #246 S2a; the composition lift — #324 / #320).
 //
 // What remains here after the live #300 step-2 lift: the small browser-pure helpers the live
-// website shell still needs — the nav-model flattener and the `?page=` not-found view. The ACTUAL
+// website shell still needs — the nav-model flattener and the `?page=` not-found view — and the menu's rules both
+// surfaces ask: a file is one page (pagesNamedAgain), and which page is home (homePage). The ACTUAL
 // live website composition — number each page in its OWN native scope, harvest, merge ONE cross-reference registry,
 // render per page — moved to the shared browser-pure core (master-document/compose-site.js) that
 // BOTH surfaces (static build + live SPA) now call; browser.js's mountLiveWebsite drives it with
@@ -62,6 +63,31 @@ export function pagesNamedAgain(pages, fileOf) {
   return again;
 }
 
+/**
+ * A website's home page (website.md, "The home page"; #833; Ariel: "Yes. Mark the home page."): the page of the first
+ * item of the menu marked `+homepage`, else the menu's first page. The one answer to "which page is home": the site's
+ * build writes it at the site's top and marks it in its list of pages (pageAddresses, the README's), the live page shows
+ * it at the site's own address, and both link the site's name to it. An item that names a page's file again leads to
+ * that page (pagesNamedAgain), so its mark marks that page. What the builds say: two pages marked, which one is the home
+ * page, naming each; the first page marked `-homepage` and no page marked, that it is the home page all the same.
+ * @param {Array<object>} pages - the menu's pages, in its order (flattenNavPages)
+ * @param {Map<object, { first: object }>} again - the items that name a page's file again (pagesNamedAgain)
+ * @returns {{ page: object|null, said: string|null }} the item that makes the home page, and what is said of it
+ */
+export function homePage(pages, again) {
+  const pageOf = (item) => again.get(item)?.first ?? item;
+  const marked = [...new Set(pages.filter((item) => item.homepage === true).map(pageOf))];
+  if (marked.length > 1) {
+    const names = marked.map((p) => `"${p.title}"`);
+    return { page: marked[0], said: `the site's menu marks ${marked.length === 2 ? 'two' : marked.length} pages +homepage, ${names.slice(0, -1).join(', ')} and ${names.at(-1)}: the first, ${names[0]}, is the home page` };
+  }
+  const first = pages[0] ?? null;
+  if (marked.length === 0 && first?.homepage === false) {
+    return { page: first, said: `the site's menu marks its first page, "${first.title}", -homepage, and no page +homepage: "${first.title}" is the home page all the same; mark the home page +homepage` };
+  }
+  return { page: marked[0] ?? first, said: null };
+}
+
 // #404 routing invariant, point 3: a link whose target page is not among the emitted pages routes to
 // ONE graceful not-found view — "the same view the `?page=` router already has for unknown pages." The
 // slug both surfaces emit the not-found page at (dir-per-page on the static build; the live SPA renders
@@ -97,9 +123,9 @@ export function pageErrorViewHtml(label, reason, homeHref) {
 }
 
 /** The not-found view for an unknown `?page=` slug — the live SPA's router renders it (with a
- *  `{ firstSlug }` model) when `?page=` names no known page. Delegates to the shared body so the
+ *  `{ homeSlug }` model, homePage's) when `?page=` names no known page. Delegates to the shared body so the
  *  static build emits byte-identical markup. */
 export function renderNotFoundView(slug, model) {
-  const first = model.firstSlug;
-  return notFoundViewHtml(slug, first ? `?page=${first}` : '');
+  const home = model.homeSlug;
+  return notFoundViewHtml(slug, home ? `?page=${home}` : '');
 }

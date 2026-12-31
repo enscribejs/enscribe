@@ -4125,6 +4125,15 @@ const _item = Object.freeze({
           "notes": "For an EXTERNAL page: the child `.emd` file that supplies the page's INITIAL\nbody per the transclusion model (notes/specs/master-document.md\n§\"Transclusion — substitution before structure\") — the splice does not\nclose the entry, so interstitial master content up to the next entry also\nbelongs to this page. The pipe gives the menu label and overrides the\nchild's own title, exactly as `<section src | Title>` does in an article.\nOmitted for an INLINE page, whose body is authored in the master after the\n`<item | Title>` marker (peer-closed by the next entry — the\nzero-length-splice case of the same rule). The website render (S2) loads\nthe child; S1 records the `src` as a reference only. Implemented\n(#404/#417): interstitial content after an external item joins that\nitem's page on both website surfaces, and inline items render (the\nearlier builder crash is fixed).\n",
         },
       },
+      "booleans": {
+        "homepage": {
+          "maps_to": {
+            "html": "data-homepage",
+          },
+          "default": false,
+          "notes": "This item's page is the website's home page: a visitor at the site's\nown address sees it, and the built site writes it at its top\n(index.html). The menu keeps its order. With no item marked, the\nmenu's first page is the home page. Written +homepage (or\nhomepage=true); -homepage, homepage=false or its absence marks\nnothing. A bare homepage sets nothing, and is said (shorthand-syntax.md,\n\"Boolean argument naming\"). With two items marked, the first is the\nhome page, and the build says so (website.md, \"The home page\"; #833).\n",
+        },
+      },
     },
     "content": {
       "shape": [

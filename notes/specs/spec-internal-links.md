@@ -162,7 +162,7 @@ address asks it:
 - a folder's page, `guide/index.emd`, is built at `guide/index.html`, and its address is `guide/` (the server serves
   `index.html`);
 - a page written in the site's main file stands beside the main file, at `<slug>.html`;
-- the home page, the first page of the menu (`website.md`, "URL schemes and the parity contract"), is built at the
+- the home page, the page the menu marks `+homepage`, else its first page (`website.md`, "The home page"), is built at the
   site's top, `index.html`, wherever its file stands (the one exception, below). A home page whose file stands in a
   folder of its own (`home/index.emd`) keeps its files in that folder in the built site, as in the site's folder, and
   it writes each name it shows or links to from the site's top to that folder (`home/pic.png`), as the footer, shown
@@ -177,8 +177,8 @@ address asks it:
   says why.
 
 **The one exception: the home page.** The home page is the one page whose address is not its file's place. Every
-site needs something at `/`, the first page of the menu is the home page, and almost every site keeps that page in a
-folder of its own (reply 82 to session 42).
+site needs something at `/`, the home page is the page the menu marks `+homepage` or else its first page (`website.md`,
+"The home page"; #833), and almost every site keeps that page in a folder of its own (reply 82 to session 42).
 
 A page's address is its place written as a web address: each name in it encoded, its slashes kept (`addressOfPath`,
 `core/paths.js`), so a file `field notes.emd` is linked as `field%20notes.html`. A chapter's page keeps the name its

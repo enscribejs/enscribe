@@ -38,6 +38,7 @@ import {
   composeSiteRegistry,
   flattenNavPages,
   pagesNamedAgain,
+  homePage,
   extractDocumentTitle,
   buildWebsiteTopBar,
   buildWebsiteSidebar,
@@ -87,7 +88,8 @@ import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at
  * place: every writer of an address asks it (readSitePages keeps it for each page):
  *   - a folder's page, `guide/index.emd`, at `guide/index.html`, whose address is `guide/`;
  *   - a page's own file, `guide/intro.emd`, at `guide/intro.html`;
- *   - the home page (the first of the menu) at the site's top, `index.html`, wherever its file stands;
+ *   - the home page (homePage: the page an item marks `+homepage`, else the first of the menu) at the site's top,
+ *     `index.html`, wherever its file stands;
  *   - a page written in the menu, or one named by a web address or whose file stands outside the site's folder (neither
  *     is read), at `<slug>.html` beside the main file;
  *   - a page whose file is not there where its name points: `drafts/missing.emd` at `drafts/missing.html`, `drafts` at
@@ -187,13 +189,13 @@ function readSiteMenu(masterSource, masterDir, given = null, masterName = 'index
  * menu's order, each page's source is found (a page written in the main file has none; a page whose source cannot
  * be read is `failed`, as the build gives it an error page at its place, and is named from the menu's title); then its
  * slug is settled (settlePageSlug) and the nav model takes it; then each page's place is its file's (pagePlace), the home
- * page, the first, at the site's top where its text stands there. The build reads its pages through this, and
+ * page (homePage) at the site's top where its text stands there. The build reads its pages through this, and
  * pageAddresses lists them through it, so the README's links to the site's pages and the built site cannot disagree.
  * What settling a slug says is handed back per page (`slugWarnings`), for the build to say where it always has. An item
  * that names a page's file again makes no page (pagesNamedAgain): its link leads to the page, and what is said of it,
- * that the text after it is not shown, is handed back (`said`).
+ * that the text after it is not shown, is handed back (`said`), with what is said of the home page.
  *
- * @returns {{ pages: Array<{ page, resolved, source, failed, slug, pinned, pageTitle, slugWarnings, at }>, homeSlug: string, placeOfPage: Map<string, { folder: string, file: string }>, said: string[] }}
+ * @returns {{ pages: Array<{ page, resolved, source, failed, slug, pinned, pageTitle, slugWarnings, at, home }>, homeSlug: string, placeOfPage: Map<string, { folder: string, file: string }>, said: string[] }}
  */
 function readSitePages(entries, masterDir) {
   const usedSlugs = new Set([NOT_FOUND_SLUG]);   // #404: `not-found` is reserved for the not-found page
@@ -222,13 +224,13 @@ function readSitePages(entries, masterDir) {
   });
   // Each item named again takes the slug its page settled, so its link in the menu leads there.
   for (const [page, { first }] of again) page.slug = first.slug;
-  const homeSlug = pages[0]?.page.slug;
+  const home = homePage(items, again);
   // Each page's place (pagePlace), its own (`at`); and by its slug, for the links to it (a pinned slug two pages share
   // leads to the later one, website.md).
-  const placed = pages.map((p, i) => ({ ...p, at: pagePlace(p, masterDir, i === 0) }));
-  // What the menu's items named again say: the text after each is not shown.
-  const said = [...again.values()].map((a) => a.said).filter(Boolean);
-  return { pages: placed, homeSlug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])), said };
+  const placed = pages.map((p) => ({ ...p, home: p.page === home.page, at: pagePlace(p, masterDir, p.page === home.page) }));
+  // What the menu's items named again say, that the text after each is not shown, and what is said of the home page.
+  const said = [...[...again.values()].map((a) => a.said), home.said].filter(Boolean);
+  return { pages: placed, homeSlug: home.page?.slug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])), said };
 }
 
 /**
@@ -252,18 +254,23 @@ export function menuItems(entries, masterDir) {
 
 /**
  * Each page of a website and its place on the built site, in the menu's order, without rendering a page (#829): the
- * README's links to the site's pages are made from it. It reads the site as the build does (readSiteMenu,
- * readSitePages). `address`: the page's address from the site's top ('' for the home page, `guide/`,
- * `notes/intro.html`); `folder`: the folder it stands in ('' at the top).
+ * README's links to the site's pages are made from it, and its words from the home page's file. It reads the site as
+ * the build does (readSiteMenu, readSitePages). `address`: the page's address from the site's top ('' for the home page,
+ * `guide/`, `notes/intro.html`); `folder`: the folder it stands in ('' at the top); `home`: the page is the home page
+ * (homePage); `path`: its file, from the site's folder, or null for a page that has none it reads (one written in the
+ * menu, one that is not read).
  *
  * @param {{ masterSource: string, masterDir: string }} o
- * @returns {Array<{ slug: string, title: string, address: string, folder: string, file: string }>}
+ * @returns {Array<{ slug: string, title: string, address: string, folder: string, file: string, home: boolean, path: string|null }>}
  */
 export function pageAddresses({ masterSource, masterDir }) {
   const { entries } = readSiteMenu(masterSource, masterDir);
   if (flattenNavPages(entries).length === 0) throw new CliError('website master has a <meta type=website> but no nav pages');
   const { pages } = readSitePages(entries, masterDir);
-  return pages.map(({ page, pageTitle, at }) => ({ slug: page.slug, title: pageTitle ?? page.title ?? page.slug, address: addressAt(at), folder: at.folder, file: at.file }));
+  return pages.map(({ page, pageTitle, at, home, resolved, failed }) => ({
+    slug: page.slug, title: pageTitle ?? page.title ?? page.slug, address: addressAt(at), folder: at.folder, file: at.file, home,
+    path: page.src == null || failed ? null : fromTheProjectTop(masterDir, resolved.sourcePath),
+  }));
 }
 
 /**
@@ -582,7 +589,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // etc. The not-found page itself emits at `not-found/index.html`; a page whose file stands there would meet it, which
   // the check of one file at one place stops (claim, below).
   const site = readSitePages(entries, masterDir);
-  warnings.push(...site.said);   // an item that names a page's file again: the text after it is not shown
+  warnings.push(...site.said);   // an item that names a page's file again: the text after it is not shown; the home page
   for (const { page, resolved, source, failed, outside, slug, pinned, pageTitle, slugWarnings, at } of site.pages) {
     warnings.push(...slugWarnings);   // what settling its name said, a page that cannot be read too
     if (page.src != null && failed) {
@@ -606,8 +613,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // nothing resolvable AND nothing that failed — is a hard authoring error.
   if (pageData.length === 0 && failedPages.length === 0) throw new CliError('website master <nav> has no resolvable pages');
 
-  // 3. A page stands where its file stands (pagePlace; spec-internal-links.md, "Output URLs"); the home page (the first
-  //    nav page) at the dist root where its text stands there. Keyed on meta-slugs (remapped above).
+  // 3. A page stands where its file stands (pagePlace; spec-internal-links.md, "Output URLs"); the home page (homePage)
+  //    at the dist root where its text stands there. Keyed on meta-slugs (remapped above).
   const homeSlug = site.homeSlug;
   const masterTitle = extractDocumentTitle(masterSource) || 'Enscribe';
   const pageAt = (slug) => site.placeOfPage.get(slug);   // { folder, file }
@@ -815,7 +822,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const topBarFor = (up, hasEditor) => buildWebsiteTopBar(
     // The icon's address from the page's place: the main file names it at the site's top (core/paths.js
     // pageAddressOf, #625).
-    { title: masterTitle, icon: brandIconRel ? pageAddressOf(brandIconRel, { here: up, top: up }) : null, firstSlug: homeSlug, classes: brandClasses }, entries, buildShellActions({ repoUrl, settings: true, modes: hasEditor }));
+    { title: masterTitle, icon: brandIconRel ? pageAddressOf(brandIconRel, { here: up, top: up }) : null, homeSlug, classes: brandClasses }, entries, buildShellActions({ repoUrl, settings: true, modes: hasEditor }));
 
 
   // ── #300 slice 2: COMPOSITION model. Number each page in its OWN native scope, harvest its cross-reference

@@ -289,7 +289,7 @@ export async function run_tests() {
 
   // ── 5. A website's <meta> classes go on the top bar's brand ────────────────────────────────────
   {
-    const bar = (classes) => buildWebsiteTopBar({ title: 'Site', icon: 'm.svg', firstSlug: 'home', classes }, [], '');
+    const bar = (classes) => buildWebsiteTopBar({ title: 'Site', icon: 'm.svg', homeSlug: 'home', classes }, [], '');
     assert.match(bar(['logo']), /<a class="enscribe-site-brand logo" /, 'the class is on the brand');
     assert.match(bar(undefined), /<a class="enscribe-site-brand" /, 'no class, none added');
 

@@ -100,13 +100,13 @@ element to declaring `inline`, the field to its three values, and every element 
 
 `holds_itself: false` says that an element may not hold an element of its own name, anywhere inside it. It is
 declared on `a`, `xref` and `note` (Ariel, 2026-12-31: "yes, bar those tags from nesting"), and on no other element.
-`notes/specs/shape-tokens.md` defines it; `test/data.test.js` holds it to those three.
+`notes/specs/shape-tokens.md` defines it; `test/data.test.js` holds it to that list.
 
 ### Words that are not read (`contains: [opaque]`)
 
 `contains: [opaque]` says that an element's words are not read as Enscribe: they are code, a formula, data or another
 language. It is declared on `dataset`, `code`, `code-block`, `inline-code`, `inline-math`, `display-math`, `table`,
-`library`, `svg` and `diagram`. `notes/specs/shape-tokens.md` defines it; `test/data.test.js` holds it to those ten.
+`library`, `svg` and `diagram`. `notes/specs/shape-tokens.md` defines it; `test/data.test.js` holds it to that list.
 
 ### How an element shows (the `shows_as` field)
 

@@ -76,7 +76,7 @@ a new warning, or after which a script that calls the package must change.
 | A row with more or fewer values than the header row; words after the bar of a table with `src=`: nothing was said | The run warns, and for the words says how to write a caption. | Even out the row. Write the caption as the run says. |
 | `<table src=fig:data.csv />` read the file | A name with a `:` before its first `/` is a web address, and is not found. | Write the `:` as `%3A`: `fig%3Adata.csv`. |
 | A stylesheet that names `caption.title` | A table's title is a `<p class="title">` inside its one `<caption>`. | Write `caption > .title`. |
-| A dataset or a picture given one id in two `<data>` blocks: a page warning at the top said so | Only a run warning says it. The later one wins, as before. | Nothing; to keep one, remove the other. |
+| A dataset or a picture given one id in two `<data>` blocks: the later one was used, and a page warning at the top said so | The first one is used, and only a run warning says so. | Remove the one you do not want. |
 | **Citations and references** | | |
 | `<ref @fig:cup>` | `<xref @fig:cup>`. `<ref>` gets the warning for a tag Enscribe does not know. | Search for `<ref` and write `<xref`. |
 | `<config ref-prefix-fig="Fig." />` | `<config xref-prefix-fig="Fig." />`. The old name gets the warning for a setting Enscribe does not know. | Search for `ref-prefix-` and rename it. |
@@ -94,7 +94,9 @@ a new warning, or after which a script that calls the package must change.
 | `<library src=/home/me/zotero.bib />`: a full path of your computer was read | The name is read from the project's folder, so the file is not found, and the run says where it looked. | Copy the file into the project, or name it by climbing out of the folder: `../../zotero.bib`. |
 | A heading "Résumé" had the address `#sec:r-sum`; on a numbered page with its contents at the side, `#sec:1results` | `#sec:résumé` and `#sec:results`. Of two headings with the same words, the later one gets `-2`. | Change links from elsewhere. An id you write yourself never changes. |
 | `<a href=#sec:nowhere>`: nothing was said | The run warns of a link to a place that no page holds. | Correct the address. |
-| A citation key defined twice in the libraries: a page warning at the top said so | Only a run warning says it. The later definition wins, as before. | Nothing; to keep one, remove the other. |
+| A citation key defined twice in the libraries: the later definition was used, and a page warning at the top said so | The first definition is used, and only a run warning says so. | Remove the one you do not want. |
+| One id given to two elements, `<fig #fig:cup …>` twice: both carried the id, and a reference went to the later one | The first keeps the id, and a reference goes to it. The later is shown without it, with a page warning and a run warning. | Give each element its own id. |
+| Two libraries with one label, `<library #mine>` twice: a list named `references-from=@mine` held the first library's works, and nothing was said | The same list, and the later library gets a page warning and a run warning. | Give each library its own label. |
 | **Figures, notes, mathematics and boxes** | | |
 | `<fig src=cup.png \| A cup>` read "Figure 1."; tables, equations, theorems, definitions, examples and minipages were numbered with no label; a table with no caption read "Table 1." | An item is numbered only with a label (`#fig:cup`), with numbering on for its kind, or with `+numbered`. A theorem with no number reads "Theorem." | Add a label, or write `<config +number-figures +number-tables +number-equations +number-theorems +number-definitions +number-examples +number-minipages />`. |
 | A box, a remark or a proof with a label had no number, and a reference to it printed the end of its label ("one") | It is numbered, and a reference prints "remark 1". | Write `-numbered` on it to keep the 0.5.1 look. |
@@ -118,6 +120,7 @@ a new warning, or after which a script that calls the package must change.
 | `<author \| Jane Goodall>` gave bare text inside `<author>` | `<author><name>Jane Goodall</name></author>`. `lift` and `enscribe import --emd` write `<name \| Jane Goodall>` inside the author. | Change a stylesheet or script that reads the author's text. |
 | `<license href=… \| CC BY 4.0>` in `<meta>` showed in the title block as bare words | It stands at the end of the page, under "Reuse", as a link. In the HTML it is the last child of `<article-back>` or `<book-back>`. | Change a stylesheet that styled it in the title block. |
 | A heading inside an abstract was listed in the contents and had an address | It is not listed, and has no `#` link and no id unless you write one. | Give it an id if a link points to it. |
+| A DOI, a licence, a language, a version or another field of `<meta>` that names one thing, given twice: both were shown | The first is shown, and a run warning says the later is not used. | Remove the one you do not want. |
 | **Import and export** | | |
 | An export to Quarto or Pandoc wrote the list of references under a "References" heading | It writes the list's block with no heading. For a document with no `<bibliography />`, it writes `suppress-bibliography: true`. | Write `<bibliography \| References>` where the list should stand. |
 | An export to LaTeX wrote biblatex's `authoryear`, `ieee` or `numeric` | It writes the style the page shows: `apa` by default. A numbered CSL file goes out as `vancouver`, any other as `authoryear`, with a warning. | Set `citation-style` to the style you want. |
@@ -271,7 +274,7 @@ a new warning, or after which a script that calls the package must change.
 - A table written in HTML says what it does not show. A table with `src=` and words after the bar says that those words are not shown, and how to write a caption.
 - A Markdown table with `src=` (`<table md src=rows.md />`) gets a warning that says to put the whole table, its `<table md>` tag too, in the file, and to bring the file in with `<include>` on a line of its own.
 - In the HTML Enscribe writes, a table's title is a `<p class="title">` inside its one `<caption>`, and the label and caption follow it there in a `<div>`. In 0.5.1, the title was a second `<caption class="title">`, which HTML does not allow. The page looks the same; in a link's preview the title looks as a figure's does. A stylesheet that names `caption.title` needs `caption > .title`.
-- A dataset or a picture given one id in two `<data>` blocks gets a run warning and no page warning: the later one wins, and nothing on the page needs fixing. In 0.5.1, a page warning at the top said so too.
+- A dataset or a picture given one id in two `<data>` blocks keeps the first one: the later is not used, and a run warning, not a page warning, says so, since nothing on the page needs fixing. In 0.5.1, the later one was used, and a page warning at the top said so.
 
 ### Citations and references
 
@@ -301,7 +304,10 @@ a new warning, or after which a script that calls the package must change.
 - A DOI or a web address in the list of references is a link.
 - In APA, a section locator is spelled out: `<cite @smith2023, sec. 3.4.1>` shows "Section 3.4.1".
 - A `<library>` whose text is a DOI or a Wikidata id is not read from the web, and the run says it could not be read. In 0.5.1, the entry was fetched.
-- A citation key defined twice, in one library or in two, gets a run warning and no page warning: the later definition wins, and nothing on the page needs fixing. In 0.5.1, a page warning at the top said so too.
+- A citation key defined twice, in one library or in two, keeps its first definition: the later is not used, and a run warning, not a page warning, says so, since nothing on the page needs fixing. In 0.5.1, the later definition was used, and a page warning at the top said so.
+- One library file given twice, `<library src=refs.bib />` and again, is read once, and the run says so once. In 0.5.1, it gave a warning for each of its keys, on the page and in the run.
+- One label given to two libraries stays with the first, and the later library is read without it, with a page warning and a run warning. In 0.5.1, nothing was said.
+- One id given to two elements stays with the first, and a reference goes to it. The later element is shown without the id, with a page warning where it stands and a run warning, `duplicate id "#fig:cup" — first declared at 7:1; the first stands, and this one is shown without it`. In 0.5.1, both elements carried the id, a reference went to the later one, and the run said "the last declaration wins".
 - A reference with no words, to a target with no number, shows what the target is called where it has a name: a figure's, a table's or a box's title (`title=`), a statement's name, as it shows a heading's title. A caption is no name. Before, it was a blank link on the target's page, and on another page it showed the figure's words, its caption among them; the two read the same now. So does a reference on another page to a formula, a code listing or a glossary entry with no number: before, it showed the formula's TeX, the listing's code, or the term with its definition; now a blank link, a blank link, and the term.
 
 ### Settings
@@ -408,6 +414,7 @@ a new warning, or after which a script that calls the package must change.
 - A document's licence, `<license href=… | CC BY 4.0>` in its `<meta>`, stands at the end of the page, after the notes and the references, under "Reuse", and its name is a link. In 0.5.1, it stood in the title block as bare words, with no link.
 - A heading inside an abstract, such as a structured abstract's "Background", shows in the abstract but not in the contents, the `--toc` sidebar or a book's lists; it has no `#` link of its own and no `id` unless its author wrote one. In 0.5.1, it was listed among the paper's sections, and `--toc=auto` counted it.
 - An author's or an editor's name in italics, `<author | <i>Tarun</i> Banerjee>`, gets no warning; in 0.5.1, the run warned that `<author>` does not accept `<i>`.
+- A field of `<meta>` that names one thing, such as `<doi>`, `<license>`, `<lang>` or `<version>`, given twice keeps the first, and a run warning says the later is not used. In 0.5.1, both were shown. An author, an editor and a date may be given more than once, and a second title is shown under the first, as before.
 - In the HTML Enscribe writes, the title block is a `<title-block>` element; in 0.5.1, it was a `<meta>`, which a browser ends at once. A stylesheet that names `meta[data-document-type]` needs `title-block`.
 - In the HTML Enscribe writes, every author's and editor's name is a `<name>` element, its first child: `<author><name>Jane Goodall</name></author>`. A document written in HTML is read the same way: `<emd-author>Jane Goodall</emd-author>` has a name. In 0.5.1, `<author | Jane Goodall>` gave bare text in `<author>`.
 - In the HTML Enscribe writes, the licence is the last child of `<article-back>` (or `<book-back>`) and holds `<a rel="license" href="…">`; in 0.5.1, it stood in the title block.

@@ -52,6 +52,7 @@ import { readNamedFile, unreachedReason } from '../lib/named-files.js';
 import { fileRole } from '../../core/web-address.js';
 import { settingFileRole } from '../lib/config-options-doc.js';
 import { placeAt, nameAsRead } from '../../core/content-places.js';
+import { firstOnes, sayNotUsed } from '../../core/first-stands.js';
 
 
 // C1 (#436): the citation-style vocabulary + default now live in lib/citation-styles.js — one
@@ -83,6 +84,8 @@ const UNREAD_ENTRY = 'library:unread-entry';
 const UNWIRED_FORMAT = 'library:unwired-format';
 const MISPLACED = 'library:misplaced';
 const DUPLICATE_KEY = 'library:duplicate-key';
+const DUPLICATE_FILE = 'library:duplicate-file';
+const DUPLICATE_LABEL = 'library:duplicate-label';
 
 // citation-js's BibTeX input types (its own type detection, or forced by the `bibtex` word).
 const BIBTEX_TEXT = /^@bib(?:la)?tex\/text$/;
@@ -341,15 +344,10 @@ export function buildCitationIndex(tree, file, options = {}) {
   const errors = [];
   // #539: ONE place a library flag reaches both channels (always-renders doctrine, "always
   // both channels"): the page block, and a stream message saying the same sentence
-  // (libraryErrorText is that sentence's one home), anchored at the <library>. `say` is the
-  // message alone, for what the run says and the page does not show: a key defined twice, where
-  // the later definition wins and nothing on the page needs fixing (principles.md, "The same thing
-  // defined twice"; reply 40-113, Q6).
-  const say = (node, src, message, ruleId, partial = false) =>
-    file?.message?.(`library-load: ${libraryErrorText(src, message, partial)}`, node, ruleId);
+  // (libraryErrorText is that sentence's one home), anchored at the <library>.
   const flag = (node, src, message, ruleId, partial = false) => {
     errors.push(libraryError(src, message, partial));
-    say(node, src, message, ruleId, partial);
+    file?.message?.(`library-load: ${libraryErrorText(src, message, partial)}`, node, ruleId);
   };
 
   // #410 (was #133): a <library> loads ONLY from inside a <data> block — library.md
@@ -383,6 +381,9 @@ export function buildCitationIndex(tree, file, options = {}) {
 
   const citeInstances = [];
   const citeOrigins = []; // #539: beside each read, its <library> node and src (for the duplicate flag)
+  // Where only one is allowed, the first one stands (core/first-stands.js): a library file, a library's label.
+  const files = firstOnes();
+  const labels = firstOnes();
   // #539: <library> nodes declared in a <data> block, loaded or not.
   let declared = 0;
   // Every flag raised while reading the <data> libraries says one of them was not read whole.
@@ -398,6 +399,24 @@ export function buildCitationIndex(tree, file, options = {}) {
       // #133: an external source ('' for an inline library). With src= the node's own
       // (empty-body) content is ignored.
       const src = libraryNode.kwargs?.src ?? '';
+      // A label a library gave already: the first library keeps it, and this one is read without it, with a page
+      // warning and a run warning, as an id given twice on the page (reply 40-117).
+      if (libraryNode.id != null) {
+        const first = labels.firstOf(libraryNode.id, libraryNode);
+        if (first) {
+          errors.push(libraryError('', sayNotUsed(file, { what: 'library label', key: `#${libraryNode.id}`, node: libraryNode, first, then: 'is read without it', rule: DUPLICATE_LABEL })));
+          libraryNode.id = null;
+        }
+      }
+      // A library file given again: the first is read, and this one is not, so its keys are not given twice; the run
+      // says it once, for the file (Ariel, 31 December: "loaded in and deduplicated before issuing a warning").
+      if (src) {
+        const first = files.firstOf(nameAsRead(libraryNode), libraryNode);
+        if (first) {
+          sayNotUsed(file, { what: 'library file', key: src, node: libraryNode, first, rule: DUPLICATE_FILE });
+          continue;
+        }
+      }
       // An inline library's flags name it (a src-less block shows its message alone).
       const said = (message) => (src ? message : `the inline <library>: ${message}`);
       let content = null;
@@ -494,27 +513,23 @@ export function buildCitationIndex(tree, file, options = {}) {
   if (declared > 0) {
     const allEntries = citeInstances.flatMap(c => c.data);
 
-    // #133: deterministic key-collision handling. A citation key defined in more
-    // than one merged source is last-wins, with a visible flag per collided key.
-    // With no collisions the list passes through unchanged → the merged Cite (and
-    // all existing output) is byte-identical.
-    const lastIndex = new Map();
-    allEntries.forEach((e, i) => lastIndex.set(e.id, i));
-    const collided = new Set(allEntries.filter((e, i) => lastIndex.get(e.id) !== i).map(e => e.id));
-    const entriesForCite = collided.size === 0
-      ? allEntries
-      : allEntries.filter((e, i) => lastIndex.get(e.id) === i); // keep the last of each key
-    // #539: the run says where the definitions are — within one source, or across sources —
-    // anchored at the <library> holding the winning (last) definition. The page shows no block.
-    const origins = citeInstances.flatMap((c, k) => c.data.map(() => k));
-    for (const id of collided) {
-      const ks = allEntries.map((e, i) => (e.id === id ? origins[i] : -1)).filter((k) => k >= 0);
-      const { node, src } = citeOrigins[ks[ks.length - 1]];
-      const where = new Set(ks).size === 1
-        ? `within ${src ? `"${src}"` : 'the inline <library>'}`
-        : 'across <library> sources';
-      say(node, '', `duplicate citation key "${id}" ${where} — last definition wins`, DUPLICATE_KEY);
-    }
+    // #133: a citation key defined again, in the same library or another: the first definition stands, and a later
+    // one is not used (core/first-stands.js; reply 40-117). The run says each later one at its <library>, and where
+    // the first is (#539); the page shows no warning, since nothing on it needs fixing. With no key given twice the
+    // list passes through unchanged, and the merged Cite with it.
+    const keys = firstOnes();
+    const origins = citeInstances.flatMap((c, k) => c.data.map(() => citeOrigins[k]));
+    const entriesForCite = allEntries.filter((e, i) => {
+      const first = keys.firstOf(e.id, origins[i]);
+      if (!first) return true;
+      const { node, src } = origins[i];
+      const same = first === origins[i];
+      sayNotUsed(file, {
+        what: 'citation key', key: e.id, node, first: same ? null : first.node,
+        where: same ? ` within ${src ? `"${src}"` : 'the inline <library>'}` : ' in another <library>', rule: DUPLICATE_KEY,
+      });
+      return false;
+    });
 
     let mergedCite;
     try {

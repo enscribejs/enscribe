@@ -428,26 +428,28 @@ export async function run() {
       '<library> is not allowed inside <config> or <meta> — place it inside a <data> block');
     both(render(`A <cite @knuth1984>.\n\n<library |\n${GOOD_A}>\n`),
       'a <library> loads only from inside a <data> block — this one was NOT loaded; 1 citation in this document cannot resolve against it. Move the <library> into a <data> block.');
-    // A key defined twice is said in the run once, and the page shows no block: the later definition wins, and
-    // nothing on the page needs fixing (principles.md, "The same thing defined twice"; reply 40-113, Q6). Inside ONE source
-    // it says so; across sources it says that.
-    const runOnly = (r, sentence) => {
-      assert.ok(!blocks(r.html).some((b) => b.includes('duplicate citation key')), `page: no block for ${sentence} — got ${JSON.stringify(blocks(r.html))}`);
-      assert.equal(r.stream.filter((m) => m === `library-load: ${sentence}`).length, 1, `stream, once: ${sentence} — got ${JSON.stringify(r.stream)}`);
+    // A key defined again: the first definition stands, and each later one is said in the run once; the page shows no
+    // block, since nothing on it needs fixing (principles.md, "The same thing defined twice"; reply 40-117). Inside ONE
+    // source it says so; in another source it names where the first is.
+    const runOnly = (r, said, times = 1) => {
+      assert.ok(!blocks(r.html).some((b) => b.includes('duplicate citation key')), `page: no block for ${said} — got ${JSON.stringify(blocks(r.html))}`);
+      assert.equal(r.stream.filter((m) => (said instanceof RegExp ? said.test(m) : m === said)).length, times, `stream: ${said} — got ${JSON.stringify(r.stream)}`);
     };
     withDir({ 'dup.bib': `${GOOD_A}\n@book{knuth1984,\n  author = {Else, Someone},\n  title = {Again},\n  year = {1999}\n}\n`, 'other.bib': GOOD_A }, (dir) => {
       const one = render(docWith('<library src=dup.bib />'), { assetsDir: dir });
-      runOnly(one, 'duplicate citation key "knuth1984" within "dup.bib" — last definition wins');
+      runOnly(one, 'duplicate citation key "knuth1984" within "dup.bib" — the first stands, and this one is not used');
+      assert.ok(!one.html.includes('Again'), 'the first definition stands');
       const inline = render(docWith(`<library bibtex |\n${GOOD_A}\n${GOOD_A}>`));
-      runOnly(inline, 'duplicate citation key "knuth1984" within the inline <library> — last definition wins');
+      runOnly(inline, 'duplicate citation key "knuth1984" within the inline <library> — the first stands, and this one is not used');
       const across = render(docWith('<library src=other.bib />\n<library src=dup.bib />'), { assetsDir: dir });
-      runOnly(across, 'duplicate citation key "knuth1984" across <library> sources — last definition wins');
-      assert.ok(across.html.includes('Again'), 'the later definition wins');
-      assert.ok(!across.stream.some((m) => /within/.test(m)), 'a key defined in two sources is said across sources');
+      // other.bib defines it first; dup.bib defines it twice more, each a later definition in another library.
+      runOnly(across, /^duplicate citation key "knuth1984" in another <library> — first declared at \d+:\d+; the first stands, and this one is not used$/, 2);
+      assert.ok(!across.html.includes('Again'), 'the first definition stands');
+      assert.ok(!across.stream.some((m) => /within/.test(m)), 'a key defined first in another source is said so');
     });
     // an accepted-but-unwired format: the same sentence on both channels, once
     both(render(docWith('<library endnote-xml |\nnot xml\n>')),
       '<library> format "endnote-xml" is accepted but not yet supported (no citation-js parser) — this library was not loaded; convert it to BibTeX or RIS');
-    console.log('PASS: #539 — misplaced libraries and an unwired format: each flag on both channels, once; a duplicate key (in one source / across sources): in the run once, no block');
+    console.log('PASS: #539 — misplaced libraries and an unwired format: each flag on both channels, once; a key defined again (in one source / in another): the first stands, each later one said in the run, no block');
   }
 }

@@ -868,7 +868,7 @@ and every book-part has one (§3.7, #246). `numberSections` finds it by the
 element's registry type (`section` or `book-part`) and its id, whatever the
 id's form, and **registers nothing itself**. So an element's id is declared
 once: a chapter or an appendix with a plain id such as `#intro` raises no
-`registry:duplicate-id` warning (#505). Emission is one
+`ids:duplicate-id` warning (#505). Emission is one
 mechanism: the number is real DOM content, a
 `<section-number>` prepended in `schemaDispatch` (HTML), and
 a `<label>` before `<title>` in JATS — `<sec><label>` for sections and
@@ -1163,9 +1163,11 @@ read.
 **Warnings (always both channels).** Every warning `buildCitationIndex` raises goes through one
 local helper. The helper pushes the page warning (`libraryError` → `__library-error`,
 injected at the top of the body) and makes a run warning (`file.message`) with the same sentence, which
-`libraryErrorText` (`handlers/cite.js`) composes for both channels. A key defined twice is
-said by the helper's second half alone: the later definition wins, and nothing on the page
-needs fixing. The warnings are:
+`libraryErrorText` (`handlers/cite.js`) composes for both channels. What is given again — a
+citation key, a library file, a library's label — is said through `core/first-stands.js`: the
+first stands (`principles.md`, "The same thing defined twice"). A key and a file get a run
+warning only, since nothing on the page needs fixing; a label gets a page warning too. The
+warnings are:
 
 | Case | Page sentence | Rule |
 |---|---|---|
@@ -1173,7 +1175,9 @@ needs fixing. The warnings are:
 | some entries unread, some loaded | `library source "<src>": N entries could not be read and were skipped (lines …); M entries loaded` | `library:partial-load` |
 | an accepted format with no citation-js parser (`endnote-xml`) | `<library> format "<f>" is accepted but not yet supported …` | `library:unwired-format` |
 | a `<library>` outside a `<data>` block (in `<config>`/`<meta>`, or bare) | the #410 misplacement sentences | `library:misplaced` |
-| a citation key defined more than once (last-wins): said in the run only, with no page block (`principles.md`, "The same thing defined twice") | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
+| a citation key defined again, in its own library or another: the first definition stands, and each later one is not used; said in the run only | `duplicate citation key "<k>" within "<src>" — the first stands, and this one is not used` (inline: `within the inline <library>`), or `… in another <library> — first declared at <place>; …` | `library:duplicate-key` |
+| one library file given again: the first is read, the later is not; said in the run only, once for the file | `duplicate library file "<src>" — first declared at <place>; the first stands, and this one is not used` | `library:duplicate-file` |
+| one label on two libraries: the first keeps it, the later is read without it; a page warning and a run warning | `duplicate library label "#<label>" — first declared at <place>; the first stands, and this one is read without it` | `library:duplicate-label` |
 | the merged entries cannot be built into one `Cite` | `could not merge the libraries' entries: <reason>` (the index is then set with no entries) | `library:load-failed` |
 
 The partial block carries `partial: true`, so that its sentence does not say "could not
@@ -1211,7 +1215,7 @@ open #24 question. See `DESIGN.md` §"The two axes: host and language".
 **Merging:** Multiple `<library>` nodes are parsed into separate `Cite`
 instances, then their `.data` arrays are concatenated and a new merged `Cite`
 instance is built from the combined CSL-JSON. A citation key defined more than once
-is last-wins, with a page warning per collided key.
+keeps its first definition, and the run says each later one (the table above).
 
 **Output:** `file.data.enscribeCitations`:
 
@@ -1480,31 +1484,25 @@ setting: the element's switch and its id decide them.
 findable by id via `registry.findByLabel()` for cross-references (e.g.,
 `<xref @sec:intro>`), without assigning sequential numbers.
 
-**Duplicate authored ids (#403):** an authored id that registers twice — a colon
-id colliding across types (the id index is cross-type), a plain id within its
-type — is a **warned last-wins**: the render is deterministic (the last
-declaration wins; references resolve to it, nothing is dropped) and the build
-says so — one `registry:duplicate-id` warning per duplicate through the #402
-diagnostics seam, about the later declaration's tree node and naming the first
-origin's position when known. When the first declaration stands in another file
-(a chapter's, an included file's, or the master's), the message names that file
-before its line, as every message names a file (`delivery-modes.md`,
-"Diagnostics"; #619). The message keeps the first declaration's place beside
-its words, and each channel names that file as it names the message's own
-(`delivery-modes.md`, "A message names its own file"; #1074): "first declared
-at book/ch1.emd:7:1" in the terminal for `enscribe build book/master.emd`, and
-"first declared at ch1.emd:7:1" in the page's record. Being about the node,
-the warning names the node's line in the command line, and in a document written
-in HTML the library hands the
-node's element to the browser's console (`ehtml-spelling.md`, "Messages"). The
-detection lives in the shared registry's `assign()` (one sink wired by
-`ensureRegistry`, so every registerable — sections, figures/tables/equations,
-notes, code, book-parts, and any future `assign` caller — gets the one policy
-with no per-plugin wiring). A page of a website does not yet: its read-through
-registry has no sink ([#927](https://github.com/enscribejs/enscribe/issues/927)).
-Duplicate citation keys (library-load) and duplicate data-store ids (asset-load) are
-said the same way, in the run only: the later definition wins, and the page carries no
-page warning (`principles.md`, "The same thing defined twice"). The website site-registry merge (cross-page
+**An id given twice (#403; reply 40-117):** where the author gives one id to two elements of the page,
+the first keeps it, and the later is shown without it, with a page warning where it stands and a run
+warning (`principles.md`, "The same thing defined twice"; Ariel: "Reusing an id is an actual error"). The
+walk of the heading addresses decides it (step 5.8, `heading-addresses.js`, `markLaterIds`), since it meets
+every id of the document, those in a table's cells and a box's words included, and runs before numbering:
+so the registry never meets an id twice, and references resolve to the first element. What a `<data>`
+block defines has a book of its own (the library reader's, the data store's). The page warning is the
+parser's own error node, drawn `??tag: <fig> — …??`; the run warning, `ids:duplicate-id`, is about the
+later element's tree node and names where the first is, through `core/first-stands.js`. When the first
+stands in another file (a chapter's, an included file's, or the master's), the words name that file
+before its line, as every message names a file (`delivery-modes.md`, "Diagnostics"; #619). The message
+keeps the first one's place beside its words, and each channel names that file as it names the
+message's own (`delivery-modes.md`, "A message names its own file"; #1074): "first declared at
+book/ch1.emd:7:1" in the terminal for `enscribe build book/master.emd`, and "first declared at
+ch1.emd:7:1" in the page's record. Being about the node, the warning names the node's line in the
+command line, and in a document written in HTML the library hands the node's element to the browser's
+console (`ehtml-spelling.md`, "Messages"). A page of a website is checked in its own run. Duplicate
+citation keys (library-load) and duplicate data-store ids (asset-load) keep their first definition too,
+and only a run warning says so (`principles.md`, "The same thing defined twice"). The website site-registry merge (cross-page
 anchors) and pinned page slugs have their own collision story in the website
 assembly layer.
 

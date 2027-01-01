@@ -67,8 +67,9 @@ export function run() {
     console.log('PASS: asset-load (#395) — a <fig> with no #id renders a visible flag and is left in place');
   }
 
-  // 4. DUPLICATE id across two <data> blocks → LAST declaration wins, said in the run once, with no __asset-error on the
-  //    page: nothing on it needs fixing (principles.md, "The same thing defined twice"; reply 40-113, Q6).
+  // 4. DUPLICATE id across two <data> blocks → the FIRST declaration stands, the later is not used, said in the run once,
+  //    with no __asset-error on the page: nothing on it needs fixing (principles.md, "The same thing defined twice";
+  //    reply 40-117).
   {
     const tree = {
       type: 'root',
@@ -79,13 +80,13 @@ export function run() {
     };
     const file = makeFile();
     buildAssetIndex(tree, file);
-    assert.equal(file.data[ENSCRIBE_ASSETS].get('fig:dup').base64, 'SECOND',
-      'last-wins: the LAST declaration is the one kept in the index');
+    assert.equal(file.data[ENSCRIBE_ASSETS].get('fig:dup').base64, 'FIRST',
+      'the first stands: the FIRST declaration is the one kept in the index');
     const flags = tree.children.filter((n) => n?.tagname === '__asset-error');
     assert.equal(flags.length, 0, 'no collision flag on the page');
-    assert.equal(file._warnings.filter((w) => /duplicate embedded-asset id "fig:dup".*last declaration wins/.test(w)).length, 1,
-      'the run says it once, naming the id and that the last declaration wins');
-    console.log('PASS: asset-load (#316/1-I) — duplicate embedded-asset id: last-wins, said in the run, no flag on the page');
+    assert.equal(file._warnings.filter((w) => /^duplicate embedded-asset id "fig:dup" — the first stands, and this one is not used$/.test(w)).length, 1,
+      'the run says it once, naming the id and that the first stands');
+    console.log('PASS: asset-load (#316/1-I) — duplicate embedded-asset id: the first stands, said in the run, no flag on the page');
   }
 
   // 5. no <data> → no-op (the index key is never set).
@@ -160,7 +161,7 @@ export function run() {
     console.log('PASS: dataset (#395) — a <dataset> with no #id renders a visible flag and is left in place');
   }
 
-  // 11. DUPLICATE id (shared namespace) → LAST wins, said in the run as a "data-store id", no flag on the page.
+  // 11. DUPLICATE id (shared namespace) → the FIRST stands, said in the run as a "data-store id", no flag on the page.
   {
     const tree = {
       type: 'root',
@@ -171,12 +172,12 @@ export function run() {
     };
     const file = makeFile();
     buildAssetIndex(tree, file);
-    assert.equal(file.data[ENSCRIBE_ASSETS].get('dup').content, 'SECOND', 'last-wins across <data> blocks');
+    assert.equal(file.data[ENSCRIBE_ASSETS].get('dup').content, 'FIRST', 'the first stands across <data> blocks');
     const flags = tree.children.filter((n) => n?.tagname === '__asset-error');
     assert.equal(flags.length, 0, 'no collision flag on the page');
-    assert.equal(file._warnings.filter((w) => /duplicate data-store id "dup".*last declaration wins/.test(w)).length, 1,
-      'the run says it once, naming the id + last-wins (dataset wording)');
-    console.log('PASS: dataset (#313) — duplicate data-store id: last-wins, said in the run, no flag on the page');
+    assert.equal(file._warnings.filter((w) => /^duplicate data-store id "dup" — the first stands, and this one is not used$/.test(w)).length, 1,
+      'the run says it once, naming the id and that the first stands (dataset wording)');
+    console.log('PASS: dataset (#313) — duplicate data-store id: the first stands, said in the run, no flag on the page');
   }
 
   // 12. END-TO-END through the FULL pipeline: the parser keeps the payload opaque (recursive-content skips a

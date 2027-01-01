@@ -171,6 +171,11 @@ export const ENSCRIBE_SITE_SETTINGS      = 'enscribeSiteSettings';
 // as config discovery keeps a document's. The pipeline sets it on each run's file before any step reads a setting; the
 // one reader of settings asks it first (settingAt).
 export const ENSCRIBE_RUN_SETTINGS       = 'enscribeRunSettings';
+// A minipage's settings (minipage.md, "What a minipage takes on its tag"): in the run that reads a box's words, the
+// settings its contents take from around them, its tag's own numbering settings over its document's (a box in a box:
+// its outer box's). A Map, as config discovery keeps a document's. The box's step sets it on the box's file
+// (index.js, enscribeMinipageDeferred); the one reader of settings asks it after the box's own words' (settingAt).
+export const ENSCRIBE_BOX_SETTINGS       = 'enscribeBoxSettings';
 
 // #817: the tips the run has said in each file (core/markdown-forms.js, sayTipOnce): a Map from the file a tip's place
 // stands in ('' for the file the run was given; #619) to each kind's first message and its count, and the forms already

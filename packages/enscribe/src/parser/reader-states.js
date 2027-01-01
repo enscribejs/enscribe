@@ -50,7 +50,9 @@ export function declined(places, name, holders) {
     if (holder && places.ownDocument(holder)) { from = i + 1; document = holder; break }
   }
   const chain = holders.slice(from)
-  for (const name of chain) {
+  // An element's exclusions hold in its own words too, however deep: a minipage's words are a document of their own, and
+  // a minipage excludes a <config> (shape-tokens.md, "Tags a tag may never hold").
+  for (const name of document === null ? chain : holders.slice(from - 1)) {
     const holder = entryOf(name)
     if (holder && places.excludes(holder).has(tag)) return { holder: name, reason: 'excluded', tag }
   }

@@ -39,16 +39,39 @@ decision, refined 2026-07-12:
 > *"Only notes local. Both cross-refs and citations (references) follow global. No local `<data>`
 > or `<library>` in a minipage."*
 
-Refined 2026-12-11 (#530): the numbering settings are local to the minipage too (the table's "Numbering
-settings" row).
+Refined 2026-12-11 (#530): the numbering settings are local to the minipage too. Refined 2027-01-01 (replies
+39-120 and 39-121): the document's settings reach the minipage, a minipage's own numbering settings are written on its
+tag, and a `<config>` in the box is shown as typed (the table's "Settings" row).
 
 | Mechanism | Seal behavior | LaTeX fidelity |
 |---|---|---|
 | **Notes** (`<note>`, `<^ …>`) | **Sealed** — minipage-local counter, collected at the minipage's own bottom boundary | Exactly LaTeX (`mpfootnote`, letter marks at the minipage's bottom). Deliberate; no change ever intended |
 | **Cross-references** (`<xref>`) | **Read through, outbound** — an `<xref>` in a minipage resolves against the document registry; the minipage's own ids stay private (inbound forbidden) | LaTeX is two-way; enscribe is deliberately **one-way outbound** because a minipage's numbering is private (**decided 2026-07-12, #411**). Pointing *at* a minipage is not done by targeting an id inside it; the minipage is referenced as a whole through its own outward id, `<xref @mp:…>` (the minipage's number as an exhibit) — the minipage-target escape hatch |
 | **Citations** (`<cite>`) | **The document's** — a `<cite>` in a minipage resolves against the DOCUMENT's library. The minipage's run makes its markers in the minipage's own order, before the minipage's notes move, and formats none; it hands its record up with the minipage's body (`minipageCitations`), and the document formats the minipage's citations with its own, where the minipage stands (`interpreter.md`, "The citations are recorded in citing order", #763). So a cite in a minipage joins the document's first-cited `order` at the minipage's place, feeds the document References, and in a numbered style takes its work's number there. A citation in a minipage's note counts where the note is marked. A minipage's message about a citation (a key the library lacks) stays with the minipage, as its other messages do; its page warning is shown | Exactly LaTeX (`\cite` in a minipage resolves globally and its entry joins the bibliography) |
-| **Numbering settings** (`number-equations`, `number-figures`, … in a `<config>`) | **Sealed** — the document's numbering settings do not reach the minipage's body; a `<config>` written inside the minipage sets them for the minipage and reaches nothing outside it. A top-level minipage's own number is outside its body, so the document's `number-minipages` applies to it. The document's other settings are meant to reach the minipage; most do not yet (the citation style does, through the document's library): #585 | Not taken from LaTeX: it follows from the minipage's private numbering (Ariel, 2026-12-11, #530) |
+| **Settings** | **The document's, with the box's own over them** — the document's settings reach the minipage's body, as they reach every part of the document (Ariel, 2027-01-01: "B2: Yes is fine"). A minipage's numbering settings are written on its tag, `<minipage +number-figures \| …>`, and win over the document's for its contents ("B2: Let's give a minipage the option to have it's own settings. By default it carries the page's"; reply 39-121; "What a minipage takes on its tag", below). A `<config>` written in the box is shown as typed ("B1: Agree no"): a minipage excludes it, however deep (`shape-tokens.md`, "Tags a tag may never hold"). Its run warning is made in the box's own run, whose messages are dropped today, as every warning made inside a box is (#958, its minipage line). The box's words are read in the document's strict mode, set once for the whole document (Ariel, 31 December 2026, S4). The box's counters still start at 1. A top-level minipage's own number is outside its body, so the document's `number-minipages` applies to it | LaTeX: a minipage takes the document's settings (the document's `secnumdepth` holds inside it), and its section and equation numbers continue the document's; only its footnotes are its own (measured, and `https://latexref.xyz/minipage-footnotes.html`). Enscribe keeps a box's counters its own (Ariel, 2026-12-11, #530) |
 | **Libraries** (`<data>`/`<library>` in the minipage) | **Prohibited** — never loaded, with a page warning from the #410 misplacement family with a cite-count hint; one document, one library. A `<bibliography>` marker in a minipage is removed with a warning (one document, one References) | LaTeX has no minipage-local bibliography concept — one global cite-key namespace; the prohibition is the honest enscribe rendering of that fact |
+
+### What a minipage takes on its tag
+
+A minipage takes on its tag the settings that number what it holds, and no other: an author numbers, or stops
+numbering, a box's figures, tables, equations, sections and statements, and says how deep its sections are numbered.
+
+| On a minipage's tag | Settings |
+|---|---|
+| **Taken**, for the box's contents, over the document's | `number-sections`, `number-depth`, `number-figures`, `number-tables`, `number-equations`, `number-theorems`, `number-definitions`, `number-examples`, `number-boxes`, `number-minipages` (the boxes inside it) |
+| **The whole document's**: said where it is written, and not used | `strict-mode` (S4) and `theme` (S5); the four settings of a whole website (`sidebar`, `repo`, `editable`, `theme-variant`); and every other: the contents list, the page's layout and navigation, the notes' place and scope, the citation style, the words of a reference, the headings' tags and links |
+
+- The list of settings marks the ones taken (`inABox`, `lib/apparatus-allowlists.js`), and the gate reads the box's
+  settings from it: a setting a minipage takes is no unknown setting of the tag.
+- One written on the tag that is the whole document's is said where it stands: "`<minipage theme=tufte>`: `theme`
+  holds for the whole document, and is set in its `<config>`. This one is not used." (Ariel, 31 December 2026, Q8: a
+  setting that cannot apply where it is written is said.) A word the setting does not take is said as a `<config>`'s
+  is, and not used.
+- The box's run asks its settings through the one reader, `settingAt`, which asks, nearest first, the run's settings,
+  the box's own words' (none: a `<config>` there is shown as typed), the box's settings (its tag's over its
+  document's, `ENSCRIBE_BOX_SETTINGS`), then a website's. A minipage in a minipage takes its outer box's. The command
+  line's settings still win over a box's, as they win over every file (`master-document.md`, "The command line's
+  settings").
 
 ## The one load-bearing subtlety: a one-way registry view
 The sub-run gets **read** access to the parent registry (so outbound cross-references resolve) but its own ids do

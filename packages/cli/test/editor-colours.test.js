@@ -281,7 +281,7 @@ export async function run_tests() {
       assert.equal(seen.text, FILES['bk/a.emd'].replace(/\r\n/g, '\n'), 'the editor holds the chapter\'s lines with its own line endings');
       const star = seen.text.indexOf('*x*');
       assert.equal(seen.kinds[star], '', 'and the editor draws no mark on *x*');
-      const want = engineKinds(seen.text, { strictMode: 'sigil' });
+      const want = engineKinds(seen.text, { settings: { 'strict-mode': 'sigil' } });
       const differ = seen.kinds.map((k, i) => (k === null || k === want[i] ? null : `${i} ${JSON.stringify(seen.text[i])}: drawn "${k}", given "${want[i]}"`)).filter(Boolean);
       assert.deepEqual(differ.slice(0, 8), [], `each character of the chapter drawn with its own parts, on every line (${differ.length} differ)`);
     } finally { server.close(); }

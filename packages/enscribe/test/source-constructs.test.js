@@ -11,7 +11,7 @@ import { readSourceConstructs, liftToCanonicalMdast } from '../src/interpreter/i
 import { isKnownTag } from '../src/interpreter/lib/known-tags.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const constructsOf = (text, strictMode) => readSourceConstructs(text, strictMode ? { strictMode } : {});
+const constructsOf = (text, strictMode) => readSourceConstructs(text, strictMode ? { settings: { 'strict-mode': strictMode } } : {});
 const WORDS = new Set(['tag-words', 'tag-code', 'tag-math', 'tag-data', 'tag-language']);
 
 /**

@@ -293,6 +293,14 @@ one it does not list gets a run warning at the tag, in the words `<config>` uses
 `normalize-to-canonical:unknown-<tag>-kwarg`), and stays where it is (`principles.md`,
 "A bad setting is warned about only"; reply 40-117).
 
+**A setting not built yet:** the same check says a setting the tag takes and no step reads yet. Its vocabulary
+entry says so, `status: reserved` (`packages/ehtml/SPEC.md`, "A setting not built yet"), and so does the list of
+`<config>`'s settings (`lib/apparatus-allowlists.js`, `valued('reserved')`: `display-style`,
+`bibliography-position`). Each one written gets a run warning at its tag, in one wording for every tag and for
+`<config>`: "`<section numbering-style=roman>`: `numbering-style` is accepted, and not built yet: it changes
+nothing." (kind `normalize-to-canonical:not-built-yet`). The setting stays where it is, so `lift` and `lower` write
+it back, and no page shows a warning (reply 39-121).
+
 **Delegated-parser mapping:**
 
 | input node type | from | replacement |
@@ -1114,7 +1122,8 @@ shows, from `<config citation-style>`, when the document declares a library.
   a name or a path, as Typst has it; a web address too, since the one reader takes one). Quarto's `csl:` and Pandoc's
   take a CSL file the same way.
   - The file is read by the one reader of named files (`lib/named-files.js`), as a library's `src` is. A path starts
-    from the folder of the `.emd`. A web address is fetched where a library's is: by every command that reads a
+    from the folder of the `.emd` the setting is written in: on a page of a website, the main file's setting names a
+    file beside the main file (`master-document.md`, "A website's settings reach its pages"; reply 39-119). A web address is fetched where a library's is: by every command that reads a
     document (`delivery-modes.md`, "Every command reads a file named by a web address"; a website's build too, #761)
     and by a run that fetches (`renderAsync`), before the run whose page they keep. The run's record holds the file, so a one-file page carries it and a
     moved document takes it (`delivery-modes.md`, "What travels with a document").
@@ -1463,8 +1472,10 @@ marker splicing and note-list injection are done by `enscribeNotePlacement` (ste
 are retired: the gate reads them as `position` and `margin` until 0.7.0, with a run warning, for a document written in
 HTML too (`lib/retired-spellings.js`; `packages/ehtml/SPEC.md`, "A spelling that is retired"), so this step reads `position` alone. Where both names are given
 with two places, the first written stands, and the gate says so (`normalize-to-canonical:given-twice`); a word that names
-no place is said (`note:invalid-placement`, `lib/note-place.js`), and the note stands at the end. The place is read here
-and stored in `entry.data.placement` for use by `enscribeNotePlacement`.
+no place sets nothing, and the note goes where the document's notes go (`note-position`: at the end, or in the margin);
+the gate says so: "`<note position=top>`: `top` is not a place of a note (end, foot, margin), so it sets nothing: the
+note goes where the document's notes go." (`note:invalid-placement`, `lib/note-place.js`; reply 39-121). The place is
+read here and stored in `entry.data.placement` for use by `enscribeNotePlacement`.
 
 Valid values:
 
@@ -3075,7 +3086,7 @@ and no gap remains open.
 | `dslMode` | `'skip' \| 'live-inline' \| 'live-link' \| 'static'` | `'skip'` | External-DSL (mermaid/abc) render mode for all DSLs (see `render-quality.md` §9) |
 | `mermaidMode` / `abcMode` | same value space (`mermaidMode` excludes `'static'`) | falls back to `dslMode` | Per-DSL override of `dslMode` |
 | `toc` | `boolean \| 'auto'` | `false` | Table-of-contents sidebar: `true` always, `'auto'` past three top-level sections, `false` none. The sidebar stands in the left margin's box of the page's layout (`page-columns.md`; `default.css`, "The page's columns") |
-| `theme` | `'default' \| 'modern' \| 'compact' \| 'tufte'` | `'default'` | Inject a theme's `:root` token overrides inline; also settable via `<config theme=…>` (the option wins). `default`, which injects nothing, is a theme like the others, in the option and in `<config theme=default>` alike, so a later `<config theme=default />` puts back the default theme; the words `<config theme>` takes are `default` and the shipped themes, read from the one list (`KNOWN_THEMES`, `assets/theme-css.js`; #978) |
+| `settings` | `{ [name]: value }`, by the names and words of `<config>` | none | The run's settings, asked first by `settingAt`, before the document's own and a website's (`master-document.md`, "The command line's settings"): `settings: { theme: 'tufte', 'note-position': 'margin', 'strict-mode': 'sigil' }`. `readRunSettings` reads them as a `<config>` is read; a name that is no setting, and a word the setting does not take, are said (`settings:not-used`) and not used. A theme's words are `default` and the shipped themes, read from the one list (`KNOWN_THEMES`, `assets/theme-css.js`; #978); `default`, which injects nothing, is a theme like the others. The options `theme`, `notePosition` and `strictMode` of 0.5.1 are gone |
 | `chapterNav` | `boolean` | off (opt-in) | Opt-in single-chapter PAGING view for a book with a ToC. The default book + ToC renders as one scrolling document with chapter-navigation chrome (the reading interface, `RQ-BOOK-M7`); `chapterNav: true` swaps in the paging script (one chapter at a time). Ignored for articles and books without a ToC |
 
 `'inline'` modes produce self-contained HTML; `'link'` modes are leaner but

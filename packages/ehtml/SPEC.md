@@ -243,6 +243,17 @@ maps `kwargs` and `booleans` to settings only: a block of prose about an element
 `enscribe_attributes.notes` (`config`, #603). The generator of the reference pages stops, naming the setting, when one
 has none (review 4, row 18.1).
 
+### A setting not built yet (the `status` field)
+
+A setting the vocabulary lists and no step of the engine reads yet declares `status: reserved` beside its
+`summary`, which says "Not used yet: …" (or, for a setting its document reads from `<config>` instead, "Not read on
+this tag: …"). The field is the one place that says it. The gate reads it: each such setting an author writes gets
+one run warning at the tag, "`<section numbering-style=roman>`: `numbering-style` is accepted, and not built yet: it
+changes nothing." (`notes/specs/interpreter.md`, "A setting not built yet"; reply 39-121). The setting stays in the
+document as written. A setting that has no `status` is built. `test/data.test.js` holds the summary and the field
+to each other: a summary that says "Not used yet" or "Not read on this tag" has the field, and a setting with the
+field has such a summary. When a setting is built, or taken out, its field goes with the change.
+
 ### What a shorthand stands for (`shorthand_expansions`)
 
 An entry lists the shorthands that stand for it under `shorthand_expansions`: each with its `shorthand`, the name an

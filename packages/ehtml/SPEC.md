@@ -269,6 +269,21 @@ the tag and the settings its expansion gives; the generator of the reference pag
 `test/data.test.js` holds each expansion to naming an entry, and to giving only bare words and settings that entry
 takes, with one of its values where it lists them.
 
+### Every thing written more than one way (`spellings.yaml`)
+
+`spellings.yaml`, beside the elements and the interchange tables, lists every thing an author can write in more than
+one way: its spellings, its kind (a tag, a sign, a word, a setting, a value, a form, an option), and Ariel's ruling
+(one spelling stays, or every one stays) or the question it waits on (principle 10, "One spelling for each thing"; Ariel,
+31 December 2026: "we need to keep a list of alternate spellings so they can be reviewed at any point, rather than only
+when they cause a problem"). It stands here because what an author may write is the vocabulary's to say.
+
+`packages/enscribe/test/spellings.test.js` holds it to the second spellings the vocabulary and the gate keep as data: a
+tag's short name or alias (the shorthands above, and the gate's `tagSpellings`), a sign (`core/tagname-sigil-map.js`),
+and a word's named spelling (a positional item with a `name`). Each has one key, `tag:<name>`, `sign:<sign>` or
+`word:<tag>.<name>`, which a row lists in `found`. A spelling found with no row fails the check, and so does a row whose
+spelling is found no more. A second spelling written in code rather than data (a setting's other name, a value's other
+word) is a row held by hand, whose `where` names the code that reads it: the check cannot find a new one of its kind.
+
 ### Where a list tag's list stands on today's page (`list_element`)
 
 `endnotes` and `bibliography` declare `list_element`: the element that holds, on today's page, the list

@@ -277,7 +277,55 @@ kase('a picture a page shows that is not there is said, whatever another page li
   try {
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
     assert.equal(r.code, 0, r.err);
-    assert.match(r.err, /referenced asset "chart\.png" not found/, `the missing picture is said: ${r.err}`);
+    // In the sentence every build says, on the page's run (reply 42-107, question 1): it names no folder of the computer,
+    // so the built page's record holds it, as a page `render` makes does.
+    assert.match(r.err, /chart\.emd\n[^\n]*warning +chart\.emd names chart\.png: file not found; the page shows it missing/,
+      `the missing picture is said once, under the page's file: ${r.err}`);
+    assert.equal((r.err.match(/names chart\.png: file not found/g) ?? []).length, 1, `once: ${r.err}`);
+    assert.doesNotMatch(r.err, /not found under|will 404/, `in no sentence of its own: ${r.err}`);
+    const page = readFileSync(join(dir, 'out', 'chart.html'), 'utf8');
+    assert.match(page.match(/<script data-enscribe-diagnostics>([\s\S]*?)<\/script>/)?.[1] ?? '', /chart\.emd names chart\.png: file not found/,
+      'the built page\'s record holds it');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// The same sentence where a website holds a book, a footer, a name written from `/` and a picture in PDF (the review of
+// site-says-once, hand-over 2): said once on the run that shows it, in each page's record that run writes.
+kase('a book, a footer, a name from / and a PDF: a website says each file that is not there once, on its run', () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<footer src="footer.emd" />\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="deep/page.emd" | Deep>\n<item src="tides.emd" | Tides>\n</nav>\n',
+    'home.emd': 'Words of the home page.\n\n<fig src=/pics/top.png | From the top.>\n\n<fig src=gone.pdf | A picture in PDF.>\n',
+    'deep/page.emd': 'Words of a page one folder down.\n',
+    'footer.emd': 'The footer.\n\n<fig src=badge.png | The badge.>\n',
+    'tides.emd': '<meta book>\n<title | Tides>\n</meta>\n\n<chapter | One>\n\n<fig src=gull.png | A gull.>\n\n<chapter | Two>\n\n<fig src=gull.png | The gull again.>\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const once = (words) => assert.equal((r.err.match(new RegExp(words.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), 'g')) ?? []).length, 1, `said once, "${words}": ${r.err}`);
+    once('tides.emd names gull.png: file not found; the page shows it missing');
+    once('footer.emd names badge.png: file not found; the page shows it missing');
+    once('home.emd names /pics/top.png: file not found (a name that starts with / is looked for in the project\'s folder');
+    once('home.emd names gone.pdf: file not found; the page shows it missing');
+    // Every page of the book holds the book's run in its record, the chapters' own among them.
+    const recordOf = (html) => html.match(/<script data-enscribe-diagnostics>([\s\S]*?)<\/script>/)?.[1] ?? '';
+    const chapters = readdirSync(join(dir, 'out')).filter((f) => f.endsWith('.html'))
+      .map((f) => readFileSync(join(dir, 'out', f), 'utf8')).filter((html) => /A gull\.|The gull again\./.test(html));
+    assert.equal(chapters.length, 2, 'the two chapter pages');
+    for (const html of chapters) assert.match(recordOf(html), /tides\.emd names gull\.png: file not found/, 'each chapter page\'s record holds it');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a website\'s icon that is not there is said in the sentence every build says (reply 42-107, question 1)', () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website icon="logo.svg">\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n</nav>\n',
+    'home.emd': 'Words of the home page.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    assert.match(r.err, /site\.emd names the icon logo\.svg: file not found; the top bar shows none/, `the icon is said: ${r.err}`);
+    assert.doesNotMatch(r.err, /not found under|renders without it/, `in no sentence of its own: ${r.err}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

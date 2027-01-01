@@ -35,6 +35,7 @@ import { makeInternalMarker, isEnscribeTag } from '../../core/tag.js';
 import { walkReplace } from '../../core/walkers/walk-replace.js';
 import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_MINIPAGE_SUBRUN } from '../../core/file-data-keys.js';
 import { parseCiteInterior, mergeKwargLocators } from '../lib/cite-items.js';
+import { retiredForm, retiredWords, RETIRED_RULE } from '../lib/retired-spellings.js';
 import { extractPlainText } from '../lib/ast-helpers.js';
 import { educateProse } from '../smart-typography.js';
 
@@ -164,8 +165,16 @@ export function enscribeCiteResolution({ smartTypography = true } = {}) {
       let malformed = [];
       if (typeof node.rawArgs === 'string' && node.rawArgs.trim() !== '') {
         const parsed = parseCiteInterior(node.rawArgs);
-        if (parsed.kind === 'legacy') items = parsed.keys.map((key) => ({ key, prefix: '', locator: '', label: '', suffix: '' }));
-        else { items = parsed.items; malformed = parsed.malformed; }
+        if (parsed.kind === 'legacy') {
+          items = parsed.keys.map((key) => ({ key, prefix: '', locator: '', label: '', suffix: '' }));
+          // Keys with no `@` are a retired form (Ariel, 1 January 2027, "X5: Yes. Requires @."): read as the keys, and
+          // said once for the tag, as it is to be written (packages/ehtml/SPEC.md, "A spelling that is retired").
+          const retired = retiredForm('cite', '<cite key>');
+          if (retired && parsed.keys.length) {
+            const now = `<cite ${parsed.keys.map((key) => `@${key}`).join('; ')}>`;
+            file?.message?.(retiredWords(`<cite ${node.rawArgs.trim()}>`, null, now, retired.until), node, RETIRED_RULE);
+          }
+        } else { items = parsed.items; malformed = parsed.malformed; }
       } else {
         items = extractCiteKeys(node).map((key) => ({ key, prefix: '', locator: '', label: '', suffix: '' }));
       }
@@ -173,6 +182,16 @@ export function enscribeCiteResolution({ smartTypography = true } = {}) {
       // The kwarg long form (page=/chapter=/…, prefix=, suffix=) merges onto a
       // single-item cite; conflicts and multi-item ambiguity flag, never guess.
       const merged = mergeKwargLocators(items, node.kwargs);
+      // A locator given as a setting is a retired form (Ariel, 1 January 2027, "X7: Yes to the first only."): merged as
+      // before, and said, with the words to write (the field's pattern, with this citation's key and value).
+      if (merged.conflicts.length === 0 && merged.items.length === 1) {
+        for (const [name, value] of Object.entries(node.kwargs ?? {})) {
+          const retired = retiredForm('cite', `${name}=`);
+          if (!retired) continue;
+          const now = retired.now.replace('key', merged.items[0].key).replace('N', String(value));
+          file?.message?.(retiredWords(`${name}=${value}`, 'cite', now, retired.until), node, RETIRED_RULE);
+        }
+      }
       items = merged.items;
       for (const conflict of merged.conflicts) {
         file?.message?.(`cite-resolution: ${conflict}`, node);

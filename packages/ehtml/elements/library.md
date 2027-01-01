@@ -130,7 +130,7 @@ shorthand_examples:
       A BibTeX library block in its canonical <data> wrapper (§Placement —
       a <library> loads only from inside <data>). The parser reads the
       entries and registers goodall2024 and darwin1859 in the citation
-      registry. Citations elsewhere (e.g., <cite goodall2024>) resolve
+      registry. Citations elsewhere (e.g., <cite @goodall2024>) resolve
       against these entries. The block itself produces no rendered output.
   - source: |
       <data>
@@ -264,7 +264,7 @@ The canonical shape:
 </meta>
 
 <section | Body>
-The argument is supported by <cite goodall2024>.
+The argument is supported by <cite @goodall2024>.
 
 <data>
   <library format=bibtex>

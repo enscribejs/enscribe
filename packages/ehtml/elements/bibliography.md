@@ -147,7 +147,7 @@ citation registry, which `<library>` fills: inline entries or an external
 
 ```
 <section | Body>
-Cited reference <cite goodall2024>.
+Cited reference <cite @goodall2024>.
 
 <bibliography />
 
@@ -176,7 +176,7 @@ Same, with inline entries instead of an external source.
 
 ```
 <section | Body>
-Cited reference <cite goodall2024>.
+Cited reference <cite @goodall2024>.
 
 <bibliography | Cited Works>
 

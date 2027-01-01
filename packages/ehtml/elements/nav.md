@@ -14,6 +14,7 @@ enscribe_attributes:
   classes:
     maps_to: class
 content:
+  becomes: pages
   shape:
     - element: item
       required: false

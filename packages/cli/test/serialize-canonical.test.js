@@ -509,9 +509,10 @@ function contentHoldingABlockTakesTheLongForm() {
 // tags still goes one child per line, where a lone block tag reads back as itself.
 function contentOfTagsThatSitInALineIsPipeContent() {
   const text = (value) => ({ type: 'text', value });
+  // A <dt> stands only in a <dl> (the reader does not read one anywhere else), so the term is written in its list.
   const dt = makeTag('dt', [makeTag('kbd', [text('Ctrl')]), makeTag('kbd', [text('V')])]);
   for (const target of TARGETS) {
-    const written = serializeCanonical({ type: 'root', children: [dt] }, { target });
+    const written = serializeCanonical({ type: 'root', children: [makeTag('dl', [dt])] }, { target });
     assert.ok(written.includes('<dt | <kbd | Ctrl><kbd | V>>'), `two <kbd> in a <dt> are written as pipe content (target ${target}): ${JSON.stringify(written)}`);
     const back = findTag(liftToCanonicalMdast(written), 'dt');
     assert.deepEqual(back?.content?.map((n) => n.tagname ?? n.type), ['kbd', 'kbd'], `…and read back as the <dt>'s two <kbd> (target ${target}): ${JSON.stringify(written)}`);

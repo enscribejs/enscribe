@@ -174,13 +174,12 @@ content:
     <config>-shaped kwargs (e.g. citation-style) on <meta> get a
     "did you mean <config>?" misuse hint.
 
-    NOTE on <abstract>: an <abstract> tag is the *its own element*, not
-    a child of <meta> — descriptive but distinct from descriptive
-    metadata. The vocabulary entry for <abstract> is not yet written
-    (filed as a finding in GitHub Issues). Until that entry exists,
-    documents that include an abstract should author it as <abstract>
-    outside <meta>; in <meta>, the key 'abstract' is NOT in the
-    allowlist and would be dropped with a diagnostic.
+    NOTE on <abstract>: an <abstract> is an element of its own, with
+    its own entry (abstract.md). It stands at the top of a file, or in
+    the <meta>, which names it among the tags an author writes there
+    (shape-tokens.md, "What a holder names"). The setting `abstract=`
+    on <meta> is NOT in the allowlist and is dropped with a diagnostic:
+    write the abstract as an <abstract> tag.
 jats_counterpart:
   element: 'article-meta, book-meta, or book-part-meta'
   notes: |
@@ -385,7 +384,7 @@ When both the container shorthand and `<meta>`'s `<title>` are present, the stru
 - `<date>` — date (multiple allowed; type kwarg distinguishes publication, submission, etc.).
 - `<doi>`, `<license>`, `<lang>`, `<version>`, `<keywords>` — additional document-descriptive metadata. The kwarg forms (`doi=`, `license=`, etc.) lift to these child tags at the gate; the child-tag forms are authored directly. (Vocabulary entries for the names without existing `.md` files in `packages/ehtml/elements/` are filed as findings in GitHub Issues.)
 
-**Not in `<meta>`:** `<abstract>` is its own tag, distinct from descriptive metadata; an `<abstract>` vocabulary entry is filed as a separate finding. Operational content (configuration, references) does not go in `<meta>`; it goes in `<config>` or `<data>` respectively.
+**`<abstract>`** is its own tag, with its own entry (`abstract.md`): an author writes it at the top of the file or in the `<meta>`, which names it; a setting `abstract=` is not read. **Not in `<meta>`:** operational content (configuration, references) does not go in `<meta>`; it goes in `<config>` or `<data>` respectively.
 
 ## What does NOT go in `<meta>`
 

@@ -29,7 +29,7 @@ import { ENSCRIBE_STRICT_MODE } from '../../core/file-data-keys.js';
 // The constructs that begin a block, by their names in micromark, CommonMark's and GFM's (remark-math's display block is
 // read nowhere: parser/index.js, MARKDOWN_DISPLAY_CONSTRUCTS). A cell has
 // none of them (table.md, "What 'parse' means").
-export const CELL_BLOCK_CONSTRUCTS = Object.freeze([
+const CELL_BLOCK_CONSTRUCTS = Object.freeze([
   'headingAtx', 'setextUnderline', 'list', 'blockQuote', 'codeFenced', 'codeIndented', 'thematicBreak', 'htmlFlow',
   'table', 'gfmFootnoteDefinition',
 ]);

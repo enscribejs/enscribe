@@ -94,7 +94,7 @@ function flag(tagName, text, node) {
 
 /** An opener left open, as typed: its characters, at its place. @param {object} node @returns {object} */
 function typedOpener(node) {
-  const text = { type: 'text', value: node.opener ?? `<${node.tagname}>`, data: { verbatim: true } };
+  const text = { type: 'text', value: node.opener, data: { verbatim: true } };
   if (node.position) text.position = node.position;
   return text;
 }

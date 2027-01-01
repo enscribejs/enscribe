@@ -628,7 +628,7 @@ const _article = Object.freeze({
       {
         "name": "enscribeArticleStructuring",
         "runs_before": "enscribeInterpreter",
-        "purpose": "Reads <meta type=article> (or <meta> with no type, defaulting to\narticle) and generates the <article> wrapper plus\n<article-front>/<article-body>/<article-back> regions. Promotes\n<title>/<subtitle> in <meta> to <article-title>/<article-subtitle>.\nHonors explicit <article> if the author wrote it. See\nnotes/specs/pipeline.md for the full pipeline.\n",
+        "purpose": "Reads <meta type=article> (or <meta> with no type, defaulting to\narticle) and generates the <article> wrapper plus\n<article-front>/<article-body>/<article-back> regions. Promotes\n<title>/<subtitle> in <meta> to <article-title>/<article-subtitle>.\nAn <article> the author writes is shown as typed before it runs\n(title-block.js). See notes/specs/pipeline.md for the full pipeline.\n",
       },
     ],
     "_sourceFile": "article.md",
@@ -1946,7 +1946,7 @@ const _book = Object.freeze({
       {
         "name": "enscribeBookStructuring",
         "runs_before": "enscribeInterpreter",
-        "purpose": "Reads <meta type=book> and generates the <book> wrapper plus\n<book-front>/<book-body>/<book-back> regions. Promotes\n<title>/<subtitle> in <meta> to <book-title>/<book-subtitle>.\nExpands book-part shorthands (<chapter>, <part>, <appendix>, etc.)\nto <book-part book-part-type=\"...\">. Honors explicit <book> if\nthe author wrote it. See notes/specs/pipeline.md for the full pipeline.\n",
+        "purpose": "Reads <meta type=book> and generates the <book> wrapper plus\n<book-front>/<book-body>/<book-back> regions. Promotes\n<title>/<subtitle> in <meta> to <book-title>/<book-subtitle>.\nExpands book-part shorthands (<chapter>, <part>, <appendix>, etc.)\nto <book-part book-part-type=\"...\">. A <book> the author writes is\nshown as typed before it runs (title-block.js). See\nnotes/specs/pipeline.md for the full pipeline.\n",
       },
     ],
     "_sourceFile": "book.md",

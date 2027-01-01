@@ -201,6 +201,15 @@ export async function run_tests() {
       'book-slash.emd': '<meta>\n<title | Tea>\n</meta>\n\n<book />\n\nWords about tea.\n',
       // An <article> written around words inside a box (the review's M2): the words stay.
       'box.emd': '<meta>\n<title | Boxes>\n</meta>\n\n<minipage #mp:one -numbered>\n<article>\nWords inside the box.\n</article>\n</minipage>\n',
+      // At the top of a chapter's own file and of a section's own file: the file's words are spliced in first.
+      'in-parts.emd': '<meta book>\n<title | Leaves>\n</meta>\n\n<chapter src=ch.emd | One>\n',
+      'ch.emd': '<article | Chapter words>\n\nWords of the chapter.\n',
+      'in-section.emd': '<meta>\n<title | Tea>\n</meta>\n\n<section src=sec.emd | Brewing>\n',
+      'sec.emd': '<book #b>\n\nWords of the section.\n',
+      // One written in the words of one written: each is the author's.
+      'nested.emd': '<meta>\n<title | Tea>\n</meta>\n\n<article>\n<article | Inner>\n\nWords.\n</article>\n',
+      // A <book> written around a book's chapters, with the kind in the <meta>: its words stay, read inside it.
+      'book-wrap.emd': '<meta book>\n<title | Leaves>\n</meta>\n\n<book>\n<chapter | One>\n\nWords of one.\n</book>\n',
     });
     const KIND = (tag) => new RegExp(`<${tag}> is no tag to write: a document's kind is its <meta>'s, as <meta ${tag}>, so the tag is shown as typed\\.`);
     const saidOnce = (r, tag, what) => {
@@ -237,9 +246,24 @@ export async function run_tests() {
       }
       const box = enscribe('render', join(dir, 'box.emd'), '--fragment', '--no-embed');
       assert.ok(box.out.includes('Words inside the box.') && box.out.includes('&#x3C;article>'), `an <article> with words in a box keeps them, shown as typed: ${box.out.slice(0, 300)}`);
-      // A box's words are read in a run of their own, whose warnings are lost with it (#958, the minipage line): the
-      // page shows the tag as typed, and the run does not say it. When #958 is mended this is `saidOnce`.
-      assert.doesNotMatch(box.err, KIND('article'), `in a box: the box's run keeps its warning (#958): ${box.err}`);
+      // A box's words are read in a run of their own, whose warnings are lost (#958, the minipage line): the page shows
+      // the tag as typed, and the run does not say it. When #958 is mended this is `saidOnce`.
+      assert.doesNotMatch(box.err, KIND('article'), `in a box: the box's run loses its warning (#958): ${box.err}`);
+      const inParts = enscribe('render', join(dir, 'in-parts.emd'), '--fragment', '--no-embed');
+      assert.ok(inParts.out.includes('&#x3C;article | Chapter words>') && inParts.out.includes('Words of the chapter.'),
+        `at the top of a chapter's own file: shown as typed: ${inParts.out.slice(0, 400)}`);
+      saidOnce(inParts, 'article', 'at the top of a chapter\'s own file');
+      const inSection = enscribe('render', join(dir, 'in-section.emd'), '--fragment', '--no-embed');
+      assert.ok(inSection.out.includes('&#x3C;book #b>') && inSection.out.includes('Words of the section.'),
+        `at the top of a section's own file: shown as typed: ${inSection.out.slice(0, 400)}`);
+      saidOnce(inSection, 'book', 'at the top of a section\'s own file');
+      const nested = enscribe('render', join(dir, 'nested.emd'), '--fragment', '--no-embed');
+      assert.ok(nested.out.includes('&#x3C;article | Inner>') && nested.out.includes('Words.'), `the inner one is shown as typed: ${nested.out}`);
+      assert.equal((nested.err.match(new RegExp(KIND('article').source, 'g')) ?? []).length, 2, `each is said once: ${nested.err}`);
+      const bookWrap = enscribe('render', join(dir, 'book-wrap.emd'), '--fragment', '--no-embed');
+      assert.ok(bookWrap.out.includes('&#x3C;book>') && bookWrap.out.includes('&#x3C;/book>') && bookWrap.out.includes('Words of one.'),
+        `a <book> around chapters is shown as typed, its words inside it: ${bookWrap.out.slice(0, 400)}`);
+      saidOnce(bookWrap, 'book', 'a <book> around chapters');
       console.log('PASS: every <article> and <book> an author writes is shown as typed, and the run says once that the kind is the <meta>\'s');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
@@ -538,6 +562,8 @@ export async function run_tests() {
           assert.equal(r.code, 0, `export exits 0: ${r.err}`);
           const qmd = readFileSync(join(dir, `${name}.qmd`), 'utf8');
           assert.ok(qmd.includes(typed), `${name}: written as typed (${typed}):\n${qmd}`);
+          // No row of the export's table speaks for a tag so marked (pandoc-export.js, typedEcho): the run said why.
+          assert.doesNotMatch(r.err, /in a mark|never closed/, `${name}: the export says nothing of its own of it: ${r.err}`);
         }
         console.log('PASS: the export writes a <title> outside <meta>, <article | Tea> and an <article> opener alone as typed, as the page shows them');
       } finally { rmSync(dir, { recursive: true, force: true }); }

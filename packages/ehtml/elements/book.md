@@ -122,8 +122,9 @@ related_plugins:
       <book-front>/<book-body>/<book-back> regions. Promotes
       <title>/<subtitle> in <meta> to <book-title>/<book-subtitle>.
       Expands book-part shorthands (<chapter>, <part>, <appendix>, etc.)
-      to <book-part book-part-type="...">. Honors explicit <book> if
-      the author wrote it. See notes/specs/pipeline.md for the full pipeline.
+      to <book-part book-part-type="...">. A <book> the author writes is
+      shown as typed before it runs (title-block.js). See
+      notes/specs/pipeline.md for the full pipeline.
 ---
 
 # `<book>`
@@ -194,7 +195,7 @@ The eHTML vocabulary is uniform; the shorthand layer provides familiar names. Se
 
 ## Attributes
 
-`numbering-style` and `note-position` work as for `<article>` — `note-position` is the `bottom`/`margin` render mode. Collecting notes per chapter is `note-scope=chapter` (a book's default) with per-note `placement`, not a `note-position` value.
+As for `<article>`, an author writes no settings on a `<book>`, and the two this entry lists are not read on it. The notes' render mode, `bottom` or `margin`, is set with `<config note-position=…>` (`config.md`). Collecting notes per chapter is `note-scope=chapter` (a book's default) with per-note `placement`, not a `note-position` value.
 
 Sub-classification within the book category (monograph, edited-volume, textbook, etc.) is not currently exposed as an attribute. JATS export will need this distinction eventually; the kwarg will be added back at that point.
 
@@ -264,7 +265,7 @@ Chapter A content.
 Chapter B content.
 ```
 
-On `<meta>` only the `type` (article/book/...) kwarg is available; the explicit `<book>` form is used when you need to set additional attributes (id, classes, numbering-style) on the container itself.
+A book's kind is written in its `<meta>`, `<meta book>`. A `<book>` the author writes is shown as typed ("A `<book>` the author writes"), and a setting of the whole book goes in `<config>`.
 
 **Book with appendices.**
 

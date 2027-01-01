@@ -405,9 +405,12 @@ const typed = (value) => ({ type: 'text', value, literal: true });
 /**
  * A tag as the page shows it typed, round what the parser did read of it: a tag the vocabulary does not hold, an item
  * outside a list, or a tag marked to be shown as typed where it has no meaning (core/as-typed.js), as the page writes each
- * (interpret-plugin.js, makeUnknownElement).
+ * (interpret-plugin.js, makeUnknownElement). No row of the table speaks for a marked one: the run said why.
  */
 function typedEcho(n) {
+  // An opener left open that is so marked (an `<article #x>` alone): its characters, as the page writes them
+  // (handlers/parser-errors.js, typedOpener).
+  if (n.type === 'enscribeTagError') return [typed(n.opener)];
   const echo = unknownTagEcho(n);
   return echo.whole !== undefined ? [typed(echo.whole)] : [typed(echo.open), ...children(n), typed(echo.close)];
 }
@@ -1732,8 +1735,7 @@ function mapNode(n, at) {
   }
   // A tag shown as typed where it has no meaning (core/as-typed.js): written as the page shows it, with what it holds;
   // the run said why when it read the document.
-  // (An opener left open that is so marked is a flag, and written as typed with the flags: contentOf.)
-  if (n.type === 'enscribeTag' && isShownAsTyped(n)) return mapNodes(typedEcho(n), at);
+  if (isShownAsTyped(n)) return mapNodes(typedEcho(n), at);
   // In the flow after a part (an article's appendix, a book's chapter), a title, subtitle, author or <meta>
   // is the part's.
   if (at.doc.partOpen && !at.nested && !at.inMeta) refusePartMeta(n, at.doc.partOpen, at);

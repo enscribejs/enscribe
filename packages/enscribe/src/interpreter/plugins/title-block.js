@@ -4,10 +4,10 @@
 //
 // The step after the gate. The title block is the document's first <meta> at its top level (titleBlockOf). A <title>
 // written at the document's top level, outside its <meta> and before its first part, is no title: it is shown as typed
-// where it stands (core/as-typed.js), and the run says that a title goes in <meta>. So is an <article> or a <book> with
-// words after its bar: the words are no title. A line of the <meta> that holds a title is read as its tags, so the
-// structuring finds the title among the <meta>'s own tags. A title block holds one title: each title tag after the first
-// is shown under it and said here, at its place. The title's plain words go on the run's file (ENSCRIBE_TITLE), which
+// where it stands (core/as-typed.js), and the run says that a title goes in <meta>. So is every <article> and <book> an
+// author writes, and the run says that the kind is the <meta>'s. A line of the <meta> that holds a title is read as its
+// tags, so the structuring finds the title among the <meta>'s own tags. A title block holds one title: each title tag
+// after the first is shown under it and said here, at its place. The title's plain words go on the run's file (ENSCRIBE_TITLE), which
 // the tab and a website's name read after the run, and beside them the title block's `slug`, a website page's fixed name
 // (ENSCRIBE_SLUG), which its name reads (settlePageNames).
 //
@@ -16,7 +16,7 @@
 // are no document; nor is a table's cell, whose reading runs the gate alone (parse-inline.js, cellReaderOf).
 
 import { isEnscribeTag } from '../../core/tag.js';
-import { markAsTyped, isShownAsTyped } from '../../core/as-typed.js';
+import { markAsTyped } from '../../core/as-typed.js';
 import { ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../../core/file-data-keys.js';
 import { titleBlockOf } from '../lib/classify-doc-type.js';
 import { isTitleTag, titlesOutsideMeta, titleLinesAsTags, titleOfMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, kindIsTheMetas, KIND_OUTSIDE_RULE } from '../lib/section-kinds.js';
@@ -38,14 +38,13 @@ const ONE_OF_EACH = new Set((VOCABULARY.meta?.content?.shape ?? [])
   .map((field) => field.element));
 const isPart = (node) => isEnscribeTag(node, 'book-part');
 const KINDS_AS_TAGS = ['article', 'book'];
-/** The `<article>`s and `<book>`s an author wrote, anywhere in the tree, not one shown as typed already: at this step,
- *  before the structuring makes its own, every one is the author's. One written as an opener alone, `<article #x>`, the
- *  reader left open (its flag, with NO_CLOSING_TAG): it is the author's too, and its closer was never to come. */
+/** The `<article>`s and `<book>`s an author wrote, anywhere in the tree: at this step, before the structuring makes its
+ *  own, every one is the author's. One written as an opener alone, `<article #x>`, the reader left open (its flag, with
+ *  NO_CLOSING_TAG): it is the author's too, and its closer was never to come. */
 function writtenArticlesAndBooks(node, found = []) {
   for (const child of [...(node?.children ?? []), ...(Array.isArray(node?.content) ? node.content : [])]) {
-    const written = isEnscribeTag(child, KINDS_AS_TAGS)
-      || (child?.type === 'enscribeTagError' && child.error === NO_CLOSING_TAG && KINDS_AS_TAGS.includes(child.tagname));
-    if (written && !isShownAsTyped(child)) found.push(child);
+    if (isEnscribeTag(child, KINDS_AS_TAGS)
+      || (child?.type === 'enscribeTagError' && child.error === NO_CLOSING_TAG && KINDS_AS_TAGS.includes(child.tagname))) found.push(child);
     writtenArticlesAndBooks(child, found);
   }
   return found;

@@ -120,9 +120,10 @@ What the run says, at the tag:
 - an `<article>` or a `<book>`, however it is written (`<article | Tea>`, `<article>…</article>`, `<book #b>` alone):
   `<article> is no tag to write: a document's kind is its <meta>'s, as <meta article>, so the tag is shown as typed.`
   (kind `meta:kind-outside`); before, words after its bar or inside it were taken as the title, and lost where the
-  `<meta>` gave one. One in a line of text is not read there: the reader shows it as typed and says so, in its own words
-  (`enscribe:not-read`; `shorthand-syntax.md`, "What each place reads"). One in a box is shown as typed and not said:
-  a box's run keeps its warnings (#958);
+  `<meta>` gave one. One anywhere but at the top of a file (in a tag's words, a quotation, a list item, a line of text)
+  is not read there: the reader shows it as typed and says so, in its own words (`enscribe:not-read`;
+  `shorthand-syntax.md`, "What each place reads"). One in a box is shown as typed and not said: a box's words are read
+  in a run of their own, whose warnings are lost (#958);
 - a part titled in two places, at its file's `<meta>`: `this part's title is "One", from its entry, so the title its own
   file gives is shown as typed. Write the title in one of the two places.` (kind `assembly:second-title`).
 

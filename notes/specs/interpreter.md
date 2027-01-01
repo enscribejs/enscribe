@@ -2955,7 +2955,7 @@ it draws its page warning and says nothing, as every handler does.
 | `unknown tag <x>` | `enscribe:unknown-tag` | A tag is not in the vocabulary (at the tag) |
 | `handler error [<x>]: …` | `enscribe:handler-error` | A handler threw an exception (at the tag) |
 | `a <title> outside <meta> is no title, so it is shown as typed. Write the title inside <meta>.` | `meta:title-outside` | A `<title>` at a file's top level outside its `<meta>` (at the tag; `title.md`, "A title is written in one place") |
-| `<article> is no tag to write: a document's kind is its <meta>'s, as <meta article>, so the tag is shown as typed.` (or `<book>`, `<meta book>`) | `meta:kind-outside` | An `<article>` or a `<book>` an author writes, however it is written, but in a line of text, where the reader says it (at the tag; `article.md`, "An `<article>` the author writes") |
+| `<article> is no tag to write: a document's kind is its <meta>'s, as <meta article>, so the tag is shown as typed.` (or `<book>`, `<meta book>`) | `meta:kind-outside` | An `<article>` or a `<book>` an author writes, however it is written, at the top of a file or in the words of one written there (elsewhere the reader says it, `enscribe:not-read`; in a box it is not said, #958) (at the tag; `article.md`, "An `<article>` the author writes") |
 | `this part's title is "One", from its entry, so the title its own file gives is shown as typed. …` | `assembly:second-title` | A part titled by its entry and by its own file's `<meta>` (at the file's `<meta>`) |
 | `document type "…" is not handled by enscribeArticleStructuring; skipping structural wrapping` | `article-structuring:doc-type-skipped` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3; at the `<meta>`) |
 

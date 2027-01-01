@@ -314,6 +314,10 @@ A theme reaches the compartments through its colour and size tokens (`--enscribe
 them, and through the parts they name: `emd-caption::part(label)`. A rule that names a tag inside a
 compartment does not reach it.
 
+**Not the page's frame.** A book's lists, its foot links, its arrows and its paging belong to no tag, so the library
+writes none of them: it reads a book as a page of a book (`book-navigation.md`, "A book written in HTML, in the
+browser"; reply 39-128).
+
 **In the page, what a link leads to.** A link cannot reach an element inside a compartment. So the parts
 Enscribe adds that a link leads to stand in the page, as ordinary children of a tag, marked as Enscribe's
 (`data-emd-added`) so that reading the document again skips them:

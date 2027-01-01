@@ -41,6 +41,8 @@ What it is for, in Ariel's words: "I think implementing this idea should simplif
 - Code and its output: "For code, we need to think about both code and code output. In addition, we will need to think about allowing code to create content like `r 2*side_length` or "The value is `r value` +/- `r range/2`."" (1:27 PM)
 - Whether a callout keeps an optional title.
 - The names "labeled" and "embedded" for two of the answers, which the project manager proposed: Ariel has not objected to them, and has not confirmed them.
+- Running code inside a document. Ariel's position: Enscribe is a static document format by choice, and the third answer to "Where does the body come from?", computed by running code, is a place held for later: "Yup. These issues is why I've completely avoided it for new and focused on Enscribe as a static document format. I also feel that has value of its own. / But I've kept in the back of my mind that it will be possible to enable self-referential Javascript at some point." (2:18 PM; reply 36-34)
+- Five kinds of content that are still written as settings: a title on an exhibit, the subtitle in `<meta>`, an author's or an editor's name, an affiliation, and the text before and after a citation. The rule is decided: content is not a setting ("we are using kwargs for settings but not content", 9:48 AM), and it is to hold everywhere (9:52 AM). Whether these five follow now is asked of Ariel (reply 36-34).
 
 ## Ariel's principles
 

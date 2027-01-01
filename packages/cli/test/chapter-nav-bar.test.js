@@ -1,9 +1,11 @@
-// The paging view keeps each chapter's own foot links (notes/specs/book-navigation.md, "The opt-in paging view"; #996).
-// In a real browser, on a numbered book of the test's own built as one page with --toc --chapter-nav: the chapter shown
-// has one link to the previous chapter and one to the next, each naming its chapter as every list does (the number and
-// the title in their own elements; a note in the title is no word of it), and following one shows that chapter. With
-// page-navigation off, the paging view shows no such links; with the chapter rail off too, the page offers no way to a
-// hidden chapter, so it is not paged. Skipped, by the one rule for a test with no browser (#874;
+// A book built as one file shows one chapter at a time, by default (notes/specs/book-navigation.md, "A book built as one
+// file"; #996; replies 39-122 and 39-123). In a real browser, on a numbered book of the test's own built as one page
+// with no option: the chapter shown has one link to the previous chapter and one to the next, each naming its chapter
+// as every list does (the number and the title in their own elements; a note in the title is no word of it), and its
+// two arrows, and following a link shows that chapter. No words are lost: find-in-page finds a hidden chapter's words
+// and shows it, printing prints every chapter, and with scripts off the book is one scroll. `-one-chapter-at-a-time`
+// gives one scroll. With page-navigation off, the paging view shows no such links; with the chapter rail off too, the
+// page offers no way to a hidden chapter, so it is not paged. Skipped, by the one rule for a test with no browser (#874;
 // delivery-browser.mjs, browserToUse).
 
 import assert from 'node:assert/strict';
@@ -28,23 +30,25 @@ const shown = () => ({
     .map((a) => [a.classList.contains('enscribe-chapter-prev') ? 'prev' : 'next',
       a.querySelector('toc-num')?.textContent ?? null, a.querySelector('toc-title')?.textContent ?? a.textContent.trim()]),
   chapter: [...document.querySelectorAll('book-part')].filter((p) => p.getClientRects().length).map((p) => p.id),
+  arrows: [...document.querySelectorAll('a.enscribe-chapter-arrow')].filter((a) => a.getClientRects().length).map((a) => a.getAttribute('aria-label')),
+  whole: [...document.querySelectorAll('.enscribe-chapter-showall')].filter((b) => b.getClientRects().length).map((b) => b.textContent),
 });
 
 export async function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-chapter-nav-bar-'));
   let browser = null;
   try {
-    for (const [name, config] of [['book', ''], ['quiet', 'page-navigation=false '], ['bare', 'chapter-nav=false page-navigation=false ']]) {
+    for (const [name, config, words] of [['book', '', []], ['scroll', '', ['--one-chapter-at-a-time=false']], ['quiet', 'page-navigation=false ', []], ['bare', 'chapter-nav=false page-navigation=false ', []]]) {
       writeFileSync(join(dir, `${name}.emd`), BOOK(config));
-      const r = spawnSync(process.execPath, [CLI, 'build', `${name}.emd`, '--toc', '--chapter-nav', '--single-page', '-o', `${name}.html`],
+      const r = spawnSync(process.execPath, [CLI, 'build', `${name}.emd`, '--single-page', ...words, '-o', `${name}.html`],
         { encoding: 'utf8', cwd: dir });
       assert.equal(r.status, 0, r.stderr);
     }
     const use = await browserToUse();
     if (!use) {
       console.log('SKIP: chapter-nav-bar in a real browser — no browser to run in (#874).');
-      console.log('      Human check: a numbered book built with --toc --chapter-nav --single-page, at its second chapter, '
-        + 'shows one "← 1 Wells" and one "3 Sand →".');
+      console.log('      Human check: a numbered book built with --single-page, at its second chapter, '
+        + 'shows one "← 1 Wells" and one "3 Sand →", and its two arrows.');
       return;
     }
     browser = await openBrowser(use.driver, use.executable);
@@ -63,7 +67,29 @@ export async function run_tests() {
       const got = await (await at('book', hash)).eval(shown);
       assert.deepEqual(got.chapter, [hash], `the paging view at #${hash} shows that chapter alone: ${JSON.stringify(got.chapter)}`);
       assert.deepEqual(got.links, links, `the paging view at #${hash} shows its chapter's own links, each once: ${JSON.stringify(got.links)}`);
+      assert.deepEqual(got.arrows, links.map(([dir, n, title]) => `${dir === 'prev' ? 'Previous' : 'Next'} chapter: ${n} ${title}`),
+        `and its own arrows, drawn as on a book's pages: ${JSON.stringify(got.arrows)}`);
     }
+    // Opened with no address: the first chapter, with "Show whole book", which shows every chapter.
+    const opened = await at('book', '');
+    assert.deepEqual((await opened.eval(shown)).chapter, ['sec:wells'], 'the file opens on its first chapter');
+    assert.deepEqual((await opened.eval(shown)).whole, ['Show whole book'], 'beside the chapter list, "Show whole book"');
+    await opened.click('.enscribe-chapter-showall');
+    assert.deepEqual((await opened.eval(shown)).chapter, ['sec:wells', 'sec:rain', 'sec:sand'], '"Show whole book" shows every chapter');
+    // No words are lost: find-in-page finds a hidden chapter's words and shows that chapter (a text fragment asks it as
+    // the browser's find does); printing prints every chapter; with scripts off the book is one scroll.
+    const found = await at('book', 'sec:wells:~:text=Sand%20dries');
+    assert.deepEqual((await found.eval(shown)).chapter, ['sec:sand'], 'finding "Sand dries" shows the chapter that holds it');
+    const printed = await at('book', 'sec:rain');
+    await printed.emulatePrint(true);
+    assert.deepEqual((await printed.eval(shown)).chapter, ['sec:wells', 'sec:rain', 'sec:sand'], 'printing prints every chapter');
+    const off = await browser.page(false, { script: false });
+    await off.setViewport({ width: 1280, height: 900 });
+    await off.goto(pathToFileURL(join(dir, 'book.html')).href);
+    assert.deepEqual((await off.eval(shown)).chapter, ['sec:wells', 'sec:rain', 'sec:sand'], 'with scripts off the book is one scroll');
+    // -one-chapter-at-a-time: one scroll, with no "Show whole book".
+    const scroll = await (await at('scroll', '')).eval(shown);
+    assert.deepEqual([scroll.chapter, scroll.whole], [['sec:wells', 'sec:rain', 'sec:sand'], []], `--one-chapter-at-a-time=false gives one scroll: ${JSON.stringify(scroll)}`);
     // Following the link to the next chapter shows it.
     const p = await at('book', 'sec:wells');
     await p.eval(() => [...document.querySelectorAll('a.enscribe-chapter-next')].find((a) => a.getClientRects().length).click());
@@ -76,7 +102,7 @@ export async function run_tests() {
     // The chapter rail off too: no way to a hidden chapter, so the book is not paged.
     const bare = await (await at('bare', 'sec:rain')).eval(shown);
     assert.deepEqual(bare.chapter, ['sec:wells', 'sec:rain', 'sec:sand'], `with no rail and no foot links every chapter stays shown: ${JSON.stringify(bare.chapter)}`);
-    console.log('PASS: chapter-nav-bar — the paging view shows each chapter\'s own prev/next links once, "1 Wells" with no note\'s number, they lead on, page-navigation off leaves none, and with no rail either the book is not paged (Tier 2, #996)');
+    console.log('PASS: chapter-nav-bar — a book built as one file shows one chapter at a time by default, with its own links and arrows, "1 Wells" with no note\'s number; no words are lost (find, print, scripts off); -one-chapter-at-a-time is one scroll; page-navigation off leaves no links, and with no rail either the book is not paged (Tier 2, #996)');
   } finally {
     if (browser) await browser.close();
     rmSync(dir, { recursive: true, force: true });

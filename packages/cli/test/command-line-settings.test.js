@@ -11,6 +11,9 @@
 //   (5) A book built as pages and a website: the setting reaches every page, over each page's own and its website's.
 //   (6) A live folder does not carry them: the build says so.
 //   (7) A setting given twice: the first stands, and the second is said and not used.
+//   (8) `--toc` and `--chapter-nav` are settings too (replies 39-120, 39-122): a bare `--toc` and `--toc=auto` are said;
+//       a bare `--chapter-nav` and `--no-chapter-nav`, which asked for one chapter at a time, are said with the setting
+//       that does it, `--one-chapter-at-a-time`; `--toc=true` is `<config +toc>`.
 //
 // Every input below was written for this test.
 
@@ -130,5 +133,24 @@ export async function run_tests() {
     assert.ok(twice.out.includes('Tufte') && !twice.out.includes('Modern theme'), 'the first theme stands');
     assert.match(twice.said, /--theme.*first stands.*modern/, `the second is said: ${twice.said}`);
     console.log('PASS: command-line-settings — a setting given twice: the first stands, and the second is said');
+  }
+
+  // (8)
+  {
+    const dir = write({ 'a.emd': ARTICLE() });
+    const bare = invoke(['render', join(dir, 'a.emd'), '--toc']);
+    assert.equal(bare.code, 0, bare.said);
+    assert.match(bare.said, /`--toc` sets nothing: a setting is written with its value, `--toc=true`/, `a bare --toc is said: ${bare.said}`);
+    const auto = invoke(['render', join(dir, 'a.emd'), '--toc=auto']);
+    assert.equal(auto.code, 0, auto.said);
+    assert.match(auto.said, /`toc` takes true or false, not `auto`/, `--toc=auto is said: ${auto.said}`);
+    const listed = invoke(['render', join(dir, 'a.emd'), '--toc=true']);
+    assert.ok(/<nav class="enscribe-contents"/.test(listed.out), '--toc=true gives the contents listing, as <config +toc> does');
+    for (const word of ['--chapter-nav', '--no-chapter-nav']) {
+      const paging = invoke(['render', join(dir, 'a.emd'), word]);
+      assert.equal(paging.code, 0, `${word} does not stop the command: ${paging.said}`);
+      assert.match(paging.said, /--one-chapter-at-a-time/, `${word} is said with the setting that does what it did: ${paging.said}`);
+    }
+    console.log('PASS: command-line-settings — --toc and --chapter-nav are settings: a bare --toc, --toc=auto, --chapter-nav and --no-chapter-nav are said');
   }
 }

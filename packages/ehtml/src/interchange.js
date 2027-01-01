@@ -11061,7 +11061,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "parse-error",
           "from": "parse-error",
-          "example": "Alpha <b | charlie \\z delta> bravo.",
+          "example": "Alpha <b | charlie> bravo ^{delta echo",
           "disposition": "degrades",
           "to": "text",
           "message": "What the parser could not read in a tag is written as typed; the page shows it in a mark (`??parse: …??`).",
@@ -24101,7 +24101,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "parse-error",
           "from": "parse-error",
-          "example": "Alpha <b | charlie \\z delta> bravo.",
+          "example": "Alpha <b | charlie> bravo ^{delta echo",
           "disposition": "degrades",
           "to": "text",
           "message": "What the parser could not read in a tag is written as typed; the page shows it in a mark (`??parse: …??`).",
@@ -34592,7 +34592,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "parse-error",
           "from": "parse-error",
-          "example": "Alpha <b | charlie \\z delta> bravo.",
+          "example": "Alpha <b | charlie> bravo ^{delta echo",
           "disposition": "degrades",
           "to": "text",
           "message": "What the parser could not read in a tag is written as typed; the page shows it in a mark (`??parse: …??`).",

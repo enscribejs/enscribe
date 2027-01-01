@@ -617,11 +617,11 @@ function stepTwoA() {
     assert.deepEqual(raws(dl.c[0][1]), ['<!-- after -->'], 'with the definition before it');
   });
   check('what Enscribe could not read is written as the page shows it, as typed, and said', () => {
-    const body = 'Alpha [the guide][g] bravo.\n\n[g]: https://example.org\n\nCharlie <b | delta \\z echo> foxtrot.\n\nGolf <list-item | *hotel*> and <span class="hl">india</span>.\n\nJuliet.\n\n<aside | This aside never closes.\n\nKilo words.\n';
+    const body = 'Alpha [the guide][g] bravo.\n\n[g]: https://example.org\n\nCharlie <b | delta ^{} echo> foxtrot.\n\nGolf <list-item | *hotel*> and <span class="hl">india</span>.\n\nJuliet.\n\n<aside | This aside never closes.\n\nKilo words.\n';
     const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd');
     // Pandoc's text as it reads: a word as it is, a space as one.
     const words = [...nodesOf(tree.blocks)].map((x) => (x.t === 'Str' ? x.c : x.t === 'Space' || x.t === 'SoftBreak' ? ' ' : x.t === 'Para' ? '\n' : '')).join('');
-    for (const w of ['[the', 'guide][g]', '\\z', '<list-item', '<span', 'class="hl">india</span>', '<aside', 'This aside never closes.', 'Kilo words.']) assert.ok(words.includes(w), `"${w}" in: ${words}`);
+    for (const w of ['[the', 'guide][g]', '^{}', '<list-item', '<span', 'class="hl">india</span>', '<aside', 'This aside never closes.', 'Kilo words.']) assert.ok(words.includes(w), `"${w}" in: ${words}`);
     assert.ok(nodesNamed(tree, 'Emph').some((x) => textOf(x).trim() === 'hotel'), 'what an unknown tag holds is read');
     // A reference link is text since Markdown's link syntax is not read (autolinks): as typed, unsaid.
     for (const id of ['parse-error', 'unknown-tag', 'tag-error']) assert.ok(reports.includes(message(id)), `${id}: ${JSON.stringify(reports)}`);

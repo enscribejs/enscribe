@@ -53,9 +53,9 @@ export function composeBookBody({ rail = '', content = '', prevNext = '', onThis
   // from its end up (page-parts/chapter-arrows.css; book-navigation.md, "The columns"; #970).
   const main = `<main class="enscribe-body">${content}${prevNext}${backToTop}${arrows}</main>`;
 
-  // #467: on the per-chapter surfaces the compiler's markMarginLayout (which stamps --margin + wraps
-  // in single-scroll) is stripped by extractBookPart, so a MARGIN book carries the class HERE instead
-  // — the shell delivers page-parts/margin.css to match (see publish-pages / injectBookNavStyles / website-shell).
+  // #467: on the per-chapter surfaces the page's layout is its frame's (renderChapter takes the chapter alone, not the
+  // layout the compiler's markMarginLayout marks), so a MARGIN book carries the class HERE, and the frame's styles bring
+  // page-parts/margin.css to match (bookFrameStyles; a website's head holds it for every page).
   // `bookNav.margin` is set from isMarginBook where the numbered tree is available. Non-margin books
   // leave it falsy → BOOK_LAYOUT is byte-identical to before. `bookNav.wide` is the book's `<config wide>`, else its
   // website's (resolveBookNavConfig → readWide), which the compiler's mark is stripped with too (page-columns.md, "The
@@ -165,6 +165,43 @@ export function bindBackToTop() {
 
 export const BACK_TO_TOP_JS = `(${bindBackToTop.toString()})();`;
 
+/**
+ * The styles a book's frame brings, from the book's settings (book-navigation.md, "What a chapter's page carries"): the
+ * return-to-cover masthead's (page-parts/book-home.css), and those of each list and control the book shows. One list
+ * for every surface that frames a book's page: the built pages' shell (publish-pages.js, pageShell) and the live book's
+ * head (injectBookNavStyles). (A website's head holds every book's: website-shell.js, universalHeadStyle.)
+ * @param {object} bookNav - the book's settings (book-scaffold.js, resolveBookNavConfig), with `margin` (isMarginBook)
+ * @returns {string[]} the stylesheets, in their order
+ */
+export function bookFrameStyles(bookNav) {
+  const css = [pagePart('book-home.css')];
+  // book-nav-depth.css styles the nested section list — needed at chapter-nav-depth>=2 AND for the
+  // combined nav (which renders the current chapter's sections). #459 part 2.
+  if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) css.push(pagePart('book-nav-depth.css'));
+  if (bookNav.backToTop) css.push(pagePart('back-to-top.css'));
+  if (bookNav.pageNavigation) css.push(pagePart('chapter-arrows.css'));   // #293 — same gate as the bottom prev/next bar
+  if (bookNav.combined) css.push(pagePart('combined-nav.css'));   // #459 part 2 — the expand/collapse layer
+  if (bookNav.margin) css.push(pagePart('margin.css'));   // #467 — the book+margin layering: the page's layout is its frame's (composeBookBody)
+  return css;
+}
+
+/**
+ * The scripts a book's frame brings, from the book's settings, as bookFrameStyles its styles: the rails' (scroll-spy,
+ * on-this-page), the back-to-top control's where the page runs it as a script, and the combined nav's (#459 part 2).
+ * The live book binds the back-to-top control itself on each view (bindBackToTop), so it asks without it.
+ * @param {object} bookNav - the book's settings
+ * @param {{ backToTop?: boolean }} [run] - `backToTop`: the page runs the control's script (the built pages)
+ * @returns {string[]} the scripts, in their order
+ */
+export function bookFrameScripts(bookNav, { backToTop = false } = {}) {
+  return [
+    pagePart('scroll-spy.js'),
+    pagePart('on-this-page.js'),
+    ...(backToTop && bookNav.backToTop ? [BACK_TO_TOP_JS] : []),
+    ...(bookNav.combined ? [COMBINED_NAV_JS] : []),
+  ];
+}
+
 /** Inject the active book-nav CSS as a single <style> in the document head — the live
  *  path, where chapter views are swapped via innerHTML (so they can't carry head CSS).
  *  Every book gets the return-to-cover masthead's CSS (page-parts/book-home.css, which a book's
@@ -176,15 +213,7 @@ export const BACK_TO_TOP_JS = `(${bindBackToTop.toString()})();`;
 export function injectBookNavStyles(bookNav, doc) {
   const d = doc || (typeof document !== 'undefined' ? document : null);
   if (!d) return;
-  const css = [pagePart('book-home.css')];
-  // book-nav-depth.css styles the nested section list — needed at chapter-nav-depth>=2 AND for the
-  // combined nav (which renders the current chapter's sections). #459 part 2.
-  if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) css.push(pagePart('book-nav-depth.css'));
-  if (bookNav.backToTop) css.push(pagePart('back-to-top.css'));
-  if (bookNav.pageNavigation) css.push(pagePart('chapter-arrows.css'));   // #293 — same gate as the bottom prev/next bar
-  if (bookNav.combined) css.push(pagePart('combined-nav.css'));   // #459 part 2 — the expand/collapse layer
-  if (bookNav.margin) css.push(pagePart('margin.css'));   // #467 — the book+margin layering (extractBookPart stripped the compiler's copy)
-  const text = css.join('\n');
+  const text = bookFrameStyles(bookNav).join('\n');
   const existing = d.getElementById('enscribe-book-nav-style');
   if (existing) {
     if (existing.textContent !== text) existing.textContent = text;

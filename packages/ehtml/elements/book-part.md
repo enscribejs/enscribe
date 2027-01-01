@@ -96,6 +96,13 @@ content:
       required: false
       contains: [section, sub-section, p, figure, aside, blockquote, table, book-part]
       notes: 'Body content sits as direct children of <book-part> after <meta>.'
+    - element: title
+      required: false
+      notes: |
+        A part's title and subtitle as an author writes them in its words, beside its <meta>; the gate moves them
+        into the part's <meta> (interpreter.md §3.3.5; shape-tokens.md, "What a holder names").
+    - element: subtitle
+      required: false
 title_extraction: true
 jats_counterpart:
   element: book-part

@@ -147,18 +147,19 @@ export function languageParser(options = {}) {
 const KINDS = new Set(['inline', 'block', 'section']);
 
 /**
- * The kinds a tag may hold, from its own entry's `content.shape.contains`, or null when that is
- * not a list of the three kinds (a list of child elements, `opaque`, or nothing): such a tag is
- * not checked (#598). A tag that may hold blocks may also hold inline content standing alone —
- * that is its paragraph.
+ * The kinds a tag may hold: the kinds its own entry's `content.shape.contains` lists, or null when it lists none (a list
+ * of child elements, `opaque`, or nothing): such a tag is not checked (#598). The elements a list names beside the kinds
+ * are the holder's own parts (`<list>`'s `[block, li]`; shape-tokens.md, "What a holder names"), not kinds. A tag that may
+ * hold blocks may also hold inline content standing alone — that is its paragraph.
  *
  * @param {string} tagname
  * @returns {Set<string>|null}
  */
 export function allowedKinds(tagname) {
   const contains = VOCABULARY[tagname]?.content?.shape?.contains;
-  if (!Array.isArray(contains) || contains.length === 0 || !contains.every((t) => KINDS.has(t))) return null;
-  const allowed = new Set(contains);
+  const kinds = Array.isArray(contains) ? contains.filter((t) => KINDS.has(t)) : [];
+  if (kinds.length === 0) return null;
+  const allowed = new Set(kinds);
   if (allowed.has('block')) allowed.add('inline');
   return allowed;
 }

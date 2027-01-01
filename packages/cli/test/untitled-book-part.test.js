@@ -4,8 +4,9 @@
 // element, made from the tag's own content (pipe or long form) before its body is gathered. A book part
 // with no title has an EMPTY title element; it holds the number, and every surface reads it — the
 // heading, the rails, prev/next, the page file and <title>, a reference, JATS. A list names an untitled
-// entry by its number alone, and "Untitled" only when it has neither (toc-and-numbering.md
-// §"Scope and links"). An untitled chapter's page is named from its id, else its type (RQ-BOOK-M8).
+// entry by its number alone; with neither, by its own file's name when it is kept in a file of its own, and "Untitled"
+// only with no file either (toc-and-numbering.md §"Scope and links"; title.md, "Names where they are needed"). An untitled
+// chapter's page is named from its id, else its type (RQ-BOOK-M8).
 // #587: a part kept in its own file with no title anywhere is such a part, on every surface, as written in the main file;
 // a chapter file's title may be written as a <title> inside its <meta>, as `lift` writes it.
 //
@@ -38,7 +39,10 @@ const FIXTURES = join(__dirname, 'fixtures');
 // on the pages alone, a book's cover carries the "next" link and arrow to its first part, and the first part a
 // "previous" link and arrow back to the cover. A seventh: on the pages and the one page with its lists, the page's
 // layout (page-columns.md: its wrapper, its <main> and the margin boxes, #975), with a box on each side the book's
-// settings put a list on, an empty one where the page has nothing for it (reply 75). Every other byte is as stored.
+// settings put a list on, an empty one where the page has nothing for it (reply 75). An eighth: on the pages alone, a
+// chapter's page carries the files its words need (book-navigation.md, "What a chapter's page carries"; #1126, #1127):
+// a chapter that holds a cross-reference has the preview's style before it and its script at the page's end, one
+// `<style/>` and one `<script/>` here. Every other byte is as stored.
 const TITLED_GOLDEN = join(FIXTURES, 'untitled-book-part', 'titled-surfaces.json');
 const GLOSSARY_GOLDEN = join(FIXTURES, 'untitled-book-part', 'glossary-main-surfaces.json');
 const WRITTEN_GOLDEN = join(FIXTURES, 'untitled-book-part', 'written-titles-main-surfaces.json');
@@ -452,20 +456,20 @@ export function run_tests() {
       const OPENING = 'Opening words of the chapter.\n\n<section />\n\nWords under the section.\n';
       const ENTRIES = '<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n';
       const cases = {
-        'numbered chapter': { file: OPENING, inline: '<chapter #ch:a />', kept: '<chapter #ch:a src=part.emd />',
+        'numbered chapter': { file: OPENING, inline: '<chapter #ch:a />', kept: '<chapter #ch:a src=thefile.emd />',
           head: HEAD + NUMBERED, rest: '\n\n<chapter #ch:b | Second Chapter>\n\nSee <xref @ch:a> for the start.\n' },
-        'chapter with neither number nor id': { file: OPENING, inline: '<chapter />', kept: '<chapter src=part.emd />',
+        'chapter with neither number nor id': { named: true, file: OPENING, inline: '<chapter />', kept: '<chapter src=thefile.emd />',
           head: HEAD, rest: '\n\n<chapter | Second Chapter>\n\nMore words.\n' },
-        'section of an article': { file: 'Words of a section kept in its own file.\n', inline: '<section />', kept: '<section src=part.emd />',
+        'section of an article': { file: 'Words of a section kept in its own file.\n', inline: '<section />', kept: '<section src=thefile.emd />',
           head: '<meta type=article title="Probe Article" />\n\n' + NUMBERED, rest: '\n\n<section | Second>\n\nMore words.\n' },
-        'part': { file: '<chapter | Inside>\n\nWords of a chapter inside the part.\n', inline: '<part />', kept: '<part src=part.emd />',
+        'part': { file: '<chapter | Inside>\n\nWords of a chapter inside the part.\n', inline: '<part />', kept: '<part src=thefile.emd />',
           head: HEAD + NUMBERED, rest: '\n\n<part | Second Part>\n\n<chapter | Later>\n\nMore words.\n' },
-        'glossary': { file: ENTRIES, inline: '<glossary #gl:terms />', kept: '<glossary #gl:terms src=part.emd />',
+        'glossary': { named: true, file: ENTRIES, inline: '<glossary #gl:terms />', kept: '<glossary #gl:terms src=thefile.emd />',
           head: HEAD + '<chapter | One>\n\nText.\n\n', rest: '\n' },
       };
       for (const [name, c] of Object.entries(cases)) {
         const slug = name.replace(/\W+/g, '-');
-        writeFileSync(join(sub, 'part.emd'), c.file, 'utf8');
+        writeFileSync(join(sub, 'thefile.emd'), c.file, 'utf8');
         const inline = join(sub, `${slug}-inline.emd`);
         const kept = join(sub, `${slug}-kept.emd`);
         writeFileSync(inline, `${c.head}${c.inline}\n\n${c.file}${c.rest}`, 'utf8');
@@ -484,15 +488,23 @@ export function run_tests() {
         const a = surfaces(inline, `${slug}-inline-site`);
         const b = surfaces(kept, `${slug}-kept-site`);
         assert.equal(b.said, '', `${name}: nothing is said`);
+        // Where a name is needed for it (a list's entry, a link, a tab), a part with no number and no title is named by
+        // its file's name, `thefile`, where the one written in the main file, which has no file of its own, is "Untitled"
+        // (title.md, "Names where they are needed"; reply 97). Every other word of every surface is the same.
+        const unnamed = (text) => text.replaceAll('thefile', 'Untitled');
+        // A part with no number and no title is named by its file where a name is needed (so `unnamed` maps something
+        // back): the chapter with neither and the glossary (a numbered part, and this article's numbered section, show
+        // their number).
+        if (c.named) assert.ok(b.toc.includes('>thefile<'), `${name}: the contents list names it by its file`);
         for (const key of ['document', 'toc', 'jats', 'said']) {
           assert.ok(!b[key].includes('Title Missing'), `${name}: nothing prints "Title Missing" (${key})`);
-          assert.equal(b[key], a[key], `${name}: the ${key} surface of the part kept in its own file is the one written in the main file`);
+          assert.equal(unnamed(b[key]), a[key], `${name}: the ${key} surface of the part kept in its own file is the one written in the main file, named by its file`);
         }
         assert.ok(Object.keys(a.pages).length > 0, `${name}: the build writes its pages`);
         assert.deepStrictEqual(Object.keys(b.pages), Object.keys(a.pages), `${name}: the same pages, by the same names`);
-        for (const page of Object.keys(a.pages)) assert.equal(b.pages[page], a.pages[page], `${name}: the page ${page} is the same`);
+        for (const page of Object.keys(a.pages)) assert.equal(unnamed(b.pages[page]), a.pages[page], `${name}: the page ${page} is the same, the part named by its file`);
       }
-      console.log('PASS: #587 — a chapter, a section, a part and a glossary kept in their own files with no title are parts with no title, on every surface, as written in the main file; nothing is said');
+      console.log('PASS: #587 — a chapter, a section, a part and a glossary kept in their own files with no title are parts with no title, on every surface, as written in the main file, where a name is needed named by their file; nothing is said');
     });
 
     // ── A chapter file's title, written as a <title> inside its <meta> (as `lift` writes it), is its title (#587: once

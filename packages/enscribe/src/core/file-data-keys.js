@@ -22,12 +22,12 @@ export const ENSCRIBE_DOC_TYPE           = 'enscribeDocType';
 // reads the file again for its title.
 export const ENSCRIBE_TITLE           = 'enscribeTitle';
 // A website page's fixed name as the reading found it: the `slug` of its title block (null with none), written beside its
-// title by the same step (plugins/title-block.js). resolvePageSlug reads it from the lift it makes; a run of the page
-// records it too, which no step reads yet: session 29's site-names-once is to name a page from its run (website.md,
-// "Page identity"). Unlike the retired ENSCRIBE_PAGE_SLUG (below), it has a reader.
+// title by the same step (plugins/title-block.js). The page's run records it, and the site's namer reads it there
+// (settlePageNames, master-document/live-website.js; website.md, "Page identity"). Unlike the retired
+// ENSCRIBE_PAGE_SLUG (below), it has a reader.
 export const ENSCRIBE_SLUG            = 'enscribeSlug';
 // (#300/#299 slice 1) ENSCRIBE_PAGE_SLUG was retired: it was set by doc-type.js but read by nobody;
-// the page slug now comes from the ONE three-tier resolver (resolvePageSlug, website-structuring.js).
+// a page's name now comes from the one namer of a site's pages (settlePageNames, master-document/live-website.js).
 // #36 strict mode: the resolved strictness mode ('off' | 'sigil' | 'canonical'),
 // set by resolveStrictMode before recursive-content so the sub-parse inner
 // processor (and the strict lint) can read it.
@@ -56,6 +56,11 @@ export const ENSCRIBE_LOADED_SOURCES     = 'enscribeLoadedSources';
 // ehtml-spelling.md, "The link"): the library reads each tag's parts from it (elements/compartments.js).
 // Set by the compiler just before it writes the page; a document read from the shorthand keeps none.
 export const ENSCRIBE_PAGE_TREE          = 'enscribePageTree';
+// The tree the compiler writes the page from, for a caller that asks for it: the caller puts an empty object here
+// before the run is written, and the compiler gives it the tree as its `tree` (render-chapter.js, which writes a book's
+// chapter page, or its cover's words, from its place in it, and takes the files the compile put on the page;
+// design-page-from-its-own-tree-1.md, steps 1 and 2). A run that does not ask keeps none.
+export const ENSCRIBE_WRITTEN_TREE       = 'enscribeWrittenTree';
 // #626: the run's record of every file it read — a library, a table's data (the one reader) and the files
 // assembly read (its callers) — keyed by the file's one name:
 //   Map<name, { content: string } | { error: string, from: 'given' | 'disk' } | { missing: true, url: boolean }
@@ -119,12 +124,12 @@ export const ENSCRIBE_LISTED_ADDRESSES   = 'enscribeListedAddresses';
 export const ENSCRIBE_MINIPAGE_SUBRUN    = 'enscribeMinipageSubrun';
 export const ENSCRIBE_MINIPAGE_DEPTH     = 'enscribeMinipageDepth';
 // #318: the render-time `<a {slug}>` internal-link resolver. The website BUILDER (static or live)
-// injects a `(slug, { empty }) => { href, label } | { broken, label }` function here BEFORE a page
-// renders; the compiler runs it over the in-memory hast `<a data-page-slug>` markers just before
-// serialization (resolvePageSlugLinksInTree), so the SAME mechanism serves both surfaces and no HTML
-// is re-parsed (the scheme — `.html` path vs `?page=` route — lives in the injected resolver, the one
-// output difference per website.md). Absent → the marker is left for a (non-website) caller, byte-
-// identical to a document with no website resolver.
+// injects a `(slug, { empty, place }) => { href, label, said?, kind? } | { broken, label, said?, kind? }` function here
+// BEFORE a page renders (siteLinks, the one link layer); the compiler runs it over the in-memory hast
+// `<a data-page-slug>` markers just before serialization (resolvePageSlugLinksInTree), and says what it says at the link,
+// so the SAME mechanism serves every surface and no HTML is re-parsed. Its `href` is a `?page=` route, which each surface
+// writes as its own address (website.md, "One link layer, every surface"). Absent → the marker is left for a
+// (non-website) caller, byte-identical to a document with no website resolver.
 export const ENSCRIBE_PAGE_LINK_RESOLVER = 'enscribePageLinkResolver';
 // A link to a place (spec-internal-links.md, "A link to a place"). ENSCRIBE_PLACES: the run's places, what a link `#place`
 // can land on: each chapter's, by the chapter's address (null outside every chapter, and for a page that has none), as

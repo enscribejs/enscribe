@@ -122,7 +122,7 @@ import { FLOW_TAGNAMES, INLINE_TAGNAMES, languageParser } from './lib/content-mo
 import { paragraphHandler } from './handlers/paragraph.js';
 import { toHast, defaultHandlers } from 'mdast-util-to-hast';
 import { marking, linkOf } from '../core/emd-from.js';
-import { toHtml } from 'hast-util-to-html';
+import { writePage } from './lib/page-writer.js';
 // #117: rehype-format, wrapped to be enscribe-inline-aware (it would otherwise treat custom
 // INLINE elements — inline-math, term — as block and insert render-changing whitespace around
 // them). See lib/format-html.js for the why; block custom elements are unaffected.
@@ -196,7 +196,7 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
 import { writePageAddresses } from './lib/page-addresses.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
@@ -237,6 +237,9 @@ import { ensurePageLayout, readWide } from './lib/page-layout.js';   // every do
 // rendered (the sidebar stands where default.css's page's columns put it); strict mode's marks; and the book's reading
 // interface scripts (below).
 import { pagePart } from './assets/page-parts.js';
+// Each file is put on the page named, with what it serves: shared, the page's frame, or the document (pipeline.md, "Each
+// file is named"), so a page that shows one part of the document carries the document's (render-chapter.js, chapterPage).
+import { putFiles, SHARED, FRAME, DOCUMENT } from './lib/page-files.js';
 // #36 strict mode: the strictness register switch — parse off; re-parse with the
 // register(s) disabled for sigil/canonical. `sigil` turns the markdown register
 // off (canonical + sigils keep interpreting); `canonical` turns markdown AND
@@ -1064,7 +1067,7 @@ export function enscribeRendering(options = {}) {
 
   // ── Post-compile injection helpers (R3 / F10) ─────────────────────────────────
   // compileToHtml builds the hast, then runs these in a FIXED sequence. Every helper
-  // injects via hast.children.unshift (PREPEND), so the call order in compileToHtml is
+  // injects via putFiles (lib/page-files.js: PREPEND, each file named with what it serves), so the call order in compileToHtml is
   // the REVERSE of the final node order — it is load-bearing and must not change (the
   // ToC nav + its CSS land first; CSS before JS; the book scripts go
   // chapter-nav → on-this-page → scroll-spy; the static-DSL replacement runs AFTER
@@ -1098,14 +1101,14 @@ export function enscribeRendering(options = {}) {
       // #454: inject the conditional book-nav CSS the non-default rail needs (the same shared blocks
       // pageShell injects for separate-pages) — only when the interface actually rendered as a book.
       if (tocType === 'book' && bookNav) {
-        if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) hast.children.unshift(makeStyleElement(pagePart('book-nav-depth.css')));
+        if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) putFiles(hast, { name: 'book-nav-depth', serves: FRAME }, makeStyleElement(pagePart('book-nav-depth.css')));
         // #459 part 2: the combined expand/collapse layer. (Where each nav stands is default.css's book
         // columns, the same on every surface, #952: nothing to deliver for it here.)
-        if (bookNav.combined) hast.children.unshift(makeStyleElement(pagePart('combined-nav.css')));
+        if (bookNav.combined) putFiles(hast, { name: 'combined-nav', serves: FRAME }, makeStyleElement(pagePart('combined-nav.css')));
       }
     }
     if (configTocShape) {
-      hast.children.unshift(makeStyleElement(pagePart('toc-config.css')));
+      putFiles(hast, { name: 'toc-config', serves: FRAME }, makeStyleElement(pagePart('toc-config.css')));
     }
     return { tocType, configTocShape, bookNav };
   }
@@ -1137,7 +1140,7 @@ export function enscribeRendering(options = {}) {
     });
     if (relocated) {
       markMarginLayout(hast);
-      hast.children.unshift(makeStyleElement(pagePart('margin.css')));
+      putFiles(hast, { name: 'margin', serves: FRAME }, makeStyleElement(pagePart('margin.css')));
     }
   }
 
@@ -1147,7 +1150,7 @@ export function enscribeRendering(options = {}) {
     const strictMode = file?.data?.[ENSCRIBE_STRICT_MODE];
     if (strictMode === 'sigil' || strictMode === 'canonical') {
       flagStrictText(hast, strictMode);
-      hast.children.unshift(makeStyleElement(pagePart('strict-flag.css')));
+      putFiles(hast, { name: 'strict-flag', serves: DOCUMENT }, makeStyleElement(pagePart('strict-flag.css')));
     }
   }
 
@@ -1157,19 +1160,19 @@ export function enscribeRendering(options = {}) {
   // a body listing needs none). Pure progressive enhancements; articles inject none.
   function injectBookScripts(hast, tocType, configTocShape, bookNav) {
     if (tocType === 'book' && chapterNavOption === true) {
-      hast.children.unshift(makeScriptElement(chapterNavJs()));
+      putFiles(hast, { name: 'chapter-nav', serves: FRAME }, makeScriptElement(chapterNavJs()));
     }
     if (tocType === 'book') {
-      hast.children.unshift(makeScriptElement(pagePart('on-this-page.js')));
+      putFiles(hast, { name: 'on-this-page', serves: FRAME }, makeScriptElement(pagePart('on-this-page.js')));
     }
     if (tocType || configTocShape === 'sidebar') {
-      hast.children.unshift(makeScriptElement(pagePart('scroll-spy.js')));
+      putFiles(hast, { name: 'scroll-spy', serves: FRAME }, makeScriptElement(pagePart('scroll-spy.js')));
     }
     // #459 part 2: the combined nav's click-to-expand. Pure progressive enhancement — the current
     // chapter is expanded by static markup + CSS, so a no-JS reader is unaffected; this just reveals
     // the carets and binds the toggles.
     if (tocType === 'book' && bookNav?.combined) {
-      hast.children.unshift(makeScriptElement(COMBINED_NAV_JS));
+      putFiles(hast, { name: 'combined-nav-script', serves: FRAME }, makeScriptElement(COMBINED_NAV_JS));
     }
   }
 
@@ -1177,7 +1180,7 @@ export function enscribeRendering(options = {}) {
   // 'skip' nothing. Emitted unconditionally (every document has body text) unless 'skip'.
   function injectFonts(hast) {
     if (fontsMode !== 'skip') {
-      hast.children.unshift(
+      putFiles(hast, { name: 'fonts', serves: SHARED },
         fontsMode === 'link'
           ? makeLinkElement(DOCUMENT_FONTS_CDN_URL)
           : makeStyleElement(getDocumentFontsCss()),
@@ -1191,7 +1194,7 @@ export function enscribeRendering(options = {}) {
   function injectTheme(hast, configMap, file) {
     const themeName = resolveOption(options, 'theme', configMap, 'theme', 'default');
     const css = documentTokensCss(configMap, themeName);
-    if (css) hast.children.unshift(makeStyleElement(css));
+    if (css) putFiles(hast, { name: 'theme', serves: DOCUMENT }, makeStyleElement(css));
     if (themeName && themeName !== 'default' && !KNOWN_THEMES.has(themeName)) {
       // Unknown theme → fall back to default, no injection. Route the warning through the
       // vfile message stream like every other diagnostic — it was a raw console.warn, the
@@ -1217,7 +1220,7 @@ export function enscribeRendering(options = {}) {
         cssMode === 'link'
           ? makeLinkElement(KATEX_CDN_URL)
           : makeStyleElement(getKatexCss());
-      hast.children.unshift(cssNode);
+      putFiles(hast, { name: 'katex', serves: SHARED }, cssNode);
     }
   }
 
@@ -1228,7 +1231,7 @@ export function enscribeRendering(options = {}) {
   function injectHoverPreview(hast, assets) {
     if (hoverMode !== 'skip' && (assets.notes || assets.xrefLinks || assets.citeLinks)) {
       const hoverAssets = buildHoverPreviewAssets(hoverMode);
-      hast.children.unshift(...hoverAssets);
+      putFiles(hast, { name: 'hover-preview', serves: DOCUMENT }, ...hoverAssets);
     }
   }
 
@@ -1257,7 +1260,7 @@ export function enscribeRendering(options = {}) {
         staticDsls.push(dsl);
         continue;
       }
-      hast.children.unshift(...buildDslAssets(dsl, mode));
+      putFiles(hast, { name: `diagram:${dsl.name}`, serves: DOCUMENT }, ...buildDslAssets(dsl, mode));
     }
     return staticDsls;
   }
@@ -1337,7 +1340,7 @@ export function enscribeRendering(options = {}) {
     const assets = detectAssets(hast);
 
     // ── The post-compile injection phase (R3 / F10) ──────────────────────────────
-    // FIXED ORDER. Each inject* prepends via hast.children.unshift, so this call
+    // FIXED ORDER. Each inject* prepends via putFiles, so this call
     // sequence is the REVERSE of the final node order — do NOT reorder. The implicit
     // constraints, made explicit: the ToC nav + its CSS land first (so the asset CSS/JS
     // sit outside the layout wrapper, at the top of the body); CSS is injected before JS;
@@ -1403,10 +1406,10 @@ export function enscribeRendering(options = {}) {
     // resolver on file.data (a standalone document has none, so its `<a data-page-slug>` marker is left
     // untouched, byte-identical to before). LAST hast mutation before serialization, so every other pass
     // (smartTypography, asset injection, formatHtml, the page writer's addresses) saw the unmodified markers exactly
-    // as before; the one mechanism the static build and the live SPA both call, the URL scheme being the resolver's
-    // (no parse5).
+    // as before; the one mechanism every website surface calls, which writes a `?page=` route each surface writes as its
+    // own address (no parse5). What it says of a link, the run says at the link (website.md, "What a link by name says").
     const pageLinkResolver = file?.data?.[ENSCRIBE_PAGE_LINK_RESOLVER];
-    if (pageLinkResolver) resolvePageSlugLinksInTree(hast, pageLinkResolver);
+    if (pageLinkResolver) resolvePageSlugLinksInTree(hast, pageLinkResolver, file);
 
     // #450: the COMPILER tail of the <config quiet> clear. Producers ran during
     // this compile (the tag handler's unknown-tag/handler-error warnings #412, the
@@ -1425,7 +1428,11 @@ export function enscribeRendering(options = {}) {
     // at the inner one. The library's tree is kept whole, since there each tag's link stands in its own shadow root.
     const page = keepsTree ? structuredClone(hast) : hast;
     splitNestedLinks(page);
-    return toHtml(page, { allowDangerousHtml: true });
+    // A caller that asked for the tree the page is written from gets it (renderChapter: a chapter's page is written from
+    // its place in it, with the same writer).
+    const asked = file?.data?.[ENSCRIBE_WRITTEN_TREE];
+    if (asked) asked.tree = page;
+    return writePage(page);
   };
 }
 
@@ -1597,8 +1604,8 @@ const registersOnParser = () => unified().use(remarkParse).use(languageParser())
  * @param {boolean} [options.recover=false] - read an unclosed tag as the page reads it (the render's
  *   recovery), not as typed: the Pandoc export's tree (#536); `lift` leaves it off.
  * @param {import('vfile').VFile} [options.file] - the file what the gate says goes on; without one it goes on
- *   a fresh file no one reads. `lift` and `lower` give their run's file (#480). The steps write on its data too:
- *   resolvePageSlug reads a page's fixed name and title there (ENSCRIBE_SLUG, ENSCRIBE_TITLE).
+ *   a fresh file no one reads. `lift` and `lower` give their run's file (#480). The steps write on its data too, as
+ *   they do on a run's: a page's fixed name and title (ENSCRIBE_SLUG, ENSCRIBE_TITLE).
  * @returns {import('mdast').Root} the post-normalize mdast tree.
  */
 export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
@@ -1694,7 +1701,7 @@ export { readNamedFile, recordAssemblyRead, missedReads, filesReadRecord } from 
 // byte-identical to its in-context full-render fragment (the per-chapter render the
 // live lazy path, L2, drives).
 export { harvestXrefRegistry } from './lib/xref-registry.js';
-export { renderChapter, extractBookPart } from '../master-document/render-chapter.js';
+export { renderChapter } from '../master-document/render-chapter.js';
 export { ENSCRIBE_XREF_REGISTRY, ENSCRIBE_REGISTRY } from '../core/file-data-keys.js';
 // #300 slice 2: the static website composition builder pre-seeds each page's numbering registry with
 // a read-through over the merged SITE registry, so a cross-page <xref> resolves to its target's NATIVE
@@ -1729,7 +1736,7 @@ export { renderNotFoundView, notFoundViewHtml, pageErrorViewHtml, NOT_FOUND_SLUG
 // The browser-pure website COMPOSITION core (website.md Phase 1 — the live #300, step 1, #324): number
 // each page natively → harvest → merge one site cross-reference registry → the read-through seed Phase 2 consumes.
 // Browser-pure (I/O injected); the static build calls it, a later live caller will too. See compose-site.js.
-export { composeSiteRegistry, seedOf } from '../master-document/compose-site.js';
+export { composeSiteRegistry, seedOf, notNumbered } from '../master-document/compose-site.js';
 // One reading of a page and the one loop that fetches what a read missed (website.md, "One reading of a page"): the
 // built site reads each page through readPage with its reader of the disk; the command line reads by readFetching.
 export { readPage, readFetching } from '../master-document/read-page.js';
@@ -1740,7 +1747,7 @@ export { fileOfChapter } from '../master-document/book-scaffold.js';
 // website) and the structural <a {slug}> page-link resolver (resolvePageSlugLinksInTree — #318, a
 // render-time hast tree-pass; the compiler above runs it, both surfaces inject the resolver on
 // file.data). See cross-page-links.js.
-export { rewriteCrossPageHrefs, routesToAddresses, resolvePageSlugLinksInTree, siteOwnerOf, ownerOfPlace, sitePlacesOf } from '../master-document/cross-page-links.js';
+export { rewriteCrossPageHrefs, routesToAddresses, resolvePageSlugLinksInTree, siteOwnerOf, ownerOfPlace, sitePlacesOf, siteLinks } from '../master-document/cross-page-links.js';
 // Website nav CHROME (#246 S2b) — the sticky top bar, the left sidebar, and the chrome CSS.
 // Exported so the STATIC website build (cli/src/static-website.js, #278) can inject the same chrome
 // the live shell mounts. The live shell's interactive helpers (injectWebsiteNavStyles needs a DOM;
@@ -1760,12 +1767,13 @@ export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // slugifyPage (#278 slice 1): the title → slug helper website-structuring uses for page slugs; titleName (#1054) the
 // same name cut to its length, which every name made from a title takes (a book's chapter page, a website's page, the
 // static build's nav-GROUP folders, the file Save suggests), one rule, no drift.
-// resolvePageSlug / allocatePageSlug (#300/#299 slice 1): the ONE three-tier slug resolver + the
-// always-render collision allocator, reused by the static build so both builders compute the same slug.
-export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';
+// settlePageNames (website.md, "Page identity"): the one namer of a website's pages, from their runs, which both sites
+// ask so they cannot name a page two ways; pageFileStem: the name a page's own file is built at, and so its book's cover.
+export { settlePageNames, pageFileStem } from '../master-document/live-website.js';
 export { slugifyPage, titleName } from './lib/slugs.js';
-// The browser's tab (core/tab-title.js; title.md, "Semantic intent"): the one place every surface asks.
-export { tabTitle } from '../core/tab-title.js';
+// A name where a name is needed (core/name-where-needed.js; title.md, "Names where they are needed"): the one order every
+// place that needs a name asks, and the tab's form of it.
+export { nameWhereNeeded, tabTitle, NO_FILE_TAB, UNTITLED } from '../core/name-where-needed.js';
 // The editor's frame and words (#216/#718): the source pane beside the page, one for article, chapter and
 // website page. browser.js fills it and wires the one control.
 export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.js';

@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { mountLiveShell, mountLiveDocument } from '../src/interpreter/browser.js';
 import { MODES, SAVE_STATUS } from '../src/master-document/live-edit-view.js';
+import { getHoverPreviewCss } from '../src/interpreter/assets/hover-preview-assets.js';
 
 const BOOK_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'master-book');
 const ARTICLE = '<meta type=article>\n<title | Modes>\n</meta>\n\n<section #sec:m | Model>\n\nThe first words.\n\nA second paragraph.\n';
@@ -399,6 +400,14 @@ export async function run() {
       went.length = 0;
       await press('view');
       assert.deepEqual(went, ['sec:second'], `${where}: View opens at the section whose link was followed`);
+
+      // A view brings the files its words need with each draw (book-navigation.md, "What a chapter's page carries"): a
+      // first note typed into a chapter that had none brings the preview's style, with its scripts.
+      const previewStyle = () => [...region.querySelectorAll('style')].some((el) => el.textContent === getHoverPreviewCss());
+      assert.ok(!previewStyle(), `${where}: a chapter with no note brings no preview`);
+      await press('edit');
+      s.type(`${s.text}\nA word<note | Its words.>.\n`); await press('view');
+      assert.ok(previewStyle(), `${where}: a first note typed into it brings the preview's style`);
     });
   }
   console.log('PASS: page-modes — View of a book\'s chapter is the reading render, alone and as a page of a site');

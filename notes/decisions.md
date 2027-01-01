@@ -7,6 +7,44 @@ pipeline, the interoperability model — JATS, TEI, EPUB, Scholarly HTML); this 
 those mechanics serve. Subsystem specs defer up to here for *what experience the
 mechanics build toward*, and hold the mechanics themselves.
 
+A session reads this file first, with `notes/specs/principles.md` (`CLAUDE.md`). The principles say how
+Ariel decides; this file says what he has decided about the project. A ruling that settles one case is
+written in its spec instead (`principles.md`, "Where a ruling is written"). This file was brought up to
+31 December 2026: "The order of the work", "How far import and export go", "Rare cases and missing
+warnings" and "Executable code" are the decisions of December, and the website's page addresses follow
+the decision of 29 December.
+
+## The order of the work (December 2026)
+
+**Mistakes come before features.** Ariel, 23 December (reply 29-83): "Halt all other development until
+we fix things Enscribe is currently doing wrong. Having unimplemented features is forgivable. Making
+mistakes is not." A mistake is something Enscribe does wrong now: a page that is not what the author
+wrote, words lost, or a message that says something false. Fixing those comes before building anything
+new.
+
+**The plan to 0.6 and 0.7.** On 24 December Ariel set the order of the work. The project manager's record
+of it has nine steps:
+
+1. fix Enscribe's own bugs;
+2. make the state of import and export solid, and say it in the docs;
+3. a modest review of the code;
+4. release 0.6.0;
+5. the eHTML library;
+6. turn the shorthand into eHTML;
+7. bring the docs up to date;
+8. refine the docs site;
+9. release 0.7.0.
+
+He agreed the same day that 0.6.0 comes after the review of the code, and that 0.7.0 is the eHTML release.
+
+- 0.6.0 holds the fixes the review of the code finds: "I think we fix all of them for v0.6, which becomes
+  the solid basis for all next steps." (31 December; reply 29-150).
+- The design of an export that says what it cannot carry waits: "The export-related issue can wait until
+  after v0.6" (31 December; reply 36-5). Until then, each loss of an export is listed on the page "What
+  translates" (`docs-gen/known-problems.json`).
+
+`ROADMAP.md` holds the releases and their milestones. This entry holds why they come in this order.
+
 ## Default views
 
 Enscribe targets a suite of standard, ready-made views — the shapes a user gets
@@ -15,7 +53,7 @@ behavior is predictable. Print is out of scope for now; these are browser views.
 
 **Article — optional table of contents, inline or floating.** A single-unit
 document with no persistent navigation chrome, so its table of contents *is* its
-navigation: `<config toc>` renders a contents listing inline at the top
+navigation: `<config +toc />` renders a contents listing inline at the top
 (`toc-location=body`) or as a floating sticky sidebar (`toc-location=left|right`).
 Modeled on a standard journal article or long-form web page.
 
@@ -44,19 +82,19 @@ carried on the left, and makes the top bar the single site-navigation surface.
 
 ## Table of contents by document class
 
-`<config toc>`'s meaning is **per document class**, because the three views relate
+The meaning of `<config +toc />` is **per document class**, because the three views relate
 to a contents listing differently:
 
-- **Article** — `<config toc>` *is* the contents listing (inline or floating
+- **Article** — `<config +toc />` *is* the contents listing (inline or floating
   sidebar); an article has no other navigation.
-- **Book** — the persistent chapter rail is the table of contents. `<config toc>`
+- **Book** — the persistent chapter rail is the table of contents. `<config +toc />`
   adds a contents **overview on the cover / landing page** (the Quarto book index
   pattern), not a separate contents page. `toc-location=left|right` is not a second
   book sidebar — the chapter rail already fills that role — so on a book those
   locations emit a located diagnostic rather than a competing sidebar.
 - **Website** — the persistent page-tree nav is the table of contents;
-  `<config toc>` is the landing / section index. (The website type shipped (#246);
-  the website `<config toc>` landing/section-index is a follow-on.)
+  `<config +toc />` is the landing / section index. (The website type shipped (#246);
+  the website `<config +toc />` landing/section-index is a follow-on.)
 
 The mechanics live in `notes/specs/toc-and-numbering.md` (the listing) and
 `notes/specs/book-navigation.md` (the rail); this entry is the cross-class shape
@@ -79,6 +117,13 @@ viewer at once.
 
 The render / serve / edit matrix below is the practical form of this premise: each way of authoring,
 rendering, delivering, and editing a document is a way of using the one tool everyone already has.
+
+## Executable code
+
+**Enscribe aims at executable code.** Ariel, by 24 December 2026, in the project manager's record of his
+rulings: "Enscribe absolutely aims at executable code!" The goal, where it comes from and its open
+questions are in `notes/executable-code-plan.md`. Each decision about it moves to this file when it is
+made, and its mechanics to a spec.
 
 ---
 
@@ -108,14 +153,15 @@ The live mode is **fetch-based**: it ships a folder and must be served over HTTP
 page into an editable view — an in-browser editor that re-renders the preview live. It is a switch on
 the live shell, not a distinct render mode; **saving** those edits is the forward feature noted below.
 
-**Diagrams (and all DSL content) are never pre-rendered.** DSL-backed content — mermaid, abc, and
+**Diagrams (and all DSL content) are rendered live, from their source.** DSL-backed content — mermaid, abc, and
 intended to include tables and any future DSL — keeps its source verbatim in the page
-(`<pre data-enscribe-dsl="…">`) and is rendered live in the browser from that source. It is never baked
-to a static SVG; the source stays the source of truth. The website therefore uses a **live** DSL mode
-(`live-link` — one shared runtime, loaded once per page — in preference to `live-inline`, which would
-bundle the runtime into every page), never `static`.
+(`<pre data-enscribe-dsl="…">`) and is rendered live in the browser from that source. No default bakes it
+to a static SVG; the source stays the source of truth. The command bakes an abc diagram into an SVG only
+when it is asked to, with `--dsl-mode static` (`render-quality.md`, the DSL delivery modes). The website
+uses a **live** DSL mode (`live-link` — one shared runtime, loaded once per page — in preference to
+`live-inline`, which would bundle the runtime into every page), never `static`.
 
-**`show-source` reveals the DSL source, and should cover every DSL.** `<config show-source>` (default
+**`show-source` reveals the DSL source, and should cover every DSL.** `<config +show-source />` (default
 off) adds a "See source" disclosure exposing the verbatim DSL beneath the rendered output. It is wired
 for the diagram family (mermaid, abc) today; the intent is to extend the same shared disclosure helper
 to tables and any other DSL-rendered content. *(Diagram-only is the current state, not the end state.)*
@@ -144,23 +190,23 @@ multiply identical bytes across the whole site (tens of pages); linking shared a
 default.
 
 ### Save — keeping edits
-- The **TiddlyWiki-style save** — edit `.emd` in the browser and write it back to a `.emd` or eHTML file,
-  on disk or a server — is the planned forward feature. Today the editor is **preview-only**: edits are not
-  persisted, and no finished file yet carries its own source for re-opening.
+- The **TiddlyWiki-style save** is built for the one-file document: the file carries its own source, and
+  Save writes the edited source back into it, so it renders itself when it is opened again
+  (`notes/specs/delivery-modes.md`, "Save — the self-saving document"; #351). A served or live document
+  stays **preview-only**: there is no file to write back into.
 
 ### Forward work on this matrix
-Live-server rendering; the save mechanism; a finished file that embeds its own source (the precondition for
-in-document save); and the website `?page=` router (below). Also note: JATS is bidirectional (export as well
-as import), and `lift`/`lower` are source-to-source transforms — both belong in the user-facing matrix even
-though they sit outside render/serve/edit/save.
+Live-server rendering, and saving a served document back to its server. Also note: JATS is bidirectional
+(export as well as import), and `lift`/`lower` are source-to-source transforms — both belong in the
+user-facing matrix even though they sit outside render/serve/edit/save.
 
 ---
 
 ## Always renders — never block the build on an error
 
 **Enscribe never blocks the build on an error. Every document *always renders*.** A mistake in the content surfaces in two
-places — **inline**, as an error or warning node at the spot in the rendered output where it occurred (so you
-see *where*), and on the **console / CLI** (so you have the log) — but it **never halts rendering or fails the
+places — **inline**, as a page warning at the spot in the rendered output where it occurred (so you
+see *where*), and as a run warning on the **console / CLI** (so you have the log) — but it **never halts rendering or fails the
 build**. There is no "compilation failed, no output" state.
 
 **Why this is a deliberate stance.** It is the break from the compile-to-PDF toolchains — LaTeX, and the
@@ -170,8 +216,8 @@ problems, never stop the world. You never lose a finished document to one malfor
 
 **It is load-bearing across subsystems** — each one bends to it rather than the reverse:
 
-- a malformed or unknown tag renders as an **inline tag-error** marker, the surrounding content untouched;
-- ambiguous shorthand under a strict-mode rung is **flagged inline**, never hard-failed (`<config
+- a malformed or unknown tag renders as an **inline tag-error** page warning, the surrounding content untouched;
+- ambiguous shorthand under a strict-mode rung gets a **page warning**, never hard-failed (`<config
   strict-mode=…>` always renders, never errors);
 - an unterminated construct yields an **inline error node spanning to EOF** rather than aborting the parse —
   the error renders at its opener and the conspicuously missing downstream content is itself the signal;
@@ -181,6 +227,23 @@ problems, never stop the world. You never lose a finished document to one malfor
 Subsystem specs hold the *mechanics* of each and defer up to this entry for the *why*. The fullest mechanical
 statement — the error-node types, localized recovery, and gap-tracking — already lives in
 `notes/specs/principles.md` ("the always-renders principle"), which this product decision sits above.
+
+## Rare cases and missing warnings (28 and 29 December 2026)
+
+Ariel, 28 December (reply 41-65): "let's keep an eye out for edge cases that we don't need to put effort
+into supporting right now." And on 29 December (reply 40-92): "Rare cases: list them on one 'known rough
+edges' page in the docs, then close them. YES" and "Missing warnings: fold them into the combined warnings
+issue (#958), then close them. YES".
+
+- **A rare case** is a fault that needs a combination few authors would write. It gets one line on the
+  docs page "Known rough edges": what the author writes, what the author sees, and how to avoid it
+  (`notes/specs/documentation.md`, "Known rough edges"). Its issue is then closed.
+- **A missing warning** is a mistake of the author's that Enscribe says nothing or too little about. It
+  becomes one line of the combined issue, #958, and its own issue is closed.
+- A fault that loses an author's words with nothing said is not a rare case, however rare (the project
+  manager's rule, reply 40-92): it is a mistake of Enscribe's, and comes first ("The order of the work",
+  above).
+- Whether to build support for an unusual combination is principle 6 of `notes/specs/principles.md`.
 
 ---
 
@@ -212,28 +275,25 @@ site is not a scholarly document, so there is no JATS projection.
   (live-server) remains a later mode. (Tradeoff for the live path: browser-rendered pages aren't plain HTML
   for a search engine; the static projection now backfills that.)
 - **Dogfood.** The docs site is the proof: it is rebuilt as a `<meta type=website>` site **before** #223
-  reorganizes its content. The bespoke generated pages (gallery, catalogs) stay outside the type for now.
+  reorganizes its content. Its generated pages (the vocabulary, What translates, the comparison) are `.emd`
+  pages of the site, made from their data by the generators (`notes/specs/documentation.md`; `CLAUDE.md`,
+  "Generated artifacts and their sources").
 
-**Flat source, nav owns structure.** Page sources are flat — one directory per page — and the master's
-`<nav>` is the single source of truth for site structure. Reorganizing the menu is an edit to `<nav>`,
-never a directory move. This keeps reorganization cheap and safe (editing one file, not relocating
-trees) and lets the same page appear anywhere in the menu without moving on disk.
+**The menu says what a reader sees; the folder says where a page stands (29 December 2026).** A built
+page's address is its file's place in the site's folder, not its place in the menu (#939; `website.md`;
+`spec-internal-links.md`, "Output URLs — a page stands where its file stands"). Moving a page in the menu
+keeps its address, and moving or renaming its file changes it. A file that no page names is not
+published, and old addresses are not forwarded. Reorganizing the menu is still an edit to `<nav>` alone.
+This replaces the decision of July, under which the static build wrote each page at its place in the menu
+and a page moved in the menu changed its address. The live SPA keeps its client-side `?page=slug` routing.
 
-**Static URLs are path-style, from nav position.** The static build writes each page at its nav-path
-location and addresses it with a pretty trailing-slash URL mirroring the menu hierarchy
-(`/references/eHTML/export/`). This requires an HTTP server (the trailing slash resolves to
-`index.html` via the host's directory index; `file://` will not). The live SPA keeps its client-side
-`?page=slug` routing; the path-style form is the static projection. The cost — moving a page in the
-nav changes its public URL — is accepted in exchange for `<nav>` being the one structure authority; in-
-site links self-heal (see slug, below), only externally-held URLs break.
-
-**Page slug is identity; nav is position.** A page's stable identity is its *slug*, unique site-wide,
+**Page slug is identity.** A page's stable identity is its *slug*, unique site-wide,
 taken from the **first of these that exists**: (1) an explicit **`<meta slug=…>`** in the page source —
 the pinned identity; (2) else the page's **`<meta title>`**, slugified; (3) else, last resort, the title
 in the nav item (`<item src | Title>`), slugified. Every page should carry a `<meta title>`, so tier 3 is
-a rare fallback, not a normal path. The nav supplies *where* a page sits; the page supplies *what* it is.
-Authors link with `<a {slug} | label>`, which the builder resolves to the target's path URL; reorganizing
-the menu re-resolves every such link untouched.
+a rare fallback, not a normal path. Its file's place supplies *where* a page stands (above); the page
+supplies *what* it is. Authors link with `<a {slug} | label>`, which the builder resolves to the target's
+address, so a link survives a reorganized menu untouched.
 
 A slug collision is governed by **Always renders** (above), not by a build failure. Two slugs **derived**
 from a title (tier 2 or 3) that collide are **uniquified** (a suffix is appended) so both pages still get
@@ -343,6 +403,22 @@ its interoperability.
 matters and is designed for (the interop cluster: JATS, TEI, Scholarly HTML, CSL, SPAR); it never gates
 internal evolution and never ranks above eHTML being a good HTML vocabulary in its own right. Guidance ON,
 gating OFF, and no single export schema at the center.
+
+## How far import and export go (24 December 2026)
+
+Ariel, 24 December: "We can just skip rare cases. In fact, I'm totally ok if we limit support to what
+Pandoc provides." (reply 29-101); "I think we can stop that now. Moving forward, whatever pandoc doesn't
+handle will be come an upstream problem. At some point in the future, we can reach out to pandoc and ask
+how they would like us to give them the list: multiple issues, a single issue, a letter, whatever."
+(reply 29-103); and "And the same goes for other upstream input/output issues." (reply 29-104).
+
+- Import and export go as far as the outside programs they use: Pandoc, Quarto's own program, and the
+  others. Enscribe reads and writes JATS with its own code (`notes/specs/interchange.md`).
+- What such a program misreads, drops or cannot write gets no workaround in Enscribe and no issue. It
+  gets one line in `docs-gen/known-problems.json`, marked with the program's name, and the page "What
+  translates" shows it.
+- A loss that is Enscribe's own is listed on the same page, under its issue, until it is fixed.
+- Ariel decides when and how the list goes to each outside project.
 
 
 ## Contributor model — `author` and `editor` are one structured type (#338)

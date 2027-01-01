@@ -134,8 +134,10 @@ does the *collecting*; they meet at the glossary without conflict.)
 The author steps aside in their *own* secondary voice: a tangent, a digression, an illustration, a
 comment. Out-of-flow; degree varies, but the act is one.
 - `note` — a logical aside in the author's voice, associated with a point in the text. **Position is
-  presentation**: `note-position=footnote` (bottom of page), `endnote` (end of section/chapter), or
-  `margin` (beside the text). The *marker* (a number, a symbol, or — in the margin — spatial adjacency)
+  presentation**: a note's place is its `position`, one of `end` (the default: the list of notes at the
+  end of an article, or of a book's chapter), `foot` (the list at the end of its section in an article,
+  or of its chapter in a book, until pages are made; #164) or `margin` (beside the text). The document's `note-position` (`bottom` or `margin`) sets where its notes are shown
+  (`notes/specs/interpreter.md` §3.6; `notes/specs/sidenotes.md`). The *marker* (a number, a symbol, or — in the margin — spatial adjacency)
   is one way to make the association; the margin's unnumbered look is *derived from position* (adjacency
   substitutes for the marker), not an independent element. There is no distinct `<marginnote>` element —
   it is `<note position=margin>` (collapsed in #333; one note type, three positions).
@@ -146,7 +148,7 @@ comment. Out-of-flow; degree varies, but the act is one.
 The author engages material and targets beyond their own assertions. Two sub-acts:
 
 - **Quotation** — bring external *words* in and attribute them (a content act, near prose): `q` (inline)
-  / `blockquote` (block). One act, length picks the form. (`blockquote` is *frameable* in processing — a
+  / `blockquote` (block). One act, length picks the form. (`blockquote` is an *exhibit* in processing — a
   named bridge.)
 - **Reference / link** — point *at* an addressed target: `cite`, `xref`, `doi`, `a` (the link). This is
   the **pointer side of set/identity addressing at element scale** (document taxonomy): a citation points
@@ -161,7 +163,7 @@ without running text. This is now the family's whole job — **show a thing** �
 numbered / captioned" property pulled out to the addressing axis (it is derived where the exhibit is
 set-addressed, not part of the definition).
 - visual / tabular / data exhibits: `fig`, `table`, `diagram`, `svg`, `frame`, `caption` (the exhibit's
-  label).
+  caption).
 - `minipage` — an exhibit by use ("an elaborate aside"), processed as a **sealed sub-document**: held
   opaque at parse, then re-run through the default/Enscribe pipeline in a deferred phase — **neither
   plain-default nor DSL-owned** (the processing taxonomy's "the processor the lookup returns is Enscribe;

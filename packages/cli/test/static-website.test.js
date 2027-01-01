@@ -26,15 +26,22 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ISSUE = /(?:^|[\s(\[])#\d+/;
 function buildStaticWebsite(opts) {
   const result = buildSite(opts);
-  const naming = result.warnings.filter((w) => ISSUE.test(w));
+  const naming = sayings(result).filter((w) => ISSUE.test(w));
   assert.deepEqual(naming, [], `a warning of a website build names an issue: ${naming.join(' | ')}`);
   return result;
 }
+// What a build says: its warnings, and what it says on the site's record itself (a page's name, settlePageNames).
+const sayings = (result) => [...result.warnings, ...result.record.messages.map((m) => m.reason)];
 const FIX = resolve(__dirname, 'fixtures/website-mini');
 
 export async function run_tests() {
   const masterSource = readFileSync(join(FIX, 'index.emd'), 'utf8');
-  const { pages, warnings } = buildStaticWebsite({ masterSource, masterDir: FIX, defaultCss: '/* default.css */' });
+  // What each page's run says, which the build reports (a link by name's sentences among it; website.md, "What a link by
+  // name says").
+  const reported = [];
+  const built = buildStaticWebsite({ masterSource, masterDir: FIX, defaultCss: '/* default.css */', diagnostics: { report: (file) => reported.push(...file.messages) } });
+  const { pages } = built;
+  const linkSaid = (rule) => reported.filter((m) => m.source === 'link' && m.ruleId === rule).map((m) => m.reason);
 
   // ── page-dir resolution (#278): a directory src resolves to <src>/index.emd ──────────────────
   {
@@ -64,10 +71,14 @@ export async function run_tests() {
     assert.ok(pages.has('guide/index.html'), 'a book page → guide/index.html (book index)');
     const guideChapters = [...pages.keys()].filter((k) => k.startsWith('guide/') && k !== 'guide/index.html');
     assert.ok(guideChapters.length >= 2, `a book page emits its chapters nested under guide/ (got ${guideChapters.length})`);
-    // The only expected warnings are #289 derived-slug link warnings (the fixture links to un-pinned
-    // pages on purpose); a render failure or any other warning is a real problem.
-    assert.ok(warnings.every((w) => /DERIVED slug/i.test(w)),
-      `only derived-slug link warnings expected, no render failures (got: ${warnings.join(' | ') || 'none'})`);
+    // The only expected sentences are #289's of a link to a name made from a title (the fixture links to un-pinned
+    // pages on purpose), which each page's run says; a render failure or any other warning is a real problem. What the
+    // build says itself, its warnings and its record, holds nothing.
+    assert.deepEqual(sayings(built), [], 'the build says nothing of its own');
+    // (about.emd writes `<meta slug=about>` in a sentence, which its run says is a tag left open: the fixture's own.)
+    const others = reported.filter((m) => !(m.source === 'link' && m.ruleId === 'derived-name') && !/^meta — long-form tag has no closing tag$/.test(m.reason));
+    assert.deepEqual(others.map((m) => m.reason), [], 'only derived-name link sentences, no render failures');
+    assert.ok(reported.filter((m) => m.source === 'link').every((m) => m.line != null), 'each link sentence names its line');
     console.log('PASS: static-website — a page stands where its file stands (home→root, a grouped page at its file, book nested)');
   }
 
@@ -258,21 +269,22 @@ export async function run_tests() {
     writeFileSync(join(dir, 'long.emd'), `<meta type=article>\n<title | ${LONG}>\n</meta>\n\nWords.\n`);
     writeFileSync(join(dir, 'pinned.emd'), `<meta type=article slug=${PINNED}>\n<title | Pinned>\n</meta>\n\nWords.\n`);
     const masterSource = readFileSync(join(dir, 'index.emd'), 'utf8');
-    const { pages: built, warnings } = buildStaticWebsite({ masterSource, masterDir: dir, defaultCss: '' });
+    const result = buildStaticWebsite({ masterSource, masterDir: dir, defaultCss: '' });
+    const built = result.pages;
     assert.deepEqual([...built.keys()].sort(), ['index.html', 'long.html', 'pinned.html', `${CUT}-2.html`].sort(),
       'the pages written in a file stand at their files; the page written in the menu at its name, cut, alike with -2');
-    const said = warnings.filter((w) => /is too long for a name/.test(w));
-    assert.equal(said.length, 2, `the run says each name it cut, once: ${JSON.stringify(warnings)}`);
+    const said = sayings(result).filter((w) => /is too long for a name/.test(w));
+    assert.equal(said.length, 2, `the run says each name it cut, once: ${JSON.stringify(sayings(result))}`);
     assert.ok(said.some((w) => w.includes(`"${CUT}"`)) && said.some((w) => w.includes(`"${CUT}-2"`)), 'with the name it wrote');
     // A page written in the menu has no file and no <meta slug>: the run names it by its label, and asks for a shorter one.
     const inline = said.find((w) => w.includes(`"${CUT}-2"`));
-    assert.ok(/menu/.test(inline) && /shorter label/.test(inline) && !/<meta slug>/.test(inline), `the inline page's advice: ${inline}`);
+    assert.ok(/shorten its label in the menu/.test(inline) && !/<meta slug>/.test(inline), `the inline page's advice: ${inline}`);
     console.log('PASS: static-website (#1054) — a page\'s name made from a long title is cut, and said; a pinned slug is not');
   }
 
   // ── #298: a page that holds external-DSL diagrams loads each used DSL's LIVE runtime from its pinned CDN
   //    (once per page, added by the shell), keeps the diagram SOURCE verbatim, and NEVER inlines the
-  //    library. The mermaid diagram lives in a BOOK chapter (whose body-injected runtime extractBookPart
+  //    library. The mermaid diagram lives in a BOOK chapter (whose body-injected runtime renderChapter
   //    slices off) and the abc tune in an ARTICLE — so the shell's delivery is what makes either render; a
   //    per-fragment script could not. #717: a diagram-FREE page (home) loads none.
   {
@@ -359,13 +371,13 @@ export async function run_tests() {
     assert.ok(about.includes('href="deep.html">the deep page</a>'),
       'a page resolves <a {slug}> to the target where its file stands');
 
-    // Derived-slug warnings: linking to the un-pinned `guide` and `deep-page` warns; linking to the
-    // EXPLICIT-<meta slug>=about page does not. Exactly two derived-slug warnings (not three).
-    const derivedWarns = warnings.filter((w) => /DERIVED slug/i.test(w));
-    assert.equal(derivedWarns.length, 2, `two derived-slug link warnings (got: ${derivedWarns.join(' | ')})`);
-    assert.ok(derivedWarns.some((w) => /<a guide>/.test(w)) && derivedWarns.some((w) => /<a deep-page>/.test(w)),
-      'the derived-slug warnings name the un-pinned targets (guide, deep-page)');
-    assert.ok(!derivedWarns.some((w) => /<a about>/.test(w)), 'a link to an EXPLICIT-slug page does NOT warn');
+    // Derived-name sentences: linking to the un-pinned `guide` and `deep-page` warns; linking to the
+    // EXPLICIT-<meta slug>=about page does not. Exactly two (not three), each said by the linking page's run.
+    const derivedWarns = linkSaid('derived-name');
+    assert.equal(derivedWarns.length, 2, `two derived-name link sentences (got: ${derivedWarns.join(' | ')})`);
+    assert.ok(derivedWarns.some((w) => w.includes('`guide`')) && derivedWarns.some((w) => w.includes('`deep-page`')),
+      'the derived-name sentences name the un-pinned targets (guide, deep-page)');
+    assert.ok(!derivedWarns.some((w) => w.includes('`about`')), 'a link to an EXPLICIT-slug page does NOT warn');
     console.log('PASS: static-website — <a {slug}> resolves to depth-relative path + auto-label; derived-slug warns, explicit does not');
   }
 
@@ -399,10 +411,11 @@ export async function run_tests() {
       writeFileSync(join(d, 'a.emd'), '<meta type=article>\n<title|Home>\n</meta>\n\nSee <a foo-bar | the under page>.');
       writeFileSync(join(d, 'b.emd'), art('B', ' slug=Foo'));
       writeFileSync(join(d, 'c.emd'), art('C', ' slug=Foo_Bar'));
-      const { pages: p, warnings: w, site } = build(d);
+      const result = build(d);
+      const { pages: p, site } = result;
       assert.equal(site.references.pages.foo?.address, 'b.html', 'slug=Foo normalizes to identity "foo" (its page at its file)');
       assert.equal(site.references.pages['foo-bar']?.address, 'c.html', 'slug=Foo_Bar normalizes to "foo-bar" (NOT truncated to "foo"; no false collision)');
-      assert.ok(w.some((m) => /<meta slug="Foo_Bar"> was normalized to "foo-bar"/.test(m)), 'a normalized slug warns the author of the real identity');
+      assert.ok(sayings(result).some((m) => m.startsWith('its <meta slug="Foo_Bar"> gives the name "foo-bar"')), 'a normalized slug warns the author of the real identity');
       assert.ok(/href="c\.html">the under page<\/a>/.test(p.get('index.html')),
         '<a foo-bar> from home resolves to the normalized identity, its page where its file stands');
     }
@@ -428,10 +441,11 @@ export async function run_tests() {
       writeFileSync(join(d, 'a.emd'), art('Home'));
       writeFileSync(join(d, 'b.emd'), art('Same Title'));
       writeFileSync(join(d, 'c.emd'), art('Same Title'));
-      const { pages: p, warnings: w, site } = build(d);
+      const result = build(d);
+      const { pages: p, site } = result;
       assert.ok('same-title' in site.references.pages && 'same-title-2' in site.references.pages && p.has('b.html') && p.has('c.html'),
         'a derived collision uniquifies (same-title, same-title-2); each page stands at its file');
-      assert.ok(w.some((m) => /duplicate page slug "same-title"/.test(m)), 'the derived collision warns');
+      assert.ok(sayings(result).some((m) => m.startsWith('the page "b.emd" has the name "same-title" already: this page is named "same-title-2"')), 'the derived collision warns');
     }
 
     // duplicate PINNED slug → ALWAYS-RENDER (#300), no build error: the duplicate is not renamed, the
@@ -445,7 +459,7 @@ export async function run_tests() {
       let result;
       assert.doesNotThrow(() => { result = build(d); }, 'a duplicate pinned slug does NOT hard-error (always-render)');
       assert.ok(result.pages.size >= 2, 'the build still completes and emits pages');
-      assert.ok(result.warnings.some((m) => /duplicate pinned slug "dup"/.test(m)),
+      assert.ok(sayings(result).some((m) => m.startsWith('the page "a.emd" has the name "dup" already: a <meta slug> is never changed')),
         'the duplicate pinned <meta slug> warns; it is NOT renamed');
     }
 
@@ -457,14 +471,18 @@ export async function run_tests() {
       writeFileSync(join(d, 'index.emd'), master('<item src="a" +homepage | Home>'));
       writeFileSync(join(d, 'a.emd'), '<meta type=article>\n<title|Home>\n</meta>\n\nGo to <a nonesuch | nowhere>.');
       let result;
-      assert.doesNotThrow(() => { result = build(d); }, 'a broken <a {slug}> does NOT throw (always-renders)');
+      const said = [];
+      assert.doesNotThrow(() => {
+        result = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '', diagnostics: { report: (file) => said.push(...file.messages) } });
+      }, 'a broken <a {slug}> does NOT throw (always-renders)');
       const home = result.pages.get('index.html');
       assert.match(home, /<a class="xref-error">nowhere<\/a>/,
         'the broken link degrades to an inert xref-error marker that keeps its authored label');
       assert.ok(!/data-page-slug/.test(home) && !/href="[^"]*nonesuch/.test(home),
         'the degraded link has no live href and leaves no data-page-slug marker');
-      assert.ok(result.warnings.some((m) => /no page has slug "nonesuch"/.test(m)),
-        'a warning names the broken slug (surfaces on the CLI)');
+      assert.deepEqual(said.filter((m) => m.source === 'link').map((m) => [m.reason, m.ruleId, m.line]),
+        [['the link to the page `nonesuch` goes nowhere: no page of the site has that name', 'no-page', 5]],
+        'the page\'s run names the broken name, at the link\'s line (surfaces on the CLI)');
     }
 
     // nested-label <a {slug}> (1-G): a link whose label contains a nested element — or another link —

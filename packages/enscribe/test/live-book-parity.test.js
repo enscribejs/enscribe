@@ -32,7 +32,6 @@ import {
   renderLiveChapterView,
   renderLiveCoverView,
   resolveRoute,
-  extractBookPart,
 } from '../src/interpreter/index.js';
 import { coverBodyHtml } from '../src/master-document/book-scaffold.js';
 
@@ -43,8 +42,7 @@ const BOOK_DIR = join(FIXTURES_DIR, 'master-book');
 // committed pages one @import of the file instead.) This suite compares CONTENT, not the chrome.
 const DEFAULT_CSS = readFileSync(join(__dirname, '..', 'src', 'interpreter', 'assets', 'default.css'), 'utf8');
 
-// The page body past the inlined default.css (which mentions `<book-part>` in a comment),
-// so extractBookPart matches the real chapter, not the stylesheet. (From P1's suite.)
+// The page body past the inlined default.css (which mentions `<book-part>` in a comment). (From P1's suite.)
 const bodyOf = (html) => { const i = html.indexOf('</style>'); return i === -1 ? html : html.slice(i + '</style>'.length); };
 // Revert a P1 cross-page cross-reference href (`owner-slug.html#anchor`) back to its in-page form
 // (`#anchor`) — the chapter content's only `.html#` hrefs are the cross-page rewrites.
@@ -83,10 +81,9 @@ export async function run() {
       const pageName = `${part.stem}.html`;
       const page = pages.get(pageName);
       assert.ok(page, `a P1 page exists for chapter stem "${part.stem}"`);
-      const p1Content = extractBookPart(bodyOf(page));
       const liveContent = renderLiveChapterContent(part, model, ctx);
-      assert.strictEqual(revertCrossPage(p1Content), liveContent,
-        `${part.stem}: live chapter content is byte-identical to P1's page content with the cross-page href rewrite reverted`);
+      assert.strictEqual(revertCrossPage(bodyOf(page)).split(liveContent).length - 1, 1,
+        `${part.stem}: P1's page holds the live chapter content once, byte for byte, with the cross-page href rewrite reverted`);
     }
     console.log(`PASS: L2 — all ${model.parts.length} live chapter renders == P1 page content (only the href scheme differs)`);
   }
@@ -110,18 +107,20 @@ export async function run() {
     console.log('PASS: L2 — live view = renderChapter + C\'s chrome with ?chapter= routes; cross-chapter cross-references route to the owning chapter + section');
   }
 
-  // ── a chapter's view carries the code that draws the diagrams it holds, as a built page does (#719) ──
+  // ── a chapter's view carries the code that draws the diagrams it holds, as a built page does (#719), from its compile,
+  //    which the live book is given with diagrams drawn from the web (the browser's `dslMode`, live-link) ──
   {
+    const live = buildEnscribePipeline({ dslMode: 'live-link' });
     const own = new VFile({ path: 'book.emd' });
     const tree = assembleMasterDocument({
       source: '<meta type=book title="B" />\n\n<chapter src=tune.emd />\n\n<chapter src=plain.emd />\n',
       readFile: (name) => ({ 'tune.emd': '<meta title="Tune" />\n\n<diagram abc |\nX:1\nK:C\nCDEF|\n>\n', 'plain.emd': '<meta title="Plain" />\n\nWords.\n' })[name],
-      resolve: (rel) => rel, parse: (text) => proc.parse(text),
+      resolve: (rel) => rel, parse: (text) => live.parse(text),
     });
-    const book = buildLiveBook({ numbered: proc.runSync(tree, own), file: own });
-    const [tune, plain] = [0, 1].map((i) => renderLiveChapterView(book, i, { proc, file: own }));
+    const book = buildLiveBook({ numbered: live.runSync(tree, own), file: own });
+    const [tune, plain] = [0, 1].map((i) => renderLiveChapterView(book, i, { proc: live, file: own }));
     assert.ok(tune.includes('data-enscribe-dsl="abc"'), 'the first chapter holds a tune');
-    assert.ok(/<script src="[^"]*abcjs/.test(tune), 'its view brings what draws it');
+    assert.equal(tune.match(/<script src="[^"]*abcjs/g)?.length, 1, 'its view brings what draws it, once');
     assert.ok(!/<script src=/.test(plain), 'a chapter with no diagram brings none');
     console.log('PASS: L2 — a live chapter carries the code that draws its own diagrams, and no other');
   }

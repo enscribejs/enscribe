@@ -11,7 +11,8 @@
 // per-chapter numbering / per-chapter notes into the tree, so a <book-part> subtree
 // is self-contained; renderChapter is a pure projection of it).
 //
-// Also exercises harvestXrefRegistry: the harvested anchor -> {number,title,type}
+// Also exercises harvestXrefRegistry: the harvested anchor -> {number,title,type} (its title what the target is called,
+// as the numbering keeps it; none for a figure with only a caption)
 // is the L3 cross-chapter preview data, and a harvested number EQUALS the cross-reference
 // text the full render bakes (e.g. fig:transect -> "1.1", and chapter 2's cross-
 // chapter <xref> renders "figure 1.1").
@@ -27,6 +28,7 @@ import {
   harvestXrefRegistry,
   renderChapter,
 } from '../src/interpreter/index.js';
+import { writtenBookParts } from './written-book-parts.mjs';
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const BOOK_DIR = join(FIXTURES_DIR, 'master-book');
@@ -66,16 +68,18 @@ export async function run() {
     assert.strictEqual(file.data.enscribeXrefRegistry, registry, 'harvest stored on file.data');
     const transect = registry.get('fig:transect');
     const browse = registry.get('fig:browse');
-    assert.deepStrictEqual(transect, { number: '1.1', title: 'A standard aerial-transect grid.', type: 'figure', chapter: 'sec:counting-elephants' },
-      'fig:transect harvested with per-chapter number, caption title, type, and the owning chapter, by its address');
-    assert.deepStrictEqual(browse, { number: '2.1', title: 'A browse-damage scoring rubric.', type: 'figure', chapter: 'sec:estimating-browse-pressure' },
+    // A figure with a caption and no title has no name: its harvested title is '' (a caption is no name; xref.md,
+    // "Labeled element that is not numbered"; #1123).
+    assert.deepStrictEqual(transect, { number: '1.1', title: '', type: 'figure', chapter: 'sec:counting-elephants' },
+      'fig:transect harvested with per-chapter number, no name (a caption is none), type, and the owning chapter, by its address');
+    assert.deepStrictEqual(browse, { number: '2.1', title: '', type: 'figure', chapter: 'sec:estimating-browse-pressure' },
       'fig:browse harvested as chapter 2 figure 2.1');
     console.log('PASS: L1 — cross-reference registry harvested (anchor -> {number, title, type}) from the numbered tree');
   }
 
   // ── the full-book render: each chapter's in-context content fragment ──────────
-  const fullHtml = String(proc.stringify(numbered, file));
-  const fullParts = fullHtml.match(/<book-part\b[\s\S]*?<\/book-part>/g) ?? [];
+  // Each chapter as the book's page holds it, written from its place in the tree the compiler wrote the page from.
+  const { parts: fullParts } = writtenBookParts(proc, numbered, file);
   const parts = collectBookParts(numbered);
   assert.strictEqual(parts.length, fullParts.length, 'every book-part appears once in the full render');
   assert.ok(parts.length >= 4, 'master-book has its preface + 2 chapters + appendix');

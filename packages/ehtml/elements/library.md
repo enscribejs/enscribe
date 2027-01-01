@@ -3,6 +3,7 @@ semantic_role: library
 html_name: emd-library
 html_words: data
 category: storage-hosts
+source_position: named
 semantic_family: stores
 html_output:
   element: library
@@ -71,6 +72,8 @@ enscribe_attributes:
         but import and import-jats fetches it, and so do a live page and the
         engine's renderAsync)".
 content:
+  shape:
+    contains: [opaque]
   becomes: 'parsed entries (registered in citation system)'
   notes: |
     Content is preserved verbatim and parsed by a format-specific parser.
@@ -282,7 +285,7 @@ This means:
 - Library blocks can use different formats (one in BibTeX, another in CSL-JSON).
 - Late additions are easy: add a new library block; the entries are immediately available for citations.
 
-If two entries register under the same id (e.g., both have key `goodall2024`), the later one wins. A visible flag and a build warning name the key, and say where the two definitions are: `duplicate citation key "goodall2024" within "refs.bib"` for one source, or `… across <library> sources` for two.
+If two entries register under the same id (e.g., both have key `goodall2024`), the later one wins. A warning in the run names the key and says where the two definitions are, and the page shows no mark: `duplicate citation key "goodall2024" within "refs.bib"` for one source, or `… across <library> sources` for two.
 
 ## Supported formats
 

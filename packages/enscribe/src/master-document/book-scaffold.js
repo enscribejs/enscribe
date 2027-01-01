@@ -28,7 +28,7 @@
 
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { chapterListDepth, readTocConfig } from '../interpreter/lib/toc.js';
-import { slugifyPage, titleName, uniqueId } from '../interpreter/lib/slugs.js';
+import { slugifyPage, titleName, tooLongForAName, uniqueId } from '../interpreter/lib/slugs.js';
 import { addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../interpreter/lib/section-kinds.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
 import { readConfigBool } from '../interpreter/lib/config-helpers.js';
@@ -37,7 +37,7 @@ import { BOOK_REGIONS, bookPartsInOrder } from '../interpreter/lib/book-regions.
 import { isReferencesPart } from '../interpreter/lib/back-matter.js';
 import { escapeHtml } from '../core/escape-html.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_LINKED_PLACES, ENSCRIBE_LISTED_ADDRESSES } from '../core/file-data-keys.js';
-import { KNOWN_THEMES } from '../interpreter/assets/theme-css.js';
+import { nameWhereNeeded, UNTITLED } from '../core/name-where-needed.js';
 
 /** A section's / book-part's number, or '' when it has none. The numbering pass stamps the
  *  number on the TITLE node and nowhere else (numbering.js stampSection, #497), so it is read
@@ -49,7 +49,7 @@ function collectSections(node) {
   const out = [];
   for (const c of (Array.isArray(node.content) ? node.content : [])) {
     if (isEnscribeTag(c) && isSectionTagname(c.tagname)) {
-      out.push({ node: c, number: numberOf(c), clean: titleTextOf(c), id: addressOf(c), children: collectSections(c) });
+      out.push({ node: c, number: numberOf(c), clean: titleTextOf(c), id: addressOf(c), ownFile: c._ownFile ?? null, children: collectSections(c) });
     }
   }
   return out;
@@ -60,6 +60,11 @@ export function findBook(tree) {
   for (const c of (tree?.children ?? [])) if (isEnscribeTag(c, 'book')) return c;
   return null;
 }
+
+/** The book's name where a name is needed (title.md, "Names where they are needed"): its title, else its main file's
+ *  name. The link back to its cover and the cover's entry in its order of pages take it; its cover shows `bookTitleOf`
+ *  alone (rule 1). Every surface asks this one place, built and live. */
+export const bookNameOf = (bookTitle, bookFile) => nameWhereNeeded({ title: bookTitle, file: bookFile, fixed: UNTITLED });
 
 /** The book's title (from `<meta><book-title>`), for its cover, its chapter list's link to the cover, the cover's entry
  *  in its reading order (the first chapter's "previous" link) and its pages' tabs; '' when the book has none, which then
@@ -100,6 +105,7 @@ export function collectBookParts(bookEl) {
       number: numberOf(node),
       clean: titleTextOf(node),
       src: node._srcFile ?? null,
+      ownFile: node._ownFile ?? null,   // the file it is kept in as its own, which names it where needed (toc.js, entryLabel)
       id: addressOf(node),
       stem: null,
       sections: collectSections(node),
@@ -187,11 +193,8 @@ export function assignSlugStems(parts, kept = new Map(), cover = COVER_PAGE_STEM
 export function sayCutNames(parts, file, suffix = '') {
   for (const p of parts) {
     if (!p.nameCutFrom) continue;
-    const letters = [...p.clean];
-    const words = letters.length > 40 ? `${letters.slice(0, 40).join('')}…` : p.clean;
     // A titled chapter is named from its title, whatever id it has (RQ-BOOK-M8): a shorter title gives another name.
-    file?.message?.(`"${words}" is too long for a name: its page is named "${p.stem}${suffix}". To choose another `
-      + 'name, shorten the title.', p.node, 'page-name:cut');
+    file?.message?.(tooLongForAName(p.clean, `${p.stem}${suffix}`, 'shorten the title'), p.node, 'page-name:cut');
   }
 }
 
@@ -332,20 +335,4 @@ export function resolveBookContentsConfig(file) {
 export function resolveBookThemeVariant(file) {
   const v = file?.data?.[ENSCRIBE_CONFIG]?.get?.('theme-variant');
   return v === 'light' || v === 'dark' ? v : undefined;
-}
-
-/**
- * #452: resolve the book's `<config theme>` — the token theme (modern / compact / tufte). Sibling of
- * resolveBookThemeVariant: the book's config reads live together here. The compiler injects this theme's
- * `<style>` at the document root, but the per-chapter render (renderChapter → extractBookPart) slices out
- * only the `<book-part>`, discarding it — so the separate-pages / live book shell must re-inject it, exactly
- * as it re-stamps the variant. Returns the validated theme name (a KNOWN_THEMES member) or undefined
- * (default / unknown / absent → no injection; the compiler already warned on an unknown value at the gate).
- *
- * @param {import('vfile').VFile} file
- * @returns {string|undefined}
- */
-export function resolveBookTheme(file) {
-  const t = file?.data?.[ENSCRIBE_CONFIG]?.get?.('theme');
-  return KNOWN_THEMES.has(t) ? t : undefined;
 }

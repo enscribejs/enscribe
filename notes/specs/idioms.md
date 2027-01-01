@@ -121,7 +121,7 @@ again over a tree it has read) is counted once. What a tip suggests writing is w
 or a `\` in the author's words is escaped (`\>`, `\\`), so the short form does not end early
 (`escape-rules-spec.md`). Each tip goes through the one
 channel for warnings, so `<config +quiet>` and `--quiet` silence it as they silence the others. In the default mode
-the page itself gets no mark; in a strict mode the mark it gets today takes the tip as its hover text
+the page itself gets no page warning; in a strict mode the page warning it gets today takes the tip as its hover text
 (`strict-mode.md`). The words, as Ariel approved them (2026-12-18, the design note of #817, with `<fig>`; the last
 row 2026-12-22):
 
@@ -131,12 +131,12 @@ row 2026-12-22):
 | a picture | Enscribe does not read Markdown pictures, so `![a picture](picture.png)` shows as typed. Write `<fig src=picture.png \| a picture>`. |
 | a footnote | Enscribe does not read Markdown footnotes, so `[^1]` and its line `[^1]: The note.` show as typed. Write the note where it belongs: `<^ The note.>`. |
 | a link named on its own line | Enscribe does not read Markdown's named links, so the line `[site]: https://example.com` shows as typed. Write the address where the link stands: `<a https://example.com \| …>`. |
-| a label inside the mathematics | In Enscribe a label goes on the tag, not inside the mathematics, so `\label{eq:sum}` is not a label. Write `<display-math #eq:sum>` … `</display-math>`. |
+| an id inside the mathematics | In Enscribe a label goes on the tag, not inside the mathematics, so `\label{eq:sum}` is not a label. Write `<display-math #eq:sum>` … `</display-math>`. |
 | an HTML tag Enscribe has a tag for | unknown tag `<img>`. Enscribe's tag for a picture is `<fig>`: `<fig src=x.png \| …>`. |
 | a code block opened the Quarto way | Enscribe does not read Pandoc's braces on a code block's first line, so ```` ```{r} ```` gives the code the language `{r}`. Write ```` ```r ````. |
 
 - **The four Markdown forms** (a link, a picture, a footnote, a link named on its own line) are found by one
-  finder, which says what Markdown form stands where in a piece of text. The strict marks ask it too, so there is
+  finder, which says what Markdown form stands where in a piece of text. The strict modes' page warnings ask it too, so there is
   one set of patterns. The tips read the gate's tree, where the author's words stand as the reading read them:
   before the page adds its typography (curled quotes) and its copies of the author's words (a contents list, a
   margin note). In the default mode an address inside `[my site](https://example.com)` has already been made a link,
@@ -149,8 +149,8 @@ row 2026-12-22):
   message names the node it is about; its place is the form's own where the text node holds its characters as typed
   (its escapes counted from the parse's record), else the start of the words that hold it. No step reads the file's
   text by position (`ehtml-spelling.md`, "Messages").
-- **A label inside the mathematics** is found where the gate reads a formula: a `\label{…}` in its words. The
-  formula is drawn as before, and a reference to the label still says that its target is not found. It is said once
+- **An id inside the mathematics** is found where the gate reads a formula: a `\label{…}` in its words. The
+  formula is drawn as before, and a reference to the id still says that its target is not found. It is said once
   in a file, with the count of the others, as the four forms are.
 - **An HTML tag Enscribe has a tag for** is found by the tag's own entry in the vocabulary, which names the HTML
   tags it stands for (`html_counterparts`, `packages/ehtml/SPEC.md`). The tip ends the warning the tag gets: "unknown
@@ -173,7 +173,7 @@ The example is math. remark-math's tokenizer recognizes delimiter-shaped math: `
 
 Genuine lexer supersession — enscribe replacing remark's tokenizer for a construct remark *does* tokenize — is reserved for the case where remark's coverage of that construct is inadequate for enscribe's needs. It is a deliberate, per-construct, spec-recorded decision. It is never done reflexively, and it is never done merely to avoid the normalization pass.
 
-**Recorded: `$$ … $$` (#1011, accepted 2026-12-25).** Enscribe finds Markdown's display, `$$ … $$`, with the reader of its own sign `<$$ … $$>`; remark-math keeps `$…$` and runs of three or more. remark-math's coverage of `$$` falls short in two ways. Its `$$` on lines of their own is a block that ends the paragraph around it and drops the words after its opening `$$`, where Pandoc and LaTeX keep one paragraph with the display in it, as Ariel ruled for a display on 2026-12-24 ("Just as it would in Latex"). And its `$$` in a line is two characters when no closer follows, so the paragraph, which must decide at each line's end whether a formula is still open, cannot know whether to wait: it would hold lines for a `$$` that the full reading then turns into two dollar signs, the fault of #596. As the sign's spelling, `$$` is open from its first two characters, so both readings agree, and an unclosed one is flagged and read again as an unclosed sign is. The difference from the sign is one rule: a blank line ends an open `$$` (`shorthand-syntax.md`, "A tag that sits in a line of text").
+**Recorded: `$$ … $$` (#1011, accepted 2026-12-25).** Enscribe finds Markdown's display, `$$ … $$`, with the reader of its own sign `<$$ … $$>`; remark-math keeps `$…$` and runs of three or more. remark-math's coverage of `$$` falls short in two ways. Its `$$` on lines of their own is a block that ends the paragraph around it and drops the words after its opening `$$`, where Pandoc and LaTeX keep one paragraph with the display in it, as Ariel ruled for a display on 2026-12-24 ("Just as it would in Latex"). And its `$$` in a line is two characters when no closer follows, so the paragraph, which must decide at each line's end whether a formula is still open, cannot know whether to wait: it would hold lines for a `$$` that the full reading then turns into two dollar signs, the fault of #596. As the sign's spelling, `$$` is open from its first two characters, so both readings agree, and an unclosed one gets a page warning and is read again as an unclosed sign is. The difference from the sign is one rule: a blank line ends an open `$$` (`shorthand-syntax.md`, "A tag that sits in a line of text").
 
 The consequence over time: the remark dependency shrinks *gracefully*, not by a hard cut. Each construct stays delegated for as long as remark's tokenizer is an adequate wheel for it. If enscribe eventually supersedes the lexer for enough constructs, the remark dependency falls away on its own — but that is an organic outcome of per-construct adequacy decisions, not a goal pursued for its own sake.
 

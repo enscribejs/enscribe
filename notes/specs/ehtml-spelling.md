@@ -40,7 +40,7 @@ the shorthand. HTML outside the root is the page's own, and Enscribe does not re
 **A page with no root tag** is one loose article, whose root is the page's `<body>`. Ariel ruled on 22 December
 that a page of ordinary HTML with some Enscribe tags in it is a document Enscribe reads: Enscribe reads each of its
 Enscribe tags, and keeps the rest of the page as written, as in any loose document (see "Strict and loose"). Such a
-page has no root to carry the strict flag, so it is always loose. Its `<body>` is HTML's own element, so it has no
+page has no root to carry the strict switch, so it is always loose. Its `<body>` is HTML's own element, so it has no
 compartment, but the list of notes Enscribe adds to a document's root is added to the `<body>`, as a marked child, at
 its end. (Enscribe adds no list of references: one stands only where its author writes it, reply 39-87.) A page with no `<body>` either, a frameset, is read whole.
 
@@ -63,6 +63,12 @@ has no name.
 
 A shorthand alias has no name of its own. It is written with the name of the tag it stands for:
 `<figure>` is `<emd-fig>`, `<quote>` is `<blockquote>`, and `<math>` is `<emd-display-math>`.
+
+**A figure is written `<figure>`.** Ariel, 31 December: "`<fig>` is shorter to write. `<figure>` is more
+explicit. I think ultimately tab complete will make it not matter. So `<figure>`" (reply 36-9; `principles.md`,
+principle 10). A short name and the archival name it stands for, such as `<quote>` and `<blockquote>`, are not two
+spellings, and both stay. *Not yet:* the vocabulary's name for a figure is `fig` (`fig.md`), `<figure>` is an alias
+the gate writes as `fig`, and the specs and the docs write `<fig>`.
 
 **A book's parts.** Each kind of book part (the words of `type=` in `book-part.md`) has a name of its own
 in both forms: a chapter is `<emd-chapter>` in HTML and `<chapter>` in the shorthand, an appendix is
@@ -108,7 +114,7 @@ Two of Enscribe's constructs hold HTML's own structures, and these are written a
 |---|---|
 | an id, `#fig:cup` | `id="fig:cup"` |
 | a class, `.wide` | `class="wide"` |
-| a flag, `+numbered` / `-numbered` (or `numbered=true` / `numbered=false`) | `numbered` / `numbered="false"`, written only where it differs from the tag's default (`ehtml-naming.md`, the boolean rule). Read back as HTML reads it: an attribute present is on, `="false"` is off, for every name the tag lists as a flag (`isKnownBoolean`), `<emd-config toc>` included (#985) |
+| a switch, `+numbered` / `-numbered` (or `numbered=true` / `numbered=false`) | `numbered` / `numbered="false"`, written only where it differs from the tag's default (`ehtml-naming.md`, the boolean rule). Read back as HTML reads it: an attribute present is on, `="false"` is off, for every name the tag lists as a switch (`isKnownBoolean`), `<emd-config toc>` included (#985) |
 | a setting, `src=cup.png` | `src="cup.png"` |
 | a bare word, `<table csv>` | the attribute the vocabulary names for the word: `<emd-table format="csv">` |
 | a reference's key, `<xref @fig:cup>` | `<emd-xref target="fig:cup">` (`xref.md` names the setting) |
@@ -256,7 +262,7 @@ A,B,C
 
 The shorthand writes a data table the same way: the caption first, as a child, then the rows.
 `caption="…"` keeps working, and a table has one caption: where it has `caption="…"`, a `<caption>` in its
-body is not its caption, and is flagged.
+body is not its caption, and gets a page warning and a run warning.
 
 ```
 <table csv #tab:a>
@@ -274,7 +280,7 @@ read as the caption, when it is a whole caption tag; what follows it on its line
 that begins with `<caption` is written with that cell in quotes (`"<caption is a word",2`); JSON and
 YAML write their rows as a list, which does not begin with `<`. A caption written anywhere else in a CSV or TSV
 body is a row of data, kept as it is, and Enscribe says so in a message that stands at its line: a
-caption comes first. In a Markdown table it is content beside the rows, flagged as such content is; in JSON
+caption comes first. In a Markdown table it is content beside the rows, which gets a page warning and a run warning as such content does; in JSON
 and YAML it is read as JSON or YAML, which mostly makes the data unreadable, and the reader's message
 says so (`table.md`, "Captions"). A
 dataset holds rows only: a `<caption>` in one is a row of data, and the table that shows it says so
@@ -515,15 +521,15 @@ in the shorthand it is most likely a typo.
 An `emd-` tag that is not in the vocabulary is flagged where it stands, in either mode. The reader reads it
 as an HTML element node too, so its words still show.
 
-**Strict** is a flag on the root: `<emd-article strict>`, which `strict="false"` turns off, as with every flag.
+**Strict** is a switch on the root: `<emd-article strict>`, which `strict="false"` turns off, as with every switch.
 Only the vocabulary's tags, by their names, and the HTML structures they hold (a list anywhere words stand, a
 table's rows inside `<emd-table>`) may stand in the document. Any other tag is flagged where it stands, and
 the page still renders. When Enscribe writes a document from the shorthand
-as eHTML, it writes the flag, since such a document holds only the vocabulary. The reader flags each tag
+as eHTML, it writes the switch, since such a document holds only the vocabulary. The reader flags each tag
 the strict mode forbids, with its line.
 
 Turning a loose document into shorthand, a native tag outside the vocabulary has no spelling. Enscribe
-writes it as a loss mark with a message (`<lost>`), as an import does.
+writes it as a page warning of the loss, with a message (`<lost>`), as an import does.
 
 ## Reading a document written in HTML
 
@@ -532,7 +538,7 @@ browser. The reader turns the root's elements into the tree the shorthand's read
 document, and every step after the reading is the same for both forms.
 
 - **A tag in the vocabulary** becomes the node the shorthand makes for it. Its attributes become its id,
-  classes, flags, settings and bare words, as "What a tag carries" says, by what the tag's file in the
+  classes, switches, settings and bare words, as "What a tag carries" says, by what the tag's file in the
   vocabulary says of each. A browser, and the command line's parser, give the reader every attribute's name in
   lower case, so the reader matches a name without regard to capitals: `viewBox` reads as `viewBox` (`SPEC.md`,
   "What an attribute or a tag's words hold in HTML"; #949). A reference's key comes from the setting its file

@@ -1,6 +1,7 @@
 ---
 semantic_role: article-back
 category: structural-regions
+source_position: top
 semantic_family: structural-scaffolding
 authoring: generated
 html_output:

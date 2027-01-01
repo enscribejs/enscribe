@@ -3,13 +3,12 @@
 // The audit-consumption matrix found display settings written on a surface that read them nowhere.
 // This fixture pins the READ end for the theme family on each surface where the setting APPLIES, so a
 // future change that drops the read fails here:
-//   - #452 cell E: a book's `<config theme>` reaches every separate-pages chapter page (pageShell) —
-//     the compiler injected it at the document root but renderChapter/extractBookPart discarded it.
+//   - #452 cell E: a book's `<config theme>` reaches every separate-pages chapter page — each page carries the theme
+//     its chapter's compile put on it (chapterPage; page-files-once.test.js does the same for `--theme`).
 //   - #452 cell F: a website MASTER's `<config theme>` reaches every page's head (composeWebsiteShellPage).
 //   - #456:        a website master's `<config +sidebar>` builds the static site sidebar (parity with live).
 // theme-variant is guarded by theme-variant-multipage.test.js (#431) + master-website-live.test.js (#443,
-// the live website); the live-book theme (applyDocumentTheme) rides the live mount, covered by
-// live-book-parity.test.js. Byte-stability of the DEFAULT (no theme / no sidebar) is asserted here too:
+// the live website); a live book's view carries its theme as a built page does (page-files-once.test.js). Byte-stability of the DEFAULT (no theme / no sidebar) is asserted here too:
 // every branch keeps the unset case free of the new markup, so the committed goldens are untouched.
 
 import assert from 'node:assert';

@@ -1,14 +1,207 @@
 # Enscribe project principles
 
-This document records the core working principles that govern design decisions in the enscribe project. Future slices should reference this document when a decision requires grounding in a principle.
+This document holds the principles that every design decision in Enscribe follows. A session reads it first, with `notes/decisions.md`, before it designs or builds anything (`CLAUDE.md`).
+
+It has two parts. "Ariel's principles" were gathered on 31 December 2026 from his rulings of December, and a new one is added when he states it. The older principles follow them, and each still holds; "How the older principles sit with Ariel's" says where each fits. The three decision lenses of `CLAUDE.md` are how a session weighs a choice. The principles are what Ariel has chosen.
+
+**Where a ruling is written.**
+- A ruling that holds everywhere is written here, as a principle or as a ruling a principle gathers.
+- A decision about the project, such as what import covers or what a release holds, is written in `notes/decisions.md`.
+- A ruling that settles one case is written in the spec of that case, beside it, with its date and where Ariel said it. Where it applies a principle, it may name the principle.
+
+## Ariel's principles
+
+Each principle gives Ariel's words, with their date and the reply that records them. Then one sentence says what the principle asks of a session, and a list gives the rulings it gathers. A reply is a file the project manager writes to a session: "reply 41-33" is reply 33 to session 41. "Q1" to "Q10" are the questions of the design review of 31 December, which Ariel answered that day (reply 36-8). Where a spec still says what a principle rules out, the principle lists it under "Not yet". A file named alone is a spec in `notes/specs/`, or, for an element (`title.md`, `xref.md`, `config.md`), its vocabulary entry in `packages/ehtml/elements/`.
+
+### 1. The author's request holds
+
+> "Try to follow the author's instructions, whatever they are. If it's impossible, then we just need to record it somewhere" (24 December; reply 41-33)
+>
+> "Whatever the author asks for unless it would cause an error." (24 December; reply 29-106)
+
+**What it asks of a session:** do what the author wrote, where the author wrote it; when that cannot be done, say so in the run.
+
+**The rulings it gathers:**
+- A list of references stands where the author writes it, and Enscribe adds no list the author did not write: "if they choose it, that's where it goes. That's the consistent logic I've used." (24 December; reply 29-90; `interpreter.md` §3.12).
+- A chapter with no title is allowed: "Allowed. It's what the author write." (30 December; reply 42-84).
+- A title the author writes is shown: "If the author writes a title tag, then the rendering program must display a title. Period." (31 December; reply 41-87).
+- A chapter kept in its own file, and a file brought in by `<include>`, keep the settings written in them, or the run says that they are dropped (Q2: "Yes").
+- A tag with no words of its own shows what its target is called wherever it can, as a link with no words shows its address (Q3: "Yes").
+
+**Not yet:** a chapter kept in its own file loses its `<config>` with no message (`strict-mode.md`), and so does a file brought in by `<include>` (`master-document.md`, "Transclusion"). A cross-reference with no words, to a target with no number, shows a blank link (`xref.md`).
+
+### 2. Say what actually happened
+
+> "Why be clever. Just report what actually happened." (12 and 18 December; quoted in reply 29-92)
+>
+> "Having unimplemented features is forgivable. Making mistakes is not." (23 December; reply 29-83)
+
+**What it asks of a session:** every message says what Enscribe did, and a fault that loses an author's words comes before any new feature.
+
+**The rulings it gathers:**
+- Every message of a run is said in one way, to the run (`delivery-modes.md`, "A message is said in one way, to the run").
+- A tag left open: "A parser needs to be able to decide which tag is the one that is not closed. It will have to do the best it can. Make that call and issue a warning." (29 December; reply 41-70).
+- Everything that is dropped, or put somewhere other than where it was written, gets a page warning and is said in the run, a rare combination included (Q4: "Yes").
+- A page warning is for something the author needs to fix. Anything else is said in the run only: "a warning should be issued somewhere (command line, console). It doesn't need a warning in the document if there isn't a problem that needs to be fixed." (Q6, 31 December).
+- A setting written in a document it does not apply to is said in the run (Q8: "Yes").
+- A loss that Enscribe does not warn about yet is listed for authors: a loss of an import or an export on the page "What translates" (`docs-gen/known-problems.json`), any other on the page "Known rough edges" (`notes/decisions.md`, "Rare cases and missing warnings").
+
+**Not yet:** a list of references written in a table's cell is said in the run and gets no page warning (`interpreter.md`, "the rule on rare combinations"). The warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied. A setting such as `+chapter-nav` in an article is accepted and does nothing, with no message.
+
+### 3. One rule for every case, the one an author expects
+
+> "I want the rules to be based on what authors will expect" (23 December; reply 41-15)
+>
+> "The main thing is no fragile or local rules. It should be something global and consistent." (22 December; reply 29-66)
+>
+> "I think I prefer explicit over implicit. The author knows what is going to happen by what they type, not a feature they look up." (26 December; reply 39-85)
+
+**What it asks of a session:** before writing a rule for one case, find the rule that covers every case like it, and let what the author types say what happens.
+
+**The rulings it gathers:**
+- A switch is written with a sign, `+toc` or `-toc`, and a bare name sets nothing (29 December; `shorthand-syntax.md`, "Boolean argument naming"). "Let's try to keep things boolean." (by 23 December; reply 39-40).
+- A list of references has a heading only when the author writes one (26 December; `interpreter.md` §3.12).
+- Which tags pair, and which may hold a tag of their own kind, is one rule for every tag: "The parsing rule shoudl apply to ALL tags everywhere." (30 December; reply 41-81; `shorthand-syntax.md`).
+- A thing with no title follows two rules everywhere: "We should try for a comprehensive principle." and "I agree with your rules for missing titles" (31 December; reply 42-97). On the page, nothing is invented: a thing with no title shows no title. Where a name is needed for something to work (a tab, a menu entry, a link's words, an arrow to the next page), one order is used everywhere: words the author wrote for that place, the thing's own title, another name the author gave it (its menu entry's words, its number), its file's name, and one fixed word last. Their home is `title.md`, "Names where they are needed".
+- When the same thing is defined twice, the later one wins (Q6: "Yes"; "The same thing defined twice", below).
+- Each thing has one name in the design, and the documents use that name only (Q7: "Yes"). What an author writes has one spelling too (principle 10).
+
+**Not yet:** which setting wins when one is given in two places is answered differently from case to case (principle 9).
+
+### 4. A file is read once, into a tree
+
+> "It makes no sense that a parser would go fishing for something called "title", or anything else for that matter. That's text mining, not parsing." (30 December; reply 42-86)
+
+**What it asks of a session:** code that needs something of a document asks the document's tree for it, by where it stands, and never searches the file's text for a tag or a setting.
+
+**The rulings it gathers:**
+- A document's title is the title of its title block, read from the tree (`title.md`; #1117).
+- The editor's settings panel takes each setting's place from the parse: "Nothing reads the source a second time to find them" (`source-constructs.md`).
+- A step that handles every tag of a kind, such as every citation, is not fishing. Taking the first tag found to stand for the document's is.
+
+### 5. Where nothing is ruled, do what Quarto and LaTeX do
+
+> "But really, just do what quarto and latex do." (24 December; reply 29-111)
+>
+> "I'm ok with whatever the others do." (24 December; reply 39-68)
+>
+> "Accept standard spellings." (by 23 December; reply 42-15)
+
+**What it asks of a session:** where no ruling settles how something looks or behaves, measure what Quarto and LaTeX do with an input you write, follow them where they agree, and ask only where they differ in a way an author would notice.
+
+**The rulings it gathers:**
+- The title block sets its authors as Quarto's default title block does (`render-quality.md`).
+- `eqnarray` is set as LaTeX sets it (`format-words.md`, "The math environments").
+- An article's notes are gathered in one list at its end: "Yes, until we implement paged output. Then notes can be collected at the bottom of a page if requested." (Q9, 31 December; `interpreter.md` §3.11).
+- A book built as pages shows one chapter on each page: "Yes, until we implement paged output." (Q10, 31 December; `book-navigation.md`, "Pagination").
+
+### 6. Rare cases and other programs' limits get no work
+
+> "We can just skip rare cases. In fact, I'm totally ok if we limit support to what Pandoc provides." (24 December; reply 29-101)
+>
+> "let's keep an eye out for edge cases that we don't need to put effort into supporting right now." (28 December; reply 41-65)
+
+**What it asks of a session:** before building support for an unusual combination, write one sentence that says what an author would plausibly be doing; if you cannot, build nothing more than a page warning and a run warning that say what was not done (principle 2).
+
+**The rulings it gathers:**
+- The rule on rare combinations, which the specs apply (`interpreter.md`, `table.md`, `website.md`).
+- The page "Known rough edges" (`documentation.md`).
+- How far import and export go (`notes/decisions.md`, "How far import and export go").
+
+### 7. Meaning, not typesetting
+
+> "LaTeX mixes semantics and typesetting. Enscribe does not." (by 12 December; reply 29-72)
+>
+> Structural tags "are delimiters as in latex, not containers. The containers are implicit." (11 December; `interpreter.md`, where it is quoted)
+
+**What it asks of a session:** a tag says what a thing is, and how it looks is the job of the stylesheet and of the settings; a structural tag such as `<section>` opens a part that the next one of its rank ends.
+
+**The rulings it gathers:**
+- Implicit closing (`DESIGN.md`, "Implicit closing").
+- An export writes what each thing is, not how it looks (`interchange.md`).
+
+### 8. One design for each cause
+
+> "I think all issues that can be reduced to one design each should be done that way." (26 December; reply 39-90)
+>
+> "Assuming we are building against a design, that design needs to be self-consistent and explicit." (31 December; reply 36-6)
+>
+> "We are looking for bandaids, redundencies, wasted effort, and anything that doesn't reflect the core design principles." (29 December; reply 29-136)
+
+**What it asks of a session:** before fixing a bug, name the place in the code where the wrong answer is made; when other issues share that place, or it was mended before, write one design for the cause instead of another mend.
+
+**The rulings it gathers:**
+- The code review looks for mends and copies (`notes/coding-conventions.md`).
+- The design documents are reviewed as the code is (31 December; reply 36-6).
+
+### 9. The setting written nearest to what it governs wins
+
+> "Those settings probably should do something and are waiting to be implemented. I think they are also local overrides to global settings." (31 December; reply 40-112)
+>
+> Q1, "When the same setting is given in two places, should the one written nearest to what it governs always win?": "Yes" (31 December).
+
+**What it asks of a session:** when one setting is given in two places, follow the one written nearest to what it governs. A setting on a tag wins over its document's, a website page's over its main file's, a chapter's over its book's, and anything written over Enscribe's default.
+
+**The rulings it gathers:**
+- An element's own numbering wins over its document's: "Locally always wins" (`interpreter.md`).
+- A website page's theme, `text-width` and `wide` win over its main file's (`page-columns.md`, "One rule for the three").
+- On import, an entry's setting wins over the document's (`interchange.md`).
+
+**Not yet:**
+- A chapter kept in its own file loses every setting of its own (`strict-mode.md`; `book-navigation.md`).
+- A website page's light or dark mode follows the main file (`settings.md`).
+- A setting on a tag that its document also has, such as `numbering-style` or `note-position`, does nothing (#1121).
+- Where an option of the command stands in this order is not ruled. Today it wins for the theme and not for the contents list (`interpreter.md`; `toc-and-numbering.md`).
+
+### 10. One spelling for each thing
+
+> "Agree that enscribe should have single spellings. Where there are multiple, I'd like to decide." (31 December; reply 36-9)
+>
+> On a short name and the archival name it stands for, such as `<chapter>` and `<book-part type=chapter>`, `<math>` and `<display-math>`, `<quote>` and `<blockquote>`, `<csv>` and `<table csv>`: "I think those are all good to have. Explicit and shorthand. I don't count those as actual extra spellings." (31 December; reply 36-9)
+
+**What it asks of a session:** give each thing an author writes one spelling, add no second one, and where you find two, ask Ariel which one stays. A short name and the archival name it stands for are not two spellings.
+
+"Accept standard spellings" (principle 5) does not keep a second spelling of a thing: where accepting one would give a thing two, Ariel decides, as for any other.
+
+**The rulings it gathers** (31 December, 12:59 to 13:21; reply 36-9):
+- A figure is written `<figure>`: "`<fig>` is shorter to write. `<figure>` is more explicit. I think ultimately tab complete will make it not matter. So `<figure>`" (`ehtml-spelling.md`).
+- A note's place is `position`, not `placement`, and a note in the margin is `margin`, not `side` (`interpreter.md` §3.6).
+- What a list of references holds is `references-from`, not `type=full` (`interpreter.md` §3.12).
+- A date written as year, month and day is `ymd`, not `iso`: "ymd. It's explicit." (`date.md`, `publication-date.md`).
+- A switch keeps both spellings, `+toc` and `toc=true`: "keep both" (`shorthand-syntax.md`, "Boolean argument naming").
+- A positional word keeps both spellings, `<table csv>` and `<table format=csv>`: "Keep both. Same as booleans" (`shorthand-syntax.md`, "A positional word's named spelling").
+- What a cross-reference points to is written with `@` only, not `target=`: "@ form only" (`interpreter.md`, "Target id extraction").
+- A caption keeps both spellings, the words after the bar and a `<caption>` tag: "Both." (`frameable.md`).
+- An ORCID keeps both spellings, its number and its web address: "Both." (`orcid.md`).
+- A document's title: "Title goes in `<meta>` and should be able to have whatever characters you want in it, math, etc." (`title.md`; `interpreter.md`, "Title promotion").
+- The `title="…"` setting on `<meta>` goes, and a title is always written as a `<title>` tag. To "Should the `title="…"` setting on `<meta>` be dropped, so that a title is always written as a `<title>` tag?", Ariel answered "Yes" (31 December, 13:34; reply 36-10).
+- A divider stays as it is: `<hr>` and its five words, `decorative` included. It is not a second spelling to take out. A semantic divider or break is planned for the vocabulary instead: "A proper semantic divider or break should become part of the vocabulary with necessary options." (31 December, 13:40; reply 36-10; #1139).
+
+**Not yet:**
+- The vocabulary's name for a figure is `fig`, and `<figure>` is an alias that the gate writes as `fig` (`fig.md`). The specs and the docs write `<fig>`.
+- `placement` and `side` are accepted, and the gate writes them as `position` and `margin`. Where a note gives both `placement` and `position`, `placement` is followed (`interpreter.md` §3.6; `note.md`).
+- `type=full` is accepted, and the gate writes it as `references-from=library` (`interpreter.md` §3.12; `bibliography.md`).
+- `iso` is the date's word, and `ymd` is an alias of it (`date.md`, `publication-date.md`).
+- `target=` is accepted on a cross-reference, and the gate writes it as `@` (`interpreter.md`; `xref.md`).
+- A title is also taken from two places outside `<meta>`: after the bar of `<article | …>` (`interpreter.md`, "Title-after-pipe"; its tab shows the file's name, #1136), and from a `<title>` at a file's top level (`title.md`, "Semantic intent"). The second was built on "If the author writes a title tag, then the rendering program must display a title. Period." (principle 1). Whether each is a second spelling to take out, or a title the author wrote that the page must show, is not ruled yet.
+- `<meta title="…">` is accepted, and gives the page its title (`tag-forms-reference.md`, the row of `<meta>`).
+- A caption has a third spelling, the `caption=` setting (`frameable.md`), which no ruling covers yet.
+
+## How the older principles sit with Ariel's
+
+- **The always-renders principle**, and its doctrine of how a mistake reaches the author, is how principle 2 is kept. Two of its rules were corrected on 31 December to follow Ariel's answers: "The same thing defined twice" (Q6) and "A placement element that produces nothing" (Q5).
+- **The delegation principle** is principles 5 and 6 seen from the code: Enscribe hands a form to the program that already reads it, and goes as far as that program goes.
+- **The spec-first principle** goes with principle 8: the design is written before the code, one design for each cause.
+- **The maximum-correct-output principle** is principle 1 seen from the page: every correct part of what the author wrote reaches the page.
+- **The parser-knows-nothing-about-meaning principle** goes with principles 4 and 7: the parser reads a file once into a tree of tags, and knows no tag's meaning. Its last paragraph names the few tags the parser knows by name. The ruling on which tags pair and nest (principle 3) changes that list, and its home is `shorthand-syntax.md`.
 
 ## The always-renders principle
 
 The product-shape decision behind this principle — *why* Enscribe never blocks the build — is recorded in `notes/decisions.md` ("Always renders — never block the build on an error"); this section holds the mechanics.
 
-**The parser always produces a tree. The document always renders to something. Nothing an author writes silently vanishes — every authored construct either renders as itself, resolves to a sensible placement (loose or out-of-order structure is interpreted the way a reasonable reader would read it), or leaves a visible marker where it stood; content is never dropped without a trace. Every error in the content is reported visibly at the location in the rendered output where it occurred. The author never sees a "compilation failed, no output" state with raw error messages, and the author never has to hunt for where an error happened.**
+**The parser always produces a tree. The document always renders to something. Nothing an author writes silently vanishes — every authored construct either renders as itself, resolves to a sensible placement (loose or out-of-order structure is interpreted the way a reasonable reader would read it), or leaves a page warning where it stood; content is never dropped without a trace. Every error in the content is reported visibly at the location in the rendered output where it occurred. The author never sees a "compilation failed, no output" state with raw error messages, and the author never has to hunt for where an error happened.**
 
-This is the hard requirement, and it is one requirement with two inseparable halves: **everything the author wrote reaches the output** — as itself, a sensible placement, or a visible marker, never a silent drop — *and* **the rendered output is where the author finds out about errors**. The two are distinct: a construct can be *preserved* (its content survives) yet its *failure* still be reported (a marker names what could not resolve), and a failure that renders a marker must still not swallow the content around it. Neither half implies the other; the guarantee owes both. A bad setting is the one exception to the second half (see "Always both channels", below). Errors are represented as `enscribeTagError` or `enscribeParseError` nodes inline in the AST. These nodes render visibly — as error markers in the document at their source location, in the same house style the interpreter uses for the other "the author wrote a reference the system couldn't resolve" cases (`??xref: id??` for an unresolved cross-reference, `??cite: key??` for an unresolved citation, an inline table-parse-error marker for a malformed table body). Surrounding content continues to render normally; the error marker localizes the problem to where it occurred.
+This is the hard requirement, and it is one requirement with two inseparable halves: **everything the author wrote reaches the output** — as itself, a sensible placement, or a page warning, never a silent drop — *and* **the rendered output is where the author finds out about errors**. The two are distinct: a construct can be *preserved* (its content survives) yet its *failure* still be reported (a page warning names what could not resolve), and a failure that renders a page warning must still not swallow the content around it. Neither half implies the other; the guarantee owes both. A bad setting is the one exception to the second half (see "Always both channels", below). Errors are represented as `enscribeTagError` or `enscribeParseError` nodes inline in the AST. These nodes render visibly — as page warnings at their source location, in the same house style the interpreter uses for the other "the author wrote a reference the system couldn't resolve" cases (`??xref: id??` for an unresolved cross-reference, `??cite: key??` for an unresolved citation, an inline page warning for a malformed table body). Surrounding content continues to render normally; the page warning localizes the problem to where it occurred.
 
 The principle holds throughout the pipeline: parse errors, grammar errors, and semantic errors all produce AST nodes, never exceptions that halt output, and every such node has a visible rendering in the document at its location.
 
@@ -22,18 +215,18 @@ Where localized recovery is genuinely hard to implement, the resulting shortfall
 
 **Open gaps.** Each is open work:
 
-- **A misspelt document type or book-part type** is warned about, but nothing is marked in the page (#586).
-- **A misspelt field in `<meta>` or `<author>`** drops its value with a warning, and nothing is marked in the page (#589).
-- **A tag written later on the line of an open formula tag whose words stay on that line** is hidden from the reading at each line's end, so a note opened there cannot hold its paragraph past the blank line that ends the formula (#1049). Such a formula tag holds no lines, so it is neither flagged (#958) nor read again. (After an open `$$`, or a formula tag that held lines, the document is read again from the top-level block that holds the flag, and such a note holds its paragraph.)
-- **A warning raised inside a `<minipage>`** does not reach the document's warnings (#583). A mistake in the box's content keeps its mark in the page; a bad setting in the box reaches the author on neither channel.
+- **A misspelt document type or book-part type** is warned about, but no page warning shows (#586).
+- **A misspelt field in `<meta>` or `<author>`** drops its value with a warning, and no page warning shows (#589).
+- **A tag written later on the line of an open formula tag whose words stay on that line** is hidden from the reading at each line's end, so a note opened there cannot hold its paragraph past the blank line that ends the formula (#1049). Such a formula tag holds no lines, so it gets no page warning (#958) and is not read again. (After an open `$$`, or a formula tag that held lines, the document is read again from the top-level block that holds the page warning, and such a note holds its paragraph.)
+- **A warning raised inside a `<minipage>`** does not reach the document's warnings (#583). A mistake in the minipage's content keeps its page warning; a bad setting in the minipage reaches the author on neither channel.
 
 **Closed gaps.** The previously-tracked gaps are closed:
 
-- **The parser-error-node renderer** — closed as of `e17a892`. `enscribeParseError` and `enscribeTagError` nodes now render as visible `<parse-error>??parse: …??</parse-error>` and `<tag-error>??tag: …??</tag-error>` markers via the compile-step handlers in `packages/enscribe/src/interpreter/handlers/parser-errors.js`.
+- **The parser-error-node renderer** — closed as of `e17a892`. `enscribeParseError` and `enscribeTagError` nodes now render as visible `<parse-error>??parse: …??</parse-error>` and `<tag-error>??tag: …??</tag-error>` page warnings via the compile-step handlers in `packages/enscribe/src/interpreter/handlers/parser-errors.js`.
 
 - **Blank-line / EOF consumption** — resolved per the Option A design (decided 2026-05-26). A blank line inside an open tag is a paragraph break, not a terminator; multi-paragraph tag content is allowed; a tag terminates only on its explicit closing `>` or at EOF; an unclosed tag is detected at EOF and produces a visible `enscribeTagError` at its opening position. The previous "the tag consumes across the blank line" framing was based on the opposite design (blank-line-terminates) being assumed correct — the Option A ruling resolved the open question and confirmed the existing tokenizer behavior is the right behavior. Integration fixtures `document-23-multi-paragraph-tag-content.emd` and `document-24-unclosed-tag-at-eof.emd` pin both halves against regression. The design itself is recorded in `DESIGN.md`.
 
-**The EOF-only design no longer costs the rest of the document.** An unclosed tag, long form or short form, at block position or inside a paragraph, still takes everything after its opener as its content at the finder; the always-render recovery (`plugins/recover-unclosed-tags.js`) flags it at its opener and reads what it took again as document flow, so the rest of the document renders in place (#562). A structural-boundary terminator earlier than EOF was considered and rejected: it would require detecting blank-line-followed-by-a-tag-opener, reintroducing exactly the blank-line-as-signal heuristic Option A was chosen to avoid. One cost remains, by the same rule: a `>` left out of a tag is not seen as missing when another `>` comes later; the tag ends there, and what lies between renders as its content. A tag that holds words within one paragraph and so comes to hold paragraphs is flagged at its start, naming the likely missing `>` (#571; `shape-tokens.md`, "What a tag may hold is checked").
+**The EOF-only design no longer costs the rest of the document.** An unclosed tag, long form or short form, at block position or inside a paragraph, still takes everything after its opener as its content at the finder; the always-render recovery (`plugins/recover-unclosed-tags.js`) gives it a page warning at its opener and reads what it took again as document flow, so the rest of the document renders in place (#562). A structural-boundary terminator earlier than EOF was considered and rejected: it would require detecting blank-line-followed-by-a-tag-opener, reintroducing exactly the blank-line-as-signal heuristic Option A was chosen to avoid. One cost remains, by the same rule: a `>` left out of a tag is not seen as missing when another `>` comes later; the tag ends there, and what lies between renders as its content. A tag that holds words within one paragraph and so comes to hold paragraphs gets a page warning at its start, naming the likely missing `>` (#571; `shape-tokens.md`, "What a tag may hold is checked").
 
 With those two closed, the always-renders guarantee holds in the current implementation except for the open gaps above.
 
@@ -48,10 +241,10 @@ is surfaced, so the treatment is uniform wherever a construct can fail (Ariel, 2
 
 The rules that follow from it:
 
-- **Always both channels.** A mistake in the content is surfaced in **two** places at once: an **in-document flag**
-  (a visible marker where the construct stood) *and* a more descriptive **warning on the stream** —
+- **Always both channels.** A mistake in the content is surfaced in **two** places at once: a **page warning**
+  (shown where the construct stood) *and* a more descriptive **run warning** —
   printed to the CLI (`stderr` + the end-of-run summary) or, for a live/browser render, the console.
-  The stream carrier is the vfile message seam (`file.message(reason, node, ruleId)`); the CLI seam
+  The run warning's carrier is the vfile message seam (`file.message(reason, node, ruleId)`); the CLI seam
   (`packages/cli/src/diagnostics.js`) also recapitulates it into every emitted page. A control that
   ships one channel without the other is a defect (the #443/#465 failure). A command reports a
   document's message stream (`file.messages`) once it has made the document's pages. No message is put
@@ -61,42 +254,52 @@ The rules that follow from it:
   that picks one of several forms for an element that is otherwise correct: a reference's `format`, a
   citation's `style`, a note's `position`. A `<config>` key the gate does not know, a value the
   setting does not accept, or a form it cannot give for that element (a number asked of a target that
-  has none) gets one warning on the stream. The unknown key is dropped or the default applies, and
-  nothing is marked in the page (#401, #561). A few `<config>` keys decide
+  has none) gets one run warning. The unknown key is dropped or the default applies, and
+  no page warning shows (#401, #561). A few `<config>` keys decide
   how the source is read rather than how it looks (`strict-mode`, which chooses the registers read,
   is one): a bad value there also gets only the warning, and the page shows the source as the default
   reads it. A value that was warned about is no setting at all (#529), so every reader applies its
   default, as the warning says. A document's type and a book part's type are not settings: they say what the
   document is, so a mistyped one is a mistake in the content and owes both channels (#586).
 
-- **Something a tag may not hold → a flag, and nothing refused.** A tag given content its declaration
-  does not allow keeps it: the content still renders, with one mark where the first such thing
-  begins and one warning at the tag (`content-model:not-allowed`). The one thing not built as written
+- **Something a tag may not hold → a page warning, and nothing refused.** A tag given content its declaration
+  does not allow keeps it: the content still renders, with one page warning where the first such thing
+  begins and one run warning at the tag (`content-model:not-allowed`). The one thing not built as written
   is a heading where no section may stand: its words show as an ordinary line, with no number and no
   contents entry (`shape-tokens.md`, "What a tag may hold is checked"; #571, #590).
 
-- **Duplicate information → first-wins + a flag.** When two sources define the same thing, keep the
-  **first in source order** and leave a visible duplicate flag (plus the warning). Examples: a `<fig>`
-  with both a `src=` and an inline body keeps the `src` (the head precedes the body); duplicate
-  citation keys / asset ids keep the appropriate one and flag the collision.
+- **The same thing defined twice → the later one wins, said in the run.** When two places define the
+  same thing, Enscribe keeps the one written later, and the run says which one it set aside. Nothing is
+  given a page warning, because the author has nothing to fix (Ariel, 31 December, Q6: "Yes. And a
+  warning should be issued somewhere (command line, console). It doesn't need a warning in the
+  document if there isn't a problem that needs to be fixed."; reply 36-8). Two `<config>` tags that
+  set one name keep the later (`config.md`), and so do two entries with one citation key
+  (`library.md`), two assets with one id (`fig.md`) and two elements with one id (`interpreter.md`).
+  *Not yet:* three specs keep the first. A `<fig>` with both `src=` and words of its own keeps `src`;
+  the first page marked `+homepage` is the home page (`website.md`); a table's first caption is kept
+  (`table.md`). And the run says nothing of a setting given twice, in one tag or in two `<config>`
+  tags.
 
-- **Missing information → a flag.** A reference to something that isn't there (a missing format on a
+- **Missing information → a page warning.** A reference to something that isn't there (a missing format on a
   dataset→table, an unresolved `@id` / `<xref>` / `<cite>`, an unsupported format word) leaves a visible
-  flag naming the miss + the warning — never a silent fallthrough or a misleading auto-detect.
+  page warning naming the miss + the run warning — never a silent fallthrough or a misleading auto-detect.
 
 - **A placement element that produces nothing → a visible placeholder.** A deferred master-scope
-  `<toc>`, or an authored `<bibliography>` that resolved no citations, leaves a small
-  visible placeholder where it stood (+ the warning), rather than vanishing. A placeholder is
-  conceptually distinct from an *error* (produces-nothing vs a mistake), but it shares the error
-  family's diagnostic-box **voice** — the wording ("deferred", "empty") distinguishes it. (Gated on the
-  element being *authored*: a document that wrote nothing still renders nothing.)
+  `<toc>`, an authored `<bibliography>` that resolved no citations, or an authored `<endnotes>` in a
+  document with no notes, leaves a small visible placeholder where it stood (+ the warning), rather
+  than vanishing (Ariel, 31 December, Q5: "Yes, and yes to placeholdr"; reply 36-8). An empty list's
+  placeholder is plain words, and both lists ask one place for them (`interpreter/lib/empty-list.js`:
+  "No citations resolved.", "No notes."): nothing is wrong, so the page does not look as if something
+  were (reply 40-114, B). A placement that is not built, the deferred `<toc>`, keeps the error family's
+  page-warning **voice**, and its word "deferred" says it is not a mistake. (Gated on the element
+  being *authored*: a document that wrote nothing still renders nothing.)
 
 - **Structure never fails the build.** A declared `<chapter/section/… src>` whose file is missing does
   **not** abort the build. The chapter **keeps its number** (the assembler preserves the numbered
-  structure marker), renders a **flagged placeholder** in its place, and the CLI **names the missing
+  structure marker), renders a **placeholder with a page warning** in its place, and the CLI **names the missing
   path**. This holds on every build surface (static separate-pages, single-page, and the `--live`
   folder copy, #413 C2). The recommended pairing is that the reader still gets a navigable, numbered
-  book with a clearly-flagged hole, not a "compilation failed" with no output. A book with no part
+  book with a hole with a clear page warning, not a "compilation failed" with no output. A book with no part
   of any kind yet (no chapter, preface, appendix or other part) is built too, on every surface, the
   live book and a website's page included: it is its cover alone (as separate pages, `index.html`),
   and the run warns once, at the book's `<meta>`, that it has no chapters (#931). Where its words cite a
@@ -120,7 +323,7 @@ The rules that follow from it:
 - **A refusal is one line; a fault says it is one.** An error that stops a command is one of two
   kinds (#918).
   - A **refusal** says what Enscribe will not do, so that the author can act: a file given to
-    `import-jats` that is not XML, a flag given with no value. A refusal is a `Refusal`
+    `import-jats` that is not XML, an option given with no value. A refusal is a `Refusal`
     (`packages/enscribe/src/core/refusal.js`). The command's own `CliError`, the export's
     `ExportRefusal` and the three Pandoc errors are refusals too. The command prints a refusal as one
     line, `enscribe: <its message>`, and exits 1.
@@ -140,7 +343,7 @@ The rules that follow from it:
   - A live page in the browser says a failure its own way for now (#928).
 
 - **A refusal, or a message at a line.** A mistake in a document is a message at a line. The run
-  says it at the file and line of the mistake, the page shows a flag where it stood ("Always both
+  says it at the file and line of the mistake, the page shows a page warning where it stood ("Always both
   channels", above), and the command goes on, makes its output and exits 0. An `<xref>` to an id that
   no element has is one such mistake. A message at a line never stops the run. A refusal is for a
   command that cannot go on at all. `enscribe import-jats shelf.xml`, where
@@ -175,10 +378,10 @@ The rules that follow from it:
 
 **Where the shared machinery lives** (so a new failure joins the family instead of inventing its own):
 
-- **The error/placeholder CSS family.** Inline markers (`parse-error`, `tag-error`, `xref-error`,
+- **The error/placeholder CSS family.** Inline page warnings (`parse-error`, `tag-error`, `xref-error`,
   `cite-error`, `import-error`) and one **name-agnostic block selector**
   `[role="alert"][class*="enscribe-"][class*="-error"]` (`default.css`) style the whole family. A new
-  block marker inherits the look *for free* by rendering `<div class="enscribe-<x>-error" role="alert">⚠
+  block page warning inherits the look *for free* by rendering `<div class="enscribe-<x>-error" role="alert">⚠
   ??…??</div>` — **do not add a new named CSS rule** (it would re-baseline every inlined-CSS golden).
 - **The marker taxonomy.** Internal marker tagnames dispatched by the interpreter's `INTERNAL_REGISTRY`
   (`interpret-plugin.js`): `__asset-error` / `__library-error` (resolution failures), `__include-error`

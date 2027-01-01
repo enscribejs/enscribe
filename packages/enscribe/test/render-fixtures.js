@@ -82,6 +82,10 @@ export const BOOK_PAGES_CSS = `@import url("${linkFrom(BOOK_PAGES_DIR, DEFAULT_C
 /** The path of the filled preview script the pages link (page-files.test.js checks it is current). */
 export { PREVIEW_JS_PATH };
 
+/** The options the separate book pages are built with (separate-pages-parity builds them the same way): the preview's
+ *  link mode, whose files a page then links (bookPageAsWritten). */
+export const BOOK_PAGES_OPTIONS = { assetsDir: join(FIXTURES_DIR, 'assets'), hoverPreviewMode: 'link' };
+
 /**
  * Link the page's files. Each address on the web of an installed file becomes the file's path. The hover preview's
  * own stylesheet and script, which the link mode writes into the page, become links to their files. A page that
@@ -97,6 +101,11 @@ function linkPageFiles(html, pageDir, page) {
     if (out.includes(text.trim())) throw new Error(`render-fixtures: ${page} still holds ${name}'s text, which it should link`);
   }
   return out;
+}
+
+/** A separate book page as its golden is written (separate-pages-parity compares with it): its files linked. */
+export function bookPageAsWritten(name, html) {
+  return linkPageFiles(html, BOOK_PAGES_DIR, join('master-book', 'pages', name));
 }
 
 /**
@@ -274,7 +283,7 @@ export function renderAllFixtures(build = buildEnscribePipeline) {
   // P1 (#205): the static separate-pages book — the same publishBookPages the CLI `build`
   // (book default) uses. Each page is a standalone rendered document.
   const bookDir = join(FIXTURES_DIR, 'master-book');
-  const proc = build({ assetsDir: join(FIXTURES_DIR, 'assets'), hoverPreviewMode: 'link' });
+  const proc = build(BOOK_PAGES_OPTIONS);
   const file = new VFile({ path: 'master-book.emd' });
   const tree = assembleMasterDocument({
     source: readFileSync(join(bookDir, 'master-book.emd'), 'utf8'),
@@ -285,8 +294,7 @@ export function renderAllFixtures(build = buildEnscribePipeline) {
   const numbered = proc.runSync(tree, file);
   // A book page's shell takes the stylesheet's text, so it is given one @import of the file.
   for (const [name, html] of publishBookPages({ numbered, file, proc, defaultCss: BOOK_PAGES_CSS })) {
-    const relPath = join('master-book', 'pages', name);
-    out.push({ relPath, html: linkPageFiles(html, BOOK_PAGES_DIR, relPath) });
+    out.push({ relPath: join('master-book', 'pages', name), html: bookPageAsWritten(name, html) });
   }
   return out;
 }

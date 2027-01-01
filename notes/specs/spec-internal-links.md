@@ -20,12 +20,11 @@ re-resolves untouched. This is why the slug must **not** come from the nav — i
 supplied identity, a menu move would change the slug and break every link.
 
 > Change from today: **both** builds have made this move — each sources the slug from the
-> page's own `<meta>` (explicit `<meta slug=…>`, else the slugified `<meta>` title — full three-tier
-> order below). The **static** build reads the `<meta>` slug in `static-website.js`; the **live** path
-> now holds each page's source too, so it remaps the nav-model slug to the same `<meta>` identity in
-> `browser.js` (#318) rather than keeping the nav-menu-title slug the structuring pass first assigns. In
-> both paths, the nav `<item>` keeps `src` (which page) and the menu label (display text) but no
-> longer defines the slug.
+> page's own `<meta>` (explicit `<meta slug=…>`, else the slugified `<meta>` title — full
+> order below). Both read every page once and name it from its run, through one function,
+> `settlePageNames` (`website.md`, "Page identity"), rather than keeping the nav-menu-title slug the
+> structuring pass first assigns. The nav `<item>` keeps `src` (which page) and the menu entry's words (display
+> text), which names a page only when the page gives no name of its own.
 
 ## Slug — the page's identity
 Taken from the **first of these that exists**:
@@ -46,10 +45,10 @@ cross-references and citations:
 - A **hard duplicate** the engine can't cleanly resolve — two pages **pinned** to the same explicit
   `<meta slug>` — is **not** a build error. The engine does not silently rename a pinned identity;
   instead whatever **depends** on that slug (an `<a {slug}>` link, a cross-reference, a menu item) **warns and
-  does not resolve** (a visible `??…??`-style marker, like an unresolved `<xref>` / `<cite>`), while the
+  does not resolve** (a page warning in the `??…??` style, like an unresolved `<xref>` / `<cite>`), while the
   **page itself still renders and the build completes**.
 
-All warnings are logged to the console / CLI but never halt rendering. (Recorded here is the rule and
+All run warnings are logged to the console / CLI but never halt rendering. (Recorded here is the rule and
 the policy — not an algorithm: the uniquification suffix and any pinned-collision tiebreak are the #300
 implementation's to reconcile.)
 
@@ -66,7 +65,7 @@ cue to pin it with `<meta slug=…>`.
   address. So `<a αρχή | …>` is a link to a page, as `<a data | …>` is.
 - `<a {slug}>` — no pipe; the visible text defaults to the target page's title. (Any other link with no words shows its address: `packages/ehtml/elements/a.md`.)
 - External links keep the explicit-href form `<a href="https://…" | label>`, unchanged.
-- `<a {slug}#{place} | {label}>` — a link to a place on the page with that slug (below, "A link to a place"). Until 2026-12-23 it had no form: the whole target was not a slug, so it was written out as an ordinary address, unresolved, and nothing warned (this file said, wrongly, that it was flagged as broken).
+- `<a {slug}#{place} | {label}>` — a link to a place on the page with that slug (below, "A link to a place"). Until 2026-12-23 it had no form: the whole target was not a slug, so it was written out as an ordinary address, unresolved, and nothing warned (this file said, wrongly, that it got a page warning as a broken link).
 
 ## A link to a place
 
@@ -109,11 +108,11 @@ on another.
   note's number and a reference to the note (`<xref @note:dawn>`) lead to the page that holds the note: the chapter
   that marks it. That holds also when the book lists the note before its marker (an `<endnotes />` on the cover) and
   when the marker stands in a table's cell (#999). (A list's entries are made before the render, and their pass
-  learns them: above.) A heading inside a box (a figure, an aside) has no address
-  (`toc-and-numbering.md`). What stands in a minipage is a document of its own, read in its own run, whose ids the box
-  renames for the page (`minipage.md`, "DOM id namespace"): they are not the page's places. A link inside the box to
-  one of them is renamed with it, as an in-box cross-reference is, and lands in the box unchecked; a link inside the
-  box to a place of the page stays as written and is checked as any link is.
+  learns them: above.) A heading inside an exhibit (a figure, an aside) has no address
+  (`toc-and-numbering.md`). What stands in a minipage is a document of its own, read in its own run, whose ids the minipage
+  renames for the page (`minipage.md`, "DOM id namespace"): they are not the page's places. A link inside the minipage to
+  one of them is renamed with it, as a cross-reference inside the minipage is, and lands in the minipage unchecked; a link inside the
+  minipage to a place of the page stays as written and is checked as any link is.
 - **Where it lands.** On a website, every link `#place`, a cross-reference's too, lands in one order:
   1. an id this page's author wrote: here, even where a later page's author wrote the same id (the duplicate the site
      registry warns of);
@@ -121,7 +120,7 @@ on another.
   3. an address this page made from a heading's words: here;
   4. an address another page made: that page.
 
-  An address made from a heading's words is no label (`toc-and-numbering.md`, "A heading's address"), so an id an
+  An address made from a heading's words is no id (`toc-and-numbering.md`, "A heading's address"), so an id an
   author wrote outranks it: on a website, "a link the author wrote to an id on another page goes there, also when a
   heading of its own page has the same address from its words". The places keep each one's kind for this. In a book
   cut into pages, a link lands on the chapter that holds the place, the first in the book's order, as a browser lands
@@ -198,7 +197,11 @@ written in files beside each other whose chapters share a title (give one chapte
 folder of its own); or where two names give one place (`intro.emd` and `intro.html`, a page written in HTML). A file a
 page names that would stand where the build writes a page stops it too (`website.md`, "Two files at one place stop the
 build"). A book's chapter takes no name of its cover's (`index`, or `thesis` for a book written in `thesis.emd`): it moves to
-the next free name, as `render-quality.md`, `RQ-BOOK-M8`, says for `index`.
+the next free name, as `render-quality.md`, `RQ-BOOK-M8`, says for `index`. The cover's name is the name the page's own
+file is built at (`pageFileStem`, `master-document/live-website.js`): the home page's is `index`, another page's its
+main file's name. Both phases of a site and both sites name a book's chapters with it, so a chapter "Thesis" of
+`thesis.emd` is `thesis-2.html` on the built site and `?page=thesis&chapter=thesis-2` live, and a cross-reference from
+another page into it leads to it (before, the site's first phase named it `thesis.html`, the cover's file; #1125).
 
 **A file is one page.** A menu that names one file twice makes one page of it, at its file's address, and both of
 its items lead there: an author may list one page under two groups (reply 82 to session 42; Ariel's rule for such a
@@ -236,13 +239,15 @@ location *and* in the console / CLI log — and **none halts the build**:
   *derived* collision is **uniquified** with a **warning**; a *pinned* duplicate (the same explicit
   `<meta slug>` on two pages) leaves the dependent link / cross-reference / menu-item **unresolved with a warning**,
   the pages themselves still rendering.
-- `<a {slug}>` with no matching page → the link **degrades, text-preserving**: the authored label stays
+- `<a {slug}>` with no matching page → the link **degrades, text-preserving**: the link's words stay
   (so the sentence still reads as prose), the live `href` is dropped, and the link carries the
-  unresolved-link styling — the `xref-error` marker class, shared with an unresolved `<xref>` — so it is
-  visibly flagged. A **warning** names the broken slug on the console / CLI; the **build completes**.
+  unresolved-link styling — the `xref-error` class, shared with an unresolved `<xref>` — so it is
+  given a page warning. A **run warning** names the broken slug, said by the page's run at the link (`link:no-page`;
+  `website.md`, "What a link by name says"); the **build completes**.
   (The static builder previously hard-`throw`ed on a broken `<a {slug}>`; the always-render decision says
   it must not — a broken authored link is surfaced and degraded, never a failed build.)
-- `<a {slug}>` resolving to a *derived* (not declared) slug → **warning** (pin it before a rename bites).
+- `<a {slug}>` resolving to a *derived* (not declared) slug → **warning** (pin it before a rename bites), said the same
+  way (`link:derived-name`).
 
 ## Scope note
 This rides on the static website emitter (#246 / #278). It is engine + builder work: the engine
@@ -254,5 +259,5 @@ trailing-slash URL (`/guide/`, not `/guide/index.html`); a page's file keeps its
 `notes/specs/website.md` — the website composition model that **consumes** this slug identity and
 `<a {slug}>` link layer: how a website page resolves authored links against the merged site registry,
 the static (dir-per-page `.html`) vs live (`?page=`) URL schemes the slug realizes into, and the
-always-render handling of a broken link. This spec owns slug identity + the degrade marker;
+always-render handling of a broken link. This spec owns slug identity + the page warning of a degraded link;
 `website.md` owns how the website build applies them.

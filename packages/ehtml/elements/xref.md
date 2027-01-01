@@ -55,7 +55,7 @@ enscribe_attributes:
         sentence where the author writes the word, and `default` prints the
         word and the number (`equation 1`). "Equation <xref @eqn:x
         format=number>" reads "Equation 1". A target with no number prints
-        its title or its label's tail under either value, and with `number`
+        what it is called, or a blank link, under either value, and with `number`
         raises one `xref:no-number` warning, unless the reference has words
         of its own, which it prints instead. Any other value gets one
         `xref:invalid-format` warning, prints the default text and writes no
@@ -92,6 +92,7 @@ enscribe_attributes:
         recovered; deliberately set aside until that intent is
         articulated. Future work, not a current feature.
 content:
+  excludes: [a, xref]
   shape:
     contains: [inline]
   becomes: children
@@ -205,7 +206,7 @@ The prefix word comes from the built-in prefix dictionary keyed by the id prefix
 
 **Labeled element that is not numbered.**
 
-If the target has no number, the rendered text is its title when it has one: a section or book part while section numbering is off, or a front-matter part such as a preface (`<xref @sec:methods>  →  Methods`). Otherwise the reference has no words: a float authored with `-numbered`, a float of a kind whose numbers the document turns off (`<config number-figures=false />`), or a code listing. The page shows a blank link to the target, with a line under it:
+If the target has no number, the rendered text is what the target is called, when it has a name: a section's or a book part's title while section numbering is off, or a front-matter part's such as a preface's (`<xref @sec:methods>  →  Methods`); an exhibit's title, the `title=` of a figure, a table or a box (`<fig #fig:cup title="The cup" -numbered | A cup of tea.>`: `<xref @fig:cup>  →  The cup`); a statement's name (`<remark #rem:u -numbered name="Uniqueness" | …>`: `<xref @rem:u>  →  Uniqueness`); a glossary entry's term. A caption is no name. Ariel ruled so on 31 December 2026, asked "Should a tag with no words always show what its target is called, where the target has a name?": "Yes" (#1123). The numbering keeps that name on the target's entry (`numbering.js`), and a reference on another page reads it from there too (`harvestXrefRegistry`), so a reference says the same on the target's page and on any other. Otherwise the reference has no words: a float with no title authored with `-numbered`, or of a kind whose numbers the document turns off; a statement with no name and no number; a formula; or a code listing. The page shows a blank link to the target, with a line under it:
 
 ```
 <display-math #eqn:energy -numbered>H = T + V</display-math>

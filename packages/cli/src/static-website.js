@@ -36,9 +36,11 @@ import { VFile } from 'vfile';
 import {
   publishBookPageBodies,
   composeSiteRegistry,
+  notNumbered,
   flattenNavPages,
   menuPages,
-  tabTitle,
+  nameWhereNeeded,
+  NO_FILE_TAB,
   buildWebsiteTopBar,
   buildWebsiteSidebar,
   buildShellActions,
@@ -53,13 +55,10 @@ import {
   collectDslNames,
   buildWebsiteDslHead,
   titleName,
-  resolvePageSlug,
-  allocatePageSlug,
-  rewriteCrossPageHrefs,
-  siteOwnerOf,
+  settlePageNames,
+  pageFileStem,
+  siteLinks,
   footerFolderOf,
-  ownerOfPlace,
-  sitePlacesOf,
   routesToAddresses,
   fileOfChapter,
   notFoundViewHtml,
@@ -69,7 +68,7 @@ import {
   EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -78,6 +77,7 @@ import { diagnosticsScript } from './diagnostics.js';
 import { filesOfReading, fileOfTheSite } from './lib/output-files.js';
 import { landsOutside } from './lib/folder-names.js';
 import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
+import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
 
 /**
  * Where a website's page is built (spec-internal-links.md, "Output URLs — a page stands where its file stands"; #939;
@@ -115,64 +115,18 @@ function pagePlace({ page, resolved }, siteDir, home) {
   }
   const folder = fromTheProjectTop(siteDir, resolved.pageDir);
   if (home) return folder === '' ? top : { ...top, here: `${folder}/` };
-  const stem = basename(resolved.sourcePath).replace(/\.[^.]*$/, '');
-  return { folder: folder ? `${folder}/` : '', file: stem === 'index' ? 'index.html' : `${stem}.html` };
+  // The page's own file's name (pageFileStem), which its book's cover keeps from its chapters too (#1125).
+  return { folder: folder ? `${folder}/` : '', file: `${pageFileStem(basename(resolved.sourcePath), false)}.html` };
 }
 
 /** A page's address from the folder it is built in, written as a web address (addressOfPath): a folder's page by the
  *  folder (`guide/`, '' at the top), a page's file by its name (`field%20notes.html`). */
 const addressAt = ({ folder, file }) => addressOfPath(file === 'index.html' ? folder : `${folder}${file}`);
 
-/**
- * A page's slug, settled the one way (#300): the three-tier resolver (resolvePageSlug: `<meta slug>`, else
- * `<meta title>`, else the menu's title), then allocatePageSlug against the slugs the site has already given
- * out. What it says on the way (a slug normalized, a duplicate) goes to `warnings`. The build asks it for each
- * page it renders, and pageAddresses for each page it lists (#829), so the two cannot give a page two names.
- *
- * @param {object} page - a nav page (flattenNavPages)
- * @param {string} source - the page's source ('' for a page written in the main file)
- * @param {Set<string>} usedSlugs - the slugs given out so far (this call adds the page's)
- * @param {string[]} warnings
- * @returns {{ slug: string, pinned: boolean, pageTitle: string }}
- */
-function settlePageSlug(page, source, usedSlugs, warnings) {
-  const { slug: baseSlug, pinned, title, rawMetaSlug, cutFrom } = resolvePageSlug({
-    source, navTitle: page.title || page.slug, src: page.src,
-  });
-  const pageTitle = title || page.slug;  // display title for <a> auto-labels (resolver's title else slug)
-  if (pinned && rawMetaSlug && baseSlug !== rawMetaSlug) {
-    warnings.push(
-      `page "${page.src}": <meta slug="${rawMetaSlug}"> was normalized to "${baseSlug}" — ` +
-      `author internal links to it as <a ${baseSlug}> (slugs are lowercase letters, digits, hyphens).`,
-    );
-  }
-  // A page named by its label in the menu has no file to give a <meta slug> or a title: one written in the menu, and one
-  // that is not read (`source` null; readSitePages). Another label renames it.
-  const byLabel = page.src == null || source == null;
-  const letters = [...String(page.title ?? '')];
-  const who = page.src ? `"${page.src}"` : `the menu's page "${letters.slice(0, 40).join('')}${letters.length > 40 ? '…' : ''}"`;
-  // #300: a duplicate slug is said, and the build completes.
-  const slug = allocatePageSlug(baseSlug, pinned, usedSlugs, (kind, s) => {
-    warnings.push(
-      kind === 'pinned'
-        ? `duplicate pinned slug "${s}" (<meta slug>) on "${page.src}" — not renamed; links to it are ` +
-          `ambiguous and won't resolve, but the build completes`
-        : `duplicate page slug "${s}" — ${who} disambiguated; ` +
-          `${byLabel ? 'give it another label in the menu' : 'give it a distinct <meta slug=…> or title'} so the public URL is stable`,
-    );
-  });
-  // #1054: a name made from a long title is cut (titleName); the run says so, once, with the name it wrote.
-  if (cutFrom) {
-    const choose = byLabel ? 'give it a shorter label in the menu' : 'give it a <meta slug>';
-    warnings.push(`${page.src ? `page ${who}` : who}: its title is too long for a name: the page is named "${slug}". To choose the name, ${choose}.`);
-  }
-  return { slug, pinned, pageTitle };
-}
-
-// The tab of a page that shows no title of its own, an article's or a book's cover: its menu label. That is one line,
-// this one, which reply 93 puts to Ariel: for the page's file name instead, return `page.src ? fileStem(page.src) :
-// page.title` (a page written in the menu has no file, and keeps its label).
-const untitledTab = (page) => page.title;
+// A page's name in its tab, where a name is needed (title.md, "Names where they are needed"; reply 97): the title the
+// page shows (`title`: its run's, or what its book's page writer gave a book's page), else its menu label, else its own
+// file's name. Never empty, so a tab never begins with " — ".
+const pageTabName = (title, page) => nameWhereNeeded({ title, other: page.title, file: page.src, fixed: NO_FILE_TAB });
 
 /**
  * A website's menu: its master read through the document pipeline, which builds the nav model (#246). The
@@ -187,35 +141,64 @@ function readSiteMenu(masterSource, masterDir, given = null, masterName = 'index
   return { proc, file, entries: file.data?.[ENSCRIBE_NAV_MODEL]?.entries ?? [] };
 }
 
+/** The reader of the files a page names, from the disk (readPage's `reader`): each from the page's folder, a name from
+ *  `/` from the site's top (#625; readFileAt). `ran` is told what a run asked for and did not have. A page and the site's
+ *  footer read through it. */
+const fileReaderOf = (masterDir, pageDir, ran) => ({ readFile: (rel) => readFileAt(pageDir, rel, masterDir), ran });
+
 /**
- * Every page of a website, read and named, and the place the build writes it at (#300; shared by #829). In the
- * menu's order, each page's source is found (a page written in the main file has none; a page whose source cannot
- * be read is `failed`, as the build gives it an error page at its place, and is named from the menu's title); then its
- * slug is settled (settlePageSlug) and the nav model takes it; then each page's place is its file's (pagePlace), the home
- * page (homePage) at the site's top where its text stands there. The build reads its pages through this, and
- * pageAddresses lists them through it, so the README's links to the site's pages and the built site cannot disagree.
- * What settling a slug says is handed back per page (`slugWarnings`), for the build to say where it always has. An item
- * that names a page's file again makes no page (pagesNamedAgain): its link leads to the page, and what is said of it,
- * that the text after it is not shown, is handed back (`said`), with what is said of the home page.
- *
- * @returns {{ pages: Array<{ page, resolved, source, failed, slug, pinned, pageTitle, slugWarnings, at, home }>, homeSlug: string, placeOfPage: Map<string, { folder: string, file: string }>, said: string[] }}
+ * A page of a website read once through readPage (website.md, "One reading of a page"), from the disk: its names in its
+ * own folder, a name from `/` from the site's top (#625), its include chain from its main file's name (pageReading,
+ * #1060). `site` is the run's data, given before the run (none in Phase 1); `ran` tells the command's loop what the run
+ * missed, a read given the site's data only; `pipeOpts(isBook)` the pipeline's options for a page of that kind; `warn`
+ * what its assembly says. The menu's text joins a page written in a file; a page written in the menu is that text alone
+ * (#417). Both phases of the build read a page through it, and so does pageAddresses.
  */
-function readSitePages(entries, masterDir) {
-  const usedSlugs = new Set([NOT_FOUND_SLUG]);   // #404: `not-found` is reserved for the not-found page
-  const named = (page, resolved, source) => {
-    const slugWarnings = [];
-    const settled = settlePageSlug(page, source, usedSlugs, slugWarnings);
-    page.slug = settled.slug;                      // remap the nav model → the unified slug is the page's identity
-    return { page, resolved, source, failed: false, ...settled, slugWarnings };
-  };
-  // A page that is not read is named as the others are, from the menu's title (it has no source), so that no other page
-  // takes its name, as the live page names it (website.md, "Page identity").
-  const unread = (page, more = {}) => ({ ...named(page, null, null), failed: true, ...more });
-  // An item that names a page's file again makes no page; it takes the page's slug, below (menuItems).
+function readSitePage(masterDir, { page, resolved, source }, { site = null, ran = () => {}, path, pipeOpts, warn }) {
+  const { main, folder } = pageReading(masterDir, resolved);
+  return readPage(page.src == null ? null : source, {
+    name: main, here: folder, path,
+    reader: fileReaderOf(masterDir, resolved.pageDir, site ? ran : () => {}),
+    pipelineFor: (isBook) => buildDocumentPipeline(pipeOpts(isBook)),
+    ...(site ? { data: site } : {}),
+    ...(page.src == null ? { body: page.body } : { trailing: page.body }),
+    warn,
+  });
+}
+
+/**
+ * Every page of a website, read and named, and the place the build writes it at (#300; shared by #829). In the menu's
+ * order, each page's source is found (a page written in the main file has none; a page whose source cannot be read is
+ * `failed`, as the build gives it an error page at its place) and read once, with no site data (`read`, the site's first
+ * phase; website.md, "One reading of a page"). Then every page is named from its run, by the one namer both sites ask
+ * (settlePageNames; website.md, "Page identity"), which says what it finds (`say`), and the nav model takes the names.
+ * Then each page's place is its file's (pagePlace), the home page (homePage) at the site's top where its text stands
+ * there. The build reads its pages through this, and pageAddresses lists them through it, so the README's links to the
+ * site's pages and the built site cannot disagree. An item that names a page's file again makes no page
+ * (pagesNamedAgain): its link leads to the page, and what is said of it, that the text after it is not shown, is handed
+ * back (`said`), with what is said of the home page.
+ *
+ * @param {Array} entries - the menu's nav model (its entries)
+ * @param {string} masterDir - the site's folder
+ * @param {(data: { page: object, resolved: object, source: string }) => { tree: object, file: object, isBook: boolean }|null} read
+ *   a page's first-phase read: its run, or null for a read that failed (the caller says so)
+ * @param {import('vfile').VFile|null} [record] - the site's record, which the namer says what it finds on (none: it says nothing)
+ * @returns {{ pages: Array<{ page, resolved, source, failed, slug, pinned, pageTitle, at, home }>, runs: Map<object, object>, homeSlug: string, placeOfPage: Map<string, { folder: string, file: string }>, said: string[] }}
+ *   `runs`: each page's first-phase run, by its menu entry, which the site's records are kept from (composeSiteRegistry);
+ *   it is held on no page, so the build lets every run go once the records are kept
+ */
+function readSitePages(entries, masterDir, read, record = null) {
+  // An item that names a page's file again makes no page; it takes the page's name (settlePageNames).
   const { items, resolvedOf, again, home, said } = menuItems(entries, masterDir);
-  const pages = items.filter((page) => !again.has(page)).map((page) => {
-    // #417: an inline `<item | Title>` page has no file: its body is in the main file; its slug derives from the nav title.
-    if (page.src == null) return named(page, { sourcePath: join(masterDir, `${page.slug || 'index'}.emd`), pageDir: masterDir }, '');
+  const runs = new Map();
+  const ran = (data) => { runs.set(data.page, read(data)); return { ...data, failed: false }; };
+  // A page that is not read has no run: it is named by its label, as the live page names it, so that no other page takes
+  // its name (website.md, "Page identity").
+  const unread = (page, more = {}) => ({ page, resolved: null, source: null, failed: true, ...more });
+  const found = items.filter((page) => !again.has(page)).map((page) => {
+    // #417: an inline `<item | Title>` page has no file: its body is in the main file; it is read under the name the menu
+    // gives it, which its label makes, as it names the page.
+    if (page.src == null) return ran({ page, resolved: { sourcePath: join(masterDir, `${page.slug || 'index'}.emd`), pageDir: masterDir }, source: '' });
     // A page named by a web address is not read (#1050): the website's step gave it the rule's sentence.
     if (page.refused) return unread(page);
     const resolved = resolvedOf.get(page);
@@ -223,14 +206,18 @@ function readSitePages(entries, masterDir) {
     // A page whose file stands outside the site's folder has no place in the built site (spec-internal-links.md, "Output
     // URLs"; a build writes only into its own output, #910), as the live copy does not hold it: it is not read.
     if (landsOutside(fromTheProjectTop(masterDir, resolved.sourcePath))) return unread(page, { outside: true });
-    return named(page, resolved, readFileSync(resolved.sourcePath, 'utf8'));
+    return ran({ page, resolved, source: readFileSync(resolved.sourcePath, 'utf8') });
   });
-  // Each item named again takes the slug its page settled, so its link in the menu leads there.
-  for (const [page, { first }] of again) page.slug = first.slug;
+  // Each page named from its run, in the menu's order; one written in the menu, or not read, by its label.
+  const names = settlePageNames(found.map(({ page, resolved, failed }) => {
+    const ownFile = page.src != null && !failed;
+    return { entry: page, run: ownFile ? runs.get(page)?.file ?? null : null, file: ownFile ? fromTheProjectTop(masterDir, resolved.sourcePath) : null };
+  }), { again, record });
+  const pages = found.map((data, i) => ({ ...data, slug: names[i].slug, pinned: names[i].pinned, pageTitle: names[i].title }));
   // Each page's place (pagePlace), its own (`at`); and by its slug, for the links to it (a pinned slug two pages share
   // leads to the later one, website.md).
   const placed = pages.map((p) => ({ ...p, home: p.page === home, at: pagePlace(p, masterDir, p.page === home) }));
-  return { pages: placed, homeSlug: home?.slug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])), said };
+  return { pages: placed, runs, homeSlug: home?.slug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])), said };
 }
 
 /**
@@ -266,9 +253,14 @@ export function menuItems(entries, masterDir) {
 export function pageAddresses({ masterSource, masterDir }) {
   const { entries } = readSiteMenu(masterSource, masterDir);
   if (flattenNavPages(entries).length === 0) throw new CliError('website master has a <meta type=website> but no nav pages');
-  const { pages } = readSitePages(entries, masterDir);
+  // Each page named from its run, as the build names it (a generator's cost: every page is run once).
+  const { pages } = readSitePages(entries, masterDir, (data) => {
+    try {
+      return readSitePage(masterDir, data, { path: data.resolved.sourcePath, pipeOpts: () => ({ assetsDir: data.resolved.pageDir, projectDir: masterDir }) });
+    } catch { return null; }   // a page the build would say failed to number: named by its label
+  });
   return pages.map(({ page, pageTitle, at, home, resolved, failed }) => ({
-    slug: page.slug, title: pageTitle ?? page.title ?? page.slug, address: addressAt(at), folder: at.folder, file: at.file, home,
+    slug: page.slug, title: pageTitle, address: addressAt(at), folder: at.folder, file: at.file, home,
     sourceFile: page.src == null || failed ? null : fromTheProjectTop(masterDir, resolved.sourcePath),
   }));
 }
@@ -341,6 +333,8 @@ function markOf(html, names, baseDir, siteDir) {
     const file = fileAt(baseDir, named, siteDir);   // a web address, read in the page's folder, or the site's from `/` (#625)
     if (file !== null && existsSync(file)) seen.update(name).update(readFileSync(file));
   }
+  // 16 characters of base64url hold 96 bits of the hash: a page published anew gets the old page's mark by chance about
+  // once in 2^96, and the mark stays short in the page's head.
   return seen.digest('base64url').slice(0, 16);
 }
 
@@ -404,7 +398,8 @@ function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, warnings, lab
  *   siteAddress adds it); with it, and the site's assets/icon-512.png, a shared page names its picture (#727: no
  *   default address)
  * @param {import('vfile').VFile} [opts.record] - the site's record (delivery-modes.md, "Diagnostics"): what the build says of
- *   the whole site goes on it, the footer not shown among it (makeFooter); a new one, named by the main file, if none
+ *   the whole site goes on it, the footer not shown (makeFooter) and what is said of a page's name (settlePageNames)
+ *   among it; a new one, named by the main file, if none
  * @returns {{ pages: Map<string,string>, files: Map<string,string>, editable: boolean, assets: import('./lib/output-files.js').OutputFile[], own: Map<string,string>, warnings: string[], record: import('vfile').VFile, site: object }}
  *   pages: outputPath → HTML; editable: the author asks for an editor on the pages (#719), and files: what is written
  *   beside them for it, outputPath → text; assets: the files to copy, of the one list (the files the pages show and link
@@ -485,11 +480,6 @@ function readSiteAssets(masterDir) {
 /** The elements an exhibit stands in: a paragraph inside one is the exhibit's, not the page's prose. */
 const EXHIBITS = new Set(EXHIBIT_WRAPPERS);
 
-/** Escape a string for use inside an HTML double-quoted attribute value. */
-function escAttr(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
 /** A meta-description derived from a rendered page's first prose paragraph: the first `<p>…</p>`
  *  that stands outside every exhibit (a figure's title or words, a box's, a table's are the exhibit's;
  *  `EXHIBIT_WRAPPERS`, website.md "Page head metadata", #992), its text with inline tags stripped, the
@@ -513,6 +503,7 @@ function firstParagraphText(contentHtml) {
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ').trim();
+  // A search engine shows about 155 characters of a page's description, so it is cut there, at the end of a word.
   if (text.length > 155) text = text.slice(0, 155).replace(/\s+\S*$/, '') + '…';
   return text;
 }
@@ -521,16 +512,16 @@ function firstParagraphText(contentHtml) {
  *  `up`), a meta description (omitted when empty), and OpenGraph/Twitter cards, with the shared picture only when
  *  there is one (`picture`, an absolute address, or null). Every attribute value is escaped. */
 function buildHeadMeta({ up, description, ogTitle, siteName, icons, picture }) {
-  const desc = escAttr(description);
+  const desc = escapeHtmlAttr(description);
   const lines = [
     ...icons.map((icon) => icon.link(`${up}assets/${icon.file}`)),
     `<meta property="og:type" content="website">`,
-    ...(siteName ? [`<meta property="og:site_name" content="${escAttr(siteName)}">`] : []),
-    `<meta property="og:title" content="${escAttr(ogTitle)}">`,
-    ...(picture ? [`<meta property="og:image" content="${escAttr(picture)}">`] : []),
+    ...(siteName ? [`<meta property="og:site_name" content="${escapeHtmlAttr(siteName)}">`] : []),
+    `<meta property="og:title" content="${escapeHtmlAttr(ogTitle)}">`,
+    ...(picture ? [`<meta property="og:image" content="${escapeHtmlAttr(picture)}">`] : []),
     `<meta name="twitter:card" content="summary">`,
-    `<meta name="twitter:title" content="${escAttr(ogTitle)}">`,
-    ...(picture ? [`<meta name="twitter:image" content="${escAttr(picture)}">`] : []),
+    `<meta name="twitter:title" content="${escapeHtmlAttr(ogTitle)}">`,
+    ...(picture ? [`<meta name="twitter:image" content="${escapeHtmlAttr(picture)}">`] : []),
   ];
   if (description) {
     lines.push(
@@ -544,8 +535,9 @@ function buildHeadMeta({ up, description, ogTitle, siteName, icons, picture }) {
 
 export function buildStaticWebsite({ masterSource, masterDir, masterName = 'index.emd', defaultCss, siteBaseUrl = null, diagnostics = null, given = null, onRun = null, reader = { ran: () => {} }, record = new VFile({ path: join(masterDir, masterName) }) }) {
   // `record`: the site's record (delivery-modes.md, "Diagnostics"), what this build says of the whole site; the command
-  // gives its own and prints it. The footer not shown is said there (makeFooter); the build's other sentences are still
-  // handed back as `warnings`, which the command puts on the same record.
+  // gives its own and prints it. The footer not shown is said there (makeFooter), and what is said of a page's name
+  // (settlePageNames); the build's other sentences are still handed back as `warnings`, which the command puts on the
+  // same record.
   // The files the command fetched for the site, by address (#944, #761): every page's run reads with them, and the
   // menu's run. `onRun(file)` is called on each run's file once it has run, before its messages are said and before a
   // page lists them: the command adds its note of what it fetched there (cli.js, readFetching).
@@ -577,26 +569,38 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const pages = flattenNavPages(entries);
   if (pages.length === 0) throw new CliError('website master has a <meta type=website> but no nav pages');
 
-  // 2. PRE-PASS (#300/#299 slice 1): a page's SLUG is its stable identity, via the ONE three-tier
-  //    resolver (resolvePageSlug — the single home in website-structuring.js, retiring this file's
-  //    private META_SLUG_RE + inline title fallback): (1) `<meta slug>`, else (2) `<meta title>`,
-  //    else (3) the nav menu title, through the one rule (titleName, #1054). We harvest every page up front (so
-  //    an `<a {slug}>` can target ANY page), REMAP the nav model's page.slug to it (so the chrome and every link key use
-  //    it uniformly; the page's place is its file's, pagePlace), and build slug → {title, isDerived, src}.
-  //    Collisions are ALWAYS-RENDER (allocatePageSlug; never a build error): a derived (tier 2/3)
-  //    duplicate uniquifies + warns; a pinned `<meta slug>` duplicate is NOT renamed — it warns and
-  //    its links are ambiguous (the per-link non-resolution is #299 slice 3), but the build completes.
+  // 2. PHASE 1's READS, then the NAMES (website.md, "Page identity"): every page is read once with no site data
+  //    (readSitePage), then named from its run by the one namer both sites ask (settlePageNames, in readSitePages): its
+  //    `<meta slug>`, else its title, else its label in the menu, else its file's name, the name `not-found` the site's own.
+  //    A page's name is its identity: the nav model takes it (the chrome and every link key use it; the page's place is
+  //    its file's, pagePlace), and slug → {title, isDerived, src}. A name another page has already never stops the build:
+  //    one from a title or a label takes `-2`, a `<meta slug>` is never changed (its links are ambiguous), and the namer
+  //    says so on the site's record, as it says a `<meta slug>` written another way and a name cut from a long title.
   const pageData = [];                 // [{ page, resolved, source, slug, at }] in nav order
   const failedPages = [];              // #405: [{ slug, title, reason, at }] — each ships an error page at its place
   const pageInfo = new Map();          // slug → { title, isDerived, src }
-  // Each page read and named, and its place (readSitePages, shared with pageAddresses, #829). #404: `not-found` is
-  // RESERVED as a slug — the lazy not-found page's route — so a page titled "Not Found" is uniquified to `not-found-2`
-  // etc. The not-found page itself emits at `not-found/index.html`; a page whose file stands there would meet it, which
-  // the check of one file at one place stops (claim, below).
-  const site = readSitePages(entries, masterDir);
+  const failedPageInfo = new Map();    // slug → { title }: a page that is not read, which a link by its name leads to
+  // Each page read and named, and its place (readSitePages, shared with pageAddresses, #829). #404, #1124: `not-found` is
+  // the site's, the lazy not-found page's route, on both sites, so a page titled "Not Found" is named `not-found-2`. The
+  // not-found page itself emits at `not-found/index.html`; a page whose file stands there would meet it, which the check
+  // of one file at one place stops (claim, below). What a page's first read says is said under its name, once the pages
+  // are named (`readBefore`, below).
+  const readBefore = new Map();        // a page's menu entry → what its first read said, or how it failed
+  const site = readSitePages(entries, masterDir, (data) => {
+    const said = [];
+    readBefore.set(data.page, said);
+    try {
+      return readSitePage(masterDir, data, { path: data.resolved.sourcePath,
+        // Every page of the site reads a name from `/` in the site's folder (#625).
+        pipeOpts: () => ({ assetsDir: data.resolved.pageDir, projectDir: masterDir }),
+        warn: (m, _file, isBook) => said.push((slug) => `page "${isBook ? slug : data.page.src}": ${m}`) });
+    } catch (err) {
+      said.push((slug) => notNumbered(slug, err));
+      return null;
+    }
+  }, record);
   warnings.push(...site.said);   // an item that names a page's file again: the text after it is not shown; the home page
-  for (const { page, resolved, source, failed, outside, slug, pinned, pageTitle, slugWarnings, at } of site.pages) {
-    warnings.push(...slugWarnings);   // what settling its name said, a page that cannot be read too
+  for (const { page, resolved, source, failed, outside, slug, pinned, pageTitle, at } of site.pages) {
     if (page.src != null && failed) {
       // #405: the page cannot be read — it degrades to an ERROR PAGE AT ITS OWN ADDRESS
       // (the decision: never a silent skip, never a chrome link into a 404). Its name is settled
@@ -606,11 +610,16 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       const reason = page.refused ?? (outside ? `could not load <item src=${page.src}>: its file stands outside the site's folder`
         : `could not load "${page.src}": ${FILE_NOT_FOUND}`);
       warnings.push(`${reason} — its address ships the failed-page view`);
-      failedPages.push({ slug: page.slug, title: page.title || page.slug, reason, at });
+      failedPages.push({ slug: page.slug, title: pageTabName(page.ownTitle, page), reason, at });   // its tab: the page's name
+      // A link to it by its name leads to its address, its failed page; with no words of its own, it shows the page's
+      // name where a name is needed, as on the live site. Its name is not said to be made from a title. It is no page of
+      // the site's references (pageInfo), which a one-file copy and an editor are made from.
+      failedPageInfo.set(slug, { title: pageTitle });
       continue;
     }
     pageInfo.set(slug, { title: pageTitle, isDerived: !pinned, src: page.src });
-    // Each phase reads the page anew through readPage (website.md, "One reading of a page").
+    // Each phase reads the page anew through readPage (website.md, "One reading of a page"): Phase 1's run gives the
+    // site's records (site.runs), Phase 2 reads it again.
     pageData.push({ page, resolved, source, slug, at });
   }
   // #405: an all-pages-failed site still BUILDS — shell + a failed-page stub per nav entry +
@@ -622,28 +631,22 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   //    at the dist root where its text stands there. Keyed on meta-slugs (remapped above).
   const homeSlug = site.homeSlug;
   // The site's name: its main file's title, or none (website.md, "Page head metadata"; Ariel, 31 December 2026). The bar
-  // shows it; a page's tab says it after the page's own title, and the home page's tab is it, else the main file's name.
+  // shows it; a page's tab says it after the page's name (pageTabName), and the home page's tab is it, else the page's.
   const siteTitle = navFile.data[ENSCRIBE_TITLE];   // as the run that read the menu read it
   const pageAt = (slug) => site.placeOfPage.get(slug);   // { folder, file }
   const isPage = (slug) => site.placeOfPage.has(slug);
 
   // Links are path URLs RELATIVE to the current page's depth: a folder's page by its folder (`guide/`), a page's file by
-  // its name (`notes/intro.html`). Two link layers:
-  //   - the chrome's `?page=slug` (live-SPA router form) → the target's address (staticize, PASS 2);
-  //   - an authored `<a {slug}>` internal link, the <a> handler's `<a data-page-slug="X">` marker
-  //     → the target's address, auto-labelled with the target's TITLE when the link has no text
-  //     (makePageLinkResolver, injected on file.data per page in PHASE 2 — the engine resolves the marker
-  //     IN-TREE at render time via resolvePageSlugLinksInTree, so a nested-element/link label is walked
-  //     structurally, never regex-captured, and no HTML is re-parsed: 1-G / #318).
-  // ALWAYS-RENDERS (1-G / 2-C, the always-render decision): a `<a {slug}>` to a missing page DEGRADES —
-  // the label text stays, the live href is dropped, and the `xref-error` marker class flags it — and the
-  // build COMPLETES with a warning, never a thrown build. A link to a DERIVED (un-pinned) slug warns.
+  // its name (`notes/intro.html`). Every link to another page is first written as the live site's route, `?page=…`:
+  // the chrome's, an authored `<a {slug}>` and a place on another page (siteLinks, the one link layer of every surface,
+  // PHASE 2; website.md, "One link layer, every surface"). Then each page's routes are written as the addresses of the
+  // built site's files from the page's depth (staticize, the framing pass).
 
   // The way up from a page at `outPath` to the dist root (`''` at the top, `../` one folder down).
   const upFrom = (outPath) => '../'.repeat((outPath.match(/\//g) || []).length);
   // The depth-relative path from a page at `outPath` to a target slug's address, or to one of its book's chapter pages
-  // (`stem`), which stand in its folder. Shared by the `?page=` chrome rewrite (staticize) and the `<a {slug}>` resolver,
-  // so the dist-root walk has one home.
+  // (`stem`), which stand in its folder: how the built site writes a route as an address (staticize), and the address of
+  // the home page from the not-found and failed pages, so the dist-root walk has one home.
   const relToFor = (outPath) => {
     const up = upFrom(outPath);
     return (slug, stem = null) => {
@@ -653,39 +656,20 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     };
   };
 
-  // Build the authored `<a {slug}>` internal-link resolver for a page rendered at `outPath` (#318). It is
-  // INJECTED on the page's file.data (ENSCRIBE_PAGE_LINK_RESOLVER) and the engine runs it over the in-memory
-  // hast `<a data-page-slug>` markers at render time — no post-serialize re-parse. A resolvable slug → its
-  // depth-relative URL (+ the target's title when the authored label is empty); a missing slug → DEGRADE
-  // (the engine drops the href + flags `xref-error`, the label stays); a derived (un-pinned) slug → warn.
-  // `<a page#place>` (spec-internal-links.md, "A link to a place"): the page's URL with `#place` after it, or the
-  // chapter page of a book that holds the place; the engine says a place the page does not hold.
-  const makePageLinkResolver = (outPath, currentSlug, say = (m) => warnings.push(m)) => {
-    const relTo = relToFor(outPath);
-    return (slug, { empty, place = null }) => {
-      if (!isPage(slug)) {
-        say(`"${currentSlug}": <a ${slug}> → no page has slug "${slug}" — link rendered inert (always-renders)`);
-        return { broken: true, label: empty ? slug : undefined };
-      }
-      const info = pageInfo.get(slug);
-      if (info?.isDerived) {
-        say(
-          `"${currentSlug}": <a ${slug}> resolves to a DERIVED slug (from "${info.src}"'s title) — pin ` +
-          `<meta slug="${slug}"> there so a title rename does not silently break the link`,
-        );
-      }
-      const owner = place != null ? ownerOfPlace(sitePlacesOf(places), place, slug) : undefined;
-      const href = place == null ? relTo(slug)
-        : owner != null && owner !== slug ? crossPageHref(outPath)(owner, place) : `${relTo(slug)}#${place}`;
-      return { href, label: empty ? (info?.title ?? slug) : undefined };
-    };
-  };
-
-  // The chrome's `?page=slug` router links → depth-relative pretty URLs (PASS 2, on the composed page).
-  // Only a link that begins with the route is one (routesToAddresses).
+  // A page's `?page=` routes → depth-relative pretty URLs (the framing pass, on the composed page): the chrome's, its
+  // links to pages by their names and its places on other pages (siteLinks). The route of the site's "page not found"
+  // page is its folder, `not-found/`, which the build writes when a link led there (below). Only a link that begins with
+  // the route is one (routesToAddresses).
+  // A book's chapter route leads to that book's chapter page by its owner (`slug::<stem>.html`, chapterPage): where two
+  // pages share a pinned name, the name leads to the later page, and the chapter to its own book.
   const staticize = (html, outPath) => {
     const relTo = relToFor(outPath);
-    return routesToAddresses(html, (slug, stem) => (isPage(slug) ? relTo(slug, stem || null) : null));
+    return routesToAddresses(html, (slug, stem) => {
+      const chapter = stem ? chapterPage.get(`${slug}::${stem}.html`) : undefined;
+      if (chapter != null) return `${upFrom(outPath)}${addressOfPath(chapter)}`;
+      if (isPage(slug)) return relTo(slug, stem || null);
+      return slug === NOT_FOUND_SLUG && links.ledToNotFound() ? `${upFrom(outPath)}${NOT_FOUND_SLUG}/` : null;
+    });
   };
 
   // 4. The top bar (cross-site nav) is built once; its `?page=` links are relativized PER PAGE below.
@@ -749,9 +733,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     // Its folder, as the main file names it ('' at the site's top), where the built site holds its files: the same as the
     // live copy reads it (browser.js).
     const folder = footerFolderOf(src);
-    // What it says, it says once, under its name: its own messages and its links' warnings.
+    // What it says, it says once, under its name: its own messages, its links' among them (its first run's, `ran`).
     const said = new Set();
-    const sayOnce = (m) => { if (!said.has(m)) { said.add(m); warnings.push(m); } };
     const sayNotShown = (sentence) => { if (!said.has(sentence)) { said.add(sentence); record.message(sentence, undefined, FOOTER_NOT_SHOWN); } };
     let first = true;
     // Its HTML depends only on the page's depth, so it is rendered once for each depth a page stands at.
@@ -765,20 +748,12 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
           name: basename(footerPath), here: fromTheProjectTop(masterDir, footerDir), path: footerPath,
           reader: pageReader(footerDir),
           pipelineFor: () => buildDocumentPipeline({ assetsDir: footerDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' }),
-          data: {
-            // What a page's run has of the site (below, PASS 2), as the footer's own: it is no page.
-            ...seedRegistry(),
-            ...givenFiles,
-            [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, 'the footer', sayOnce),
-            [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places),
-            [ENSCRIBE_SITE_LOOK]: look,
-            [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` },
-          },
+          // What a page's run has of the site (siteLinks, below), as the footer's own: it is no page. What its links say,
+          // its run says, once (`ran`).
+          data: { ...links.data(null), ...givenFiles, [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` } },
         }),
         // A cross-reference to a place on a page leads to that page, as a page's does.
-        finish: (written, file) => rewriteCrossPageHrefs(written, null, {
-          ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places) }, file.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
-        }),
+        finish: (written, file) => links.finish(written, null, file.data[ENSCRIBE_PLACES]),
         say: sayNotShown,
         ran: (file, made) => {
           if (first) { onRun?.(file); diagnostics?.report(file); }
@@ -836,68 +811,40 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // build the read-through SEED Phase 2 consumes. The composition is the BROWSER-PURE core
   // (master-document/compose-site.js, the live #300 step 1, #324) — this static build is now just one caller
   // of it; the live page is the other. The static side injects its read of a page (readOf: readPage with its reader of
-  // the disk) and keeps the static URL scheme via pageAt. Returned maps: idToOwner + ownerToUrl resolve a cross-page href; bookFnameOwner is the
+  // the disk) and where each page is written via pageAt (a book's cover by its file). Returned maps: idToOwner resolves a cross-page href's owner; bookFnameOwner is the
   // per-chapter-page "current owner" in Phase 2; seedRegistry() seeds each render's read-through over the merge;
   // linkedPlaces gives each page the places the site's links name on it (#915).
-  // A page read once through readPage (website.md, "One reading of a page"), from the disk: its names in its own folder,
-  // a name from `/` from the site's top (#625), its include chain from its main file's name (pageReading, #1060). `site`
-  // is the run's data, given before the run (none in Phase 1); `pipeOpts(isBook)` the pipeline's options for a page of
-  // that kind; `warn` what its assembly says. The menu's text joins a page written in a file; a page written in the
-  // menu is that text alone (#417).
-  // A read given the site's data tells the command's loop what its run missed; Phase 1's reads, which are given no file
-  // the command fetched, do not: the page's Phase 2 read asks for it, reads it and notes it (delivery-modes.md).
-  const pageReader = (pageDir, ran = reader.ran) => ({ readFile: (rel) => readFileAt(pageDir, rel, masterDir), ran });
-  const readOf = ({ page, resolved, source }, { site = null, path, pipeOpts, warn }) => {
-    const { main, folder } = pageReading(masterDir, resolved);
-    return readPage(page.src == null ? null : source, {
-      name: main, here: folder, path,
-      reader: pageReader(resolved.pageDir, site ? reader.ran : () => {}),
-      pipelineFor: (isBook) => buildDocumentPipeline(pipeOpts(isBook)),
-      ...(site ? { data: site } : {}),
-      ...(page.src == null ? { body: page.body } : { trailing: page.body }),
-      warn,
-    });
-  };
-  const { siteHarvest, idToOwner, ownerToUrl, bookFnameOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
-    pages: pageData,
+  // A page's read in Phase 2 (readSitePage), given the site's data: it tells the command's loop what its run missed.
+  // Phase 1's reads, which are given no file the command fetched, do not: the page's Phase 2 read asks for it, reads it
+  // and notes it (delivery-modes.md).
+  const pageReader = (pageDir, ran = reader.ran) => fileReaderOf(masterDir, pageDir, ran);
+  const readOf = (data, opts) => readSitePage(masterDir, data, { ...opts, ran: reader.ran });
+  // What each page's first read said is said once, here, under the page's name as the main file writes it (a book's, its
+  // name), in the menu's order.
+  for (const { page, slug } of pageData) for (const sentence of readBefore.get(page) ?? []) warnings.push(sentence(slug));
+  const { siteHarvest, idToOwner, bookFnameOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
+    // Each page with its Phase 1 run, read before the pages were named (readSitePages).
+    pages: pageData.map((data) => ({ ...data, run: site.runs.get(data.page) })),
     pageAt: (page) => page.at,   // each page's own place (two pages may share a pinned slug)
-    // Phase 1: each page read with no site data. What its assembly says is said once, here, under the page's name as
-    // the main file writes it (a book's, its slug).
-    read: (data) => readOf(data, {
-        path: data.resolved.sourcePath,
-        // Every page of the site reads a name from `/` in the site's folder (#625).
-        pipeOpts: () => ({ assetsDir: data.resolved.pageDir, projectDir: masterDir }),
-        warn: (m, _file, isBook) => warnings.push(`page "${isBook ? data.slug : data.page.src}": ${m}`),
-      }),
     warn: (m) => warnings.push(m),
   });
+  // The records are kept: every Phase 1 run is let go, so no first reading of a page is held through Phase 2.
+  site.runs.clear();
 
-  // #404 routing invariant: a cross-page cross-reference whose owner page is not among the emitted pages routes to
-  // the graceful NOT-FOUND view — never the old silent bare `#anchor` (point 3). `needsNotFound` triggers
-  // the lazy emission of one `not-found/` page after the render loop (so a healthy site — every owner
-  // emitted — is byte-identical, no not-found page written). The URL is a pure function of ownership +
-  // slug (point 2), so it is computed here without consulting the emitted output.
-  let needsNotFound = false;
-  // Static cross-page href resolver: ownerKey → its file, RELATIVE to the page being rendered. (LIVE keeps
-  // `?page=owner#anchor` via rewriteCrossPageHrefs's default — the scheme differs by design; see hrefFor.)
-  const crossPageHref = (currentOutPath) => (owner, anchor) => {
-    const target = ownerToUrl.get(owner);
-    if (target == null) {
-      // The owner's page is not in the emitted set (a page that failed to number/render, or an internal
-      // owner-map inconsistency). Route to the not-found view + warn — never a silent dead `#anchor`.
-      needsNotFound = true;
-      warnings.push(
-        `cross-page reference to "#${anchor}" — its owning page was not emitted; the link routes to the ` +
-        `not-found page. This usually means that page failed to build (see its warning).`,
-      );
-      return `${upFrom(currentOutPath)}${NOT_FOUND_SLUG}/`;
-    }
-    // A page at the site's top to the home page: `./`, not a bare `#anchor`, which would stay on its own page.
-    return `${`${upFrom(currentOutPath)}${target}` || './'}#${anchor}`;
-  };
+  // The one link layer of every surface (siteLinks; website.md, "One link layer, every surface"): the data each page's
+  // run starts from, its link to a page by its name and the address of a place on another page, written as routes
+  // (staticize writes them as addresses). #404 routing invariant: a place whose page is not a page of the site leads to
+  // the site's "page not found" page, which the build then writes (below), said once on the site's record. What a link
+  // by name says, the page's run says.
+  // Each book's chapter page by its owner, for its route's address (staticize).
+  const chapterPage = new Map([...bookFnameOwner].map(([outPath, owner]) => [owner, outPath]));
+  const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, look,
+    pageOf: (slug) => pageInfo.get(slug) ?? failedPageInfo.get(slug),
+    say: (sentence, kind) => record.message(sentence, undefined, kind) });
 
-  // PHASE 2 — render each page NATIVELY (book/article scope intact) with the read-through pre-seeded, then
-  // rewrite OUTBOUND cross-page cross-reference hrefs to the owning page's file. (Per-page render options stay at the
+  // PHASE 2 — render each page NATIVELY (book/article scope intact) with the read-through pre-seeded, then write
+  // OUTBOUND cross-page cross-reference hrefs as routes to the owning page (siteLinks), and the routes as the addresses
+  // of the built site's files (staticize). (Per-page render options stay at the
   // library default dslMode 'skip'; the page shell delivers the diagram runtime — #298.)
   const rendered = [];                 // [{ outPath, slug, title, content, editor } | { outPath, slug, page }]
   const files = new Map();             // #719: what is written beside the pages for their editors
@@ -919,22 +866,13 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     try {
       // Phase 2: the page read anew (readPage), its run given the site's data before it: the read-through seed, so that
       // its OUTBOUND cross-page cross-references resolve to native numbers; the authored `<a {slug}>` resolver (#318),
-      // which the engine runs in-tree (a book's chapters all stand at the book's depth, so one resolver built there
-      // serves them); the site's places (a link to a place is checked against them, a.js) and the places its links name
+      // which the engine runs in-tree and which writes a route, the same for every page (siteLinks); the site's places (a link to a place is checked against them, a.js) and the places its links name
       // here (#915); the site's look (`wide`, page-columns.md); the page's place (#625: a name from `/` is written from
       // there); and the files the command fetched. A page's pipeline skips the fragment's own font and KaTeX links (#296:
       // the page's head links each once); a book's chapters are written by publishBookPageBodies.
       const outPath = `${destPrefix}${pageFile}`;
       const got = readOf(data, {
-        site: {
-          ...seedRegistry(),
-          ...givenFiles,
-          [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, slug),
-          [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),
-          [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces.get(slug)),
-          [ENSCRIBE_SITE_LOOK]: look,
-          [ENSCRIBE_PAGE_PLACE]: { top: upFrom(outPath), ...(here ? { here } : {}) },
-        },
+        site: { ...links.data(slug), ...givenFiles, [ENSCRIBE_PAGE_PLACE]: { top: upFrom(outPath), ...(here ? { here } : {}) } },
         // #402: each page's run file is named by its source file (a page written in the menu has none, #417).
         path: page.src != null ? resolved.sourcePath : undefined,
         pipeOpts: (isBook) => (isBook
@@ -970,40 +908,39 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             rendered.push({ outPath, slug, at, page: entry.page });   // cover-OFF redirect — hosted as-is
           } else {
             // WITHIN-book cross-chapter hrefs are already `chapter.html#id` (publishBookPageBodies), so only
-            // OUTBOUND cross-page cross-references (still bare `#anchor`) rewrite; pass this chapter-page's own owner key
-            // so its OWN anchors stay intra-page. (Authored `<a {slug}>` links were already resolved in-tree
-            // during the stringify above — #318.)
-            const body = rewriteCrossPageHrefs(entry.body, bookFnameOwner.get(outPath), {
-              ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places, slug) }, file.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
-            });
+            // OUTBOUND cross-page cross-references (still bare `#anchor`) are written, as routes (siteLinks); this
+            // chapter-page's own owner key keeps its OWN anchors in the page. Its routes, those and its links by name
+            // (resolved in-tree during the stringify above, #318), are written as addresses here (staticize), so the
+            // editor's mark is taken of the page as it is published.
+            const body = staticize(links.finish(entry.body, slug, file.data[ENSCRIBE_PLACES], bookFnameOwner.get(outPath)), outPath);
             // A book chapter's static file is `<stem>.html` (its cover is `index.html`).
             const chapterStem = fname === 'index.html' ? null : fname.replace(/\.html$/, '');
             const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, entry.names, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
-            // A book with no title gives its cover no title (book-navigation.md, "A book with no title"): its tab is an
-            // untitled page's (untitledTab).
-            rendered.push({ outPath, slug, at, title: entry.title || untitledTab(page), content: body + bookRecap, editor, themeCss: bookThemeCss });
+            // A book with no title gives its cover no title (book-navigation.md, "A book with no title"): its tab is the
+            // page's name (pageTabName). Only the book's cover is the home page's page: each chapter has its own tab.
+            rendered.push({ outPath, slug, at, title: pageTabName(entry.title, page), home: slug === homeSlug && fname === 'index.html',
+              content: body + bookRecap, editor, themeCss: bookThemeCss });
             assets.push(...filesToCopy(entry.names, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
           }
         }
       } else {
         // #402: each page renders on its own vfile, reported through the seam as it completes — channel 1's
-        // per-document granularity. #415: the page's own diagnostics ride the page as its recap script ('' when clean).
-        // The bare-`#anchor` cross-page cross-references rewrite after the render (a disjoint href set from the slug
-        // links, which carry a path URL).
+        // per-document granularity. #415: the page's own diagnostics ride the page as its recap script ('' when clean),
+        // what its links by name say among them. Its bare-`#anchor` cross-page cross-references are written as routes
+        // after the render (siteLinks), and its routes as addresses (staticize), so the editor's mark is taken of the
+        // page as it is published.
         const pageFile = got.file;
         pageFile.value = String(got.proc.stringify(got.tree, pageFile));
         onRun?.(pageFile);
         diagnostics?.report(pageFile);
-        const content = rewriteCrossPageHrefs(String(pageFile), slug, {
-          ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places, slug) }, pageFile.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
-        });
+        const content = staticize(links.finish(String(pageFile), slug, pageFile.data[ENSCRIBE_PLACES], slug), outPath);
         // A page written in the website's main file has no source of its own to show (#719).
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
-        // The tab's title: the title the page's run read (ENSCRIBE_TITLE), which the page shows; with none, untitledTab.
-        const tabWords = pageFile.data[ENSCRIBE_TITLE] || untitledTab(page);
-        rendered.push({ outPath, slug, at, title: tabWords, content: content + diagnosticsScript(pageFile.messages), editor,
+        // The tab's title: the page's name (pageTabName), from the title the page's run read (ENSCRIBE_TITLE).
+        rendered.push({ outPath, slug, at, title: pageTabName(pageFile.data[ENSCRIBE_TITLE], page), home: slug === homeSlug,
+          content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
       }
@@ -1012,7 +949,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       warnings.push(`page "${slug}" failed to render: ${err.message} — its address ships the failed-page view`);
       // What the page had added before it failed is taken back: its failed page stands at its place alone.
       rendered.length = renderedBefore;
-      failedPages.push({ slug, title: page.title || slug, reason: err.message, at });
+      failedPages.push({ slug, title: pageTabName(page.ownTitle, page), reason: err.message, at });   // its tab: the page's name
       continue;
     }
   }
@@ -1022,10 +959,10 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // live `?page=` router already renders (notFoundViewHtml, single-sourced). Added to `rendered` BEFORE
   // the framing pass, so it is framed in the universal shell like any other page. A healthy site (every
   // owner emitted) never sets the flag → no not-found page → byte-identical output.
-  if (needsNotFound) {
+  if (links.ledToNotFound()) {
     const outPath = `${NOT_FOUND_SLUG}/index.html`;
     rendered.push({
-      outPath, slug: NOT_FOUND_SLUG, title: 'Page not found',
+      outPath, slug: NOT_FOUND_SLUG, title: 'Page not found', home: false,
       content: notFoundViewHtml('this page', relToFor(outPath)(homeSlug)),   // the home page's address from here
     });
   }
@@ -1038,7 +975,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   for (const f of failedPages) {
     const outPath = `${f.at.folder}${f.at.file}`;
     rendered.push({
-      outPath, slug: f.slug, at: f.at, title: f.title,
+      outPath, slug: f.slug, at: f.at, title: f.title, home: f.slug === homeSlug,
       content: pageErrorViewHtml(f.slug, f.reason, relToFor(outPath)(homeSlug)),   // './' from a page at the top
     });
   }
@@ -1074,16 +1011,15 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
 
   // FRAMING PASS — frame each rendered fragment in the universal shell, with the runtime of the diagrams
   // the page itself holds (#298, #717), then staticize its `?page=` chrome links for the page's depth. (The
-  // authored `<a {slug}>` content links were already resolved per fragment in PHASE 2.)
-  for (const { outPath, slug, at, title, content, page, editor, themeCss = siteThemeCss } of rendered) {
+  // fragment's own routes were written as addresses in PHASE 2; written again, they stay as they are.)
+  for (const { outPath, slug, at, title, home, content, page, editor, themeCss = siteThemeCss } of rendered) {
     // A redirect stub (cover-OFF book root) is hosted as-is — no shell, no head, no CTA.
     if (page != null) { pageMap.set(outPath, staticize(page, outPath)); continue; }
     // #393/W12 — the per-page head: the `<title>` suffixed with the site name (the home page stays the
     // bare site name, not "Home — Enscribe"), a meta description from the page's first paragraph, favicon
     // links to the icons the site has (depth-relative to site/assets/), and OpenGraph/Twitter cards (#727).
     const up = '../'.repeat((outPath.match(/\//g) || []).length);
-    const words = slug === homeSlug ? siteTitle || title : !siteTitle || title === siteTitle ? title : `${title} — ${siteTitle}`;
-    const pageTitle = tabTitle(words, masterName);
+    const pageTitle = home ? siteTitle || title : !siteTitle || title === siteTitle ? title : `${title} — ${siteTitle}`;
     const headMeta = buildHeadMeta({
       up, description: firstParagraphText(content), ogTitle: pageTitle, siteName: siteTitle, icons, picture,
     });
@@ -1102,8 +1038,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   }
 
   // A broken `<a {slug}>` does NOT fail the build (always-renders, #289 → the always-render decision):
-  // PHASE 2's resolveSlugLinks already degraded each one to an inert `xref-error` marker and pushed a
-  // warning. The build completes; the warnings surface on the CLI (cli.js prints the returned `warnings`).
+  // PHASE 2's resolver already degraded each one to an inert `xref-error` marker, and the page's run said so at the
+  // link. The build completes; the run's messages surface on the CLI under the page's file.
   // What a page refers to in the others, and where each stands: what an editor needs of the rest of the site (#719), and
   // a one-file copy of a page (#824), with the source each page is written in (none for one written in the main file)
   // and the site's look.

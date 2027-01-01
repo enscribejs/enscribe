@@ -48,12 +48,10 @@ shorthand_examples:
     notes: |
       Inside <article>, <title> in <meta> becomes <article-title>.
   - source: |
-      <book>
-        <meta>
-          <title | A Comprehensive Guide>
-        </meta>
-      </book>
-    ehtml: '<book><title-block><title>A Comprehensive Guide</title></title-block></book>'
+      <meta type=book>
+        <title | A Comprehensive Guide>
+      </meta>
+    ehtml: '<book><book-front><title-block data-document-type="book"><book-title><h1>A Comprehensive Guide</h1></book-title></title-block></book-front></book>'
     notes: |
       Inside <book>, <title> in <meta> becomes <book-title>.
   - source: |

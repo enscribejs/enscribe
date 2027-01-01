@@ -7732,8 +7732,8 @@ const _title = Object.freeze({
         "notes": "Inside <article>, <title> in <meta> becomes <article-title>.\n",
       },
       {
-        "source": "<book>\n  <meta>\n    <title | A Comprehensive Guide>\n  </meta>\n</book>\n",
-        "ehtml": "<book><title-block><title>A Comprehensive Guide</title></title-block></book>",
+        "source": "<meta type=book>\n  <title | A Comprehensive Guide>\n</meta>\n",
+        "ehtml": "<book><book-front><title-block data-document-type=\"book\"><book-title><h1>A Comprehensive Guide</h1></book-title></title-block></book-front></book>",
         "notes": "Inside <book>, <title> in <meta> becomes <book-title>.\n",
       },
       {

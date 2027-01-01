@@ -1034,20 +1034,12 @@ Registers:
 <i | Inside \<article\>, \<title\> in \<meta\> becomes \<article-title\>.>
 
 <``` #code:sh-title-2 enscribe |
-<book>
-  <meta>
-    <title | A Comprehensive Guide>
-  </meta>
-</book>
+<meta type=book>
+  <title | A Comprehensive Guide>
+</meta>
 ```>
 
-<minipage #mp:sh-title-2 -numbered>
-<book>
-  <meta>
-    <title | A Comprehensive Guide>
-  </meta>
-</book>
-</minipage>
+<i | (Rendered preview omitted — a book (<`<meta type=book>`> / <`<chapter>`>) is a whole-document structure, which a sealed preview box cannot host.)>
 
 <i | Inside \<book\>, \<title\> in \<meta\> becomes \<book-title\>.>
 

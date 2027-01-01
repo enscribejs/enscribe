@@ -60,3 +60,27 @@ An aside may hold a heading.
 
 It stays a section, kept out of the contents.
 </aside>
+
+# Tags written over lines pair in order
+
+<aside>
+The outer box.
+
+<aside>
+The inner box, inside a box of its own name.
+</aside>
+
+The outer box goes on after the inner one.
+</aside>
+
+<aside>
+A box shows its own closing tag in a fenced code block:
+
+```
+</aside>
+```
+
+The box goes on after the code.
+</aside>
+
+A closing tag with no opening tag is shown as typed: words </b> more.

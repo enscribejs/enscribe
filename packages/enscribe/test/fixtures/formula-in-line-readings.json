@@ -119,10 +119,10 @@
  },
  "A15_blank_inside": {
   "source": "Words <display-math>\na\n\nb\n</display-math> after.\n",
-  "reads": "flagged by (d): the formula tag held lines and met no closer; the lines it held read again as on main",
-  "page": "<article><article-body><p> Words <tag-error>??tag: display-math — long-form tag has no closing tag??</tag-error> a </p><p> b </display-math> after. </p></article-body></article>",
+  "reads": "flagged by (d): the formula tag held lines and met no closer; the lines it held read again as on main; the reader's states (reader-states-lines): the closing tag that pairs with no opening tag is shown as typed, with a warning, and no longer passes through as raw HTML (shorthand-syntax.md, \"What each place reads\")",
+  "page": "<article><article-body><p> Words <tag-error>??tag: display-math — long-form tag has no closing tag??</tag-error> a </p><p> b &#x3C;/display-math> after. </p></article-body></article>",
   "warnings": [
-   "5:1 raw HTML passed through; eHTML round-trip not guaranteed for this fragment",
+   "5:1 display-math — closing tag with no opening tag; shown as typed.",
    "1:7 display-math — long-form tag has no closing tag"
   ]
  },
@@ -164,10 +164,10 @@
  },
  "B3b_quote_lazy": {
   "source": "> Words <display-math gather>\na \\\\\n+ c\n</display-math> after.\n",
-  "reads": "flagged by (d): the formula tag held lines and met no closer; the lines it held read again as on main",
-  "page": "<article><article-body><blockquote><p> Words <tag-error>??tag: display-math — long-form tag has no closing tag??</tag-error> a \\ </p></blockquote><ul><li> c </display-math> after. </li></ul></article-body></article>",
+  "reads": "flagged by (d): the formula tag held lines and met no closer; the lines it held read again as on main; the reader's states (reader-states-lines): the closing tag that pairs with no opening tag is shown as typed, with a warning, and no longer passes through as raw HTML (shorthand-syntax.md, \"What each place reads\")",
+  "page": "<article><article-body><blockquote><p> Words <tag-error>??tag: display-math — long-form tag has no closing tag??</tag-error> a \\ </p></blockquote><ul><li> c &#x3C;/display-math> after. </li></ul></article-body></article>",
   "warnings": [
-   "4:1 raw HTML passed through; eHTML round-trip not guaranteed for this fragment",
+   "4:1 display-math — closing tag with no opening tag; shown as typed.",
    "1:9 display-math — long-form tag has no closing tag"
   ]
  },
@@ -219,19 +219,19 @@
  },
  "B11_wrong_closer": {
   "source": "Words <display-math>\n+ c\n</math> after.\n",
-  "reads": "flagged by (d): the formula tag held lines and met no closer; the lines it held read again as on main",
-  "page": "<article><article-body><p>Words <tag-error>??tag: display-math — long-form tag has no closing tag??</tag-error></p><ul><li> c </math> after. </li></ul></article-body></article>",
+  "reads": "flagged by (d): the formula tag held lines and met no closer; the lines it held read again as on main; the reader's states (reader-states-lines): the closing tag that pairs with no opening tag is shown as typed, with a warning, and no longer passes through as raw HTML (shorthand-syntax.md, \"What each place reads\")",
+  "page": "<article><article-body><p>Words <tag-error>??tag: display-math — long-form tag has no closing tag??</tag-error></p><ul><li> c &#x3C;/math> after. </li></ul></article-body></article>",
   "warnings": [
-   "3:1 raw HTML passed through; eHTML round-trip not guaranteed for this fragment",
+   "3:1 math — closing tag with no opening tag; shown as typed.",
    "1:7 display-math — long-form tag has no closing tag"
   ]
  },
  "B12_list_item_unindented_next": {
   "source": "- Words <display-math>\n- c\n</display-math> after.\n",
-  "reads": "as main",
-  "page": "<article><article-body><ul><li>Words <display-math>{TEX:}</display-math></li><li> c </display-math> after. </li></ul></article-body></article>",
+  "reads": "as main; the reader's states (reader-states-lines): the closing tag that pairs with no opening tag is shown as typed, with a warning, and no longer passes through as raw HTML (shorthand-syntax.md, \"What each place reads\")",
+  "page": "<article><article-body><ul><li>Words <display-math>{TEX:}</display-math></li><li> c &#x3C;/display-math> after. </li></ul></article-body></article>",
   "warnings": [
-   "3:1 raw HTML passed through; eHTML round-trip not guaranteed for this fragment"
+   "3:1 display-math — closing tag with no opening tag; shown as typed."
   ]
  },
  "B13_quote_hash": {
@@ -339,10 +339,10 @@
  },
  "E1_code_list": {
   "source": "Before <code>some\n- text</code> after.\n",
-  "reads": "as main",
-  "page": "<article><article-body><p>Before <code></code>some</p><ul><li>text</code> after.</li></ul></article-body></article>",
+  "reads": "as main; the reader's states (reader-states-lines): the closing tag that pairs with no opening tag is shown as typed, with a warning, and no longer passes through as raw HTML (shorthand-syntax.md, \"What each place reads\")",
+  "page": "<article><article-body><p>Before <code></code>some</p><ul><li>text&#x3C;/code> after.</li></ul></article-body></article>",
   "warnings": [
-   "2:7 raw HTML passed through; eHTML round-trip not guaranteed for this fragment"
+   "2:7 code — closing tag with no opening tag; shown as typed."
   ]
  },
  "P1_dollars_list_next": {
@@ -405,10 +405,10 @@
  },
  "Q6_in_pipe_b": {
   "source": "<b | bold <math> x> y\n- item\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><p><b>bold <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</b> y</p><ul><li>item</li></ul></article-body></article>",
+  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\"); the reader's states (reader-states-lines): a display formula is not read in a bold, which holds only words, so it is shown as typed, with a warning (shape-tokens.md, \"How an element shows\"; shorthand-syntax.md, \"What each place reads\")",
+  "page": "<article><article-body><p><b>bold &#x3C;math> x</b> y</p><ul><li>item</li></ul></article-body></article>",
   "warnings": [
-   "1:11 math — long-form tag has no closing tag"
+   "1:11 math — not read inside <b>, which holds only words; shown as typed."
   ]
  },
  "Q7_in_note_closed": {
@@ -500,19 +500,19 @@
  },
  "Q19_unclosed_then_blank_then_closer_para": {
   "source": "A <math> x\n\n</math> B.\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><p>A <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</p><p></math> B.</p></article-body></article>",
+  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\"); the reader's states (reader-states-lines): the closing tag that pairs with no opening tag is shown as typed, with a warning, and no longer passes through as raw HTML (shorthand-syntax.md, \"What each place reads\")",
+  "page": "<article><article-body><p>A <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</p><p>&#x3C;/math> B.</p></article-body></article>",
   "warnings": [
-   "3:1 raw HTML passed through; eHTML round-trip not guaranteed for this fragment",
+   "3:1 math — closing tag with no opening tag; shown as typed.",
    "1:3 math — long-form tag has no closing tag"
   ]
  },
  "Q20_list_item_lazy_next": {
   "source": "- Words <math> a\n+ b\n</math> after.\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><ul><li>Words <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> a</li></ul><ul><li> b </math> after. </li></ul></article-body></article>",
+  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\"); the reader's states (reader-states-lines): the closing tag that pairs with no opening tag is shown as typed, with a warning, and no longer passes through as raw HTML (shorthand-syntax.md, \"What each place reads\")",
+  "page": "<article><article-body><ul><li>Words <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> a</li></ul><ul><li> b &#x3C;/math> after. </li></ul></article-body></article>",
   "warnings": [
-   "3:1 raw HTML passed through; eHTML round-trip not guaranteed for this fragment",
+   "3:1 math — closing tag with no opening tag; shown as typed.",
    "1:9 math — long-form tag has no closing tag"
   ]
  },
@@ -605,19 +605,19 @@
  },
  "T6_closed_two_lines_in_cell_row": {
   "source": "| A | B |\n|---|---|\n| <math> x | 2 |\n| y </math> | 3 |\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td><tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</td><td>2</td></tr><tr><td>y </math></td><td>3</td></tr></tbody></table></article-body></article>",
+  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\"); the reader's states (reader-states-lines): the closing tag that pairs with no opening tag is shown as typed, with a warning, and no longer passes through as raw HTML (shorthand-syntax.md, \"What each place reads\")",
+  "page": "<article><article-body><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td><tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</td><td>2</td></tr><tr><td>y &#x3C;/math></td><td>3</td></tr></tbody></table></article-body></article>",
   "warnings": [
-   "4:5 raw HTML passed through; eHTML round-trip not guaranteed for this fragment",
+   "4:5 math — closing tag with no opening tag; shown as typed.",
    "3:3 math — long-form tag has no closing tag"
   ]
  },
  "T7_header_formula_closed_next_row": {
   "source": "| <math> a | B |\n|---|---|\n| </math> | 2 |\n",
-  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\")",
-  "page": "<article><article-body><table><thead><tr><th><tag-error>??tag: math — long-form tag has no closing tag??</tag-error> a</th><th>B</th></tr></thead><tbody><tr><td></math></td><td>2</td></tr></tbody></table></article-body></article>",
+  "reads": "flagged, the fallback removed: a formula tag opened in a line with no closer there is unclosed, flagged where it opens with a warning that names its line, and its words read as words (markdown-cell-in-place; shorthand-syntax.md, \"A tag that sits in a line of text\"); the reader's states (reader-states-lines): the closing tag that pairs with no opening tag is shown as typed, with a warning, and no longer passes through as raw HTML (shorthand-syntax.md, \"What each place reads\")",
+  "page": "<article><article-body><table><thead><tr><th><tag-error>??tag: math — long-form tag has no closing tag??</tag-error> a</th><th>B</th></tr></thead><tbody><tr><td>&#x3C;/math></td><td>2</td></tr></tbody></table></article-body></article>",
   "warnings": [
-   "3:3 raw HTML passed through; eHTML round-trip not guaranteed for this fragment",
+   "3:3 math — closing tag with no opening tag; shown as typed.",
    "1:3 math — long-form tag has no closing tag"
   ]
  },

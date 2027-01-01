@@ -500,8 +500,10 @@ completed with the source rows.)
 `Map<string, string>` stored at `file.data.enscribeConfig`.
 
 **What it does:** Descends the tree — both mdast `children` and
-`enscribeTag` `content` — so deeply-nested `<config>` blocks are read, not
-only root-level ones. For each `enscribeTag` with `tagname === 'config'`, it reads all
+`enscribeTag` `content` — and reads every `<config>` the reading left as one.
+The reading leaves one only where the vocabulary places it, between a file's
+parts; inside a tag (`<meta>`, an aside) it shows it as typed (`master-document.md`,
+§`<config>`). For each `enscribeTag` with `tagname === 'config'`, it reads all
 kwargs and adds them to the config map. The first setting of a key stands: a
 later `<config>` that sets it again is not used, and the run warning
 `config:set-twice` says so at its tag, naming the setting and the value that
@@ -566,12 +568,12 @@ words of list-title-titled, design-list-title-2.md, point 2).
 | `number-sections` | `numberSections` | Turn section numbering on/off (#57; its default: `toc-and-numbering.md`, "Defaults") |
 | `xref-prefix-{prefix}` | `enscribeXrefResolution` | Custom display word for the link's words of a cross-reference (e.g., `xref-prefix-eqn=Eq.`) |
 
-Deeply-nested `<config>` blocks (e.g., a `<config>` inside a
-`<section>`) **are** read: `visitConfigs` recurses through both mdast
-`children` and `enscribeTag` `content` (this closed the formerly-PG-9
-"deeply-nested `<config>` not read" gap). A `<config>` inside a `<minipage>`
-is not: the minipage's body is held opaque and read in the minipage's own run
-(`minipage.md`, "The seal policy").
+A `<config>` between a file's parts is read wherever it stands: after a
+heading, at the file's end. One inside a tag (`<meta>`, an aside, a quotation,
+a `<section>` written as a tag) is shown as typed by the reading and read by no
+one (`master-document.md`, §`<config>`). A `<config>` inside a `<minipage>`
+is read in the minipage's own run: its body is held opaque (`minipage.md`,
+"The seal policy").
 
 ---
 
@@ -1179,7 +1181,7 @@ needs fixing. The warnings are:
 | a source that yields nothing (read error, failed fetch, a URL in a sync render, empty, unparseable, or no entry read) | `could not load library source "<src>": <reason>` (inline: `the inline <library>: <reason>`); for a file that is not there, on the disk or on the web, the reason is `file not found`, with no code and no path (`principles.md`) | `library:load-failed` |
 | some entries unread, some loaded | `library source "<src>": N entries could not be read and were skipped (lines …); M entries loaded` | `library:partial-load` |
 | an accepted format with no citation-js parser (`endnote-xml`) | `<library> format "<f>" is accepted but not yet supported …` | `library:unwired-format` |
-| a `<library>` outside a `<data>` block (in `<config>`/`<meta>`, or bare) | the #410 misplacement sentences | `library:misplaced` |
+| a `<library>` outside a `<data>` block, at body level (one in a `<config>`, a `<meta>` or a box is not read as a tag: the reader says so, `shorthand-syntax.md`, "What each place reads") | the #410 misplacement sentences | `library:misplaced` |
 | a citation key defined more than once (last-wins): said in the run only, with no page block (`principles.md`, "The same thing defined twice") | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
 | the merged entries cannot be built into one `Cite` | `could not merge the libraries' entries: <reason>` (the index is then set with no entries) | `library:load-failed` |
 

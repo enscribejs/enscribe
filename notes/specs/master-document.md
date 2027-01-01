@@ -847,9 +847,12 @@ Two deliberately distinct mechanisms:
 Whitespace-separated keyword arguments; never renders. Holds the document's settings, such as `theme`, `toc-location`, `number-sections` and `note-position`. Each setting, its values and its default are listed once, in the generated `<config>` options reference (`config-options-doc.js`, shown in the Authoring Guide).
 
 **Whose settings they are** (Ariel, 31 December 2026, 16:26 to 16:35). A document's settings are its main file's:
-- A book is one document, and an article is one. A `<config>` holds for the whole document, wherever in the main
-  file it stands (under a chapter's heading too), and so does one in a file an `<include>` of the main file brings
-  in, as if typed there.
+- A book is one document, and an article is one. A `<config>` holds for the whole document, wherever it stands
+  between the main file's parts (under a chapter's heading too, and at the file's end), and so does one in a file an
+  `<include>` of the main file brings in, as if typed there. Inside a tag (`<meta>`, an aside, a quotation, a
+  `<section>` written as a tag) a `<config>` has no meaning: the vocabulary places it at the top of a file, and the
+  reading shows it as typed, with a run warning, and reads none of its settings (session 41's reader states; the
+  project manager's ruling of reply 39-116: "a `<config>` inside `<meta>` is not a place for settings").
 - A part's own file (a file `<chapter src>`, `<appendix src>`, `<section src>` or another part names) holds no
   settings. A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
   Ariel's words: "if this tag is nonsensical here, then we just read it as plain text", and "Tags are printed in

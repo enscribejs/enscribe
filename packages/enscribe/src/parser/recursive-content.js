@@ -97,7 +97,12 @@ export default function remarkRecursiveContent(options = {}) {
     const parser = recover
       ? { parse: (source) => { const parsed = proc.parse(source); recover(parsed, proc, source); return parsed } }
       : proc
-    processNodes(tree, parser, 0, flowTagnames, inlineTags, { attributesOf: contentAttributesOf, leadingChildOf })
+    // The tags whose words are being read, which the reader's states start from (parser/index.js, `enscribeReading`;
+    // shorthand-syntax.md, "What each place reads"). Until a box keeps its children (design-reader-states-1.md, step 3).
+    // The processor's plugins make it when it is frozen, as a parse freezes it: freeze it first, to read the one it holds.
+    proc.freeze?.()
+    const reading = proc.data?.('enscribeReading') ?? { holders: [] }
+    processNodes(tree, parser, 0, flowTagnames, inlineTags, { attributesOf: contentAttributesOf, leadingChildOf, reading })
   }
 }
 
@@ -161,6 +166,9 @@ function processNodes(subtree, processor, depth, flowTagnames, inlineTags, given
     // children. This parse-time central unwrap is the single seam — the
     // per-handler unwrap calls downstream do not re-decide it.
     const keepParagraph = flowTagnames ? flowTagnames.has(node.tagname) : false
+    const holders = given.reading?.holders
+    holders?.push(node.tagname)
+    try {
     const { content, paragraphUnwrapped } = parseContent(node.content, processor, keepParagraph, inlineTags, node.contentPlaces)
     node.content = content
     // The record said where the words stand; what was read from them stands in the file now. A tree read again (a
@@ -183,6 +191,9 @@ function processNodes(subtree, processor, depth, flowTagnames, inlineTags, given
       inlineTags,
       given,
     )
+    } finally {
+      holders?.pop()
+    }
     // What was read from an attribute stands first, as the child of its name would, written there.
     if (read.length) node.content = [...read, ...node.content]
 
@@ -228,11 +239,17 @@ function readContentAttributes(node, processor, depth, flowTagnames, inlineTags,
  */
 function readAsChild(child, source, processor, depth, flowTagnames, inlineTags, given, places) {
   const keepParagraph = flowTagnames ? flowTagnames.has(child) : false
-  const { content, paragraphUnwrapped } = parseContent(source, processor, keepParagraph, inlineTags, places)
-  const tag = makeTag(child, content)
-  if (paragraphUnwrapped) tag.paragraphUnwrapped = true
-  processNodes({ type: 'root', children: tag.content }, processor, depth + 1, flowTagnames, inlineTags, given)
-  return places ? tag : withoutPlaces([tag])[0]
+  // An attribute that is content is read as its child's words (the reader's states start from that child).
+  given.reading?.holders.push(child)
+  try {
+    const { content, paragraphUnwrapped } = parseContent(source, processor, keepParagraph, inlineTags, places)
+    const tag = makeTag(child, content)
+    if (paragraphUnwrapped) tag.paragraphUnwrapped = true
+    processNodes({ type: 'root', children: tag.content }, processor, depth + 1, flowTagnames, inlineTags, given)
+    return places ? tag : withoutPlaces([tag])[0]
+  } finally {
+    given.reading?.holders.pop()
+  }
 }
 
 /**
@@ -246,7 +263,14 @@ function readAsChild(child, source, processor, depth, flowTagnames, inlineTags, 
  */
 function takeLeadingChild(node, child, processor, depth, flowTagnames, inlineTags, given) {
   if (!opensWithTag(node.content, child)) return null
-  const first = processor.parse(node.content).children?.[0]
+  // The words are the tag's, read for the child it names (the reader's states start from the tag).
+  given.reading?.holders.push(node.tagname)
+  let first
+  try {
+    first = processor.parse(node.content).children?.[0]
+  } finally {
+    given.reading?.holders.pop()
+  }
   // A tag on lines of its own is a block; one with more after it on its line opens a paragraph.
   const tag = first?.type === 'paragraph' ? first.children?.[0] : first
   // Where the child ends in the tag's words (the parse counts its places in them).

@@ -89,12 +89,15 @@ export async function run() {
     passed++;
   }
 
-  // 7. A <config> inside <meta> comes first in reading order, before one after the <meta>.
+  // 7. A <config> inside <meta> is no place for settings (reply 39-116; master-document.md, §<config>): the reading shows
+  //    it as typed, with a run warning, and reads none of it, so the <config> after the <meta> is the first, and stands.
   {
-    const { settings, messages } = read({ 'main.emd': `<meta type=article>\n<title | T>\n<config +number-sections />\n</meta>\n\n<config -number-sections />\n\n${BODY}` });
-    assert.equal(settings.get('number-sections'), true, "the <meta>'s stands");
-    assert.equal(twice(messages).length, 1);
-    console.log('PASS: a <config> inside <meta> is first in reading order');
+    const { html, settings, messages } = read({ 'main.emd': `<meta type=article>\n<title | T>\n<config +number-sections />\n</meta>\n\n<config -number-sections />\n\n${BODY}` });
+    assert.equal(settings.get('number-sections'), false, 'the <config> after the <meta> stands');
+    assert.equal(twice(messages).length, 0, 'it is the first: nothing is said twice');
+    assert.ok(messages.some((m) => m.line === 3 && /not read inside <meta>/.test(m.reason)), 'the <meta>\'s is said at its line');
+    assert.ok(html.includes('&#x3C;config +number-sections /&#x3E;') || html.includes('&#x3C;config +number-sections />'), 'and shown as typed');
+    console.log('PASS: a <config> inside <meta> is shown as typed; the one after the <meta> stands');
     passed++;
   }
 

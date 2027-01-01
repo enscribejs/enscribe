@@ -37,15 +37,19 @@ jats_counterpart:
     pairing structure is provided by <def-item>.)
 shorthand_examples:
   - source: |
+      <glossary>
       <glossary-entry #term:enscribe>
         <dt | enscribe>
         <dd | An academic publishing system built on HTML+CSS+JS.>
       </glossary-entry>
+      </glossary>
     ehtml: |
-      <glossary-entry id="term:enscribe">
-        <dt>enscribe</dt>
-        <dd><p>An academic publishing system built on HTML+CSS+JS.</p></dd>
-      </glossary-entry>
+      <glossary>
+        <glossary-entry id="term:enscribe">
+          <dt>enscribe</dt>
+          <dd><p>An academic publishing system built on HTML+CSS+JS.</p></dd>
+        </glossary-entry>
+      </glossary>
     notes: |
       A single glossary entry. The id uses the "term:" colon-prefix
       convention so cross-references like <xref @term:enscribe> can

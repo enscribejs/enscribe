@@ -63,7 +63,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A list of references has a heading only when the author writes one (26 December; `interpreter.md` §3.12).
 - Which tags pair, and which may hold a tag of their own kind, is one rule for every tag: "The parsing rule shoudl apply to ALL tags everywhere." (30 December; reply 41-81; `shorthand-syntax.md`).
 - A thing with no title follows two rules everywhere: "We should try for a comprehensive principle." and "I agree with your rules for missing titles" (31 December; reply 42-97). On the page, nothing is invented: a thing with no title shows no title. Where a name is needed for something to work (a tab, a menu entry, a link's words, an arrow to the next page), one order is used everywhere: words the author wrote for that place, the thing's own title, another name the author gave it (its menu entry's words, its number), its file's name, and one fixed word last. Their home is `title.md`, "Names where they are needed".
-- When the same thing is defined twice, the first one stands: "Where only one is allowed, the first one stands. A later one is not used, and the author is told." — "Yes. That's the new rule." (31 December, 16:35; reply 39-114; "The same thing defined twice", below). This replaces Q6's "the later one wins".
+- When the same thing is defined twice, the later one wins (Q6: "Yes"; "The same thing defined twice", below).
 - Each thing has one name in the design, and the documents use that name only (Q7: "Yes"). What an author writes has one spelling too (principle 10).
 
 **Not yet:** which setting wins when one is given in two places is answered differently from case to case (principle 9).
@@ -267,16 +267,17 @@ The rules that follow from it:
   is a heading where no section may stand: its words show as an ordinary line, with no number and no
   contents entry (`shape-tokens.md`, "What a tag may hold is checked"; #571, #590).
 
-- **The same thing defined twice → the first one stands, said in the run** (Ariel, 31 December, 16:35, replacing
-  Q6's "the later one wins": "Yes. That's the new rule. … Repeated settings draw a warning."). When two places define
-  the same thing, Enscribe keeps the one written first, in reading order, and the run says which one it set aside.
-  Nothing is given a page warning, because the author has nothing to fix (Q6: "… It doesn't need a warning in the
-  document if there isn't a problem that needs to be fixed."; reply 36-8). Two `<config>` tags that set one name
-  keep the first (`master-document.md`, §`<config>`), and so do a `<fig>` with both `src=` and words of its own
-  (it keeps `src`), the first page marked `+homepage` (`website.md`) and a table's first caption (`table.md`).
-  *Not yet:* two entries with one citation key (`library.md`), two assets with one id (`fig.md`) and two elements
-  with one id (`interpreter.md`) keep the later; and inside one tag, the parse keeps the last of a setting written
-  twice.
+- **The same thing defined twice → the later one wins, said in the run.** When two places define the
+  same thing, Enscribe keeps the one written later, and the run says which one it set aside. Nothing is
+  given a page warning, because the author has nothing to fix (Ariel, 31 December, Q6: "Yes. And a
+  warning should be issued somewhere (command line, console). It doesn't need a warning in the
+  document if there isn't a problem that needs to be fixed."; reply 36-8). Two `<config>` tags that
+  set one name keep the later (`config.md`), and so do two entries with one citation key
+  (`library.md`), two assets with one id (`fig.md`) and two elements with one id (`interpreter.md`).
+  *Not yet:* three specs keep the first. A `<fig>` with both `src=` and words of its own keeps `src`;
+  the first page marked `+homepage` is the home page (`website.md`); a table's first caption is kept
+  (`table.md`). And the run says nothing of a setting given twice, in one tag or in two `<config>`
+  tags.
 
 - **Missing information → a page warning.** A reference to something that isn't there (a missing format on a
   dataset→table, an unresolved `@id` / `<xref>` / `<cite>`, an unsupported format word) leaves a visible

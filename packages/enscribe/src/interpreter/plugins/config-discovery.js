@@ -1,16 +1,14 @@
 // Phase 1 — Configuration discovery plugin.
 //
 // Walks the entire mdast tree (recursively through both mdast `children` and
-// enscribeTag `content` arrays) finding every <config> block — at root,
-// inside <meta>, inside sections, anywhere. Extracts their kwargs and
-// populates a settings Map on the unified VFile (file.data.enscribeConfig).
-// The AST is not modified.
+// enscribeTag `content` arrays) finding every <config> block the reading left
+// as one, and extracts their kwargs into a settings Map on the unified VFile
+// (file.data.enscribeConfig). The AST is not modified.
 //
-// Recursive walk: closes formerly-PG-9 ("deeply-nested <config> not read");
-// before that fix, a <config> nested inside <meta> or a section was silently
-// ignored. The walk visits the entire tree because <config> blocks should be
-// findable in any authoring position — the spec says configuration declared
-// anywhere is available everywhere.
+// The reading leaves a <config> only where the vocabulary places it, between a
+// file's parts (after a heading, at the file's end); inside a tag (<meta>, an
+// aside) it shows one as typed, so no setting of it reaches here
+// (master-document.md, §<config>).
 //
 // Kwarg validation (AUD-13): performed at the normalize-to-canonical gate
 // (plugins/normalize-to-canonical.js) per the apparatus-tag reconciliation

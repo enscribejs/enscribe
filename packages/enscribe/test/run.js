@@ -87,6 +87,7 @@ import { run as runMinipageConfig } from './plugins/minipage-config.test.js';
 import { run as runBibliography } from './plugins/bibliography.test.js';
 import { run as runCiteHandler } from './handlers/cite.test.js';
 import { run as runNormalizeToCanonical } from './plugins/normalize-to-canonical.test.js';
+import { run as runUnknownSetting } from './plugins/unknown-setting.test.js';
 import { run as runRegistryDsl } from './dsl/registry.test.js';
 import { run as runCdnVersions } from './cdn-versions.test.js';
 import { run as runBundleLoad } from './bundle-load.test.js';
@@ -326,6 +327,7 @@ const suites = [
   ['handlers/diagram-error',       runDiagramError],
   ['diagram-figure',               runDiagramFigure],   // #894: a diagram with a caption stands in a figure
   ['plugins/normalize-to-canonical', runNormalizeToCanonical],
+  ['plugins/unknown-setting',      runUnknownSetting],
   ['dsl/registry',                 runRegistryDsl],
   ['cdn-versions',                 runCdnVersions],
   ['bundle-load',                  runBundleLoad],

@@ -10,6 +10,7 @@
 // POSIX-style, no `node:path`: this module runs in the browser too.
 
 import { composeRel, fromTheTop, joinPath } from './paths.js';
+import { fileOf } from './content-places.js';
 
 /**
  * The file a place stands in, as the command was given its file: the place's one name joined to the folder of
@@ -27,7 +28,12 @@ import { composeRel, fromTheTop, joinPath } from './paths.js';
  * @returns {string|undefined}
  */
 export function placeFile(place, given, top) {
-  const name = placeName(place);
+  return fileOfName(placeName(place), given, top);
+}
+
+// The file a place's one name gives (placeFile), from the name alone: a message's name may come from its node too
+// (messageName).
+function fileOfName(name, given, top) {
   if (!name) return given || undefined;
   if (fromTheTop(name)) return top !== undefined ? joinPath(top, name.slice(1)) : name;
   return given ? composeRel(String(given), name) : name;
@@ -42,7 +48,20 @@ export function placeFile(place, given, top) {
  * @returns {string|undefined}
  */
 export function messageFile(message, top) {
-  return placeFile(message?.place, runFile(message), top);
+  return fileOfName(messageName(message), runFile(message), top);
+}
+
+/**
+ * The one name of the file a message is about, as assembly wrote it: its place's (placeName); else, for a message about
+ * a node with no place that carries the file its words stand in, that file (a data table's cell, whose words have no
+ * line: `data.file`, recursive-content-spec.md, "What is not placed"; #1087). None for the run's own file, or for none.
+ * Every channel names a message's file by it (messageFile, messageFileName, the command line's printer).
+ * @param {object} message - a vfile message (or a plain object with `place` and `ancestors`)
+ * @returns {string|undefined}
+ */
+export function messageName(message) {
+  // The node a message is about is its last ancestor, as vfile-message takes it.
+  return placeName(message?.place) ?? (fileOf(message?.ancestors?.at(-1)) || undefined);
 }
 
 /**
@@ -95,7 +114,7 @@ export function messageWords(message, nameOf) {
  * @returns {string|undefined}
  */
 export function messageFileName(message) {
-  const name = placeName(message?.place);
+  const name = messageName(message);
   if (name) return name;
   const given = runFile(message);
   return given ? given.split(/[\\/]/).pop() : undefined;

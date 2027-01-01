@@ -32,6 +32,7 @@ enscribe_attributes:
         attribute. Values match common JATS conventions for IMRaD-style papers.
     numbering-style:
       summary: "Not used yet: the section's numbers do not change with it."
+      status: reserved
       maps_to: data-numbering-style
       values: [arabic, roman, alpha, none]
       notes: 'Override the inherited numbering style for this section.'

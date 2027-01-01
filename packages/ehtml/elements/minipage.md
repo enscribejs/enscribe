@@ -62,6 +62,7 @@ enscribe_attributes:
         border on (#58; see frameable.md).
 content:
   becomes: sealed-subdocument
+  excludes: [config]
   notes: |
     The pipe content is the minipage's body — a SEALED sub-document. It is held
     opaque (the raw source string) at parse time, so the main pipeline never
@@ -105,18 +106,18 @@ shorthand_examples:
       `<xref @fig:left>` is a normal not-found xref-error (the seal forbids inbound
       references to the body).
   - source: |
-      <minipage |
-      <config +number-figures />
-
+      <minipage +number-figures |
       <fig src="left.png" | A panel.>
       >
     ehtml: '<figure class="frameable-border"><figure><img alt="A panel." src="left.png"><figcaption><figure-label>Figure 1.</figure-label> A panel.</figcaption></figure></figure>'
     notes: |
-      A minipage numbers its contents by its own numbering settings. The
-      document's numbering settings (`number-figures`, `number-equations`, …) do
-      not reach the contents of a box; a `<config>` written inside the box sets
-      them for its contents alone. Here the figure in the box is numbered, by the
-      box's own setting, though it has no label.
+      A minipage takes its document's settings, and its own numbering settings,
+      written on its tag, win for its contents (`number-figures`,
+      `number-equations`, …; notes/specs/minipage.md, "What a minipage takes on
+      its tag"). Here the figure in the box is numbered, by the box's own
+      setting, though it has no label. A `<config>` written inside the box is
+      shown as typed, and sets nothing: what a box says about itself is
+      written on its tag.
   - source: |
       <minipage #mp:panel |
       <caption | One panel, its caption first>

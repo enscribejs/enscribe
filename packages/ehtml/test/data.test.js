@@ -202,12 +202,13 @@ const SEMANTIC_FAMILIES = new Set([
 
 // excludes (shape-tokens.md, "Tags a tag may never hold: excludes"): the tags an element may not hold anywhere inside
 // it. A link and a cross-reference bar each other, and a note bars a note (Ariel, 2026-12-31: "yes, bar those tags from
-// nesting", "Yes to the link & xref bar"); no other entry declares it, and each name it gives is an entry.
+// nesting", "Yes to the link & xref bar"), and a minipage a <config> (1 January 2027, "B1: Agree no"); no other entry
+// declares it, and each name it gives is an entry.
 {
   const declaring = [...new Set(Object.values(VOCABULARY))].filter((e) => e.content && 'excludes' in e.content)
     .map((e) => `${e._sourceFile.replace(/\.md$/, '')}=${[...e.content.excludes].join('+')}`).sort();
-  check(`excludes is a+xref on a and xref, note on note, and on no other entry (got: ${declaring.join(', ') || 'none'})`,
-    JSON.stringify(declaring) === JSON.stringify(['a=a+xref', 'note=note', 'xref=a+xref']));
+  check(`excludes is a+xref on a and xref, note on note, config on minipage, and on no other entry (got: ${declaring.join(', ') || 'none'})`,
+    JSON.stringify(declaring) === JSON.stringify(['a=a+xref', 'minipage=config', 'note=note', 'xref=a+xref']));
   const unknown = [...new Set(Object.values(VOCABULARY))].flatMap((e) => e.content?.excludes ?? []).filter((n) => !VOCABULARY[n]);
   check(`each tag an entry excludes is an entry (unknown: ${unknown.join(', ') || 'none'})`, unknown.length === 0);
 }
@@ -361,6 +362,24 @@ const SEMANTIC_FAMILIES = new Set([
     }
   }
   check(`every setting has a summary of one line (missing: ${missing.join(', ') || 'none'})`, missing.length === 0);
+}
+
+// A setting not built yet says so in one field, `status: reserved`, which the gate reads (SPEC.md, "A setting not built
+// yet"), and its summary says it to the docs' reader: the two hold each other, so that neither is left when the
+// setting is built or taken out. `reserved` is the one status a setting writes.
+{
+  const apart = [];
+  for (const [key, entry] of Object.entries(VOCABULARY)) {
+    if (entry._sourceFile !== `${key}.md`) continue;
+    const attrs = entry.enscribe_attributes ?? {};
+    for (const [name, def] of [...Object.entries(attrs.kwargs ?? {}), ...Object.entries(attrs.booleans ?? {})]) {
+      if (def === null || typeof def !== 'object') continue;
+      const saysIt = /^(Not used yet|Not read on this tag):/.test(def.summary ?? '');
+      if (def.status !== undefined && def.status !== 'reserved') apart.push(`${key}: ${name} has status ${def.status}`);
+      else if (saysIt !== (def.status === 'reserved')) apart.push(`${key}: ${name}`);
+    }
+  }
+  check(`a setting whose summary says it is not used has status: reserved, and the other way round (apart: ${apart.join(', ') || 'none'})`, apart.length === 0);
 }
 
 // html_key and html_words (SPEC.md, "What an attribute or a tag's words hold in HTML"): each names a thing that

@@ -593,7 +593,7 @@ export async function run_tests() {
         { name: 'page.html', flags: [], must: ['not a tag of Enscribe', NO_PLACE] },
         { name: 'page.html', flags: ['--fragment'], must: ['not a tag of Enscribe', NO_PLACE] },
         // The built file of a document written in HTML refuses a flag that shapes the page, after it has made the page.
-        { name: 'page.html', flags: ['--theme', 'tufte'], must: ['not a tag of Enscribe', NO_PLACE], stops: 'does not apply to the built file' },
+        { name: 'page.html', flags: ['--theme=tufte'], must: ['not a tag of Enscribe', NO_PLACE], stops: 'does not apply to the built file' },
       ];
       const wrong = [];
       for (const { name, flags, must, stops } of RUNS) {

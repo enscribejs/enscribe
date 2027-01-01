@@ -44,7 +44,7 @@ import { picturesFolder, heldPictureNames } from './picture-files.js';
 import { detectFormat, tableFor, runPandoc, convertPandoc, pandocNodes, pandocSaid, writePandoc, requirePandocMinimum, PANDOC_WRITERS, PANDOC_LIMITS, LONGEST_TIME_LIMIT, isTimeLimit, isMemoryLimit } from './pandoc-import.js';
 import { readInFiles } from './latex-source.js';
 import { exportPandocTree, exportTableFor, writerOptions, LIBRARY_MARK } from './pandoc-export.js';
-import { readThemeVariant, settingAt } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
+import { readThemeVariant, settingAt, readRunSettings, isConfigKwarg, isBooleanConfigKwarg, validateConfigValue, isConfigFreeValued } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -246,9 +246,10 @@ Options:
                        static, skip
   --toc                Add a table-of-contents sidebar (--toc=auto to show it
                        only past three sections)
-  --theme <name>       Apply a theme: default, modern, compact, or tufte
-                       (injects the theme's token overrides — and a full-selector
-                       theme's structural rules — after the stylesheet)
+  --<setting>=<value>  Any setting of <config>, for this build, over the file's
+                       own: --theme=tufte, --number-sections=true,
+                       --note-position=margin (the names and values of <config>;
+                       --toc, --chapter-nav and --quiet keep the meaning above)
   --chapter-nav        For a book with --toc, opt into the single-chapter PAGING
                        view (default off — the book renders as one scrolling
                        document with chapter-navigation chrome)
@@ -318,6 +319,10 @@ Options:
   --embed              Math and font styles inlined into the page (default)
   --no-embed           Link assets externally (fonts / KaTeX CSS from CDNs)
   --dsl-mode <mode>    DSL rendering mode: skip, live-link, live-inline, static
+  --<setting>=<value>  Any setting of <config>, for this build, over every file:
+                       --theme=tufte, --number-sections=true (the names and values
+                       of <config>; --toc, --chapter-nav and --quiet keep their
+                       own meaning)
   --quiet              Suppress warnings
   -h, --help           Show this help
 
@@ -379,9 +384,11 @@ function parseCommandArgs(args) {
   const opts = {
     input: null, output: null, help: false,
     embed: undefined, dslMode: undefined, quiet: false, markdown: false, emd: false,
-    toc: undefined, theme: undefined, chapterNav: undefined, from: undefined, to: undefined,
+    toc: undefined, chapterNav: undefined, from: undefined, to: undefined,
     pages: undefined, package: false, assetDelivery: undefined,
     fragment: false, css: undefined, emitCss: false,
+    given: {},   // the document's settings the command line gives, `--name=value`, before they are read
+    said: [],    // what reading the command line says of them
   };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -408,11 +415,6 @@ function parseCommandArgs(args) {
         throw new CliError(`--toc takes 'auto' (or use a bare --toc for always-on); got ${v}`);
       }
       opts.toc = v === 'auto' ? 'auto' : v === 'true';
-    } else if (a === '--theme') {
-      opts.theme = args[++i];
-      if (opts.theme == null) throw new CliError('--theme needs a name (default, modern, compact, tufte)');
-    } else if (a.startsWith('--theme=')) {
-      opts.theme = a.slice('--theme='.length);
     } else if (a === '--chapter-nav') opts.chapterNav = true;
     else if (a === '--no-chapter-nav') opts.chapterNav = false;
     else if (a === '--fragment') opts.fragment = true;
@@ -466,12 +468,36 @@ function parseCommandArgs(args) {
       if (v == null) throw new CliError('--pandoc-memory needs a size (e.g. 512m, 4g)');
       if (!isMemoryLimit(v)) throw new CliError(`--pandoc-memory takes a size such as 512m or 4g (got ${v})`);
       opts.pandocMemory = v;
+    } else if (/^--[a-z][a-z0-9-]*=/.test(a) && isCommandSetting(a.slice(2, a.indexOf('=')))) {
+      // A document setting for this build (master-document.md, "The command line's settings"): `--name=value`, with the
+      // name and the values of <config>; read with the others below. Given twice, the first stands, as in a file.
+      const [key, value] = [a.slice(2, a.indexOf('=')), a.slice(a.indexOf('=') + 1)];
+      if (key in opts.given) opts.said.push(`\`--${key}\` is already given, as \`${opts.given[key]}\`: the first stands, so \`${a}\` is not used`);
+      else opts.given[key] = value;
+    } else if (/^--[a-z][a-z0-9-]*$/.test(a) && isCommandSetting(a.slice(2))) {
+      // A setting's name with no `=` is no setting, as a bare name in a <config> is not. Written with a space before a
+      // word the setting takes (`--theme tufte`), that word is its value, not the input, and is said with it.
+      const key = a.slice(2);
+      const word = args[i + 1];
+      const spaced = word != null && (isBooleanConfigKwarg(key) ? word === 'true' || word === 'false' : validateConfigValue(key, word) == null && !isConfigFreeValued(key));
+      if (spaced) i++;
+      const example = spaced ? word : isBooleanConfigKwarg(key) ? 'true' : 'a value';
+      opts.said.push(`\`${a}${spaced ? ` ${word}` : ''}\` sets nothing: a setting is written with its value, \`${a}=${example}\``);
     } else if (a.startsWith('-')) throw new CliError(`unknown option: ${a}`);
     else if (opts.input == null) opts.input = a;
     else throw new CliError(`unexpected argument: ${a}`);
   }
+  opts.settings = readRunSettings(opts.given, (words) => opts.said.push(words));
   return opts;
 }
+
+// LIFESPAN: `--toc`, `--chapter-nav` and `--quiet` share a setting's name and mean something else (a list beside the
+// text or a book's lists, a book's paging, a quiet terminal). They keep their meaning until `book-lists-by-settings`
+// (the first two) and a ruling (the third); master-document.md, "The command line's settings", "Not yet".
+const OPTIONS_WITH_A_SETTING_NAME = new Set(['toc', 'chapter-nav', 'quiet']);
+
+/** Whether `--name=value` gives the document's setting `name` for this build (master-document.md). */
+const isCommandSetting = (name) => isConfigKwarg(name) && !OPTIONS_WITH_A_SETTING_NAME.has(name);
 
 /** Whether the command line reads a file as a document written in HTML: by its ending, `.html` or `.htm`. */
 function isHtmlDocument(input) {
@@ -544,15 +570,16 @@ function checkStandaloneFlags(opts) {
   }
 }
 
-// Thread the shared presentation flags (`--toc`, `--theme`, `--chapter-nav`) onto a pipeOpts
+// Thread the shared presentation flags (`--toc`, `--chapter-nav`) and the document's settings the command line gives
+// (`--name=value`, as the run's settings: master-document.md, "The command line's settings") onto a pipeOpts
 // object, mutating and returning it. ONE place, so `render` and `build` cannot drift apart:
-// `build` silently dropped all three because it hand-built its pipeOpts and never copied render's
-// three lines (#453 — a book built with `--theme tufte` came out unthemed). A new presentation
+// `build` silently dropped them because it hand-built its pipeOpts and never copied render's
+// lines (#453 — a book built with the theme option came out unthemed). A new presentation
 // flag joins here and both commands get it. (Delivery flags — --embed/--dsl-mode/--assetsDir —
 // stay per-command: their defaults differ by command, unlike these presentation flags.)
 function applyPresentationFlags(pipeOpts, opts) {
   if (opts.toc !== undefined) pipeOpts.toc = opts.toc;
-  if (opts.theme) pipeOpts.theme = opts.theme;
+  if (opts.settings?.size) pipeOpts.settings = opts.settings;
   if (opts.chapterNav !== undefined) pipeOpts.chapterNav = opts.chapterNav;
   return pipeOpts;
 }
@@ -1208,7 +1235,7 @@ function doBuild(opts, diag) {
     // #402: assembler diagnostics join the document's message stream (the warn sink defaults to
     // file.message inside assembleAndNumber) instead of a bare console.warn — they reach all
     // three channels with the master's filename as provenance.
-    // #453: thread the presentation flags (--theme/--toc/--chapter-nav) the same way `render`
+    // #453: thread the presentation flags (--toc/--chapter-nav) and the command line's settings the same way `render`
     // does — `build` dropped them silently before. (Each page of a separate-pages book carries the theme its compile is
     // given, `--theme` among them: book-navigation.md, "What a chapter's page carries"; the website path threads its own
     // theme, #452/#456.)
@@ -1257,6 +1284,7 @@ function doBuild(opts, diag) {
           // page, goes on a file of the main file's, which the command prints once the site is written. One for each read,
           // as each read says it all again.
           record: new VFile({ path: opts.input }),
+          settings: opts.settings,   // the command line's settings reach every page (master-document.md)
         });
         return { ...built, held, given };
       };
@@ -1364,7 +1392,7 @@ function doBuild(opts, diag) {
     // stylesheet, which the build writes beside it. A book written in HTML is not built so yet (STATUS.md).
     if (html && !isBook && !opts.fragment) {
       // The built file is the author's file: the flags that shape today's page do not reach it, and are refused (#414).
-      const shaping = [['--css', opts.css], ['--title', opts.title], ['--theme', opts.theme], ['--toc', opts.toc],
+      const shaping = [['--css', opts.css], ['--title', opts.title], ...[...opts.settings.keys()].map((key) => [`--${key}`, true]), ['--toc', opts.toc],
         ['--embed or --no-embed', opts.embed], ['--dsl-mode', opts.dslMode]].filter(([, set]) => set !== undefined).map(([flag]) => flag);
       if (shaping.length) {
         throw new CliError(`${shaping.join(', ')} ${shaping.length === 1 ? 'does' : 'do'} not apply to the built file of an article written in HTML, which is the file as written: give --fragment for the page`);
@@ -1663,6 +1691,21 @@ export function run(argv, io = {}) {
 
   const [command, ...rest] = argv;
 
+  // The command's words, read, and what the reading says of the document's settings they give, said once, before the
+  // build (master-document.md, "The command line's settings"): a bare or spaced setting, a word a setting does not take,
+  // and a setting given where it does not reach yet.
+  const readCommandLine = (args) => {
+    const opts = parseCommandArgs(args);
+    const said = [...opts.said];
+    if (opts.settings.size > 0) {
+      if (command !== 'render' && command !== 'build') said.push(`\`${command}\` does not read the document's settings given on the command line yet; \`render\` and \`build\` do`);
+      const reread = [opts.live && 'a live folder', opts.singleFile && 'a page built as one file', opts.oneFile?.length && 'a one-file copy of a website\'s page'].filter(Boolean);
+      for (const what of reread) said.push(`the document's settings given on the command line do not reach ${what} yet: its page is read again in the browser without them`);
+    }
+    if (!opts.quiet) for (const words of said) err.write(`enscribe: ${words}\n`);
+    return opts;
+  };
+
   // Top-level help / version (also when invoked with no arguments).
   if (command == null || command === '-h' || command === '--help' || command === 'help') {
     out.write(TOP_HELP);
@@ -1676,7 +1719,7 @@ export function run(argv, io = {}) {
   try {
     switch (command) {
       case 'render': {
-        const opts = parseCommandArgs(rest);
+        const opts = readCommandLine(rest);
         if (opts.help) { out.write(RENDER_HELP); return 0; }
         if (opts.siteUrl || opts.oneFile) throw new CliError('--site-url and --one-file apply to `enscribe build` of a website');
         // --emit-css: print the default stylesheet and exit (audit W3 — the sheet the help
@@ -1698,7 +1741,7 @@ export function run(argv, io = {}) {
         return written(rendered);
       }
       case 'build': {
-        const opts = parseCommandArgs(rest);
+        const opts = readCommandLine(rest);
         if (opts.help) { out.write(BUILD_HELP); return 0; }
         // #454: --single-page now emits a standalone document (like render/import), so the shared
         // page-frame contradiction checks apply here too (--fragment + --css). The --fragment/--css/
@@ -1867,7 +1910,7 @@ export function run(argv, io = {}) {
         return written(built);
       }
       case 'export-jats': {
-        const opts = parseCommandArgs(rest);
+        const opts = readCommandLine(rest);
         if (opts.help) { out.write(EXPORT_JATS_HELP); return 0; }
         // #576 / #496: the run's messages, and the exporter's own, reach the terminal through the seam.
         const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
@@ -1889,7 +1932,7 @@ export function run(argv, io = {}) {
         });
       }
       case 'export': {
-        const opts = parseCommandArgs(rest);
+        const opts = readCommandLine(rest);
         if (opts.help) { out.write(EXPORT_HELP); return 0; }
         const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
         const exported = doExport(opts, diag);   // #944: a Promise when the document names a file on the web
@@ -1899,7 +1942,7 @@ export function run(argv, io = {}) {
       }
       case 'lift':
       case 'lower': {
-        const opts = parseCommandArgs(rest);
+        const opts = readCommandLine(rest);
         if (opts.help) { out.write(command === 'lift' ? LIFT_HELP : LOWER_HELP); return 0; }
         const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
         emit(doRewrite(command, opts, diag), opts, out);
@@ -1907,7 +1950,7 @@ export function run(argv, io = {}) {
         return 0;
       }
       case 'import-jats': {
-        const opts = parseCommandArgs(rest);
+        const opts = readCommandLine(rest);
         if (opts.help) { out.write(IMPORT_JATS_HELP); return 0; }
         checkStandaloneFlags(opts);
         const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
@@ -1918,7 +1961,7 @@ export function run(argv, io = {}) {
         return 0;
       }
       case 'import': {
-        const opts = parseCommandArgs(rest);
+        const opts = readCommandLine(rest);
         if (opts.help) { out.write(IMPORT_HELP); return 0; }
         checkStandaloneFlags(opts);
         const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });

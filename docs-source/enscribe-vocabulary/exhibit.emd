@@ -358,26 +358,24 @@ the document's: a document \<fig\> elsewhere is unaffected, and an outside
 references to the body).>
 
 <``` #code:sh-minipage-3 enscribe |
-<minipage |
-<config +number-figures />
-
+<minipage +number-figures |
 <fig src="left.png" | A panel.>
 >
 ```>
 
 <minipage #mp:sh-minipage-3 -numbered>
-<minipage |
-<config +number-figures />
-
+<minipage +number-figures |
 <fig src="left.png" | A panel.>
 >
 </minipage>
 
-<i | A minipage numbers its contents by its own numbering settings. The
-document's numbering settings (<`number-figures`>, <`number-equations`>, …) do
-not reach the contents of a box; a <`<config>`> written inside the box sets
-them for its contents alone. Here the figure in the box is numbered, by the
-box's own setting, though it has no label.>
+<i | A minipage takes its document's settings, and its own numbering settings,
+written on its tag, win for its contents (<`number-figures`>,
+<`number-equations`>, …; notes/specs/minipage.md, "What a minipage takes on
+its tag"). Here the figure in the box is numbered, by the box's own
+setting, though it has no label. A <`<config>`> written inside the box is
+shown as typed, and sets nothing: what a box says about itself is
+written on its tag.>
 
 <``` #code:sh-minipage-4 enscribe |
 <minipage #mp:panel |

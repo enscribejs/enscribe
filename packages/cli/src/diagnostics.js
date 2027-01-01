@@ -40,7 +40,7 @@
 import { dirname, join, relative, resolve } from 'node:path';
 import { reporter } from 'vfile-reporter';
 import { VFile } from 'vfile';
-import { messageFile, messageFileName, messageWords, placeName, runFile } from '@enscribejs/enscribe/core/message-file';
+import { messageFile, messageFileName, messageWords, messageName, runFile } from '@enscribejs/enscribe/core/message-file';
 import { recordEntry, recordLine, printRecord, recordKind } from '@enscribejs/enscribe/core/console-record';
 import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 
@@ -58,7 +58,7 @@ import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
  */
 function fileTheCommandRead(m, top) {
   const joined = messageFile(m, top);
-  const name = placeName(m.place);
+  const name = messageName(m);   // the place's, else the file a cell's words stand in (#1087)
   const given = runFile(m);
   if (!name || !given) return joined;
   const folder = dirname(given);

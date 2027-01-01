@@ -79,7 +79,7 @@ export async function run() {
   // Built as pages, with the CLI's options: everything inside the page, diagrams drawn by the library inside it, and a
   // theme given to the build.
   {
-    const { proc, file, numbered } = read({ embedResources: true, dslMode: 'live-inline', theme: 'tufte' });
+    const { proc, file, numbered } = read({ embedResources: true, dslMode: 'live-inline', settings: { theme: 'tufte' } });
     const pages = publishBookPages({ numbered, file, proc, defaultCss: '' });
     const pageOf = (words) => [...pages.entries()].find(([name, html]) => name !== 'index.html' && html.includes(words));
     const [markedName, marked] = pageOf('A word of mine');
@@ -102,7 +102,7 @@ export async function run() {
 
   // Live, with the browser's options: the preview's library and the drawing program from the web.
   {
-    const { proc, file, numbered } = read({ hoverPreviewMode: 'link', dslMode: 'live-link', theme: 'tufte' });
+    const { proc, file, numbered } = read({ hoverPreviewMode: 'link', dslMode: 'live-link', settings: { theme: 'tufte' } });
     const book = buildLiveBook({ numbered, file });
     const views = book.parts.map((part, i) => renderLiveChapterView(book, i, { proc, file }));
     const marked = views.find((view) => view.includes('A word of mine'));

@@ -42,8 +42,8 @@ import { placesOfWords } from '../../core/content-places.js';
  *
  * @param {object} node
  * @param {object} [file] - the run's file, whose messages the problems are written to
- * @param {(text: string, file?: object, places?: Array<object>|null) => Array<object>} [readCell] - the reader of a
- *   cell's words (makeCellReader), given where they stand (placesOfWords)
+ * @param {(text: string, file?: object, places?: Array<object>|string|null) => Array<object>} [readCell] - the reader of a
+ *   cell's words (makeCellReader), given where they stand (placesOfWords), or the file they stand in (#1087)
  */
 export function stampHtmlTable(node, file = null, readCell = makeCellReader()) {
   if (!isHtmlGridTable(node)) return;

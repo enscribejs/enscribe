@@ -1307,13 +1307,16 @@ cross-references, and edited-volume (per-chapter) authorship.
   footnotes are collected per chapter rather than once for the whole document.
 - **`RQ-BOOK-M6`** (bibliography) — a book gets a single document-wide
   bibliography at the end of `<book-back>`.
-- **`RQ-BOOK-M7`** (reading interface) — a book made as one page
-  (`enscribe build --single-page`, which is `split-by=none`; `book-navigation.md`,
-  "The single-scroll surface") with a ToC (`+toc`) is a **one scrolling document
-  with three-column chapter-navigation chrome**, NOT a paged one-chapter-at-a-time
-  view. A book built as pages shows one chapter on each page by default
-  (`RQ-BOOK-M8`; Ariel, 31 December, Q10: "Yes, until we implement paged output.";
-  reply 36-8). The chrome, all of it STATIC markup (so it is
+- **`RQ-BOOK-M7`** (reading interface) — a book made as one file
+  (`enscribe render`, or `enscribe build --single-page`, which is `split-by=none`;
+  `book-navigation.md`, "A book built as one file") shows its lists by its
+  settings, with no option, and **one chapter at a time** by default
+  (`one-chapter-at-a-time`; Ariel, 1 January 2027: "The default view of a book
+  should be one chapter at a time like bookdown, quarto, epub."); with
+  `-one-chapter-at-a-time` it is **one scrolling document with three-column
+  chapter-navigation chrome**. A book built as pages shows one chapter on each page
+  by default (`RQ-BOOK-M8`; Ariel, 31 December, Q10: "Yes, until we implement paged
+  output."; reply 36-8). The chrome, all of it STATIC markup (so it is
   byte-identical static≡live; the highlighting/visibility is post-render
   enhancement): a LEFT chapter rail (`<nav class="enscribe-toc enscribe-chapter-rail">`)
   listing chapters only — in reading order, region-grouped (front / body / back),
@@ -1329,7 +1332,8 @@ cross-references, and edited-volume (per-chapter) authorship.
   sections live in the RIGHT rail only, not nested under the left chapter rail —
   the clean split that keeps the chapter rail a flat chapter list.* The
   single-chapter PAGING view (`RQ-BOOK-M1`/`M2` supply its per-chapter boundaries)
-  remains available as an explicit opt-in (`chapterNav: true`), not the default.
+  is the default (`one-chapter-at-a-time`): the same chrome, one part shown at a
+  time, each part's words still found by find-in-page and printed.
 - **`RQ-BOOK-M8`** (separate-pages publish) — a book built with `enscribe build`
   publishes by default as one standalone HTML page per chapter at a deterministic
   per-chapter URL (the title slug — number-free, so a chapter URL is stable whether or not section

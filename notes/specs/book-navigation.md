@@ -30,6 +30,7 @@ by default, and it preserves the existing book view, which already renders this 
 | `on-this-page-side` | `left` \| `right` | `right` | Which margin the on-this-page rail stands in ("The columns" below). Moving it moves the rail and nothing else. Inert when `on-this-page` is off. | Quarto right-margin TOC side |
 | `combined-nav` | switch | off | The **scrollable expanding combined nav** — ONE panel that absorbs the chapter rail *and* the on-this-page rail, the current chapter expanded to its sections (see "The combined expanding nav" below). Off = the two separate navs. | bookdown / Quarto gitbook sidebar |
 | `split-by` | `chapter` \| `section` \| `none` | `chapter` | The pagination unit — how the book breaks into navigable pages/routes (see below). | bookdown `split_by` |
+| `one-chapter-at-a-time` | switch | on | A book built as one file shows one part at a time: a chapter, a preface, an appendix, with the chapter list, its foot links, the `‹` / `›` arrows and "Show whole book" ("A book built as one file" below). Off shows the whole book as one scroll. A book built as pages shows one part on each page whatever it says. | bookdown and Quarto (one chapter per page); EPUB `rendition:flow` (`scrolled-doc`, `scrolled-continuous`) |
 
 **A part's page** (#684). A part has a page of its own in a book cut into pages, in the live book and on a website,
 in the book's order of pages: the "previous" and "next" links lead through it, from the chapter before it to its
@@ -101,7 +102,7 @@ write a chapter's or a section's address (`chapter.html#id` built, `?chapter=cha
 
 `chapter` is the implemented paginated unit (the live render and the static separate-pages build).
 `none` — the whole book on one scroll — is realized by the static `build --single-page` (its reading
-interface honors the same book-nav config; see "The single-scroll surface" below), so it is **not**
+interface honors the same book-nav config; see "A book built as one file" below), so it is **not**
 deferred. Only `section` remains deferred.
 
 ## What a chapter's page carries
@@ -134,38 +135,51 @@ links and arrows, the control back to the top. Their styles and scripts come fro
 website's head holds the styles of every book's frame. The fonts and the math styles every page shares are the frame's
 links (`HEAD_ASSET_LINKS`), as on a website's pages.
 
-## The single-scroll surface (`--single-page`)
+## A book built as one file (`render`, `build --single-page`)
 
-`build --single-page` renders the whole book as one scrolling standalone document — it **is** the
-`split-by=none` rendering. Since #454 its reading interface reads the book-nav config from the **one
-shared reader** (`resolveBookNavConfig`) the separate-pages and live shapes use, so the config behaves
-identically across all three shapes — no silently-dead keys. Per key on this surface:
+A book built as one file, with `render` or `build --single-page`, shows its lists by its settings, as its pages do, and
+asks for nothing on the command line (Ariel, 1 January 2027, "C1: Agree yes"; reply 39-120). The compiler writes a
+book's reading interface whenever it writes a whole book, by the one shared reader of the book's navigation
+(`resolveBookNavConfig`). A page of a book built as pages is written by the same compiler with one part, and its frame
+holds the lists: the page builder (`render-chapter.js`, `pageTree`, the one way every page of a book is written, built,
+on a website or live) marks that run (`ENSCRIBE_BOOK_PAGE`), and the compiler writes no list there. Per key on this
+surface:
 
 - `chapter-nav`, `chapter-nav-depth`, `page-navigation`, `on-this-page` — **honored**, identically to
   the other two shapes: the persistent chapter rail (in-page jump links), its depth, the prev/next foot
-  bar (in-page anchors), and the on-this-page rail. (Before #454 the single-scroll interface honored
-  only `on-this-page` and silently ignored the other three.) One scroll has no cover page, so its order of
+  bar and arrows (in-page anchors), and the on-this-page rail. One file has no cover page, so its order of
   parts begins with the first part, which has no "previous"; on the separate pages it leads to the cover (#960).
 - `cover` — **N/A**: `cover` selects the landing view among a book's addressable pages/routes, which do
-  not exist on one scroll (the whole book is a single document; its title page is the top of the scroll).
+  not exist in one file (its title page is the top of the file).
 - `back-to-top` — **N/A**: the scroll-to-top control is separate-pages/live chrome, not part of the
-  compiler's single-scroll reading interface. (Bringing it here is a nav-parity enhancement, tracked
+  compiler's one-file reading interface. (Bringing it here is a nav-parity enhancement, tracked
   separately.)
 - `split-by` — the surface **is** `split-by=none`, so a `split-by` value is moot here and fires no
   "not built" warning (the pagination-deferred warning applies only where the book actually paginates).
+- A `<config toc …>` in the book gives its contents listing in place of the reading interface, as it did before
+  (`toc-and-numbering.md`).
 
-**The opt-in paging view (`--chapter-nav`, #996).** On the single scroll of a book with a contents list
-(`--toc`), the `--chapter-nav` build option (not the `chapter-nav` setting above) shows one part at a time: a
-chapter, a preface, an appendix (the paging script, `chapterNav: true`). The part shown keeps its own foot
-links, the ones `page-navigation` places, and the script adds no bar of its own: a link to another part,
-those included, shows that part. So the links name each chapter as every list does ("1 Wells", never
-"1Wells"; a note in its title is no word of it: `toc-and-numbering.md`, "Scope and links"). The script takes a plain
-click on such a link only; a click with Ctrl, Cmd, Shift or Alt held is the browser's (`website.md`, "URL schemes and
-the parity contract", the live surface; #1110). With
-`page-navigation` off there are no foot links, as on every surface; the chapter rail, the ←/→ keys and,
-beside the rail, "Show whole book" still lead on. A page with neither the rail nor the foot links
-(`chapter-nav=false` and `page-navigation=false`) offers no way to a hidden part, so the script does not
-page it: the book stays one scroll.
+**One chapter at a time (`one-chapter-at-a-time`, on by default).** Ariel, 1 January 2027: "The default view of a book
+should be one chapter at a time like bookdown, quarto, epub. I think if someone wants a long scroll instead of arrows,
+then that can be a setting." (replies 39-122 and 39-123). So a book built as one file opens on one part at a time: a
+chapter, a preface, an appendix (the paging script, `page-parts/chapter-nav.js`). `<config -one-chapter-at-a-time />`,
+or `--one-chapter-at-a-time=false` on the command line, gives the whole book as one scroll.
+- **What the reader sees.** The file opens on its first part, or on the part an address names (`#ch:rain`), with the
+  chapter list and, beside it, "Show whole book", which shows every part and becomes "Read by chapter". The part shown
+  keeps its own foot links, the ones `page-navigation` places, and its `‹` / `›` arrows, drawn by the code that draws
+  them on a book's pages (`chapterNavArrows`, `lib/toc.js`). So the links name each chapter as every list does ("1
+  Wells", never "1Wells"; a note in its title is no word of it: `toc-and-numbering.md`, "Scope and links"). A link to
+  another part, a cross-reference included, shows that part. The ←/→ keys lead on too. The script takes a plain click on
+  such a link only; a click with Ctrl, Cmd, Shift or Alt held is the browser's (`website.md`, "URL schemes and the
+  parity contract", the live surface; #1110).
+- **No words are lost.** A part the script hides is `hidden="until-found"`: the browser's find-in-page searches its
+  words, and when it finds one there, the script shows that part (`beforematch`). Printing prints the whole book: the
+  print stylesheet shows every part. With scripts off, the file is the whole book as one scroll, with its foot links and
+  arrows leading to each part's place.
+- With `page-navigation` off there are no foot links or arrows; the chapter rail, the ←/→ keys and "Show whole book"
+  still lead on. A page with neither the rail nor the foot links (`chapter-nav=false` and `page-navigation=false`)
+  offers no way to a hidden part, so the script does not page it: the book stays one scroll.
+- A book built as pages shows one part on each page, whatever the setting says.
 
 ## The columns (#952)
 
@@ -293,10 +307,10 @@ few, stated here so nothing is silently dead):
 - `page-navigation`, `cover`, `back-to-top` — **unchanged** (they are separate chrome, not part of the
   nav panel).
 
-**On the single scroll (`--single-page`)** there is no per-page "current" chapter, so the panel expands
+**In a book built as one file, as one scroll** there is no per-page "current" chapter, so the panel expands
 the **first** chapter (the top of the scroll, where the reader lands); click-to-expand opens the rest.
-As with all book-nav config on that surface, the reading interface (hence the combined panel) is enabled
-by the `--toc` render option — see "The single-scroll surface" above.
+As with all book-nav config on that surface, the reading interface (hence the combined panel) follows the book's
+settings — see "A book built as one file" above.
 
 **Default byte-stability.** `combined-nav` off is byte-identical to before #459 part 2: the combined
 markup, CSS, and script ship only when the mode is on, so an unconfigured book renders the exact

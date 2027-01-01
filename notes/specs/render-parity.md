@@ -78,7 +78,7 @@ indentation, reproduced by compiling the chapter at its in-context nesting depth
 the cross-chapter case — a reference whose target chapter was never compiled still
 carries its number+title. Enforced by `test/render-chapter-parity.test.js` (see
 Audit). This compile-time per-chapter **render** is distinct from the runtime
-single-chapter **paging** display mode (`chapterNav`, scoped out below).
+single-chapter **paging** display mode (`one-chapter-at-a-time`, scoped out below).
 
 ## Source-agnostic content
 

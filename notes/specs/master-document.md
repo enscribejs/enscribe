@@ -939,10 +939,13 @@ values and meaning as in `<config>`: `enscribe render paper.emd --number-section
 - A program gives the same settings as the pipeline's option `settings`, by the same names
   (`buildEnscribePipeline({ settings: { theme: 'tufte' } })`); the options `theme`, `notePosition` and `strictMode` are
   gone.
-- *Not yet:* three of the command's options share a setting's name and mean something else: `--toc` (a list of
-  contents beside an article's text; a one-page book's lists), `--chapter-nav` (a one-page book's paging) and
-  `--quiet` (the terminal hushed). They keep their meaning until `book-lists-by-settings` (the first two) and a ruling
-  (the third). And the command's settings do not reach a live folder, a page built as one file or a one-file copy of a
+- `--toc` and `--chapter-nav` are the settings of those names (`toc`, the contents listing; `chapter-nav`, a book's
+  chapter list). Before, they were options of their own: `--toc` asked for a one-file book's lists or an article's
+  list beside its text, and `--chapter-nav` for one chapter at a time. A book built as one file shows its lists by
+  its settings (`book-navigation.md`, "A book built as one file"), and `--toc=auto` is no value of `toc`. A bare
+  `--chapter-nav`, and `--no-chapter-nav`, are said, with the setting that does what they did,
+  `--one-chapter-at-a-time` (replies 39-120, 39-122).
+- *Not yet:* `--quiet` shares a setting's name and means something else (the terminal hushed) until a ruling. And the command's settings do not reach a live folder, a page built as one file or a one-file copy of a
   website's page, whose pages are read again in the browser without them: the build says so. Nor do they reach the
   editor of a built page, which draws the page again from its source without them (`editBuiltPage`, `browser.js`), nor
   any command but `render` and `build` (`lift`, `lower`, `export`, `import`), which says it does not use them.

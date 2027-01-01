@@ -2039,35 +2039,6 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "article-tag-form",
-          "from": "article",
-          "variant": "written as `<article | Title>`",
-          "frame": "whole",
-          "example": "<article | Probe>\n<meta>\n<author | Jane Goodall>\n</meta>\n\nAlpha bravo.\n",
-          "disposition": "maps",
-          "to": "article",
-          "back": "article",
-          "round-trip": "degrades",
-          "note": "It comes back in the `<meta type=article>` form.",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "article-untitled",
           "from": "article",
           "variant": "with no `<title>`",

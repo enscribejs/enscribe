@@ -478,7 +478,6 @@ One row for each construct both sides have. A cell says what the plain case does
 | Enscribe | Case | JATS | Not working yet | After a round trip |
 |---|---|---|---|---|
 | `article` |  | `article` |  | `article` (maps) |
-| `article` | written as `<article \| Title>` | `article` |  | `article` (degrades) |
 | `article` | with no `<title>` | `article-title` |  | `article` (degrades) |
 | `article-front` |  | `front` |  | `article-front` (maps) |
 | `article-body` |  | `body` |  | `article-body` (maps) |

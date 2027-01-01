@@ -145,7 +145,6 @@ const WORD_RULE_LIST = {
   'latex import latex-bibliography-moved': { to: 'W1' },
   'jats import xref-fn': { to: 'W1' },
   'jats export meta': { to: 'W2' },
-  'jats export article-tag-form': { to: 'W2' },
   'jats export article-back': { to: 'W2' },
   'jats export book-part': { to: 'W2' },
   'jats export book-part-part': { to: 'W2' },

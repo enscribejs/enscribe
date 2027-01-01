@@ -97,6 +97,22 @@ How an element shows is the frontmatter field `shows_as`. It has one value, `blo
 
 Asides and blockquotes count as `block` content in whatever holds them, even when their content is short.
 
+## How many a place holds: `occurs`
+
+Some elements stand at most once in the place that holds them. That is the frontmatter field `occurs`, with one value, `once` (Ariel, 31 December 2026: "Where only one is allowed, the first one stands. A later one is not used, and the author is told." To the list below, 21:15: "YEs"; reply 93 to session 41). It is declared on these eight entries and on no other:
+
+| element | the place it stands once in |
+|---|---|
+| `<meta>`, `<config>`, `<abstract>` | the top of a file |
+| `<title>`, `<subtitle>` | their `<meta>`, and any other tag that names them |
+| `<caption>` | its exhibit |
+| `<summary>` | its `<details>` |
+| `<name>` | its statement, an `<author>` or an `<editor>` |
+
+The place is the one the element's `source_position` already gives it (above): an element with `occurs` is placed `top` or `named`, and a test in `packages/ehtml` holds that. A second `<data>`, a second `<library>` and a second id are not in the list: a second store of works is allowed, and an id given twice is said by the run (`interpreter.md` §3.7).
+
+**Who reads it.** The reader's states (`shorthand-syntax.md`, "What each place reads"): a place reads the first such element, and shows a later one as typed, with a run warning: `4:1 meta — a second <meta> at the top of the file; shown as typed. A file holds one <meta>.`
+
 Some eHTML elements appear only as outputs of the structural pipeline (`<article-front>`, `<section-title>`, `<book-part-title>`, …) and carry no `inline`/`block`/`section` classification: they sit in fixed positions within their parent containers rather than as siblings in a flexible content model.
 
 ## Why three tokens

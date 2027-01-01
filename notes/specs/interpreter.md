@@ -504,10 +504,12 @@ completed with the source rows.)
 The reading leaves one only where the vocabulary places it, between a file's
 parts; inside a tag (`<meta>`, an aside) it shows it as typed (`master-document.md`,
 §`<config>`). For each `enscribeTag` with `tagname === 'config'`, it reads all
-kwargs and adds them to the config map. The first setting of a key stands: a
-later `<config>` that sets it again is not used, and the run warning
-`config:set-twice` says so at its tag, naming the setting and the value that
-stands (`master-document.md`, §`<config>`).
+kwargs and adds them to the config map. A file holds one `<config>`: the reading
+shows a second one in the same file as typed (`master-document.md`, §`<config>`),
+so the `<config>` tags it finds are one for each file: the main file's and those of
+the files it brings in. The first setting of a key stands: a later `<config>` that
+sets it again is not used, and the run warning `config:set-twice` says so at its
+tag, naming the setting and the value that stands.
 
 **What it does not do:** It does not modify the tree. Config nodes remain in
 the tree (they will be collected into article-back by the structuring plugin,

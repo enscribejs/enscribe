@@ -3,6 +3,7 @@ semantic_role: summary
 html_name: summary
 category: block-prose
 source_position: named
+occurs: once
 semantic_family: aside
 html_output:
   element: summary

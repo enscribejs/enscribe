@@ -451,18 +451,18 @@ console.log('\nAll IdentifierCont `=` fix tests passed.')
 
 // ─── Escape rules: named-tag content ──────────────────────────────────────
 //
-// An escape is read once (#482, Q4): the grammar keeps a punctuation escape as written, for the prose
-// parse of the content to read. It hands the content over as typed too, for a tag whose content is not
-// prose (from-markdown.js; #482, Q6).
+// The grammar keeps a tag's words as typed, every character, an escape as one unit (#482, Q4): it reads them only to
+// agree with the finder on where they end. A tag whose words are prose has them read in the one reading of the file
+// (recursive-content-spec.md, "A tag's words are read once"), and one whose words are not prose keeps them as typed
+// (#482, Q6).
 
 for (const [escape, kept] of [['\\<', ' a \\< b'], ['\\>', ' a \\> b'], ['\\|', ' a \\| b'], ['\\\\', ' a \\\\ b'], ['\\^', ' a \\^ b'], ['\\{', ' a \\{ b']]) {
   const n = p(`<aside | a ${escape} b>`)
   assert.equal(typeof n.content, 'string')
-  assert.equal(n.content, kept, `${escape} in prose content is kept as written`)
-  assert.equal(n.typedContent, kept, `${escape} is as typed`)
+  assert.equal(n.content, kept, `${escape} in a tag's words is kept as written`)
 }
-assert.equal(p('<code | C:\\temp x^{2}>').typedContent, ' C:\\temp x^{2}', 'an unknown escape and a shortcut are as typed')
-console.log('PASS grammar: an escape in tag content is kept for the prose parse; the content is handed over as typed')
+assert.equal(p('<code | C:\\temp x^{2}>').content, ' C:\\temp x^{2}', 'a backslash before a letter and a shortcut are as typed')
+console.log('PASS grammar: an escape in tag content is kept as written, one unit; the words are as typed')
 
 {
   // Markdown pass-through: \* is not an enscribe escape — passed unchanged
@@ -473,16 +473,11 @@ console.log('PASS grammar: an escape in tag content is kept for the prose parse;
 }
 
 {
-  // Unknown escape \q → enscribeParseError node in content array
+  // A backslash before a letter is kept as typed: no error (reply 100 to session 41, yes to question 1 of
+  // design-one-reading-2.md; escape-rules-spec.md).
   const n = p('<aside | text \\q more>')
-  assert.ok(Array.isArray(n.content), 'content should be array when errors present')
-  assert.equal(n.content.length, 3)
-  assert.equal(n.content[0], ' text ')
-  assert.equal(n.content[1].type, 'enscribeParseError')
-  assert.equal(n.content[1].subtype, 'unknown-escape-sequence')
-  assert.equal(n.content[1].source, '\\q')
-  assert.equal(n.content[2], ' more')
-  console.log('PASS grammar: \\q in named-tag content → enscribeParseError node')
+  assert.equal(n.content, ' text \\q more')
+  console.log('PASS grammar: \\q in named-tag content → kept as typed')
 }
 
 {
@@ -493,15 +488,10 @@ console.log('PASS grammar: an escape in tag content is kept for the prose parse;
 }
 
 {
-  // Multiple escapes: \< and \\ and \q
+  // Several escapes, \< and \\ and \q: each one unit, all kept as typed
   const n = p('<aside | a \\< b \\\\ c \\q d>')
-  assert.ok(Array.isArray(n.content))
-  const errIdx = n.content.findIndex(item => typeof item !== 'string')
-  assert.ok(errIdx >= 0)
-  assert.equal(n.content[errIdx].source, '\\q')
-  const textBefore = n.content.slice(0, errIdx).join('')
-  assert.equal(textBefore, ' a \\< b \\\\ c ')
-  console.log('PASS grammar: multiple escapes including unknown in named-tag content')
+  assert.equal(n.content, ' a \\< b \\\\ c \\q d')
+  console.log('PASS grammar: several escapes in named-tag content, all kept as typed')
 }
 
 console.log('\nAll escape-rules named-tag grammar tests passed.')
@@ -533,14 +523,10 @@ console.log('\nAll escape-rules named-tag grammar tests passed.')
 }
 
 {
-  // Unknown escape in hash sigil body → error node
+  // A backslash before a letter in a hash sigil's body is kept as typed: no error
   const n = p('<# intro \\q heading #>')
-  assert.ok(Array.isArray(n.content))
-  const err = n.content.find(item => typeof item !== 'string')
-  assert.ok(err)
-  assert.equal(err.type, 'enscribeParseError')
-  assert.equal(err.source, '\\q')
-  console.log('PASS grammar: \\q in hash sigil body → enscribeParseError node')
+  assert.equal(n.content, ' intro \\q heading ')
+  console.log('PASS grammar: \\q in hash sigil body → kept as typed')
 }
 
 {
@@ -697,13 +683,10 @@ console.log('\nAll escape-rules opaque-region grammar tests passed.')
 }
 
 {
-  // Guard: a bare unknown escape OUTSIDE any span still errors (strict mode is
-  // unchanged — OpaqueSpan only suppresses errors inside a recognised span).
-  const n = p('<aside | A bare path C:\\new errors here.>')
-  assert.ok(Array.isArray(n.content), 'bare backslash outside a span still produces an error array')
-  const err = n.content.find(item => typeof item !== 'string')
-  assert.ok(err && err.type === 'enscribeParseError', 'bare \\n outside a span is still an unknown-escape error')
-  console.log('PASS grammar: bare \\n outside a span still errors (strict mode preserved)')
+  // A bare backslash before a letter outside any span is kept as typed too: no error since one-reading (B).
+  const n = p('<aside | A bare path C:\\new here.>')
+  assert.equal(n.content, ' A bare path C:\\new here.')
+  console.log('PASS grammar: bare \\n outside a span is kept as typed')
 }
 
 console.log('\nAll opaque-inline-span (Slice C) grammar tests passed.')

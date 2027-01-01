@@ -551,10 +551,13 @@ check('<figure> declares handler_module', Boolean(fig?.handler_module));
 
 const meta = VOCABULARY.meta;
 const typeValues = meta?.enscribe_attributes?.kwargs?.type?.values ?? [];
-for (const t of ['article', 'book', 'book-part']) {
+for (const t of ['article', 'book', 'website']) {
   check(`<meta> type kwarg includes "${t}"`, typeValues.includes(t));
 }
 check('<meta> type kwarg excludes "report" (deferred)', !typeValues.includes('report'));
+// A part of a book kept in its own file says no kind (meta.md; Ariel, 1 January 2027, X9).
+check('<meta> type kwarg excludes "book-part" (X9)', !typeValues.includes('book-part'));
+check('<meta> has no book-part-type setting (X9)', meta?.enscribe_attributes?.kwargs?.['book-part-type'] === undefined);
 
 const art = VOCABULARY.article;
 // An <article> takes no title from its own words: a title is written in <meta> and only there (title.md, "A title is

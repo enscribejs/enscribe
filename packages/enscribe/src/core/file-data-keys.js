@@ -10,7 +10,7 @@
 
 export const ENSCRIBE_CONFIG             = 'enscribeConfig';
 export const ENSCRIBE_REGISTRY           = 'enscribeRegistry';
-// Slice A: the resolved document class ('article' | 'book' | 'book-part' | 'website'), computed
+// Slice A: the resolved document class ('article' | 'book' | 'website'), computed
 // ONCE by enscribeDocTypeResolve from <meta type> (validated against meta.md's declared
 // set) before the structuring plugins. The structuring plugins and the gate's
 // book-context detection read this instead of re-reading <meta type> ad-hoc; the
@@ -96,6 +96,10 @@ export const ENSCRIBE_XREF_REGISTRY      = 'enscribeXrefRegistry';
 // or null outside every one (a book's cover): where a note's way back leads (#793). Learned by harvestXrefRegistry in the
 // walk that gives each note's own entry the same chapter (#999; spec-internal-links.md, "What is not a place").
 export const ENSCRIBE_NOTE_MARKS         = 'enscribeNoteMarks';
+// The references that say what their target is called (no words of their own, a target with no number), each marker →
+// its target: set by enscribeXrefResolution, read and taken off by enscribeXrefNames once the page's citations are
+// worded (after the bibliography step), so a name that holds a reference or a citation is said whole (xref-resolution.js; #1138).
+export const ENSCRIBE_XREF_NAMES         = 'enscribeXrefNames';
 // S1 (#246): the website navigation model — the ordered page/group tree built by
 // enscribeWebsiteStructuring from the master's <nav> (the Quarto-style tree that is
 // BOTH the site's page set and its menu). Shape: { entries: [...] } where each entry is
@@ -123,9 +127,8 @@ export const ENSCRIBE_LISTED_ADDRESSES   = 'enscribeListedAddresses';
 // knows it is processing a minipage body — where @src/<data> external pulls are
 // forbidden — and is a no-op on every normal document run (flag absent).
 // ENSCRIBE_MINIPAGE_DEPTH is the nesting depth carried into each sealed sub-run so a
-// minipage-in-a-minipage chain is bounded (each sub-run starts a fresh
-// recursive-content MAX_DEPTH, so nesting needs its own counter — the master's
-// loop-guard role).
+// minipage-in-a-minipage chain is bounded (each sub-run is a fresh parse, so
+// nesting needs its own counter — the master's loop-guard role).
 export const ENSCRIBE_MINIPAGE_SUBRUN    = 'enscribeMinipageSubrun';
 export const ENSCRIBE_MINIPAGE_DEPTH     = 'enscribeMinipageDepth';
 // #318: the render-time `<a {slug}>` internal-link resolver. The website BUILDER (static or live)
@@ -176,6 +179,10 @@ export const ENSCRIBE_RUN_SETTINGS       = 'enscribeRunSettings';
 // its outer box's). A Map, as config discovery keeps a document's. The box's step sets it on the box's file
 // (index.js, enscribeMinipageDeferred); the one reader of settings asks it after the box's own words' (settingAt).
 export const ENSCRIBE_BOX_SETTINGS       = 'enscribeBoxSettings';
+// A run that writes one page of a book built as pages (render-chapter.js, pageTree: every page of a book, built, on a
+// website or live): its frame holds the book's lists, so the compiler writes none (book-navigation.md, "A book built as
+// one file"). Absent on every other run: a book the compiler writes whole shows its lists by its settings.
+export const ENSCRIBE_BOOK_PAGE          = 'enscribeBookPage';
 
 // #817: the tips the run has said in each file (core/markdown-forms.js, sayTipOnce): a Map from the file a tip's place
 // stands in ('' for the file the run was given; #619) to each kind's first message and its count, and the forms already

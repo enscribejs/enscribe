@@ -1,10 +1,14 @@
 /**
  * remarkRecursiveContent — remark transform plugin.
  *
- * Walks the mdast tree and re-parses string content for any `enscribeTag`
- * node whose `contentHandler` is `"default"`. After this transform, those
- * nodes' `content` field is `Node[]` (structured mdast children) rather than
- * a raw string. Nodes with DSL or opaque handlers are left untouched.
+ * A tag's words written in the file are read in the one reading of it (recursive-content-spec.md, "A tag's words are
+ * read once"; parser/words-as-content.js, and a box's lines by the container of lines): such a tag holds the children
+ * that reading made (`contentRead`). This step walks the mdast tree and, on each such tag, applies the paragraph rule
+ * and reads in turn the tags inside whose words are still a string, with the tag among their holders. It reads from a
+ * string what is still one: a setting that is content (`caption="…"`), the leading child of a body kept as written, and
+ * an `enscribeTag` node whose `contentHandler` is `"default"` and whose content a program built as a string or a mixed
+ * array (an importer). After this transform, those nodes' `content` field is `Node[]`. Nodes with DSL or opaque
+ * handlers are left untouched.
  *
  * Usage:
  *   import remarkRecursiveContent from './recursive-content.js'
@@ -24,10 +28,6 @@
  * `(string | enscribeParseError)[]` value, each string segment is parsed
  * independently and the error nodes are preserved in-place. Prose between
  * errors renders correctly; errors don't cascade.
- *
- * Maximum recursion depth: 10. Beyond that, the node is converted to
- * `enscribeParseError` with subtype `max-recursion-depth`. In practice,
- * documents never approach this limit; it guards against malformed input.
  *
  * Option `inlineTags`: the tags that sit in a line of text, the one set the parser is handed
  * (`enscribeParser({ inlineTags })`). In a content array that is already built and holds no bare
@@ -73,8 +73,6 @@ import { ENSCRIBE_STRICT_MODE } from '../core/file-data-keys.js'
 import { makeTag, opensWithTag } from '../core/tag.js'
 import { placeIn, placesFrom, withoutPlaces } from '../core/content-places.js'
 
-const MAX_DEPTH = 10
-
 export default function remarkRecursiveContent(options = {}) {
   const { processor, processorSigil, processorCanonical, flowTagnames, inlineTags, recover, contentAttributesOf, leadingChildOf } = options
   if (!processor) {
@@ -102,7 +100,7 @@ export default function remarkRecursiveContent(options = {}) {
     // The processor's plugins make it when it is frozen, as a parse freezes it: freeze it first, to read the one it holds.
     proc.freeze?.()
     const reading = proc.data?.('enscribeReading') ?? { holders: [] }
-    processNodes(tree, parser, 0, flowTagnames, inlineTags, { attributesOf: contentAttributesOf, leadingChildOf, reading })
+    processNodes(tree, parser, flowTagnames, inlineTags, { attributesOf: contentAttributesOf, leadingChildOf, reading })
   }
 }
 
@@ -111,23 +109,22 @@ export default function remarkRecursiveContent(options = {}) {
  *
  * @param {object} subtree - any unist node with `.children`
  * @param {import('unified').Processor} processor
- * @param {number} depth - current recursion depth (0 = outermost)
  * @param {Set<string>} [flowTagnames] - tagnames whose content model is flow
  *   (a <p> is valid inside): their single-paragraph pipe body KEEPS its <p>
  *   wrapper (#326). Absent/non-member tagnames unwrap, the prior behavior.
  */
-function processNodes(subtree, processor, depth, flowTagnames, inlineTags, given = {}) {
+function processNodes(subtree, processor, flowTagnames, inlineTags, given = {}) {
   visit(subtree, 'enscribeTag', (node) => {
     // The attributes that are content are read first, on every tag, whatever its body ("Attributes that are content").
-    const read = depth < MAX_DEPTH ? readContentAttributes(node, processor, depth, flowTagnames, inlineTags, given) : []
+    const read = readContentAttributes(node, processor, flowTagnames, inlineTags, given)
     if (node.contentHandler !== 'default') {
       // A body kept as written: what was read is carried beside it, and a body that may open with a child of a content
       // attribute's name (`leadingChildOf`) gives it up, read the same way. An element has one of each: with one read
       // from its attribute, the one taken from its body is set aside, not carried (recursive-content-spec.md, "One of
       // each"): no walker finds what it holds, the page does not show it, the gate flags it, and `lower` writes it back.
-      const child = depth < MAX_DEPTH ? given.leadingChildOf?.(node) ?? null : null
+      const child = given.leadingChildOf?.(node) ?? null
       const before = typeof node.content === 'string' ? node.content : ''
-      const leading = child ? takeLeadingChild(node, child, processor, depth, flowTagnames, inlineTags, given) : null
+      const leading = child ? takeLeadingChild(node, child, processor, flowTagnames, inlineTags, given) : null
       const second = leading !== null && read.some((tag) => tag.tagname === child)
       if (second) {
         // Its words as the author wrote them, which `lower` writes back: the gate does not read a child no page shows.
@@ -142,22 +139,23 @@ function processNodes(subtree, processor, depth, flowTagnames, inlineTags, given
       if (read.length) node.content = read
       return SKIP
     }
-
-    if (depth >= MAX_DEPTH) {
-      // Reduce the offending tag to the canonical sparse `enscribeParseError`
-      // shape — { type, subtype, source, position? } — matching the grammar-
-      // emitted nodes and the from-markdown shortcut sites. The node arrives
-      // here fully populated as an `enscribeTag`, so clear every field first;
-      // clearing all keys (rather than a hand-maintained delete-list) keeps the
-      // node sparse even if `enscribeTag` later gains a field. Preserve only
-      // `position`, which the sibling in-place error sites also carry.
-      const source = `<${node.tagname}>`
-      const { position } = node
-      for (const key of Object.keys(node)) delete node[key]
-      node.type = 'enscribeParseError'
-      node.subtype = 'max-recursion-depth'
-      node.source = source
-      if (position) node.position = position
+    // A long form over lines was read once, in the one reading of the file: its children are its words (recursive-
+    // content-spec.md, "A long form over lines is read once"). The paragraph rule applies to them as to words read here,
+    // and the tags inside them whose words are a string are read in turn, with this tag among their holders.
+    if (node.contentRead) {
+      delete node.contentRead
+      const { content, paragraphUnwrapped, marks } = applyContentModel(node.content, flowTagnames ? flowTagnames.has(node.tagname) : false)
+      node.content = content
+      keepMarks(node, marks)
+      if (paragraphUnwrapped) node.paragraphUnwrapped = true
+      const holders = given.reading?.holders
+      holders?.push(node.tagname)
+      try {
+        processNodes({ type: 'root', children: toChildren(node.content) }, processor, flowTagnames, inlineTags, given)
+      } finally {
+        holders?.pop()
+      }
+      if (read.length) node.content = [...read, ...node.content]
       return SKIP
     }
 
@@ -169,8 +167,9 @@ function processNodes(subtree, processor, depth, flowTagnames, inlineTags, given
     const holders = given.reading?.holders
     holders?.push(node.tagname)
     try {
-    const { content, paragraphUnwrapped } = parseContent(node.content, processor, keepParagraph, inlineTags, node.contentPlaces)
+    const { content, paragraphUnwrapped, marks } = parseContent(node.content, processor, keepParagraph, inlineTags, node.contentPlaces)
     node.content = content
+    keepMarks(node, marks)
     // The record said where the words stand; what was read from them stands in the file now. A tree read again (a
     // website's page body, run through the pipeline once more) has no words here to place a second time (#524).
     delete node.contentPlaces
@@ -186,7 +185,6 @@ function processNodes(subtree, processor, depth, flowTagnames, inlineTags, given
     processNodes(
       { type: 'root', children: toChildren(node.content) },
       processor,
-      depth + 1,
       flowTagnames,
       inlineTags,
       given,
@@ -209,7 +207,7 @@ function processNodes(subtree, processor, depth, flowTagnames, inlineTags, given
  *
  * @returns {object[]} the children read, in the order the attributes were written
  */
-function readContentAttributes(node, processor, depth, flowTagnames, inlineTags, given) {
+function readContentAttributes(node, processor, flowTagnames, inlineTags, given) {
   const pairs = given.attributesOf ? given.attributesOf(node.tagname) : []
   if (!pairs.length || !node.kwargs) return []
   const childOf = new Map(pairs)
@@ -220,7 +218,7 @@ function readContentAttributes(node, processor, depth, flowTagnames, inlineTags,
     const value = node.kwargs[attribute]
     if (child === undefined || typeof value !== 'string') continue
     delete node.kwargs[attribute]
-    const tag = readAsChild(child, value, processor, depth, flowTagnames, inlineTags, given, node.valuePlaces?.[attribute])
+    const tag = readAsChild(child, value, processor, flowTagnames, inlineTags, given, node.valuePlaces?.[attribute])
     // The setting it came from, for the gate's reader of retired spellings, which says a retired one (`title=` on a
     // <meta>) where the gate meets the tag (interpreter/lib/retired-spellings.js): the setting has left the tag by then.
     tag.fromSetting = { name: attribute, value }
@@ -241,15 +239,16 @@ function readContentAttributes(node, processor, depth, flowTagnames, inlineTags,
  * (an importer set it: pandoc-import.js copies a block's attributes into its tag's settings), and what is read from it
  * has no place ("What is not placed").
  */
-function readAsChild(child, source, processor, depth, flowTagnames, inlineTags, given, places) {
+function readAsChild(child, source, processor, flowTagnames, inlineTags, given, places) {
   const keepParagraph = flowTagnames ? flowTagnames.has(child) : false
   // An attribute that is content is read as its child's words (the reader's states start from that child).
   given.reading?.holders.push(child)
   try {
-    const { content, paragraphUnwrapped } = parseContent(source, processor, keepParagraph, inlineTags, places)
+    const { content, paragraphUnwrapped, marks } = parseContent(source, processor, keepParagraph, inlineTags, places)
     const tag = makeTag(child, content)
+    keepMarks(tag, marks)
     if (paragraphUnwrapped) tag.paragraphUnwrapped = true
-    processNodes({ type: 'root', children: tag.content }, processor, depth + 1, flowTagnames, inlineTags, given)
+    processNodes({ type: 'root', children: tag.content }, processor, flowTagnames, inlineTags, given)
     return places ? tag : withoutPlaces([tag])[0]
   } finally {
     given.reading?.holders.pop()
@@ -265,7 +264,7 @@ function readAsChild(child, source, processor, depth, flowTagnames, inlineTags, 
  *
  * @returns {object|null} the child read, or null
  */
-function takeLeadingChild(node, child, processor, depth, flowTagnames, inlineTags, given) {
+function takeLeadingChild(node, child, processor, flowTagnames, inlineTags, given) {
   if (!opensWithTag(node.content, child)) return null
   // The words are the tag's, read for the child it names (the reader's states start from the tag).
   given.reading?.holders.push(node.tagname)
@@ -285,7 +284,7 @@ function takeLeadingChild(node, child, processor, depth, flowTagnames, inlineTag
     node.contentPlaces = placesFrom(node.contentPlaces, end)
   }
   node.content = node.content.slice(end)
-  processNodes({ type: 'root', children: [tag] }, processor, depth + 1, flowTagnames, inlineTags, given)
+  processNodes({ type: 'root', children: [tag] }, processor, flowTagnames, inlineTags, given)
   return tag
 }
 
@@ -545,9 +544,16 @@ function extractFromRoot(root, keepParagraph) {
  */
 function applyContentModel(blocks, keepParagraph) {
   if (!keepParagraph && blocks.length === 1 && blocks[0].type === 'paragraph') {
-    return { content: blocks[0].children, paragraphUnwrapped: true }
+    // The paragraph goes, and Markdown's marks recorded on it (a quotation's `>` on a later line of a tag's words, read
+    // in the one reading) go to the tag that holds its words: they stand where they stood (#815; source-constructs.md).
+    return { content: blocks[0].children, paragraphUnwrapped: true, marks: blocks[0].constructs ?? [] }
   }
-  return { content: blocks, paragraphUnwrapped: false }
+  return { content: blocks, paragraphUnwrapped: false, marks: [] }
+}
+
+/** Markdown's marks of a paragraph the rule unwrapped, put on the tag that held it (applyContentModel). */
+function keepMarks(node, marks) {
+  if (marks?.length) node.constructs = [...(node.constructs ?? []), ...marks]
 }
 
 /**

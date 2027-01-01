@@ -104,8 +104,23 @@ function isUnclosed(node) {
     && node.content.length > 0;
 }
 
+/**
+ * A closed box whose children the one reading read (shorthand-syntax.md, "What is read is kept"; design-one-reading-1.md,
+ * (A)): its children are blocks, where recovered flow is spliced in. A box left open gives its words as a string, read
+ * again here as every unclosed tag's are.
+ */
+function readBox(node) {
+  return node?.type === 'enscribeTag' && node.contentRead === true && Array.isArray(node.content);
+}
+
+/** Where a tag's words end in the file: its words part's end (from-markdown.js), or null when it has none. */
+function wordsEndOf(node) {
+  const words = (node.constructs ?? []).find((part) => part.kind === 'words');
+  return typeof words?.end?.offset === 'number' ? words.end.offset : null;
+}
+
 /** The nodes whose children are blocks: only there can recovered flow be spliced in. */
-const FLOW_PARENTS = new Set(['root', 'blockquote', 'listItem', 'footnoteDefinition']);
+const FLOW_PARENTS = new Set(['root', 'blockquote', 'listItem', 'footnoteDefinition', 'box']);
 
 /** A blank line: what separates two paragraphs. */
 const BLANK_LINE = /\r?\n[ \t]*\r?\n/;
@@ -168,11 +183,32 @@ export function recoverUnclosed(tree, processor, source) {
       const words = line ?? [typed];
       tree.children.splice(i, 1, marker(child), ...words);
       i += words.length;
+    } else if (readBox(child)) {
+      // A box that kept its children: they are blocks, read once; an unclosed tag among them is recovered in place, and
+      // its words are read again in the box's place, the box among their holders, as its words were read (the reader's
+      // states, parser/reader-states.js): an item left open in a website's menu gives back the menu's other items.
+      const reading = processor.freeze().data('enscribeReading');
+      reading?.holders.push(child.tagname);
+      try {
+        // Its words stand in the file's text, read once (recursive-content-spec.md, "A tag's words are read once"), so
+        // they get from that text, up to where they end, what the top of a file gets from it: a tag a blank line ends
+        // among them is read again from its block, and a fence left open among them carries its warning.
+        const end = wordsEndOf(child);
+        if (typeof source === 'string' && end !== null) {
+          const words = { type: 'root', children: child.content };
+          readAgainFromBlock(words, processor, source.slice(0, end));
+          fencesLeftOpen(words, source);
+        }
+        recoverUnclosed({ type: 'box', children: child.content }, processor, source);
+      } finally {
+        reading?.holders.pop();
+      }
     } else {
-      recoverUnclosed(child, processor); // descend: a list holds list items, a list item blocks
+      recoverUnclosed(child, processor, source); // descend: a list holds list items, a list item blocks
     }
   }
 }
+
 
 /**
  * The swallowed content, read again as document flow, recovered in turn, placed in the document.

@@ -11,7 +11,8 @@ import { VOID_ELEMENTS, HOLDS_NOTHING } from '../core/tag-forms.js'
 import { keepsWordsAsWritten, holdsMathematics } from '../core/dsl-registry.js'
 import { standsInBackticks } from './in-backticks.js'
 import { quotedValue } from './quoted-value.js'
-import { makeLongFormContainer, indentedContainer, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, makeTypedDollarsText, recordDocument, nonLazyLine } from './long-form-container.js'
+import { resolveTagWords, resolveLongFormWords, resolveShortcutWords } from './words-as-content.js'
+import { makeLongFormContainer, indentedContainer, indentedCodeOn, lastFlow, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, makeTypedDollarsText, recordDocument, nonLazyLine } from './long-form-container.js'
 
 /**
  * The one close rule of every construct the finder claims: its source ends at its closer
@@ -189,14 +190,14 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
   // The open list-item markers `<li>` / `<->` / `<*>` are a container (`document`, below), claimed
   // at the start of a line ahead of every flow construct, as Markdown's `-` is (#484).
   const flowConstructs = [
-    { tokenize: makeLongFormTokenizer({ multiLine: true, inlineTags }), concrete: true },
+    { tokenize: makeLongFormTokenizer({ multiLine: true, inlineTags }), resolve: resolveLongFormWords, concrete: true },
   ]
   // Sigil tags `<# #>` / `<$ $>` / `` <` `> `` and the `<^ …>` footnote sigil (#416)
   // — admitted only when the sigil register is on. Each whole-line construct is made with the set
   // of tags that sit in a line of text, which it declines (#483).
-  if (sigils) flowConstructs.push({ tokenize: makeSigilTagTokenizer({ multiLine: true, inlineTags }), concrete: true })
-  if (sigils) flowConstructs.push({ tokenize: makeCaretTagTokenizer({ multiLine: true, inlineTags }), concrete: true })
-  flowConstructs.push({ tokenize: makeNamedTagTokenizer({ multiLine: true, inlineTags }), concrete: true })
+  if (sigils) flowConstructs.push({ tokenize: makeSigilTagTokenizer({ multiLine: true, inlineTags }), resolve: resolveTagWords, concrete: true })
+  if (sigils) flowConstructs.push({ tokenize: makeCaretTagTokenizer({ multiLine: true, inlineTags }), resolve: resolveTagWords, concrete: true })
+  flowConstructs.push({ tokenize: makeNamedTagTokenizer({ multiLine: true, inlineTags }), resolve: resolveTagWords, concrete: true })
 
   // The held paragraph (#562): a paragraph holds its lines while a tag in it is open. At `<` it is
   // tried after the whole-line flow tags above and before Markdown's HTML block, so a line that
@@ -216,16 +217,16 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
   // (nok) when no same-line `</tag>` follows, so the empty-short-form fallback is
   // preserved for bare `<b>`.
   const textConstructs = [
-    { tokenize: makeLongFormTokenizer({ multiLine: false }) },
+    { tokenize: makeLongFormTokenizer({ multiLine: false }), resolve: resolveLongFormWords },
   ]
-  if (sigils) textConstructs.push({ tokenize: tokenizeSigilTagText })
-  if (sigils) textConstructs.push({ tokenize: tokenizeCaretTagText })
-  textConstructs.push({ tokenize: tokenizeNamedTagText })
+  if (sigils) textConstructs.push({ tokenize: tokenizeSigilTagText, resolve: resolveTagWords })
+  if (sigils) textConstructs.push({ tokenize: tokenizeCaretTagText, resolve: resolveTagWords })
+  textConstructs.push({ tokenize: tokenizeNamedTagText, resolve: resolveTagWords })
 
   // What each place reads (shorthand-syntax.md, "What each place reads"): a tag its place does not recognize, and a
   // closing tag that pairs with no opener, are words, tried before every other construct at their character, and before
   // Markdown's HTML and heading, which the extension's constructs precede.
-  const typedFlow = makeTypedTagFlow({ places, reading })
+  const typedFlow = makeTypedTagFlow({ places, reading, paragraph: heldParagraph.anywhere })
   const box = makeLongFormContainer({ inlineTags, places, reading })
   return {
     // A long form over lines is a container of lines, read in the one reading (design-reader-states-1.md, step 1).
@@ -238,7 +239,7 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
       [HASH_CODE]: [makeTypedHeadingText({ places, reading })],
       // `^{}` / `_{}` sup/sub shortcuts stay live in EVERY mode (incl. canonical):
       // they are TeX shortcuts, not part of the sigil register (#36 design call).
-      ...Object.fromEntries([...SHORTCUT_CHARS].map((char) => [char, [{ tokenize: tokenizeShortcutTag }]])),
+      ...Object.fromEntries([...SHORTCUT_CHARS].map((char) => [char, [{ tokenize: tokenizeShortcutTag, resolve: resolveShortcutWords }]])),
       // Markdown's display `$$ … $$` (#1011): tried before remark-math's formula in the line, which keeps `$`.
       // Asked of its place first, as the sign `<$$` is (long-form-container.js, makeTypedDollarsText).
       ...(displayDollars ? { [DOLLAR]: [makeTypedDollarsText({ places, reading }), { tokenize: tokenizeDisplayDollars }] } : {}),
@@ -600,10 +601,11 @@ function longFormInWords(inBackticks, { accepts = keepsWordsAsWritten, opensOnly
  *   read for the count of backticks (#812, in-backticks.js), as the grammar reads the tag's own text.
  *   closer: a heading sign's own closer (#796), tried at depth 0 at its `marker`; then a `>` at
  *   depth 0 is a character, not the closer. Without it the closer is a `>` at depth 0.
+ *   ends: given where the words end, at the closer (at a sign's closer, each time it is tried).
  *   A line ending is content, in every position.
  * @returns {State}
  */
-function tagContent(effects, { close, eof, closer, context, start, block }) {
+function tagContent(effects, { close, eof, closer, context, start, block, ends }) {
   let depth = 0
   /** @type {import('micromark-util-types').Point} */ let ltAt
   // The tag's text from its own `<` to the `<` just read (#812): asked only once a tag that keeps its words as written
@@ -630,9 +632,12 @@ function tagContent(effects, { close, eof, closer, context, start, block }) {
       return effects.attempt(two, content, effects.attempt(one, content, literal))(code)
     }
     if (closer && depth === 0 && code === closer.marker) {
+      ends?.(context.now())
       return effects.attempt(closer.construct, close, literal)(code)
     }
     if (code === GT) {
+      // Where the words end, if this `>` closes the tag (words-as-content.js reads them up to there).
+      if (depth === 0 && !closer) ends?.(context.now())
       effects.consume(code)
       if (depth === 0) return closer ? content : close
       depth--
@@ -772,6 +777,7 @@ function makeSigilTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       // A heading sign's body is prose, read by the named-tag content rule up to the sign's own
       // closer (#796); a math or code sign's body is opaque, read to its closer (`body`).
       if (sigilChar === HASH) {
+        tagToken._enscribeName = sigilTagname(sigilChar, sigilCount)
         const title = tagContent(effects, {
           close: afterClose,
           eof: unclosed,
@@ -779,9 +785,15 @@ function makeSigilTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
           context: self,
           block: multiLine,
           start: () => tagToken.start,
+          ends: (at) => { tagToken._enscribeWordsEnd = at },
         })
+        // Where its words begin (words-as-content.js): after the sign's settings, where they are, else at the sign.
+        const words = (c) => {
+          tagToken._enscribeWordsStart = self.now()
+          return title(c)
+        }
         // The body begins after the sign's settings when the words before a `|` read as settings, else at the sign.
-        return effects.attempt(SIGN_SETTINGS, title, title)(code)
+        return effects.attempt(SIGN_SETTINGS, words, words)(code)
       }
       return body(code)
     }
@@ -982,7 +994,7 @@ function makeNamedTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
   return function tokenizeNamedTag(effects, ok, nok) {
     const self = this
     /** @type {any} */ let tagToken
-    const content = tagContent(effects, { close: afterGt, eof: atEof, context: self, start: () => tagToken.start, block: multiLine })
+    const content = tagContent(effects, { close: afterGt, eof: atEof, context: self, start: () => tagToken.start, block: multiLine, ends: (at) => { tagToken._enscribeWordsEnd = at } })
     /** @type {number[]} */ const nameCodes = []
 
     return start
@@ -1005,21 +1017,27 @@ function makeNamedTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     /** @param {Code} code */
     function consumeTagName(code) {
       if (isTagNameContinueCode(code)) {
-        if (multiLine) nameCodes.push(code)
+        nameCodes.push(code)
         effects.consume(code)
         return consumeTagName
       }
+      const name = String.fromCharCode(...nameCodes)
       // A tag that sits in a line of text is never a whole-line block (#483). The name is compared as
       // written: the vocabulary's names are lowercase, and the interpreter knows `<B>` as no tag.
-      if (multiLine && inlineTags.has(String.fromCharCode(...nameCodes))) return nok(code)
-      if (multiLine) tagToken._enscribeKept = keepsWordsAsWritten(String.fromCharCode(...nameCodes))
+      if (multiLine && inlineTags.has(name)) return nok(code)
+      if (multiLine) tagToken._enscribeKept = keepsWordsAsWritten(name)
+      // Whose words these are: words-as-content.js reads a tag's words in the one reading when they are prose.
+      tagToken._enscribeName = name
       return attrSection(code)
     }
 
     /** @param {Code} code */
     function attrSection(code) {
       if (code === null) return nok(code)
-      // Both positions: emit a lineEnding sibling and go on (see makeSigilTagTokenizer's body()).
+      // Both positions: emit a lineEnding sibling and go on (see makeSigilTagTokenizer's body()). At block position the
+      // settings' lines are those the containers around the tag go on to, as its words' are (tagContent, nonLazyLine): a
+      // box's closing line is not a line of a tag opened in it (shorthand-syntax.md, "What is read is kept").
+      if (markdownLineEnding(code) && multiLine) return effects.check(nonLazyLine, (c) => lineEndingInRaw(effects, c, attrSection), nok)(code)
       if (markdownLineEnding(code)) return lineEndingInRaw(effects, code, attrSection)
       if (code === GT) {
         effects.consume(code)
@@ -1100,7 +1118,7 @@ function makeCaretTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     /** @type {any} */ let tagToken
     // The named tag's content rule (tagContent), the same in every position (#562): a line
     // ending is content, as it is for `<note | …>`.
-    const content = tagContent(effects, { close: afterGt, eof: atEof, context: self, start: () => tagToken.start, block: multiLine })
+    const content = tagContent(effects, { close: afterGt, eof: atEof, context: self, start: () => tagToken.start, block: multiLine, ends: (at) => { tagToken._enscribeWordsEnd = at } })
 
     return start
 
@@ -1108,6 +1126,8 @@ function makeCaretTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     function start(code) {
       if (code !== LT) return nok(code)
       tagToken = effects.enter('enscribeTag')
+      // A note's words (words-as-content.js).
+      tagToken._enscribeName = FOOTNOTE_SIGIL_TAGNAME
       effects.enter('enscribeTagRaw')
       effects.consume(code) // <
       return afterLt
@@ -1250,7 +1270,7 @@ function makeItemContainer({ sigils = true } = {}) {
    */
   function tokenizeItemContinuation(effects, ok, nok) {
     const self = this
-    const indent = self.parser.constructs.disable.null.includes('codeIndented') ? undefined : 4
+    const indent = indentedCodeOn(self) ? 4 : undefined
     const markerAhead = {
       tokenize: (e, onMarker, noMarker) => factorySpace(e, e.attempt(marker, onMarker, noMarker), 'linePrefix', indent),
       partial: true,
@@ -1281,13 +1301,14 @@ function makeItemContainer({ sigils = true } = {}) {
  * `<list>`) that is not a paragraph held open by a tag: the item ends a paragraph, held or not, as
  * every container does (lists.md, "Where an item ends"; held-paragraph.js marks its constructs).
  *
- * The one read of micromark's internal state (#484). micromark's document asks the same question
+ * A read of micromark's internal state (#484). micromark's document asks the same question
  * of the same object at the same moment, to keep a new container out of concrete content
  * (`checkNewContainers` in micromark/lib/initialize/document.js), but not when a container's
  * continuation runs, which is where an item needs the answer. The read relies on three fields:
  *   1. the document's `events` hold a `chunkFlow` token for each line it hands to its child flow;
  *   2. that token's `_tokenizer` is the child flow (declared, marked internal, in micromark's types);
  *   3. the child flow's `currentConstruct`, with its `concrete` flag (public in those types).
+ * The first two are read by `lastFlow` (long-form-container.js), which the place of indented code in a box reads too.
  * Measured against micromark 4.0.2 (through remark-parse 11 and mdast-util-from-markdown 2.0.3),
  * the copy the Node parser and the browser bundle both run. If any of the three is missing it
  * throws rather than guesses. test/item-container.test.js holds the read against the installed
@@ -1297,16 +1318,10 @@ function makeItemContainer({ sigils = true } = {}) {
  * @returns {boolean}
  */
 export function blockStillOpen(document) {
-  const events = document.events
-  for (let index = events.length - 1; index >= 0; index--) {
-    const token = events[index][1]
-    if (token.type !== 'chunkFlow') continue
-    const flow = token._tokenizer
-    if (!flow) throw new Error(READ_FAILED)
-    const construct = flow.currentConstruct
-    return Boolean(construct && construct.concrete && !construct.heldParagraph)
-  }
-  throw new Error(READ_FAILED)
+  const flow = lastFlow(document, READ_FAILED)
+  if (!flow) throw new Error(READ_FAILED)
+  const construct = flow.currentConstruct
+  return Boolean(construct && construct.concrete && !construct.heldParagraph)
 }
 
 const READ_FAILED =
@@ -1341,14 +1356,18 @@ const tokenizeNamedTagText = makeNamedTagTokenizer({ multiLine: false })
  * @type {Tokenizer}
  */
 function tokenizeShortcutTag(effects, ok, nok) {
+  const self = this
   let braceDepth = 0
+  /** @type {any} */ let tag
 
   return start
 
   /** @param {Code} code */
   function start(code) {
     if (!SHORTCUT_CHARS.has(code)) return nok(code)
-    effects.enter('enscribeTag')
+    tag = effects.enter('enscribeTag')
+    // Whose words these are (words-as-content.js): a superscript's or a subscript's.
+    tag._enscribeName = SHORTCUT_SIGNS[String.fromCharCode(code)]
     effects.consume(code)
     return afterTrigger
   }
@@ -1358,6 +1377,7 @@ function tokenizeShortcutTag(effects, ok, nok) {
     // Bare ^ or _ not followed by { — not a shortcut. nok reverts all effects.
     if (code !== OPEN_BRACE) return nok(code)
     effects.consume(code)
+    tag._enscribeWordsStart = self.now()
     return braceContent
   }
 
@@ -1390,6 +1410,7 @@ function tokenizeShortcutTag(effects, ok, nok) {
     if (code === CLOSE_BRACE) {
       if (braceDepth === 0) {
         // Closing brace found at depth 0 — this closes the shortcut.
+        tag._enscribeWordsEnd = self.now()
         effects.consume(code)
         return afterClose
       }

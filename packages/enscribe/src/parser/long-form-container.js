@@ -15,9 +15,8 @@
 // lines.
 
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
-import { content as paragraph } from 'micromark-core-commonmark'
 import { HOLDS_NOTHING } from '../core/tag-forms.js'
-import { keepsWordsAsWritten } from '../core/dsl-registry.js'
+import { keepsWordsAsWritten, getContentHandler } from '../core/dsl-registry.js'
 import { declined, onceIn, readsAs, MARKDOWN_QUOTATION, MARKDOWN_ITEM, LINE_OF_TEXT, notReadWords, noOpenerWords } from './reader-states.js'
 import { quotedValue } from './quoted-value.js'
 import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
@@ -43,6 +42,101 @@ function containersOf(parser) {
 }
 
 /**
+ * The tags whose words this reading reads as a document (words-as-content.js), each `{ at, end, name }`: the offsets where
+ * its words begin and where its closer begins, and its name. A tag holds the places of its words, as a box holds its
+ * lines, and its words are a tag's words, where indented code is off (one list per parse, in the order the finder read
+ * the tags).
+ */
+function tagWordsOf(parser) {
+  return (parser._enscribeWords ??= [])
+}
+
+/**
+ * Record a tag whose words this reading reads as a document (words-as-content.js, when it marks them), once: the held
+ * paragraph's reading of a paragraph's lines (held-paragraph.js) meets the same tag before the paragraph's own reading.
+ */
+export function recordWords(parser, span) {
+  const words = tagWordsOf(parser)
+  if (!words.some((known) => known.at === span.at && known.end === span.end)) words.push(span)
+}
+
+/**
+ * Whether Markdown's indented code is read at the line being read (shorthand-syntax.md, "A long form whose closer starts
+ * a later line": it is on at the top of a file, and off in a tag's words). A tag's words are off whether they are read
+ * again from a string, by a reader that leaves indented code out, or read once, as a box's lines (design-one-reading-1.md,
+ * (A)): a line that a box holds is a tag's words, unless a run of their own reads the box's words (a minipage's).
+ * @param {import('micromark-util-types').TokenizeContext} self
+ */
+export function indentedCodeOn(self) {
+  if (readerLeavesOut(self.parser)) return false
+  return !boxHoldsWords(self.parser, self.now())
+}
+
+/** Whether the reader leaves indented code out everywhere (the reading of a tag's words from a string). */
+const readerLeavesOut = (parser) => (parser._enscribeLeftOut ?? parser.constructs.disable.null).includes('codeIndented')
+
+/**
+ * Whether the innermost box that holds the place `at` holds a tag's words: a box whose words a run of their own reads
+ * (a minipage's) is read as a file is.
+ */
+function boxHoldsWords(parser, at) {
+  let inner = null
+  for (const box of containersOf(parser)) if (box.at < at.offset && !box.endedBefore(at.line) && (box.line === at.line || box.lines.has(at.line)) && (!inner || box.at > inner.at)) inner = box
+  // A tag's words read as a document (words-as-content.js) are a tag's words too.
+  for (const words of tagWordsOf(parser)) if (words.at <= at.offset && at.offset < words.end && (!inner || words.at > inner.at)) inner = words
+  return inner !== null && !inner.ownRun
+}
+
+/**
+ * The parser's own answer to "is indented code off?", made to follow the place: off in a box's words, as in any tag's words
+ * (indentedCodeOn). micromark asks it before it tries its indented code at all, and its constructs and its extensions' ask
+ * it to measure a line's indentation (`parser.constructs.disable.null.includes('codeIndented')`: a paragraph's next line,
+ * a GFM table's delimiter row, a fence's closing line, a block quote's or a list item's marker). They ask it while the flow
+ * reads a line, or while the document reads the containers of the line the flow waits for: the place is the flow's (the
+ * flow the document last handed a chunk, micromark's `chunkFlow`, as flowOpen reads it). The one change to micromark's
+ * state; `test/one-reading.test.js` holds it against the installed micromark.
+ */
+function answerByPlace(parser) {
+  const left = parser.constructs.disable.null
+  if (parser._enscribeLeftOut || left.includes('codeIndented')) return
+  parser._enscribeLeftOut = [...left]
+  const byPlace = [...left]
+  byPlace.includes = function includes(name, from) {
+    if (name === 'codeIndented') {
+      const document = documentOf(parser)
+      const flow = document && lastFlow(document)
+      return Boolean(flow && boxHoldsWords(parser, flow.now()))
+    }
+    return Array.prototype.includes.call(this, name, from)
+  }
+  parser.constructs.disable.null = byPlace
+}
+
+/**
+ * The flow the document last handed a chunk of a line, or null before a line reaches a flow. The read relies on micromark's
+ * document events holding a `chunkFlow` token per line and on that token's `_tokenizer`, the child flow (measured on
+ * micromark 4.0.2); a chunk with no tokenizer throws `failed` rather than guesses. It serves the place of indented code
+ * (answerByPlace) and whether a block in a list item is still open (syntax.js, blockStillOpen); `test/item-container.test.js`
+ * and `test/one-reading.test.js` hold it against the installed micromark.
+ * @param {import('micromark-util-types').TokenizeContext} document
+ * @param {string} [failed]
+ */
+export function lastFlow(document, failed = READ_FAILED) {
+  for (let index = document.events.length - 1; index >= 0; index--) {
+    const token = document.events[index][1]
+    if (token.type !== 'chunkFlow') continue
+    if (!token._tokenizer) throw new Error(failed)
+    return token._tokenizer
+  }
+  return null
+}
+
+const READ_FAILED =
+  "enscribe: cannot tell where the flow reads. The read relies on micromark's document events holding a `chunkFlow` token " +
+  "per line and that token's `_tokenizer` (measured on micromark 4.0.2); one of them has changed (parser/long-form-container.js, " +
+  'lastFlow; test/one-reading.test.js).'
+
+/**
  * Does a box end at this line, at its closing line? Its continuation said so when the document read the line's containers,
  * before the flow reads the line: a paragraph held open by a tag (held-paragraph.js, `endsHere`) ends there, as it ends
  * where a quotation or a list item ends (shorthand-syntax.md, "A container ends first").
@@ -61,8 +155,15 @@ export function itemsOf(parser) {
   return (parser._enscribeItems ??= [])
 }
 
-/** The document reader of this parse, which a construct of the document records (`recordDocument`, below). */
+/**
+ * The document reader reading now, which a construct of the document records (`recordDocument`, below): the file's, or,
+ * once the file is read, one that reads a tag's words (words-as-content.js), which micromark writes whole, one after
+ * another.
+ */
 const documentOf = (parser) => parser._enscribeDocument
+
+/** Every document reader of this parse: the file's first, then those of tags' words, in the order they began. */
+const documentsOf = (parser) => parser._enscribeDocuments ?? []
 
 /**
  * What stands open in the box's flow, read now: whether it is inside code, and the names of the tags open in it that
@@ -133,6 +234,7 @@ function heldOnLine(self, reading, before, document = documentOf(self.parser)) {
     if (box.at < before && !box.endedBefore(line) && (box.line === line || box.lines.has(line))) found.push({ order: box.lineAt.get(line) ?? box.at, at: box.at, name: box.name })
   }
   for (const item of itemsOf(self.parser)) if (item.at < before && item.end === null) found.push({ order: item.at, at: item.at, name: 'li' })
+  for (const words of tagWordsOf(self.parser)) if (words.at <= before && before < words.end) found.push({ order: words.at, at: words.at, name: words.name })
   if (document) {
     for (let index = document.events.length - 1; index >= 0; index--) {
       const [kind, token] = document.events[index]
@@ -148,11 +250,14 @@ function heldOnLine(self, reading, before, document = documentOf(self.parser)) {
 
 /** The spans of this parse's containers, each with the one around it, sorted by where they start (built once, at need). */
 function spansOf(parser) {
-  if (parser._enscribeSpans) return parser._enscribeSpans
+  // Built again when this reading has found more: a box, a tag's words or a document that reads them (words-as-content.js).
+  const documents = documentsOf(parser)
+  const key = `${containersOf(parser).length}/${tagWordsOf(parser).length}/${documents.length}/${documents.reduce((n, d) => n + d.events.length, 0)}`
+  if (parser._enscribeSpans && parser._enscribeSpansKey === key) return parser._enscribeSpans
   const spans = []
   for (const box of containersOf(parser)) spans.push({ start: box.at, end: box.end ?? Infinity, name: box.name })
-  const document = documentOf(parser)
-  for (const [kind, token] of document?.events ?? []) {
+  for (const words of tagWordsOf(parser)) spans.push({ start: words.at, end: words.end, name: words.name })
+  for (const [kind, token] of documentsOf(parser).flatMap((document) => document.events)) {
     if (kind !== 'enter') continue
     if (token.type === 'blockQuote') spans.push({ start: token.start.offset, end: token.end?.offset ?? Infinity, name: MARKDOWN_QUOTATION })
     else if (token.type === 'listOrdered' || token.type === 'listUnordered') spans.push({ start: token.start.offset, end: token.end?.offset ?? Infinity, name: MARKDOWN_ITEM })
@@ -166,6 +271,7 @@ function spansOf(parser) {
     open.push(span)
   }
   parser._enscribeSpans = spans
+  parser._enscribeSpansKey = key
   return spans
 }
 
@@ -354,6 +460,9 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
         // Its opener's indentation, which it takes off each of its lines, as a list item does: what is inside it is read
         // from its own margin.
         indentation,
+        // Whether its words are read in a run of their own (a minipage's, its handler not the default one): that run reads
+        // them as a file, where indented code is read; every other box's words are a tag's words (indentedCodeOn).
+        ownRun: getContentHandler(String.fromCharCode(...name)) !== 'default',
         end: null,
         closedAt: null,
         endedBefore(line) { return this.closedAt !== null && this.closedAt.line <= line },
@@ -396,7 +505,7 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
       // Any indentation before the closing tag, but where the line is Markdown's indented code: four columns where the
       // reading has indented code on and the line would begin indented code (nothing is open in the flow that it would go
       // on) or go on in it (#276).
-      const indentedCode = !self.parser.constructs.disable.null.includes('codeIndented') && (open.atBlock || open.indentedCode)
+      const indentedCode = indentedCodeOn(self) && (open.atBlock || open.indentedCode)
       return effects.check({ tokenize: tokenizeCloserLine(box.name, indentedCode ? 3 : Infinity), partial: true }, atCloser, goesOn)(code)
     }
     function atCloser(code) {
@@ -561,7 +670,7 @@ function tokenizeIndented(effects, ok, nok) {
   return start
   function start(code) {
     if (!markdownSpace(code)) return nok(code)
-    if (!self.parser.constructs.disable.null.includes('codeIndented') && lineIsCode(self)) return nok(code)
+    if (indentedCodeOn(self) && lineIsCode(self)) return nok(code)
     effects.enter('enscribeOpenIndent')
     return run(code)
   }
@@ -960,10 +1069,12 @@ export function makeTypedHeadingText({ places, reading }) {
  * or a heading where its place holds no sections, is a paragraph's line, read as words (its tag marked in the line's
  * words, above). Tried before Markdown's HTML block and heading, which would otherwise take it.
  */
-export function makeTypedTagFlow({ places, reading }) {
+export function makeTypedTagFlow({ places, reading, paragraph }) {
   return { name: 'enscribeTypedTagFlow', tokenize }
   function tokenize(effects, ok, nok) {
     const self = this
+    // The paragraph the typed line begins: the reader's own, as every other paragraph is (held-paragraph.js, `anywhere`;
+    // given, since that file imports this one). It asks its place at each later line (indentedCodeOn).
     const name = []
     let closer = false
     let sign = false
@@ -1045,7 +1156,11 @@ export function makeTypedTagFlow({ places, reading }) {
 export const recordDocument = {
   name: 'enscribeRecordDocument',
   tokenize(effects, ok, nok) {
-    this.parser._enscribeDocument ??= this
+    if (this.parser._enscribeDocument !== this) {
+      this.parser._enscribeDocument = this
+      if (!documentsOf(this.parser).includes(this)) (this.parser._enscribeDocuments ??= []).push(this)
+    }
+    answerByPlace(this.parser)
     return nok
   },
 }

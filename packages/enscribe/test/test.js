@@ -14,8 +14,30 @@ import remarkParse from 'remark-parse'
 import remarkEnscribe from '../src/parser/index.js'
 import assert from 'node:assert/strict'
 
+/** The source the last parse read (wordsOf). */
+let lastSource = ''
+
 function parse(src) {
+  lastSource = src
   return unified().use(remarkParse).use(remarkEnscribe).parse(src)
+}
+
+/**
+ * A tag's words as the source holds them: its words as typed where they are kept so (code, mathematics), and where they
+ * are read in the one reading (recursive-content-spec.md, "A tag's words are read once"), the source's characters from
+ * where the finder says they begin to where they end (the tag's `words` part); the children are checked by
+ * test/one-reading.test.js.
+ */
+/** What the one reading read of a tag's words that are one paragraph: that paragraph's text, escapes read. */
+function readText(node) {
+  const [paragraph] = node.content
+  return paragraph.children.map((child) => child.value ?? '').join('')
+}
+
+function wordsOf(node) {
+  if (typeof node.content === 'string' || !node.contentRead) return node.content
+  const words = (node.constructs ?? []).find((part) => part.kind === 'words')
+  return words ? lastSource.slice(words.start.offset, words.end.offset) : ''
 }
 
 function parseTag(src) {
@@ -42,7 +64,7 @@ function parseInlineTag(src) {
   const node = parseTag('<# Introduction #>')
   assert.equal(node.type, 'enscribeTag')
   assert.equal(node.tagname, '#')
-  assert.equal(node.content, ' Introduction ')
+  assert.equal(wordsOf(node), ' Introduction ')
   assert.equal(node.isOpaqueContent, false)
   assert.equal(node.id, null)
   assert.deepEqual(node.classes, [])
@@ -52,14 +74,14 @@ function parseInlineTag(src) {
 {
   const node = parseTag('<## Background ##>')
   assert.equal(node.tagname, '##')
-  assert.equal(node.content, ' Background ')
+  assert.equal(wordsOf(node), ' Background ')
   console.log('PASS: double-sigil <## ... ##>')
 }
 
 {
   const node = parseTag('<### Methods ###>')
   assert.equal(node.tagname, '###')
-  assert.equal(node.content, ' Methods ')
+  assert.equal(wordsOf(node), ' Methods ')
   console.log('PASS: triple-sigil <### ... ###>')
 }
 
@@ -74,14 +96,14 @@ function parseInlineTag(src) {
 {
   const node = parseTag('<# #intro | Introduction #>')
   assert.equal(node.id, 'intro')
-  assert.equal(node.content, ' Introduction ')
+  assert.equal(wordsOf(node), ' Introduction ')
   console.log('PASS: sigil tag with #id attribute via |')
 }
 
 {
   const node = parseTag('<# .numbered | Methods #>')
   assert.deepEqual(node.classes, ['numbered'])
-  assert.equal(node.content, ' Methods ')
+  assert.equal(wordsOf(node), ' Methods ')
   console.log('PASS: sigil tag with .class attribute via |')
 }
 
@@ -89,26 +111,26 @@ function parseInlineTag(src) {
   const node = parseTag('<# #intro .numbered .special | Introduction #>')
   assert.equal(node.id, 'intro')
   assert.deepEqual(node.classes, ['numbered', 'special'])
-  assert.equal(node.content, ' Introduction ')
+  assert.equal(wordsOf(node), ' Introduction ')
   console.log('PASS: sigil tag with multiple attributes')
 }
 
 {
   const node = parseTag('<# Heading with #hash inside #>')
-  assert.equal(node.content, ' Heading with #hash inside ')
+  assert.equal(wordsOf(node), ' Heading with #hash inside ')
   console.log('PASS: # inside content is not mistaken for closer')
 }
 
 {
   const node = parseTag('<# Ends with # #>')
-  assert.equal(node.content, ' Ends with # ')
+  assert.equal(wordsOf(node), ' Ends with # ')
   console.log('PASS: # immediately before closer is not double-counted')
 }
 
 {
   const node = parseTag('<## Has # one hash ##>')
   assert.equal(node.tagname, '##')
-  assert.equal(node.content, ' Has # one hash ')
+  assert.equal(wordsOf(node), ' Has # one hash ')
   console.log('PASS: single # in double-sigil content is not a closer')
 }
 
@@ -116,13 +138,13 @@ function parseInlineTag(src) {
   const node = parseTag('<# | Just content #>')
   assert.equal(node.id, null)
   assert.deepEqual(node.classes, [])
-  assert.equal(node.content, ' Just content ')
+  assert.equal(wordsOf(node), ' Just content ')
   console.log('PASS: empty attribute section (bare |)')
 }
 
 {
   const node = parseTag('<# X #>')
-  assert.equal(node.content, ' X ')
+  assert.equal(wordsOf(node), ' X ')
   console.log('PASS: minimal content sigil tag')
 }
 
@@ -135,7 +157,7 @@ console.log('\nAll Slice 1 integration tests passed.')
   assert.equal(node.tagname, 'cite')
   assert.deepEqual(node.atRefs, ['jones2001'])
   assert.deepEqual(node.positional, [])
-  assert.equal(node.content, null)
+  assert.equal(wordsOf(node), null)
   assert.equal(node.isOpaqueContent, false)
   console.log('PASS: <cite @jones2001> → named tag, single atRef')
 }
@@ -144,7 +166,7 @@ console.log('\nAll Slice 1 integration tests passed.')
   const node = parseTag('<a https://example.com | Click here>')
   assert.equal(node.tagname, 'a')
   assert.deepEqual(node.positional, ['https://example.com'])
-  assert.equal(node.content, ' Click here')
+  assert.equal(wordsOf(node), ' Click here')
   assert.equal(node.isOpaqueContent, false)
   console.log('PASS: <a url | content> → positional + content')
 }
@@ -177,14 +199,14 @@ console.log('\nAll Slice 1 integration tests passed.')
 {
   const node = parseTag('<figure #elephant | Caption text.>')
   assert.equal(node.id, 'elephant')
-  assert.equal(node.content, ' Caption text.')
+  assert.equal(wordsOf(node), ' Caption text.')
   console.log('PASS: #id attribute on named tag')
 }
 
 {
   const node = parseTag('<div .container .dark | hello>')
   assert.deepEqual(node.classes, ['container', 'dark'])
-  assert.equal(node.content, ' hello')
+  assert.equal(wordsOf(node), ' hello')
   console.log('PASS: multiple .class attributes')
 }
 
@@ -206,7 +228,7 @@ console.log('\nAll Slice 1 integration tests passed.')
   assert.equal(node.id, 'adult-elephant')
   assert.deepEqual(node.kwargs, { src: 'elephant.jpg', align: 'right' })
   assert.deepEqual(node.booleans, { wrap: true })
-  assert.equal(node.content, ' An elephant.')
+  assert.equal(wordsOf(node), ' An elephant.')
   console.log('PASS: full mixed attributes (id, kwargs, booleans, content)')
 }
 
@@ -218,13 +240,13 @@ console.log('\nAll Slice 1 integration tests passed.')
 
 {
   const node = parseTag('<figure src=x | See <em | bold> text.>')
-  assert.equal(node.content, ' See <em | bold> text.')
+  assert.equal(wordsOf(node), ' See <em | bold> text.')
   console.log('PASS: nested tag-like content does not close outer tag early')
 }
 
 {
   const node = parseTag('<figure | a < b or c>')
-  assert.equal(node.content, ' a < b or c')
+  assert.equal(wordsOf(node), ' a < b or c')
   console.log('PASS: < followed by space is literal (rule B)')
 }
 
@@ -238,13 +260,13 @@ console.log('\nAll Slice 1 integration tests passed.')
 {
   const node = parseTag('<aside | This is a note.>')
   assert.equal(node.tagname, 'aside')
-  assert.equal(node.content, ' This is a note.')
+  assert.equal(wordsOf(node), ' This is a note.')
   console.log('PASS: <aside | content> with no attributes')
 }
 
 {
   const node = parseTag('<div | Hello <em>bold</em> world.>')
-  assert.equal(node.content, ' Hello <em>bold</em> world.')
+  assert.equal(wordsOf(node), ' Hello <em>bold</em> world.')
   console.log('PASS: </tag> in content tracked by depth (/ treated as tag-like)')
 }
 
@@ -313,7 +335,7 @@ console.log('\nAll Slice 3 integration tests passed.')
 {
   const node = parseTag('<$ x^2 $>')
   assert.equal(node.tagname, '$')
-  assert.equal(node.content, ' x^2 ')
+  assert.equal(wordsOf(node), ' x^2 ')
   assert.equal(node.isOpaqueContent, true)
   assert.equal(node.id, null)
   assert.deepEqual(node.classes, [])
@@ -323,7 +345,7 @@ console.log('\nAll Slice 3 integration tests passed.')
 {
   const node = parseTag('<$$ \\frac{x}{2} $$>')
   assert.equal(node.tagname, '$$')
-  assert.equal(node.content, ' \\frac{x}{2} ')
+  assert.equal(wordsOf(node), ' \\frac{x}{2} ')
   console.log('PASS: <$$ ... $$> display math')
 }
 
@@ -332,28 +354,28 @@ console.log('\nAll Slice 3 integration tests passed.')
   const node = parseTag('<$ #myeq | x^2 $>')
   assert.equal(node.tagname, '$')
   assert.equal(node.id, null)
-  assert.equal(node.content, ' #myeq | x^2 ')
+  assert.equal(wordsOf(node), ' #myeq | x^2 ')
   console.log('PASS: <$ #id | content $> takes no id: the whole body is the formula')
 }
 
 {
   const node = parseTag('<$$ | \\sum_{i=0}^{n} x_i $$>')
   assert.equal(node.tagname, '$$')
-  assert.equal(node.content, ' | \\sum_{i=0}^{n} x_i ')
+  assert.equal(wordsOf(node), ' | \\sum_{i=0}^{n} x_i ')
   console.log('PASS: <$$ | content $$> a leading bar is part of the formula')
 }
 
 {
   const node = parseTag('<$$ has $ one dollar $$>')
   assert.equal(node.tagname, '$$')
-  assert.equal(node.content, ' has $ one dollar ')
+  assert.equal(wordsOf(node), ' has $ one dollar ')
   console.log('PASS: single $ inside $$ tag is not a closer')
 }
 
 {
   const node = parseTag('<` code `>')
   assert.equal(node.tagname, '`')
-  assert.equal(node.content, 'code', 'one space at each side is the sign\'s own')
+  assert.equal(wordsOf(node), 'code', 'one space at each side is the sign\'s own')
   assert.equal(node.isOpaqueContent, true)
   console.log('PASS: basic <` ... `> form, one space at each side its own')
 }
@@ -361,7 +383,7 @@ console.log('\nAll Slice 3 integration tests passed.')
 {
   const node = parseTag('<``` block ```>')
   assert.equal(node.tagname, '```')
-  assert.equal(node.content, ' block ')
+  assert.equal(wordsOf(node), ' block ')
   console.log('PASS: <``` ... ```> code block')
 }
 
@@ -369,28 +391,28 @@ console.log('\nAll Slice 3 integration tests passed.')
   const node = parseTag('<`#mycode | inline `>')
   assert.equal(node.tagname, '`')
   assert.equal(node.id, 'mycode')
-  assert.equal(node.content, 'inline')
+  assert.equal(wordsOf(node), 'inline')
   console.log('PASS: <`#id | content `> with an attribute right after the back-tick')
 }
 
 {
   const node = parseTag('<``` has ` one backtick ```>')
   assert.equal(node.tagname, '```')
-  assert.equal(node.content, ' has ` one backtick ')
+  assert.equal(wordsOf(node), ' has ` one backtick ')
   console.log('PASS: single ` inside ``` tag is not a closer')
 }
 
 {
   const node = parseTag('<figure | nested <$ x $>>')
   assert.equal(node.tagname, 'figure')
-  assert.equal(node.content, ' nested <$ x $>')
+  assert.equal(wordsOf(node), ' nested <$ x $>')
   console.log('PASS: $ sigil in named-tag content does not close outer tag')
 }
 
 {
   const node = parseTag('<div | code: <` foo `> done>')
   assert.equal(node.tagname, 'div')
-  assert.equal(node.content, ' code: <` foo `> done')
+  assert.equal(wordsOf(node), ' code: <` foo `> done')
   console.log('PASS: ` sigil in named-tag content does not close outer tag')
 }
 
@@ -402,7 +424,7 @@ console.log('\nAll Slice 3.5 integration tests passed.')
   const node = parseInlineTag('The formula <$ E = mc^2 $> is famous.')
   assert.equal(node.tagname, '$')
   assert.equal(node.isOpaqueContent, true)
-  assert.equal(node.content, ' E = mc^2 ')
+  assert.equal(wordsOf(node), ' E = mc^2 ')
   console.log('PASS: inline <$> math sigil in paragraph')
 }
 
@@ -410,7 +432,7 @@ console.log('\nAll Slice 3.5 integration tests passed.')
   const node = parseInlineTag('Call <` foo() `> to start.')
   assert.equal(node.tagname, '`')
   assert.equal(node.isOpaqueContent, true)
-  assert.equal(node.content, 'foo()')
+  assert.equal(wordsOf(node), 'foo()')
   console.log('PASS: inline <`> code sigil in paragraph')
 }
 
@@ -418,7 +440,7 @@ console.log('\nAll Slice 3.5 integration tests passed.')
   const node = parseInlineTag('Before <# heading #> after.')
   assert.equal(node.tagname, '#')
   assert.equal(node.isOpaqueContent, false)
-  assert.equal(node.content, ' heading ')
+  assert.equal(wordsOf(node), ' heading ')
   console.log('PASS: inline <#> heading sigil in paragraph')
 }
 
@@ -428,9 +450,9 @@ console.log('\nAll Slice 3.5 integration tests passed.')
   const tags = para.children.filter((n) => n.type === 'enscribeTag')
   assert.equal(tags.length, 2)
   assert.equal(tags[0].tagname, '$')
-  assert.equal(tags[0].content, ' a^2 ')
+  assert.equal(wordsOf(tags[0]), ' a^2 ')
   assert.equal(tags[1].tagname, '`')
-  assert.equal(tags[1].content, 'code')
+  assert.equal(wordsOf(tags[1]), 'code')
   console.log('PASS: multiple inline sigil tags in same paragraph')
 }
 
@@ -440,7 +462,7 @@ console.log('\nAll Slice 3.5 integration tests passed.')
   const tag = para.children.find((n) => n.type === 'enscribeTag')
   assert.ok(tag, 'enscribeTag exists in paragraph')
   assert.equal(tag.tagname, '$')
-  assert.equal(tag.content, ' E = mc^2 ')
+  assert.equal(wordsOf(tag), ' E = mc^2 ')
   const emphNodes = para.children.filter((n) => n.type === 'emphasis')
   assert.equal(emphNodes.length, 2)
   console.log('PASS: inline sigil mixed with bare markdown emphasis')
@@ -459,7 +481,7 @@ console.log('\nAll inline sigil text-position tests passed.')
   assert.ok(node, 'multi-line backtick sigil parses to enscribeTag')
   assert.equal(node.tagname, '```')
   // The line break after the opener is the opener's, not the text's: one rule with the long form (#480).
-  assert.equal(node.content, 'some code\n')
+  assert.equal(wordsOf(node), 'some code\n')
   console.log('PASS: multi-line backtick sigil parses correctly (flow)')
 }
 
@@ -470,7 +492,7 @@ console.log('\nAll inline sigil text-position tests passed.')
   const node = tree.children.find((n) => n.type === 'enscribeTag')
   assert.ok(node, 'multi-line hash sigil parses to enscribeTag')
   assert.equal(node.tagname, '#')
-  assert.equal(node.content, '\nheading content\n')
+  assert.equal(wordsOf(node), '\nheading content\n')
   console.log('PASS: multi-line hash sigil parses correctly (flow)')
 }
 
@@ -499,7 +521,7 @@ console.log('\nAll error-node shape tests passed.')
   const node = parseTag('<a https://example.com?q=value | link>')
   assert.equal(node.tagname, 'a')
   assert.deepEqual(node.positional, ['https://example.com?q=value'])
-  assert.equal(node.content, ' link')
+  assert.equal(wordsOf(node), ' link')
   console.log('PASS: URL with single query param as positional')
 }
 
@@ -507,7 +529,7 @@ console.log('\nAll error-node shape tests passed.')
   const node = parseTag('<a https://example.com?q=1&page=2 | link>')
   assert.equal(node.tagname, 'a')
   assert.deepEqual(node.positional, ['https://example.com?q=1&page=2'])
-  assert.equal(node.content, ' link')
+  assert.equal(wordsOf(node), ' link')
   console.log('PASS: URL with multiple query params as positional')
 }
 
@@ -537,7 +559,7 @@ function parseLongFormTag(src) {
   assert.equal(node.form, 'long')
   assert.equal(node.tagname, 'csv')
   assert.equal(node.contentHandler, 'csv')
-  assert.equal(node.content, '\na,b,c\n1,2,3\n')
+  assert.equal(wordsOf(node), '\na,b,c\n1,2,3\n')
   assert.equal(node.isOpaqueContent, true)
   assert.deepEqual(node.positional, [])
   assert.deepEqual(node.booleans, {})
@@ -556,7 +578,7 @@ function parseLongFormTag(src) {
   assert.equal(node.contentHandler, 'math')
   assert.equal(node.id, 'eq1')
   assert.deepEqual(node.classes, ['display'])
-  assert.equal(node.content, '\nx = 1\n')
+  assert.equal(wordsOf(node), '\nx = 1\n')
   console.log('PASS: DSL long-form tag (math) with id and class attributes')
 }
 
@@ -575,7 +597,11 @@ function parseLongFormTag(src) {
   assert.equal(node.form, 'long')
   assert.equal(node.tagname, 'theorem')
   assert.equal(node.contentHandler, 'default')
-  assert.equal(node.content, '\nAll primes greater than 2 are odd.\n')
+  // A box's words are read once, in the one reading (shorthand-syntax.md, "What is read is kept"): its content is the
+  // paragraph that reading made, in its place.
+  assert.deepEqual(node.content.map((n) => n.type), ['paragraph'])
+  assert.equal(node.content[0].children[0].value, 'All primes greater than 2 are odd.')
+  assert.equal(node.content[0].position.start.line, 2)
   console.log('PASS: <theorem> long-form gets default handler (regular vocab; post-DSL-purge)')
 }
 
@@ -586,7 +612,8 @@ function parseLongFormTag(src) {
   assert.equal(node.form, 'long')
   assert.equal(node.tagname, 'aside')
   assert.equal(node.contentHandler, 'default')
-  assert.equal(node.content, '\nSome aside text.\n')
+  assert.deepEqual(node.content.map((n) => n.type), ['paragraph'])
+  assert.equal(node.content[0].children[0].value, 'Some aside text.')
   console.log('PASS: registered structural long-form tag gets contentHandler "default" (aside)')
 }
 
@@ -631,7 +658,7 @@ function parseLongFormTag(src) {
   // Multi-line content
   const node = parseLongFormTag('<csv>\nfirst line\nsecond line\nthird line\n</csv>')
   assert.equal(node.type, 'enscribeTag')
-  assert.equal(node.content, '\nfirst line\nsecond line\nthird line\n')
+  assert.equal(wordsOf(node), '\nfirst line\nsecond line\nthird line\n')
   console.log('PASS: long-form tag with multi-line content')
 }
 
@@ -639,7 +666,7 @@ function parseLongFormTag(src) {
   // Content containing `<` not followed by alpha/sigil/slash (rule B: literal `<`)
   const node = parseLongFormTag('<csv>\nx < y\n</csv>')
   assert.equal(node.type, 'enscribeTag')
-  assert.equal(node.content, '\nx < y\n')
+  assert.equal(wordsOf(node), '\nx < y\n')
   console.log('PASS: literal `<` (rule B) inside long-form content preserved')
 }
 
@@ -647,7 +674,7 @@ function parseLongFormTag(src) {
   // Content containing `<word>` — looks like a tag but finder re-enters content
   const node = parseLongFormTag('<csv>\n<em>bold</em>\n</csv>')
   assert.equal(node.type, 'enscribeTag')
-  assert.equal(node.content, '\n<em>bold</em>\n')
+  assert.equal(wordsOf(node), '\n<em>bold</em>\n')
   console.log('PASS: tag-like content inside long-form is preserved verbatim')
 }
 
@@ -678,7 +705,7 @@ function parseLongFormTag(src) {
   assert.equal(node.type, 'enscribeTag')
   assert.equal(node.tagname, 'csv')
   assert.equal(node.kwargs.delimiter, ',')
-  assert.equal(node.content, '\na,b,c\n')
+  assert.equal(wordsOf(node), '\na,b,c\n')
   console.log('PASS: long-form tag with keyword attribute on opener')
 }
 
@@ -688,7 +715,7 @@ function parseLongFormTag(src) {
   const node = parseLongFormTag('<csv header=true | inline content>')
   assert.equal(node.form, 'short')
   assert.equal(node.tagname, 'csv')
-  assert.equal(node.content, ' inline content')
+  assert.equal(wordsOf(node), ' inline content')
   console.log('PASS: `|` in opener rejects long-form, falls through to short-form')
 }
 
@@ -706,7 +733,7 @@ function parseLongFormTag(src) {
   assert.ok(tag, 'short-form enscribeTag produced (not eaten by long-form tokenizer)')
   assert.equal(tag.form, 'short', 'form is short, not long')
   assert.equal(tag.tagname, 'table')
-  assert.equal(tag.content, null, 'content is null (no pipe, no body)')
+  assert.equal(wordsOf(tag), null, 'content is null (no pipe, no body)')
   assert.equal(tag.id, 'tab:demo')
   assert.deepEqual(tag.positional, ['csv'])
   assert.equal(tag.kwargs.src, 'file.csv')
@@ -725,7 +752,7 @@ function parseLongFormTag(src) {
   assert.equal(node.type, 'enscribeTag')
   assert.equal(node.tagname, 'mermaid')
   assert.equal(node.booleans.dark, true)
-  assert.equal(node.content, '\ngraph TD\n  A --> B\n')
+  assert.equal(wordsOf(node), '\ngraph TD\n  A --> B\n')
   console.log('PASS: long-form tag with boolean attribute on opener')
 }
 
@@ -735,57 +762,58 @@ console.log('\n74/74 tests passed.')
 // ─── Escape rules ─────────────────────────────────────────────────────────
 // Tests 1-11 of the escape-rules spec (test 8: a backslash in a quoted attribute value, read
 // by the rule of #573, "Escapes in attributes"). Since #482 (Q4), an escape in
-// tag content is read once, by the prose parse of the content: the parser keeps a punctuation
-// escape as written (tests 1-3, 11), and the rendered text holds the literal character.
+// tag content is read once, and since one-reading (B) in the one reading of the file, by CommonMark's rule, as every
+// word is: the finder keeps an escape as one unit (the words as the source holds them), and the reading gives the
+// character (tests 1-4, 11). A backslash before a letter is a backslash, in a tag's words too (tests 5, 12; reply 100 to
+// session 41, yes to question 1 of design-one-reading-2.md).
 
 // Test 1: \| in named-tag content → literal |
 {
   const node = parseTag('<aside | The pipe \\| is the separator.>')
-  assert.equal(typeof node.content, 'string')
-  assert.equal(node.content, ' The pipe \\| is the separator.')
-  console.log('PASS escape: \\| in named-tag content → one unit, kept for the prose parse')
+  assert.ok(node.contentRead, 'its words are read in the one reading')
+  assert.equal(wordsOf(node), ' The pipe \\| is the separator.')
+  assert.equal(readText(node), 'The pipe | is the separator.')
+  console.log('PASS escape: \\| in named-tag content → one unit, read as the character')
 }
 
 // Test 2: \< in named-tag content → literal <
 {
   const node = parseTag('<aside | a \\< b>')
-  assert.equal(typeof node.content, 'string')
-  assert.equal(node.content, ' a \\< b')
-  console.log('PASS escape: \\< in named-tag content → one unit, kept for the prose parse')
+  assert.ok(node.contentRead, 'its words are read in the one reading')
+  assert.equal(wordsOf(node), ' a \\< b')
+  assert.equal(readText(node), 'a < b')
+  console.log('PASS escape: \\< in named-tag content → one unit, read as the character')
 }
 
 // Test 3: \\ in named-tag content → literal \
 {
   const node = parseTag('<aside | escape is \\\\.>')
-  assert.equal(typeof node.content, 'string')
-  assert.equal(node.content, ' escape is \\\\.')
-  console.log('PASS escape: \\\\ in named-tag content → one unit, kept for the prose parse')
+  assert.ok(node.contentRead, 'its words are read in the one reading')
+  assert.equal(wordsOf(node), ' escape is \\\\.')
+  assert.equal(readText(node), 'escape is \\.')
+  console.log('PASS escape: \\\\ in named-tag content → one unit, read as the character')
 }
 
 // Test 4: \* in named-tag content → pass-through \* (markdown, not enscribe)
 {
   const node = parseTag('<aside | She wrote \\*literally\\*.>')
-  assert.equal(typeof node.content, 'string')
-  assert.equal(node.content, ' She wrote \\*literally\\*.')
+  assert.ok(node.contentRead, 'its words are read in the one reading')
+  assert.equal(wordsOf(node), ' She wrote \\*literally\\*.')
+  assert.equal(readText(node), 'She wrote *literally*.')
   console.log('PASS escape: \\* in named-tag content → pass-through \\*')
 }
 
-// Test 5: \q in named-tag content → enscribeParseError node
+// Test 5: \q in named-tag content → a backslash and a q, as everywhere
 {
   const node = parseTag('<aside | path \\q end.>')
-  assert.ok(Array.isArray(node.content), 'content is mixed array')
-  const err = node.content.find(item => typeof item !== 'string')
-  assert.ok(err, 'error node present')
-  assert.equal(err.type, 'enscribeParseError')
-  assert.equal(err.subtype, 'unknown-escape-sequence')
-  assert.equal(err.source, '\\q')
-  console.log('PASS escape: \\q in named-tag content → enscribeParseError node')
+  assert.equal(readText(node), 'path \\q end.')
+  console.log('PASS escape: \\q in named-tag content → a backslash and a q, as everywhere')
 }
 
 // Test 6: \> in named-tag content is an escaped bracket (#482, Q3): it does not close the tag
 {
   const node = parseTag('<aside | a \\> b>')
-  assert.equal(node.content, ' a \\> b')
+  assert.equal(wordsOf(node), ' a \\> b')
   const unclosed = parse('<aside | text \\>').children[0]
   assert.equal(unclosed.type, 'enscribeTagError', 'a backslash before the closer escapes it')
   console.log('PASS escape: \\> in named-tag content is a bracket, not the closer')
@@ -810,7 +838,7 @@ console.log('\n74/74 tests passed.')
 {
   const node = parseTag('<$ \\frac{x}{y} $>')
   assert.equal(node.isOpaqueContent, true)
-  assert.equal(node.content, ' \\frac{x}{y} ')
+  assert.equal(wordsOf(node), ' \\frac{x}{y} ')
   console.log('PASS escape: \\frac in math sigil preserved verbatim (opaque)')
 }
 
@@ -818,27 +846,24 @@ console.log('\n74/74 tests passed.')
 {
   const node = parseTag('<` C:\\new\\folder `>')
   assert.equal(node.isOpaqueContent, true)
-  assert.equal(node.content, 'C:\\new\\folder')
+  assert.equal(wordsOf(node), 'C:\\new\\folder')
   console.log('PASS escape: backslash sequences in backtick sigil preserved verbatim (opaque)')
 }
 
 // Test 11: \< in hash sigil body → one unit, kept for the prose parse of the title
 {
   const node = parseTag('<# a \\< b #>')
-  assert.equal(typeof node.content, 'string')
-  assert.equal(node.content, ' a \\< b ')
-  console.log('PASS escape: \\< in hash sigil body → kept for the prose parse')
+  assert.ok(node.contentRead, 'its words are read in the one reading')
+  assert.equal(wordsOf(node), ' a \\< b ')
+  assert.equal(readText(node), 'a < b')
+  console.log('PASS escape: \\< in hash sigil body → one unit, read as the character')
 }
 
-// Test 12: \q in hash sigil body → enscribeParseError node
+// Test 12: \q in hash sigil body → a backslash and a q, as everywhere
 {
   const node = parseTag('<# intro \\q heading #>')
-  assert.ok(Array.isArray(node.content), 'hash sigil content is mixed array on unknown escape')
-  const err = node.content.find(item => typeof item !== 'string')
-  assert.ok(err, 'error node present')
-  assert.equal(err.type, 'enscribeParseError')
-  assert.equal(err.source, '\\q')
-  console.log('PASS escape: \\q in hash sigil body → enscribeParseError node')
+  assert.equal(readText(node), 'intro \\q heading')
+  console.log('PASS escape: \\q in hash sigil body → a backslash and a q, as everywhere')
 }
 
 console.log('\nAll escape-rules integration tests passed.')
@@ -863,9 +888,9 @@ console.log('\n86/86 tests passed.')
 {
   const node = parseTag('<aside | line one\nline two\nline three>')
   assert.equal(node.tagname, 'aside')
-  assert.ok(node.content.includes('line one'), 'first line in content')
-  assert.ok(node.content.includes('line two'), 'second line in content')
-  assert.ok(node.content.includes('line three'), 'third line in content')
+  assert.ok(wordsOf(node).includes('line one'), 'first line in content')
+  assert.ok(wordsOf(node).includes('line two'), 'second line in content')
+  assert.ok(wordsOf(node).includes('line three'), 'third line in content')
   console.log('PASS multi-line: named-tag content spanning multiple lines')
 }
 
@@ -873,7 +898,7 @@ console.log('\n86/86 tests passed.')
 {
   const node = parseTag('<#\nA Long Heading\n#>')
   assert.equal(node.tagname, '#')
-  assert.equal(node.content, '\nA Long Heading\n')
+  assert.equal(wordsOf(node), '\nA Long Heading\n')
   console.log('PASS multi-line: hash sigil body spanning multiple lines')
 }
 
@@ -882,7 +907,7 @@ console.log('\n86/86 tests passed.')
   const node = parseTag('<$\n\\frac{a}{b} + \\frac{c}{d}\n$>')
   assert.equal(node.tagname, '$')
   assert.equal(node.isOpaqueContent, true)
-  assert.equal(node.content, '\n\\frac{a}{b} + \\frac{c}{d}\n')
+  assert.equal(wordsOf(node), '\n\\frac{a}{b} + \\frac{c}{d}\n')
   console.log('PASS multi-line: dollar sigil (math) body spanning multiple lines')
 }
 
@@ -891,8 +916,8 @@ console.log('\n86/86 tests passed.')
   const node = parseTag('<```\nfunction hello() {\n  return 42\n}\n```>')
   assert.equal(node.tagname, '```')
   assert.equal(node.isOpaqueContent, true)
-  assert.ok(node.content.includes('function hello()'), 'code content preserved')
-  assert.ok(node.content.includes('return 42'), 'inner code line preserved')
+  assert.ok(wordsOf(node).includes('function hello()'), 'code content preserved')
+  assert.ok(wordsOf(node).includes('return 42'), 'inner code line preserved')
   console.log('PASS multi-line: triple-backtick sigil body spanning multiple lines')
 }
 
@@ -936,10 +961,8 @@ console.log('\n86/86 tests passed.')
 {
   const node = parseTag('<aside | line one \\| not-a-separator\nline two>')
   assert.equal(node.tagname, 'aside')
-  const contentStr = Array.isArray(node.content)
-    ? node.content.map((x) => (typeof x === 'string' ? x : '')).join('')
-    : node.content
-  assert.ok(contentStr.includes('|'), 'escaped pipe rendered as literal |')
+  const contentStr = readText(node)
+  assert.ok(contentStr.includes('not-a-separator') && contentStr.includes('|'), 'escaped pipe rendered as literal |')
   assert.ok(contentStr.includes('line two'), 'second line present')
   console.log('PASS multi-line: escape sequences work in multi-line content')
 }
@@ -973,7 +996,7 @@ console.log('\n86/86 tests passed.')
   assert.equal(node.tagname, 'csv')
   assert.equal(node.kwargs.delimiter, ',')
   assert.equal(node.booleans.header, true)
-  assert.equal(node.content, '\na,b,c\n')
+  assert.equal(wordsOf(node), '\na,b,c\n')
   console.log('PASS multi-line: long-form opener with attributes spanning multiple lines')
 }
 
@@ -1036,7 +1059,9 @@ console.log('\n--- Parser Maturity: DSL_REGISTRY entries ---')
   assert.equal(node.tagname, 'data')
   assert.equal(node.contentHandler, 'default')
   assert.equal(node.isOpaqueContent, false)
-  assert.equal(node.content, '\nsome content here\n')
+  // A box's words are read once: its content is what that reading made (shorthand-syntax.md, "What is read is kept").
+  assert.deepEqual(node.content.map((n) => n.type), ['paragraph'])
+  assert.equal(node.content[0].children[0].value, 'some content here')
   console.log('PASS PM-6: <data> long-form has contentHandler=default, isOpaqueContent=false')
 }
 
@@ -1048,7 +1073,7 @@ console.log('\n--- Parser Maturity: DSL_REGISTRY entries ---')
   assert.equal(node.tagname, 'library')
   assert.equal(node.contentHandler, 'library')
   assert.equal(node.isOpaqueContent, true)
-  assert.equal(node.content, '\n@article{Smith2020, title={A Paper}}\n')
+  assert.equal(wordsOf(node), '\n@article{Smith2020, title={A Paper}}\n')
   console.log('PASS PM-7: <library> long-form has contentHandler=library, isOpaqueContent=true, content verbatim')
 }
 
@@ -1059,20 +1084,21 @@ console.log('\n--- Parser Maturity: DSL_REGISTRY entries ---')
   assert.equal(node.tagname, 'library')
   assert.equal(node.contentHandler, 'library')
   assert.equal(node.isOpaqueContent, true)
-  assert.ok(node.content.includes('@article{Smith2020}'))
+  assert.ok(wordsOf(node).includes('@article{Smith2020}'))
   console.log('PASS PM-8: <library | bibtex> pipe form has contentHandler=library, isOpaqueContent=true')
 }
 
-// PM-9: <data> with nested long-form <library> — data content is verbatim string
-// (recursive parsing is interpreter-level; at parse time, content is the raw string)
+// PM-9: <data> with nested long-form <library> — the box's words are read once, at parse time (shorthand-syntax.md,
+// "What is read is kept"): its content holds the <library>, whose own words are kept as written
 {
   const node = parseLongFormTag('<data>\n<library>\n@article{Smith2020}\n</library>\n</data>')
   assert.equal(node.tagname, 'data')
   assert.equal(node.form, 'long')
   assert.equal(node.contentHandler, 'default')
-  assert.ok(node.content.includes('<library>'), 'nested library tag preserved in data content string')
-  assert.ok(node.content.includes('@article{Smith2020}'))
-  console.log('PASS PM-9: <data> content string preserves nested <library> for interpreter re-parsing')
+  const library = node.content.find((n) => n.type === 'enscribeTag' && n.tagname === 'library')
+  assert.ok(library, 'the nested <library> is read as a tag in the data\'s content')
+  assert.ok(wordsOf(library).includes('@article{Smith2020}'), 'its words kept as written')
+  console.log('PASS PM-9: <data> content holds the nested <library>, read once; its words kept as written')
 }
 
 // ─── Parser Maturity: self-closing form ──────────────────────────────────
@@ -1086,7 +1112,7 @@ console.log('\n--- Parser Maturity: self-closing form ---')
   assert.equal(node.tagname, 'tag')
   assert.equal(node.selfClosing, true)
   assert.deepEqual(node.positional, [])
-  assert.equal(node.content, null)
+  assert.equal(wordsOf(node), null)
   console.log('PASS PM-10: <tag /> is selfClosing=true, no positional slash')
 }
 
@@ -1243,7 +1269,7 @@ function parseShortcutInProse(src) {
   assert.equal(node.tagname, 'sup')
   assert.equal(node.form, 'shortcut')
   assert.equal(node.contentHandler, 'default')
-  assert.equal(node.content, 'st')
+  assert.equal(wordsOf(node), 'st')
   assert.equal(node.isOpaqueContent, false)
   assert.deepEqual(node.positional, [])
   assert.deepEqual(node.booleans, {})
@@ -1262,7 +1288,7 @@ function parseShortcutInProse(src) {
   assert.equal(node.tagname, 'sub')
   assert.equal(node.form, 'shortcut')
   assert.equal(node.contentHandler, 'default')
-  assert.equal(node.content, '2')
+  assert.equal(wordsOf(node), '2')
   console.log('PASS G1b-2: H_{2}O in prose → sub node')
 }
 
@@ -1272,7 +1298,7 @@ function parseShortcutInProse(src) {
   assert.equal(supNode.tagname, 'sup')
   // At tokenizer level, content is the raw brace interior string.
   // remarkRecursiveContent resolves _{1} into a sub node in a later pass.
-  assert.equal(supNode.content, 'y_{1}')
+  assert.equal(wordsOf(supNode), 'y_{1}')
   console.log('PASS G1b-3: x^{y_{1}} in prose → sup, content="y_{1}" (sub resolved by recursive-content)')
 }
 
@@ -1311,7 +1337,7 @@ function parseShortcutInProse(src) {
   const mathNode = tree.children.find((n) => n.type === 'enscribeTag')
   assert.ok(mathNode, 'math sigil node exists')
   assert.equal(mathNode.tagname, '$')
-  assert.ok(mathNode.content.includes('^'), '^ preserved inside math sigil')
+  assert.ok(wordsOf(mathNode).includes('^'), '^ preserved inside math sigil')
   console.log('PASS G1b-7: ^ inside <$ ... $> not claimed by shortcut tokenizer')
 }
 
@@ -1342,7 +1368,7 @@ function parseShortcutInProse(src) {
   assert.equal(node.form, 'shortcut')
   assert.equal(node.tagname, 'sub')
   assert.equal(node.contentHandler, 'default')
-  assert.equal(node.content, 'n')
+  assert.equal(wordsOf(node), 'n')
   assert.equal(node.isOpaqueContent, false)
   assert.deepEqual(node.positional, [])
   assert.deepEqual(node.booleans, {})

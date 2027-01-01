@@ -223,14 +223,16 @@ just the text node `"emphasized"` — not a paragraph wrapper — while
 > multi-paragraph case. The flow goldens were re-baselined to the wrapped render
 > when the gate landed.
 
-**Mixed content:** When the parser's escape processing has produced a
-`(string | enscribeParseError)[]` array for `node.content`, each string
-segment is parsed independently and error nodes are preserved in place.
+**Mixed content:** When an importer has built `node.content` as a list of
+strings and nodes, each string segment is parsed and the nodes stay where
+they stand. (The parser made such a list where an escape escaped nothing,
+until one-reading (B).)
 
 **Recursion:** After each node's content is parsed, the plugin recursively
 visits the newly revealed content to process any nested `enscribeTag` nodes.
-Maximum depth is 10 (hard-coded constant `MAX_DEPTH`). Documents in practice
-never approach this limit.
+There is no depth limit (one-reading (B)): a tag's words written in the file are
+read in the one reading, and a string read here is shorter than the one it came
+from (`recursive-content-spec.md`, "Recursion bottom-out").
 
 **Cross-reference:** `notes/specs/recursive-content-spec.md` for design rationale
 and edge cases.
@@ -716,11 +718,9 @@ that disables it).
 **An appendix at the root (#100, #618).** In an article, `<appendix>` lowers to a root
 `<book-part book-part-type="appendix">`, which this plugin structures into `<article-back>`; so
 the early check does not count such a book part as book-structuring's wrapper. That holds only
-in an article. In a book the root `<book>`, and in a book part the root `<book-part>`, is the
-wrapper book-structuring made, an appendix's too: an appendix kept as its own file
-(`<meta type=book-part book-part-type=appendix>`) is already wrapped, and the plugin skips it
-silently, as it skips a chapter's file. The document's class (`file.data`, resolved upstream)
-says which.
+in an article. In a book the root `<book>` is the wrapper book-structuring made, and the plugin
+skips it silently. The document's class (`file.data`, resolved upstream) says which. (A part kept
+in its own file says no kind: built alone, it is an article; `meta.md`.)
 
 ---
 
@@ -737,7 +737,7 @@ vocab entries declare.
 **Pipeline position:** runs BEFORE `enscribeArticleStructuring`. For
 `<meta type=article>` (or absent `type`) documents this plugin is a
 no-op and article-structuring does its work. For `<meta type=book>`
-or `<meta type=book-part>` documents this plugin transforms the tree;
+documents this plugin transforms the tree;
 the subsequent article-structuring detects the already-book-wrapped
 tree and skips.
 
@@ -751,15 +751,6 @@ tree and skips.
 | bibliography | where its titled list is written ("Book placement"): `<book-front>` before the first part of the body or the back, `<book-body>` between two body parts, else `<book-back>` |
 
 Per `book-part.md` §"Where book-parts appear".
-
-**Unknown `book-part-type` → warned, kept as typed (always-renders).** A
-`<meta type=book-part book-part-type=…>` whose value is outside the set above is
-not a hard error: book-structuring emits one `book-structuring:unknown-book-part-type`
-warning, and the part renders with the value as typed
-(`<book-part book-part-type="apendix">`). It gets no page warning. A book
-part's type is not a setting: a mistyped one is a mistake in the content
-(`principles.md`, "Always both channels"), so it is owed a page warning and a
-fall to `chapter`: #586.
 
 **Body absorption:** a book part's body is what follows its tag in the
 source, up to the next book part or back-matter tag (a titled list of references at the book's level opens a part of its
@@ -781,14 +772,12 @@ part of the front or the back (a preface, an appendix), a back-matter
 tag, or a part of the type `bibliography`: a titled list at the book's level opens
 one, and it stands beside the part, not in it (#994, "Book placement").
 What stands between the part's tag and its first chapter is the part's
-own text; what stands before the first part belongs to no part. A single-
-file `<meta type=book-part>` document keeps a list its own: it opens no
-part of the type `bibliography` (#617). A
+own text; what stands before the first part belongs to no part. A
 part written in its own file (`<part src>`) is its tag followed by the
-file's content (`master-document.md`), so the chapters in that file, and
-those the master names after it, are inside it by the same pass. A
-single-file `<meta type=book-part>` document is gathered by the same pass
-before it is wrapped, so a chapter written in it takes the text after it.
+file's content (`master-document.md`), as if typed there, so the chapters in
+that file, and those the master names after it, are inside it by the same
+pass; an `<appendix>` that a chapter's file begins with starts an appendix,
+as it does typed after a `<chapter />`, and the chapter before it is empty.
 This is the one place that decides which chapters a part holds
 (`groupParts`, book-structuring.js): the numbering, the lists, the pages
 and the Pandoc export read the tree it makes or its groups.
@@ -815,8 +804,7 @@ restructured with its part.
 `<preface>` / `<foreword>` / `<introduction>` / `<conclusion>` /
 `<glossary>` / `<dedication>` to `<book-part book-part-type="...">`
 before this plugin runs — but only when the document is a book
-context (signaled by `<meta type=book>` / `<meta type=book-part>` at
-root). The book-context flag disambiguates `<glossary>` (which has
+context (signaled by `<meta type=book>` at root). The book-context flag disambiguates `<glossary>` (which has
 two meanings: standalone vocab-glossary container in articles vs.
 appendix-shaped book-part in books).
 
@@ -1124,7 +1112,8 @@ shows, from `<config citation-style>`, when the document declares a library.
   take a CSL file the same way.
   - The file is read by the one reader of named files (`lib/named-files.js`), as a library's `src` is. A path starts
     from the folder of the `.emd` the setting is written in: on a page of a website, the main file's setting names a
-    file beside the main file (`master-document.md`, "A website's settings reach its pages"; reply 39-119). A web address is fetched where a library's is: by every command that reads a
+    file beside the main file (`master-document.md`, "A website's settings reach its pages"; reply 39-119). Given on the
+    command line, it starts from the folder the command runs in (reply 39-125). A web address is fetched where a library's is: by every command that reads a
     document (`delivery-modes.md`, "Every command reads a file named by a web address"; a website's build too, #761)
     and by a run that fetches (`renderAsync`), before the run whose page they keep. The run's record holds the file, so a one-file page carries it and a
     moved document takes it (`delivery-modes.md`, "What travels with a document").
@@ -1797,6 +1786,19 @@ text (#961).
 and/or `__cite-error` (missing keys — or all authored keys when no library is in
 scope, #395) internal nodes.
 
+**In a note style (#1079; `cite.md`, "A note style").** Step 5.9 (`enscribeCitationNotes`, in `cite-resolution.js`) has
+put each citation that stands in no note in a `<note>` of its own. This step gives each citeproc citation the number of
+the note it stands in (`noteIndex`, from the numbered notes of `file.data.enscribeNotesPending`), so citeproc words it
+by its place: in full the first time, in the style's short form later.
+- A citation in the author's note is marked (`inNote`): the bibliography step writes its words without their full stop,
+  in parentheses, or, a narrative one, in the note's sentence.
+- The name of a narrative citation is a copy step 5.9 made: it stands at its note's place, says nothing, and shows no
+  error, which its note's citation shows. citeproc gets it after its note's citation, in citeproc's author-only mode, so
+  that the note's citation takes the work's place and the name shows in full.
+- A box's citations stand, for citeproc, at the last note before the box: a box numbers its own notes.
+
+In any other style every citation's `noteIndex` stays 0.
+
 **When it runs:** After `buildCitationIndex` (step 5). If `file.data.enscribeCitations`
 is not set, no `<library>` is declared in a `<data>` block (§3.5, #539). Every `<cite>`
 still renders a visible `__cite-error` with its authored keys, never a silent empty
@@ -1859,8 +1861,8 @@ runs before note placement, 11), so the walk's order is the citing order.
 - **The document's order.** When the walk is done, the step writes the document's first-cited `order` from the
   record. A minipage's own run writes none.
 - **The words come later.** A marker's words are written by the bibliography step (§3.12, "The citations' words"),
-  from the same record. That step runs after the notes move, so it knows which list holds each citation, and it makes
-  each list and its citations' words from one group of the record.
+  from the same record. That step runs after the notes move, and it counts a citation in a note for a list where the
+  note's mark stands (§3.12, "The groups"); it makes each list and its citations' words from one group of the record.
 
 **CSL-driven ordering.** Multi-key citations are sorted by the CSL processor
 (usually alphabetically for author-date styles), not in the authored key
@@ -2044,11 +2046,18 @@ part, as LaTeX does, would mean Enscribe formatting its lists through citeproc i
 enscribeCiteResolution in citing order) and makes the lists from the same record, so a citation's number and its
 work's place in a list cannot disagree.
 
-- **The groups.** A place a list names (`references-from=@label`, "What a list holds") is a group: the records whose
-  markers stand inside it now, after the notes have moved, in citing order. Its numbering starts again with that list
+- **The groups.** A place a list names (`references-from=@label`, "What a list holds") is a group: the records of the
+  citations that stand inside it, in citing order. Its numbering starts again with that list
   (reply 39-100: "a narrowed list numbers its own works from 1, as a chapter's does today"), the citations inside it take
-  their words from it, and its list holds the group's works in that order. A note the page collects at the book's end
-  leaves its chapter, so its citation is in no chapter's group. The document's group is every record, and a citation in
+  their words from it, and its list holds the group's works in that order. **A citation in a note stands where the note's
+  mark stands** (reply 29-169), wherever the page collects the note: one rule for the author's notes and for the notes a
+  note style makes (`cite.md`, "A note style"). So a note at the end of its section, of the document or of the book counts
+  in the subsection, the section or the chapter of its mark, and notes gathered where a section writes `<endnotes>` count
+  in the sections of their marks, not in that section. The run's notes say which citations each note holds
+  (`file.data.enscribeNotesPending`: each note's words, the same the note's list item shows), and the place's walk meets
+  each note's mark (`__note-marker`), found by the address note placement gives the mark and the note's entry alike
+  (`refId`), which no id an author writes can take. A box's notes are its own run's: their citations stand in the box, where the box
+  stands. The document's group is every record, and a citation in
   no named place takes its words from it. Where two lists name places one inside the other, a citation takes its words
   and its link from the innermost, the deeper in the tree, whichever holds more citations. A list never walks the tree
   for its order.
@@ -2178,7 +2187,7 @@ when the libraries are: it needs no citation in the text.
   work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A list
   takes only the id its author gave its marker.
 - **Links** (reply 29-109, Q2). Each citation names, for each work it cites, the entry it goes to: the work's entry in
-  the first list named to the innermost place that holds the citation (where it stands once the notes have moved, #763)
+  the first list named to the innermost place that holds the citation (a citation in a note where the note's mark stands, "The groups")
   that holds the work; for a citation in no named place, in the first list of the whole document that holds it; else in
   the first list that holds the work in document order. The step that fills the lists
   knows both, so it writes the targets on the citation's marker (`refs`, aligned with `keys`), and the page writes them
@@ -3091,9 +3100,7 @@ and no gap remains open.
 | `assetsDir` | `string \| null` | `null` | Base directory for resolving `src=` paths in `<library src=...>` and `<table src=...>` |
 | `dslMode` | `'skip' \| 'live-inline' \| 'live-link' \| 'static'` | `'skip'` | External-DSL (mermaid/abc) render mode for all DSLs (see `render-quality.md` §9) |
 | `mermaidMode` / `abcMode` | same value space (`mermaidMode` excludes `'static'`) | falls back to `dslMode` | Per-DSL override of `dslMode` |
-| `toc` | `boolean \| 'auto'` | `false` | Table-of-contents sidebar: `true` always, `'auto'` past three top-level sections, `false` none. The sidebar stands in the left margin's box of the page's layout (`page-columns.md`; `default.css`, "The page's columns") |
 | `settings` | `{ [name]: value }`, by the names and words of `<config>` | none | The run's settings, asked first by `settingAt`, before the document's own and a website's (`master-document.md`, "The command line's settings"): `settings: { theme: 'tufte', 'note-position': 'margin', 'strict-mode': 'sigil' }`. `readRunSettings` reads them as a `<config>` is read; a name that is no setting, and a word the setting does not take, are said (`settings:not-used`) and not used. A theme's words are `default` and the shipped themes, read from the one list (`KNOWN_THEMES`, `assets/theme-css.js`; #978); `default`, which injects nothing, is a theme like the others. The options `theme`, `notePosition` and `strictMode` of 0.5.1 are gone |
-| `chapterNav` | `boolean` | off (opt-in) | Opt-in single-chapter PAGING view for a book with a ToC. The default book + ToC renders as one scrolling document with chapter-navigation chrome (the reading interface, `RQ-BOOK-M7`); `chapterNav: true` swaps in the paging script (one chapter at a time). Ignored for articles and books without a ToC |
 
 `'inline'` modes produce self-contained HTML; `'link'` modes are leaner but
 require network access to the relevant CDN; `'skip'` modes expect the consumer

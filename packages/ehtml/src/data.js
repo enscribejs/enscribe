@@ -1788,7 +1788,7 @@ const _book_part = Object.freeze({
       {
         "name": "enscribeBookStructuring",
         "runs_before": "enscribeInterpreter",
-        "purpose": "Generates <book-part> from <meta type=book-part> or from book-part\nshorthand expansions (<chapter>, <part>, <appendix>, etc.). Inside\neach <book-part>, <meta> and body content sit directly — no nested\nfront/body/back wrappers. Promotes <title>/<subtitle> in <meta> to\n<book-part-title>/<book-part-subtitle>. At the book level, places\nbook-parts into the appropriate region (<book-front>, <book-body>,\n<book-back>) based on book-part-type. See notes/specs/pipeline.md.\n",
+        "purpose": "Generates <book-part> from book-part\nshorthand expansions (<chapter>, <part>, <appendix>, etc.). Inside\neach <book-part>, <meta> and body content sit directly — no nested\nfront/body/back wrappers. Promotes <title>/<subtitle> in <meta> to\n<book-part-title>/<book-part-subtitle>. At the book level, places\nbook-parts into the appropriate region (<book-front>, <book-body>,\n<book-back>) based on book-part-type. See notes/specs/pipeline.md.\n",
       },
     ],
     "deferred_features": [
@@ -3393,7 +3393,7 @@ const _dt = Object.freeze({
       {
         "source": "<dl>\n<dt | <code | strict-mode>>\n<dd | Reads only the canonical form.>\n</dl>\n",
         "ehtml": "<dl><dt><code>strict-mode</code></dt><dd><p>Reads only the canonical form.</p></dd></dl>",
-        "notes": "Inline markup in a term. The recursive-content pass parses the\npipe content normally.\n",
+        "notes": "Inline markup in a term. The one reading of the file reads the\npipe content where the tag stands, as any words.\n",
       },
     ],
     "interpreter_strategy": "schema",
@@ -5132,33 +5132,10 @@ const _meta = Object.freeze({
           "values": [
             "article",
             "book",
-            "book-part",
             "website",
           ],
           "default": "article",
-          "notes": "Declares the document class. Resolved ONCE before structuring by\nenscribeDocTypeResolve: the value is validated against this set, stored on\nfile.data, and an explicitly-set unknown type (a typo, an unbuilt class) is\nreported with a non-fatal diagnostic and falls back to \"article\"\n(always-renders). The structural plugins (enscribeArticleStructuring /\nenscribeBookStructuring) read the resolved class to decide which eHTML\nwrapper to generate around the document:\ntype=article → <article> with <article-front>/<article-body>/<article-back>;\ntype=book → <book> with <book-front>/<book-body>/<book-back>;\ntype=book-part → <book-part> containing <meta> and body content directly\n(no nested front/body/back wrappers).\ntype=website → no eHTML wrapper; enscribeWebsiteStructuring builds a nav\nmodel on file.data from the master's <nav> (#246). HTML render only — no\nJATS/BITS (a site is not a scholarly document).\nDefault is \"article\" — the most common case. An absent type kwarg is the\nnormal article case: silent default, no diagnostic.\nThe kind may be written as the first word of <meta>, as <table csv> is\nwritten (Ariel, 31 December 2026): <meta book> is <meta type=book>, and\n<meta article>, <meta book-part> and <meta website> are the others. Both\nstand. A first word that is no kind is said as an unknown type=\nis. The gate reads the word as type=, so every step after it reads\ntype=, and `enscribe lift` writes type=.\n",
-        },
-        "book-part-type": {
-          "summary": "The kind of book part a file written with `type=book-part` is, such as a preface or an appendix; other documents leave it out.",
-          "maps_to": {
-            "html": "book-part-type",
-          },
-          "values": [
-            "chapter",
-            "part",
-            "introduction",
-            "conclusion",
-            "other",
-            "preface",
-            "foreword",
-            "dedication",
-            "appendix",
-            "glossary",
-            "colophon",
-            "afterword",
-          ],
-          "default": "chapter",
-          "notes": "For a single-file book-part (type=book-part) only: sets the\nbook-part-type on the generated <book-part> wrapper (#176). This is how\na standalone book-part file declares whether it is an appendix, preface,\netc. — a single-file appendix needs book-part-type=appendix (#100), so it\nis not always \"chapter\". Read by enscribeBookStructuring; allowlisted but\nnot lifted (a structural kwarg, like type — it configures the wrapper, it\nis not a descriptive <meta> field). Default \"chapter\" when unset. An\nunknown value is reported with a non-fatal diagnostic and the document\nstill renders (always-renders). Ignored on type=article / type=book\ndocuments, which route their book-parts by the <chapter> / <appendix> /\n… shorthand instead.\n",
+          "notes": "Declares the document class. Resolved ONCE before structuring by\nenscribeDocTypeResolve: the value is validated against this set, stored on\nfile.data, and an explicitly-set unknown type (a typo, an unbuilt class) is\nreported with a non-fatal diagnostic and falls back to \"article\"\n(always-renders). The structural plugins (enscribeArticleStructuring /\nenscribeBookStructuring) read the resolved class to decide which eHTML\nwrapper to generate around the document:\ntype=article → <article> with <article-front>/<article-body>/<article-back>;\ntype=book → <book> with <book-front>/<book-body>/<book-back>;\ntype=website → no eHTML wrapper; enscribeWebsiteStructuring builds a nav\nmodel on file.data from the master's <nav> (#246). HTML render only — no\nJATS/BITS (a site is not a scholarly document).\nDefault is \"article\" — the most common case. An absent type kwarg is the\nnormal article case: silent default, no diagnostic.\nThe kind may be written as the first word of <meta>, as <table csv> is\nwritten (Ariel, 31 December 2026): <meta book> is <meta type=book>, and\n<meta article> and <meta website> are the others. Both\nstand. A first word that is no kind is said as an unknown type=\nis. The gate reads the word as type=, so every step after it reads\ntype=, and `enscribe lift` writes type=.\nA part of a book kept in its own file says no kind: the book's main\nfile says it, at the entry that brings the file in (<appendix\nsrc=app.emd>), and the file is placed there as if written (Ariel, 1\nJanuary 2027, X9). Built alone, such a file is an article. So\n`book-part` is no kind of <meta>: written, it is said as an unknown\ntype= is.\n",
         },
         "icon": {
           "summary": "The path or web address of the icon in a website's top bar; articles and books leave it out.",
@@ -5328,7 +5305,7 @@ const _meta = Object.freeze({
     },
     "jats_counterpart": {
       "element": "article-meta, book-meta, or book-part-meta",
-      "notes": "The JATS mapping depends on the document type (driven by <meta>'s\ntype kwarg, or by the surrounding container if <meta> is nested):\n  type=article (or default) → <article-meta> inside <front>\n  type=book → <book-meta> inside <book-front>\n  type=book-part → <book-part-meta> inside <book-part>\nAt eHTML the element is always <meta>; the exporter constructs\nthe type-specific JATS container and the surrounding region wrappers\n(<front>, <book-front>, <book-part>) at export time.\n",
+      "notes": "The JATS mapping depends on the document type (driven by <meta>'s\ntype kwarg, or by the surrounding container if <meta> is nested):\n  type=article (or default) → <article-meta> inside <front>\n  type=book → <book-meta> inside <book-front>\n  a part of a book → <book-part-meta> inside <book-part> (the part's own <meta>)\nAt eHTML the element is always <meta>; the exporter constructs\nthe type-specific JATS container and the surrounding region wrappers\n(<front>, <book-front>, <book-part>) at export time.\n",
     },
     "shorthand_examples": [
       {
@@ -5350,7 +5327,7 @@ const _meta = Object.freeze({
       },
       {
         "name": "enscribeBookStructuring",
-        "purpose": "When <meta type=book> or <meta type=book-part> is present (or\nvia shorthand expansions like <chapter>), generates the\n<book>/<book-part> wrapper. For books: also generates\n<book-front>/<book-body>/<book-back>. For book-parts: <meta> and\nbody content sit directly inside <book-part> with no nested region\nwrappers. See notes/specs/pipeline.md.\n",
+        "purpose": "When <meta type=book> is present (or via shorthand expansions like\n<chapter>), generates the <book> wrapper and a <book-part> for each\npart. For books: also generates <book-front>/<book-body>/<book-back>.\nIn each <book-part>, its <meta> and body content sit directly with no nested region\nwrappers. See notes/specs/pipeline.md.\n",
       },
     ],
     "_sourceFile": "meta.md",
@@ -7346,7 +7323,7 @@ const _summary = Object.freeze({
       {
         "source": "<details>\n<summary | Click to reveal the <em | hidden> details>\nThe hidden details.\n</details>\n",
         "ehtml": "<details><summary>Click to reveal the <em>hidden</em> details</summary><p>The hidden details.</p></details>",
-        "notes": "Inline markup in a summary. The recursive-content pass parses\nthe pipe content normally.\n",
+        "notes": "Inline markup in a summary. The one reading of the file reads\nthe pipe content where the tag stands, as any words.\n",
       },
     ],
     "interpreter_strategy": "schema",

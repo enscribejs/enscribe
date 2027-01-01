@@ -56,8 +56,8 @@ not more: **one neutral hand-off + N consumers**, not one resolver carrying a br
 
 `<dataset>` holds CSV / JSON / TSV / other tabular or structured payloads inside `<data>` as **opaque
 bytes**. Its content handler is a **non-`default`** (opaque) handler — explicitly *not* `default`,
-because the `default` handler recursively re-parses string content as markdown
-(`packages/enscribe/src/parser/recursive-content.js`), which would both mangle the data (a `#` becomes
+because a `default` tag's words are read as prose, Markdown included (in the one reading of the file:
+`recursive-content-spec.md`, "A tag's words are read once"), which would both mangle the data (a `#` becomes
 a heading, a `*` becomes emphasis) and expose it to the [#330] mixed-content whitespace class.
 
 **Rule — a `<dataset>` must be long-form `<dataset …>bytes</dataset>`.** The payload is the tag *body*.

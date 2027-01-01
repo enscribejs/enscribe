@@ -65,7 +65,12 @@ page's text back, so no word the chapter holds, a `book-part` tag written as raw
 (`book-navigation.md`, "What a chapter's page carries"; step 2). The invariant:
 
 > A chapter compiled in isolation via `renderChapter` is **byte-identical** to that
-> chapter's content within the full-book compile.
+> chapter's content within the full-book compile written as the book's pages are.
+
+A book's pages are written with the run marked `ENSCRIBE_BOOK_PAGE` (`render-chapter.js`, `pageTree`): a page's
+lists stand in its frame. A book written as one file adds its lists (its chapter list, "On this page", and, in each
+chapter, the foot links and arrows; `book-navigation.md`, "A book built as one file"), which are its frame there; the
+tests compare with the whole book written as its pages are (`test/written-book-parts.mjs`).
 
 It holds **by construction**: the global pass bakes every cross-chapter concern
 into the tree before any compile (a cross-reference's number is resolved against
@@ -78,7 +83,7 @@ indentation, reproduced by compiling the chapter at its in-context nesting depth
 the cross-chapter case — a reference whose target chapter was never compiled still
 carries its number+title. Enforced by `test/render-chapter-parity.test.js` (see
 Audit). This compile-time per-chapter **render** is distinct from the runtime
-single-chapter **paging** display mode (`chapterNav`, scoped out below).
+single-chapter **paging** display mode (`one-chapter-at-a-time`, scoped out below).
 
 ## Source-agnostic content
 

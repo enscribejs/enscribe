@@ -2508,35 +2508,6 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "book-part-file",
-          "from": "book-part",
-          "variant": "a chapter kept as its own file",
-          "frame": "whole",
-          "example": "<meta type=book-part>\n<title | First Chapter>\n</meta>\n\nSome words of the chapter.",
-          "disposition": "maps",
-          "to": "book-part-wrapper",
-          "back": "book-part",
-          "round-trip": "maps",
-          "note": "BITS 2.0's root for a part exchanged alone: an empty `<book-meta/>`, then the part as in a book (#496).",
-          "selectors": {
-            "from": {
-              "name": "book-part",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "book-part-wrapper",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "book-part",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "book-part-title",
           "from": "book-part-title",
           "frame": "book",
@@ -11004,7 +10975,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "parse-error",
           "from": "parse-error",
-          "example": "Alpha <b | charlie \\z delta> bravo.",
+          "example": "Alpha <b | charlie> bravo ^{delta echo",
           "disposition": "degrades",
           "to": "text",
           "message": "What the parser could not read in a tag is written as typed; the page shows it in a mark (`??parse: …??`).",
@@ -23950,7 +23921,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "parse-error",
           "from": "parse-error",
-          "example": "Alpha <b | charlie \\z delta> bravo.",
+          "example": "Alpha <b | charlie> bravo ^{delta echo",
           "disposition": "degrades",
           "to": "text",
           "message": "What the parser could not read in a tag is written as typed; the page shows it in a mark (`??parse: …??`).",
@@ -34350,7 +34321,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "parse-error",
           "from": "parse-error",
-          "example": "Alpha <b | charlie \\z delta> bravo.",
+          "example": "Alpha <b | charlie> bravo ^{delta echo",
           "disposition": "degrades",
           "to": "text",
           "message": "What the parser could not read in a tag is written as typed; the page shows it in a mark (`??parse: …??`).",

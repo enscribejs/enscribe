@@ -16,6 +16,7 @@ import { run as runContentModel } from './plugins/content-model.test.js';
 import { run as runVocabularyPlaces } from './vocabulary-places.test.js';
 import { run as runReaderStatesLine } from './reader-states-line.test.js';
 import { run as runReaderStatesLines } from './reader-states-lines.test.js';
+import { run as runOneReading } from './one-reading.test.js';
 import { run as runReaderStatesPairs } from './reader-states-pairs.test.js';
 import { run as runListOneShape } from './list-one-shape.test.js';
 import { run as runNumbering } from './plugins/numbering.test.js';
@@ -79,6 +80,7 @@ import { run as runCitationNumbering } from './citation-numbering.test.js';
 import { run as runListAddressLinks } from './list-address-links.test.js';
 import { run as runNarrativeNumbered } from './narrative-numbered.test.js';
 import { run as runCitationStyleFile } from './citation-style-file.test.js';
+import { run as runNoteStyleCitations } from './note-style-citations.test.js';
 import { run as runExhibitCaptionFirst } from './exhibit-caption-first.test.js';
 import { run as runPlaceLinks } from './place-links.test.js';
 import { run as runMinipageTableCells } from './minipage-table-cells.test.js';
@@ -250,6 +252,7 @@ const suites = [
   ['vocabulary-places',            runVocabularyPlaces],
   ['reader-states-line',           runReaderStatesLine],
   ['reader-states-lines',          runReaderStatesLines],
+  ['one-reading',                  runOneReading],   // a box keeps its children: its words are read once (design-one-reading-1.md, (A))
   ['reader-states-pairs',          runReaderStatesPairs],
   ['list-one-shape',               runListOneShape],
   ['plugins/numbering',            runNumbering],
@@ -310,6 +313,7 @@ const suites = [
   ['list-address-links',           runListAddressLinks], // #492 E10: the list's DOIs and addresses are links
   ['narrative-numbered',           runNarrativeNumbered], // #863: the narrative form in a numbered style
   ['citation-style-file',          runCitationStyleFile], // #923: a citation style given as a CSL file
+  ['note-style-citations',         runNoteStyleCitations], // #1079: a citation in a note style is a note
   ['exhibit-caption-first',        runExhibitCaptionFirst], // #676: a drawing's, a diagram's and a minipage's caption written first (reply 12)
   ['place-links',                  runPlaceLinks], // a link to a place: <a page#place>, and a place that is not there (reply 16)
   ['minipage-table-cells',         runMinipageTableCells], // a box renames the ids and links in its tables' cells (reply 17, section 3)

@@ -11,12 +11,15 @@
 //   3. a target with no number that has a name: what it is called, an exhibit's title, a statement's name (#1123);
 //   4. what does not change: a heading's title, the author's own words, a numbered target;
 //   5. no warning, and the space written after the reference stays;
-//   6. the stylesheet draws the blank: a line under it, in the link's colour, for every theme.
+//   6. the stylesheet draws the blank: a line under it, in the link's colour, for every theme;
+//   7. a name that holds a reference is said whole: its words are read where the reference uses them, once the references
+//      in the name are resolved (#1138), on the page and in what other pages read (the harvest).
 // Every input here was written for this test.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { VFile } from 'vfile';
+import { buildEnscribePipeline, harvestXrefRegistry } from '../src/interpreter/index.js';
 
 const PICTURE = 'data:image/png;base64,iVBORw0KGgo=';
 const render = (body) => {
@@ -112,6 +115,42 @@ export function run() {
     const rule = (css.match(/a\.xref-blank\s*\{[^}]*\}/) ?? [''])[0];
     assert.ok(/text-decoration:\s*underline/.test(rule), `a rule for a.xref-blank: ${rule}`);
     assert.ok(!/var\(--/.test(rule), 'it uses no value of a theme');
+  });
+
+  // 7. A name that holds a reference is said whole (#1138): the reference reads the name's words once the references in it
+  //    are resolved, wherever it stands, before the target or after it.
+  const FIGURE = `<fig #fig:a src="${PICTURE}" | A dot.>`;
+  check('#1138: a reference after a heading whose title holds a reference says the title whole', () => {
+    const { html } = render(`${FIGURE}\n\n<section #sec:b | After <xref @fig:a>>\n\nSee <xref @sec:b>.`);
+    assert.equal(linkTo(html, 'sec:b'), '<a href="#sec:b" class="xref">After figure 1</a>');
+  });
+  check('#1138: a reference before that heading says it whole too', () => {
+    const { html } = render(`See <xref @sec:b>.\n\n${FIGURE}\n\n<section #sec:b | After <xref @fig:a>>\n\nWords.`);
+    assert.equal(linkTo(html, 'sec:b'), '<a href="#sec:b" class="xref">After figure 1</a>');
+  });
+  check('#1138: an exhibit\'s title that holds a reference is said whole', () => {
+    const { html } = render(`${FIGURE}\n\n<aside #box:b -numbered title="After <xref @fig:a>">\nWords in the box.\n</aside>\n\nSee <xref @box:b>.`);
+    assert.equal(linkTo(html, 'box:b'), '<a href="#box:b" class="xref">After figure 1</a>');
+  });
+  check('#1138: a title that refers to a heading whose own title holds a reference is said whole', () => {
+    const { html } = render(`See <xref @sec:c>.\n\n${FIGURE}\n\n<section #sec:b | After <xref @fig:a>>\n\nWords.\n\n<section #sec:c | On <xref @sec:b>>\n\nWords.`);
+    assert.equal(linkTo(html, 'sec:c'), '<a href="#sec:c" class="xref">On After figure 1</a>');
+  });
+  check('#1138: a title that refers to its own heading ends: the reference in it says the title without itself', () => {
+    const { html } = render('<section #sec:self | About <xref @sec:self>>\n\nSee <xref @sec:self>.');
+    assert.match(html, /<h2>About <a href="#sec:self" class="xref">About<\/a><\/h2>/);
+    assert.match(html, /See <a href="#sec:self" class="xref">About About<\/a>\./, 'the reference outside says what the heading shows');
+  });
+  check('#1138: a title that holds a citation is said whole', () => {
+    const library = '<data>\n<library bibtex |\n@book{reed2015, author={Reed, Ola}, title={Maps of Moor}, publisher={Fen Press}, year={2015}}\n>\n</data>';
+    const { html } = render(`See <xref @sec:maps>.\n\n<section #sec:maps | Maps after <cite @reed2015>>\n\nWords.\n\n${library}`);
+    assert.equal(linkTo(html, 'sec:maps'), '<a href="#sec:maps" class="xref">Maps after (Reed, 2015)</a>');
+  });
+  check('#1138: what other pages read of a target (the harvest, after the run) is its name said whole', () => {
+    const proc = buildEnscribePipeline({ embedResources: false });
+    const file = new VFile({ path: 'r.emd', value: `<meta type=article title=A />\n\n${FIGURE}\n\n<section #sec:b | After <xref @fig:a>>\n\nWords.\n` });
+    const numbered = proc.runSync(proc.parse(file), file);
+    assert.equal(harvestXrefRegistry(numbered, file).get('sec:b')?.title, 'After figure 1');
   });
 
   assert.equal(failures.length, 0, `xref-blank: ${failures.length} case(s) failed`);

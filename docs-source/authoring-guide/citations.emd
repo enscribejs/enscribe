@@ -34,7 +34,8 @@ Enscribe does not show what is inside <`<data>`>, so this example has no frame.
 
 To load a library from a file, write <`<library src=refs.bib />`> inside the <`<data>`> tag. For a
 file, you can leave the format out: Enscribe tells it from the file. You can have several libraries,
-in different formats.
+in different formats. If two works have the same key, Enscribe uses the later one and says so in the
+terminal; the page shows no warning.
 
 Enscribe loads a library only from inside a <`<data>`> tag. If it finds one anywhere else, it shows
 a warning on the page and in the terminal where you run Enscribe.

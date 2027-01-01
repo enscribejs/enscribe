@@ -20,6 +20,8 @@ import { VOID_ELEMENTS } from '../core/tag-forms.js'
 import { keepsWordsAsWritten } from '../core/dsl-registry.js'
 import { declined, MARKDOWN_QUOTATION, MARKDOWN_ITEM, LINE_OF_TEXT, notReadWords, noOpenerWords } from './reader-states.js'
 import { quotedValue } from './quoted-value.js'
+import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
+import { longestSign } from '../core/tagname-sigil-map.js'
 
 const LT = 60
 const GT = 62
@@ -28,6 +30,9 @@ const PIPE = 124
 const HASH = 35
 const DQUOTE = 34
 const SQUOTE = 39
+const DOLLAR = 36
+const GRAVE = 96
+const CARET = 94
 
 const isAsciiAlpha = (code) => (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
 const isNameChar = (code) => code !== null && (isAsciiAlpha(code) || (code >= 48 && code <= 57) || code === 45 || code === 95 || code === 58 || code === 46)
@@ -671,6 +676,13 @@ export function makeTypedTagText({ places, reading, sigils = true }) {
     let sign = 0
     let depth = 0
     let found = null
+    // A formula or code sign: its character, the run read, the sign's length, and the closing run read.
+    let signChar = 0
+    let run = 0
+    let signLength = 0
+    let closing = 0
+    // The pieces of a sign shown as typed over lines: each line's part is a token of its own, the line ending between.
+    const pieces = []
     return start
     function start(code) {
       if (code !== LT || !places) return nok(code)
@@ -683,6 +695,10 @@ export function makeTypedTagText({ places, reading, sigils = true }) {
       if (code === SLASH && !closer) { closer = true; effects.consume(code); return afterLt }
       // A heading sign, where the signs are read (in a strict mode that turns them off, `<#` is words by the mode).
       if (code === HASH && !closer && sigils) { sign++; effects.consume(code); return hashes }
+      // A formula or code sign, and a note's sign, are asked of the place as their tags are (shorthand-syntax.md,
+      // "A sign"; reply 91 to session 41, (A)).
+      if ((code === DOLLAR || code === GRAVE) && !closer && sigils) { signChar = code; return signRun(code) }
+      if (code === CARET && !closer && sigils) { effects.consume(code); return noteSign }
       if (!isAsciiAlpha(code)) return nok(code)
       name.push(code)
       effects.consume(code)
@@ -694,6 +710,35 @@ export function makeTypedTagText({ places, reading, sigils = true }) {
       const why = declined(places, 'section', inALine(holdersAt(self, reading, at)))
       if (!why) return nok(code)
       found = { ...why, closer: false, heading: true }
+      return rest(code)
+    }
+    function signRun(code) {
+      if (code === signChar) { run++; effects.consume(code); return signRun }
+      const sign = longestSign(signChar, run)
+      if (!sign) return nok(code)
+      const why = declined(places, sign.tagname, inALine(holdersAt(self, reading, at)))
+      if (!why) return nok(code)
+      found = { ...why, closer: false, name: sign.tagname }
+      signLength = sign.length
+      return signBody(code)
+    }
+    // To the sign's own closer on its line, the run of its length and a `>`, as the sign reads: its words are kept.
+    function signBody(code) {
+      if (code === null) return nok(code)
+      if (markdownLineEnding(code)) return typedLineEnding(effects, pieces, code, signBody, nok)
+      if (code === signChar) { closing = 0; return closingRun(code) }
+      effects.consume(code)
+      return signBody
+    }
+    function closingRun(code) {
+      if (code === signChar) { closing++; effects.consume(code); return closingRun }
+      if (code === GT && closing >= signLength) { effects.consume(code); return done }
+      return signBody(code)
+    }
+    function noteSign(code) {
+      const why = declined(places, FOOTNOTE_SIGIL_TAGNAME, inALine(holdersAt(self, reading, at)))
+      if (!why) return nok(code)
+      found = { ...why, closer: false, name: FOOTNOTE_SIGIL_TAGNAME }
       return rest(code)
     }
     function letters(code) {
@@ -721,7 +766,82 @@ export function makeTypedTagText({ places, reading, sigils = true }) {
     function done(code) {
       const token = effects.exit('enscribeTypedTag')
       const name = found.heading ? 'heading' : found.name
-      token._enscribeNotRead = { ...found, name, words: found.closer ? noOpenerWords(found.name) : notReadWords(found, name, places) }
+      markPieces([...pieces, token], { ...found, name, words: found.closer ? noOpenerWords(found.name) : notReadWords(found, name, places) })
+      return ok(code)
+    }
+  }
+}
+
+/**
+ * A line ending inside words shown as typed over a paragraph's lines: the line's piece ends, the line ending is a token of
+ * its own (as micromark asks of every one in a line's words), and the next line's piece begins at its first character.
+ * A line with nothing on it is a blank line, which ends the paragraph: there the words have no closer, `nok`.
+ */
+function typedLineEnding(effects, pieces, code, next, nok) {
+  pieces.push(effects.exit('enscribeTypedTag'))
+  effects.enter('lineEnding')
+  effects.consume(code)
+  effects.exit('lineEnding')
+  return function pieceStart(c) {
+    if (c === null || markdownLineEnding(c)) return nok(c)
+    effects.enter('enscribeTypedTag')
+    return next(c)
+  }
+}
+
+/** The pieces of words shown as typed: the first carries its run warning, the later ones are the same words, silent. */
+function markPieces(tokens, why) {
+  tokens.forEach((token, index) => { token._enscribeNotRead = index === 0 ? why : { ...why, silent: true } })
+}
+
+/**
+ * In a line's words: Markdown's `$$ … $$`, the sign `<$$` written Markdown's way, where the place declines
+ * the tag it stands for, as it declines the sign (shorthand-syntax.md, "A sign"): read as typed, to its closing `$$`,
+ * marked for the warning. Tried before the reader of `$$` (syntax.js, tokenizeDisplayDollars), which is left to read it
+ * everywhere else. It may run over its paragraph's lines, in pieces; a `$$` with no closing `$$` in its paragraph is left to
+ * that reader.
+ */
+export function makeTypedDollarsText({ places, reading }) {
+  return { name: 'enscribeTypedDollarsText', tokenize }
+  function tokenize(effects, ok, nok) {
+    const self = this
+    const at = self.now().offset
+    let run = 0
+    let closing = 0
+    let found = null
+    let tagname = ''
+    const pieces = []
+    return start
+    function start(code) {
+      if (code !== DOLLAR || !places || self.previous === DOLLAR) return nok(code)
+      effects.enter('enscribeTypedTag')
+      return opening(code)
+    }
+    function opening(code) {
+      if (code === DOLLAR) { run++; effects.consume(code); return opening }
+      // Exactly two: one `$` and three or more are remark-math's, as the reader of `$$` leaves them.
+      const sign = run === 2 ? longestSign(DOLLAR, 2) : null
+      if (!sign) return nok(code)
+      tagname = sign.tagname
+      found = declined(places, tagname, inALine(holdersAt(self, reading, at)))
+      if (!found) return nok(code)
+      return body(code)
+    }
+    function body(code) {
+      if (code === null) return nok(code)
+      if (markdownLineEnding(code)) return typedLineEnding(effects, pieces, code, body, nok)
+      if (code === DOLLAR) { closing = 0; return closingRun(code) }
+      effects.consume(code)
+      return body
+    }
+    function closingRun(code) {
+      if (code === DOLLAR) { closing++; effects.consume(code); return closingRun }
+      if (closing === 2) return done(code)
+      return body(code)
+    }
+    function done(code) {
+      const token = effects.exit('enscribeTypedTag')
+      markPieces([...pieces, token], { ...found, closer: false, name: tagname, words: notReadWords(found, tagname, places) })
       return ok(code)
     }
   }

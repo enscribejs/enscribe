@@ -421,7 +421,9 @@ a new warning, or after which a script that calls the package must change.
   closing tag written in backticks is words. Before, the first closing tag of the name closed the outer tag. A line of
   text, the words of a paragraph, a heading or a table cell, reads only what a line holds: a `<title>`, `<config>` or
   `<meta>` in a sentence or a table cell, and a section tag or a heading sign in a sentence, are shown as typed, with a
-  run warning. Before, a `<title>` in a sentence showed on no page, and a `<config>` in a sentence was used.
+  run warning. Before, a `<title>` in a sentence showed on no page, and a `<config>` in a sentence was used. A sign is
+  read where its tag is: `<$$ … $$>` or `$$ … $$` inside a bold, a caption or a title is shown as typed, as `<math>`
+  there is, and `<^ …>` inside a note, as `<note>` there is. Before, the sign was read wherever it stood.
 - A document's title and subtitle in its `<meta>` can hold mathematics, emphasis, code and links, read as the text's words are.
 - A `<title>` you write is shown: one at the top of the file outside its `<meta>`, or before the first chapter, heads the page, and one on a line of the `<meta>` with another tag is shown too, as a chapter whose file writes one so is headed by it. A section or a chapter kept in its own file, with no title in its file's `<meta>`, takes the `<title>` at the top of its file as its title. A second title stands under the first, and the run says so (`meta:second-title`), as for two written in the `<meta>`. In 0.5.1, such a title was on no page, and only the tab showed it.
 - A file's own title is the one in its `<meta>`: a file with no title there is not named by the title of a figure, a box or a Quarto callout in it. Its tab says its file's name, and a website's page takes its menu label. A `<book-part-title>` in a file's `<meta>`, which the page shows as its heading, is its tab's title too. Before, the first `<title>` anywhere in the file named the tab and the page.

@@ -150,6 +150,12 @@ export function run() {
     assert.match(got.body, /<b>a \$\$x\^2\$\$ b<\/b>/, got.body);
     assert.ok(got.warnings.some((w) => w.startsWith('1:10 display-math — not read inside <b>')), got.warnings.join(' | '));
   });
+  check('Markdown\'s $$ over lines in a bold is shown as typed, with one run warning', () => {
+    const got = render('<b>\n$$\nx^2\n$$\n</b>\n');
+    assert.ok(!got.body.includes('<display-math>'), got.body);
+    assert.ok(/\$\$\s*x\^2\s*\$\$/.test(got.body), got.body);
+    assert.equal(got.warnings.filter((w) => w.includes('display-math — not read')).length, 1, got.warnings.join(' | '));
+  });
   check('a display sign in a paragraph is a display, as before', () => {
     const got = render('Words <$$ x^2 $$> more.\n');
     clean(got);

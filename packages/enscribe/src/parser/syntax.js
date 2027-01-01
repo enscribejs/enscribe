@@ -5,13 +5,13 @@
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
 import { factorySpace } from 'micromark-factory-space'
 import { makeHeldParagraph } from './held-paragraph.js'
-import { SIGIL_TO_TAGNAME, TAGNAME_TO_SIGIL, FOOTNOTE_SIGN, ITEM_SIGNS, SHORTCUT_SIGNS, SHORTCUT_BRACES } from '../core/tagname-sigil-map.js'
+import { SIGIL_TO_TAGNAME, TAGNAME_TO_SIGIL, FOOTNOTE_SIGN, ITEM_SIGNS, SHORTCUT_SIGNS, SHORTCUT_BRACES, longestSign } from '../core/tagname-sigil-map.js'
 import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
 import { VOID_ELEMENTS } from '../core/tag-forms.js'
 import { keepsWordsAsWritten, holdsMathematics } from '../core/dsl-registry.js'
 import { standsInBackticks } from './in-backticks.js'
 import { quotedValue } from './quoted-value.js'
-import { makeLongFormContainer, indentedContainer, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, recordDocument, nonLazyLine } from './long-form-container.js'
+import { makeLongFormContainer, indentedContainer, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, makeTypedDollarsText, recordDocument, nonLazyLine } from './long-form-container.js'
 
 /**
  * The one close rule of every construct the finder claims: its source ends at its closer
@@ -71,11 +71,7 @@ const NO_TAGS = new Set()
  * @returns {string | undefined}
  */
 function sigilTagname(char, count) {
-  for (let n = count; n > 0; n--) {
-    const tagname = SIGIL_TO_TAGNAME[String.fromCharCode(char).repeat(n)]
-    if (tagname) return tagname
-  }
-  return undefined
+  return longestSign(char, count)?.tagname
 }
 
 const LT = 60         // <
@@ -244,7 +240,8 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
       // they are TeX shortcuts, not part of the sigil register (#36 design call).
       ...Object.fromEntries([...SHORTCUT_CHARS].map((char) => [char, [{ tokenize: tokenizeShortcutTag }]])),
       // Markdown's display `$$ … $$` (#1011): tried before remark-math's formula in the line, which keeps `$`.
-      ...(displayDollars ? { [DOLLAR]: [{ tokenize: tokenizeDisplayDollars }] } : {}),
+      // Asked of its place first, as the sign `<$$` is (long-form-container.js, makeTypedDollarsText).
+      ...(displayDollars ? { [DOLLAR]: [makeTypedDollarsText({ places, reading }), { tokenize: tokenizeDisplayDollars }] } : {}),
     },
   }
 }

@@ -252,11 +252,10 @@ The rules that follow from it:
 
 - **A bad setting is warned about only.** A setting is a `<config>` key, or an attribute
   that picks one of several forms for an element that is otherwise correct: a reference's `format`, a
-  citation's `style`, a note's `position`. A setting a tag does not know, on any tag as on `<config>`
-  (`<fig src=cup.png widht=50%>`), a value the setting does not accept, or a form it cannot give for that
-  element (a number asked of a target that has none) gets one run warning, in the same words on every tag,
-  naming the settings the tag takes (reply 40-117). The unknown key of a `<config>` or a `<meta>` is
-  dropped, another tag's is left unread, or the default applies, and no page warning shows (#401, #561). A few `<config>` keys decide
+  citation's `style`, a note's `position`. A `<config>` key the gate does not know, a value the
+  setting does not accept, or a form it cannot give for that element (a number asked of a target that
+  has none) gets one run warning. The unknown key is dropped or the default applies, and
+  no page warning shows (#401, #561). A few `<config>` keys decide
   how the source is read rather than how it looks (`strict-mode`, which chooses the registers read,
   is one): a bad value there also gets only the warning, and the page shows the source as the default
   reads it. A value that was warned about is no setting at all (#529), so every reader applies its

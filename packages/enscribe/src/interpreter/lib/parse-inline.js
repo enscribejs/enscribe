@@ -48,14 +48,17 @@ function cellWords() {
  * the first time a cell of that mode is read. Where the reading says where the words stand (a Markdown table's cell:
  * `places`, the record it made of them, interpreter.md §3.1.5; a cell of a table written in HTML, the record its reader
  * made, #968), what is read from them stands there, before their tags' words are read (#524). A data table's reader
- * does not say where a cell stands (and its rows may be another file's): then what is read has no place.
+ * does not say where a cell stands (and its rows may be another file's): then what is read has no place, and it
+ * carries the file the cell's words stand in, where the reader gives it as `places` (a string; #1087).
  *
  * @param {object} words - remarkRecursiveContent's options (tagWordsOptions)
- * @returns {(text: string, file?: object, places?: Array<object>) => object} the root read from `text`
+ * @returns {(text: string, file?: object, places?: Array<object>|string) => object} the root read from `text`
  */
 export function cellWordsReaderOf(words) {
   const readWords = remarkRecursiveContent(words);
   const readers = new Map();
+  // `places`, where the cell's words stand: the record of their places, or, for a data table's cell, the file they stand
+  // in alone, with no line (a string; #1087): what is read then has no place, and carries that file (withoutPlaces).
   const read = (text, file = null, places = null) => {
     const mode = file?.data?.[ENSCRIBE_STRICT_MODE] ?? 'off';
     if (!readers.has(mode)) {
@@ -74,11 +77,12 @@ export function cellWordsReaderOf(words) {
       reading?.holders.pop();
     }
     words.recover?.(tree, reader, text);
-    if (places?.length) placeIn(tree.children ?? [], places);
+    const record = Array.isArray(places) && places.length > 0 ? places : null;
+    if (record) placeIn(tree.children ?? [], record);
     readWords(tree, file);
     // A Markdown table in a tag's words in the cell (a note in a data table's cell, its value over lines) is read so too.
     readMarkdownCells(tree, read, file);
-    if (!places?.length) withoutPlaces(tree.children ?? []);
+    if (!record) withoutPlaces(tree.children ?? [], typeof places === 'string' ? places : '');
     return tree;
   };
   return read;
@@ -90,8 +94,9 @@ export function cellWordsReaderOf(words) {
  *
  * @param {object} words - remarkRecursiveContent's options (tagWordsOptions)
  * @param {object} gate - enscribeNormalizeToCanonical's options
- * @returns {(text: string, file?: object, places?: Array<object>) => Array<object>} canonical inline mdast (phrasing)
- *   nodes, placed by `places` where they are given, else with no places
+ * @returns {(text: string, file?: object, places?: Array<object>|string) => Array<object>} canonical inline mdast
+ *   (phrasing) nodes, placed by `places` where they are a record, else with no places, each carrying the file `places`
+ *   names where it is one (a data table's cell; #1087)
  */
 export function cellReaderOf(words, gate) {
   const read = cellWordsReaderOf(words);

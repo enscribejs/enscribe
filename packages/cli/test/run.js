@@ -50,7 +50,6 @@ import { run_tests as runEmbeddedAssetTests } from './embedded-asset.test.js';
 import { run_tests as runFreshEngineTests } from './fresh-engine.test.js';
 import { run_tests as runBuildLiveTests } from './build-live.test.js';
 import { run_tests as runDeliveryModesTests } from './delivery-modes.test.js';
-import { run_tests as runSaveFailureSaidTests } from './save-failure-said.test.js';
 import { run_tests as runStaticWebsiteTests } from './static-website.test.js';
 import { run_tests as runPageAddressTests } from './page-address.test.js';
 import { run_tests as runSiteSettingsTests } from './site-settings.test.js';
@@ -166,7 +165,6 @@ try {
   runEmptyBookTests(); // #931: a book with no chapters yet, as separate pages, is its cover
   runQuietTests(); // #738: no package Enscribe loads asks for Node's own punycode; a quiet render prints nothing
   await runDeliveryModesTests(); // #369: delivery-modes regression matrix + offline render/editor (async: Tier 2 browser)
-  await runSaveFailureSaidTests(); // #1111: a save that fails is said beside the control, and the next Save asks where (Tier 2)
   await runStaticWebsiteTests(); // #246/#278: enscribe build (static website — dir-per-page)
   await runPageAddressTests(); // #939, #1089: a built page stands where its file stands in the site's folder
   await runSiteSettingsTests(); // a website's main file's settings reach its pages; the website's own four are said on a page

@@ -175,8 +175,19 @@ function exitTableContent(token) {
 
 function enterEnscribeTag(token) {
   // Push a minimal stub; exitEnscribeTag fills in the real fields. `_pieces` gathers the tag's lines and line
-  // endings as the finder cut them, for its record of where its words stand (#524).
-  this.enter({ type: 'enscribeTag', _pieces: [] }, token)
+  // endings as the finder cut them, for its record of where its words stand (#524). A tag whose words the one reading
+  // reads (words-as-content.js) gathers them as children, and its pieces are its opener's and its closer's.
+  const node = { type: 'enscribeTag', _pieces: [] }
+  if (token._enscribeWordsRead) {
+    node.children = []
+    node._words = wordsRange(token)
+  }
+  this.enter(node, token)
+}
+
+/** Where a tag's words read in the one reading stand (words-as-content.js): their offsets, and where they begin. */
+function wordsRange(token) {
+  return { from: token._enscribeWordsStart.offset, to: token._enscribeWordsEnd.offset, start: point(token._enscribeWordsStart) }
 }
 
 /**
@@ -214,6 +225,21 @@ function exitEnscribeTag(token) {
   // tag's pipe content or a sign's title the grammar keeps it as typed, and the
   // prose reading of that content comes here (#799).
   if (source[0] === '^' || source[0] === '_') {
+    // Its words read in the one reading (words-as-content.js): the tag keeps the children that reading made.
+    if (token._enscribeWordsRead) {
+      const words = node.children
+      const { start } = node._words
+      delete node._words
+      buildShortcutNode(node, source)
+      keepRead(node, words, start)
+      node.constructs = [
+        { kind: 'sign', start: point(token.start), end: start },
+        { kind: 'words', start, end: point(token._enscribeWordsEnd) },
+        { kind: 'sign', start: point(token._enscribeWordsEnd), end: point(token.end) },
+      ]
+      this.exit(token)
+      return
+    }
     buildShortcutNode(node, source)
     // With no closing brace, its opening is the error, as a tag's with no closer is (#815).
     if (node.subtype === 'unterminated-shortcut') {
@@ -306,9 +332,17 @@ function exitEnscribeTag(token) {
     return
   }
 
+  // Its words read in the one reading (words-as-content.js): the grammar reads its opener and its closer, one space for
+  // its words between (its pieces are theirs), and the tag keeps the children that reading made (keepReadWords).
+  if (token._enscribeWordsRead) {
+    keepReadWords(this, node, token, pieces)
+    this.exit(token)
+    return
+  }
+
   try {
     // `contentAt`: where the grammar began reading the tag's words, in `parseSource` (#524).
-    const { typedContent, contentAt, ...parsed } = peggyParse(parseSource)
+    const { contentAt, ...parsed } = peggyParse(parseSource)
     // Markdown's marks recorded on the tag while it was open (a quotation's `>` on its later lines) are its too.
     const marks = node.constructs ?? []
     Object.assign(node, parsed)
@@ -334,9 +368,6 @@ function exitEnscribeTag(token) {
       if (node.contentHandler === 'default' && node.content !== null) {
         node.isOpaqueContent = false
       }
-      // Pipe content that is never read as prose is kept as typed (#482, Q6): no escape, shortcut or span
-      // in it means anything, so the grammar's reading of them is put aside.
-      if (node.contentHandler !== 'default' && typedContent !== undefined) node.content = typedContent
       if (node.contentHandler === 'code-block' && typeof node.content === 'string') keepTextAfterOpener(node)
     }
     // Its words, from where they begin to where its closer begins.
@@ -353,6 +384,52 @@ function exitEnscribeTag(token) {
     node.error = err.message
   }
   this.exit(token)
+}
+
+/**
+ * A short form whose words the one reading read (words-as-content.js): the grammar reads what the tag's pieces hold, its
+ * opener and its closer with no words between, for its name and settings, each part placed in the file by the pieces;
+ * the tag keeps the children the one reading made of its words (recursive-content-spec.md, "A tag's words are read
+ * once"), as a box does (keepChildren). Its words are marked for the editor from where they begin to where its closer
+ * begins. A tag the grammar cannot read is an error, as any is, written as typed.
+ */
+function keepReadWords(context, node, token, pieces) {
+  const words = node.children
+  delete node._words
+  const from = token._enscribeWordsStart
+  const to = token._enscribeWordsEnd
+  const opener = pieces.filter((piece) => piece.start.offset < from.offset)
+  const closer = pieces.filter((piece) => piece.start.offset >= to.offset)
+  const openerText = opener.map((piece) => piece.text).join('')
+  // The footnote sign's opening is read as `<note |`, as its words read in a string are (exitEnscribeTag).
+  const openerSource = openerText.startsWith('<^') ? `<${FOOTNOTE_SIGIL_TAGNAME} |` + openerText.slice(2) : openerText
+  const shift = openerSource.length - openerText.length
+  // One space stands for the words, so a sign's opening and its closer stay two (`<##`, `##>`).
+  const closerAt = openerSource.length + 1
+  try {
+    const { contentAt, ...parsed } = peggyParse(`${openerSource} ${closer.map((piece) => piece.text).join('')}`)
+    const marks = node.constructs ?? []
+    Object.assign(node, parsed)
+    const parts = parsed.constructs ?? []
+    const inCloser = (offset) => offset >= closerAt
+    const back = (p) => ({ ...p, offset: p.offset - closerAt })
+    const openerRecord = recordOf(opener)
+    node.constructs = [
+      ...marks,
+      ...(shift ? [{ kind: 'sign', start: placeAt(openerRecord, 0), end: endAt(openerRecord, 2) }] : []),
+      ...partsInFile(parts.filter((part) => !inCloser(part.start.offset)), openerRecord, shift),
+      ...(words.length ? [{ kind: 'words', start: point(from), end: point(to) }] : []),
+      ...partsInFile(parts.filter((part) => inCloser(part.start.offset)).map((part) => ({ ...part, start: back(part.start), end: back(part.end) })), recordOf(closer), 0),
+    ]
+    const values = valuePlacesOf(parts.filter((part) => !inCloser(part.start.offset)), openerRecord, shift)
+    if (values) node.valuePlaces = values
+    node.contentHandler = getContentHandler(node.tagname)
+    keepRead(node, words, words.length ? point(from) : null)
+  } catch (err) {
+    node.type = 'enscribeTagError'
+    node.source = context.sliceSerialize(token)
+    node.error = err.message
+  }
 }
 
 // ─── Markdown's marks (#815; source-constructs.md) ─────────────────────────
@@ -666,6 +743,8 @@ function enterEnscribeLongFormTag(token) {
       // A long form over lines is read as a container (long-form-container.js): the reading of its lines stands in it
       // while it is open, and it takes its usual shape when it ends (containerWords, below).
       ...(token._container ? { children: [], _container: true } : {}),
+      // A long form in a line whose words the one reading reads (words-as-content.js) gathers them as children.
+      ...(token._enscribeWordsRead ? { children: [], _words: wordsRange(token) } : {}),
     },
     token,
   )
@@ -748,6 +827,9 @@ function exitLineEnding(token) {
   // addition to our own enscribe-specific handling.
   const node = this.stack[this.stack.length - 1]
 
+  // Case 0: a line ending of a tag's words read in the one reading, between two of their blocks: theirs, not the tag's.
+  if (node?.type === 'enscribeTag' && node._words && token.start.offset >= node._words.from && token.start.offset < node._words.to) return
+
   // Case 1: inside a long-form enscribe tag — append \n to node.content, and say where it stands.
   if (node?.type === 'enscribeTag' && node.form === 'long' && !node._hasClose && !node._inOpener) {
     node.contentPlaces.push({ at: node.content.length, ...point(token.start) })
@@ -805,7 +887,8 @@ function exitEnscribeLongFormClose(token) {
   const close = text.indexOf('>', open)
   if (node.constructs && open !== -1 && close !== -1) {
     const at = (i) => ({ ...point(token.start), column: token.start.column + i, offset: token.start.offset + i })
-    if (node.contentPlaces?.length && node.content) node.constructs.push({ kind: 'words', start: placeAt(node.contentPlaces, 0), end: at(open) })
+    if (node._words && node.children?.length) node.constructs.push({ kind: 'words', start: node._words.start, end: at(open) })
+    else if (node.contentPlaces?.length && node.content) node.constructs.push({ kind: 'words', start: placeAt(node.contentPlaces, 0), end: at(open) })
     node.constructs.push(
       { kind: 'bracket', start: at(open), end: at(open + 2) },
       { kind: 'tag-name', start: at(open + 2), end: at(close) },
@@ -820,6 +903,11 @@ export const NO_CLOSING_TAG = 'long-form tag has no closing tag'
 
 function exitEnscribeLongFormTag(token) {
   const node = this.stack[this.stack.length - 1]
+  // A long form in a line whose words the one reading read keeps the children it made of them (words-as-content.js).
+  if (node._words) {
+    keepRead(node, node.children, node.children.length ? node._words.start : null)
+    delete node._words
+  }
   // A closed box whose words are read as Enscribe keeps what the one reading read of its lines (shorthand-syntax.md, "A
   // long form whose closer starts a later line": "What is read is kept"; design-one-reading-1.md, (A)). A box left open
   // gives its words as a string: its lines were read inside it, and the recovery reads them again where it stands, as
@@ -854,17 +942,27 @@ function exitEnscribeLongFormTag(token) {
  * that they are read, recursive-content.js).
  */
 function keepChildren(node, token) {
-  node.content = node.children
-  delete node.children
   delete node._container
-  delete node.contentPlaces
   node._hasClose = true
-  node.isOpaqueContent = false
-  node.contentRead = true
   // Where its words begin, where it has any: the box's own reading of its first line, as the record of its words said
   // it (containerWords). Its closing line marks its words from there for the editor (exitEnscribeClosingLine).
   const words = typeof token._enscribeWords === 'function' ? token._enscribeWords() : token._enscribeWords ?? []
-  if (words.some(({ text }) => text.length > 0)) Object.defineProperty(node, '_wordsStart', { value: { ...words[0].start }, configurable: true })
+  keepRead(node, node.children, words.some(({ text }) => text.length > 0) ? { ...words[0].start } : null)
+}
+
+/**
+ * A tag keeps the children the one reading made of its words, a box's lines or a tag's words in a line (recursive-content-
+ * spec.md, "A tag's words are read once"): they are its content, each in its place in the file, so it carries no record
+ * of where its words stand, and the reading of a tag's words reads no string for it (`contentRead`). `start`, where its
+ * words begin, is where the editor's list marks them from; null where it has none.
+ */
+function keepRead(node, words, start) {
+  node.content = words
+  delete node.children
+  delete node.contentPlaces
+  node.isOpaqueContent = false
+  node.contentRead = true
+  if (start) Object.defineProperty(node, '_wordsStart', { value: start, configurable: true })
 }
 
 /**

@@ -127,9 +127,8 @@ export const ENSCRIBE_LISTED_ADDRESSES   = 'enscribeListedAddresses';
 // knows it is processing a minipage body — where @src/<data> external pulls are
 // forbidden — and is a no-op on every normal document run (flag absent).
 // ENSCRIBE_MINIPAGE_DEPTH is the nesting depth carried into each sealed sub-run so a
-// minipage-in-a-minipage chain is bounded (each sub-run starts a fresh
-// recursive-content MAX_DEPTH, so nesting needs its own counter — the master's
-// loop-guard role).
+// minipage-in-a-minipage chain is bounded (each sub-run is a fresh parse, so
+// nesting needs its own counter — the master's loop-guard role).
 export const ENSCRIBE_MINIPAGE_SUBRUN    = 'enscribeMinipageSubrun';
 export const ENSCRIBE_MINIPAGE_DEPTH     = 'enscribeMinipageDepth';
 // #318: the render-time `<a {slug}>` internal-link resolver. The website BUILDER (static or live)

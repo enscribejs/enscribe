@@ -17,25 +17,26 @@ const flags = (html, tag) => [...html.matchAll(new RegExp(`<${tag}>\\?\\?(?:tag|
   .map((m) => m[1].replace(/&#x3C;/g, '<').replace(/&#x26;/g, '&').replace(/&quot;/g, '"'));
 
 export function run() {
-  // ── An unknown escape and a tag left open: each a flag on the page and a warning with its place ──
+  // ── An empty shortcut and a tag left open: each a flag on the page and a warning with its place. (A backslash before
+  //    a letter is no error since one-reading (B): it is a backslash, in a tag's words too; reply 100 to session 41.) ──
   {
     const { html, messages } = runOf(L(
       'Words.',
       '',
-      'First <aside | She wrote \\q here.> and then.',
+      'First <aside | She wrote ^{} here.> and then.',
       '',
       'Second <b | unclosed',
     ));
     const parse = said(messages, 'parse-error');
     const tag = said(messages, 'tag-error');
-    assert.equal(parse.length, 1, `one warning for the unknown escape: ${JSON.stringify(messages.map((m) => [m.ruleId, m.reason]))}`);
+    assert.equal(parse.length, 1, `one warning for the empty shortcut: ${JSON.stringify(messages.map((m) => [m.ruleId, m.reason]))}`);
     assert.equal(tag.length, 1, `one warning for the tag left open: ${JSON.stringify(messages.map((m) => [m.ruleId, m.reason]))}`);
-    assert.deepEqual([parse[0].line, parse[0].column], [3, 26], 'the escape\'s warning stands where `\\q` stands');
+    assert.deepEqual([parse[0].line, parse[0].column], [3, 26], 'the shortcut\'s warning stands where `^{}` stands');
     assert.deepEqual([tag[0].line, tag[0].column], [5, 8], 'the open tag\'s warning stands where `<b |` stands');
     assert.equal(parse[0].fatal, false, 'a warning, as every mistake the page still shows');
-    assert.deepEqual(flags(html, 'parse-error'), [parse[0].reason], 'the escape\'s warning says what its flag says');
+    assert.deepEqual(flags(html, 'parse-error'), [parse[0].reason], 'the shortcut\'s warning says what its flag says');
     assert.deepEqual(flags(html, 'tag-error'), [tag[0].reason], 'the open tag\'s warning says what its flag says');
-    console.log('PASS: handlers/parser-errors — an unknown escape and a tag left open: a flag and a warning each, at its place, in the same words');
+    console.log('PASS: handlers/parser-errors — an empty shortcut and a tag left open: a flag and a warning each, at its place, in the same words');
   }
 
   // ── A long form left open on its own line ──

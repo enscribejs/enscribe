@@ -1,7 +1,7 @@
 A parse error inside a tag that has a markdown idiom.
 
-Alpha <b | charlie \z delta> bravo.
+Alpha <b | charlie ^{} delta> bravo.
 
-<section | A title with \z in it>
+<section | A title with ^{} in it>
 
 Body.

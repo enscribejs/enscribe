@@ -30,9 +30,9 @@ The construct determines which type applies:
 | Region | Type | Escape behavior |
 |--------|------|-----------------|
 | Prose outside any construct | Prose | Escape rules apply (via remark/CommonMark) |
-| Named-tag content (after `\|`) | Prose | Escape rules apply |
-| Hash sigil-tag content (`<#...#>`) | Prose | Escape rules apply |
-| Footnote sigil content (`<^ ...>`) | Prose | Escape rules apply (desugars to `<note \| …>` pipe content, #416) |
+| Named-tag content (after `\|`) | Prose | Escape rules apply, as in prose outside any construct |
+| Hash sigil-tag content (`<#...#>`) | Prose | Escape rules apply, as in prose outside any construct |
+| Footnote sigil content (`<^ ...>`) | Prose | Escape rules apply, as in prose outside any construct (desugars to `<note \| …>` pipe content, #416) |
 | Math sigil content (`<$...$>`, `<$$...$$>`) | Opaque | No escape processing |
 | Code sigil content (`` <`...`> ``, `` <```...```> ``) | Opaque | No escape processing |
 | DSL-tag content (`<csv>...</csv>`, `<math>...</math>`, etc.) | Opaque | No escape processing |
@@ -42,7 +42,7 @@ The construct determines which type applies:
 
 The rule is: if a region is parsed as prose by enscribe, escape rules apply. If a region is preserved verbatim for an embedded language, escape rules do not apply — the embedded language has its own conventions.
 
-**Prose outside named-tag constructs** is handled entirely by remark (CommonMark). Enscribe adds no special escape processing there — remark already handles `\<`, `\>`, `\|`, `\*`, `\\`, and all other CommonMark escapes. The escape rules described in this document also apply to tag content: named-tag content and hash sigil-tag content. There the grammar finds the escapes (each `\X` is one unit of the tag's extent, and an `X` that is not punctuation gets a page warning), and the escape itself is read once, by the parse that reads the content as prose (§"How enscribe and remark cooperate").
+**Prose outside named-tag constructs** is handled entirely by remark (CommonMark). Enscribe adds no special escape processing there — remark already handles `\<`, `\>`, `\|`, `\*`, `\\`, and all other CommonMark escapes. The same rules apply to a tag's prose words (named-tag content, a heading sign's and the footnote sign's words, a shortcut's), which the one reading of the file reads where the tag stands, by the same rule (`recursive-content-spec.md`, "A tag's words are read once"): the tag finder reads each `\X` as one unit of the tag's extent, and the escape itself is read once, by CommonMark's rule. A backslash before a character that is not punctuation is a backslash, in a tag's words as everywhere (reply 100 to session 41, yes to question 1 of `design-one-reading-2.md`: "A short form's words follow the same rule as all other words").
 
 ## Opaque inline spans within prose content
 
@@ -55,7 +55,7 @@ These spans embed notation that carries its own backslash conventions: LaTeX com
 
 The opening delimiter must be balanced by a closing delimiter before the content's terminating `>`. An unbalanced delimiter is treated as a literal character — a lone `$` used as currency stays literal, and `$5 … $10` round-trips unchanged. To force a literal delimiter where a span would otherwise open, escape it: `\$` and `` \` `` pass through to remark as markdown literals and no span opens.
 
-A `^{…}` / `_{…}` shortcut is no exception: the grammar keeps it as typed (#799), so a span inside its braces is read whole, as anywhere in the content.
+A `^{…}` / `_{…}` shortcut is no exception: the finder keeps it as typed (#799), so a span inside its braces is read whole, as anywhere in the content.
 
 A heading sign's body was excluded until #796, and a span holding a backslash there was read as escapes (`<# The $\alpha$ test #>` showed an unknown-escape error). It is now read by the named-tag content rule with the sign's closer (`shorthand-syntax.md`, "Closing rules — Short form"): spans and nested math or code signs are read whole, and a `>` outside them is a character of the title.
 
@@ -71,19 +71,17 @@ Recognition is a scan inside the named-tag content rule, not a separate pass. Th
 
 A span with no backslash emits a string byte-identical to what plain prose characters would produce; the only behavioral effect is that backslash-bearing spans are preserved rather than escape-processed.
 
-## Strict mode
+## An escape that escapes nothing
 
-`\X` where `X` is not a recognized special character is an error. The parser produces an `enscribeParseError` node (subtype `unknown-escape-sequence`; the node shape is defined canonically in `notes/specs/recursive-content-spec.md` §"The `enscribeParseError` node shape") and continues. The error renders as visible warning text in the output document, making the mistake unmissable.
+`\X` where `X` is not ASCII punctuation is a backslash and `X`, as CommonMark reads it, in every prose region: at the top of a file, in a box's lines and in a tag's words alike. A backslash at the end of a line is a line break, as in CommonMark. (Until one-reading (B), a short form's words alone made such an escape an `enscribeParseError` of kind `unknown-escape-sequence`, shown as an error on the page, because the grammar read those words and no others. Ariel, 30 December 2026: "The parsing rule shoudl apply to ALL tags everywhere."; reply 100 to session 41 applied it here.)
 
-This is deliberate. Silent dropping of `\` would mask author mistakes; permissive interpretation (`\x` → `x`) would forgive errors but also confuse users who expect their escapes to mean something. Strict mode catches both intentional escapes (correct usage) and accidents (visible feedback).
+A backslash just before the tag's `>` escapes it (`\>` is a literal `>`, #482), so it does not end the tag there: the tag runs on to its next unescaped `>`, or, if there is none, to the end of the document, like any unclosed tag (`DESIGN.md`, "unclosed tags terminate at EOF").
 
-A backslash just before the tag's `>` escapes it (`\>` is a literal `>`, #482), so it does not end the tag there: the tag runs on to its next unescaped `>`, or, if there is none, to the end of the document, like any unclosed tag (`DESIGN.md`, "unclosed tags terminate at EOF"). A backslash with nothing after it is the same error as an unknown escape: `unknown escape sequence: \`.
+The precise rule: `\X` in a tag's prose words is read as follows:
+1. If `X` is ASCII punctuation (CommonMark's escapable set, which includes the enscribe-significant `<`, `>`, `|`, `\`, `^`, `_`, `{`, `}`), `\X` is one unit: `X` does not open, close or balance anything. The one reading reads it once, giving literal `X` (#482, Q4).
+2. Otherwise the backslash is a backslash, and `X` is read as it would be without it.
 
-The precise rule: `\X` in tag content is processed as follows, in order:
-1. If `X` is ASCII punctuation (CommonMark's escapable set, which includes the enscribe-significant `<`, `>`, `|`, `\`, `^`, `_`, `{`, `}`), `\X` is one unit: `X` does not open, close or balance anything. The grammar keeps `\X` as written, and the parse that reads the content as prose reads it once, giving literal `X` (#482, Q4).
-2. Otherwise, enscribe emits an `enscribeParseError` node.
-
-The content of a raw-text tag (`<code | …>`, `<table md | …>`) has no escapes in it and makes no such node (§"Where escape rules apply").
+The content of a raw-text tag (`<code | …>`, `<table md | …>`) is kept as typed (§"Where escape rules apply").
 
 "ASCII punctuation" here is the CommonMark definition: characters in the ranges `!`–`/`, `:`–`@`, `[`–`` ` ``, `{`–`~`.
 
@@ -91,8 +89,8 @@ The content of a raw-text tag (`<code | …>`, `<table md | …>`) has no escape
 
 Which characters are escape-significant — and what an escape produces — is decided by the grammar rule that processes the region, not by one global table:
 
-- **Named-tag content:** the rule just above. Every ASCII punctuation escape, `\<` and `\>` included, is one unit for the tag's extent and is read once, by the prose parse of the content; anything else is an `enscribeParseError`.
-- **Super/subscript interiors** (`^{…}` / `_{…}`): kept as typed by the grammar, as part of the content around them (#799); the prose reading of the content reads the shortcut and its interior, once.
+- **A tag's prose words:** the rule just above. Every ASCII punctuation escape, `\<` and `\>` included, is one unit for the tag's extent and is read once, by the one reading; a backslash before anything else is a backslash.
+- **Super/subscript interiors** (`^{…}` / `_{…}`): read in the one reading as a shortcut's words, where the shortcut stands (#799).
 - **Bracketed list items:** exactly one grammar-level escape, `\,`, producing a literal comma that does not split items.
 - **Quoted attribute values:** a backslash escapes the value's own quote mark and a backslash, and nothing else ("Escapes in attributes"; #573).
 - **Opaque bodies** (math / code sigils, DSL-tag content): stored verbatim — no escape processing, the escape rules do not apply.
@@ -105,13 +103,12 @@ The user-facing rule says "escape any syntactically-significant character." The 
 
 **In prose outside any construct:** Remark (CommonMark) handles all escapes. Any `\X` where `X` is ASCII punctuation produces literal `X`. Enscribe adds no processing here.
 
-**Inside named-tag content and hash sigil-tag content**, when the parser encounters `\X`:
+**Inside a tag's prose words** (named-tag content, hash sigil-tag content, the footnote sign's and a shortcut's), when the parser encounters `\X`:
 
-- The tag finder and the grammar read `\X` as one unit, so an escaped `<`, `>` or `|` never opens, closes or balances a tag, and an escaped `$` or backtick opens no span.
-- If `X` is ASCII punctuation, the grammar keeps `\X` as written. The content is then parsed as prose (the recursive-content pass), and that parse — remark with Enscribe's extension — reads the escape once: `\<` gives `<`, `\^{2}` gives `^{2}` and no superscript, `\\` gives one backslash.
-- If `X` is not punctuation, enscribe emits an `enscribeParseError` node.
+- The tag finder reads `\X` as one unit, so an escaped `<`, `>` or `|` never opens, closes or balances a tag, and an escaped `$` or backtick opens no span.
+- The one reading of the file reads the words where the tag stands, by the same rule as prose outside any construct: `\<` gives `<`, `\^{2}` gives `^{2}` and no superscript, `\\` gives one backslash, and a backslash before anything that is not punctuation is a backslash.
 
-The user does not need to know which layer owns which character. They escape; the escape is read once, by the parse that reads the text as prose; the right thing happens.
+The user does not need to know which layer owns which character. They escape; the escape is read once, by the one reading; the right thing happens, in a tag's words as anywhere.
 
 An escape is never read twice. Before #482 (Q4, #553) the grammar removed the backslash from `\<`, `\|`, `\\`, `\^`, `\_`, `\{` and `\}` and the prose parse then read the bare character again, so `x\^{2}` in tag content became a superscript and `a\\*b*` lost its backslash.
 
@@ -239,17 +236,15 @@ Result: `The tag <aside> contains *emphasized* text.`
 
 Both escaped brackets are one unit to the tag finder, so neither opens or closes a tag; the prose parse of the content reads each once. Result: the aside contains `The tag <aside> text.` (`&lt;` and `&gt;` read too.)
 
-### Unknown escape (in named-tag content)
+### A backslash before a letter (in named-tag content)
 
 ```
 <aside | The path is C:\new\folder.>
 ```
 
-`\n` and `\f` are not recognized special characters (neither enscribe-significant nor ASCII punctuation). The parser emits two `enscribeParseError` nodes for `\n` and `\f`. The output renders the errors visibly.
+`\n` and `\f` escape nothing (`n` and `f` are not punctuation), so each backslash is a backslash: the aside shows `The path is C:\new\folder.`, as its long form does (`<aside>`, the line, `</aside>`) and as a paragraph at the top of the file does. (Until one-reading (B) the short form showed two errors, `C:`, a flag, `ew`, a flag, `older`; reply 100 to session 41.)
 
-**Unknown escapes only produce error nodes inside named-tag content and hash sigil-tag content** — the regions the Peggy grammar processes. In prose outside constructs, remark applies CommonMark rules: `\n` → `\n` (backslash preserved, `n` literal), no error node.
-
-For paths inside named-tag content, use a code span (opaque — no escape processing):
+A path can also stand in a code span, which shows it in the code's type:
 
 ```
 <aside | The path is `C:\new\folder`.>
@@ -279,19 +274,19 @@ Same here. Inside `<csv>`, the content is CSV source. The CSV parser handles its
 Escapes are found in two places and read in one:
 
 - **The tag finder** (`packages/enscribe/src/parser/syntax.js`) reads a backslash and the character after it as one unit while it scans a tag's content, so `\<` opens no nested tag, `\>` closes nothing, and `\$` opens no span. It shares this with the grammar's reading of the same content (`shorthand-syntax.md`, "Closing rules — Short form").
-- **The grammar** (Peggy: `ContentItem`, which a heading sign's body reads too) recognises each `\X` as one unit, keeps it as written when `X` is ASCII punctuation, and emits `enscribeParseError` when it is not.
-- **The prose parse of the content** (the recursive-content pass: remark with Enscribe's extension) reads each kept escape once, by CommonMark's rule.
+- **The grammar** (Peggy: `ContentItem`, which a heading sign's body reads too) reads each `\X` as one unit and keeps every character as typed; it reads a tag's words only to agree with the finder on where they end, and is given no words of a tag whose words are prose (`from-markdown.js`, `keepReadWords`).
+- **The one reading of the file** reads a tag's prose words where the tag stands (`parser/words-as-content.js`; `recursive-content-spec.md`, "A tag's words are read once"), each escape once, by CommonMark's rule, as it reads every word.
 
-A raw-text tag's pipe content has no prose parse afterwards, and is kept as typed: the grammar hands it over beside its reading of it (`typedContent`), and `from-markdown.js` takes it where the tag's content handler is not prose.
+A raw-text tag's words have no prose reading, and are kept as typed: the grammar's reading of them, every character as written.
 
-**Content model change.** Named-tag content and hash sigil-tag content have changed from a single opaque string to a `(string | enscribeParseError)[]` array. When there are no escape errors, `processContentItems()` collapses the array to a plain string (backward-compatible with existing code). When errors exist, the content is a mixed array with error nodes interleaved at the positions where the unknown escapes occurred.
+**Content model.** The grammar gives a tag's words as a string, as typed; a tag whose words are prose keeps, in place of that string, the children the one reading made of them. (Until one-reading (B) the grammar gave a `(string | enscribeParseError)[]` array where an escape escaped nothing, which `processContentItems()` built; both are gone.)
 
 The `isOpaqueContent` field describes the node's **relationship to its content**, not a pipeline stage. It is set at parse time to `contentHandler !== 'default'`: `true` for intentionally-opaque content (math / code sigils, DSL-tag bodies — content stays a verbatim string), `false` for prose-bearing content (which begins as a string or a `(string | enscribeParseError)[]` array and becomes a structured `Node[]` after the recursive-content pass). The canonical definition is in `notes/specs/recursive-content-spec.md` §"The `isOpaqueContent` flag".
 
-Escape rules apply to:
+An escape is one unit (it opens, closes and balances nothing) in:
 - Named-tag content rules in `enscribe.peggy`: `ContentItem` (replaces `$ContentChar*`)
 - Hash sigil-tag body rules: `HashSigilBodyItem1/2/3`, each `ContentItem` (or a `>` that closes nothing) up to the sign's closer (#796; they replaced `$SigilBody1/2/3`, and until #796 read the body character by character, by `HashSigilBodyChar1/2/3`)
-- Bracketed list items: `EscapedListItem` (replaces `Identifier` inside `ListItem`)
+- Bracketed list items: `EscapedListItem` (replaces `Identifier` inside `ListItem`), where `\,` is a comma that splits nothing
 
 Escape rules do not apply to:
 - Dollar sigil bodies (`SigilBodyDollar1/2`): opaque, unchanged

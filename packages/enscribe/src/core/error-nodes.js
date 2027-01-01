@@ -3,11 +3,11 @@
 // Per `notes/specs/shorthand-syntax.md` §"Error nodes," enscribe has two
 // distinct error node types:
 //
-//   enscribeParseError — produced by the grammar when an escape sequence is
-//     malformed or a shortcut construct is empty/unterminated. Sparse shape:
+//   enscribeParseError — produced by the reader of tags when a shortcut
+//     construct is empty/unterminated, or an item marker is unknown. Sparse shape:
 //       { type: 'enscribeParseError', subtype, source, position? }
-//     `subtype` is one of: 'unknown-escape-sequence', 'empty-shortcut',
-//     'unterminated-shortcut', 'max-recursion-depth'.
+//     `subtype` is one of: 'empty-shortcut', 'unterminated-shortcut',
+//     'unrecognized-item-marker'.
 //     `source` is the verbatim fragment.
 //     `position` is added automatically by mdast tooling.
 //
@@ -36,9 +36,8 @@
 /**
  * Construct a fresh enscribeParseError node.
  *
- * @param {string} subtype  - one of 'unknown-escape-sequence',
- *                            'empty-shortcut', 'unterminated-shortcut',
- *                            'max-recursion-depth'
+ * @param {string} subtype  - one of 'empty-shortcut', 'unterminated-shortcut',
+ *                            'unrecognized-item-marker'
  * @param {string} source   - the verbatim source fragment
  * @returns {object} enscribeParseError node
  */

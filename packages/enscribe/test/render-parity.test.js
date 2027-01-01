@@ -23,6 +23,7 @@ import assert from 'node:assert';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, basename, relative } from 'node:path';
+import { VFile } from 'vfile';
 import { render, renderAsync, renderMasterAsync } from '../src/interpreter/browser.js';
 import { buildEnscribePipeline, assembleMasterDocument } from '../src/interpreter/index.js';
 import { isMasterSource, consumedChildren } from './fixture-masters.mjs';
@@ -33,8 +34,9 @@ const FIXTURES_DIR = join(__dirname, 'fixtures');
 // Mirror the browser entry's resolved defaults (BROWSER_DEFAULTS in browser.js) so
 // the STATIC (Node) side renders on the same options render()/renderMasterAsync()
 // resolve to — render-parity is byte-identity on MATCHED options. Kept in sync with
-// browser.js (a drift makes this suite fail loudly, which is exactly its job).
-const BROWSER_DEFAULTS = { embedResources: false, hoverPreviewMode: 'link', dslMode: 'live-link' };
+// browser.js (a drift makes this suite fail loudly, which is exactly its job). The library's render functions write
+// into another page, so they give the run `intoAnotherPage` (book-navigation.md, "A book in another page").
+const BROWSER_DEFAULTS = { embedResources: false, hoverPreviewMode: 'link', dslMode: 'live-link', intoAnotherPage: true };
 
 // Fixtures the parity test cannot cover yet — each with a reason and the unblocking
 // issue. The LIVE render of these needs environment-gated external I/O the browser
@@ -117,7 +119,10 @@ function staticMaster(masterPath, opts = {}) {
     readFile: (p) => readFileSync(p, 'utf8'),
     selfSrc: basename(masterPath),   // #630: the master's own name heads the include chain, as on the command line
   });
-  return String(proc.stringify(proc.runSync(tree)));
+  // One file for the run and the page, as the live side and the command have: the run's settings (the library's
+  // `intoAnotherPage` among them) are put on the run's file, and the page is written from it.
+  const file = new VFile();
+  return String(proc.stringify(proc.runSync(tree, file), file));
 }
 
 // Install a document.baseURI + fetch stub serving files off disk from the given dirs

@@ -37,7 +37,7 @@ related_plugins:
 
 # `<nav-group>`
 
-A grouping within a website `<nav>` (#246): a dropdown in the top bar and an expandable node in the sidebar. It contains `<item>` pages (and, later, nested `<nav-group>`s) and has **no `src` and no body of its own** — it purely groups.
+A grouping within a website `<nav>` (#246): a dropdown in the top bar and an expandable node in the sidebar. It contains `<item>` pages and other `<nav-group>`s, and has **no `src` and no body of its own** — it purely groups.
 
 ```
 <nav-group title="Resources">
@@ -46,7 +46,7 @@ A grouping within a website `<nav>` (#246): a dropdown in the top bar and an exp
 </nav-group>
 ```
 
-`<nav-group>` is a **long-form container** — written with neither `|` nor `/`, it pairs with `</nav-group>` and nests its children by the ordinary close-tag grammar (verified: a no-pipe tag is a long-form opener; a pipe-form tag is a self-delimiting leaf). Its label is the `title` kwarg, not a pipe — keeping `<item>` unambiguously a page and `<nav-group>` unambiguously a grouping. The first cut is shallow: one level of grouping; deeper nesting is later work.
+`<nav-group>` is a **long-form container** — written with neither `|` nor `/`, it pairs with `</nav-group>` and nests its children by the ordinary close-tag grammar (verified: a no-pipe tag is a long-form opener; a pipe-form tag is a self-delimiting leaf). Its label is the `title` kwarg, not a pipe — keeping `<item>` unambiguously a page and `<nav-group>` unambiguously a grouping. A group may hold groups, at any depth: the sidebar nests each under its name, and the top bar's list shows each as a heading over its own entries (`master-document.md`, "A group inside a group").
 
 ## See also
 

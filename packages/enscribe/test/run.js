@@ -9,6 +9,7 @@ import { run as runTagAllowedOnce } from './tag-allowed-once.test.js';
 import { run as runDocType } from './plugins/doc-type.test.js';
 import { run as runArticleStructuring } from './plugins/article-structuring.test.js';
 import { run as runWebsiteStructuring } from './plugins/website-structuring.test.js';
+import { run as runMenuBarAndSidebar } from './menu-bar-and-sidebar.test.js';
 import { run as runSectionNesting } from './plugins/section-nesting.test.js';
 import { run as runHeadingLevels } from './plugins/heading-levels.test.js';
 import { run as runContentModel } from './plugins/content-model.test.js';
@@ -236,6 +237,7 @@ const suites = [
   ['tag-allowed-once',             runTagAllowedOnce],   // a tag allowed once, found again, is shown as typed; a setting written twice in one tag keeps the first
   ['plugins/article-structuring',  runArticleStructuring],
   ['plugins/website-structuring',  runWebsiteStructuring],
+  ['menu-bar-and-sidebar',         runMenuBarAndSidebar],
   ['routing-invariant',            runRoutingInvariant],
   ['plugins/section-nesting',      runSectionNesting],
   ['untitled-book-part',           runUntitledBookPart],

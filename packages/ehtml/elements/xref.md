@@ -27,10 +27,11 @@ enscribe_attributes:
         The id of the element being referenced. The canonical form uses the
         @id prefix (@ is the reference sigil): <xref @eqn:model>. A #id prefix
         on an <xref> declares an id ON THE <xref> ELEMENT ITSELF (not a target),
-        so <xref #eqn:model> is a broken reference. A kwarg form is also
-        accepted as legacy: <xref target=eqn:model>, which the gate writes as
-        <xref @eqn:model>. Given both, naming two places, the @id is followed,
-        and the run says so.
+        so <xref #eqn:model> is a broken reference. In a document written in
+        HTML it is the attribute "target" (html_key). In the shorthand,
+        <xref target=eqn:model> is a retired spelling (retired_spellings,
+        below). Given both, naming two places, the @id is followed, and the
+        run says so.
         IMPORTANT (current implementation): only colon-ids (ids containing
         a colon, e.g., eqn:model, fig:scatter) are in the label index and
         can be resolved. Non-colon ids produce an unresolved error marker.
@@ -92,6 +93,10 @@ enscribe_attributes:
         Reserved / unimplemented. The original intent has not been
         recovered; deliberately set aside until that intent is
         articulated. Future work, not a current feature.
+retired_spellings:
+  - written: target=
+    now: '@'
+    until: 0.7.0
 content:
   excludes: [a, xref]
   shape:

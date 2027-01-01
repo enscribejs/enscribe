@@ -141,6 +141,7 @@ import { run as runIdPrefix } from './id-prefix.test.js';
 import { run as runHtmlNames } from './html-names.test.js';
 import { run as runShorthandExpansions } from './lib/shorthand-expansions.test.js';
 import { run as runSpellings } from './spellings.test.js';
+import { run as runRetiredSpellings } from './lib/retired-spellings.test.js';
 import { run as runHtmlTableCells } from './plugins/html-table-cells.test.js';
 import { run as runSmartTypography } from './smart-typography.test.js';
 import { run as runBrowserMemo } from './browser-memo.test.js';
@@ -280,6 +281,7 @@ const suites = [
   ['html-names',                   runHtmlNames],
   ['lib/shorthand-expansions',     runShorthandExpansions],
   ['spellings',                    runSpellings],      // a row for every second spelling the vocabulary and the gate hold
+  ['lib/retired-spellings',        runRetiredSpellings], // each retired spelling read as today's, and said (SPEC.md)
   ['lib/registry',                 runRegistry],
   ['lib/first-stands',             runFirstStands],
   ['lib/walk-normalize',           runWalkNormalize],

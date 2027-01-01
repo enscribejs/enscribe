@@ -162,7 +162,7 @@ test('the citations are formatted over the data citation-js gives its other outp
   assert.deepEqual(cites, ['(Oak, 2010)', '(Flat, 2014)', '(Nul, n.d.)']);
 });
 
-// #982: a list that holds every work (`type=full`) gives its other works to the citations' formatting too, so a citation
+// #982: a list that holds every work (`references-from=library`) gives its other works to the citations' formatting too, so a citation
 // tells two works of one author and year apart as the list does.
 const TWINS = '<data>\n<library bibtex>\n' +
   '@book{smith2020a, author={Smith, John}, title={First book}, publisher={P}, year={2020}}\n' +
@@ -177,7 +177,7 @@ const twins = (body, style = 'apa') => {
 };
 
 test('with a list of every work, a citation of one of two works of one author and year reads as the list does', () => {
-  const r = twins('A <cite @smith2020a>.\n\n<bibliography type=full />');
+  const r = twins('A <cite @smith2020a>.\n\n<bibliography references-from=library />');
   assert.ok(/Smith, J\. \(2020a\)\. First book/.test(r.list) && /Smith, J\. \(2020b\)\. Second book/.test(r.list), `the list: ${r.list}`);
   assert.deepEqual(r.cites, ['(Smith, 2020a)'], 'the citation names the same year as its work in the list');
 });
@@ -207,7 +207,7 @@ test('in a book, a list of every work gives letters to the citations outside eve
 test('a marker the page does not fill (in a box) adds no list, and the citation is worded against none', () => {
   // A list in a box is an example, and no list is added (reply 39-87): no list holds the second work, so the citation
   // needs no letter.
-  const r = twins('A <cite @smith2020a>.\n\n<aside>\n<bibliography type=full />\n</aside>');
+  const r = twins('A <cite @smith2020a>.\n\n<aside>\n<bibliography references-from=library />\n</aside>');
   assert.equal(r.list, '', `no list holds a work: ${r.list}`);
   assert.deepEqual(r.cites, ['(Smith, 2020)'], 'the citation names its year, with no letter');
 });
@@ -224,20 +224,20 @@ const namesakes = (cite, list, style = 'apa') => {
 };
 
 test('with a list of every work, a citation tells two authors of one name apart as the list does', () => {
-  assert.deepEqual(namesakes('<cite @smith2019j>', '<bibliography type=full />'), ['(J. Smith, 2019)'], 'the list holds both Smiths');
+  assert.deepEqual(namesakes('<cite @smith2019j>', '<bibliography references-from=library />'), ['(J. Smith, 2019)'], 'the list holds both Smiths');
   assert.deepEqual(namesakes('<cite @smith2019j>', '<bibliography />'), ['(Smith, 2019)'], 'the list holds one Smith');
 });
 
 // #863 words a narrative citation's authors in a numbered style by a second run, in the default style (narrative-numbered
 // .test.js). That run sees the list's other works too, so the names read as apa reads them in a document with that list.
 test('in a numbered style, a narrative citation tells two authors of one name apart as a list of every work does', () => {
-  assert.deepEqual(namesakes('<cite style=narrative @smith2019j>', '<bibliography type=full />', 'vancouver'), ['J. Smith (1)'], 'the list holds both Smiths');
+  assert.deepEqual(namesakes('<cite style=narrative @smith2019j>', '<bibliography references-from=library />', 'vancouver'), ['J. Smith (1)'], 'the list holds both Smiths');
   assert.deepEqual(namesakes('<cite style=narrative @smith2019j>', '<bibliography />', 'vancouver'), ['Smith (1)'], 'the list holds one Smith');
 });
 
 test('in a book, a list of every work at the book\'s level gives letters to the citations outside the chapters, and each chapter\'s own list of its cited works none', () => {
   const children = { 'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @smith2020a>.\n\n<bibliography references-from=@ch:one />\n' };
-  const master = `<meta type=book title=B />\n\n<config citation-style=apa />\n\nOn the cover, <cite @smith2020b>.\n\n<chapter #ch:one src=c1.emd />\n\n<bibliography type=full />\n\n${TWINS}`;
+  const master = `<meta type=book title=B />\n\n<config citation-style=apa />\n\nOn the cover, <cite @smith2020b>.\n\n<chapter #ch:one src=c1.emd />\n\n<bibliography references-from=library />\n\n${TWINS}`;
   const proc = buildEnscribePipeline({ embedResources: false });
   const file = new VFile({ path: 'master.emd' });
   const tree = assembleMasterDocument({ source: master, readFile: (p) => children[p], resolve: (r) => r, parse: (src) => proc.parse(src) });
@@ -259,7 +259,7 @@ test('when citeproc fails for a group, each citation shows its keys, and the nex
   };
   let failed;
   try {
-    failed = twins('A <cite @smith2020a>.\n\n<bibliography type=full />');
+    failed = twins('A <cite @smith2020a>.\n\n<bibliography references-from=library />');
   } finally {
     delete engine.rebuildProcessorState;
   }
@@ -269,7 +269,7 @@ test('when citeproc fails for a group, each citation shows its keys, and the nex
 });
 
 test('in a numbered style, a list of every work leaves the cited works their numbers', () => {
-  const r = twins('A <cite @ash2001>, then <cite @smith2020b>.\n\n<bibliography type=full />', 'vancouver');
+  const r = twins('A <cite @ash2001>, then <cite @smith2020b>.\n\n<bibliography references-from=library />', 'vancouver');
   assert.deepEqual(r.cites, ['(1)', '(2)']);
 });
 

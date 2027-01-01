@@ -1,0 +1,607 @@
+Labeled formal units asserted in the argument — theorems, proofs, definitions, and the definitional structures.
+
+<# #sec:sh-corollary | <`<corollary>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | corollary>. Compiles to eHTML <`<corollary>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<corollary>`>
+</list>
+
+<code #code:sh-corollary-1 language=enscribe>
+<corollary #cor:odd | Every prime greater than 2 is odd.>
+</code>
+
+<minipage #mp:sh-corollary-1 -numbered>
+<corollary #cor:odd | Every prime greater than 2 is odd.>
+</minipage>
+
+<``` #code:sh-corollary-2 enscribe |
+<corollary #cor:bounded>
+Any continuous function on a closed interval is bounded.
+</corollary>
+```>
+
+<minipage #mp:sh-corollary-2 -numbered>
+<corollary #cor:bounded>
+Any continuous function on a closed interval is bounded.
+</corollary>
+</minipage>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `name` | kwarg |  | The corollary's name, shown in parentheses after "Corollary 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this corollary is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
+</table>
+
+<# #sec:sh-dd | <`<dd>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | dd>. Compiles to eHTML <`<dd>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<dd>`>
+</list>
+
+<code #code:sh-dd-1 language=enscribe>
+<dd | An academic publishing system built on HTML+CSS+JS.>
+</code>
+
+<minipage #mp:sh-dd-1 -numbered>
+<dd | An academic publishing system built on HTML+CSS+JS.>
+</minipage>
+
+<i | A definition-list description. Appears as a child of \<dl\>,
+following the term it defines.>
+
+<``` #code:sh-dd-2 enscribe |
+<dd |
+A multi-paragraph definition.
+
+The second paragraph of the definition.
+>
+```>
+
+<minipage #mp:sh-dd-2 -numbered>
+<dd |
+A multi-paragraph definition.
+
+The second paragraph of the definition.
+>
+</minipage>
+
+<i | Multi-paragraph descriptions are valid — the pipe content's
+paragraph structure is preserved.>
+
+<# #sec:sh-definition | <`<definition>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | definition>. Compiles to eHTML <`<definition>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<definition>`>
+</list>
+
+<code #code:sh-definition-1 language=enscribe>
+<definition #def:group | A *group* is a set with an associative binary operation, identity, and inverses.>
+</code>
+
+<minipage #mp:sh-definition-1 -numbered>
+<definition #def:group | A *group* is a set with an associative binary operation, identity, and inverses.>
+</minipage>
+
+<``` #code:sh-definition-2 enscribe |
+<definition name="Group" #def:group>
+A *group* is a set $G$ together with a binary operation
+$\cdot$ satisfying associativity, identity, and inverses.
+</definition>
+```>
+
+<minipage #mp:sh-definition-2 -numbered>
+<definition name="Group" #def:group>
+A *group* is a set $G$ together with a binary operation
+$\cdot$ satisfying associativity, identity, and inverses.
+</definition>
+</minipage>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `name` | kwarg |  | The definition's name, shown in parentheses after "Definition 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this definition is numbered; with no flag, the document's `number-definitions` setting decides, then whether it has a label. |
+</table>
+
+<# #sec:sh-dl | <`<dl>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | dl>. Compiles to eHTML <`<dl>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<dl>`>
+</list>
+
+<``` #code:sh-dl-1 enscribe |
+<dl>
+  <dt | enscribe>
+  <dd | An academic publishing system built on HTML+CSS+JS.>
+  <dt | eHTML>
+  <dd | The canonical semantic HTML vocabulary.>
+  <dt | Enscribe shorthand>
+  <dd | The shorthand authoring syntax that compiles to eHTML.>
+</dl>
+```>
+
+<minipage #mp:sh-dl-1 -numbered>
+<dl>
+  <dt | enscribe>
+  <dd | An academic publishing system built on HTML+CSS+JS.>
+  <dt | eHTML>
+  <dd | The canonical semantic HTML vocabulary.>
+  <dt | Enscribe shorthand>
+  <dd | The shorthand authoring syntax that compiles to eHTML.>
+</dl>
+</minipage>
+
+<i | Long-form \<dl\> with short-form \<dt\>/\<dd\> children. The natural
+authoring pattern.>
+
+<``` #code:sh-dl-2 enscribe |
+<dl .compact>
+  <dt | term-1>
+  <dd | First definition of term-1.>
+  <dd | Second definition of term-1.>
+</dl>
+```>
+
+<minipage #mp:sh-dl-2 -numbered>
+<dl .compact>
+  <dt | term-1>
+  <dd | First definition of term-1.>
+  <dd | Second definition of term-1.>
+</dl>
+</minipage>
+
+<i | One term with multiple definitions — a valid HTML pattern.>
+
+<# #sec:sh-dt | <`<dt>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | dt>. Compiles to eHTML <`<dt>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<dt>`>
+</list>
+
+<code #code:sh-dt-1 language=enscribe>
+<dt | enscribe>
+</code>
+
+<minipage #mp:sh-dt-1 -numbered>
+<dt | enscribe>
+</minipage>
+
+<i | A definition-list term. Appears as a child of \<dl\>.>
+
+<code #code:sh-dt-2 language=enscribe>
+<dt | <code | strict-mode>>
+</code>
+
+<minipage #mp:sh-dt-2 -numbered>
+<dt | <code | strict-mode>>
+</minipage>
+
+<i | Inline markup in a term. The recursive-content pass parses the
+pipe content normally.>
+
+<# #sec:sh-example | <`<example>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | example>. Compiles to eHTML <`<example>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<example>`>
+</list>
+
+<code #code:sh-example-1 language=enscribe>
+<example #ex:addition | The integers under addition form a group.>
+</code>
+
+<minipage #mp:sh-example-1 -numbered>
+<example #ex:addition | The integers under addition form a group.>
+</minipage>
+
+<``` #code:sh-example-2 enscribe |
+<example #ex:integers>
+The integers $\mathbb{Z}$ under addition form a group: the
+operation is associative, $0$ is the identity, and every
+integer has an additive inverse.
+</example>
+```>
+
+<minipage #mp:sh-example-2 -numbered>
+<example #ex:integers>
+The integers $\mathbb{Z}$ under addition form a group: the
+operation is associative, $0$ is the identity, and every
+integer has an additive inverse.
+</example>
+</minipage>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `name` | kwarg |  | The example's name, shown in parentheses after "Example 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this example is numbered; with no flag, the document's `number-examples` setting decides, then whether it has a label. |
+</table>
+
+<# #sec:sh-glossary | <`<glossary>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | glossary>. Compiles to eHTML <`<glossary>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<glossary>`>
+</list>
+
+<``` #code:sh-glossary-1 enscribe |
+<glossary #project-terms>
+  <glossary-entry>
+    <dt | enscribe>
+    <dd | An academic publishing system built on HTML+CSS+JS.>
+  </glossary-entry>
+  <glossary-entry>
+    <dt | eHTML>
+    <dd | The canonical semantic HTML vocabulary.>
+  </glossary-entry>
+</glossary>
+```>
+
+<minipage #mp:sh-glossary-1 -numbered>
+<glossary #project-terms>
+  <glossary-entry>
+    <dt | enscribe>
+    <dd | An academic publishing system built on HTML+CSS+JS.>
+  </glossary-entry>
+  <glossary-entry>
+    <dt | eHTML>
+    <dd | The canonical semantic HTML vocabulary.>
+  </glossary-entry>
+</glossary>
+</minipage>
+
+<i | A glossary with two entries. Each \<glossary-entry\> uses \<dt\>/\<dd\>
+for its term and definition (the same shapes \<dl\> uses), wrapped
+in the entry's own envelope for cross-reference / styling.>
+
+<``` #code:sh-glossary-2 enscribe |
+<meta type=book title="A Book" />
+
+<chapter | Origins>
+
+Text.
+
+<glossary #gl:terms>
+<title | Glossary of Terms>
+<glossary-entry #term:alpha>
+<dt | Alpha>
+<dd | The first letter.>
+</glossary-entry>
+</glossary>
+```>
+
+<i | (Rendered preview omitted — a book (<`<meta type=book>`> / <`<chapter>`>) is a whole-document structure, which a sealed preview box cannot host.)>
+
+<i | In a book a glossary is a book part, placed in the back matter, and it
+still holds its entries: what its long form encloses is its body, as in
+an article, except a phrase alone, which is its title. A \<title\> among
+the entries is its title too, and so is <`<glossary | Glossary of Terms>`>
+followed by its entries. With none of these it has no title.>
+
+<# #sec:sh-glossary-entry | <`<glossary-entry>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | glossary-entry>. Compiles to eHTML <`<glossary-entry>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<glossary-entry>`>
+</list>
+
+<``` #code:sh-glossary-entry-1 enscribe |
+<glossary-entry #term:enscribe>
+  <dt | enscribe>
+  <dd | An academic publishing system built on HTML+CSS+JS.>
+</glossary-entry>
+```>
+
+<minipage #mp:sh-glossary-entry-1 -numbered>
+<glossary-entry #term:enscribe>
+  <dt | enscribe>
+  <dd | An academic publishing system built on HTML+CSS+JS.>
+</glossary-entry>
+</minipage>
+
+<i | A single glossary entry. The id uses the "term:" colon-prefix
+convention so cross-references like \<xref @term:enscribe\> can
+resolve into the entry.>
+
+<# #sec:sh-lemma | <`<lemma>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | lemma>. Compiles to eHTML <`<lemma>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<lemma>`>
+</list>
+
+<code #code:sh-lemma-1 language=enscribe>
+<lemma #lem:max | Every continuous function on a compact set attains its maximum.>
+</code>
+
+<minipage #mp:sh-lemma-1 -numbered>
+<lemma #lem:max | Every continuous function on a compact set attains its maximum.>
+</minipage>
+
+<``` #code:sh-lemma-2 enscribe |
+<lemma name="Zorn" #lem:zorn>
+Every non-empty partially-ordered set in which every chain has
+an upper bound contains a maximal element.
+</lemma>
+```>
+
+<minipage #mp:sh-lemma-2 -numbered>
+<lemma name="Zorn" #lem:zorn>
+Every non-empty partially-ordered set in which every chain has
+an upper bound contains a maximal element.
+</lemma>
+</minipage>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `name` | kwarg |  | The lemma's name, shown in parentheses after "Lemma 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this lemma is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
+</table>
+
+<# #sec:sh-proof | <`<proof>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | proof>. Compiles to eHTML <`<proof>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<proof>`>
+</list>
+
+<``` #code:sh-proof-1 enscribe |
+<theorem | The sum of two even integers is even.>
+
+<proof>
+Let $a = 2m$ and $b = 2n$. Then $a + b = 2(m + n)$, which is
+even. $\square$
+</proof>
+```>
+
+<minipage #mp:sh-proof-1 -numbered>
+<theorem | The sum of two even integers is even.>
+
+<proof>
+Let $a = 2m$ and $b = 2n$. Then $a + b = 2(m + n)$, which is
+even. $\square$
+</proof>
+</minipage>
+
+<i | The canonical pattern: \<theorem\> followed by sibling \<proof\>.
+The proof is NOT nested inside the theorem.>
+
+<``` #code:sh-proof-2 enscribe |
+<proof name="of Theorem 1.2">
+The argument follows from the preceding lemma.
+</proof>
+```>
+
+<minipage #mp:sh-proof-2 -numbered>
+<proof name="of Theorem 1.2">
+The argument follows from the preceding lemma.
+</proof>
+</minipage>
+
+<i | Optional <`name`> kwarg lets the proof identify what it proves
+(useful when the proof is separated from its theorem by
+intervening text).>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `name` | kwarg |  | The proof's name, shown in parentheses after "Proof"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this proof is numbered; with no flag, it is numbered when it has a label. |
+</table>
+
+<# #sec:sh-proposition | <`<proposition>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | proposition>. Compiles to eHTML <`<proposition>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<proposition>`>
+</list>
+
+<code #code:sh-proposition-1 language=enscribe>
+<proposition #prop:even | The sum of two even integers is even.>
+</code>
+
+<minipage #mp:sh-proposition-1 -numbered>
+<proposition #prop:even | The sum of two even integers is even.>
+</minipage>
+
+<``` #code:sh-proposition-2 enscribe |
+<proposition name="Cauchy-Schwarz">
+For any vectors $u$, $v$ in an inner-product space,
+$|\langle u, v \rangle| \le \|u\| \, \|v\|$.
+</proposition>
+```>
+
+<minipage #mp:sh-proposition-2 -numbered>
+<proposition name="Cauchy-Schwarz">
+For any vectors $u$, $v$ in an inner-product space,
+$|\langle u, v \rangle| \le \|u\| \, \|v\|$.
+</proposition>
+</minipage>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `name` | kwarg |  | The proposition's name, shown in parentheses after "Proposition 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this proposition is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
+</table>
+
+<# #sec:sh-remark | <`<remark>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | remark>. Compiles to eHTML <`<remark>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<remark>`>
+</list>
+
+<code #code:sh-remark-1 language=enscribe>
+<remark | The converse does not hold in general.>
+</code>
+
+<minipage #mp:sh-remark-1 -numbered>
+<remark | The converse does not hold in general.>
+</minipage>
+
+<``` #code:sh-remark-2 enscribe |
+<remark>
+The hypothesis of compactness is essential here; without it
+the conclusion fails (consider $f(x) = 1/x$ on $(0, 1]$).
+</remark>
+```>
+
+<minipage #mp:sh-remark-2 -numbered>
+<remark>
+The hypothesis of compactness is essential here; without it
+the conclusion fails (consider $f(x) = 1/x$ on $(0, 1]$).
+</remark>
+</minipage>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `name` | kwarg |  | The remark's name, shown in parentheses after "Remark"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this remark is numbered; with no flag, it is numbered when it has a label. |
+</table>
+
+<# #sec:sh-theorem | <`<theorem>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | theorem>. Compiles to eHTML <`<theorem>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<theorem>`>
+</list>
+
+<code #code:sh-theorem-1 language=enscribe>
+<theorem | If $a^2 + b^2 = c^2$ then the triangle is right-angled.>
+</code>
+
+<minipage #mp:sh-theorem-1 -numbered>
+<theorem | If $a^2 + b^2 = c^2$ then the triangle is right-angled.>
+</minipage>
+
+<i | Short-form with pipe content. The body is parsed normally.>
+
+<``` #code:sh-theorem-2 enscribe |
+<theorem name="Pythagoras" #thm:pyth>
+If $a^2 + b^2 = c^2$, the triangle with sides $a$, $b$, $c$
+is right-angled.
+</theorem>
+```>
+
+<minipage #mp:sh-theorem-2 -numbered>
+<theorem name="Pythagoras" #thm:pyth>
+If $a^2 + b^2 = c^2$, the triangle with sides $a$, $b$, $c$
+is right-angled.
+</theorem>
+</minipage>
+
+<i | Long-form with the optional name. Cross-referenceable via id
+(the "thm:" colon-prefix convention is consistent with "fig:",
+"eqn:", "sec:" elsewhere in enscribe). The name stands in the
+head, as the "(Pythagoras)" after "Theorem N", in
+\<theorem-name\>. (Each <$…$> stands for KaTeX's markup.)>
+
+<code #code:sh-theorem-3 language=enscribe>
+<theorem #thm:bound name="Bound on $x$" | For every $n$, $x_n \le 1$.>
+</code>
+
+<minipage #mp:sh-theorem-3 -numbered>
+<theorem #thm:bound name="Bound on $x$" | For every $n$, $x_n \le 1$.>
+</minipage>
+
+<i | A name holds what text holds (#850): <`name="Bound on $x$"`> is read
+as the same words in the text are, so its mathematics is set, in
+the head. Written as a child, <`<name | Bound on $x$>`> on the
+theorem's first line, it is the same.>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `name` | kwarg |  | The theorem's name, shown in parentheses after "Theorem 1"; like the text, it can hold mathematics, links and citations. |
+| `+numbered` / `-numbered` | flag |  | Whether this theorem is numbered; with no flag, the document's `number-theorems` setting decides, then whether it has a label. |
+</table>

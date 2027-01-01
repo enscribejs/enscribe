@@ -17,6 +17,7 @@ A version of Enscribe can change what a document written for the version before 
 | `<config +toc />`: a signed setting inside `<config>` did nothing | It turns the setting on. | Take out a signed setting you do not want. |
 | `<config toc=yes />` turned the list on; `toc-location=Left` was read as `left`; a wrong `strict-mode` word kept an earlier mode | A setting given a value it does not take keeps its default (`toc=yes` gives no list), and the run warns. | Write a value the setting takes: `toc=true`, `toc-location=left`. |
 | `<appendix numbered=false \| Extra>`, and in a book `<chapter listed=false \| …>`: the setting was ignored | The setting works as `-numbered` and `-listed` do: the part leaves the numbering or the contents. | Remove the setting where the part should be numbered or listed. |
+| `<fig src=cup.png widht=50%>`, or another tag given a setting it does not take: nothing was said | A run warning names the setting and the ones the tag takes; the page is the same. | Correct the setting's name, or take it out. |
 </table>
 
 <## Writing a book ##>

@@ -1,18 +1,18 @@
 {
   "generatedFrom": "test/coverage/build-coverage.mjs (live VOCABULARY + sigil map + spec-data.mjs)",
   "totals": {
-    "cells": 417,
+    "cells": 421,
     "fixtures": 113,
     "annexed": 20
   },
   "byStatus": {
-    "gap": 324,
+    "gap": 328,
     "pass": 79,
     "deferred": 12,
     "needs-review": 2
   },
   "byDisposition": {
-    "specified": 374,
+    "specified": 378,
     "generic-implicit": 19,
     "deferred-presentation": 12,
     "no-output": 8,
@@ -1682,6 +1682,27 @@
       "key": "book-part/class",
       "element": "book-part",
       "behavior": "class",
+      "area": "RQ-BOOK",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-BOOK-M1",
+        "RQ-BOOK-M2",
+        "RQ-BOOK-M3",
+        "RQ-BOOK-M4",
+        "RQ-BOOK-M5",
+        "RQ-BOOK-M6",
+        "RQ-BOOK-M7",
+        "RQ-BOOK-M8",
+        "RQ-BOOK-S1",
+        "RQ-BOOK-S2"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "book-part/kwarg:src",
+      "element": "book-part",
+      "behavior": "kwarg:src",
       "area": "RQ-BOOK",
       "disposition": "specified",
       "predicates": [
@@ -6666,6 +6687,31 @@
       "status": "gap"
     },
     {
+      "key": "section/kwarg:src",
+      "element": "section",
+      "behavior": "kwarg:src",
+      "area": "RQ-DOC",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-DOC-M1",
+        "RQ-DOC-M2",
+        "RQ-DOC-M3",
+        "RQ-DOC-M4",
+        "RQ-DOC-M5",
+        "RQ-DOC-S1",
+        "RQ-DOC-S2",
+        "RQ-DOC-S3",
+        "RQ-DOC-S4",
+        "RQ-DOC-S5",
+        "RQ-DOC-S6",
+        "RQ-DOC-S7",
+        "RQ-DOC-S8",
+        "RQ-DOC-S9"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
       "key": "section/kwarg:sec-type",
       "element": "section",
       "behavior": "kwarg:sec-type",
@@ -7022,6 +7068,31 @@
       "status": "gap"
     },
     {
+      "key": "sub-section/kwarg:src",
+      "element": "sub-section",
+      "behavior": "kwarg:src",
+      "area": "RQ-DOC",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-DOC-M1",
+        "RQ-DOC-M2",
+        "RQ-DOC-M3",
+        "RQ-DOC-M4",
+        "RQ-DOC-M5",
+        "RQ-DOC-S1",
+        "RQ-DOC-S2",
+        "RQ-DOC-S3",
+        "RQ-DOC-S4",
+        "RQ-DOC-S5",
+        "RQ-DOC-S6",
+        "RQ-DOC-S7",
+        "RQ-DOC-S8",
+        "RQ-DOC-S9"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
       "key": "sub-section/kwarg:sec-type",
       "element": "sub-section",
       "behavior": "kwarg:sec-type",
@@ -7252,6 +7323,31 @@
       "key": "sub-sub-section/class",
       "element": "sub-sub-section",
       "behavior": "class",
+      "area": "RQ-DOC",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-DOC-M1",
+        "RQ-DOC-M2",
+        "RQ-DOC-M3",
+        "RQ-DOC-M4",
+        "RQ-DOC-M5",
+        "RQ-DOC-S1",
+        "RQ-DOC-S2",
+        "RQ-DOC-S3",
+        "RQ-DOC-S4",
+        "RQ-DOC-S5",
+        "RQ-DOC-S6",
+        "RQ-DOC-S7",
+        "RQ-DOC-S8",
+        "RQ-DOC-S9"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "sub-sub-section/kwarg:src",
+      "element": "sub-sub-section",
+      "behavior": "kwarg:src",
       "area": "RQ-DOC",
       "disposition": "specified",
       "predicates": [

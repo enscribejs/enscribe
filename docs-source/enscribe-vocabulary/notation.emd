@@ -1,0 +1,430 @@
+Foreign formal-language content a DSL owns — mathematics and code, embedded when small and exhibited when large.
+
+<# #sec:sh-code | <`<code>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | code>. Compiles to eHTML <`<code>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<code>`>
+</list>
+
+<code #code:sh-code-1 language=enscribe>
+The function is `factorial`.
+</code>
+
+<minipage #mp:sh-code-1 -numbered>
+The function is `factorial`.
+</minipage>
+
+<i | Plain markdown backticks produce inline \<code\>. The most common
+authoring path.>
+
+<code #code:sh-code-2 language=enscribe>
+Use `<`code`>` for inline code.
+</code>
+
+<minipage #mp:sh-code-2 -numbered>
+Use `<`code`>` for inline code.
+</minipage>
+
+<i | The enscribe sigil form. Equivalent to plain markdown backticks
+but supports attributes.>
+
+<code #code:sh-code-3 language=enscribe>
+<code language=python | def hello(): print("hi")>
+</code>
+
+<minipage #mp:sh-code-3 -numbered>
+<code language=python | def hello(): print("hi")>
+</minipage>
+
+<code #code:sh-code-4 language=enscribe>
+<code #factorial-impl language=python | def factorial(n):>
+</code>
+
+<minipage #mp:sh-code-4 -numbered>
+<code #factorial-impl language=python | def factorial(n):>
+</minipage>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `language` | kwarg |  | The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours. |
+| `src` | kwarg |  | Fills the code with a stored `<dataset>`, named `@id`, shown as written; a file's path is not read. |
+</table>
+
+<# #sec:sh-code-block | <`<code-block>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | code-block>. Compiles to eHTML <`<code-block>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<code-block>`>
+<li> Markdown: <inline-code>```</inline-code> or <`~~~`> on lines of their own, with or without a language
+</list>
+
+<code #code:sh-code-block-1 language=enscribe>
+<``` python | print("hello, world") ```>
+</code>
+
+<minipage #mp:sh-code-block-1 -numbered>
+<``` python | print("hello, world") ```>
+</minipage>
+
+<i | The triple-backtick sigil. The first positional token is the
+language (emitted as a <`language-X`> class on the \<code\>); the pipe
+separates it from the verbatim, whitespace-preserving content — the
+pipe-form padding (the spaces around the content) is KEPT, since
+whitespace in code is significant and visible to the reader. (#327)>
+
+<code #code:sh-code-block-2 language=enscribe>
+<``` r .cell options="setup, echo=FALSE" | x <- 1 ```>
+</code>
+
+<minipage #mp:sh-code-block-2 -numbered>
+<``` r .cell options="setup, echo=FALSE" | x <- 1 ```>
+</minipage>
+
+<i | A code cell imported from Quarto or R Markdown: its language, the class <`cell`>, and
+its header's label and options in <`options`>, kept for export and not shown. Nothing
+runs.>
+
+<code-block #code:sh-code-block-3 enscribe>
+```python #code:fence
+print(1)
+```
+</code-block>
+
+<minipage #mp:sh-code-block-3 -numbered>
+```python #code:fence
+print(1)
+```
+</minipage>
+
+<i | A Markdown fence is the same code block. Its first line is read as the
+sign's opener, so it takes an id, classes and attributes as the sign does.
+Its text is the lines between the fences. (#480)>
+
+<code-block #code:sh-code-block-4 enscribe>
+```enscribe
+A <b | bold> word.
+```
+</code-block>
+
+<minipage #mp:sh-code-block-4 -numbered>
+```enscribe
+A <b | bold> word.
+```
+</minipage>
+
+<i | A box whose language is <`enscribe`> (or <`emd`>, the file's extension) holds
+Enscribe's own source: the page shows it in the colours the editor shows it
+in, in your own documents as on these pages. A box with no language, or
+another language's, stays plain. (#17)>
+
+<code #code:sh-code-block-5 language=enscribe>
+<``` this is all content ```>
+</code>
+
+<minipage #mp:sh-code-block-5 -numbered>
+<``` this is all content ```>
+</minipage>
+
+<i | The no-pipe form: the entire body is opaque content with no language
+extraction.>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `language` | format-word |  | The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours. |
+| `options` | kwarg |  | An imported Quarto or R Markdown cell's label and options, kept so that an export writes the cell back as it was. |
+| `src` | kwarg |  | Fills the code block with a stored `<dataset>`, named `@id`, keeping its lines and spaces exactly; a file's path is not read. |
+</table>
+
+<# #sec:sh-display-math | <`<math>`> and <`<$$ … $$>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | display-math>. Compiles to eHTML <`<display-math>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<display-math>`>
+<li> Markdown: <`$$`> before and after the formula, on lines of their own or in a sentence
+<li> Alias: <`<math>`>
+</list>
+
+<code #code:sh-display-math-1 language=enscribe>
+<$$ \sum_{i=1}^{n} x_i = X $$>
+</code>
+
+<minipage #mp:sh-display-math-1 -numbered>
+<$$ \sum_{i=1}^{n} x_i = X $$>
+</minipage>
+
+<i | The <`$$`> sigil. Display-mode LaTeX rendered by KaTeX on its own line.
+Everything between the two signs is the formula, a <`|`> included: the
+sigil takes no settings. A display with no label has no number.>
+
+<code #code:sh-display-math-2 language=enscribe>
+<display-math #eqn:sum>\sum_{i=1}^{n} x_i = X</display-math>
+</code>
+
+<minipage #mp:sh-display-math-2 -numbered>
+<display-math #eqn:sum>\sum_{i=1}^{n} x_i = X</display-math>
+</minipage>
+
+<i | A label is written in the tag. The display is numbered by its label (the
+equation number is appended after the KaTeX output).>
+
+<``` #code:sh-display-math-3 enscribe |
+<math>
+E = mc^2
+</math>
+```>
+
+<minipage #mp:sh-display-math-3 -numbered>
+<math>
+E = mc^2
+</math>
+</minipage>
+
+<i | The long-form <`<math>`> alias — semantically identical to the <`<$$ … $$>`>
+sigil, rewritten to canonical <`<display-math>`> at the gate. Use the long
+form for multi-line source, for explicit tag bounds, and for a label, a
+class, a flag or an environment word; the sigil for brevity.>
+
+<code #code:sh-display-math-4 language=enscribe>
+<display-math #eqn:sums align>x &= a + b \\ &= c</display-math>
+</code>
+
+<minipage #mp:sh-display-math-4 -numbered>
+<display-math #eqn:sums align>x &= a + b \\ &= c</display-math>
+</minipage>
+
+<i | A leading word names the LaTeX environment: here two rows of <`align`>,
+aligned at their equals signs. One number for the display.>
+
+<``` #code:sh-display-math-5 enscribe |
+<math gather>
+a + b = c \\
+d = e
+</math>
+```>
+
+<minipage #mp:sh-display-math-5 -numbered>
+<math gather>
+a + b = c \\
+d = e
+</math>
+</minipage>
+
+<i | <`<math>`> takes the word the same way. The rows may stand on lines of
+their own, and <`\\`> is kept as typed.>
+
+<code #code:sh-display-math-6 language=enscribe>
+<display-math pmatrix>1 & 2 \\ 3 & 4</display-math>
+</code>
+
+<minipage #mp:sh-display-math-6 -numbered>
+<display-math pmatrix>1 & 2 \\ 3 & 4</display-math>
+</minipage>
+
+<i | The matrix and cases families are words too; the <`environment`> list
+above holds every word.>
+
+<code #code:sh-display-math-7 language=enscribe>
+<display-math align*>u &= v \\ &= w</display-math>
+</code>
+
+<minipage #mp:sh-display-math-7 -numbered>
+<display-math align*>u &= v \\ &= w</display-math>
+</minipage>
+
+<i | A starred environment is the word with <`-numbered`>: this display is
+<`align -numbered`>, with no number.>
+
+<``` #code:sh-display-math-8 enscribe |
+<align>
+x^2 + y^2 &= z^2 \\
+a + b &= c
+</align>
+```>
+
+<minipage #mp:sh-display-math-8 -numbered>
+<align>
+x^2 + y^2 &= z^2 \\
+a + b &= c
+</align>
+</minipage>
+
+<i | The <`align`> shorthand: the same display as <`<math align>`>. The rows are
+the environment's body, aligned at their equals signs.>
+
+<``` #code:sh-display-math-9 enscribe |
+<cases>
+x^2 & \text{if } x \ge 0 \\
+-x^2 & \text{if } x < 0
+</cases>
+```>
+
+<minipage #mp:sh-display-math-9 -numbered>
+<cases>
+x^2 & \text{if } x \ge 0 \\
+-x^2 & \text{if } x < 0
+</cases>
+</minipage>
+
+<i | The <`cases`> shorthand: a piecewise definition, each case a value and a
+condition.>
+
+<``` #code:sh-display-math-10 enscribe |
+<matrix>
+1 & 2 \\
+3 & 4
+</matrix>
+```>
+
+<minipage #mp:sh-display-math-10 -numbered>
+<matrix>
+1 & 2 \\
+3 & 4
+</matrix>
+</minipage>
+
+<i | The <`matrix`> shorthand: a 2×2 matrix with no delimiters (<`pmatrix`> and
+its kin add them, as words).>
+
+<``` #code:sh-display-math-11 enscribe |
+<eqnarray>
+f(x) &=& x^2 \\
+g(x) &=& 2x
+</eqnarray>
+```>
+
+<minipage #mp:sh-display-math-11 -numbered>
+<eqnarray>
+f(x) &=& x^2 \\
+g(x) &=& 2x
+</eqnarray>
+</minipage>
+
+<i | The <`eqnarray`> shorthand, for LaTeX source that uses it; prefer <`align`>
+in new documents.>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `environment` | format-word | `equation` `align` `gather` `alignat` `eqnarray` `cases` `dcases` `rcases` `matrix` `pmatrix` `bmatrix` `Bmatrix` `vmatrix` `Vmatrix` `smallmatrix` | The LaTeX environment the display is set in, `equation` when none is given; a starred word such as `align*` leaves it unnumbered. |
+| `+numbered` / `-numbered` | flag |  | Whether this equation is numbered; with no flag, the document's `number-equations` setting decides, then whether it has a label. |
+</table>
+
+<# #sec:sh-inline-code | <`<inline-code>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | inline-code>. Compiles to eHTML <`<inline-code>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<inline-code>`>
+<li> Markdown: <inline-code>`code`</inline-code>, or <inline-code>``a ` b``</inline-code> for code that holds a backtick
+</list>
+
+<code #code:sh-inline-code-1 language=enscribe>
+Assign with <` x = 1 `> at the top of the function.
+</code>
+
+<minipage #mp:sh-inline-code-1 -numbered>
+Assign with <` x = 1 `> at the top of the function.
+</minipage>
+
+<i | The single-backtick sigil. With a space after the back-tick it takes no
+settings: the whole body is code, rendered as \<code\> (the same output as
+a Markdown backtick span). One space at each side of the code is the
+sign's own and is dropped, as Markdown drops it from a code span; code
+that begins or ends with a space is written with two. Code that holds
+the sigil's own closer, or begins with a backtick, goes in the long form,
+\<inline-code\> … \</inline-code\>. (#488)>
+
+<code #code:sh-inline-code-2 language=enscribe>
+Count the lines with <` ls | wc -l `> in a shell.
+</code>
+
+<minipage #mp:sh-inline-code-2 -numbered>
+Count the lines with <` ls | wc -l `> in a shell.
+</minipage>
+
+<i | With a space after the back-tick a bar is a character of the code.>
+
+<code #code:sh-inline-code-3 language=enscribe>
+Call <`python | factorial(n) `> to recurse.
+</code>
+
+<minipage #mp:sh-inline-code-3 -numbered>
+Call <`python | factorial(n) `> to recurse.
+</minipage>
+
+<i | Settings stand right after the back-tick, with no space, as a language
+stands right after a Markdown fence: the first word is the language,
+emitted as a <`language-X`> class on the \<code\> (discoverable by
+highlighters). The interpreter colours one language itself: Enscribe's
+own, <`enscribe`> or <`emd`>, in the colours the editor gives it (#17).>
+
+<code #code:sh-inline-code-4 language=enscribe>
+The code sign is <inline-code><` … `></inline-code>.
+</code>
+
+<minipage #mp:sh-inline-code-4 -numbered>
+The code sign is <inline-code><` … `></inline-code>.
+</minipage>
+
+<i | The long form, for code the sigil cannot hold: here the code holds the
+sigil's own closer. It is read as it stands up to its closing tag. (#488)>
+
+<## Arguments ##>
+
+<table md>
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `language` | format-word |  | The language the code is written in; `enscribe` or `emd` shows Enscribe's own source in the editor's colours. |
+</table>
+
+<# #sec:sh-inline-math | <`<inline-math>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | inline-math>. Compiles to eHTML <`<inline-math>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<inline-math>`>
+<li> Markdown: <`$E = mc^2$`>
+</list>
+
+<code #code:sh-inline-math-1 language=enscribe>
+The identity <$ a^2 + b^2 = c^2 $> holds for right triangles.
+</code>
+
+<minipage #mp:sh-inline-math-1 -numbered>
+The identity <$ a^2 + b^2 = c^2 $> holds for right triangles.
+</minipage>
+
+<i | The <`$`> sigil. Opaque LaTeX content rendered inline by KaTeX and
+wrapped in \<inline-math\> for CSS targeting.>

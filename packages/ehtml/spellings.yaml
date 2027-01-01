@@ -20,6 +20,12 @@
 #   ruling    — who ruled, when, and where it is recorded
 #   found     — the check's keys for the spellings it finds as data: tag:<short name>, sign:<sign>, word:<tag>.<name>
 #   where     — for a row held by hand, the code or the entry that reads the other spelling
+#
+# A ruling marked "settled" follows a ruling Ariel had already made: the project manager settled the row from it, and
+# Ariel saw it on the page of 1 January and did not object (reply 40-121).
+#
+# Not a row, since it is no second spelling: the word `fig` stays in ids and settings (`#fig:cup`, `+number-figures`),
+# whatever the tag's name (Ariel, 1 January: "X2: Agree yes."; reply 40-121).
 
 # ── Ruled (reply 36-9, 31 December, 12:59–13:21; reply 36-10, 13:30–13:40) ──────────────────────────────────────────
 
@@ -105,7 +111,7 @@
   kind: setting
   status: open
   lean: 'the two ruled spellings only'
-  ruling: 'A third spelling of a caption (reply 36-10, question 2).'
+  ruling: 'A third spelling of a caption (reply 36-10, question 2). No answer yet (reply 40-121).'
   where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the frameable lift of caption='
 
 - thing: an ORCID
@@ -136,30 +142,28 @@
   ruling: 'A sign is a short name (Ariel, 31 December, "Explicit and shorthand"; reply 36-9).'
   found: ['sign:#', 'sign:##', 'sign:###', 'sign:$', 'sign:$$', 'sign:`', 'sign:```', 'sign:^', 'sign:^{}', 'sign:_{}']
 
-# ── Open: found for design-single-spellings-1 (section 1b), each waiting for Ariel ──────────────────────────────────
+# ── Found for design-single-spellings-1 (section 1b); ruled on 1 January (Ariel, 01:08; reply 40-121) unless open ───
 
 - thing: a list item's sign
   spellings: ['<-> One', '<*> One']
   kind: sign
   status: open
   lean: 'one sign'
-  ruling: 'design-single-spellings-1, section 1b, row 6.'
+  ruling: 'design-single-spellings-1, section 1b, row 6. Ariel, 1 January: "X6: What is the cost of leaving both for now?" The cost is close to nothing, so both stay for now, and the row stays open (reply 40-121).'
   found: ['sign:-', 'sign:*']
 
 - thing: a link's address
   spellings: ['<a https://… | words>', '<a href=https://… | words>']
   kind: word
-  status: open
-  lean: 'both, as a tag''s word or its setting'
-  ruling: 'design-single-spellings-1, section 1b, row 8.'
+  status: ruled-both
+  ruling: 'design-single-spellings-1, section 1b, row 8. Ariel, 31 December: "Keep both. Same as booleans": the rule of every word that has a name (settled, reply 40-121).'
   found: ['word:a.href']
 
 - thing: the language of code
   spellings: ['<``` python | …>', '<code-block language=python>', '<` python | … `>', '<inline-code language=python>']
   kind: word
-  status: open
-  lean: 'both, as a tag''s word or its setting'
-  ruling: 'Found with the list of design-single-spellings-1 (the search''s "language of inline code").'
+  status: ruled-both
+  ruling: 'Found with the list of design-single-spellings-1 (the search''s "language of inline code"). Ariel, 31 December: "Keep both. Same as booleans": the rule of every word that has a name (settled, reply 40-121).'
   found: ['word:code-block.language', 'word:inline-code.language']
 
 - thing: a document's author, date, DOI, licence, language, version, keywords
@@ -167,15 +171,14 @@
   kind: setting
   status: open
   lean: 'the tags, as Ariel ruled for title='
-  ruling: 'design-single-spellings-1, section 1b, row 1.'
+  ruling: 'design-single-spellings-1, section 1b, row 1. Ariel read the question as moving these out of <meta>, which it does not; it is asked again (reply 40-121).'
   where: 'packages/enscribe/src/core/structured-elements.js, the settings <meta> lifts to tags'
 
 - thing: a statement's name
   spellings: ['<theorem name="Pythagoras" | …>', '<name | Pythagoras> inside']
   kind: setting
-  status: open
-  lean: 'both, as a caption'
-  ruling: 'design-single-spellings-1, section 1b, row 2.'
+  status: ruled-both
+  ruling: 'design-single-spellings-1, section 1b, row 2. As a caption: "F2: I think it''s ok to have two ways to create a caption. At least for now." (Ariel). The project manager''s reading, and Ariel is told (settled, reply 40-121).'
   where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the statement''s name (#850)'
 
 - thing: code in a line
@@ -183,108 +186,102 @@
   kind: tag
   status: open
   lean: 'one of them'
-  ruling: 'design-single-spellings-1, section 1b, row 3 (two entries of the vocabulary for one element).'
+  ruling: 'design-single-spellings-1, section 1b, row 3 (two entries of the vocabulary for one element). Ariel, 1 January: "<code> is display and <inline-code> is inline." Today both make code in a line, and display code is <code-block>; Ariel is asked what he wants <code> to be (reply 40-121).'
   where: 'packages/ehtml/elements/code.md and inline-code.md'
 
 - thing: a document's date
   spellings: ['<date | …>', '<publication-date | …>']
   kind: tag
-  status: open
-  lean: 'one of them'
-  ruling: 'design-single-spellings-1, section 1b, row 4.'
+  status: ruled-one
+  keep: '<date>'
+  ruling: 'design-single-spellings-1, section 1b, row 4. Ariel, 1 January: "X4: … <date> is enough. A publication date is truly something determined by when a document is actually published, not when an author wrote it." (reply 40-121).'
   where: 'packages/ehtml/elements/date.md and publication-date.md'
 
 - thing: a citation's key
   spellings: ['<cite @lark2020>', '<cite lark2020>']
   kind: form
-  status: open
-  lean: 'the @, as for a reference'
-  ruling: 'design-single-spellings-1, section 1b, row 5.'
+  status: ruled-one
+  keep: '<cite @lark2020>'
+  ruling: 'design-single-spellings-1, section 1b, row 5. Ariel, 1 January: "X5: Yes. Requires @." (reply 40-121).'
   where: 'packages/enscribe/src/interpreter/lib/cite-items.js'
 
 - thing: a book part's kind in its own file
   spellings: ['<book-part type=appendix>', '<meta type=book-part book-part-type=appendix>']
   kind: setting
   status: open
-  ruling: 'design-single-spellings-1, section 1b, row 9.'
+  ruling: 'design-single-spellings-1, section 1b, row 9. Ariel, 1 January: "X9: The file doesn''t need to say what kind of part it is." Session 42 writes a design note (reply 40-121).'
   where: 'packages/ehtml/elements/book-part.md and meta.md'
 
 - thing: a citation's locator
   spellings: ['<cite @k, p. 42>', '<cite @k page=42>']
   kind: setting
-  status: open
-  lean: 'in the words, as Pandoc'
-  ruling: 'design-single-spellings-1, section 1b, row 10.'
+  status: ruled-one
+  keep: '<cite @k, p. 42>'
+  ruling: 'design-single-spellings-1, section 1b, row 10. Ariel, 1 January: "X7: Yes to the first only." The locator is written in the words (reply 40-121).'
   where: 'packages/enscribe/src/interpreter/lib/cite-items.js'
 
 - thing: Enscribe's own code language
   spellings: ['enscribe', 'emd']
   kind: value
-  status: open
-  lean: 'enscribe'
-  ruling: 'design-single-spellings-1, section 1b, row 11.'
+  status: ruled-one
+  keep: 'enscribe'
+  ruling: 'design-single-spellings-1, section 1b, row 11. Ariel, 1 January: "X8: Agree." (reply 40-121).'
   where: 'packages/enscribe/src/core/dsl-registry.js'
 
 - thing: a default written out
   spellings: ['<list unordered>', '<list>', '<math equation>', '<math>', '<date type=publication>', '<date>']
   kind: value
-  status: open
-  lean: 'both: a default may be written'
-  ruling: 'design-single-spellings-1, section 1b, row 12.'
+  status: ruled-both
+  ruling: 'design-single-spellings-1, section 1b, row 12. Ariel, 26 December: "I think I prefer explicit over implicit." (settled, reply 40-121).'
   where: 'packages/enscribe/src/core/list-kind.js, core/math-environments.js'
 
 - thing: a starred environment
   spellings: ['<math align*>', '<math align -numbered>']
   kind: value
-  status: open
-  lean: 'both: LaTeX''s own (principle 5)'
-  ruling: 'design-single-spellings-1, section 1b, row 13.'
+  status: ruled-both
+  ruling: 'design-single-spellings-1, section 1b, row 13. Ariel: "Accept standard spellings." (settled, reply 40-121).'
   where: 'packages/enscribe/src/core/math-environments.js'
 
 - thing: a locator's word
   spellings: ['p.', 'pp.', 'page', '§', '…']
   kind: value
-  status: open
-  lean: 'both: Pandoc''s own (principle 5)'
-  ruling: 'design-single-spellings-1, section 1b, row 14.'
+  status: ruled-both
+  ruling: 'design-single-spellings-1, section 1b, row 14. Ariel: "Accept standard spellings." (settled, reply 40-121).'
   where: 'packages/enscribe/src/interpreter/lib/cite-items.js'
 
 - thing: Markdown's forms
   spellings: ['*x* and _x_', '- and * items', '``` and ~~~ fences']
   kind: form
-  status: open
-  lean: 'both: Markdown''s own (principle 5)'
-  ruling: 'design-single-spellings-1, section 1b, row 15.'
+  status: ruled-both
+  ruling: 'design-single-spellings-1, section 1b, row 15. Ariel: "Accept standard spellings." (settled, reply 40-121).'
   where: 'packages/enscribe/src/core/markdown-forms.js'
 
 - thing: a list marker's word
   spellings: ['lower-alpha', 'lower-latin']
   kind: value
-  status: open
-  lean: 'both: CSS''s own'
-  ruling: 'design-single-spellings-1, section 1b, row 16.'
+  status: ruled-both
+  ruling: 'design-single-spellings-1, section 1b, row 16. Ariel: "Accept standard spellings." (settled, reply 40-121).'
   where: 'packages/ehtml/elements/list.md'
 
 - thing: a picture's format
   spellings: ['jpg', 'jpeg']
   kind: value
-  status: open
-  lean: 'both: the file''s names'
-  ruling: 'design-single-spellings-1, section 1b, row 17.'
+  status: ruled-both
+  ruling: 'design-single-spellings-1, section 1b, row 17. Ariel: "Accept standard spellings." (settled, reply 40-121).'
   where: 'packages/enscribe/src/interpreter/plugins/asset-load.js'
 
 - thing: the contents on the command line
   spellings: ['--toc', '--toc=true']
   kind: option
-  status: open
-  lean: '--toc=true, as session 39 builds (--name=value)'
-  ruling: 'design-single-spellings-1, section 1b, row 18.'
+  status: ruled-one
+  keep: '--toc=true'
+  ruling: 'design-single-spellings-1, section 1b, row 18. Ariel, 31 December, 13:32: "Yes to the command line options.": every setting is --name=value (settled, reply 40-121).'
   where: 'packages/cli/src/cli.js'
 
 - thing: an option's value
   spellings: ['--theme X', '--theme=X']
   kind: option
-  status: open
-  lean: 'both, for every option alike'
-  ruling: 'design-single-spellings-1, section 1b, row 19.'
+  status: ruled-one
+  keep: '--theme=X'
+  ruling: 'design-single-spellings-1, section 1b, row 19. Ariel, 31 December, 13:32: "Yes to the command line options.": every setting is --name=value (settled, reply 40-121).'
   where: 'packages/cli/src/cli.js'

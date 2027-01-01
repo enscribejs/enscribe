@@ -29,5 +29,5 @@ export function readBoolKwarg(node, key, file, configKey, defaultValue = true) {
   const flag = node.booleans?.[key];
   if (!file || !configKey) return flag ?? defaultValue;
   // The flag is the tag's own value of the setting, which the one reader asks after the run's.
-  return readSettingBool(file, configKey, flag === undefined ? null : new Map([[configKey, flag]]), defaultValue);
+  return readSettingBool(file, configKey, flag === undefined ? null : { [configKey]: flag }, defaultValue);
 }

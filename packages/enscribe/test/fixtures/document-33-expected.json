@@ -476,7 +476,9 @@
                             }
                           ],
                           "data": {
-                            "keepsPlace": true
+                            "ownSettings": {
+                              "note-position": "bottom"
+                            }
                           }
                         },
                         {
@@ -559,7 +561,9 @@
                             }
                           ],
                           "data": {
-                            "keepsPlace": true
+                            "ownSettings": {
+                              "note-position": "bottom"
+                            }
                           }
                         },
                         {
@@ -642,7 +646,9 @@
                             }
                           ],
                           "data": {
-                            "keepsPlace": true
+                            "ownSettings": {
+                              "note-position": "bottom"
+                            }
                           }
                         }
                       ]
@@ -871,7 +877,9 @@
                             }
                           ],
                           "data": {
-                            "keepsPlace": true
+                            "ownSettings": {
+                              "note-position": "bottom"
+                            }
                           }
                         }
                       ]

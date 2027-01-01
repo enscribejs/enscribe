@@ -248,7 +248,7 @@ function makeNoteListItem({ node: noteNode, entry }) {
   // nothing follows the document, and so does one whose word names no place, which the gate has said: it sets nothing.
   const position = noteNode.kwargs?.position;
   const ownSettings = position === 'margin' || position === 'end' || position === 'foot'
-    ? new Map([['note-position', position === 'margin' ? 'margin' : 'bottom']])
+    ? { 'note-position': position === 'margin' ? 'margin' : 'bottom' }
     : undefined;
   return makeInternalMarker('__note-list-item', {
     id: noteId,

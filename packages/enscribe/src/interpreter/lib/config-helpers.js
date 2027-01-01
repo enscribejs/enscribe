@@ -24,8 +24,9 @@ import { isConfigKwarg, isBooleanConfigKwarg, isRetiredConfigValue, validateConf
  *
  * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file, which holds the settings
  * @param {string} key - the setting's name
- * @param {Map<string, *>|null|undefined} [own] - the tag's own settings, by the settings' names, as the reader of the tag
- *   gives them: only it knows which of the tag's words is which setting (a note's `position` is its own `note-position`)
+ * @param {Record<string, *>|null|undefined} [own] - the tag's own settings, by the settings' names, as the reader of the
+ *   tag gives them (`{ 'note-position': 'bottom' }`): only it knows which of the tag's words is which setting (a note's
+ *   `position` is its own `note-position`)
  * @returns {*} the setting's value (`true`/`false` for a switch), or undefined
  */
 export function settingAt(file, key, own) {
@@ -44,13 +45,13 @@ export const TAG_SETTINGS = 'the tag';
  *
  * @param {import('vfile').VFile|{data?: object}|null|undefined} file
  * @param {string} key
- * @param {Map<string, *>|null|undefined} [own] - the tag's own settings (settingAt)
+ * @param {Record<string, *>|null|undefined} [own] - the tag's own settings (settingAt)
  * @returns {{ value: *, from: string|null }}
  */
 export function settingFrom(file, key, own) {
   const places = [
     [ENSCRIBE_RUN_SETTINGS, file?.data?.[ENSCRIBE_RUN_SETTINGS]],
-    [TAG_SETTINGS, own],
+    [TAG_SETTINGS, own ? new Map(Object.entries(own)) : null],
     ...[ENSCRIBE_CONFIG, ENSCRIBE_BOX_SETTINGS, ENSCRIBE_SITE_SETTINGS].map((place) => [place, file?.data?.[place]]),
   ];
   for (const [from, settings] of places) {
@@ -133,7 +134,7 @@ export function readThemeVariant(file) {
  *
  * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file
  * @param {string} key - the setting's name
- * @param {Map<string, *>|null|undefined} own - the tag's own settings (settingAt), or null
+ * @param {Record<string, *>|null|undefined} own - the tag's own settings (settingAt), or null
  * @param {boolean} defaultValue - the value where no place sets it
  * @returns {boolean}
  */

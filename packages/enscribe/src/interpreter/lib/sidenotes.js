@@ -105,7 +105,7 @@ function withoutWayBack(content) {
  * `foot` are `bottom`), then its document's (master-document.md, "One order, the command line first"). The one rule: the
  * page's margin step (collectNotes) and a book's pages (isMarginBook, render-chapter.js) ask it, of a note's list item.
  *
- * @param {Map<string, *>|null|undefined} ownSettings - the note's own settings, from its list item
+ * @param {Record<string, *>|null|undefined} ownSettings - the note's own settings, from its list item
  * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file, which holds the settings
  * @returns {boolean}
  */

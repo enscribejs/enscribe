@@ -249,17 +249,14 @@ function sourcesOf(tree, sources) {
  * @returns {object[]}
  */
 export function citeMarkersWithin(unit) {
-  return markersWithin(unit, CITE_MARKER);
+  return markersWithin(unit, ['__cite-marker']);
 }
-
-const CITE_MARKER = new Set(['__cite-marker']);
-const CITE_AND_NOTE_MARKERS = new Set(['__cite-marker', '__note-marker']);
 
 /**
  * The markers of the given kinds inside a subtree, as it stands now, in reading order: citeMarkersWithin's walk. A named
  * place's group asks it for the citations' markers and the notes' marks (placeHolds).
  * @param {object} unit
- * @param {Set<string>} kinds - the markers' tag names
+ * @param {string[]} kinds - the markers' tag names
  * @returns {object[]}
  */
 function markersWithin(unit, kinds) {
@@ -267,7 +264,7 @@ function markersWithin(unit, kinds) {
   const visitAll = (nodes) => { for (const c of nodes) visit(c); };
   const visit = (node) => {
     if (node == null) return;
-    if (node.type === 'enscribeTag' && kinds.has(node.tagname)) out.push(node);
+    if (isEnscribeTag(node, kinds)) out.push(node);
     for (const held of [node.content, node.children, node.minipageResolved]) if (Array.isArray(held)) visitAll(held);
     descendCarried(node, visitAll);
   };
@@ -279,21 +276,23 @@ function markersWithin(unit, kinds) {
  * Which records of the run's record a named place holds (#763; interpreter.md §3.12, "The groups"): a citation in a note
  * where the note's mark stands, wherever the page collects the note (reply 29-169), one rule for the author's notes and
  * for the notes a note style makes; any other where its marker stands. The run's notes say which citations each holds:
- * each note's words are the ones its list item shows, so a citation's marker is the same node in both. A box's notes are
- * its own run's, not the document's: their citations stand in the box, where the box stands.
+ * each note's words are the ones its list item shows, so a citation's marker is the same node in both. A note's mark is
+ * found by the address note placement gives the mark and its entry alike (`refId`, one for each note's number): an id
+ * an author writes may be another note's (`#note-2`), the address is not. A box's notes are its own run's, not the
+ * document's: their citations stand in the box, where the box stands.
  * @param {import('vfile').VFile} file - the run's file: its notes (`enscribeNotesPending`)
  * @returns {(place: object, record: object[]) => object[]} a place's records, in citing order
  */
 function placeHolds(file) {
-  const noteOf = new Map();   // a citation's marker in one of the run's notes → that note's id
+  const noteOf = new Map();   // a citation's marker in one of the run's notes → the address of that note's mark
   for (const { node, entry } of file?.data?.[ENSCRIBE_NOTES_PENDING] ?? []) {
-    for (const marker of citeMarkersWithin(node)) noteOf.set(marker, entry.id);
+    for (const marker of citeMarkersWithin(node)) noteOf.set(marker, entry.refId);
   }
   return (place, record) => {
     const cites = new Set();   // the citations' markers inside the place
-    const marks = new Set();   // the ids of the notes whose marks stand inside it
-    for (const marker of markersWithin(place, CITE_AND_NOTE_MARKERS)) {
-      if (marker.tagname === '__note-marker') marks.add(marker.kwargs?.noteId);
+    const marks = new Set();   // the addresses of the notes' marks that stand inside it
+    for (const marker of markersWithin(place, ['__cite-marker', '__note-marker'])) {
+      if (marker.tagname === '__note-marker') marks.add(marker.kwargs?.refId);
       else cites.add(marker);
     }
     return record.filter((r) => (noteOf.has(r.marker) ? marks.has(noteOf.get(r.marker)) : cites.has(r.marker)));
@@ -553,7 +552,7 @@ export function enscribeBibliography() {
     }
 
     // Each citation names the entry it goes to, for each work it cites (`refs`, aligned with `keys`): in the list of the
-    // innermost named place that holds it (where it stands once the notes have moved), else in the first list that holds
+    // innermost named place that holds it (a citation in a note where the note's mark stands, placeHolds), else in the first list that holds
     // the work; `-` where no list holds it.
     const placeOf = new Map();
     for (const [place, group] of groups) for (const r of group) placeOf.set(r.marker, place);   // widest first: the innermost stays

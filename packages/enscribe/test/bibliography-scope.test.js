@@ -62,6 +62,10 @@ export function run() {
     const apart = render('<# #sec:a | A #>\n\nOtters fish <cite @otter2020>.\n\n<endnotes />\n\n<# #sec:b | B #>\n\nHerons fish.<note position=end | See <cite @heron2021>.>\n\n<bibliography references-from=@sec:a />\n\n<bibliography references-from=@sec:b />');
     assert.match(apart.h, /id="sec:a"[\s\S]*class="[^"]*endnotes[\s\S]*id="sec:b"/, 'the end notes stand in section A, where it writes <endnotes>');
     assert.deepEqual(lists(apart.h), [['otter2020'], ['heron2021']], `a note counts in the section of its mark, not of the list that holds it: ${JSON.stringify(lists(apart.h))}`);
+    // A note's mark is found by its own address, not by an id: an author's note may take the id the count gives another
+    // note (`#note-2`), and that other note's citation still counts where its own mark stands.
+    const clash = render('<# #sec:a | A #>\n\nA.<note #note-2 | one>\n\n<# #sec:b | B #>\n\nB.<note | See <cite @otter2020>.>\n\n<bibliography references-from=@sec:a />\n\n<bibliography references-from=@sec:b />');
+    assert.deepEqual(lists(clash.h), [[], ['otter2020']], `a note's id written by the author takes no other note's citation: ${JSON.stringify(lists(clash.h))}`);
     console.log('PASS: a note\'s citation counts where the note\'s mark stands: an end note, a subsection\'s foot note, a note at a book\'s end, and not where <endnotes> gathers it');
   }
   {

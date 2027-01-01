@@ -1868,9 +1868,8 @@ runs before note placement, 11), so the walk's order is the citing order.
 - **The document's order.** When the walk is done, the step writes the document's first-cited `order` from the
   record. A minipage's own run writes none.
 - **The words come later.** A marker's words are written by the bibliography step (§3.12, "The citations' words"),
-  from the same record. That step runs after the notes move, when each note's mark stands in the text, so it knows which
-  list holds each citation (a citation in a note where the note's mark stands, §3.12, "The groups"), and it makes
-  each list and its citations' words from one group of the record.
+  from the same record. That step runs after the notes move, and it counts a citation in a note for a list where the
+  note's mark stands (§3.12, "The groups"); it makes each list and its citations' words from one group of the record.
 
 **CSL-driven ordering.** Multi-key citations are sorted by the CSL processor
 (usually alphabetically for author-date styles), not in the authored key
@@ -2063,7 +2062,8 @@ work's place in a list cannot disagree.
   in the subsection, the section or the chapter of its mark, and notes gathered where a section writes `<endnotes>` count
   in the sections of their marks, not in that section. The run's notes say which citations each note holds
   (`file.data.enscribeNotesPending`: each note's words, the same the note's list item shows), and the place's walk meets
-  each note's mark (`__note-marker`). A box's notes are its own run's: their citations stand in the box, where the box
+  each note's mark (`__note-marker`), found by the address note placement gives the mark and the note's entry alike
+  (`refId`), which no id an author writes can take. A box's notes are its own run's: their citations stand in the box, where the box
   stands. The document's group is every record, and a citation in
   no named place takes its words from it. Where two lists name places one inside the other, a citation takes its words
   and its link from the innermost, the deeper in the tree, whichever holds more citations. A list never walks the tree

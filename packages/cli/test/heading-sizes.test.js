@@ -72,7 +72,7 @@ export async function run_tests() {
     writeFileSync(join(dir, 'book', 'water.emd'), CHAPTER);
     const pages = [];
     for (const theme of ['default', 'compact', 'tufte']) {
-      const themed = theme === 'default' ? [] : ['--theme', theme];
+      const themed = theme === 'default' ? [] : [`--theme=${theme}`];
       for (const [kind, src] of [['article', join(dir, 'article.emd')], ['book', join(dir, 'book', 'book.emd')]]) {
         const out = join(dir, `${kind}-${theme}.html`);
         command(['render', src, '-o', out, '--quiet', ...themed]);

@@ -3,6 +3,7 @@
 // runs as a separate process (test/jats-export.test.js), chained after this one
 // in the package `test` script.
 import { run_tests as runCliTests } from './cli.test.js';
+import { run_tests as runCommandLineSettingsTests } from './command-line-settings.test.js';
 import { run_tests as runLiftTests } from './lift.test.js';
 import { run_tests as runRegisterRoundtripTests } from './register-roundtrip.test.js';
 import { run_tests as runImportReadbackTests } from './import-readback.test.js';
@@ -126,6 +127,7 @@ delete process.env.ENSCRIBE_STACK;
 
 try {
   runCliTests();
+  await runCommandLineSettingsTests(); // the command line's settings: --name=value for every setting, over every file
   runLiftTests();
   runRegisterRoundtripTests(); // #477: the register round-trip law — render(t) === render(serialize(parse(t)))
   runImportReadbackTests(); // #187: the read-back law — render(t) === render(parse(serialize(gate(t)))) for an imported tree

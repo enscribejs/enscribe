@@ -59,6 +59,14 @@ export function run() {
     console.log('PASS: first stands — an id on two figures: the first keeps it; the later is shown without it, with a page warning and a run warning');
   }
 
+  // An empty <affiliation #aff1 /> points to an affiliation given before, by its id (affiliation.md, "Shared
+  // affiliations"): it gives no id of its own, so nothing is said.
+  {
+    const r = render('<meta>\n<title | T>\n<author>\n<name | Jane Goodall>\n<affiliation #aff1 | Anthropic>\n</author>\n<author>\n<name | David Attenborough>\n<affiliation #aff1 />\n</author>\n</meta>\n\nWords.\n');
+    assert.equal(saidAs(r, 'ids:duplicate-id').length, 0, 'a shared affiliation is not an id given twice');
+    console.log('PASS: first stands — an empty affiliation that points to one given before is no id given twice');
+  }
+
   // One library file given twice: the first is read; the second is not, so none of its keys is given twice, and the
   // run says it once, for the file.
   {
@@ -94,9 +102,10 @@ export function run() {
   // A field of <meta> that names one thing, given twice: the first stands; a later one is not shown, and the run says
   // so. A field that may be given more than once (an author, a date) and a second title are not this rule's.
   {
-    const r = render('<meta>\n<title | T>\n<doi | 10.1234/one>\n<doi | 10.1234/two>\n<author | Ida Lark>\n<author | Ann Reed>\n</meta>\n\nWords.\n');
+    const r = render('<meta>\n<title | T>\n<doi | 10.1234/one>\n<doi | 10.1234/two>\n<author | Ida Lark>\n<author | Ann Reed>\n<subject | Ecology>\n<subject | Rivers>\n</meta>\n\nWords.\n');
     assert.ok(r.html.includes('10.1234/one') && !r.html.includes('10.1234/two'), 'the first DOI stands, and the later is not shown');
     assert.ok(r.html.includes('Ida Lark') && r.html.includes('Ann Reed'), 'two authors are two authors');
+    assert.ok(r.html.includes('Ecology') && r.html.includes('Rivers'), 'two subjects are two subjects (subject.md)');
     const said = saidAs(r, 'meta:field-twice');
     assert.equal(said.length, 1, 'said once');
     assert.equal(said[0].reason, 'duplicate <meta> field "doi" — first declared at 3:1; the first stands, and this one is not used');

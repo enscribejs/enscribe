@@ -168,6 +168,9 @@ content:
       required: false
     - element: subject
       required: false
+      multiple: true
+      notes: |
+        A document may have several subject classifications, each its own <subject> (subject.md).
   notes: |
     The structured-child content above is one of two equivalent authoring
     forms for <meta>. The other is the kwarg form: <meta title="..."

@@ -66,7 +66,7 @@ function gather(tree) {
       if (id != null) { ids.add(id); placed.push({ id, chapter: within }); }
       // An id on the page names one element. What a <data> block defines (a dataset, a picture, a library) has a book
       // of its own, kept by the step that reads it.
-      if (!defining && isEnscribeTag(node) && node.id != null) {
+      if (!defining && isEnscribeTag(node) && node.id != null && !refersByItsId(node)) {
         const first = firsts.firstOf(node.id, node);
         if (first) later.push({ nodes, node, first });
       }
@@ -102,6 +102,10 @@ function markLaterIds(later, file) {
 
 /** The warning's origin, `<source>:<ruleId>`; the page mark carries it as `warnedAs`. */
 export const DUPLICATE_ID = 'ids:duplicate-id';
+
+/** An empty `<affiliation #aff1 />` names an affiliation given before, by its id: authors who share an affiliation
+ *  point to it so (affiliation.md, "Shared affiliations"). It gives no id of its own. */
+const refersByItsId = (node) => isEnscribeTag(node, 'affiliation') && !(Array.isArray(node.content) ? node.content.length : node.content);
 
 /** The run's places, under each chapter's address: each id the author wrote (`'id'`), and each address made from a
  *  heading's words once it has one (`'address'`); the first of an id written twice (lib/places.js). */

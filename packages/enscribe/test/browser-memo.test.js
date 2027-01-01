@@ -36,7 +36,7 @@ export async function run() {
   //    the cache (a reused processor must not leak state between renders).
   const trials = [
     [MATH, {}], [NOTES, {}], [MATH, {}], [PLAIN, {}], [NOTES, {}],
-    [MATH, { toc: true }], [MATH, {}], [MATH, { settings: { theme: 'modern' } }],
+    [MATH, { settings: { toc: true } }], [MATH, {}], [MATH, { settings: { theme: 'modern' } }],
     [LIST, {}], [NOTES, { embedResources: true }],
   ];
   for (const [src, opts] of trials) {
@@ -58,11 +58,11 @@ export async function run() {
   // 2b. The memo engages: same options reuse one instance; different rebuild.
   assert.strictEqual(getPipeline(), getPipeline(), 'same (default) options reuse one pipeline instance');
   assert.strictEqual(
-    getPipeline({ toc: true }),
-    getPipeline({ toc: true }),
+    getPipeline({ settings: { toc: true } }),
+    getPipeline({ settings: { toc: true } }),
     'same non-default options reuse one instance',
   );
-  assert.notStrictEqual(getPipeline(), getPipeline({ toc: true }), 'different options get distinct pipelines');
+  assert.notStrictEqual(getPipeline(), getPipeline({ settings: { toc: true } }), 'different options get distinct pipelines');
   assert.notStrictEqual(
     getPipeline({ settings: { theme: 'modern' } }),
     getPipeline({ settings: { theme: 'compact' } }),
@@ -71,13 +71,13 @@ export async function run() {
   console.log('PASS: the memo engages — same key reuses the instance, different key rebuilds');
 
   // 2c. An option change re-renders correctly (never served stale from the memo).
-  const withToc = render(MULTI, { toc: true });
-  const noToc = render(MULTI, { toc: false });
-  assert.notStrictEqual(withToc, noToc, 'toc:true vs toc:false produce different output');
+  const withToc = render(MULTI, { settings: { toc: true } });
+  const noToc = render(MULTI, { settings: { toc: false } });
+  assert.notStrictEqual(withToc, noToc, 'the run\'s toc true vs false produce different output');
   assert.strictEqual(
-    render(MULTI, { toc: true }),
-    fresh(MULTI, { toc: true }),
-    'toc:true output stays correct after interleaving',
+    render(MULTI, { settings: { toc: true } }),
+    fresh(MULTI, { settings: { toc: true } }),
+    'the run\'s toc output stays correct after interleaving',
   );
   console.log('PASS: option changes re-render correctly (no stale cache hits)');
 }

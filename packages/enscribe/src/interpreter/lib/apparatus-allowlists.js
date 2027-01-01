@@ -167,6 +167,9 @@ export const CONFIG_KWARGS = new Map([
   // side is inert. Read in resolveBookNavConfig; it stands in its side's margin like any nav. See book-navigation.md.
   ['combined-nav',            boolean()],
   ['split-by',                valued('live', { enum: ['chapter', 'section', 'none'] })],    // pagination unit: chapter (built) | section | none (deferred)
+  // A book built as one file shows one part at a time (default on; replies 39-122, 39-123; book-navigation.md, "A book
+  // built as one file"): index.js compiler → the paging script (page-parts/chapter-nav.js). Off = one scroll.
+  ['one-chapter-at-a-time',   boolean()],
 
   // #246: website navigation chrome. The website's primary nav is the sticky TOP bar; the left
   // sidebar (the full nav tree) is an opt-in, default OFF (the top bar suffices for a small site).

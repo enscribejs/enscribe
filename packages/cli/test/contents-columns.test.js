@@ -53,7 +53,7 @@ Words of the second chapter.
 const WEBSITE = {
   'site.emd': '<meta type=website>\n<title | A site>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n'
     + '<item src="book" | The book>\n</nav>\n',
-  'home.emd': '<meta title="home" />\n\nThe home page.\n',
+  'home.emd': '<meta>\n<title | home>\n</meta>\n\nThe home page.\n',
   'book.emd': book('\n<config chapter-nav=false />\n'),
 };
 

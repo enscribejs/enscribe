@@ -19,8 +19,9 @@ enscribe_attributes:
       role: language
       notes: |
         The programming language of the code. Maps to a class like
-        "language-python". `enscribe` (or `emd`) is Enscribe's own source, shown
-        in the editor's colours, with the class `language-enscribe`.
+        "language-python". `enscribe` is Enscribe's own source, shown in the
+        editor's colours, with the class `language-enscribe` (`emd` is its
+        retired spelling: retired_spellings, below).
     src:
       summary: "Fills the code with a stored `<dataset>`, named `@id`, shown as written; a file's path is not read."
       notes: |
@@ -34,6 +35,10 @@ enscribe_attributes:
         external asset, not a <dataset>) — is a visible asset-error. Inline body
         (<code | …>) is unaffected. A file-path src is not read here (the code
         handler reads no files); source a <dataset> instead.
+retired_spellings:
+  - written: language=emd
+    now: language=enscribe
+    until: 0.7.0
 content:
   shape:
     contains: [opaque]

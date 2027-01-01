@@ -557,7 +557,7 @@ function validateWithXmllint(fixtureName, jatsXml) {
 {
   const LIB = '<data>\n<library bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>\n';
   const proc = buildEnscribePipeline({});
-  const jats = enscribeToJats(proc.runSync(proc.parse(`<meta type=book title=Rivers />\n\nWords before the first chapter.\n\n<bibliography | References>\n\nA paragraph after the list.\n\n<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n${LIB}`)));
+  const jats = enscribeToJats(proc.runSync(proc.parse(`<meta type=book>\n<title | Rivers>\n</meta>\n\nWords before the first chapter.\n\n<bibliography | References>\n\nA paragraph after the list.\n\n<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n${LIB}`)));
   // Written before the first chapter, the part stands in the front, a page before it (reply 29-121, (b)): BITS's
   // <front-matter> holds no <book-part>, so it is a <front-matter-part>, its words in its <named-book-part-body>.
   const part = (jats.match(/<front-matter-part book-part-type="bibliography">[\s\S]*?<\/front-matter-part>/) ?? [''])[0];
@@ -567,7 +567,7 @@ function validateWithXmllint(fixtureName, jatsXml) {
     /<named-book-part-body>\s*<p>A paragraph after the list\.<\/p>\s*<\/named-book-part-body>\s*<back>\s*<ref-list>\s*<ref id="ref-rivera2020">/.test(part));
   // At the end of the book, after the last chapter, it is a <book-part> in <book-back>. In a book in one file the part is
   // written (a list after the last chapter's words is that chapter's, reply 39-100).
-  const atEnd = enscribeToJats(proc.runSync(proc.parse(`<meta type=book title=Rivers />\n\n<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n${LIB}`)));
+  const atEnd = enscribeToJats(proc.runSync(proc.parse(`<meta type=book>\n<title | Rivers>\n</meta>\n\n<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | References>\n\n<bibliography />\n\n${LIB}`)));
   check('#994: a book\'s list after its last chapter stands in a <book-part book-part-type="bibliography"> in <book-back>, its <ref-list> in the part\'s <back>',
     /<book-back>\s*<book-part book-part-type="bibliography">[\s\S]*<back>\s*<ref-list>/.test(atEnd));
   validateWithXmllint('book-references-part', jats);
@@ -1498,7 +1498,7 @@ ${dateXml}
 
 // #313: a remote (http/https) figure src is portable/self-contained — not packaged.
 {
-  const remote = '<meta type=article title="R">\n<author | A>\n</meta>\n\n<section | S>\n\n<fig #f:r src="https://example.com/i.png" | Remote.>';
+  const remote = '<meta type=article>\n<title | R>\n<author | A>\n</meta>\n\n<section | S>\n\n<fig #f:r src="https://example.com/i.png" | Remote.>';
   const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
   const pkg = { byName: new Map(), bySrc: new Map(), rewrite: true };
   const jats = enscribeToJats(proc.runSync(proc.parse(remote)), { assetPackage: pkg });
@@ -1527,7 +1527,7 @@ ${dateXml}
 // <body> (both valid in BITS 2.0). Its only back matter is a <config>, which is in no region (#578).
 {
   const src = [
-    '<meta type=book title="Probe Book" />', '',
+    '<meta type=book>\n<title | Probe Book>\n</meta>', '',
     '<config +number-sections />', '',
     '<chapter #ch:a />', '', 'Opening words.', '',
     '<part #part:p />', '',
@@ -1547,7 +1547,7 @@ ${dateXml}
 // first, then each chapter it holds as a <book-part> of its own, with its sections and figures.
 {
   const src = [
-    '<meta type=book title="Probe Book" />', '',
+    '<meta type=book>\n<title | Probe Book>\n</meta>', '',
     '<config +number-sections />', '',
     '<part #part:p | Rivers>', '', 'Part text.', '',
     '<chapter #ch:one | Sources>', '', '<section #sec:springs | Springs>', '', 'Chapter text.', '',
@@ -1658,7 +1658,7 @@ ${dateXml}
 // ─── A titled list's body (list-title-titled, review): JATS keeps what a chapter's titled list holds after its works,
 // so that no word is lost (interpreter.md, "JATS"). ──
 {
-  const src = '<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography | Cited Works>\n\nA closing paragraph.\n\n<## Archives ##>\n\nKept in a river.\n\n<chapter | Two>\n\nHerons fish.\n\n<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>\n';
+  const src = '<meta type=book>\n<title | B>\n</meta>\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography | Cited Works>\n\nA closing paragraph.\n\n<## Archives ##>\n\nKept in a river.\n\n<chapter | Two>\n\nHerons fish.\n\n<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>\n';
   const proc = buildEnscribePipeline({ embedResources: false });
   const jats = enscribeToJats(proc.runSync(proc.parse(src)));
   check('list-title-titled, review: a chapter\'s titled list keeps what it holds after its works in BITS', jats.includes('A closing paragraph.') && jats.includes('Kept in a river.'));
@@ -1667,7 +1667,7 @@ ${dateXml}
 // ─── A page whose only list is narrowed to a place (list-scope; interpreter.md, "JATS"): JATS writes no <ref-list> for
 // that list, so the file holds one of every work cited in <back>, and the caller is told once. ──
 {
-  const src = '<meta type=article title=A />\n\n<# #sec:field | Field #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography references-from=@sec:field />\n\n<# Reading #>\n\nHerons fish <cite @heron2019>.\n\n<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n@book{heron2019, author = {Hale, Ben}, title = {Herons by Day}, publisher = {River Press}, year = {2019}}\n</library>\n</data>';
+  const src = '<meta type=article>\n<title | A>\n</meta>\n\n<# #sec:field | Field #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography references-from=@sec:field />\n\n<# Reading #>\n\nHerons fish <cite @heron2019>.\n\n<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n@book{heron2019, author = {Hale, Ben}, title = {Herons by Day}, publisher = {River Press}, year = {2019}}\n</library>\n</data>';
   const proc = buildEnscribePipeline({ embedResources: false });
   let told = 0;
   const jats = enscribeToJats(proc.runSync(proc.parse(src)), { onListAdded: () => { told += 1; } });
@@ -1680,7 +1680,7 @@ ${dateXml}
 // ─── A list whose label names nothing (list-scope, review): it shows no work, and JATS writes no <ref-list> for it,
 // in the body or elsewhere; the file holds one list of every work cited, in <back>. ──
 {
-  const src = '<meta type=article title=A />\n\n<# Field #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography references-from=@sec:nowhere />\n\n<# Reading #>\n\nMore.\n\n<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>';
+  const src = '<meta type=article>\n<title | A>\n</meta>\n\n<# Field #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography references-from=@sec:nowhere />\n\n<# Reading #>\n\nMore.\n\n<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>';
   const proc = buildEnscribePipeline({ embedResources: false });
   const jats = enscribeToJats(proc.runSync(proc.parse(src)));
   check('list-scope, review: a list whose label names nothing writes no <ref-list>; the one in <back> holds the works cited',

@@ -42,7 +42,7 @@ function invoke(argv) {
 const FOOTER_WORDS = 'The footer of the site, written once';
 // A picture of one pixel, for a footer that shows one.
 const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-const page = (title, body) => `<meta type=article title="${title}" />\n\n${body}\n`;
+const page = (title, body) => `<meta type=article>\n<title | ${title}>\n</meta>\n\n${body}\n`;
 /** A website in `dir`: a home page, a page with a contents list and a note, a book; its main file with or without a
  *  sidebar and with or without the footer line, written with its slash or without it. */
 function writeSite(dir, { sidebar, footer, footerLine = '<footer src="footer.emd" />', footerSource = `${FOOTER_WORDS}: <a https://example.org | a web address>, *emphasis* and \`code\`.\n` }) {

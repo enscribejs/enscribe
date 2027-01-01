@@ -13,7 +13,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CSS = readFileSync(join(__dirname, '..', 'src', 'interpreter', 'assets', 'default.css'), 'utf8');
 const BOOK = (meta, config = '') => `${meta}\n\n${config ? `<config ${config} />\n\n` : ''}<chapter | Steeping>\n\nWords of the first chapter.\n\n<chapter | Pouring>\n\nWords of the second.\n`;
 const UNTITLED = '<meta type=book />';
-const TITLED = '<meta type=book title="Tea Shelf" />';
+const TITLED = '<meta type=book>\n<title | Tea Shelf>\n</meta>';
 
 function read(source) {
   const proc = buildEnscribePipeline({});

@@ -5,8 +5,8 @@
 // entries are already registered when this plugin walks the tree.
 //
 // For each <xref> node encountered:
-//   - The target id is taken from node.atRefs[0] (<xref @eqn:newton>); the gate writes the old form
-//     <xref target=eqn:newton> as it (normalize-to-canonical.js, settingsInOneForm).
+//   - The target id is taken from node.atRefs[0] (<xref @eqn:newton>); the gate reads the retired spelling
+//     <xref target=eqn:newton> as it (lib/retired-spellings.js).
 //   - If no target id: produces __xref-error and emits a file warning.
 //   - If target not found in label index: produces __xref-error + warning.
 //   - If found: produces __xref-marker with targetId and pre-computed text.
@@ -40,6 +40,8 @@ import { parseColonId } from '../../core/colon-id.js';
 import { DEFAULT_PREFIXES } from '../../core/xref-prefixes.js';
 import { settingAt } from '../lib/config-helpers.js';
 import { formatScopedNumber } from '../lib/scoped-number.js';
+import { targetName } from '../lib/xref-registry.js';
+import { ENSCRIBE_XREF_NAMES } from '../../core/file-data-keys.js';
 
 /**
  * What each `format` value prints for a numbered target, given the prefix word
@@ -87,11 +89,12 @@ const DEFAULT_FORMAT = FORMAT_KWARG.default;
 function computeXrefText(id, entry, file, format, numberText = formatScopedNumber) {
   if (entry.number === null) {
     // Target exists but is unnumbered. A target with a name shows what it is called ("see Methods", "see The cup"):
-    // a heading's title, an exhibit's title, a statement's name, a glossary entry's term, which numbering.js keeps on
-    // the entry (targetNameOf; #1123, Ariel, 2026-12-31: "Yes"). A target with none (a formula, a code listing, a
-    // float with only a caption) gives the reference no words: a blank link (#843; Ariel, 2026-12-25: "the object
-    // doesn't have a name, but can have a link"), named for a listener by spokenName.
-    return entry.data?.title || '';
+    // a heading's title, an exhibit's title, a statement's name, a glossary entry's term, whose node numbering.js keeps
+    // on the entry (targetNameOf; #1123, Ariel, 2026-12-31: "Yes"), read as it reads now (targetName): the render reads
+    // it once the page's references and citations are resolved (enscribeXrefNames, below; #1138). A target with none
+    // (a formula, a code listing, a float with only a caption) gives the reference no words: a blank link (#843; Ariel,
+    // 2026-12-25: "the object doesn't have a name, but can have a link"), named for a listener by spokenName.
+    return targetName(entry);
   }
 
   const prefixWord = kindWord(id, file);
@@ -166,18 +169,28 @@ function ownWords(node) {
   return Array.isArray(node?.content) && node.content.length > 0 ? node.content : null;
 }
 
+/**
+ * What a reference with no words of its own prints, from the text made for it: that text, else no words, its link named
+ * for a listener (#843): `{ content, spokenName? }`. Made when the reference is resolved, and made again once the name it
+ * says is read whole (enscribeXrefNames).
+ */
+function madeWords(text, targetId, file) {
+  return text ? { content: [{ type: 'text', value: text }] } : { content: [], spokenName: spokenName(targetId, file) };
+}
+
 function makeXrefMarker(targetId, entry, file, srcNode, format) {
   const text = computeXrefText(targetId, entry, file, format);
   const own = ownWords(srcNode);
+  const made = own ? null : madeWords(text, targetId, file);
   return makeInternalMarker('__xref-marker', {
     // The words the reference prints, decided here and nowhere else: the words the author gave it, kept as they were
     // read (their markup included), else the text made above; none where that is empty (#843). The page's handler
     // (handlers/xref.js) and the plain words (lib/plain-words.js) read them as any content is read.
-    content: own ?? (text ? [{ type: 'text', value: text }] : []),
+    content: own ?? made.content,
     kwargs: {
       targetId,
       // A reference with no words names its link for a listener (#843): the page writes it as `aria-label`.
-      ...(own || text ? {} : { spokenName: spokenName(targetId, file) }),
+      ...(made?.spokenName ? { spokenName: made.spokenName } : {}),
       // The made text, for the readers that do not read the words yet (the JATS and Pandoc exports, #961).
       text,
       // Author kwargs flow through to data-attributes on the rendered anchor
@@ -255,20 +268,62 @@ export function enscribeXrefResolution() {
       }
 
       const marker = makeXrefMarker(targetId, entry, file, node, format);
-      if (format === 'number' && entry.number === null && !ownWords(node)) {
+      // A reference with no words to a target with no number says what the target is called: its words are read once
+      // the references and citations in the name are resolved (enscribeXrefNames).
+      if (entry.number === null && !ownWords(node)) says.set(marker, { entry, targetId, node, format });
+      return [marker];
+    }
+
+    const says = new Map();
+    walkReplace(tree.children, 'xref', processXref);
+    if (says.size) file.data[ENSCRIBE_XREF_NAMES] = says;
+  };
+}
+
+/**
+ * Unified plugin, run once the page's citations are resolved and worded (index.js, after the bibliography step): each reference that says what its target is
+ * called (enscribeXrefResolution set them aside, ENSCRIBE_XREF_NAMES) reads the name's words now, as the page shows them,
+ * the references and citations in it resolved (reply 99 to session 41; #1138): `<section #sec:b | After <xref @fig:a>>`
+ * is "After figure 1" to `<xref @sec:b>`, wherever that stands. A name that holds such a reference has it read first; a
+ * name that holds the reference being read (a title that refers to its own heading) reads that one with no words, so the
+ * reading ends.
+ *
+ * @returns {(tree: import('mdast').Root, file: import('vfile').VFile) => void}
+ */
+export function enscribeXrefNames() {
+  return (tree, file) => {
+    const says = file?.data?.[ENSCRIBE_XREF_NAMES];
+    if (!says) return;
+    delete file.data[ENSCRIBE_XREF_NAMES];
+    const reading = new Set();
+    const read = (marker) => {
+      const { entry, targetId, node, format } = says.get(marker);
+      // No words until its name is read: a name that holds it (its own heading's title) reads it with none.
+      marker.content = [];
+      reading.add(marker);
+      // The references in the name, first (a walk of the name's node alone).
+      if (entry.data?.name) walkReplace([entry.data.name], '__xref-marker', (inner) => { readFirst(inner); return [inner]; });
+      const text = computeXrefText(targetId, entry, file, format);
+      const made = madeWords(text, targetId, file);
+      marker.content = made.content;
+      marker.kwargs.text = text;
+      if (made.spokenName) marker.kwargs.spokenName = made.spokenName;
+      else delete marker.kwargs.spokenName;
+      says.delete(marker);
+      reading.delete(marker);
+      if (format === 'number') {
         // The author asked for a number and the target has none: it prints what <xref> prints
         // without a format (its title, else nothing: a blank link, #843). A working link, so no flag
         // in the page. A reference with words of its own prints them, and no number, so there is
         // nothing to say.
-        const shows = marker.kwargs.text ? `prints "${marker.kwargs.text}"` : 'shows a blank link';
+        const shows = text ? `prints "${text}"` : 'shows a blank link';
         file?.message?.(
           `xref-resolution: <xref @${targetId} format=number> — ${targetId} has no number, so the reference ${shows}`,
           node, 'xref:no-number');
       }
-      return [marker];
-    }
-
-    walkReplace(tree.children, 'xref', processXref);
+    };
+    const readFirst = (marker) => { if (says.has(marker) && !reading.has(marker)) read(marker); };
+    for (const marker of [...says.keys()]) readFirst(marker);
   };
 }
 

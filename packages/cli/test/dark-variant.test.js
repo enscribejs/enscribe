@@ -163,7 +163,7 @@ export async function run_tests() {
         '<nav>\n<item src="home" +homepage | Home>\n<item src="solo" | Solo>\n<item src="bk" | Book>\n</nav>\n');
       writeFileSync(join(dir, 'home.emd'), '<meta type=article />\n\n# Home\n\nHome body.\n');
       writeFileSync(join(dir, 'solo.emd'), '<meta type=article />\n\n<config theme-variant=light />\n\n# Solo\n\nThis page pins LIGHT — the site\'s dark must win.\n');
-      writeFileSync(join(dir, 'bk.emd'), '<meta type=book title="Embedded" />\n\n<config theme-variant=light />\n\n<chapter | Ch1>\n\nBody one.\n\n<chapter | Ch2>\n\nBody two.\n');
+      writeFileSync(join(dir, 'bk.emd'), '<meta type=book>\n<title | Embedded>\n</meta>\n\n<config theme-variant=light />\n\n<chapter | Ch1>\n\nBody one.\n\n<chapter | Ch2>\n\nBody two.\n');
       const { pages } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '/*c*/' });
       const framed = [...pages].filter(([k]) => k.endsWith('.html'));
       assert.ok(framed.length >= 4, `the conflicting site frames its pages (got ${framed.length})`);
@@ -183,7 +183,7 @@ export async function run_tests() {
   {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-book-variant-'));
     try {
-      const book = (config) => `<meta type=book title="Pinned Book" />\n\n${config ? `<config ${config} />\n\n` : ''}<chapter | First>\n\nAlpha body.\n\n<chapter | Second>\n\nBeta body.\n`;
+      const book = (config) => `<meta type=book>\n<title | Pinned Book>\n</meta>\n\n${config ? `<config ${config} />\n\n` : ''}<chapter | First>\n\nAlpha body.\n\n<chapter | Second>\n\nBeta body.\n`;
       const buildBook = (config, name) => {
         const src = join(dir, `${name}.emd`), outDir = join(dir, `${name}-out`);
         writeFileSync(src, book(config));
@@ -355,7 +355,7 @@ export async function run_tests() {
       // buttons can be seen (3:1).
       {
         const src = join(dir, 'editor-colours.emd');
-        writeFileSync(src, '<meta type=article title="Editor colours" />\n\n<# A heading #>\n\nA line with <b | bold> words.\n\nAnother line.\n', 'utf8');
+        writeFileSync(src, '<meta type=article>\n<title | Editor colours>\n</meta>\n\n<# A heading #>\n\nA line with <b | bold> words.\n\nAnother line.\n', 'utf8');
         const file = join(dir, 'editor-colours.html');
         writeFileSync(file, buildSingleFile({ master: src, delivery: 'inlined' }).html, 'utf8');
         const faults = [];
@@ -410,7 +410,7 @@ export async function run_tests() {
           // current line, the cursor and the outline of the editor in use.
           await pg.eval(() => {
             document.querySelector('.cm-content').focus();
-            const walk = document.createTreeWalker(document.querySelectorAll('.cm-line')[4], NodeFilter.SHOW_TEXT);
+            const walk = document.createTreeWalker(document.querySelectorAll('.cm-line')[6], NodeFilter.SHOW_TEXT);
             let node = walk.nextNode();
             while (node && !node.data.includes('line')) node = walk.nextNode();
             const range = document.createRange();

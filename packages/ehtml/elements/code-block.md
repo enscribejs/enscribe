@@ -25,8 +25,8 @@ enscribe_attributes:
       role: language
       notes: |
         The language the code is written in, emitted as a `language-X` class on the <code>.
-        `enscribe` (or `emd`, the file's extension: the same) says the box holds Enscribe's
-        own source: the page shows it in the colours the editor shows it in, and the class
+        `enscribe` says the box holds Enscribe's own source (`emd`, the file's
+        extension, is its retired spelling: retired_spellings, below): the page shows it in the colours the editor shows it in, and the class
         is `language-enscribe`. A box with no language, or another's, stays plain.
   id:
     maps_to: id
@@ -60,6 +60,10 @@ enscribe_attributes:
         — is a visible asset-error. Inline body (the sigil / <code-block …>…</code-block>)
         is unaffected. A file-path src is not read here (the handler reads no files);
         source a <dataset> instead.
+retired_spellings:
+  - written: language=emd
+    now: language=enscribe
+    until: 0.7.0
 content:
   shape:
     contains: [opaque]

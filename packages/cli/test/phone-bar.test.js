@@ -151,7 +151,7 @@ export async function run_tests() {
   let server = null;
   try {
     writeFileSync(join(dir, 'site.emd'), MASTER, 'utf8');
-    for (const [name, [title, words]] of Object.entries(PAGES)) writeFileSync(join(dir, `${name}.emd`), `<meta title="${title}" />\n\n${words}\n`, 'utf8');
+    for (const [name, [title, words]] of Object.entries(PAGES)) writeFileSync(join(dir, `${name}.emd`), `<meta>\n<title | ${title}>\n</meta>\n\n${words}\n`, 'utf8');
     for (const args of [['-o', 'out'], ['--live', '-o', 'live']]) {
       const r = spawnSync(process.execPath, [CLI, 'build', 'site.emd', ...args], { encoding: 'utf8', cwd: dir });
       assert.equal(r.status, 0, r.stderr);
@@ -160,7 +160,7 @@ export async function run_tests() {
     mkdirSync(longDir);
     writeFileSync(join(longDir, 'site.emd'), MASTER.replace('<title | Tide tables>', '<title | The tide tables of the Menai Strait and the harbours around it>')
       .replace('</meta>', '</meta>\n\n<config repo="https://github.com/enscribejs/enscribe" />'), 'utf8');
-    for (const [name, [title, words]] of Object.entries(PAGES)) writeFileSync(join(longDir, `${name}.emd`), `<meta title="${title}" />\n\n${words}\n`, 'utf8');
+    for (const [name, [title, words]] of Object.entries(PAGES)) writeFileSync(join(longDir, `${name}.emd`), `<meta>\n<title | ${title}>\n</meta>\n\n${words}\n`, 'utf8');
     const longRun = spawnSync(process.execPath, [CLI, 'build', 'site.emd', '-o', 'out'], { encoding: 'utf8', cwd: longDir });
     assert.equal(longRun.status, 0, longRun.stderr);
     const use = await browserToUse();

@@ -75,7 +75,7 @@ export async function run() {
   //    appendix keeps its wrapper. ──
   {
     for (const t of VOCABULARY['book-part'].enscribe_attributes.kwargs.type.values) {
-      const { html, messages } = render(['<meta type=book-part book-part-type=' + t + ' title="Units" />', '', 'Every depth is in metres.'].join('\n'));
+      const { html, messages } = render(['<meta type=book-part book-part-type=' + t + '>\n<title | Units>\n</meta>', '', 'Every depth is in metres.'].join('\n'));
       assert.deepEqual(messages, [], `a book part of type ${t} kept as its own file says no warning: ${messages}`);
       assert.ok(html.includes(`book-part-type="${t}"`) && html.includes('Every depth is in metres.'), `the ${t} keeps its wrapper and its words`);
     }

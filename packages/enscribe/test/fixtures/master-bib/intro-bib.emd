@@ -1,4 +1,6 @@
-<meta title="Introduction" />
+<meta>
+<title | Introduction>
+</meta>
 
 The introduction lives in its own child file and cites <cite @Pellicano2014>,
 resolved from the master document's bibliography — the citation index spans the

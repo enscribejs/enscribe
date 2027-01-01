@@ -53,7 +53,7 @@ export async function run_tests() {
     for (const [, folder, config] of PAGES) {
       mkdirSync(join(dir, folder), { recursive: true });
       const title = folder === 'home' ? 'Home' : folder[0].toUpperCase() + folder.slice(1);
-      writeFileSync(join(dir, folder, 'index.emd'), `<meta type=article title="${title}" />\n\n${config}Words of the ${folder} page, about the tide tables.\n`);
+      writeFileSync(join(dir, folder, 'index.emd'), `<meta type=article>\n<title | ${title}>\n</meta>\n\n${config}Words of the ${folder} page, about the tide tables.\n`);
     }
     writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title | Field Notes>\n</meta>\n\n<nav>\n'
       + '<item src="home" +homepage | Home>\n<item src="compact" | Compact>\n<item src="tufte" | Tufte>\n<item src="measure" | Measure>\n'

@@ -19,9 +19,9 @@ export async function run_tests() {
   try {
     writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A shop>\n</meta>\n\n<nav>\n'
       + '<item src="home" +homepage | Home>\n<item src="prices" | Prices>\n</nav>\n', 'utf8');
-    writeFileSync(join(dir, 'home.emd'), '<meta title="Home" />\n\nA link in a page\'s source is written `href="?page=prices"`; '
+    writeFileSync(join(dir, 'home.emd'), '<meta>\n<title | Home>\n</meta>\n\nA link in a page\'s source is written `href="?page=prices"`; '
       + 'this one leads there: <a prices | the prices>. See <xref @fig:r&d>.\n', 'utf8');
-    writeFileSync(join(dir, 'prices.emd'), '<meta title="Prices" />\n\nTea costs a coin.\n\n<fig #fig:r&d src=tea.svg | Tea, researched.>\n', 'utf8');
+    writeFileSync(join(dir, 'prices.emd'), '<meta>\n<title | Prices>\n</meta>\n\nTea costs a coin.\n\n<fig #fig:r&d src=tea.svg | Tea, researched.>\n', 'utf8');
     writeFileSync(join(dir, 'tea.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>\n', 'utf8');
     const r = spawnSync(process.execPath, [CLI, 'build', 'site.emd', '-o', 'out'], { cwd: dir, encoding: 'utf8' });
     assert.equal(r.status, 0, `build: ${r.stderr}`);

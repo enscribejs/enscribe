@@ -7,8 +7,8 @@
 //   enscribeParseError — produced by the grammar for malformed escape
 //     sequences or empty/unterminated shortcut constructs. Shape:
 //       { type: 'enscribeParseError', subtype, source, position? }
-//     subtype ∈ { 'unknown-escape-sequence', 'empty-shortcut',
-//                 'unterminated-shortcut', 'max-recursion-depth' }
+//     subtype ∈ { 'empty-shortcut', 'unterminated-shortcut',
+//                 'unrecognized-item-marker' }
 //
 //   enscribeTagError — produced when the grammar rejects a construct's interior,
 //     or a tag's closer is missing (a short-form or long-form opener that

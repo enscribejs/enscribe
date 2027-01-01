@@ -124,7 +124,8 @@ const noErrors = (html, what) => {
   // In a named tag's arguments, the escaped pipe stays in its word; the next bare `|` separates.
   const named = parse('<aside a\\|b | text>').children[0];
   assert.deepEqual(named.positional, ['a\\|b'], 'the escaped pipe is part of the word');
-  assert.equal(named.content, ' text', 'the bare pipe separates');
+  // Its words are read in the one reading (recursive-content-spec.md, "A tag's words are read once"): a paragraph of "text".
+  assert.equal(named.content?.[0]?.children?.[0]?.value, 'text', 'the bare pipe separates');
   console.log('PASS: D — what was right stays right (arguments before a bare pipe; pipe content)');
 }
 
@@ -168,7 +169,9 @@ const noErrors = (html, what) => {
     ['a lone currency `$` stays literal', 'Text <aside | costs $5 and <b | x> > more', null, 'costs $5 and <b>x</b>'],
     ['an escaped pipe in pipe content', 'Text <aside | x \\| y> end.', null, 'x | y'],
     ['a code span keeps its backslashes', 'Text <aside | see `C:\\new\\folder` here> end.', null, '<code>C:\\new\\folder</code>'],
-    ['an unknown escape is still flagged', 'Text <aside | C:\\new> end.', 'parse', 'unknown-escape-sequence'],
+    // A backslash before a letter is a backslash in a tag's words, as in every other place (escape-rules-spec.md; reply
+    // 100 to session 41, yes to question 1 of design-one-reading-2.md).
+    ['an unknown escape is a backslash, as everywhere', 'Text <aside | C:\\new> end.', null, 'C:\\new'],
     ['an escaped brace in a shortcut', 'Text x^{a\\}b} end.', null, '<sup>a}b</sup>'],
     ['a same-line long form nested in pipe content', 'Text <aside | a <b>x</b> c> end.', null, 'a <b>x</b> c'],
   ];
@@ -254,7 +257,7 @@ const noErrors = (html, what) => {
     ['emphasis', '<# A *bold* heading #>', null, '<i>bold</i> heading'],
     ['escaped dollars', '<# Price \\$5 and \\$6 #>', null, 'Price $5 and $6'],
     ['a lone dollar', '<# Costs $5 now #>', null, 'Costs $5 now'],
-    ['an unknown escape is still flagged', '<# A \\q title #>', 'parse', 'unknown-escape-sequence'],
+    ['an unknown escape is a backslash, as everywhere (reply 100 to session 41)', '<# A \\q title #>', null, 'A \\q title'],
     // Found by the branch's review: a `>` in a title's braces is a character, as in the title (and as on main).
     ['a `>` inside a superscript', '<# Bound 2^{n > 3} #>', null, '<sup>n > 3</sup>'],
     ['a `>` inside a subscript', '<# H_{a>b} #>', null, '<sub>a>b</sub>'],

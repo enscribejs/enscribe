@@ -556,7 +556,9 @@ export function getPipeline(options = {}) {
 export function render(source, options = {}) {
   // #402: a live render's diagnostics channel is the console — route the run's
   // messages when it completes (the browser half of the CLI's reporting seam).
-  return String(routeMessagesToConsole(getPipeline(options).processSync(source)));
+  // The document goes into another program's page: a book there is one scroll (book-navigation.md, "A book in another
+  // page"). So do renderAsync's and renderMasterAsync's, and the functions that write into an element.
+  return String(routeMessagesToConsole(getPipeline({ ...options, intoAnotherPage: true }).processSync(source)));
 }
 
 /**
@@ -601,7 +603,7 @@ function fetchReader() {
  * @returns {Promise<string>} Serialized HTML.
  */
 export async function renderAsync(source, options = {}) {
-  return (await readDocument(source, options)).html;
+  return (await readDocument(source, { ...options, intoAnotherPage: true })).html;
 }
 
 /** renderAsync, and the files it read (the library's public render; the live mounts read through readPage). */
@@ -752,7 +754,7 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
  * @returns {Promise<string>} Serialized HTML of the assembled document.
  */
 export async function renderMasterAsync(source, options = {}) {
-  return (await readMaster(source, options)).html;
+  return (await readMaster(source, { ...options, intoAnotherPage: true })).html;
 }
 
 /** renderMasterAsync, and the files it read (as readDocument; the library's public render). */
@@ -1538,13 +1540,12 @@ function editAttrOn(el) {
  * Read a master's document class from its `<meta type>` — the cheap pre-structuring read the shell
  * dispatch needs. Delegates the rule to the shared classifier (1-C from #316); the book/website/
  * article DISPATCH (mountLiveShell, below) stays local — that is a routing concern, not classification.
- * Absent/unknown falls to `article` (the classifier's validated fallback) and a `book-part` master
- * routes via the dispatch's `else` (the article path), both as before — only an explicit `type=book`
- * / `type=website` routes to the book / website mount. Parses the source only (no pipeline run).
+ * Absent/unknown falls to `article` (the classifier's validated fallback), as before — only an explicit
+ * `type=book` / `type=website` routes to the book / website mount. Parses the source only (no pipeline run).
  *
  * @param {import('unified').Processor} proc - a configured pipeline (its `.parse`)
  * @param {string} source - the master document's enscribe source
- * @returns {string} the document class: 'article' | 'book' | 'book-part' | 'website'
+ * @returns {string} the document class: 'article' | 'book' | 'website'
  */
 function masterType(proc, source) {
   return classifyDocType(proc.parse(source)).type;

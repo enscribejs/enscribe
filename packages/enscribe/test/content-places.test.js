@@ -212,15 +212,16 @@ export async function run() {
     console.log('PASS: content-places — a tag in a line of text, and a tag that holds paragraphs');
   }
 
-  // ── A ^{…} the prose reading makes in pipe content, an escape error the grammar builds, and the words between ──
+  // ── A ^{…} in pipe content, an empty shortcut's error, and the words between (a backslash before a letter is no
+  //    error since one-reading (B): reply 100 to session 41) ──
   {
-    const source = 'So <aside | x^{2} and <b | y>, \\q <i | z>>\n';
+    const source = 'So <aside | x^{2} and <b | y>, ^{} <i | z>>\n';
     const read = watchedReading(source);
     assert.equal(where(find(read, tag('sup'))), span(source, '^{2}'), 'the ^{…}, read with the words around it (#799)');
     assert.equal(where(find(read, text('2'))), span(source, '2'), 'its words');
-    assert.equal(where(find(read, (n) => n.type === 'enscribeParseError')), span(source, '\\q'), 'the escape error');
+    assert.equal(where(find(read, (n) => n.type === 'enscribeParseError')), span(source, '^{}'), 'the empty shortcut\'s error');
     assert.equal(where(find(read, tag('b'))), span(source, '<b | y>'), 'a tag after the ^{…}');
-    assert.equal(where(find(read, tag('i'))), span(source, '<i | z>'), 'a tag after the escape error');
+    assert.equal(where(find(read, tag('i'))), span(source, '<i | z>'), 'a tag after the error');
     console.log('PASS: content-places — the pieces the grammar builds, and the words around them');
   }
 

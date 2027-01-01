@@ -411,8 +411,9 @@ export async function run_tests() {
       'article.emd': '<meta type=article>\n<title | Probe Article>\n</meta>\n\n<section src=thefile.emd />\n\n<section | Second>\n\nMore.\n',
     });
     try {
-      const listed = (name) => {
-        const r = enscribe('render', join(dir, name), '--fragment', '--no-embed', '--toc');
+      // A book shows its lists with no option; an article's list is the contents list, `--toc=true`.
+      const listed = (name, ...words) => {
+        const r = enscribe('render', join(dir, name), '--fragment', '--no-embed', ...words);
         assert.equal(r.code, 0, `render ${name} exits 0: ${r.err}`);
         return r.out;
       };
@@ -420,7 +421,7 @@ export async function run_tests() {
       assert.match(book, />notes</, 'the part kept in notes.emd is listed by its file');
       assert.match(book, />Untitled</, 'they have no file of their own: "Untitled"');
       assert.match(listed('listed.emd'), /<nav class="enscribe-contents"[\s\S]*>thefile</, 'the contents list <config toc> makes names it by its file too');
-      assert.match(listed('article.emd'), />thefile</, 'a section of an article kept in its own file is listed by its file');
+      assert.match(listed('article.emd', '--toc=true'), />thefile</, 'a section of an article kept in its own file is listed by its file');
       console.log('PASS: a list names a part with no number and no title by its own file: a part, a <config toc> list, an article\'s section; not a chapter written inside a part\'s file');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });

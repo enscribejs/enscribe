@@ -487,7 +487,9 @@ of its own after it is at the top, and is followed.
 bar, `<include src=part.emd | my own words>`, are not read. They are shown as typed after what it brings in, where the
 tag stands, and the run says so: "words — not read inside `<include>`; shown as typed. An `<include>` takes no words: it
 brings its file in where it stands." (`assembly:words-not-read`; #695; `principles.md`, "Words a tag does not read are
-shown as typed").
+shown as typed"). The words are taken where the file has them, by the place the reader gives them (the tag's `words`
+part), since the one reading keeps a tag's words as the children it read and no string of them (`core/words-not-read.js`,
+`typedWordsOf`). So Markdown in them shows as typed: `my *own* words`.
 
 Anywhere else, the include is not followed, and its file is not read:
 - inside a tag: a box, a `<blockquote>`, an `<li>`, a note, a minipage, a `<table md>`, a
@@ -935,8 +937,11 @@ file, on every page, whatever folder the page's own file stands in. The one read
 (`settingFrom`, beside `settingAt`), and the one reader of a named file reads it from there (`readNamedFile`, its
 `from`). A website's main file stands at the project's top, so a name it gives is read as a name from `/`
 (`/house.csl`; `joinPath`), which every reader of a name from `/` follows: a page's run, the live folder's list of
-files and a one-file copy. A page's own setting names a file from the page's folder. *Not yet:* a name given on the
-command line (`--citation-style=house.csl`) is read from the document's folder, as a name the document writes.
+files and a one-file copy. A page's own setting names a file from the page's folder. A name given on the command line
+(`--citation-style=styles/house.csl`) is written at the terminal, so it is looked for from the folder the command runs
+in, as a shell reads any path (reply 39-125); a program's `settings` name a file from the program's own folder so too.
+The reader writes it as a name from the project's top (`nameFromTheFolder`, `lib/file-at.js`), as it writes a website's
+main file's, so every later reader and the run's record see one name.
 
 Four settings hold for the whole website and for no smaller part: `sidebar`, `repo`, `editable` and `theme-variant`
 (their entries in the list of settings say so, `sitewide`). A page of a website that sets one is told, by the run
@@ -961,10 +966,13 @@ values and meaning as in `<config>`: `enscribe render paper.emd --number-section
 - A program gives the same settings as the pipeline's option `settings`, by the same names
   (`buildEnscribePipeline({ settings: { theme: 'tufte' } })`); the options `theme`, `notePosition` and `strictMode` are
   gone.
-- *Not yet:* three of the command's options share a setting's name and mean something else: `--toc` (a list of
-  contents beside an article's text; a one-page book's lists), `--chapter-nav` (a one-page book's paging) and
-  `--quiet` (the terminal hushed). They keep their meaning until `book-lists-by-settings` (the first two) and a ruling
-  (the third). And the command's settings do not reach a live folder, a page built as one file or a one-file copy of a
+- `--toc` and `--chapter-nav` are the settings of those names (`toc`, the contents listing; `chapter-nav`, a book's
+  chapter list). Before, they were options of their own: `--toc` asked for a one-file book's lists or an article's
+  list beside its text, and `--chapter-nav` for one chapter at a time. A book built as one file shows its lists by
+  its settings (`book-navigation.md`, "A book built as one file"), and `--toc=auto` is no value of `toc`. A bare
+  `--chapter-nav`, and `--no-chapter-nav`, are said, with the setting that does what they did,
+  `--one-chapter-at-a-time` (replies 39-120, 39-122).
+- *Not yet:* `--quiet` shares a setting's name and means something else (the terminal hushed) until a ruling. And the command's settings do not reach a live folder, a page built as one file or a one-file copy of a
   website's page, whose pages are read again in the browser without them: the build says so. Nor do they reach the
   editor of a built page, which draws the page again from its source without them (`editBuiltPage`, `browser.js`), nor
   any command but `render` and `build` (`lift`, `lower`, `export`, `import`), which says it does not use them.
@@ -988,8 +996,7 @@ applies").
 Output targets are type-dependent:
 
 - article, book → HTML render + JATS (article) / BITS (book) export.
-- book part (a chapter kept as its own file, `<meta type=book-part>`) → HTML render + BITS
-  `<book-part-wrapper>` export (`pipeline.md`, Stage 4′, "the root"; #496).
+- a chapter kept as its own file says no kind: built alone, it is an article (`meta.md`).
 - website → HTML render only; no JATS/BITS (a site isn't a scholarly document).
 
 Every output reads the document by one route: the export assembles a master's children exactly as

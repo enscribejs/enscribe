@@ -352,11 +352,13 @@ check('in a tag\'s content, pipe and long form', () => {
   equal(lifted(L('<aside | First.', '', '<b | Warning.>', '', 'Last.>')), '<aside>[p["First."] p[<b>["Warning."]] p["Last."]]', 'among paragraphs');
   equal(lifted(L('Text<note | <b | Warning.>> more.')), 'p["Text" <note>[p[<b>["Warning."]]] " more."]', 'a note\'s content');
 });
-check('in a mixed content array, behind an error (F26 on #482): one paragraph', () => {
+// A backslash before a letter is a backslash in a tag's words, as everywhere (reply 100 to session 41): the words around it
+// and the tag after it are one paragraph (F26 on #482).
+check('after a backslash before a letter (F26 on #482): one paragraph', () => {
   const b = body(L('Text <u | \\z<b | x>> more.'));
-  ok(/^<p>Text <u><parse-error>.*<\/parse-error><b>x<\/b><\/u> more\.<\/p>$/.test(b), `bold: ${b}`);
+  ok(/^<p>Text <u>\\z<b>x<\/b><\/u> more\.<\/p>$/.test(b), `bold: ${b}`);
   const c = body(L('Text <u | \\z<cite @k />> more.'));
-  ok(/^<p>Text <u><parse-error>.*<\/parse-error><cite[^>]*>.*<\/cite><\/u> more\.<\/p>$/.test(c), `citation: ${c}`);
+  ok(/^<p>Text <u>\\z<cite[^>]*>.*<\/cite><\/u> more\.<\/p>$/.test(c), `citation: ${c}`);
 });
 check('in a data-table cell that reads markup', () => {
   const cell = makeCellReader()('<b | x>');

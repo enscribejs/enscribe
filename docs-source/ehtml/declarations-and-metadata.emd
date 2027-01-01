@@ -635,8 +635,7 @@ the title block does not show it.>
 |---|---|---|---|
 | `title` | kwarg |  | The document's title; like the text, it can hold mathematics, links and citations. |
 | `subtitle` | kwarg |  | The document's subtitle; like the text, it can hold mathematics, links and citations. |
-| `type` | kwarg | `article` `book` `book-part` `website` (default `article`) | The kind of document, which decides its structure; an unknown kind is said, and the document is read as an article. |
-| `book-part-type` | kwarg | `chapter` `part` `introduction` `conclusion` `other` `preface` `foreword` `dedication` `appendix` `glossary` `colophon` `afterword` (default `chapter`) | The kind of book part a file written with `type=book-part` is, such as a preface or an appendix; other documents leave it out. |
+| `type` | kwarg | `article` `book` `website` (default `article`) | The kind of document, which decides its structure; an unknown kind is said, and the document is read as an article. |
 | `icon` | kwarg |  | The path or web address of the icon in a website's top bar; articles and books leave it out. |
 | `slug` | kwarg |  | The page's lasting name on a website, which makes its address and which links name; with none, it is made from the title. |
 </table>

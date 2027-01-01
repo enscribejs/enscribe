@@ -22,6 +22,7 @@ const FILES = {
   'part.emd': 'Words of the part file.\n',
   'include.emd': `${HEAD}<include src=part.emd | Words after the bar.>\n\nAfter.\n`,
   'plain.emd': `${HEAD}<include src=part.emd />\n\nAfter.\n`,
+  'marked.emd': `${HEAD}<include src=part.emd | My *own* words.>\n`,
   'book.emd': '<meta type=book>\n<title | A pond book>\n</meta>\n\n<chapter src=one.emd | One>\n',
   'one.emd': 'Chapter words.\n\n<include src=part.emd | Words in the chapter.>\n',
   'caption.emd': `${HEAD}<table #tab:r | <caption | Only a caption>>\n\nAfter.\n`,
@@ -55,6 +56,14 @@ export function run_tests() {
       assert.ok(body.indexOf('Words of the part file.') < body.indexOf('Words after the bar.'), 'the include\'s words stand after what it brought');
       assert.equal(count(said, INCLUDE_SAYS), 1, `the run says it once: ${said}`);
       assert.match(said, /5:1-5:\d+ +warning words — not read inside <include>/, `at the include's line: ${said}`);
+      passed++;
+    }
+    // (1b) The words as typed, not read: Markdown in them shows as the author typed it (the one reading keeps a tag's
+    // words as the children it read, so they are taken where the file has them, core/words-not-read.js).
+    {
+      const { said, body } = render('marked.emd');
+      assert.ok(body.includes('<p>My *own* words.</p>') && !body.includes('<em>own</em>'), `as typed: ${body}`);
+      assert.equal(count(said, INCLUDE_SAYS), 1, `said once: ${said}`);
       passed++;
     }
     // (2) In a chapter's own file, which assembly reads: the same words, the same sentence.

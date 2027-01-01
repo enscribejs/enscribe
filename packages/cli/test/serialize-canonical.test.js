@@ -758,9 +758,9 @@ function pipeContentInsideAParagraphHoldsBlocks() {
 // at block and at inline position.
 function errorNodesKeepTheirSource() {
   const sources = [
-    '<aside | Alpha \\z bravo.>\n',                        // inline, inside tag content: an unknown escape (a parse error with its source)
-    'Alpha <u | \\z> bravo.\n',                            // the same error as the WHOLE content of a tag inside a paragraph
-    '<meta>\n<title | \\z>\n</meta>\n\nAlpha.\n',          // …and of a tag at block position (it is an error only in pipe content)
+    '<aside | Alpha ^{} bravo.>\n',                       // inline, inside tag content: an empty shortcut (a parse error with its source)
+    'Alpha <u | ^{}> bravo.\n',                           // the same error as the WHOLE content of a tag inside a paragraph
+    '<meta>\n<title | ^{}>\n</meta>\n\nAlpha.\n',         // …and of a tag at block position
     '<aside | never closed\n\nand more text.\n',            // block: a pipe tag that never closes (source variant)
     '<article>\n\nBody text with no closing tag.\n',        // block: a long-form opener that never closes (tag-fields variant)
   ];

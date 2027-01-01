@@ -141,7 +141,7 @@ and numbered) and **xref-resolution** (step 9). It stamps the resolved body on `
 side-channel field the mdast walks do not traverse; `node.content` stays the opaque raw string, so no later parent
 pass re-enters the body. The handler reads `node.minipageResolved` at toHast time and splices it as the figure
 body. Because the sub-run runs the full pipeline (including this same deferred pass), a nested minipage recurses;
-`recursive-content`'s `MAX_DEPTH` resets per fresh run and so does **not** bound nesting, so the deferred phase
+each fresh run is a parse of its own, so nothing bounds the nesting but the deferred phase, which
 carries its own `ENSCRIBE_MINIPAGE_DEPTH` (bound 10) — this is the "loop guard" the master role would have played.
 
 ## Outward identity (Ariel's ruling)

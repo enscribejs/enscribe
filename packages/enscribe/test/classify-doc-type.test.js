@@ -3,7 +3,7 @@
 // classify-doc-type.js owns the rule — find the first `<meta>` node, read `type`, validate against
 // the vocab-declared set, fall back to the default — that ~6 sites used to re-implement (only the
 // plugin validated). This exercises the shared classifier directly (article / book / website /
-// book-part / absent / explicit-unknown), and confirms the explicit-unknown WARNING still fires from
+// absent / explicit-unknown, and book-part, no kind since X9), and confirms the explicit-unknown WARNING still fires from
 // the enscribeDocTypeResolve plugin path (the diagnostic stays in the plugin; the rule moved out).
 
 import assert from 'node:assert/strict';
@@ -30,14 +30,14 @@ const isDocTypeWarn = (m) => m.source === 'doc-type-resolve' && m.ruleId === 'un
 const hasUnknownWarn = (file) => file.messages.some(isDocTypeWarn);
 
 // ── 1. The declared set + default ARE the vocabulary's (single source), and DOC_TYPES is frozen ──
-check('DOC_TYPES = the four vocab-declared classes',
-  [...DOC_TYPES].join(',') === 'article,book,book-part,website');
+check('DOC_TYPES = the three vocab-declared classes',
+  [...DOC_TYPES].join(',') === 'article,book,website');
 check('DEFAULT_DOC_TYPE is article', DEFAULT_DOC_TYPE === 'article');
 check('DOC_TYPES is frozen (no silent fork)', Object.isFrozen(DOC_TYPES));
 
 // ── 2. Each declared class classifies to itself, known=true, raw preserved ──
-for (const t of ['article', 'book', 'book-part', 'website']) {
-  const body = t === 'book' || t === 'book-part' ? '\n\n<chapter | C>\nx' : '\n\nBody.';
+for (const t of ['article', 'book', 'website']) {
+  const body = t === 'book' ? '\n\n<chapter | C>\nx' : '\n\nBody.';
   const r = classify(`<meta type=${t}>\n<title | X>\n</meta>${body}`);
   check(`classify type=${t} → ${t} (known, raw preserved)`, r.type === t && r.known === true && r.raw === t);
 }
@@ -52,6 +52,10 @@ check('no <meta> at all → article, raw=null, not known', noMeta.type === 'arti
 const unknown = classify('<meta type=slides>\n<title | X>\n</meta>\n\nBody.');
 check('type=slides (unknown) → article fallback, raw="slides", not known',
   unknown.type === 'article' && unknown.raw === 'slides' && unknown.known === false);
+// A part of a book kept in its own file says no kind (meta.md; Ariel, 1 January 2027, X9): `book-part` is unknown.
+const part = classify('<meta type=book-part>\n<title | X>\n</meta>\n\nBody.');
+check('type=book-part (no kind since X9) → article fallback, raw="book-part", not known',
+  part.type === 'article' && part.raw === 'book-part' && part.known === false);
 
 // ── 5. The TREE rule skips a `<meta>` inside a code EXAMPLE (the static-website regex bug it fixes) ──
 const metaInCode = classify('<meta type=article>\n<title | Real>\n</meta>\n\n```\n<meta type=book>\n```\nx');
@@ -67,7 +71,7 @@ check('plugin: explicit-unknown emits doc-type-resolve:unknown-type', hasUnknown
 check('plugin: explicit-unknown resolves file.data to the fallback (article)', unknownFile.data[ENSCRIBE_DOC_TYPE] === 'article');
 check('plugin: the warning names the declared set + fallback',
   unknownFile.messages.some((m) => isDocTypeWarn(m)
-    && /expected one of: article, book, book-part, website\. Rendering as article\./.test(m.reason)));
+    && /expected one of: article, book, website\. Rendering as article\./.test(m.reason)));
 
 // ── 7. The plugin does NOT warn on a valid or absent type, and writes the right resolved class ──
 const bookFile = proc.processSync('<meta type=book>\n<title | X>\n</meta>\n\n<chapter | C>\nx');

@@ -268,9 +268,11 @@ export function citeMarkersWithin(unit) {
   return out;
 }
 
-/** A citation in the author's note, in a note style (#1079; cite.md, "A note style"): in the note's words, in
- *  parentheses, without the full stop of its own, as Pandoc writes it. */
-const inParentheses = (html) => `(${html.replace(/\.((?:<\/[^>]+>)*)\s*$/, '$1')})`;
+/** A citation's words without the full stop that ends them, where it is the last character they show. */
+const withoutFullStop = (html) => html.replace(/\.((?:<\/[^>]+>)*)\s*$/, '$1');
+/** A citation in the author's note, in a note style (#1079; cite.md, "A note style"), as Pandoc writes it: in the
+ *  note's words without its full stop, in parentheses, or, a narrative one, in the note's sentence. */
+const inTheNote = (html, how) => (how === 'in parentheses' ? `(${withoutFullStop(html)})` : how === 'in the sentence' ? withoutFullStop(html) : html);
 
 /** The works of a group of the record, in citing order, each once. */
 const worksOf = (group) => [...new Set(group.flatMap((r) => r.keys))];
@@ -280,8 +282,9 @@ const worksOf = (group) => [...new Set(group.flatMap((r) => r.keys))];
  * `Cite#format` gives every output (cleaned): one `rebuildProcessorState` for the group, so citeproc numbers each work
  * where the group first cites it, and a second, by the default style, for a style that prints no names (#863). Each
  * run sees the works the group's lists hold that no citation of the group names (`uncited`, #982). The records `takes`
- * accepts take their words (the narrative form's two, joined by a space). If citeproc throws, each of them shows its
- * error, and one message names the group's first citation.
+ * accepts take their words (the narrative form's two, joined by a space); in a note style, one in the author's note its
+ * words as the note holds them (inTheNote; #1079). If citeproc throws, each of them shows its error, and one message
+ * names the group's first citation.
  */
 function formatGroup(file, { cite, style }, group, takes, uncited = []) {
   const clusters = group.flatMap((r) => r.clusters).map((c, i) => ({ ...structuredClone(c), citationID: `citation-${i}` }));
@@ -324,7 +327,7 @@ function formatGroup(file, { cite, style }, group, takes, uncited = []) {
     for (const r of group) {
       if (!takes(r)) continue;
       const html = said.get(r).join(' ');
-      r.marker.kwargs.html = r.inNote ? inParentheses(html) : html;
+      r.marker.kwargs.html = inTheNote(html, r.inNote);
     }
   } catch (err) {
     file?.message?.(`bibliography: the citations could not be formatted, so each shows its keys: ${err.message}`, group[0].marker, 'cite:format-error');

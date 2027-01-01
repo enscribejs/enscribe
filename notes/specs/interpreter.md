@@ -1797,11 +1797,18 @@ text (#961).
 and/or `__cite-error` (missing keys — or all authored keys when no library is in
 scope, #395) internal nodes.
 
-**In a note style (#1079; `cite.md`, "A note style").** Step 5.9 (`enscribeCitationNotes`, in this file) has put each
-citation that stands in no note in a `<note>` of its own. This step gives each citeproc citation the number of the note
-it stands in (`noteIndex`, from the numbered notes of `file.data.enscribeNotesPending`), so citeproc words it by its
-place: in full the first time, in the style's short form later. A citation in the author's note is marked so
-(`inNote`), and the bibliography step writes it in parentheses. In any other style every citation's `noteIndex` stays 0.
+**In a note style (#1079; `cite.md`, "A note style").** Step 5.9 (`enscribeCitationNotes`, in `cite-resolution.js`) has
+put each citation that stands in no note in a `<note>` of its own. This step gives each citeproc citation the number of
+the note it stands in (`noteIndex`, from the numbered notes of `file.data.enscribeNotesPending`), so citeproc words it
+by its place: in full the first time, in the style's short form later.
+- A citation in the author's note is marked (`inNote`): the bibliography step writes its words without their full stop,
+  in parentheses, or, a narrative one, in the note's sentence.
+- The name of a narrative citation is a copy step 5.9 made: it stands at its note's place, says nothing, and shows no
+  error, which its note's citation shows. citeproc gets it after its note's citation, in citeproc's author-only mode, so
+  that the note's citation takes the work's place and the name shows in full.
+- A box's citations stand, for citeproc, at the last note before the box: a box numbers its own notes.
+
+In any other style every citation's `noteIndex` stays 0.
 
 **When it runs:** After `buildCitationIndex` (step 5). If `file.data.enscribeCitations`
 is not set, no `<library>` is declared in a `<data>` block (§3.5, #539). Every `<cite>`

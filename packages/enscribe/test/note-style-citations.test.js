@@ -44,10 +44,18 @@ const doc = (style) => `<meta type=article>\n<title | Kilns>\n</meta>\n\n<config
   + 'Glazes vary <cite @potter1998>. <cite @ward2010 style=narrative> says that the kiln must cool slowly.\n\n'
   + `<bibliography />\n\n${LIBRARY}`;
 
+// A first narrative citation of a work, a comma before the mark, a narrative citation inside the author's note, and a
+// narrative citation of a key the library lacks (its name part, a copy, says nothing of it).
+const doc2 = `<meta type=article>\n<title | Kilns>\n</meta>\n\n<config citation-style=kilns.csl />\n\n`
+  + '<cite @ward2010 style=narrative> says that the kiln must cool slowly. Later, it is cited again <cite @ward2010>. '
+  + 'A note of mine.<note | As <cite @potter1998 style=narrative, p. 40> says, it is so.> Glazes vary <cite @potter1998>, as shown. '
+  + '<cite @nobody style=narrative> says nothing.\n\n'
+  + `<bibliography />\n\n${LIBRARY}`;
+
 const words = (html) => html.replace(/<sup[^>]*>([\s\S]*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, '').replace(/↩/g, '').replace(/\s+/g, ' ').trim();
 
-function render(style) {
-  const file = new VFile({ value: doc(style), path: 'kilns.emd', data: { [ENSCRIBE_LOADED_SOURCES]: { 'kilns.csl': { content: KILNS } } } });
+function render(style, source = doc(style)) {
+  const file = new VFile({ value: source, path: 'kilns.emd', data: { [ENSCRIBE_LOADED_SOURCES]: { 'kilns.csl': { content: KILNS } } } });
   const out = buildEnscribePipeline({ embedResources: false }).processSync(file);
   const html = String(out);
   const body = html.slice(html.indexOf('<article-body'), html.indexOf('</article-body>'));
@@ -63,7 +71,8 @@ export async function run() {
   const note = render('kilns.csl');
   assert.deepEqual(note.paragraphs, [
     'The kiln was fired twice.^1 A note of my own stands here.^2 A second firing needs care.^3 Another note of mine.^4',
-    'Glazes vary.^5 Ward^6 says that the kiln must cool slowly.',
+    // citeproc words a name alone in the style's first form, where Pandoc shortens it after a first citation ("Ward").
+    'Glazes vary.^5 B. Ward^6 says that the kiln must cool slowly.',
   ], `#1079: each citation is a note, its mark after the sentence's full stop, numbered with the author's notes (got ${JSON.stringify(note.paragraphs)})`);
   assert.deepEqual(note.notes, [
     'A. Potter, Glazes, (Clay Press, 1998).',
@@ -74,6 +83,23 @@ export async function run() {
     'Fire and Clay.',
   ], `#1079: the notes hold the citations' words: in full the first time, short later; in the author's note in parentheses; a narrative one without its name (got ${JSON.stringify(note.notes)})`);
   console.log('PASS: note-style-citations — in a note style each citation is a note, numbered with the author\'s in reading order, its mark after the full stop; in the author\'s note it is in parentheses; a narrative one keeps its name in the sentence');
+
+  // A first narrative citation: its note holds the work's full first form, without the name (as Pandoc writes it). A
+  // narrative citation inside the author's note is written whole, in the note's sentence, without its full stop.
+  const more = render('kilns.csl', doc2);
+  assert.deepEqual(more.paragraphs.slice(0, 1), [
+    // A key the library lacks has no name to show: its note holds the error, as a plain citation's does.
+    'B. Ward^1 says that the kiln must cool slowly. Later, it is cited again.^2 A note of mine.^3 Glazes vary,^4 as shown.^5 says nothing.',
+  ], `#1079: a first narrative citation keeps its name; a comma moves before the mark too (got ${JSON.stringify(more.paragraphs)})`);
+  assert.deepEqual(more.notes, [
+    'Fire and Clay, (Kiln Books, 2010).',
+    'Ward, Fire and Clay.',
+    'As A. Potter, Glazes, (Clay Press, 1998), 40 says, it is so.',
+    'Potter, Glazes.',
+    '??cite: nobody??',
+  ], `#1079: the first narrative citation's note is the full first form, and one in the author's note stands in its sentence (got ${JSON.stringify(more.notes)})`);
+  assert.equal(more.messages.filter((m) => m.includes('"nobody"')).length, 1, `a key the library lacks is said once (got ${JSON.stringify(more.messages)})`);
+  console.log('PASS: note-style-citations — a first narrative citation\'s note is the full first form, a comma moves before the mark, and a narrative citation in the author\'s note stands in its sentence');
 
   // The same document in an author-date style: the citations stay in the sentences, and the author's notes are 1 and 2.
   const apa = render('apa');

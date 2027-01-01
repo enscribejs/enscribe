@@ -407,10 +407,13 @@ Pandoc, Quarto and biblatex's note styles do (`design-note-style-citations-1.md`
 - Its mark stands after the full stop, comma, semicolon, colon, question mark or exclamation mark that follows the
   citation, and the space before the citation goes: "fired twice <cite @potter1998>." shows "fired twice.¹".
 - A citation inside the author's note is no note of its own, since a note holds no note. It stands in the note's
-  words, in parentheses, without the full stop of its own: "(Potter, *Glazes*, 40)".
+  words, in parentheses, without the full stop of its own: "(Potter, *Glazes*, 40)". A narrative one stands in the
+  note's sentence, whole and without its full stop: "As A. Potter, *Glazes*, (Clay Press, 1998), 40 says, …".
 - A citation that names its author in the sentence (`style=narrative`) keeps the name there. Its note, marked right
   after the name, holds the rest of the citation, without the name, as Pandoc and Quarto write it: "B. Ward¹ says",
-  and the note "*Fire and Clay*, (Kiln Books, 2010)."
+  and the note "*Fire and Clay*, (Kiln Books, 2010)." The name is the style's form of a name alone, in full, also on a
+  later citation of the work, where Pandoc shortens it ("Ward"): citeproc's author-only mode. A key the library lacks
+  has no name to show: its note holds the error.
 - citeproc words each citation by the note it stands in: the first citation of a work in full, and a later one in the
   style's short form, where the style has one.
 

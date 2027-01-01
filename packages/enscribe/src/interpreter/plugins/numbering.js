@@ -47,7 +47,9 @@ import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_NUMBERING_PENDING, ENSCRIBE_COUNTER_RESET_SCOPE } from '../../core/file-data-keys.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
-import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '../lib/section-kinds.js';   // #506: the title rule's reader
+import { SECTION_TAGNAMES, findTitleNode, isTitledList, titleTextOf } from '../lib/section-kinds.js';   // #506: the title rule's reader
+import { exhibitTitleOf } from '../lib/frameable.js';
+import { statementNameOf, STATEMENTS } from '../handlers/theorem.js';
 import { isBodyBookPart, PART_DIVISION_TYPE } from '../lib/book-regions.js';
 import { DEFAULT_PREFIXES } from '../../core/xref-prefixes.js';
 import { resolveConfigEnum, readConfigBool } from '../lib/config-helpers.js';
@@ -214,10 +216,11 @@ export function enscribeNumbering() {
         if (!numbered && !labelled) {
           return;
         }
+        // What the target is called, where it has a name: a reference to it with no words and no number says it (#1123).
         const entry = registry.assign(
           registryType,
           node.id || null,
-          { numbered, data: {}, node },
+          { numbered, data: namedData(node), node },
         );
         node.registryType = registryType;  // used by compile-time handlers
         // computedNumber is set later by fillNumbering(), after numberRegistry() runs.
@@ -227,11 +230,11 @@ export function enscribeNumbering() {
 
     // Visitors for section types. Sections are registered with numbered: false —
     // they become findable by label for <xref #sec:...> but are not sequentially
-    // numbered through the registry (AUD-09 fix, sections only). The title is stored so a `<xref>` to an
-    // UNnumbered section renders the section's title rather than its id-tail (#246/core).
+    // numbered through the registry (AUD-09 fix, sections only). Its title is kept (targetNameOf), so a `<xref>` to an
+    // UNnumbered section says the section's title (#246/core).
     for (const tagname of SECTION_TAGNAMES) {
       visitors.set(tagname, (node) => {
-        registry.assign('section', node.id || null, { numbered: false, data: { title: structuralTitleText(node) }, node });
+        registry.assign('section', node.id || null, { numbered: false, data: namedData(node), node });
       });
     }
 
@@ -241,7 +244,7 @@ export function enscribeNumbering() {
     // (#57 Layer 2) stamps the chapter/appendix number onto this same entry. This is the one place a
     // book-part is registered: stampSection registers nothing (#505).
     visitors.set('book-part', (node) => {
-      registry.assign('book-part', node.id || null, { numbered: false, data: { title: structuralTitleText(node) }, node });
+      registry.assign('book-part', node.id || null, { numbered: false, data: namedData(node), node });
     });
 
     // Visitor for code-block nodes (canonical tagname 'code-block'; the gate
@@ -261,11 +264,10 @@ export function enscribeNumbering() {
 
     // A glossary entry with an id (#794; interpreter.md, "Glossary entry registration"): findable by its label, as a
     // code block is, so <xref @term:otter> resolves into it (glossary-entry.md, "Cross-referencing"). Not numbered. Its
-    // term is its name, as a section's title is (reply 29-91), so a reference to it prints the term, by the rule for a
-    // target with a title; an empty term leaves the label's tail.
+    // term is its name, as a section's title is (reply 29-91; targetNameOf), so a reference to it prints the term; an
+    // empty term gives a blank link (#843).
     visitors.set('glossary-entry', (node) => {
-      const term = (Array.isArray(node.content) ? node.content : []).find((n) => isEnscribeTag(n, 'dt'));
-      if (node.id) registry.assign('glossary-entry', node.id, { numbered: false, data: { title: plainWords(term?.content ?? []) }, node });
+      if (node.id) registry.assign('glossary-entry', node.id, { numbered: false, data: namedData(node), node });
     });
 
     // Phase 4 slice 4a (2026-05-29): for books / scoped documents, use a
@@ -506,14 +508,35 @@ function findRegionChild(node, tagname) {
   return structuralChildren(node).find((c) => isEnscribeTag(c, tagname)) ?? null;
 }
 
-/** A section / book-part's title text, or null — the cross-reference label when the heading is unnumbered
- *  (#246/core: numbering is opt-in, so a `<xref>` to an unnumbered heading shows its title). */
-function structuralTitleText(node) {
-  const title = findTitleNode(node);
-  if (!title) return null;
-  const text = plainWords(title);
-  return text || null;
+/** The statements (theorem.js), whose name is their `<name>`. */
+const STATEMENT_TAGS = new Set(STATEMENTS.map((s) => s.kind));
+
+/**
+ * What a registered target is called, where it has a name, in plain words, each kind's by the finder of its own: a
+ * heading's title (a section's, a book part's: titleTextOf, the title rule's reader), a glossary entry's term (its
+ * `<dt>`), a statement's name (statementNameOf), an exhibit's title, `title=` (exhibitTitleOf). '' for a target with
+ * none: a formula, a code listing, an exhibit with only a caption (a caption is no name). A reference to the target
+ * with no words and no number says it, else it is a blank link (#843); it reads it from the target's entry, on the
+ * target's page and on any other (computeXrefText; harvestXrefRegistry). Ariel, 31 December 2026: "Should a tag with
+ * no words always show what its target is called, where the target has a name?" "Yes" (#1123).
+ * @param {object} node - a registered target's node
+ * @returns {string}
+ */
+function targetNameOf(node) {
+  if (SECTION_TAG_SET.has(node.tagname) || node.tagname === 'book-part') return titleTextOf(node);
+  if (node.tagname === 'glossary-entry') {
+    return plainWords((Array.isArray(node.content) ? node.content : []).find((n) => isEnscribeTag(n, 'dt'))?.content ?? []);
+  }
+  const named = STATEMENT_TAGS.has(node.tagname) ? statementNameOf(node) : exhibitTitleOf(node);
+  return named ? plainWords(named) : '';
 }
+
+/** A registered target's data: what it is called (`title`), where it has a name (targetNameOf). */
+function namedData(node) {
+  const title = targetNameOf(node);
+  return title ? { title } : {};
+}
+
 
 /**
  * Resolve whether section/heading numbering is on. **Default OFF for every document type**

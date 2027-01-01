@@ -2106,7 +2106,7 @@ function valuesOnOneLine(node, file) {
 function needsGateVisit(node) {
   return leftWithoutCloser(node)
     || (isEnscribeTag(node) && ((node.positional?.length ?? 0) > 0 || Object.keys(node.booleans ?? {}).length > 0
-      || Object.keys(node.kwargs ?? {}).length > 0))
+      || Object.keys(node.kwargs ?? {}).length > 0 || node.writtenTwice !== undefined))
     || (isAuthoredTag(node) && hasLineBreakInValue(node))
     || isNormalizable(node);
 }
@@ -2138,6 +2138,20 @@ function settingsInOneForm(node, file) {
   if (tag === 'note') checkNotePlace(node, say);
 }
 
+/**
+ * A setting written twice in one opener, and an id given twice (shorthand-syntax.md, "Attribute forms"): the grammar kept
+ * the first and recorded each later one (`writtenTwice`); the run is told each, once, where the tag stands. By the name
+ * the tag is written with, as the author wrote it.
+ */
+function sayWrittenTwice(node, file) {
+  for (const again of node.writtenTwice ?? []) {
+    const what = again.kind === 'id' ? 'an id is' : `\`${again.name}\` is`;
+    file?.message?.(`${node.tagname} — ${what} written twice in this tag; the first, \`${again.standing}\`, stands, and this one is not used.`,
+      node, 'setting:written-twice');
+  }
+  delete node.writtenTwice;
+}
+
 /** Merged per-node process: values on one line, promote (pre-alias, rule 1 above), the settings in their one form, then
  *  dispatch. A node with no rule returns itself — walkNormalize's identity-splice path,
  *  whose descent is identical to the non-match branch. */
@@ -2145,6 +2159,7 @@ function promoteThenNormalize(node, file, run) {
   if (leftWithoutCloser(node)) return asLeftOpen(node);
   if (isAuthoredTag(node)) valuesOnOneLine(node, file);
   if (isEnscribeTag(node)) {
+    sayWrittenTwice(node, file);
     promoteNodeBareBooleans(node, file);
     settingsInOneForm(node, file);
   }

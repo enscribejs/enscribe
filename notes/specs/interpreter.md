@@ -513,10 +513,12 @@ completed with the source rows.)
 The reading leaves one only where the vocabulary places it, between a file's
 parts; inside a tag (`<meta>`, an aside) it shows it as typed (`master-document.md`,
 §`<config>`). For each `enscribeTag` with `tagname === 'config'`, it reads all
-kwargs and adds them to the config map. The first setting of a key stands: a
-later `<config>` that sets it again is not used, and the run warning
-`config:set-twice` says so at its tag, naming the setting and the value that
-stands (`master-document.md`, §`<config>`). On a page of a website (a run given
+kwargs and adds them to the config map. A file holds one `<config>`: the reading
+shows a second one in the same file as typed (`master-document.md`, §`<config>`),
+so the `<config>` tags it finds are one for each file: the main file's and those of
+the files it brings in. The first setting of a key stands: a later `<config>` that
+sets it again is not used, and the run warning `config:set-twice` says so at its
+tag, naming the setting and the value that stands. On a page of a website (a run given
 the website's main file's settings, `enscribeSiteSettings`), a setting that holds
 for the whole website only (`sitewide` in `config-options-doc.js`: `sidebar`,
 `repo`, `editable`, `theme-variant`) is not put in the map, and the run warning

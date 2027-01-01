@@ -132,7 +132,7 @@ const LAYOUT_WRAPPERS = Object.freeze({ 'inside-table': 'table', 'inside-figure'
 
 /**
  * Every element an exhibit stands in (KIND_META's layouts, through LAYOUT_WRAPPERS). What stands inside one is the
- * exhibit's: a website page's description is its first paragraph outside them (static-website.js; website.md, "Page
+ * exhibit's: a website page's description is its first paragraph outside them (lib/page-description.js; website.md, "Page
  * head metadata"; #992).
  *
  * @type {ReadonlyArray<string>}

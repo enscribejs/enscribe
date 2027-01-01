@@ -222,7 +222,7 @@ import { applyToc, readTocConfig, applyConfigToc, dropUnlistedAddresses } from '
 // on-this-page identically (it silently ignored the first three before). Lives in interpreter/lib
 // (not master-document) so importing it here is no cycle.
 import { resolveBookNavConfig } from './lib/book-nav-config.js';
-import { readSettingBool, settingAt, readRunSettings, readBoxSettings } from './lib/config-helpers.js';
+import { readSettingBool, readRunSettings, readBoxSettings } from './lib/config-helpers.js';
 // #33 / #333: the margin column. applySidenotes relocates margin-note content into
 // the margin — every numbered note when note-position=margin, or just the per-note
 // `<note position=margin>` otherwise; markMarginLayout establishes the shared margin
@@ -426,11 +426,12 @@ function dslCdnOnerror(name, cdnUrl) {
 // construction (it clears the whole stream regardless of who added what).
 // Exported for a third phase outside this package: the JATS export, which adds its
 // own two events to the run's file after the run, ends with the same clear (#576).
-// Each message is hushed by the `quiet` of the file it is about (readSettingBool, at the message's place;
-// master-document.md, §<config>): a part's own file may hush what is said of it, or not, whatever the main file says.
+// The messages are hushed by the run's `quiet`, through the one reader (readSettingBool; master-document.md,
+// §<config>): the command line's, else the document's, else on a page of a website its main file's. A part's own file
+// has no settings of its own: a `<config>` in it is shown as typed.
 export function suppressMessagesIfQuiet(file) {
   if (!file || !Array.isArray(file.messages) || file.messages.length === 0) return;
-  const kept = file.messages.filter((message) => !readSettingBool(file, 'quiet', message.place, false));
+  const kept = readSettingBool(file, 'quiet', null, false) ? [] : file.messages;
   if (kept.length !== file.messages.length) file.messages.splice(0, file.messages.length, ...kept);
 }
 
@@ -1132,11 +1133,10 @@ export function enscribeRendering(options = {}) {
     return { tocType, configTocShape, bookNav };
   }
 
-  // #33 / #333 the margin column. Two triggers, one path: the document
-  // note-position=margin (the run's setting wins over <config note-position>, by the one reader)
-  // relocates every numbered note; a per-note `<note position=margin>` relocates just
-  // that note. applySidenotes projects both (all when the doc default is margin, else
-  // only the margin notes) and reports whether anything moved into the column;
+  // #33 / #333 the margin column. One path: applySidenotes relocates each numbered note whose note-position is
+  // margin, asked of the one reader with the note's own place (goesToMargin): the run's setting, then the note's own
+  // (`<note position=margin>`; end and foot are bottom), then <config note-position>. It reports whether anything
+  // moved into the column;
   // markMarginLayout + page-parts/margin.css fire only then → a default document adds nothing.
   // Display-only (the mdast tree / JATS export is unchanged).
   function injectMarginLayout(hast, assets, file) {
@@ -1150,11 +1150,11 @@ export function enscribeRendering(options = {}) {
     // item⇒marker invariant is the ONLY assumption. NOTE this call must also stay AFTER
     // injectToc — markMarginLayout co-marks the layout wrapper applyToc may have created.
     if (!assets.notes) return;
-    const notePosition = settingAt(file, 'note-position') ?? 'bottom';   // the run's, else the document's
-    // warn → the vfile channel (#402): a note whose body cannot be phrasing-projected into
+    // Each note's place is asked of the one reader, with the run's file (goesToMargin): the run's setting, the note's
+    // own, the document's. warn → the vfile channel (#402): a note whose body cannot be phrasing-projected into
     // the inline margin copy is skipped with a message, never silently (see sidenotes.js).
     const relocated = applySidenotes(hast, {
-      all: notePosition === 'margin',
+      file,
       warn: (m) => file?.message?.(m, undefined, 'sidenote:block-content'),
     });
     if (relocated) {

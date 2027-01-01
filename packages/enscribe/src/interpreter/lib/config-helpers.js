@@ -1,16 +1,19 @@
 // Shared config-reading helpers for the interpreter plugins.
 import { findTag } from './ast-helpers.js';
-import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS } from '../../core/file-data-keys.js';
 
 /**
  * The value of a setting where it governs (master-document.md, §<config>): the one reader every reader of a setting asks,
- * so that none decides on its own where a setting comes from. A document's settings are its main file's (Ariel, 31
- * December 2026: a book is one document); a `<config>` in a part's own file is shown as typed and read by no one
- * (assemble.js). `undefined` where the document does not set it: the reader's default applies.
+ * so that none decides on its own where a setting comes from. It asks, nearest first:
+ *   1. the document's own settings: its main file's (Ariel, 31 December 2026: a book is one document; a `<config>` in a
+ *      part's own file is shown as typed and read by no one, assemble.js);
+ *   2. on a page of a website, the website's main file's (master-document.md, "A website's settings reach its pages"),
+ *      which the site's build gives the page's run. The settings that hold for the whole website only never come from
+ *      the page: config discovery leaves them out of its map, and says so.
+ * `undefined` where neither sets it: the reader's default applies.
  *
- * `at` is the node the setting governs. The document is the one place built today; the places nearer a node that win
- * over it (a tag's own setting, a website's main file for its pages, the command line) are asked here as they are built,
- * so that no reader changes with them.
+ * `at` is the node the setting governs. The places nearer a node still to come (a tag's own setting, the command line)
+ * are asked here as they are built, so that no reader changes with them.
  *
  * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file, which holds the settings
  * @param {string} key - the setting's name
@@ -18,7 +21,8 @@ import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
  * @returns {*} the setting's value (`true`/`false` for a switch), or undefined
  */
 export function settingAt(file, key, at) {
-  return file?.data?.[ENSCRIBE_CONFIG]?.get?.(key);
+  const own = file?.data?.[ENSCRIBE_CONFIG]?.get?.(key);
+  return own !== undefined ? own : file?.data?.[ENSCRIBE_SITE_SETTINGS]?.get?.(key);
 }
 
 /**
@@ -72,27 +76,4 @@ export function resolveConfigEnum(treeChildren, file, key, allowed, bookDefault,
   const value = settingAt(file, key);
   if (allowed.has(value)) return value;
   return findTag(treeChildren ?? [], 'book') ? bookDefault : articleDefault;
-}
-
-// LIFESPAN: read today only by the website's look (document-tokens.js, siteLook and pageLook), which combines a
-// website's settings with a page's itself. It goes when the website's main file is a place the one reader asks
-// (site-settings-reach-pages, branch 3 of the design on the nearest setting); every other reader asks settingAt.
-/**
- * Read a CONFIG-only boolean setting (audit F12 — the one place "is this config value
- * true?" is answered, for config-only readers). Returns `defaultValue` when the key is
- * absent; otherwise the flag, `true` or `false`. `readBoolKwarg` reads its config tier through it.
- *
- * A flag is in the map as the gate gave it, `true` or `false` (config discovery keeps it so; `+X` and `=true` are true,
- * `-X` and `=false` false; a bare `<config X>` sets nothing). Any other word (`=yes`) never
- * reaches here: config discovery warns and leaves it out of the map (#529), so the
- * default applies, as the warning says.
- *
- * @param {Map|null|undefined} configMap
- * @param {string} key
- * @param {boolean} defaultValue - returned when the key is absent
- * @returns {boolean}
- */
-export function readConfigBool(configMap, key, defaultValue) {
-  if (!configMap || !configMap.has(key)) return defaultValue;
-  return configMap.get(key) === true;
 }

@@ -33,7 +33,7 @@
 
 import { visit } from 'unist-util-visit';
 import { isPageTop, placeIn, spellingsOf } from '../interpreter/lib/places.js';
-import { ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_PLACES, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
+import { ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_PLACES, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
 
 /**
  * Write the links of a page to places on other pages, on the page's tree, before it is written
@@ -253,14 +253,14 @@ export function resolvePageSlugLinksInTree(tree, resolve, file) {
  *   linkedOn; #915), which a page with its heading signs off keeps
  * @param {(slug: string) => ({title: string, isDerived?: boolean}|undefined)} o.pageOf - a page of the site, by its name:
  *   the words a link to it with none of its own shows, and whether its name is made from its title
- * @param {object} o.look - the look the site's main file sets (`siteLook`, lib/document-tokens.js), which each page's
- *   run takes (page-columns.md, "The text's width")
+ * @param {Map<string, *>} o.settings - the website's main file's settings, which each page's run takes after its own
+ *   (master-document.md, "A website's settings reach its pages")
  * @param {(slug: string) => object} [o.placeOf] - where the page `slug` stands, which its page writer writes each name's
  *   address from (#625; core/paths.js pageAddressOf)
  * @returns {{ data: (slug: string|null, write?: (to: {slug: string, stem: string|null, place: string|null}) => string) => object }}
  *   `data`: what a run file of the page `slug` starts with, its links written as `write` writes where they lead
  */
-export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf, look, placeOf = () => ({}) }) {
+export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf, settings, placeOf = () => ({}) }) {
   // A book's chapter page, from its owner key (`slug::<stem>.html`): its stem, none for its cover.
   const stemOfOwner = (owner) => {
     const fname = String(owner).split('::')[1];
@@ -291,9 +291,9 @@ export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageO
     // numbers and titles of other pages' targets; its link to a page by its name and its links to places on other pages,
     // each written on its tree, as `write` writes where it leads (the live site's route, siteRoute, unless the surface
     // gives its own address); the places the site's links name on the page (compose-site.js; #915), kept there with the
-    // heading signs off; the site's look; where the page stands, for the addresses of the files it shows and links to
-    // (#625). A link to a place is written by the run's own places (#920): a page's read through the one reading, and
-    // the footer's, whose places stay where they are.
+    // heading signs off; the website's settings, which the one reader of settings asks after the page's own; where the
+    // page stands, for the addresses of the files it shows and links to (#625). A link to a place is written by the
+    // run's own places (#920): a page's read through the one reading, and the footer's, whose places stay where they are.
     data: (slug, write = siteRoute) => ({
       ...seedRegistry(),
       [ENSCRIBE_PAGE_LINK_RESOLVER]: (name, o) => { const { to, ...r } = linkByName(name, o); return to ? { href: write(to), ...r } : r; },
@@ -302,7 +302,7 @@ export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageO
         return (anchor) => { const owner = ownerOf(anchor); return owner == null ? null : write(placeOn(owner, anchor)); };
       },
       [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),
-      [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)), [ENSCRIBE_SITE_LOOK]: look, [ENSCRIBE_PAGE_PLACE]: placeOf(slug),
+      [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)), [ENSCRIBE_SITE_SETTINGS]: settings, [ENSCRIBE_PAGE_PLACE]: placeOf(slug),
     }),
   };
 }

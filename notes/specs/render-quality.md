@@ -203,7 +203,7 @@ accounted for as one of three dispositions.
 | Specified — author & meta | `author`, `editor`, `name`, `affiliation`, `email`, `date`, `keywords`, `license` | §4 |
 | Specified — block prose | `blockquote`, `hr`, `list`, `li` (a list's item) | §6 |
 | Specified — inline prose | `em`, `strong` | §7 |
-| Specified — frameables | `fig`(`figure`), `img`, `table`, `csv`, `tsv`, `svg`, `frame`, `aside` (boxed prose), `caption` (frameable caption surface), `minipage` (sealed boxed frameable) | §8 |
+| Specified — exhibits | `fig`(`figure`), `img`, `table`, `csv`, `tsv`, `svg`, `frame`, `aside` (boxed prose), `caption` (an exhibit's caption surface), `minipage` (sealed boxed exhibit) | §8 |
 | Specified — external DSLs | `mermaid`, `abc` | §9 |
 | Specified — math | `inline-math`, `display-math` (and its authoring forms: `math`, the environment shorthands `align`, `cases`, `matrix`, `eqnarray`) | §10 |
 | Specified — theorem family | `theorem`, `lemma`, `corollary`, `proposition`, `definition`, `example`, `remark`, `proof` | §11 |
@@ -314,7 +314,7 @@ page; section titles form a visibly descending heading hierarchy.
   themselves) and suppresses the wrap entirely, restoring the bare-element
   rendering.
 - **`RQ-DOC-M5`** (#643, a heading's address) — a section or book part outside
-  every box carries an `id`: the author's, or the address computed from its words
+  every exhibit carries an `id`: the author's, or the address computed from its words
   (`notes/specs/toc-and-numbering.md`, "A heading's address"). Its title element
   ends with the sign, `<a class="enscribe-heading-link" href="#…" aria-label="Link
   to this heading: …"></a>`: empty, and beside the native heading, not in it, so
@@ -449,7 +449,7 @@ places the licence (`interpreter.md` §4.1a): the document keeps it in its `<met
 JATS export writes it in the article's metadata, as before. A book's licence stands at the
 end of the book's back matter, where a book on one page ends. A book cut into pages shows
 no back matter on its pages yet, its references neither, so it shows no licence. A book
-part's own licence, and a box's, stay in their title block. (Quarto shows no licence in a book, measured: neither from the project's file, nor the
+part's own licence, and a minipage's, stay in their title block. (Quarto shows no licence in a book, measured: neither from the project's file, nor the
 book's options, nor a chapter's front matter. LaTeX's standard classes have no field for one.)
 
 **Markup predicates:**
@@ -459,7 +459,7 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
   author's first child is its `<name>`, whichever way the name was written
   and wherever it stood (`author.md`, "The author's own words are its name",
   "The name stands first"; #976). So is each editor's (`editor.md`).
-- **`RQ-META-M2`** — a per-author `+corresponding` flag normalises to a bare
+- **`RQ-META-M2`** — a per-author `+corresponding` switch normalises to a bare
   boolean `corresponding` attribute on the `<author>` element
   (`<author corresponding>`), the idiomatic HTML boolean-attribute form.
 - **`RQ-META-M4`** — the document's `<license>` is not in the document's
@@ -547,8 +547,8 @@ thematic breaks.
 **`RQ-BLK-M2`** — `details`, `summary`, `dl`, `dt`, `dd` pass through
 as the same HTML-native tags, with `data-*` attributes preserved. They render
 via browser defaults; the spec verifies pass-through, not appearance. (`aside`
-is **no longer** generic-implicit: it gained the frameable surface in #31 and is
-a specified boxed-prose frameable — see §8.)
+is **no longer** generic-implicit: it gained an exhibit's surface in #31 and is
+a specified boxed-prose exhibit — see §8.)
 
 ### 6.3 Out of spec — deferred presentation
 
@@ -610,13 +610,13 @@ unstyled. Dedicated `term` styling is a candidate theme rule.
 
 ---
 
-## 8. Frameables — `RQ-FRM`
+## 8. Exhibits — `RQ-FRM`
 
-**What it is.** The frameable family interrupts the text flow and may carry an
+**What it is.** The exhibits interrupt the text flow and may carry an
 optional title (rendered above), an optional caption (rendered below), an
 optional outline box, and a number folded into the caption (`Figure N.`,
 `Table N.`). Members: `fig` (→ `<figure>`), `table`/`csv`/`tsv` (→ `<table>`),
-`svg` (→ `<svg>`), `frame` (→ `<figure>`, the shared frameable wrapper), `aside`
+`svg` (→ `<svg>`), `frame` (→ `<figure>`, the wrapper the exhibits share), `aside`
 (→ `<aside>`, the boxed-prose member with its own `Box` counter and callout
 styling), and the external DSLs (§9, which share the figure counter).
 
@@ -658,11 +658,11 @@ styling), and the external DSLs (§9, which share the figure counter).
   carries the `figure-label` (`<figcaption>` is not a valid child of `<svg>`, so
   the caption rides on the wrapper).
 - **`RQ-FRM-M4`** — a `frame` renders `<figure class="frameable-border">` — a
-  bordered callout reusing the shared frameable `<figure>` wrapper, not the
+  bordered callout reusing the `<figure>` wrapper the exhibits share, not the
   deprecated HTML `<frame>` frameset element. A title renders as a leading
   `<p class="title">`; a caption renders `<figcaption>`.
-- **`RQ-FRM-M5`** — the `+border` flag adds the `frameable-border` class to the
-  frameable's wrapper element; figures and tables share one figure/table counter
+- **`RQ-FRM-M5`** — the `+border` switch adds the `frameable-border` class to the
+  exhibit's wrapper element; figures and tables share one figure/table counter
   respectively with the DSLs and `svg`.
 - **`RQ-FRM-M6`** (title/caption ordering) — when present, the **title** is the
   **first child** of the wrapper (rendered above the body) and carries the class
@@ -673,23 +673,23 @@ styling), and the external DSLs (§9, which share the figure counter).
   requires `<caption>` to precede the rows), and its place there keeps it
   visually at the top. The bottom caption is a bare `<figcaption>` / `<caption>`
   for the figure/table families, and a `<p class="caption">` for boxed prose.
-- **`RQ-FRM-M7`** (label-only caption) — when a frameable is numbered but has no
+- **`RQ-FRM-M7`** (label-only caption) — when an exhibit is numbered but has no
   caption text, the caption element renders the label span **alone** —
   `<figcaption><figure-label>Figure N.</figure-label></figcaption>` — never
-  an empty or absent caption. When the frameable is neither numbered nor
+  an empty or absent caption. When the exhibit is neither numbered nor
   captioned, no caption element is emitted at all.
 - **`RQ-FRM-M8`** (alt-text fallback) — for a figure with `src`, the `<img>`'s
   `alt` is filled from a fallback chain: the explicit `alt=` kwarg if given, else
   the caption's plain text, else the pipe/body content's plain text. (The
   `<img>` always carries an `alt` attribute.)
-- **`RQ-FRM-M9`** (bare-vs-wrapped, generalized) — a frameable adds its wrapper
+- **`RQ-FRM-M9`** (bare-vs-wrapped, generalized) — an exhibit adds its wrapper
   only when it carries something to frame. **`fig` and `frame` always wrap** in
-  `<figure>` (the figure / bordered box is the construct itself). **`table` /
+  `<figure>` (the figure / bordered frame is the construct itself). **`table` /
   `csv` / `tsv` always render** as `<table>`. **`svg`, `mermaid`, `abc` wrap only
   when captioned, titled, or numbered** — bare, they emit the lone `<svg>` /
   pass-through contract. Whether one is numbered is the one rule of the counted
   kinds (`interpreter.md` §3.7): a bare `<svg>` / `<mermaid>` / `<abc>` with no
-  label is not numbered, so it is the lone form; a label or `+numbered` numbers it
+  id is not numbered, so it is the lone form; an id or `+numbered` numbers it
   (sharing the figure counter), and it frames. (`frame` always wraps regardless of
   its number, because its border/box — not a number — is the point.)
 - **`RQ-FRM-M10`** (aside / boxed prose) — an `<aside>` keeps the semantic
@@ -751,7 +751,7 @@ styling), and the external DSLs (§9, which share the figure counter).
   (`border-collapse`); `th` is header-styled (subtle background, sans, accent
   colour); `thead th` carries a heavier bottom border.
 - **`RQ-FRM-S4`** — the `frameable-border` class renders a visible outline box
-  around the frameable (a `border` on `.frameable-border`), setting the bordered
+  around the exhibit (a `border` on `.frameable-border`), setting the bordered
   callout off from the body text around it.
 - **`RQ-FRM-S5`** — `.title` (the shared title hook, `<p class="title">` in every
   exhibit) renders **visually distinct
@@ -780,7 +780,7 @@ styling), and the external DSLs (§9, which share the figure counter).
   stylesheet draws it light (`:is(figure.logo, .enscribe-site-brand.logo) img { filter:
   invert(1) }`: those two and no other; a `.logo` elsewhere, on a box of pictures say,
   turns nothing), keyed to the same
-  switch as the dark palette: the root's `data-theme-variant="dark"`, or the
+  dark-mode setting as the dark palette: the root's `data-theme-variant="dark"`, or the
   reader's dark setting (`prefers-color-scheme: dark`) when the root does not say
   `data-theme-variant="light"`. Those are the two scopes of the generated dark
   blocks; a filter is not a colour token, so the dark generator does not carry it,
@@ -839,9 +839,9 @@ default, so a diagram ships rendered); the docs-site builds `live-link`; the
 DSL's runtime from its pinned CDN only on the pages that hold one of its diagrams,
 once, at the end of the page's body — the page shell adds it, and the per-page
 fragments stay at the `skip` default, since the `<pre data-enscribe-dsl>` contract
-they carry is mode-independent and a per-fragment runtime would be stripped from a
-book chapter (the body the shell hosts is sliced out below the asset prepend) or
-duplicated in an article (#298). A page's words never wait for a diagram library: a
+they carry is mode-independent and a per-fragment runtime would be duplicated in an
+article (#298); a book's chapter page there carries the other files its compile puts
+on it (`book-navigation.md`, "What a chapter's page carries"). A page's words never wait for a diagram library: a
 page with no diagram does not fetch one, and a page with one shows its words first,
 the diagram as its source until the library has come (#717); and the fixture
 generator renders DSL fixtures `live-link` so the committed `.html` matches what
@@ -959,7 +959,7 @@ on or off — the disclosure is a presentational HTML affordance only.
 - **`RQ-DSL-SOURCE-S1`** (#103) — the default theme styles the disclosure so it
   reads as an intentional control: the `<summary>` is a small, button-like label
   (uppercase, muted, bordered, rounded — the same palette as the ToC summary and
-  the frameable box / `<pre>`, no new tokens), and the inner `<pre>` keeps the
+  an exhibit's box / `<pre>`, no new tokens), and the inner `<pre>` keeps the
   base code-block look. Styling only; the markup is unchanged, so this is a pure
   embedded-`<style>` diff in the HTML fixtures (markup + JATS byte-identical).
 
@@ -1037,7 +1037,7 @@ specified, nor planned (#541, closed; reply 29-113); a display renders as a sing
 `corollary`, `proposition` (one shared counter), `definition` and `example`
 (each its own counter), `remark` and `proof` (each its own counter). Each is
 numbered by the one rule of the counted kinds (`interpreter.md` §3.7), and each
-renders as a labelled, set-off block.
+renders as a set-off block that opens with its label.
 
 **Intended rendering.** A theorem reads as a distinct block, set off from the
 surrounding prose, opening with a prominent run-in label — `Theorem 1.`,
@@ -1101,7 +1101,7 @@ required to).
 **Markup predicates:**
 
 - **`RQ-XREF-M1`** — a resolved ref renders `<a href="#id" class="xref">TEXT</a>`.
-  The `-link` flag renders `<xref>TEXT</xref>` instead (no anchor).
+  The `-link` switch renders `<xref>TEXT</xref>` instead (no anchor).
 - **`RQ-XREF-M2`** — resolved ref text is `{prefix-word} {number}` for a known
   id prefix (`figure 3`, `equation 1`, `table 2`, `section 2.1`, `theorem 4`,
   `listing 1` for code), the bare number for an unknown prefix, and for an
@@ -1479,7 +1479,7 @@ command that writes them again (#909).
 ## 17. Cross-references
 
 - `DESIGN.md` — the display ladder (targets 1/2/3), the included-vs-external DSL
-  distinction, the frameable capability, the article/book distinction.
+  distinction, the exhibits' shared capability, the article/book distinction.
 - `notes/specs/interpreter.md` — how each element above is emitted: handler
   dispatch (§5), schema dispatch (§6), handler implementations (§7), the
   internal-node render table (§5.2), asset injection (§4.2).

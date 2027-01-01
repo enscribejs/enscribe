@@ -341,10 +341,15 @@ export function buildCitationIndex(tree, file, options = {}) {
   const errors = [];
   // #539: ONE place a library flag reaches both channels (always-renders doctrine, "always
   // both channels"): the page block, and a stream message saying the same sentence
-  // (libraryErrorText is that sentence's one home), anchored at the <library>.
+  // (libraryErrorText is that sentence's one home), anchored at the <library>. `say` is the
+  // message alone, for what the run says and the page does not show: a key defined twice, where
+  // the later definition wins and nothing on the page needs fixing (principles.md, "The same thing
+  // defined twice"; reply 40-113, Q6).
+  const say = (node, src, message, ruleId, partial = false) =>
+    file?.message?.(`library-load: ${libraryErrorText(src, message, partial)}`, node, ruleId);
   const flag = (node, src, message, ruleId, partial = false) => {
     errors.push(libraryError(src, message, partial));
-    file?.message?.(`library-load: ${libraryErrorText(src, message, partial)}`, node, ruleId);
+    say(node, src, message, ruleId, partial);
   };
 
   // #410 (was #133): a <library> loads ONLY from inside a <data> block — library.md
@@ -499,8 +504,8 @@ export function buildCitationIndex(tree, file, options = {}) {
     const entriesForCite = collided.size === 0
       ? allEntries
       : allEntries.filter((e, i) => lastIndex.get(e.id) === i); // keep the last of each key
-    // #539: the flag says where the definitions are — within one source, or across sources —
-    // on both channels, anchored at the <library> holding the winning (last) definition.
+    // #539: the run says where the definitions are — within one source, or across sources —
+    // anchored at the <library> holding the winning (last) definition. The page shows no block.
     const origins = citeInstances.flatMap((c, k) => c.data.map(() => k));
     for (const id of collided) {
       const ks = allEntries.map((e, i) => (e.id === id ? origins[i] : -1)).filter((k) => k >= 0);
@@ -508,7 +513,7 @@ export function buildCitationIndex(tree, file, options = {}) {
       const where = new Set(ks).size === 1
         ? `within ${src ? `"${src}"` : 'the inline <library>'}`
         : 'across <library> sources';
-      flag(node, '', `duplicate citation key "${id}" ${where} — last definition wins`, DUPLICATE_KEY);
+      say(node, '', `duplicate citation key "${id}" ${where} — last definition wins`, DUPLICATE_KEY);
     }
 
     let mergedCite;

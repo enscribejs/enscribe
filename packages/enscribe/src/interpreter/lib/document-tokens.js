@@ -3,8 +3,8 @@
 // win over its defaults; the reader's own settings, set on the page's root element, still win over them.
 //
 // Every surface that gives a page its document's theme gives it through this function, so the width goes wherever the
-// theme goes: the compiler (index.js, injectTheme), a book's own pages (publish-pages.js) and a live book (browser.js,
-// applyDocumentTheme). On a website a page's look is decided by pageLook (the page's own, else the site's, read by
+// theme goes: the compiler (index.js, injectTheme), and through it a book's own pages and a live book's views, which
+// carry what their compile put on their page (render-chapter.js, chapterPage). On a website a page's look is decided by pageLook (the page's own, else the site's, read by
 // siteLook), and every surface writes it in the page's head with lookTokensCss: the built site (static-website.js), and
 // the live site, the editor on a built page and a one-file copy at each draw (browser.js, showRunLook).
 

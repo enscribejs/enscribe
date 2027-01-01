@@ -20,15 +20,15 @@ by default, and it preserves the existing book view, which already renders this 
 
 | kwarg | type | default | meaning | lineage |
 |---|---|---|---|---|
-| `chapter-nav` | boolean | on | The persistent chapter rail (the list of chapters, always visible). Its header is the return-to-cover / book-home link. A part's chapters stand under the part's entry (#684). Off leaves its margin empty: the text keeps its width and its place ("The columns" below). | Quarto book `sidebar`, bookdown gitbook sidebar |
+| `chapter-nav` | switch | on | The persistent chapter rail (the list of chapters, always visible). Its header is the return-to-cover / book-home link. A part's chapters stand under the part's entry (#684). Off leaves its margin empty: the text keeps its width and its place ("The columns" below). | Quarto book `sidebar`, bookdown gitbook sidebar |
 | `chapter-nav-depth` | integer | `1` | Rail depth: `1` = chapters only; `2` = chapters plus their sections. It counts from the chapter: a part stands above it, with its chapters under it, at every depth (`toc-and-numbering.md`, "A book's parts"). | Quarto sidebar `collapse-level` |
 | `chapter-nav-side` | `left` \| `right` | `left` | Which margin the chapter rail stands in ("The columns" below). Moving it moves the rail and nothing else. Inert when `chapter-nav` is off. | gitbook / Quarto sidebar side |
-| `page-navigation` | boolean | on | Prev/next chapter navigation: the labelled links at the foot of each chapter **and** persistent `‹` / `›` chapter arrows (#293) — the Bookdown-style always-reachable affordance so a reader moves between chapters without scrolling. Both read one prev/next source (`prevNextParts`) so they cannot disagree. They follow the book's order of pages, which begins with the **cover** where the book has one (`cover` on): the cover carries the same "next" link and arrow as every chapter page, to the book's first part, and the first part's "previous" leads back to the cover (#960, ruled 2026-12-24; Quarto's and mdBook's first page is the first page of their reading order). One order, built once (`readingOrder`, `interpreter/lib/toc.js`), is what the separate pages, the live book and a website's book page read; it does not depend on the chapter list. The arrows are ONE control with two responsive renderings: on the **desktop** reading layout, chevrons in the gaps between the text and its two margins, at the window's middle while the reader scrolls ("The columns" below), placed from the text's place, which no list changes: so in every book they stand clear of the text and of whatever stands in a margin, a list or margin notes, beside a website's sidebar too (#951, #957, #952, #970; one fault is open: beside a note marked in a quotation, #971), alongside the foot links; on the **narrow / mobile** layout (no gutter), in-flow at the **foot** of the chapter as tappable buttons showing the chevron + destination chapter title (the FPP3 pattern), with the redundant text foot links hidden there — one coherent foot affordance, no overlap. | Quarto `page-navigation`, bookdown page arrows |
-| `cover` | boolean | on | Show the cover / title page as the book's landing view. Off = land on the book's first part: its front matter (a preface) if it has any, else its first chapter, else its back matter (an appendix); a book with no part of any kind yet lands on its cover all the same (#931). The cover's line "Select a chapter to begin reading." stands only when the cover shows a list of chapters: the chapter list (`chapter-nav`), or the cover's contents (`toc`) (#960). | Enscribe cover route |
-| `back-to-top` | boolean | off | An optional scroll-to-top control within a chapter (distinct from the rail's return-to-cover link). | Quarto `back-to-top-navigation` |
-| `on-this-page` | boolean | on | The per-chapter "on this page" rail — the current chapter's section list, in the right margin of the reading interface unless `on-this-page-side` moves it. Off leaves its margin empty: the text keeps its width and its place ("The columns" below). Gated identically in all three shapes (single-scroll, separate-pages, live). | Quarto right-margin TOC |
+| `page-navigation` | switch | on | Prev/next chapter navigation: the links with the chapters' names at the foot of each chapter **and** persistent `‹` / `›` chapter arrows (#293) — the Bookdown-style always-reachable affordance so a reader moves between chapters without scrolling. Both read one prev/next source (`prevNextParts`) so they cannot disagree. They follow the book's order of pages, which begins with the **cover** where the book has one (`cover` on): the cover carries the same "next" link and arrow as every chapter page, to the book's first part, and the first part's "previous" leads back to the cover (#960, ruled 2026-12-24; Quarto's and mdBook's first page is the first page of their reading order). One order, built once (`readingOrder`, `interpreter/lib/toc.js`), is what the separate pages, the live book and a website's book page read; it does not depend on the chapter list. The arrows are ONE control with two responsive renderings: on the **desktop** reading layout, chevrons in the gaps between the text and its two margins, at the window's middle while the reader scrolls ("The columns" below), placed from the text's place, which no list changes: so in every book they stand clear of the text and of whatever stands in a margin, a list or margin notes, beside a website's sidebar too (#951, #957, #952, #970; one fault is open: beside a note marked in a quotation, #971), alongside the foot links; on the **narrow / mobile** layout (no gutter), in-flow at the **foot** of the chapter as tappable buttons showing the chevron + destination chapter title (the FPP3 pattern), with the redundant text foot links hidden there — one coherent foot affordance, no overlap. | Quarto `page-navigation`, bookdown page arrows |
+| `cover` | switch | on | Show the cover / title page as the book's landing view. Off = land on the book's first part: its front matter (a preface) if it has any, else its first chapter, else its back matter (an appendix); a book with no part of any kind yet lands on its cover all the same (#931). The cover's line "Select a chapter to begin reading." stands only when the cover shows a list of chapters: the chapter list (`chapter-nav`), or the cover's contents (`toc`) (#960). | Enscribe cover route |
+| `back-to-top` | switch | off | An optional scroll-to-top control within a chapter (distinct from the rail's return-to-cover link). | Quarto `back-to-top-navigation` |
+| `on-this-page` | switch | on | The per-chapter "on this page" rail — the current chapter's section list, in the right margin of the reading interface unless `on-this-page-side` moves it. Off leaves its margin empty: the text keeps its width and its place ("The columns" below). Gated identically in all three shapes (single-scroll, separate-pages, live). | Quarto right-margin TOC |
 | `on-this-page-side` | `left` \| `right` | `right` | Which margin the on-this-page rail stands in ("The columns" below). Moving it moves the rail and nothing else. Inert when `on-this-page` is off. | Quarto right-margin TOC side |
-| `combined-nav` | boolean | off | The **scrollable expanding combined nav** — ONE panel that absorbs the chapter rail *and* the on-this-page rail, the current chapter expanded to its sections (see "The combined expanding nav" below). Off = the two separate navs. | bookdown / Quarto gitbook sidebar |
+| `combined-nav` | switch | off | The **scrollable expanding combined nav** — ONE panel that absorbs the chapter rail *and* the on-this-page rail, the current chapter expanded to its sections (see "The combined expanding nav" below). Off = the two separate navs. | bookdown / Quarto gitbook sidebar |
 | `split-by` | `chapter` \| `section` \| `none` | `chapter` | The pagination unit — how the book breaks into navigable pages/routes (see below). | bookdown `split_by` |
 
 **A part's page** (#684). A part has a page of its own in a book cut into pages, in the live book and on a website,
@@ -52,8 +52,8 @@ write a chapter's or a section's address (`chapter.html#id` built, `?chapter=cha
   The cover has no on-this-page rail; a book with no part draws no rail. With `combined-nav`, `chapter-nav=false`
   shows no nav at all, as "The combined expanding nav" says. Before, four copies of this made the rails: a built
   chapter's page and cover, a live chapter and cover;
-- **the cover's words before the first chapter** (`renderFrontLoose`, `publish-pages.js`), with the links in them
-  written by each surface;
+- **the cover's words before the first chapter** (`frontPage`, `render-chapter.js`, as `chapterPage` is a chapter's;
+  "What a chapter's page carries"), with the links in them written by each surface;
 - **its tab** (`bookPageTab`, `publish-pages.js`): a chapter's page names the chapter by the one label rule, then the
   book's title when it has one ("1 · First — A book"); the cover names the book (its title, else its main file's name).
   The live book sets the browser's tab so as the reader moves from view to view, as each built page has its own: before,
@@ -94,6 +94,36 @@ write a chapter's or a section's address (`chapter.html#id` built, `?chapter=cha
 interface honors the same book-nav config; see "The single-scroll surface" below), so it is **not**
 deferred. Only `section` remains deferred.
 
+## What a chapter's page carries
+
+A chapter's page, built as a file of its own, shown in the live book or on a website, carries what the chapter's words
+need, as the book built as one page does (`design-page-from-its-own-tree-1.md`, step 2):
+- the theme the build is given (`--theme`), else the book's own (`<config theme>`), and its text width;
+- strict mode's style, in a book that sets `strict-mode`;
+- the hover preview, where the chapter holds a note, a cross-reference or a citation;
+- what draws its diagrams, where it holds one;
+- the entries of the lists of references for the works it cites that the page does not list itself, hidden after the
+  chapter, so a citation's preview shows the work, as Quarto's chapter page carries them (`display: none`). Each is the
+  entry the citation names (`data-refs`), as its list shows it, with its id; a citation in a box or a table's cell
+  counts, as the list step counts it; the chapter's own words are unchanged (`render-parity.md`; step 3).
+
+The compile of the chapter names each file it puts on its page (`pipeline.md`, "Each file is named"). The page carries
+the ones named for the document, and chooses none of them itself: their styles before the chapter, so it is drawn with
+them, and their scripts at its end, after the frame's, so its words and its lists wait for none of them (#717). A
+website's pages are compiled with no diagram's program (`dslMode` `skip`): there the website's shell brings each page's,
+from the diagrams the page holds (`render-quality.md`, the static website's diagrams). A live view the router draws for an address the book does not hold
+carries the files of a page that shows nothing, so it has the book's look. The files are written with nothing between
+them, as a live view writes its own, so the live book's editor, which puts a view's files in their places at each draw,
+draws the view a reader reads. A chapter with no note and no
+diagram brings no preview and no drawing program. The cover carries the files of its own compile, of the words written
+before the first chapter, or of none, so the theme reaches it too, and the entries those words cite.
+
+The page's layout and its lists are its frame's: the masthead, the chapter rail, the on-this-page list, the prev/next
+links and arrows, the control back to the top. Their styles and scripts come from the book's settings, in one list
+(`bookFrameStyles` and `bookFrameScripts`, `book-nav-asset.js`), which the built pages and the live book both ask; a
+website's head holds the styles of every book's frame. The fonts and the math styles every page shares are the frame's
+links (`HEAD_ASSET_LINKS`), as on a website's pages.
+
 ## The single-scroll surface (`--single-page`)
 
 `build --single-page` renders the whole book as one scrolling standalone document — it **is** the
@@ -115,7 +145,7 @@ identically across all three shapes — no silently-dead keys. Per key on this s
   "not built" warning (the pagination-deferred warning applies only where the book actually paginates).
 
 **The opt-in paging view (`--chapter-nav`, #996).** On the single scroll of a book with a contents list
-(`--toc`), the `--chapter-nav` build flag (not the `chapter-nav` setting above) shows one part at a time: a
+(`--toc`), the `--chapter-nav` build option (not the `chapter-nav` setting above) shows one part at a time: a
 chapter, a preface, an appendix (the paging script, `chapterNav: true`). The part shown keeps its own foot
 links, the ones `page-navigation` places, and the script adds no bar of its own: a link to another part,
 those included, shows that part. So the links name each chapter as every list does ("1 Wells", never
@@ -210,9 +240,9 @@ chapter in isolation (`renderChapter`), and #467 makes the note bodies reach tha
   and the cover, the entries of the notes it marks — **display-only, so the archival eHTML/JATS `<book-back>`
   list is untouched**. So a page lists every note it marks (`sidenotes.md`, "No note is hidden").
 
-The book+margin layering CSS and the `.enscribe-layout--margin` wrapper class ride each per-chapter
-shell (separate-pages `extraCss`, live `injectBookNavStyles`, website `universalHeadStyle`), since
-`renderChapter` keeps the chapter alone, not the compiler's copy. A **note-less** chapter in a margin book still reproduces
+The book+margin layering CSS and the `.enscribe-layout--margin` wrapper class ride each chapter's frame (the
+book's frame styles, `bookFrameStyles`, on the built pages and in the live book; a website's `universalHeadStyle`),
+since a chapter's page takes its layout from its frame ("What a chapter's page carries"). A **note-less** chapter in a margin book still reproduces
 the whole-document margin layout wrapper so it nests identically to the full render (byte-parity holds
 per chapter, its list of notes aside — see `test/margin-book-parity.test.js`).
 

@@ -86,7 +86,7 @@ The rule is binding, not advisory. Before specifying a new eHTML element:
 
 **Boolean attributes are named in the positive and record the deviation from their default.** A boolean
 attribute is named for its positive (on) sense — never its exception: `listed` / `numbered`, not
-`unlisted` / `unnumbered` — matching the shorthand boolean-naming rule ([`shorthand-syntax.md`](shorthand-syntax.md)),
+`unlisted` / `unnumbered` — matching the shorthand's rule for naming a switch ([`shorthand-syntax.md`](shorthand-syntax.md)),
 because an Enscribe boolean attribute and its `+name` / `-name` authoring form are the same axis under
 one name (what the author types is what the eHTML carries). The attribute appears only when the value
 **deviates from the element's declared default**: a default-off boolean marks its on-state by bare
@@ -121,7 +121,7 @@ Every name of Enscribe's own for a cross-reference says `xref`:
 | the page's link, and its link to a missing target | `<a class="xref">`, `<a class="xref-error">` |
 | the page's element for a cross-reference written with `-link` | `<xref>`, the entry's `html_output.element` |
 | the page's attributes | `data-xref-type`, `data-xref-format` |
-| the mark a missing target prints | `??xref: eqn:missing??` |
+| the page warning a missing target prints | `??xref: eqn:missing??` |
 | the kinds of message | `xref:target-not-found`, `xref:no-id`, `xref:no-number`, `xref:invalid-format` |
 | the step that resolves cross-references, and its files | `xref-resolution.js`, `handlers/xref.js`, `core/xref-prefixes.js`, `lib/xref-registry.js` |
 | the internal markers | `__xref-marker`, `__xref-error` |

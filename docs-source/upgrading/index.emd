@@ -74,7 +74,7 @@ A version of Enscribe can change what a document written for the version before 
 <table md>
 | In 0.5.1 you wrote, or saw | In 0.6 | What to do |
 |---|---|---|
-| A JSON or YAML table showed `5.0` as 5, `010` as 10, `1e3` as 1000, and an empty value as "null" | It shows each value as you wrote it, as a CSV table does. | Write each value as it should show. |
+| A JSON or YAML table showed `5.0` as 5, `010` as 10, `1e3` as 1000, and an empty value as "null"; a long number lost its last digits | It shows each value as you wrote it, as a CSV table does. | Write each value as it should show. |
 | A YAML table with a type tag such as `!!int` | It shows no rows, and says why. | Remove the type tags. |
 | A JSON or YAML table put a column named like a year (`2023`) first | Its columns keep the order you wrote. | Nothing; check the table. |
 | A JSON or YAML cell holding a list or a map showed its items joined by commas, or "[object Object]" | The cell is empty, and the table names its row and column. | Write one value in each cell. |

@@ -29,16 +29,14 @@
 import { toHtml } from 'hast-util-to-html';
 import { buildChapterRail, buildCombinedNav, buildOnThisPage, buildContentsListing, bookPageLinks } from '../interpreter/lib/toc.js';
 import { harvestXrefRegistry } from '../interpreter/lib/xref-registry.js';
-import { renderChapter, isMarginBook, withItsNotes } from './render-chapter.js';
+import { chapterPage, frontPage, withItsFiles, NO_FILES, isMarginBook, withItsNotes } from './render-chapter.js';
 import { rewriteCrossPageHrefs, bookChapterOf } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
 import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS } from '../core/file-data-keys.js';
 import { assembleMasterDocument, spliceBookInterstitial } from './assemble.js';
 import { pathFromTheTop } from '../core/paths.js';
 import { collectFrontLoose } from './publish-pages.js';
-import { buildWebsiteDslHead, collectDslNames } from './website-shell.js';
 import { resolveAssemblyStrict } from '../interpreter/lib/strict-mode.js';
-import { makeTag } from '../core/tag.js';
 import { VFile } from 'vfile';
 import { ENSCRIBE_LOADED_SOURCES } from '../core/file-data-keys.js';
 import {
@@ -56,30 +54,13 @@ import {
   resolveBookNavConfig,
   resolveBookContentsConfig,
 } from './book-scaffold.js';
-import { composeBookBody, BACK_TO_TOP_HTML, COMBINED_NAV_JS } from '../interpreter/assets/book-nav-asset.js';
-import { pagePart } from '../interpreter/assets/page-parts.js';
-import { createLazyAsset } from '../interpreter/lib/lazy-asset.js';
+import { composeBookBody, bookFrameScripts, BACK_TO_TOP_HTML } from '../interpreter/assets/book-nav-asset.js';
 
-// The live book view's rail animators — the scroll-spy (chapter-rail ToC active-section highlight) and
-// the on-this-page (book right-rail) scripts, shipped WITH the rendered chapter/cover so executeAssets
-// runs them on each chapter swap (the page owns its interactivity; the shell injects nothing).
-//
-// DELIBERATE TWO-PATH NON-UNIFORMITY (documented, not silent): an ARTICLE page gets these scripts from
-// the render pipeline's `injectBookScripts` (interpreter/index.js — it sees the document's tocType /
-// config-toc shape); a STATIC book page gets them appended at the page body (publish-pages.js). The
-// LIVE book renders chapters through live-book.js's own view functions — a path that does NOT run
-// `injectBookScripts` — so it appends them HERE. Three injection sites for one concern, each owning its
-// render path; converging them onto one seam (e.g. the toc.js rail builders) is a deferred follow-on.
-const bookLiveRailScripts = createLazyAsset(() => `<script>${pagePart('scroll-spy.js')}</script><script>${pagePart('on-this-page.js')}</script>`);
-// #459 part 2: a combined-nav book additionally ships the click-to-expand script WITH each view, so
-// executeAssets re-runs it after every swapLiveContent and the expansion survives chapter navigation
-// (the #462 lesson). The base rail scripts still ride (scroll-spy.js highlights the active section; the
-// on-this-page script no-ops when its rail is absorbed).
-const liveRailScripts = (bookNav) => bookLiveRailScripts() + (bookNav.combined ? `<script>${COMBINED_NAV_JS}</script>` : '');
-
-// What draws the diagrams a view holds, put after its words, as a built page brings it (#298, #717). The compiler puts it at the document's
-// root, which a chapter cut out of the book leaves behind.
-export const diagramScripts = (html) => buildWebsiteDslHead(collectDslNames(html));
+// The live book view's frame scripts — the rails' (scroll-spy, on-this-page) and, in a combined-nav book, the
+// click-to-expand (#459 part 2) — shipped WITH the rendered chapter/cover so executeAssets runs them on each chapter swap
+// (the #462 lesson: the expansion survives chapter navigation). They are the book's one list (bookFrameScripts), which
+// the built pages ask too; the live router binds the back-to-top control itself (bindBackToTop), so it asks without it.
+const liveRailScripts = (bookNav) => bookFrameScripts(bookNav).map((js) => `<script>${js}</script>`).join('');
 
 // ─── The chapter-as-page route scheme (chapter-as-page slice) ──────────────────────────────────────
 // A chapter is an addressable PAGE, not a hash: `?[page=<slug>&]chapter=<stem>`. The hash is now PURELY
@@ -211,9 +192,14 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses, book
  * @returns {string} the chapter's `<book-part>` HTML fragment
  */
 export function renderLiveChapterContent(part, model, ctx) {
-  // #467, #773: thread the numbered tree, for the notes the book lists outside the chapter and the margin
-  // layout wrapper (see render-chapter.js). ctx.numbered wins if a caller passes it.
-  return renderChapter(part.node, model.registry, { numbered: model.numbered, within: part.within?.node ?? null, ...ctx });
+  return liveChapterPage(part, model, ctx).html;
+}
+
+// A chapter's page from its one compile: the chapter, and the files its words need (chapterPage). #467, #773: the
+// numbered tree is threaded, for the notes the book lists outside the chapter and the margin layout wrapper (see
+// render-chapter.js). ctx.numbered wins if a caller passes it.
+function liveChapterPage(part, model, ctx) {
+  return chapterPage(part.node, model.registry, { numbered: model.numbered, within: part.within?.node ?? null, ...ctx });
 }
 
 /**
@@ -291,7 +277,8 @@ export function renderLiveChapterView(model, idx, ctx) {
   const { parts, bookName, bookNav, pageSlug } = model;
   const part = parts[idx];
 
-  const content = rewriteCrossChapterXrefs(renderLiveChapterContent(part, model, ctx), part.id, model);
+  const chapter = liveChapterPage(part, model, ctx);
+  const content = rewriteCrossChapterXrefs(chapter.html, part.id, model) + chapter.cited;   // the entries it cites, hidden after it
   // cover off → the masthead 'home' points at the first chapter (the landing), not the cover.
   const home = { href: bookNav.cover ? coverHref(pageSlug) : chapterHref(parts[0], pageSlug), title: bookName };
   const rail = liveRail(parts, part.id, home, bookNav, pageSlug);
@@ -299,11 +286,13 @@ export function renderLiveChapterView(model, idx, ctx) {
   const onThisPage = onThisPageNav ? toHtml(onThisPageNav) : '';
   const { prevNext, arrows } = livePageLinks(model, part);
 
-  return composeBookBody({
+  // The files the chapter's words need, around it (withItsFiles), as on its built page (book-navigation.md, "What a
+  // chapter's page carries").
+  return withItsFiles(chapter.files, composeBookBody({
     rail, content, prevNext, onThisPage, arrows,
     backToTop: bookNav.backToTop ? BACK_TO_TOP_HTML : '',
     bookNav,   // #459 — the nav-placement sides: which side's box holds each nav (static≡live, #952)
-  }) + liveRailScripts(bookNav) + diagramScripts(content);
+  }), liveRailScripts(bookNav));
 }
 
 /**
@@ -318,18 +307,14 @@ export function renderLiveChapterView(model, idx, ctx) {
  * @returns {string} the mounted cover view HTML (a `<div class="enscribe-layout…">`)
  */
 /** #404: the live cover's FRONT-region content — pre-first-part loose nodes rendered the same
- *  wrap-and-stringify way the static cover renders them (publish-pages renderFrontLoose), then
+ *  way the static cover renders them (frontPage, from the one compile of them), then
  *  cross-chapter cross-references rewritten with the COVER as the current owner (front→chapter cross-references route to
- *  the owning chapter; front→front stays a bare in-page anchor). '' when the book has no front
- *  loose content or no ctx is supplied (older callers) — the cover stays byte-identical. */
+ *  the owning chapter; front→front stays a bare in-page anchor), and the files the cover's page carries (its theme,
+ *  where the book has no such words). Neither when no ctx is supplied (older callers) — the cover stays byte-identical. */
 function renderLiveFrontLoose(model, ctx) {
-  const nodes = model.frontLoose;
-  if (!nodes || nodes.length === 0 || !ctx?.proc) return '';
-  const wrapped = { type: 'root', children: [makeTag('book', [makeTag('book-body', nodes)])] };
-  const html = String(ctx.proc.stringify(wrapped, ctx.file));
-  const m = html.match(/<book-body[^>]*>([\s\S]*)<\/book-body>/);
-  const inner = m ? m[1].trim() : '';
-  return inner ? rewriteCrossChapterXrefs(inner, COVER_STEM, model) : '';
+  if (!ctx?.proc) return { html: '', files: NO_FILES, cited: '' };
+  const front = frontPage(model.frontLoose ?? [], { numbered: model.numbered, ...ctx });
+  return { html: front.html ? rewriteCrossChapterXrefs(front.html, COVER_STEM, model) : '', files: front.files, cited: front.cited };
 }
 
 export function renderLiveCoverView(model, ctx) {
@@ -351,12 +336,25 @@ export function renderLiveCoverView(model, ctx) {
     : '';
   const front = renderLiveFrontLoose(model, ctx);
   const { prevNext, arrows } = livePageLinks(model, null);
-  return composeBookBody({
-    rail, content: coverBodyHtml(bookTitle, contentsHtml, front, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }),
+  return withItsFiles(front.files, composeBookBody({
+    // The entries the cover's words cite stand hidden after the cover (frontPage, citedEntries), for their previews.
+    rail, content: coverBodyHtml(bookTitle, contentsHtml, front.html, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }) + front.cited,
     prevNext, arrows,
     backToTop: bookNav.backToTop ? BACK_TO_TOP_HTML : '',
     bookNav,   // #459 — the cover's chapter rail stands in its side's box too (static≡live, #952)
-  }) + liveRailScripts(bookNav) + diagramScripts(front);
+  }), liveRailScripts(bookNav));
+}
+
+/**
+ * The view of an address the live book does not hold (#404, the router's not-found view): the shared not-found body,
+ * with the files of a page of the book that shows nothing (frontPage, as a cover with no words of its own has), so it
+ * has the book's look, as each of its views does.
+ * @param {object} ctx - { proc, file }, as renderLiveCoverView's
+ * @param {string} body - the not-found body (notFoundViewHtml)
+ * @returns {string}
+ */
+export function renderLiveNotFoundView(ctx, body) {
+  return withItsFiles(ctx?.proc ? frontPage([], ctx).files : NO_FILES, body);
 }
 
 /**

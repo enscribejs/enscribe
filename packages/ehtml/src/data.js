@@ -1129,18 +1129,6 @@ const _bibliography = Object.freeze({
           "default": "anywhere",
           "notes": "Where the list's works come from (interpreter.md §3.12, \"What a list\nholds\"; design-list-scope-1.md, reply 39-100). \"anywhere\", the default:\nevery work the document cites, wherever the list stands. \"@label\", a\nlabel written on a section, a chapter, a part or a titled list: the\nworks cited inside it, numbered from 1 in that list. \"@label\" naming a\nlibrary (<library #label>): every work of that library. \"library\":\nevery work of every library, cited or not, the cited ones first; the\nlist carries data-bibliography-type=\"full\". A label that names nothing,\nor something else, is said, and the list shows no work. The page\nwrites the value as written, where it is not the default.\n",
         },
-        "type": {
-          "summary": "The older spelling of `references-from`: `full` lists every work of the libraries.",
-          "maps_to": {
-            "html": "data-bibliography-type",
-          },
-          "values": [
-            "cited-only",
-            "full",
-          ],
-          "default": "cited-only",
-          "notes": "The older spelling of references-from. \"full\" is\nreferences-from=library, and \"cited-only\" the default, anywhere; the\ngate writes it as references-from.\n",
-        },
       },
       "booleans": {
         "numbered": {
@@ -1161,6 +1149,18 @@ const _bibliography = Object.freeze({
         },
       },
     },
+    "retired_spellings": [
+      {
+        "written": "type=full",
+        "now": "references-from=library",
+        "until": "0.7.0",
+      },
+      {
+        "written": "type=cited-only",
+        "now": "references-from=anywhere",
+        "until": "0.7.0",
+      },
+    ],
     "content": {
       "shape": [
         {
@@ -2665,17 +2665,23 @@ const _date = Object.freeze({
             "html": "data-date-format",
           },
           "values": [
-            "iso",
             "ymd",
             "ymd-time",
             "mdy",
             "dmy",
             "custom",
           ],
-          "notes": "Optional hint about how the date should be parsed and formatted.\nDefault is iso (YYYY-MM-DD).\n",
+          "notes": "Optional hint about how the date should be parsed and formatted.\nDefault is ymd (YYYY-MM-DD). Its older word, iso, is retired\n(retired_spellings, below).\n",
         },
       },
     },
+    "retired_spellings": [
+      {
+        "written": "format=iso",
+        "now": "format=ymd",
+        "until": "0.7.0",
+      },
+    ],
     "content": {
       "shape": {
         "contains": [
@@ -5637,19 +5643,7 @@ const _note = Object.freeze({
             "margin",
           ],
           "default": "end",
-          "notes": "The note's position — one note type, three positions. \"end\" collects at\narticle-back; \"foot\" collects per top-level unit (footnotes); \"margin\"\nprojects the note's content into the page margin beside its numbered\nmarker (a margin note), per-note and independent of the document\n`note-position` default. \"side\" is another word for \"margin\" (#333),\nwhich the gate writes as \"margin\".\nNumbering is independent of position. Document-wide default is \"end\".\n",
-        },
-        "placement": {
-          "summary": "Another name for `position`, read as it: `<note placement=foot>` is `<note position=foot>`.",
-          "maps_to": {
-            "html": "data-note-placement",
-          },
-          "values": [
-            "end",
-            "foot",
-            "margin",
-          ],
-          "notes": "Another name for \"position\" (same values, same data-note-placement\noutput), which the gate writes as \"position\". A note given both, with\ntwo places, is placed by \"placement\", and the run says so.\n",
+          "notes": "The note's position — one note type, three positions. \"end\" collects at\narticle-back; \"foot\" collects per top-level unit (footnotes); \"margin\"\nprojects the note's content into the page margin beside its numbered\nmarker (a margin note), per-note and independent of the document\n`note-position` default. Its older spellings, \"placement\" and\n\"side\" (#333), are retired (retired_spellings, below).\nNumbering is independent of position. Document-wide default is \"end\".\n",
         },
         "type": {
           "summary": "The note's role; most notes are the author's own comments.",
@@ -5668,6 +5662,18 @@ const _note = Object.freeze({
         },
       },
     },
+    "retired_spellings": [
+      {
+        "written": "placement=",
+        "now": "position=",
+        "until": "0.7.0",
+      },
+      {
+        "written": "position=side",
+        "now": "position=margin",
+        "until": "0.7.0",
+      },
+    ],
     "content": {
       "excludes": [
         "note",
@@ -6053,17 +6059,23 @@ const _publication_date = Object.freeze({
             "html": "data-date-format",
           },
           "values": [
-            "iso",
             "ymd",
             "ymd-time",
             "mdy",
             "dmy",
             "custom",
           ],
-          "notes": "Optional hint about how the date should be parsed and formatted.\nDefault is iso (YYYY-MM-DD). Same set as <date>'s format kwarg.\n",
+          "notes": "Optional hint about how the date should be parsed and formatted.\nDefault is ymd (YYYY-MM-DD). Same set as <date>'s format kwarg; its\nolder word, iso, is retired (retired_spellings, below).\n",
         },
       },
     },
+    "retired_spellings": [
+      {
+        "written": "format=iso",
+        "now": "format=ymd",
+        "until": "0.7.0",
+      },
+    ],
     "content": {
       "shape": {
         "contains": [
@@ -7978,7 +7990,7 @@ const _xref = Object.freeze({
         "target": {
           "summary": "The id of what the reference points to, written `<xref @eqn:model>`; only an id with a colon in it can be found.",
           "handled_by": "handler",
-          "notes": "The id of the element being referenced. The canonical form uses the\n@id prefix (@ is the reference sigil): <xref @eqn:model>. A #id prefix\non an <xref> declares an id ON THE <xref> ELEMENT ITSELF (not a target),\nso <xref #eqn:model> is a broken reference. A kwarg form is also\naccepted as legacy: <xref target=eqn:model>, which the gate writes as\n<xref @eqn:model>. Given both, naming two places, the @id is followed,\nand the run says so.\nIMPORTANT (current implementation): only colon-ids (ids containing\na colon, e.g., eqn:model, fig:scatter) are in the label index and\ncan be resolved. Non-colon ids produce an unresolved error marker.\nThis restriction may be relaxed in a future slice.\n",
+          "notes": "The id of the element being referenced. The canonical form uses the\n@id prefix (@ is the reference sigil): <xref @eqn:model>. A #id prefix\non an <xref> declares an id ON THE <xref> ELEMENT ITSELF (not a target),\nso <xref #eqn:model> is a broken reference. In a document written in\nHTML it is the attribute \"target\" (html_key). In the shorthand,\n<xref target=eqn:model> is a retired spelling (retired_spellings,\nbelow). Given both, naming two places, the @id is followed, and the\nrun says so.\nIMPORTANT (current implementation): only colon-ids (ids containing\na colon, e.g., eqn:model, fig:scatter) are in the label index and\ncan be resolved. Non-colon ids produce an unresolved error marker.\nThis restriction may be relaxed in a future slice.\n",
         },
         "type": {
           "summary": "A kind for the link, for a stylesheet or a script; it does not change the words the reference shows.",
@@ -8034,6 +8046,13 @@ const _xref = Object.freeze({
         },
       },
     },
+    "retired_spellings": [
+      {
+        "written": "target=",
+        "now": "@",
+        "until": "0.7.0",
+      },
+    ],
     "content": {
       "excludes": [
         "a",

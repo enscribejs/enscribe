@@ -442,8 +442,10 @@ machine readability and for predictable JATS export.>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
 | `type` | kwarg | `publication` `submission` `acceptance` `revision` `retraction` `embargo` `other` (default `publication`) | Which event the date marks, such as when the document was published or submitted. |
-| `format` | kwarg | `iso` `ymd` `ymd-time` `mdy` `dmy` `custom` | A hint for how the date is read and shown. |
+| `format` | kwarg | `ymd` `ymd-time` `mdy` `dmy` `custom` | A hint for how the date is read and shown. |
 </table>
+
+Enscribe reads the old spelling <`format=iso`> as <`format=ymd`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <# #sec:sh-editor | <`<editor>`> #>
 
@@ -866,8 +868,10 @@ for predictable JATS export and machine readability.>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `format` | kwarg | `iso` `ymd` `ymd-time` `mdy` `dmy` `custom` | A hint for how the date is read and shown, with the same choices as `format` on `<date>`. |
+| `format` | kwarg | `ymd` `ymd-time` `mdy` `dmy` `custom` | A hint for how the date is read and shown, with the same choices as `format` on `<date>`. |
 </table>
+
+Enscribe reads the old spelling <`format=iso`> as <`format=ymd`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <# #sec:sh-section-subtitle | <`<section-subtitle>`> #>
 

@@ -7,10 +7,10 @@
 
 ## Summary
 
-- **Behavior cells:** 421  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 20
+- **Behavior cells:** 419  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 20
 - **Covered:** 79 (19%)
-- **By status:** `deferred` 12 · `gap` 328 · `needs-review` 2 · `pass` 79
-- **By disposition:** `alias` 2 · `deferred-presentation` 12 · `generic-implicit` 19 · `needs-review` 2 · `no-output` 8 · `specified` 378
+- **By status:** `deferred` 12 · `gap` 326 · `needs-review` 2 · `pass` 79
+- **By disposition:** `alias` 2 · `deferred-presentation` 12 · `generic-implicit` 19 · `needs-review` 2 · `no-output` 8 · `specified` 376
 
 An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` cell links a filed render-quality bug. A `deferred` cell is a marked boundary, not a hole.
 
@@ -463,7 +463,6 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 | `note` | id | specified | — | 🔴 gap |
 | `note` | class | specified | — | 🔴 gap |
 | `note` | kwarg:position | specified | `context/ctx-article-complete.emd` | 🟢 pass |
-| `note` | kwarg:placement | specified | — | 🔴 gap |
 | `note` | kwarg:type | specified | — | 🔴 gap |
 | `note` | form:pipe | specified | `context/ctx-article-complete.emd` | 🟢 pass |
 | `note` | form:long | specified | — | 🔴 gap |
@@ -485,7 +484,6 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 | `bibliography` | kwarg:style | specified | — | 🔴 gap |
 | `bibliography` | kwarg:sort | specified | — | 🔴 gap |
 | `bibliography` | kwarg:references-from | specified | — | 🔴 gap |
-| `bibliography` | kwarg:type | specified | — | 🔴 gap |
 | `bibliography` | form:pipe | specified | — | 🔴 gap |
 | `bibliography` | form:slash | specified | — | 🔴 gap |
 | `bibliography` | form:long | specified | — | 🔴 gap |

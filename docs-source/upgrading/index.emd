@@ -114,6 +114,9 @@ A version of Enscribe can change what a document written for the version before 
 | A citation key defined twice in the libraries: the later definition was used, and a page warning at the top said so | The first definition is used, and only a run warning says so. | Remove the one you do not want. |
 | One id given to two elements, `<fig #fig:cup …>` twice: both carried the id, and a reference went to the later one | The first keeps the id, and a reference goes to it. The later is shown without it, with a page warning and a run warning. | Give each element its own id. |
 | Two libraries with one label, `<library #mine>` twice: a list named `references-from=@mine` held the first library's works, and nothing was said | The same list, and the later library gets a page warning and a run warning. | Give each library its own label. |
+| `<bibliography type=full />`, `<bibliography type=cited-only />` | The list is the same, and a run warning says to write `references-from=library`, or `references-from=anywhere`, the default. Enscribe 0.7.0 will not read `type=`. | Write `references-from=library`, or leave the setting out. |
+| `<bibliography type=hybrid />`: the run said "type=hybrid is not a kind of list Enscribe has" | The run says that `<bibliography>` does not take `type`, and names the settings it takes. The list is the same. | Leave the setting out. |
+| `<xref target=sec:a>` | The reference is the same, and a run warning says to write `<xref @sec:a>`. Enscribe 0.7.0 will not read `target=`. | Write `@sec:a`. |
 </table>
 
 <## Figures, notes, mathematics and boxes ##>
@@ -124,7 +127,7 @@ A version of Enscribe can change what a document written for the version before 
 | `<note position=foot \| …>` or `position=end`, in a document with `<config note-position=margin />`: the note stood in the margin with every other | It stays where it says, at the foot or the end. A note with no `position` still goes to the margin. | Write `position=margin` on it, or leave `position` out |
 | `<fig src=cup.png \| A cup>` read "Figure 1."; tables, equations, theorems, definitions, examples and minipages were numbered with no label; a table with no caption read "Table 1." | An item is numbered only with a label (`#fig:cup`), with numbering on for its kind, or with `+numbered`. A theorem with no number reads "Theorem." | Add a label, or write `<config +number-figures +number-tables +number-equations +number-theorems +number-definitions +number-examples +number-minipages />`. |
 | A box, a remark or a proof with a label had no number, and a reference to it printed the end of its label ("one") | It is numbered, and a reference prints "remark 1". | Write `-numbered` on it to keep the 0.5.1 look. |
-| `<note placement=foot position=margin>`: one of the two was dropped without a word | It is placed by `placement`, and the run says that `position` was not used. | Write one place: `position=foot`. |
+| `<note placement=foot position=margin>`: one of the two was dropped without a word | The first written, `placement=foot`, places it; the run says that `position` was not used, and that `placement` is an old spelling. | Write one place: `position=foot`. |
 | An `<endnotes />` with no notes to place showed nothing | It shows "No notes." where it stands, as a list of references that resolved no works shows "No citations resolved.", and the run warns once, at its line. | Take out an `<endnotes />` that has no notes to place. |
 | `<$$ #eq:mass \| E = mc^2 $$>` or `<$ .key \| x $>`, written by hand or by `lift` or `enscribe import` | `<display-math #eq:mass>E = mc^2</display-math>`, `<inline-math .key>x</inline-math>`: a sign takes no settings. The old form shows KaTeX's red error, and a reference to its label is said not found; nothing says why. | Search for `<$$ #`, `<$$ -` and `<$ .`, and rewrite each as the named tag. |
 | `$$x^2$$` in a sentence was a small formula in the line | It is a centred display, as `<$$x^2$$>` is. | Write `$x^2$` for a formula in the line. |
@@ -134,6 +137,7 @@ A version of Enscribe can change what a document written for the version before 
 | A `<title>` inside a `<theorem>` | The `<title>` is not read: it is shown as typed in the statement, and the run says that a `<title>` stands only in a tag that holds it. | Write the name as `name="…"` or as a `<name>` child. |
 | An `<aside>` holding an `<aside>`, a `<dd>` holding a `<dl>`: the first closing tag of the name closed the outer one. A tag written where its place does not hold it (a `<config>` or `<library>` in a box, a heading in a note, a link in a link, a note in a note, a `<dt>` outside a `<dl>`) was read and then given a page warning, moved or dropped; a closing tag with no opening tag went through as HTML | Tags written over lines pair in order. A tag its place does not hold is shown as typed, with a run warning that names the place and where the tag stands; a closing tag with no opening tag is shown as typed, with a run warning. | Move the tag where its warning says it stands. For a note inside a note, give that note an id and write `<xref @id>`. |
 | In a line, `<b>a <b>b</b> c</b>`: the first closing tag of the name closed the outer tag. A `<title>`, `<config>` or `<meta>` in a sentence or a table cell was read, and a section tag in a sentence got a page warning | A tag in a line pairs with its own closing tag, and a closing tag in backticks is words. A tag that a line of text does not hold is shown as typed, with a run warning. | Write the tag on a line of its own, or where its run warning says it stands. |
+| `<note placement=foot>`, `<note position=side>` | The note is placed at the foot, or in the margin, as before, and a run warning says to write `position=foot`, or `position=margin`. Enscribe 0.7.0 will not read the old spellings. | Write `position=`, with `margin` for the margin. |
 </table>
 
 <## Lists and code ##>
@@ -159,6 +163,7 @@ A version of Enscribe can change what a document written for the version before 
 | `<license href=… \| CC BY 4.0>` in `<meta>` showed in the title block as bare words | It stands at the end of the page, under "Reuse", as a link. In the HTML it is the last child of `<article-back>` or `<book-back>`. | Change a stylesheet that styled it in the title block. |
 | A heading inside an abstract was listed in the contents and had an address | It is not listed, and has no `#` link and no id unless you write one. | Give it an id if a link points to it. |
 | A DOI, a language, a version or another field of `<meta>` that names one thing, given twice: both were shown | The first is shown, and a run warning says the later is not used. | Remove the one you do not want. |
+| `<date format=iso \| 2024-03-15>` | The page writes `data-date-format="ymd"`, and a run warning says to write `format=ymd`. Enscribe 0.7.0 will not read `iso`. | Write `format=ymd`, or leave the setting out: it is the default. |
 </table>
 
 <## Import and export ##>

@@ -5,7 +5,8 @@
 // once, with a document written in HTML, and what it leaves alone.
 
 import assert from 'node:assert/strict';
-import { buildEnscribePipeline, liftToCanonicalMdast } from '../../src/interpreter/index.js';
+import { VFile } from 'vfile';
+import { buildEnscribePipeline, liftToCanonicalMdast, readHtmlDocument, buildRenderingPipeline } from '../../src/interpreter/index.js';
 
 /** The first tag of a name in the gate's tree, and what the run said, by kind. */
 function gate(source, tagname) {
@@ -94,9 +95,17 @@ export function run() {
     assert.equal(old.html, now.html, 'the page is the one the spelling of today gives');
     assert.equal(old.said.filter((m) => m.ruleId === 'retired-spelling').length, 1, 'the run says it once');
     assert.doesNotMatch(old.html, /old spelling/, 'the page shows no warning');
-    const html = page('<emd-article><emd-article-body><p>A claim<emd-note placement="foot">A footnote.</emd-note>.</p></emd-article-body></emd-article>\n');
-    assert.match(html.html, /data-note-placement="foot"/, 'a note written in HTML with `placement` is placed at the foot');
-    assert.equal(html.said.filter((m) => m.ruleId === 'retired-spelling').length, 1, 'and the run says it, once');
+    const fromHtml = (attr) => {
+      const text = `<emd-article>\n<p>A claim<emd-note ${attr}>A footnote.</emd-note>.</p>\n</emd-article>\n`;
+      const file = new VFile({ path: 'note.html', value: text });
+      const { tree } = readHtmlDocument(text, { file });
+      const proc = buildRenderingPipeline({});
+      return { html: String(proc.stringify(proc.runSync(tree, file), file)), said: file.messages };
+    };
+    const [oldHtml, nowHtml] = [fromHtml('placement="foot"'), fromHtml('position="foot"')];
+    assert.equal(oldHtml.html, nowHtml.html, 'a note written in HTML with `placement` is the page `position` gives');
+    assert.match(nowHtml.html, /<note-list class="footnotes">/, 'a footnote');
+    assert.equal(oldHtml.said.filter((m) => m.ruleId === 'retired-spelling').length, 1, 'and the run says it, once');
     console.log('PASS: retired spellings — the page is today\'s, the run says it once, and a document written in HTML is read alike');
   }
 }

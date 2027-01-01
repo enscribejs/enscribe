@@ -397,13 +397,22 @@ of per-page discovery/social metadata so a shared link unfurls richly rather tha
   (`nameWhereNeeded`). The reading that names a page follows no include, so a page whose title an include brings in is
   named by its file in the menu while its tab says that title, until a page is named from its run (session 29's
   `site-names-once`).
-- a **`<meta name="description">`** derived from the page's **first prose paragraph** (tags stripped,
-  whitespace collapsed, truncated at a word boundary); omitted when the page has no paragraph. A paragraph
-  inside an exhibit is the exhibit's, not the page's prose: a figure's title or words, a box's, a table's
-  (the elements an exhibit stands in, `EXHIBIT_WRAPPERS` in `lib/frameable.js`). So a page that opens with a
-  titled figure is described by the paragraph after it, not by the figure's title (#992). Quarto skips them
-  too: it takes the first paragraph that stands in the page's content or in one of its sections
-  (`findDescription`, `src/project/types/website/util/discover-meta.ts`).
+- a **`<meta name="description">`** made from the page's **first paragraph** of its own words, in reading order
+  (`pageDescription`, `lib/page-description.js`), asked of the tree the page's run numbered, where each word stands,
+  and not read back from the page's HTML (`design-page-from-its-own-tree-1.md`, step 5). Its words are the ones the
+  page shows, as plain text: a note's number is left out, a formula is as the author wrote it (`E = mc^2`), a
+  cross-reference and a citation say what they say on the page (`figure 1`, `(Doe, 2020)`); spaces run together
+  are one space, and it is cut at the end of a word within 155 characters, with `…` after it. The head escapes it
+  once: `Fish & chips cost < 5 pounds` is written `Fish &amp; chips cost &lt; 5 pounds`. Omitted when the page has no
+  paragraph. A paragraph inside an exhibit is the exhibit's, not the page's prose: a figure's title or words, a
+  box's, a table's (the exhibits, `isFrameable`, `core/frameable-elements.js`). So a page that opens with a titled
+  figure is described by the paragraph after it, not by the figure's title (#992); a note's own words are the note's,
+  too. A book's chapter page is described by its own words (a part's page by the words it shows, not its chapters');
+  the book's cover by the first words of the book, the cover's own words or else the first chapter's. Before, the
+  description was read from the written HTML: it kept a note's number and a formula's drawing ("The energy1 is
+  E=mc2"), escaped `&` twice (`Fish &amp;#x26; chips`), and a book's cover took the line Enscribe writes there,
+  "Select a chapter to begin reading." Quarto skips exhibits too: it takes the first paragraph that stands in the
+  page's content or in one of its sections (`findDescription`, `src/project/types/website/util/discover-meta.ts`).
 - **icon links** — for each icon file the site has: `favicon.svg` (an SVG icon), `favicon.ico` (its fallback) and
   `apple-touch-icon.png`, in the site's own `assets/` folder (beside its main file; the build copies that folder
   whole). Their hrefs are **depth-relative** to `assets/` (the same relative scheme every other intra-site URL

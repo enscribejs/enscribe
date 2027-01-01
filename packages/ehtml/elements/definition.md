@@ -26,6 +26,7 @@ enscribe_attributes:
         never a person's name. A `<title>` written inside is not its name: it is
         flagged, on the page and in the run; so is a second name (`name=` and a
         `<name>` child): the first is its name.
+        It is retired (Ariel, 1 January 2027, 09:47: "I'm going with losing the quoted forms"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.
   booleans:
     numbered:
       summary: "Whether this definition is numbered; with no flag, the document's `number-definitions` setting decides, then whether it has a label."

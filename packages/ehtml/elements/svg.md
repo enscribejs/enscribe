@@ -42,6 +42,7 @@ enscribe_attributes:
         (ruled 2026-12-22, #676). The SVG is kept as written, and the caption is
         carried beside it. A drawing has one caption: with caption= written too, a
         <caption> that opens the body is not shown, and is flagged.
+        It is retired (Ariel, 1 January 2027, 09:47: "I'm going with losing the quoted forms"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.
     title:
       summary: "The drawing's title, at its head; like the text, it can hold mathematics, links and citations."
       role: content

@@ -26,7 +26,8 @@ The same switch covers the other diagram engine. The disclosure rides the
 existing frameable emission — it is the last sibling of the figure block, after
 the rendered output and its caption.
 
-<abc #music:twinkle caption="A familiar tune.">
+<abc #music:twinkle>
+<caption | A familiar tune.>
 X:1
 T:Twinkle, Twinkle, Little Star
 M:4/4

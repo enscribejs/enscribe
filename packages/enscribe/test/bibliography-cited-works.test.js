@@ -30,7 +30,8 @@ export function run() {
 
 Text <cite @birch>.<note | Note <cite @cedar>.>
 
-<table md +parse-text caption="T" |
+<table md +parse-text |
+<caption | T>
 | A |
 |---|
 | <cite @elm> |
@@ -38,7 +39,7 @@ Text <cite @birch>.<note | Note <cite @cedar>.>
 
 <aside | Aside <cite @fir>.>
 
-<theorem name="N" | Theorem <cite @gorse>.>
+<theorem | <name | N> Theorem <cite @gorse>.>
 
 <minipage | Box <cite @ivy>.>
 

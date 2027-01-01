@@ -1152,7 +1152,7 @@ function flagSecondCaption(node, file) {
 // `theorem-family`. What is not its name is flagged: a warning at the statement, and a mark before its words, which stay
 // in the statement. A `<title>` written inside it, in its body or in a paragraph of it (a one-paragraph body keeps its
 // <p>); and a second `<name>` (`name=` and a <name> child, or two children): the first is its name.
-const TITLE_INSIDE = 'a <title> written inside is not its name (write its name in the name attribute or a <name> child)';
+const TITLE_INSIDE = 'a <title> written inside is not its name (write its name as a <name> first in its text)';
 const TITLE_INSIDE_RULE = 'statement:title-inside';
 const NAMED_TWICE = 'its name is written twice (the name attribute and a <name> child, or two children): the first is its name, and the other is not';
 const NAMED_TWICE_RULE = 'statement:named-twice';

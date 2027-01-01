@@ -12,7 +12,7 @@ The master's own section cites <cite @Loomes2017>, resolved from the master-leve
 children (#197). It also embeds a data table loaded from a file, fetched in that
 same pass (#195):
 
-<table #tab:master csv src=sample-data.csv caption="Sample data loaded from a file" | >
+<table #tab:master csv src=sample-data.csv | <caption | Sample data loaded from a file> >
 
 <bibliography />
 

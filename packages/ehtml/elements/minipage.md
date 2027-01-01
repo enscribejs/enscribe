@@ -35,6 +35,7 @@ enscribe_attributes:
         <caption> written first in the body, the box's own document after it (ruled 2026-12-22, #676). Either way it is
         carried beside the body and is not a part of the box's document. A minipage has one caption: with caption=
         written too, a <caption> that opens the body is not shown, and is flagged.
+        It is retired (Ariel, 1 January 2027, 09:47: "I'm going with losing the quoted forms"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.
   booleans:
     numbered:
       summary: "Whether this minipage is numbered; with no flag, the document's `number-minipages` setting decides, then whether it has a label."

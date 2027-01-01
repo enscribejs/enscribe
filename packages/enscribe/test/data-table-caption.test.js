@@ -29,7 +29,7 @@ function render(body, { files = null } = {}) {
     : {};
   const file = buildEnscribePipeline({}).processSync(new VFile({ value: HEAD + body, data }));
   const html = String(file);
-  return { html, tables: tablesOf(html), messages: file.messages.map((m) => ({ reason: m.reason, line: m.line })) };
+  return { html, tables: tablesOf(html), messages: file.messages.map((m) => ({ reason: m.reason, line: m.line, ruleId: m.ruleId })) };
 }
 
 /** Each table in the body: its caption's HTML and words, header cells, body rows and flag rows. */
@@ -113,10 +113,10 @@ test('a caption written in the long form over two paragraphs is the caption', ()
   assert.deepEqual([r.tables[0].headers, r.tables[0].rows], [['A', 'B'], [['1', '2']]]);
 });
 
-test('caption= alone still gives the caption', () => {
+test('caption= alone still gives the caption, and the run says it is a retired spelling (reply 40-128)', () => {
   const r = render('<table csv #tab:a caption="From the attribute">\nA,B\n1,2\n</table>\n');
   assert.equal(r.tables[0].caption, 'Table 1. From the attribute');
-  assert.deepEqual(captionAndTableMessages(r), []);
+  assert.deepEqual(captionAndTableMessages(r).map((m) => [m.line, m.ruleId]), [[TABLE_LINE, 'retired-spelling']]);
 });
 
 // ── One caption ──────────────────────────────────────────────────────────────────────────────────────
@@ -133,7 +133,8 @@ test('with caption=, the <caption> in the body is not shown and is said, once; t
   const said = r.messages.filter((m) => m.reason === TWO_CAPTIONS);
   assert.equal(said.length, 1, `said once: ${JSON.stringify(r.messages.map((m) => m.reason))}`);
   assert.equal(said[0].line, TABLE_LINE);
-  assert.deepEqual(captionAndTableMessages(r).filter((m) => m.reason !== TWO_CAPTIONS), [], 'nothing else is said');
+  // caption= is a retired spelling (reply 40-128): the run says so too, once.
+  assert.deepEqual(captionAndTableMessages(r).filter((m) => m.reason !== TWO_CAPTIONS).map((m) => [m.line, m.ruleId]), [[TABLE_LINE, 'retired-spelling']], 'nothing else is said');
 });
 
 test('one caption, in a Markdown table too', () => {

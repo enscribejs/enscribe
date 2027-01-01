@@ -82,6 +82,7 @@ import { run as runNarrativeNumbered } from './narrative-numbered.test.js';
 import { run as runCitationStyleFile } from './citation-style-file.test.js';
 import { run as runNoteStyleCitations } from './note-style-citations.test.js';
 import { run as runExhibitCaptionFirst } from './exhibit-caption-first.test.js';
+import { run as runOpeningChild } from './opening-child.test.js';
 import { run as runPlaceLinks } from './place-links.test.js';
 import { run as runMinipageTableCells } from './minipage-table-cells.test.js';
 import { run as runCsvField } from './csv-field.test.js';
@@ -315,6 +316,7 @@ const suites = [
   ['citation-style-file',          runCitationStyleFile], // #923: a citation style given as a CSL file
   ['note-style-citations',         runNoteStyleCitations], // #1079: a citation in a note style is a note
   ['exhibit-caption-first',        runExhibitCaptionFirst], // #676: a drawing's, a diagram's and a minipage's caption written first (reply 12)
+  ['opening-child',                runOpeningChild],        // rule A (reply 40-132): a caption or a name that opens the text, in the short form too
   ['place-links',                  runPlaceLinks], // a link to a place: <a page#place>, and a place that is not there (reply 16)
   ['minipage-table-cells',         runMinipageTableCells], // a box renames the ids and links in its tables' cells (reply 17, section 3)
   ['csv-field',                    runCsvField], // the one writer of a CSV field, beside its reader

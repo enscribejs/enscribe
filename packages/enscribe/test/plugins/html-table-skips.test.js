@@ -19,7 +19,7 @@ function render(body) {
   const file = buildEnscribePipeline({}).processSync(HEAD + body);
   const html = String(file);
   const flags = [...html.matchAll(/<td class="enscribe-table-error"[^>]*>([\s\S]*?)<\/td>/g)].map((m) => plain(m[1]).replace(/^⚠ /, ''));
-  return { html, flags, messages: file.messages.map((m) => ({ reason: m.reason, line: m.line })) };
+  return { html, flags, messages: file.messages.map((m) => ({ reason: m.reason, line: m.line, ruleId: m.ruleId })) };
 }
 
 function saidTwice(r, words) {
@@ -63,7 +63,9 @@ test('words outside a cell are said', () => {
 
 test('review 4 — a <caption> inside a table that took one from caption= is the gate\'s to say, once', () => {
   const r = render('<table caption="X">\n<caption>Y</caption>\n<tr><td>1</td></tr>\n</table>\n');
-  assert.deepEqual(r.messages.filter((m) => /caption/.test(m.reason)).length, 1, JSON.stringify(r.messages.map((m) => m.reason)));
+  // caption= is a retired spelling (reply 40-128), which the run says apart from the second caption.
+  const secondCaption = r.messages.filter((m) => /caption/.test(m.reason) && m.ruleId !== 'retired-spelling');
+  assert.deepEqual(secondCaption.length, 1, JSON.stringify(r.messages.map((m) => m.reason)));
   assert.deepEqual(r.flags.filter((f) => f === CAPTION), [], 'the grid reader does not say it too');
 });
 

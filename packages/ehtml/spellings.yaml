@@ -119,7 +119,7 @@
   keep: '<caption | …> inside, or the text after the bar'
   ruling: 'Ariel, 1 January, 09:47: "I keep feeling like I want the quoted forms, but I like the simplicity of removing them. I''m going with losing the quoted forms. I''d like to see how it feels." (reply 40-128); and 09:48: "we are using kwargs for settings but not content" (reply 40-129). The exhibits only: on an aside, whose caption and title are going and not moving, caption= waits for a design of its own (Ariel, 1 January, 13:05: "I think asides are different from exhibits. They don''t need a title or caption"; reply 40-133).'
   note: '"If we get pushback from users, we can re-evaluate." (Ariel, 1 January, 09:47): the ruling is made to be looked at again.'
-  found: ['retired:figure.caption=', 'retired:table.caption=', 'retired:svg.caption=', 'retired:diagram.caption=', 'retired:frame.caption=', 'retired:minipage.caption=']
+  found: ['retired:fig.caption=', 'retired:table.caption=', 'retired:svg.caption=', 'retired:diagram.caption=', 'retired:frame.caption=', 'retired:minipage.caption=']
 
 - thing: an ORCID
   spellings: ['0000-0002-1825-0097', 'https://orcid.org/0000-0002-1825-0097']

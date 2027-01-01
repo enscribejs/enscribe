@@ -12,7 +12,7 @@ A sealed minipage holding its own private figure. The figure inside counts
 in the box's PRIVATE figure registry, so it is "Figure 1" even though a
 document figure already exists — the document counter is untouched:
 
-<minipage #mp:numbering +numbered caption="A sealed box with a private figure" |
+<minipage #mp:numbering +numbered | <caption | A sealed box with a private figure>
 The inner figure resolves within the box: <xref @fig:inner>.
 
 <fig #fig:inner src=inner.png | An inner figure, numbered privately.>
@@ -28,9 +28,9 @@ A minipage gets its own outward label in the "Minipage N" series, so it is
 itself cross-referenceable and one minipage's label can be referenced
 alongside another's:
 
-<minipage #mp:a +numbered caption="The first box" | First sealed box.>
+<minipage #mp:a +numbered | <caption | The first box> First sealed box.>
 
-<minipage #mp:b +numbered caption="The second box" | Second sealed box.>
+<minipage #mp:b +numbered | <caption | The second box> Second sealed box.>
 
 The boxes are <xref @mp:a> and <xref @mp:b>.
 
@@ -40,7 +40,7 @@ A footnote authored inside a minipage is collected at the box's own bottom
 boundary (the LaTeX bottom-of-minipage behavior), not hoisted to the
 document's notes:
 
-<minipage #mp:notes +numbered caption="A box with a footnote" |
+<minipage #mp:notes +numbered | <caption | A box with a footnote>
 This box has a footnote.<note | The footnote is collected at the box bottom.>
 >
 
@@ -49,7 +49,7 @@ This box has a footnote.<note | The footnote is collected at the box bottom.>
 A minipage inside a minipage recurses within the deferred phase; each level
 numbers in its own private registry:
 
-<minipage #mp:outer +numbered caption="Outer box" |
+<minipage #mp:outer +numbered | <caption | Outer box>
 Outer content.
 
 <minipage #mp:inner +numbered caption="Inner box" |

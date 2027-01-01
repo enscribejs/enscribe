@@ -121,6 +121,7 @@ enscribe_attributes:
         the pipe content is the figure's body, placed after the `<img>` and before the
         caption. With no caption given, the pipe content is the caption (the
         figure-as-pipe-caption form).
+        It is retired (Ariel, 1 January 2027, 09:47: "I'm going with losing the quoted forms"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.
     title:
       summary: "The figure's title, at its head; like the text, it can hold mathematics, links and citations."
       role: content

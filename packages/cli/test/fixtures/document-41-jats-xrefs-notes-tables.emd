@@ -23,7 +23,8 @@ A figure with a caption:
 
 A small CSV table whose rows render in JATS as `<thead>`/`<tbody>`:
 
-<table #tab:demo csv caption="A demo table with two rows.">
+<table #tab:demo csv>
+<caption | A demo table with two rows.>
 a,b,c
 1,2,3
 4,5,6
@@ -37,6 +38,6 @@ A numbered equation:
 
 A theorem:
 
-<theorem name="Pythagoras" #thm:pyth | If $a^2 + b^2 = c^2$ then right-angled.>
+<theorem #thm:pyth | <name | Pythagoras> If $a^2 + b^2 = c^2$ then right-angled.>
 
 A second footnote scope check<note | Section-scope footnote.>.

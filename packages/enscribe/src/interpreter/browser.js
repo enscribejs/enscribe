@@ -1006,11 +1006,12 @@ function pageChanges(published, { tab = null, gone = false, store = null, here =
  * Save, and the status of a page that has it (#351, #708, #718): a one-file page. `pristine` is a copy of its tree as it
  * was before anything was drawn into it. On click: write that copy with the CURRENT edited source in it (reusing the
  * exact structure — asset-delivery mode preserved) and write it out via the File System Access API (in place,
- * overwriting a persisted handle after the first save) or a download fallback.
+ * overwriting a persisted handle after the first save, until a save to it fails) or a download fallback.
  *
  * The status compares the editor's text with the text last written, after each edit (the function returned, called from
  * the editor's onChange) and each save: they differ, `unsaved`; else where that text is (SAVE_STATUS). So a cancelled
- * save picker stays unsaved, and so does an edit made while the file was being written.
+ * save picker stays unsaved, and so does an edit made while the file was being written. A save that failed is said
+ * beside `unsaved`, with the browser's reason, until the next save (#1111).
  *
  * While it says `unsaved`, the page asks before it is left — the browser's own question, so a reload, closing
  * the tab and a link are one rule, held here and not at any of them. Only a page with Save asks: where nothing
@@ -1027,19 +1028,21 @@ function wireSave(corner, { getSource, pristine }) {
   const ownText = getSource();           // what this page's own file holds, unless a save replaced it
   let written = ownText;                 // the text last written: at first, the page's own
   let whereWritten = SAVE_STATUS.unchanged;
+  let failed = null;                     // the last save's failure, said beside `unsaved` until the next save (#1111)
   const setStatus = () => {
     const differs = getSource() !== written;
-    sayStatus(corner, differs ? SAVE_STATUS.unsaved : whereWritten);
+    sayStatus(corner, differs ? SAVE_STATUS.unsaved : whereWritten, differs ? failed : undefined);
     if (differs) window.addEventListener('beforeunload', askBeforeLeaving);
     else window.removeEventListener('beforeunload', askBeforeLeaving);
   };
   setStatus();
 
   btn.hidden = false;
-  let fileHandle = null;   // persisted after the first File System Access save → in-place overwrite next time
+  let fileHandle = null;   // persisted after the first File System Access save → in-place overwrite next time, until a save to it fails
   const docTitle = (typeof document !== 'undefined' && document.title) || '';
   btn.addEventListener('click', async () => {
     btn.disabled = true;
+    failed = null;
     try {
       const source = getSource();
       const html = serializeSavedFile(pristine, source);
@@ -1050,11 +1053,13 @@ function wireSave(corner, { getSource, pristine }) {
       else whereWritten = source === ownText ? SAVE_STATUS.unchanged : SAVE_STATUS.downloaded;
       setStatus();
     } catch (err) {
-      // The user dismissing the save picker (AbortError) is not a failure — stay unsaved, silently.
+      // The reader closing the save picker (AbortError) is no failure: the page stays unsaved and says no more. Any
+      // other is said, and the file that could not be written is forgotten, so the next Save asks where to save.
       if (!(err && err.name === 'AbortError')) {
-        // eslint-disable-next-line no-console
-        console.error('enscribe: save failed:', err);
+        fileHandle = null;
+        failed = SAVE_STATUS.failed(err?.message ?? String(err));
       }
+      setStatus();
     } finally {
       btn.disabled = false;
     }

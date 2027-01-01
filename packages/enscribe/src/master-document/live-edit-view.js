@@ -27,6 +27,17 @@ export const SAVE_STATUS = {
     text: 'saved in the downloaded file',
     title: 'Your edits are in the file just downloaded. Load this page again and it shows the old text.',
   },
+  /**
+   * A save that failed, said beside `unsaved` until the next save (#1111). @param {string} [reason] - the browser's
+   * words for it (a moved file, a right to write that was taken back).
+   */
+  failed: (reason) => {
+    const why = String(reason ?? '').trim().replace(/\.$/, '');
+    return {
+      text: 'Save failed',
+      title: `The file could not be written${why ? `: ${why}` : ''}. Your edits are still in the page: click Save to try again.`,
+    };
+  },
   // A page with no Save: nothing to say until it is changed.
   nothing: { text: '', title: '' },
   here: {

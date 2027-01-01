@@ -871,8 +871,11 @@ website's main file reaches its pages."). A page of a website has its own settin
 set, the website's main file's. `<config +number-sections />` in the main file numbers the sections of every page
 that does not say `-number-sections`. This holds for every setting, `strict-mode` and `quiet` included, in both passes
 of the site's build, on the built site and the live one, in the editor on a built page and in a one-file copy of a
-page: each gives the page's run the main file's settings (`ENSCRIBE_SITE_SETTINGS`, through `siteLinks` in
-`master-document/cross-page-links.js`, and in the first pass through the page's reading).
+page. Every reading of a page is given the main file's settings (`ENSCRIBE_SITE_SETTINGS`): its runs (through
+`siteLinks` in `master-document/cross-page-links.js`, and in the first pass through the page's reading), a book's
+rebuild in the live editor, the editor's colours, and the list of files the live folder and a one-file copy hold
+(`build-live.js` `documentFiles`). *Not yet:* a file that a setting of the main file names (`citation-style=house.csl`)
+is looked for in each page's own folder, not in the main file's.
 
 Four settings hold for the whole website and for no smaller part: `sidebar`, `repo`, `editable` and `theme-variant`
 (their entries in the list of settings say so, `sitewide`). A page of a website that sets one is told, by the run

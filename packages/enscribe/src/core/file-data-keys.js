@@ -148,9 +148,10 @@ export const ENSCRIBE_SITE_PLACES        = 'enscribeSitePlaces';
 // The settings of a website's main file, given to each of its pages' runs (master-document.md, "A website's settings
 // reach its pages"): a Map as config discovery keeps a document's (ENSCRIBE_CONFIG). The one reader of settings asks it
 // after the page's own (lib/config-helpers.js settingAt); config discovery says a setting of the website's own the page
-// sets; the page's reading takes its `strict-mode` where the page has none (lib/strict-mode.js resolveAssemblyStrict).
-// A website's build, built or live, gives it each page it reads, in both passes, and the editor on a built page and a
-// one-file copy of a page the settings they carry (master-document/cross-page-links.js siteLinks). Absent off a website.
+// sets; the strict mode is read from it where the page has none (lib/strict-mode.js detectStrictMode, in the page's
+// reading and in the run). Every reading of a page is given it: a website's build, built or live, in both passes; a
+// book's rebuild in the live editor; the editor's colours; the live folder's and a one-file copy's list of files; and
+// the editor on a built page and a one-file copy of a page, from the settings they carry (siteLinks). Absent off a website.
 export const ENSCRIBE_SITE_SETTINGS      = 'enscribeSiteSettings';
 
 // #817: the tips the run has said in each file (core/markdown-forms.js, sayTipOnce): a Map from the file a tip's place

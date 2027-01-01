@@ -50,7 +50,6 @@ import {
   menuPages,
   buildReadingPipeline,
   readSourceConstructs,
-  detectStrictMode,
 } from './index.js';
 import { readFailureReason } from '../core/read-failure.js';
 import { routeMessagesToConsole, formatDiagnostic } from './lib/diagnostics-format.js';
@@ -69,7 +68,7 @@ import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
 import { makeFooter, siteFooterSource, footerFolderOf, FOOTER_NOT_SHOWN } from '../master-document/site-footer.js';   // a website's footer (#1052)
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_STRICT_MODE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { readSettingBool, readThemeVariant, settingAt } from './lib/config-helpers.js';
@@ -1084,12 +1083,15 @@ const htmlOf = (render, source) => { try { return render(source); } catch (err) 
  *   still the latest draw of an editor still open, and only then may it show what it drew
  * @param {number} o.debounceMs
  * @param {string} [o.strictMode] - the strict mode the page reads this file in, where the page decides it (its
- *   `strictMode` option, or a book's main file); otherwise the file's own
+ *   `strictMode` option, or the mode a book's run read it in); otherwise the file's own, else on a page of a website its
+ *   website's (`siteSettings`)
  * @param {string} [o.documentType] - the kind of document the page reads this file in, where it is not the file's own:
  *   `book` for a book's chapter (#875)
+ * @param {Map<string, *>|null} [o.siteSettings] - on a page of a website, its website's settings, which every reading of
+ *   the page is given (master-document.md, "A website's settings reach its pages")
  * @returns {{ frame: Element, handle: object|undefined, settle: () => void, teardown: () => void }}
  */
-function editInPlace({ region, source, undrawn = false, editor, onChange, draw, debounceMs, strictMode, documentType }) {
+function editInPlace({ region, source, undrawn = false, editor, onChange, draw, debounceMs, strictMode, documentType, siteSettings = null }) {
   const page = [...region.childNodes];
   region.insertAdjacentHTML('beforeend', buildEditFrame());
   const frame = region.lastElementChild;
@@ -1117,7 +1119,7 @@ function editInPlace({ region, source, undrawn = false, editor, onChange, draw, 
   // editor that cannot show them (no setPlaces, no text) is given none.
   const reading = buildReadingPipeline({ strictMode });
   const colour = () => {
-    if (typeof handle?.setPlaces === 'function' && typeof handle.text === 'function') handle.setPlaces(readSourceConstructs(handle.text(), { documentType }, reading));
+    if (typeof handle?.setPlaces === 'function' && typeof handle.text === 'function') handle.setPlaces(readSourceConstructs(handle.text(), { documentType, siteSettings }, reading));
   };
   const colourLater = debounce(colour, debounceMs);
   const later = debounce(() => { if (frame.getAttribute('data-enscribe-mode') !== 'edit') settle(); }, debounceMs);
@@ -1158,14 +1160,15 @@ function editInPlace({ region, source, undrawn = false, editor, onChange, draw, 
  * @param {object} o.control - the one control
  * @param {string|null} [o.pristineHtml] - a one-file page's own file, which gives it Save
  * @param {object} o.documentTier - what wireDocumentTier needs besides the source
+ * @param {Map<string, *>|null} [o.siteSettings] - on a page of a website, its website's settings (editInPlace)
  * @returns {object} editInPlace's
  */
-function editArticle({ region, file, changes, undrawn, render, reading = null, editor, debounceMs, control, pristineHtml = null, documentTier, strictMode }) {
+function editArticle({ region, file, changes, undrawn, render, reading = null, editor, debounceMs, control, pristineHtml = null, documentTier, strictMode, siteSettings = null }) {
   const getSource = () => changes.textOf(file);
   const say = pristineHtml == null ? control.say : wireSave(control.corner, { getSource, pristineHtml });
   say();
   const open = editInPlace({
-    region, source: getSource(), undrawn, editor, debounceMs, strictMode,
+    region, source: getSource(), undrawn, editor, debounceMs, strictMode, siteSettings,
     onChange: (next) => { changes.set(file, next); say(); },
     draw: (pane, current) => {
       const show = (html) => { swapLiveContent(pane, html); changes.drawn(file, html); };
@@ -1302,9 +1305,9 @@ function liveBook({
     text.append(own);
     return editInPlace({
       region: text, source: textIn(src), undrawn, editor, debounceMs,
-      // A chapter is read in the strict mode of the book's main file, as assembly reads it (resolveAssemblyStrict): the
+      // A chapter is read in the strict mode the book's run read it in, as assembly reads it (resolveAssemblyStrict): the
       // book's own, else on a website its website's; and as part of a book (#875).
-      strictMode: detectStrictMode(proc.parse(source), undefined, fileData()[ENSCRIBE_SITE_SETTINGS]),
+      strictMode: ctx.file?.data?.[ENSCRIBE_STRICT_MODE],
       documentType: 'book',
       onChange: (next) => { changes.set(src, next); stale = true; control.say(); },
       // The chapter's reading view again, around the editor: its text into the page's pane, and the lists beside
@@ -1458,6 +1461,7 @@ export async function mountLiveArticle(target, source, options = {}) {
     begin: (adapter) => editArticle({
       region: root, file: masterName, changes, render, reading: { loaded, load }, editor: adapter, debounceMs: editDebounceMs ?? EDIT_DEBOUNCE_MS,
       control, pristineHtml, documentTier: { proc, onWebsite: site != null }, strictMode: pipelineOptions.strictMode,   // a copy of a website's page is one
+      siteSettings: links.settings,
     }),
   });
   // At once, as the routers do, not when the editor has come: the reader may be reading by then.
@@ -1530,11 +1534,11 @@ function masterType(proc, source) {
  * Show an article page of a website to the control. `render` is its reading render (#718). Its gear has no control for
  * a setting of the whole website, light or dark among them (settings.md, "While editing").
  */
-function showSiteArticle({ control, region, proc, file, changes, undrawn, render, reading = null, debounceMs, strictMode }) {
+function showSiteArticle({ control, region, proc, file, changes, undrawn, render, reading = null, debounceMs, strictMode, siteSettings }) {
   return control.show({
     region, changes, undrawn,
     begin: (editor) => editArticle({
-      region, file, changes, undrawn, render, reading, editor, debounceMs, control, documentTier: { proc, onWebsite: true }, strictMode,
+      region, file, changes, undrawn, render, reading, editor, debounceMs, control, documentTier: { proc, onWebsite: true }, strictMode, siteSettings,
     }),
   });
 }
@@ -1585,7 +1589,7 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
     // Each draw reads the page by the one reading (readPage; website.md, "One reading of a page"), from the files the page
     // was published with and the menu's text after its item, and writes its links by its run's own places (#920).
     await showSiteArticle({
-      ...shown, file, proc,
+      ...shown, file, proc, siteSettings: links.settings,
       render: (edited) => {
         const run = readPage(edited, {
           name: book.masterName, here: book.here, reader: filesInHand(loaded), pipelineFor: () => proc,
@@ -1698,11 +1702,12 @@ function builtSiteLinks(references, pageAddress, settings, place = {}) {
   const places = new Map(Object.entries(references.places ?? {}).map(([slug, held]) => [slug, new Map(Object.entries(held))]));
   // The places the site's links name on each page (#915); a site built before they were written has none.
   const linkedPlaces = new Map(Object.entries(references.linked ?? {}).map(([slug, spellings]) => [slug, new Set(spellings)]));
+  const siteSettings = new Map(Object.entries(settings));   // carried by name, in the page's JSON
   const site = siteLinks({
     seedRegistry: seedOf(targets), idToOwner: new Map([...targets].map(([id, t]) => [id, t.owner])), places, linkedPlaces, pageOf: (slug) => references.pages[slug],
-    settings: new Map(Object.entries(settings)), placeOf: () => place,
+    settings: siteSettings, placeOf: () => place,
   });
-  return { data: site.data, finish: (html, slug, own) => routesToAddresses(site.finish(html, slug, own), pageAddress) };
+  return { data: site.data, finish: (html, slug, own) => routesToAddresses(site.finish(html, slug, own), pageAddress), settings: siteSettings };
 }
 
 /**
@@ -1713,18 +1718,19 @@ function builtSiteLinks(references, pageAddress, settings, place = {}) {
  * routes stay its own. A live folder's page carries nothing, and stands at the live folder's top.
  * @param {object|null} site - the site a copy of one of its pages carries
  * @param {object|null} [files] - the files the page carries, by name
- * @returns {{data: () => object, finish: (html: string, own?: object) => string}} `data`: a fresh start for each run (a
- *   read-through registry is not shared between runs, compose-site.js); `own`: the run's own places (#920)
+ * @returns {{data: () => object, finish: (html: string, own?: object) => string, settings: Map|null}} `data`: a fresh
+ *   start for each run (a read-through registry is not shared between runs, compose-site.js); `own`: the run's own places
+ *   (#920); `settings`: the website's settings a copy carries, which every reading of the page is given (none off a site)
  */
 function linksOfCopy(site, files = null) {
   const carried = files ? { carried: files } : {};
-  if (!site) return { data: () => ({ [ENSCRIBE_PAGE_PLACE]: carried }), finish: (html) => html };
+  if (!site) return { data: () => ({ [ENSCRIBE_PAGE_PLACE]: carried }), finish: (html) => html, settings: null };
   // The copy's names are written from the folder its page's files stand in on the published site: the page's own, or for a
   // home page kept in a folder of its own, that folder (`here`; spec-internal-links.md, "Output URLs").
   const at = site.references.pages[site.slug];
   const place = { ...carried, here: new URL(addressOfPath(at.here ?? at.folder), site.base).href, top: site.base };
   const links = builtSiteLinks(site.references, (slug, stem) => (slug === site.slug ? null : publishedAt(site, slug, stem)), site.settings, place);
-  return { data: () => links.data(site.slug), finish: (html, own) => links.finish(html, site.slug, own) };
+  return { data: () => links.data(site.slug), finish: (html, own) => links.finish(html, site.slug, own), settings: links.settings };
 }
 
 // #626: the reader of a one-file page — a carried file by its one name, as text; a URL from the web;
@@ -2225,7 +2231,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       // A page written inside the main file has no source of its own to show (#718).
       if (pd.inline) return control.show({});
       return showSiteArticle({
-        control, region: contentRegion, proc, file, changes, render, reading,
+        control, region: contentRegion, proc, file, changes, render, reading, siteSettings,
         debounceMs,
         strictMode: pipelineOptions.strictMode,
       });

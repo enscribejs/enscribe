@@ -106,10 +106,10 @@ export function enscribeConfigDiscovery() {
   };
 }
 
-/** What the run says of a setting of the whole website written on one of its pages (master-document.md, "A website's
- *  settings reach its pages"). */
+/** What the run says of a setting of the whole website written in one of its pages, or in its footer (master-document.md,
+ *  "A website's settings reach its pages"). */
 function websiteSettingWords(key) {
-  return `\`${key}\` holds for the whole website, and is set in the website's main file. This page's setting is not used.`;
+  return `\`${key}\` holds for the whole website, and is set in the website's main file. This one is not used.`;
 }
 
 /** What the run says of a setting written again (master-document.md, §<config>): the setting and the value that stands. */

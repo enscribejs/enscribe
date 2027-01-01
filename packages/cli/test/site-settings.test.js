@@ -6,7 +6,9 @@
 //   (2) It holds in the site's first pass too, where the site's numbers are learned: a reference on another page to a
 //       section the site numbers says its number.
 //   (3) `strict-mode` is one of them: a page of a site in `sigil` mode reads no Markdown, unless it sets its own mode.
-//   (4) The four settings that hold for the whole website only (`sidebar`, `repo`, `editable`, `theme-variant`): a
+//   (4) The live folder's list of a page's files is made from the same reading: a style file the main file's
+//       `citation-style` names is in it.
+//   (5) The four settings that hold for the whole website only (`sidebar`, `repo`, `editable`, `theme-variant`): a
 //       page that sets one is told, at its tag, and its value is not used.
 //
 // The built site, through the build's own function (no browser). The live site, a one-file copy and the editor on a
@@ -18,19 +20,25 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { buildStaticWebsite } from '../src/static-website.js';
+import { readLiveDocument } from '../src/build-live.js';
 
 const page = (name, body) => `<meta type=article slug=${name}>\n<title | Page ${name}>\n</meta>\n\n${body}\n`;
 
 /** Build a website from `files` (its main file `index.emd` among them); each page's HTML by its file's name, and what
  *  every run said. */
 function build(files) {
-  const dir = mkdtempSync(join(tmpdir(), 'enscribe-site-settings-'));
-  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  const dir = write(files);
   const said = [];
   const built = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '',
     diagnostics: { report: (file) => said.push(...file.messages) } });
   const html = (name) => built.pages.get(name === 'home' ? 'index.html' : `${name}.html`) ?? '';
-  return { html, said };
+  return { html, said, dir };
+}
+/** The files in a folder of their own; the folder. */
+function write(files) {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-site-settings-'));
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  return dir;
 }
 
 const site = (config, items) => `<meta type=website>\n<title | A site>\n</meta>\n\n<config ${config} />\n\n<nav>\n`
@@ -66,7 +74,21 @@ export async function run_tests() {
     console.log('PASS: site-settings — the main file\'s strict-mode holds on each page that sets none');
   }
 
-  // (4) The website's own four: a page that sets one is told, and its value is not used.
+  // (4) The live folder's list of a page's files comes from the reading the site makes: the style file the main file's
+  //     `citation-style` names is read by a page that cites, so the folder holds it.
+  {
+    const dir = write({
+      'index.emd': site('citation-style=house.csl', ['home']),
+      'home.emd': page('home', 'A claim <cite @doe>.\n\n<bibliography>\n</bibliography>\n\n<data>\n<library src="refs.bib" />\n</data>'),
+      'refs.bib': '@book{doe, title={A Book of Herons}, author={Doe, Jane}, year={2020}}\n',
+      'house.csl': '<?xml version="1.0" encoding="utf-8"?>\n<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0"></style>\n',
+    });
+    const read = readLiveDocument(join(dir, 'index.emd'));
+    assert.ok(read.pages.get(join(dir, 'home.emd')).read.includes('house.csl'), `the live folder holds the main file's style file: ${read.pages.get(join(dir, 'home.emd')).read.join(', ')}`);
+    console.log('PASS: site-settings — the live folder\'s list holds a file the main file\'s setting names');
+  }
+
+  // (5) The website's own four: a page that sets one is told, and its value is not used.
   {
     const { html, said } = build({
       'index.emd': site('theme-variant=light', ['home', 'bold']),

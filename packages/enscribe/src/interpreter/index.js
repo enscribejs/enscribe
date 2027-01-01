@@ -195,7 +195,7 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
+import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_SITE_SETTINGS } from '../core/file-data-keys.js';
 import { writePageAddresses } from './lib/page-addresses.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
@@ -1507,7 +1507,9 @@ export function buildRenderingPipeline(options = {}) {
  *
  * @param {string} source
  * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`; `documentType`, the kind of
- *   document the page reads the file in, where it is not the file's own (`book` for a book's chapter)
+ *   document the page reads the file in, where it is not the file's own (`book` for a book's chapter); `siteSettings`,
+ *   on a page of a website its website's settings, which its run is given too (their strict mode holds where the file
+ *   has none)
  * @param {import('unified').Processor} [processor] - a reading pipeline already built (buildReadingPipeline)
  * @returns {Array<{ kind: string, from: number, to: number }>} offsets in `source`, in its order
  */
@@ -1559,12 +1561,13 @@ export function readExampleConstructs(text) {
  * nothing. What the editor's colours come from (sourceConstructs; delivery-modes.md, "One control").
  *
  * @param {string} source
- * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`
+ * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`; `siteSettings`, on a page of a
+ *   website its website's settings, given to the run as a page's run is given them
  * @param {import('unified').Processor} [processor] - a reading pipeline already built (buildReadingPipeline)
  * @returns {{ tree: import('mdast').Root, file: import('vfile').VFile }}
  */
 export function readSource(source, options = {}, processor = buildReadingPipeline(options)) {
-  const file = new VFile({ value: source });
+  const file = new VFile({ value: source, data: options.siteSettings ? { [ENSCRIBE_SITE_SETTINGS]: options.siteSettings } : {} });
   const tree = processor.runSync(processor.parse(file), file);
   return { tree, file };
 }

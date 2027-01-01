@@ -327,6 +327,17 @@ export async function run() {
     console.log('PASS: source-constructs — an example is read as the page reads it, as a document of its own, in a strict document too');
   }
 
+  // ── On a page of a website, a file is coloured in its website's strict mode where it has none of its own, as the page
+  //    reads it (master-document.md, "A website's settings reach its pages") ──
+  {
+    const sigil = new Map([['strict-mode', 'sigil']]);
+    const stressed = (text, options) => readSourceConstructs(text, options).filter((c) => c.kind === 'md-emphasis').map((c) => text.slice(c.from, c.to));
+    assert.deepEqual(stressed('A *plain* word.\n', {}), ['plain'], 'off a website, Markdown is read');
+    assert.deepEqual(stressed('A *plain* word.\n', { siteSettings: sigil }), [], 'in a website in sigil mode, it is not');
+    assert.deepEqual(stressed('<config strict-mode=off />\n\nA *plain* word.\n', { siteSettings: sigil }), ['plain'], 'a file that sets its own mode is read in it');
+    console.log('PASS: source-constructs — a page of a website is coloured in its website\'s strict mode where it has none');
+  }
+
   // ── A tag a step reads before the vocabulary is asked is known, and so is list, by its entry (#873) ──
   {
     const kinds = new Set(['warning']);

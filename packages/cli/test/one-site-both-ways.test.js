@@ -7,7 +7,7 @@
 // An aspect checks the sites that hold its subject. Step 1 (`site-footer-once`) adds the footer. Step 2
 // (`site-names-once`) adds each page's name, a book's chapter pages and what is said of a name, and the sites of the
 // design's rows 1 to 4 and 7 (#1124, #1125); steps 3 and 4 add theirs. `site-settings-reach-pages` adds the website's
-// settings on a page: the main file's setting holds on a page that sets none, on every surface.
+// settings on a page: the main file's setting holds on a page that sets none, on every surface, its strict mode too.
 //
 // The surfaces, each made as an author makes it:
 //   - built: `enscribe build site.emd -o built --site-url … --one-file home`, its pages read as HTML;
@@ -215,6 +215,19 @@ const SITES = [
     numbers: ['1'],
     xrefWords: { 'sec:far': 'section 1' },
   },
+  // Its strict mode too: each surface reads the home page in the main file's `sigil` mode, so `*plain*` shows as written
+  // (`starred`).
+  {
+    name: "a website's main file in sigil mode",
+    config: 'strict-mode=sigil',
+    files: {},
+    nav: [],
+    names: { 'home.emd': 'home' },
+    nowhere: [],
+    named: [],
+    home: 'A *plain* word.',
+    starred: true,
+  },
 ];
 
 /** Write a site in a folder of its own (`site/`, so a name with `../` has a place outside it); its main file's path. The
@@ -295,6 +308,8 @@ const nameLinks = (doc, names, leadsTo) => Object.fromEntries(names.map((name) =
 /** The words of each cross-reference of a page, by its target, as written (a blank link's are no-break spaces). */
 /** The numbers of the sections a page shows, in order. */
 const sectionNumbersOf = (doc) => [...doc.querySelectorAll('section-number')].map((n) => n.textContent);
+/** Whether a page shows `*plain*` as written, with no italics: read with no Markdown. */
+const starredOf = (doc) => doc.body.textContent.includes('*plain*') && ![...doc.querySelectorAll('i, em')].some((n) => n.textContent === 'plain');
 const xrefWordsOf = (doc, targets) => Object.fromEntries(targets.map((t) => [t, doc.querySelector(`a[href$="#${t}"]`)?.textContent ?? null]));
 /** Where each cross-reference of a page leads, read by `leadsTo`. */
 const xrefLinks = (doc, targets, leadsTo) => Object.fromEntries(targets.map((t) => {
@@ -394,7 +409,7 @@ async function surfaces(site) {
     Object.assign(out['built index.html'], { bookNavs: bookNavsOf(doc), bookTab: doc.title });   // the chapter's page, read here
   }
   Object.assign(out['built index.html'], {
-    numbers: sectionNumbersOf(builtHome),
+    numbers: sectionNumbersOf(builtHome), starred: starredOf(builtHome),
     words: xrefWordsOf(builtHome, worded),
     names: nameLinks(builtHome, names, (href) => builtFileOf(href).file),
     // The file each menu entry leads to, by its words.
@@ -416,7 +431,7 @@ async function surfaces(site) {
       const doc = dom.window.document;
       out.copy = { shows: footerShown(doc, copyPageOf, (src) => /^data:/.test(src)), said: said.join('\n'),
         names: nameLinks(doc, names, (href) => publishedFileOf(href).file), xrefs: xrefLinks(doc, targets, publishedFileOf), words: xrefWordsOf(doc, worded),
-        numbers: sectionNumbersOf(doc) };
+        numbers: sectionNumbersOf(doc), starred: starredOf(doc) };
     } finally { restore(); }
   }
 
@@ -457,7 +472,7 @@ async function surfaces(site) {
       names: nameLinks(doc, names, (href) => routeOf(href).get('page')),
       xrefs: xrefLinks(doc, targets, liveLeadsTo),
       words: xrefWordsOf(doc, worded),
-      numbers: sectionNumbersOf(doc),
+      numbers: sectionNumbersOf(doc), starred: starredOf(doc),
       // The route of each menu entry, by its label.
       menu: Object.fromEntries([...doc.querySelectorAll('a[href^="?page="]')].map((a) => [a.textContent.trim(), a.getAttribute('href')])),
     }));
@@ -609,10 +624,10 @@ const ASPECTS = [
   {
     name: "the website's settings on a page",
     check(site, got) {
-      if (!site.numbers) return [];
       const faults = [];
-      for (const [surface, seen] of [['built', got['built index.html'].numbers], ['copy', got.copy.numbers], ['live', got.live.numbers]]) {
-        if (JSON.stringify(seen) !== JSON.stringify(site.numbers)) faults.push(`${surface}: the home page's sections are numbered ${JSON.stringify(seen)}, not ${JSON.stringify(site.numbers)}`);
+      for (const [surface, seen] of [['built', got['built index.html']], ['copy', got.copy], ['live', got.live]]) {
+        if (site.numbers && JSON.stringify(seen.numbers) !== JSON.stringify(site.numbers)) faults.push(`${surface}: the home page's sections are numbered ${JSON.stringify(seen.numbers)}, not ${JSON.stringify(site.numbers)}`);
+        if (site.starred && !seen.starred) faults.push(`${surface}: the home page is not read in the website's strict mode: *plain* is not shown as written`);
       }
       return faults;
     },

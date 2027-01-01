@@ -206,7 +206,7 @@ in `lib/document-tokens.js`: the theme and the text width the one reader gives f
 too. Light or dark is the site's alone (`settings.md`, "Read mode"). Every surface writes it, so a page with a theme of
 its own shows that theme alone, not laid over the site's: the built site for each page (`static-website.js`), and the
 live site, the editor on a built page and a one-file copy at each draw, from the run that drew the page
-(`showRunLook`, `browser.js`), so a theme the author changes shows at once. An article's own theme also stands in its content, where the compiler writes it for any article. Which sides of a book get a box comes from one function,
+(`showRunLook`, `browser.js`), so a theme the author changes shows at once. An article's theme also stands in its content, where the compiler writes it for any article: its own, or on a website its website's, read through the same reader. Which sides of a book get a box comes from one function,
 `bookListSides` in `assets/book-nav-asset.js`, which both composers call. Nothing places the chapter arrows from the
 page's width or the window's: they stand in a box at the end of the text (`book-navigation.md`, "The columns"; #970).
 

@@ -23,7 +23,7 @@ supplied identity, a menu move would change the slug and break every link.
 > page's own `<meta>` (explicit `<meta slug=…>`, else the slugified `<meta>` title — full
 > order below). Both read every page once and name it from its run, through one function,
 > `settlePageNames` (`website.md`, "Page identity"), rather than keeping the nav-menu-title slug the
-> structuring pass first assigns. The nav `<item>` keeps `src` (which page) and the menu entry's words (display
+> structuring pass first assigns. The nav `<item>` keeps `src` (which page) and the menu label (display
 > text), which names a page only when the page gives no name of its own.
 
 ## Slug — the page's identity

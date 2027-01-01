@@ -39,6 +39,8 @@ He agreed the same day that 0.6.0 comes after the review of the code, and that 0
 
 - 0.6.0 holds the fixes the review of the code finds: "I think we fix all of them for v0.6, which becomes
   the solid basis for all next steps." (31 December; reply 29-150).
+- 0.6.0 holds all of the work on settings: "We want to have a really solid foundation for v0.7 which is
+  going to include a lot of work." (31 December, evening; reply 36-12).
 - The design of an export that says what it cannot carry waits: "The export-related issue can wait until
   after v0.6" (31 December; reply 36-5). Until then, each loss of an export is listed on the page "What
   translates" (`docs-gen/known-problems.json`).

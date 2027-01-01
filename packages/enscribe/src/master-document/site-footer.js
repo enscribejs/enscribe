@@ -13,6 +13,8 @@ import { NUMBERED_TAGNAMES } from '../interpreter/plugins/numbering.js';
 import { SECTION_TAGNAMES } from '../interpreter/lib/section-kinds.js';
 import { writePage, writeKeepingTree, firstElement } from '../interpreter/lib/page-writer.js';
 import { readFailureReason } from '../core/read-failure.js';
+import { isEnscribeTag } from '../core/tag.js';
+import { DIRECTIVES } from '../core/directives.js';
 
 /** What a footer that is not shown shows in its place, on every surface (website.md; #405): one the site does not
  *  read, or whose file is not there, cannot be read or fails to render. */
@@ -29,14 +31,20 @@ export function footerFolderOf(src) {
   return String(src).replace(/^\/+/, '').replace(/^(?:\.\/)+/, '').replace(/[^/]*$/, '');
 }
 
+/** The directive a website's build reads as its footer. */
+const FOOTER_TAGNAME = 'footer';
+const FOOTER = DIRECTIVES[FOOTER_TAGNAME];
+
 /**
- * The footer's file, as the site's main file names it: the `src` of its `<footer>`, or null when it has none.
+ * The footer's file, as the site's main file names it: the setting of its `<footer>` that names its file, by the footer's
+ * row in the table of directives (core/directives.js; shorthand-syntax.md, "Authoring directives"), or null when it has
+ * none.
  * @param {Array<object>} masterChildren - the main file's top-level nodes, as the engine reads it
  * @returns {string|null}
  */
 export function siteFooterSource(masterChildren) {
-  const node = (masterChildren ?? []).find((n) => n?.type === 'enscribeTag' && n.tagname === 'footer' && n.kwargs?.src);
-  return node ? String(node.kwargs.src) : null;
+  const node = (masterChildren ?? []).find((n) => isEnscribeTag(n, FOOTER_TAGNAME) && n.kwargs?.[FOOTER.file]);
+  return node ? String(node.kwargs[FOOTER.file]) : null;
 }
 
 // What belongs to a page and not to the site, found in a footer, and what becomes of it there (master-document.md, "What a

@@ -25,10 +25,10 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A list of references stands where the author writes it, and Enscribe adds no list the author did not write: "if they choose it, that's where it goes. That's the consistent logic I've used." (24 December; reply 29-90; `interpreter.md` §3.12).
 - A chapter with no title is allowed: "Allowed. It's what the author write." (30 December; reply 42-84).
 - A title the author writes is shown: "If the author writes a title tag, then the rendering program must display a title. Period." (31 December; reply 41-87).
-- A chapter kept in its own file, and a file brought in by `<include>`, keep the settings written in them, or the run says that they are dropped (Q2: "Yes").
+- A document's settings are its main file's; a `<config>` in a chapter's own file has no meaning there, is shown as typed, and the run says so: "if this tag is nonsensical here, then we just read it as plain text" and "Tags are printed in plain text possibly with a warning." (31 December, 16:26 and 16:35; reply 39-114; `master-document.md`, §`<config>`). This replaces Q2's "keep the settings written in them". A file brought in by `<include>` counts as typed where it stands.
 - A tag with no words of its own shows what its target is called wherever it can, as a link with no words shows its address (Q3: "Yes").
 
-**Not yet:** a chapter kept in its own file loses its `<config>` with no message (`strict-mode.md`), and so does a file brought in by `<include>` (`master-document.md`, "Transclusion"). A cross-reference with no words, to a target with no number, shows a blank link (`xref.md`).
+**Not yet:** a cross-reference with no words, to a target with no number, shows a blank link (`xref.md`).
 
 ### 2. Say what actually happened
 
@@ -46,7 +46,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A setting written in a document it does not apply to is said in the run (Q8: "Yes").
 - A loss that Enscribe does not warn about yet is listed for authors: a loss of an import or an export on the page "What translates" (`docs-gen/known-problems.json`), any other on the page "Known rough edges" (`notes/decisions.md`, "Rare cases and missing warnings").
 
-**Not yet:** a list of references written in a table's cell is said in the run and gets no page warning (`interpreter.md`, "the rule on rare combinations"). The warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied. A setting such as `+chapter-nav` in an article is accepted and does nothing, with no message.
+**Not yet:** a list of references written in a table's cell is said in the run and gets no page warning (`interpreter.md`, "the rule on rare combinations"). The warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied (#1137). A setting such as `+chapter-nav` in an article is accepted and does nothing, with no message.
 
 ### 3. One rule for every case, the one an author expects
 

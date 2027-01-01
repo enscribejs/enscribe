@@ -105,22 +105,18 @@ export function injectWebsiteNavStyles(doc) {
   d.head.appendChild(style);
 }
 
-// One top-bar item: a page → a link; a <nav-group> → a NATIVE <details> disclosure dropdown (the panel
-// lists the group's child pages — the first cut is shallow, one level). <details>/<summary> OPEN on summary
+// One top-bar item: a page → a link; a <nav-group> → a NATIVE <details> disclosure dropdown, whose panel lists the
+// group's entries as the sidebar shows them (dropdownRows; #1108). <details>/<summary> OPEN on summary
 // click with no script (the CSS reveals the panel on `[open]`), so opening works identically on a static
 // page and in the live shell; the dropdown's small script (bindWebsiteDropdowns below: the hover, the outside
 // click and Escape) ships to both. data-less; the active mover keys on href. `write`: where a page's link leads, as the
 // surface writes it (siteLinks, `write`).
 function topItemHtml(entry, write) {
   if (entry.kind === 'group') {
-    const items = (entry.children || [])
-      .filter((c) => c.kind === 'page')
-      .map((c) => `<a class="enscribe-site-dropdown-item" href="${esc(write({ slug: c.slug }))}">${esc(menuName(c))}</a>`)
-      .join('');
     return (
       `<details class="enscribe-site-dropdown">` +
       `<summary class="enscribe-site-dropdown-toggle">${esc(menuName(entry))}</summary>` +
-      `<div class="enscribe-site-dropdown-panel">${items}</div></details>`
+      `<div class="enscribe-site-dropdown-panel">${dropdownRows(navToListEntries(entry.children), write)}</div></details>`
     );
   }
   return `<a class="enscribe-site-nav-link" href="${esc(write({ slug: entry.slug }))}">${esc(menuName(entry))}</a>`;
@@ -162,14 +158,28 @@ const MENU_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentC
   '<path d="M1.5 3.25h13v1.5h-13zM1.5 7.25h13v1.5h-13zM1.5 11.25h13v1.5h-13z"/></svg>';
 const MENU_TOGGLE = `<button type="button" class="enscribe-site-menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="enscribe-site-menu">${MENU_SVG}</button>`;
 
-// Map the nav tree → buildList's {id, clean, children} shape: a page carries its slug as `id`
-// (→ a link to the page); a group has NO id (→ a non-link `<span>` label, the S2b affordance).
+// The one reading of the menu's tree that the sidebar and a group's list in the bar both draw (#1108), in buildList's
+// {id, clean, children} shape: a page carries its slug as `id` (→ a link to the page, named as a menu entry is,
+// menuName); a group has NO id (→ a label, its given title: the sidebar's `<nav-label>`, a heading in the bar's list).
 function navToListEntries(entries) {
   return (entries || []).map((e) =>
     e.kind === 'group'
       ? { id: null, clean: e.title, children: navToListEntries(e.children) }
       : { id: e.slug, clean: menuName(e), children: navToListEntries(e.children) },
   );
+}
+
+/** A group's list in the bar (master-document.md, "A group inside a group"; #1108): the entries the sidebar shows,
+ *  from the one reading of the menu's tree that the sidebar draws too (navToListEntries), in their order and with their
+ *  words. A page is a link. A group inside it is a heading, its name, over its own entries, one step in for each level
+ *  (website-nav.css); a group with no title has no heading, as it has no name in the sidebar (title.md, "Names where
+ *  they are needed", rule 1). The heading is text before its links, as a heading in a list of Quarto's bar is. */
+function dropdownRows(entries, write) {
+  return entries.map((e) => {
+    if (e.id != null) return `<a class="enscribe-site-dropdown-item" href="${esc(write({ slug: e.id }))}">${esc(e.clean)}</a>`;
+    const heading = e.clean ? `<span class="enscribe-site-dropdown-heading">${esc(e.clean)}</span>` : '';
+    return `<div class="enscribe-site-dropdown-group">${heading}${dropdownRows(e.children, write)}</div>`;
+  }).join('');
 }
 
 /** The left sidebar: the FULL nav tree via the #226 buildList (a page → a link to it, written as the bar's are

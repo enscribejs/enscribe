@@ -7,7 +7,7 @@
 //   2. A numbering setting on the <minipage> tag wins over the document's for the box's contents, and reaches nothing
 //      outside; a box in the box takes its outer box's.
 //   3. A <config> in the box is shown as typed, and sets nothing. Its run warning is said in the box's own run, whose
-//      messages are dropped today, as every warning made inside a box is (#568); the page shows the <config> as typed.
+//      messages are dropped today, as every warning made inside a box is (#958, its minipage line); the page shows the <config> as typed.
 //   4. The box is read in the document's strict mode (#1085).
 //   5. A setting of the whole document written on the tag is said and not used; a word the setting does not take is
 //      said; neither is said as an unknown setting.

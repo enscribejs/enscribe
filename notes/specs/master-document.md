@@ -696,12 +696,12 @@ Site chrome is minimal and mostly metadata:
     files it reads, shows and links to, and makes a picture in PDF it shows, where the live page asks for them,
     as it holds a page's. What belongs to
     a page and not to the site is shown as the footer's file renders alone, on both shells, and the run says so
-    in one line: a heading (of any level), a note, or a figure, table, equation or statement with an address
+    in one line: a heading (a section, at any of its three levels), a note, or a figure, table, equation or statement with an address
     (what the numbering counts, `NUMBERED_TAGNAMES`, whatever its address: `#logo` as `#fig:logo`) keeps the
     address the footer gives it, which a page can give its own too (the footer's first note is `note-1`, as a page's
     is), and a heading enters no page's contents list; a diagram is drawn only on a page that draws one of its
     kind. Before, patterns over the footer's HTML found these, and missed a figure or a formula whose address has no
-    prefix (`#logo`, `#energy`) and a heading below the first level. The footer's file is read in its own folder, as a page's files are. Its page warning shows where the file is
+    prefix (`#logo`, `#energy`) and a heading below the first level (`##`, `###`). The footer's file is read in its own folder, as a page's files are. Its page warning shows where the file is
     not read:
     - where the main file names it by a web address: the footer is a part of the site, and a part is not read
       from the web ("A part is a file of the project"; the one answer, `webAddressAnswer('part')`, and the rule's

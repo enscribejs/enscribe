@@ -281,7 +281,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "S"
+                          }
                         },
                         {
                           "type": "text",
@@ -364,7 +367,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "\\circ"
+                          }
                         },
                         {
                           "type": "text",
@@ -599,7 +605,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "a \\circ b \\in S"
+                          }
                         },
                         {
                           "type": "text",
@@ -801,7 +810,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "a, b \\in S"
+                          }
                         },
                         {
                           "type": "text",
@@ -1245,7 +1257,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "f(x) = \\sqrt{x}"
+                          }
                         },
                         {
                           "type": "text",
@@ -1330,7 +1345,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "f"
+                          }
                         },
                         {
                           "type": "text",
@@ -1488,7 +1506,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "x \\geq 0"
+                          }
                         },
                         {
                           "type": "text",
@@ -1742,7 +1763,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "\\mathcal{O}(n \\log n)"
+                          }
                         },
                         {
                           "type": "text",
@@ -2219,7 +2243,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "e^{i\\pi} + 1 = 0"
+                      }
                     },
                     {
                       "type": "element",

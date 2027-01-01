@@ -52,7 +52,6 @@ import {
   siteLook,
   pageLook,
   lookTokensCss,
-  collectDslNames,
   buildWebsiteDslHead,
   titleName,
   settlePageNames,
@@ -65,10 +64,9 @@ import {
   pageErrorViewHtml,
   NOT_FOUND_SLUG,
   readPage,
-  EXHIBIT_WRAPPERS,
+  pageDescription,
 } from '@enscribejs/enscribe';
-import { TAGS } from '@enscribejs/enscribe/core/html-tag';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -475,37 +473,6 @@ function readSiteAssets(masterDir) {
   try { names = readdirSync(dir); } catch (e) { throw new CliError(`cannot read ${dir}: ${readFailureReason(e)}`); }
   const isFile = (name) => { try { return statSync(join(dir, name)).isFile(); } catch { return false; } };
   return { dir, files: new Set(names.filter(isFile)), said: null };
-}
-
-/** The elements an exhibit stands in: a paragraph inside one is the exhibit's, not the page's prose. */
-const EXHIBITS = new Set(EXHIBIT_WRAPPERS);
-
-/** A meta-description derived from a rendered page's first prose paragraph: the first `<p>…</p>`
- *  that stands outside every exhibit (a figure's title or words, a box's, a table's are the exhibit's;
- *  `EXHIBIT_WRAPPERS`, website.md "Page head metadata", #992), its text with inline tags stripped, the
- *  handful of entities the renderer emits decoded, whitespace collapsed, and truncated at a word boundary
- *  to ~155 chars. '' when the page has no such paragraph — the caller then omits the description tags
- *  rather than emitting a weak one. */
-function firstParagraphText(contentHtml) {
-  const html = String(contentHtml);
-  let inExhibit = 0;   // how many exhibits are open where the walk stands
-  let open = null;     // the paragraph's opening tag, once found
-  let close = null;    // the paragraph's next tag: its closing tag
-  for (const m of html.matchAll(TAGS)) {
-    const name = m[3]?.toLowerCase();
-    if (EXHIBITS.has(name)) inExhibit += m[2] ? -1 : 1;
-    else if (name === 'p' && open) { close = m; break; }
-    else if (name === 'p' && !m[2] && inExhibit === 0) open = m;
-  }
-  if (!open || !close) return '';
-  let text = html.slice(open.index + open[0].length, close.index)
-    .replace(TAGS, '')                                         // strip inline tags (cross-reference/cite anchors, emphasis, …)
-    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ').trim();
-  // A search engine shows about 155 characters of a page's description, so it is cut there, at the end of a word.
-  if (text.length > 155) text = text.slice(0, 155).replace(/\s+\S*$/, '') + '…';
-  return text;
 }
 
 /** Compose the extra `<head>` tags for one page: the links to the icons the site has (`icons`, depth-relative via
@@ -918,7 +885,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             // A book with no title gives its cover no title (book-navigation.md, "A book with no title"): its tab is the
             // page's name (pageTabName). Only the book's cover is the home page's page: each chapter has its own tab.
             rendered.push({ outPath, slug, at, title: pageTabName(entry.title, page), home: slug === homeSlug && fname === 'index.html',
-              content: body + bookRecap, editor, themeCss: bookThemeCss });
+              content: body + bookRecap, editor, themeCss: bookThemeCss, description: entry.description, diagrams: entry.diagrams });
             assets.push(...filesToCopy(entry.names, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
           }
         }
@@ -928,7 +895,15 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         // what its links by name say among them. Its bare-`#anchor` cross-page cross-references were written as addresses
         // on its tree by its run (siteLinks, writeFrom), so the editor's mark is taken of the page as it is published.
         const pageFile = got.file;
-        pageFile.value = String(got.proc.stringify(got.tree, pageFile));
+        // The page's description is asked of the tree the compiler writes the page from (pageDescription; website.md,
+        // "Page head metadata"), which it gives when asked (ENSCRIBE_WRITTEN_TREE), as a book's page maker asks it.
+        const asked = {};
+        pageFile.data[ENSCRIBE_WRITTEN_TREE] = asked;
+        try {
+          pageFile.value = String(got.proc.stringify(got.tree, pageFile));
+        } finally {
+          delete pageFile.data[ENSCRIBE_WRITTEN_TREE];
+        }
         onRun?.(pageFile);
         diagnostics?.report(pageFile);
         const content = String(pageFile);
@@ -939,6 +914,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         // The tab's title: the page's name (pageTabName), from the title the page's run read (ENSCRIBE_TITLE).
         rendered.push({ outPath, slug, at, title: pageTabName(pageFile.data[ENSCRIBE_TITLE], page), home: slug === homeSlug,
           content: content + diagnosticsScript(pageFile.messages), editor,
+          description: pageDescription(asked.tree), diagrams: pageFile.data[ENSCRIBE_PAGE_DIAGRAMS] ?? [],
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
       }
@@ -1010,20 +986,21 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // FRAMING PASS — frame each rendered fragment in the universal shell, with the runtime of the diagrams
   // the page itself holds (#298, #717), and the bar and the sidebar with their links written for the page's depth
   // (writeFrom), as the fragment's own were on its tree in PHASE 2.
-  for (const { outPath, slug, at, title, home, content, page, editor, themeCss = siteThemeCss } of rendered) {
+  for (const { outPath, slug, at, title, home, content, page, editor, themeCss = siteThemeCss, description = '', diagrams = [] } of rendered) {
     // A redirect stub (cover-OFF book root) is hosted as-is — no shell, no head, no CTA.
     if (page != null) { pageMap.set(outPath, page); continue; }
     // #393/W12 — the per-page head: the `<title>` suffixed with the site name (the home page stays the
-    // bare site name, not "Home — Enscribe"), a meta description from the page's first paragraph, favicon
+    // bare site name, not "Home — Enscribe"), a meta description from the page's first paragraph (asked of its tree in
+    // PHASE 2: pageDescription; a view with no page of its own, not found or failed, has none), favicon
     // links to the icons the site has (depth-relative to site/assets/), and OpenGraph/Twitter cards (#727).
     const up = '../'.repeat((outPath.match(/\//g) || []).length);
     const pageTitle = home ? siteTitle || title : !siteTitle || title === siteTitle ? title : `${title} — ${siteTitle}`;
     const headMeta = buildHeadMeta({
-      up, description: firstParagraphText(content), ogTitle: pageTitle, siteName: siteTitle, icons, picture,
+      up, description, ogTitle: pageTitle, siteName: siteTitle, icons, picture,
     });
     const html = composeWebsiteShellPage({
       defaultCss, title: pageTitle, topBar: topBarFor(up, !!editor, outPath), content, headMeta,
-      dslHead: buildWebsiteDslHead(collectDslNames(content)),
+      dslHead: buildWebsiteDslHead(diagrams),   // the kinds of diagram the page's compile found (ENSCRIBE_PAGE_DIAGRAMS)
       pageEditor: editor && {
         ...editor, up, look,
         files: { engine: `${up}${EDITOR_FILES.engine}`, editor: `${up}${EDITOR_FILES.editor}`, styles: `${up}${EDITOR_FILES.styles}`, source: sourceNameAt(at), references: `${up}${REFERENCES_FILE}` },

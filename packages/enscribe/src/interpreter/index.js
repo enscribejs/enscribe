@@ -196,7 +196,7 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
 import { writePageAddresses } from './lib/page-addresses.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
@@ -1235,17 +1235,15 @@ export function enscribeRendering(options = {}) {
     }
   }
 
-  // External-DSL (mermaid, abc) assets. Iterating the registry keeps this open to new
-  // DSLs. Per present DSL: skip emits nothing; live-inline/live-link prepend the library
+  // External-DSL (mermaid, abc) assets, for the kinds of diagram the page draws (`diagrams`, found once by the
+  // compiler, in the registry's order, which keeps this open to new DSLs). Per present DSL: skip emits nothing; live-inline/live-link prepend the library
   // + init NOW (in registry order — the unshift reversal is preserved by keeping the one
   // loop); 'static' is COLLECTED and RETURNED for the caller's post-format replacement
   // (running it before formatHtml would let the formatter reflow the inlined SVG). A
   // 'static' DSL with no staticRenderer fails explicitly (the guard is not deferred).
-  function injectDslAssets(hast, assets) {
+  function injectDslAssets(hast, diagrams) {
     const staticDsls = [];
-    for (const dsl of getRegisteredDsls()) {
-      const usesDsl = dsl.detector ? dsl.detector(hast) : assets.dslNames.has(dsl.name);
-      if (!usesDsl) continue;
+    for (const dsl of diagrams) {
       const mode = resolveDslMode(dsl.name, options);
       if (mode === 'skip') continue;
       if (mode === 'static') {
@@ -1338,6 +1336,11 @@ export function enscribeRendering(options = {}) {
     // predicates, so detecting before they are added is result-identical to the
     // former per-asset walks at each injection site — just one traversal, not six.
     const assets = detectAssets(hast);
+    // The kinds of diagram the page draws, found once, here (registry order): the compile draws by them (injectDslAssets)
+    // and records them on the run, beside the page's names, for whoever frames the page (ENSCRIBE_PAGE_DIAGRAMS;
+    // design-page-from-its-own-tree-1.md, step 5).
+    const diagrams = getRegisteredDsls().filter((dsl) => (dsl.detector ? dsl.detector(hast) : assets.dslNames.has(dsl.name)));
+    if (file?.data) file.data[ENSCRIBE_PAGE_DIAGRAMS] = diagrams.map((dsl) => dsl.name);
 
     // ── The post-compile injection phase (R3 / F10) ──────────────────────────────
     // FIXED ORDER. Each inject* prepends via putFiles, so this call
@@ -1372,7 +1375,7 @@ export function enscribeRendering(options = {}) {
 
     injectHoverPreview(hast, assets);
 
-    const staticDsls = injectDslAssets(hast, assets);
+    const staticDsls = injectDslAssets(hast, diagrams);
 
     // Format the hast tree for readable HTML output: block elements get
     // indentation and line breaks; inline content is preserved as-is.
@@ -1764,7 +1767,7 @@ export { buildWebsiteTopBar, buildWebsiteSidebar, websiteNavCss, buildShellActio
 // sticky top nav (the outer frame) + the page's content fragment in `.content`. Replaces the old
 // per-page-type composition (decorateBookPage / composeArticlePage) so the book top nav is visible
 // by construction. composeWebsiteShellPage is the full-document builder the static build calls.
-export { composeWebsiteShellPage, collectDslNames, buildWebsiteDslHead } from '../master-document/website-shell.js';
+export { composeWebsiteShellPage, buildWebsiteDslHead } from '../master-document/website-shell.js';
 // A website's footer, made once for every surface (site-footer.js; #1052): the built site, the live build and a copy.
 export { makeFooter, footerNotShown, FOOTER_NOT_SHOWN, FOOTER_OUTSIDE_THE_SITE, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';
 // The pinned external-DSL CDN URLs — re-exported (symmetry with KATEX_CDN_URL above) so the static-website
@@ -1793,9 +1796,9 @@ export { emitLiveShell, emitSingleFileShell, resolveShellAssets, SINGLE_FILE_CDN
 // export through Pandoc, which reads a statement's name as an attribute.
 export { plainWords };
 
-// The elements an exhibit stands in (lib/frameable.js): exported for the website build, whose page description is the
-// first paragraph outside them (#992).
-export { EXHIBIT_WRAPPERS } from './lib/frameable.js';
+// A page's description, asked of the tree the compiler wrote it from (lib/page-description.js; website.md, "Page head
+// metadata"): exported for the website build, which writes it in each page's head.
+export { pageDescription } from './lib/page-description.js';
 
 /**
  * #414: a file's own title, in plain words, from a tree already read (lifted, read from a document written in HTML, or

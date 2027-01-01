@@ -19,8 +19,8 @@ import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { VFile } from 'vfile';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerNotShown, FOOTER_NOT_SHOWN, footerFolderOf, tabTitle } from '@enscribejs/enscribe';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
+import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, getInlineDisplayHead, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerNotShown, FOOTER_NOT_SHOWN, footerFolderOf, tabTitle } from '@enscribejs/enscribe';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { pathFromTheTop, namesAFile } from '@enscribejs/enscribe/core/paths';
@@ -170,11 +170,10 @@ function documentFiles(masterPath, given = null, projectDir = dirname(masterPath
   const fetched = record.filter(([name, r]) => isWebAddress(name) && typeof r.content === 'string');
   // A web address the command could not fetch: the reader's words (a run that fetched nothing holds none).
   const unfetched = record.filter(([name, r]) => isWebAddress(name) && r.error != null);
-  const html = String(file);
   const page = file.data[ENSCRIBE_PAGE_NAMES];
   const shown = page.shown.filter((name) => !read.includes(name));
   const linked = page.linked.filter((name) => !read.includes(name) && !shown.includes(name));
-  return { file, title: file.data[ENSCRIBE_TITLE], documents, read, fetched, unfetched, shown, linked, pdfs: page.pdfs, web: page.web, diagrams: collectDslNames(html).size > 0 };
+  return { file, title: file.data[ENSCRIBE_TITLE], documents, read, fetched, unfetched, shown, linked, pdfs: page.pdfs, web: page.web, diagrams: (file.data[ENSCRIBE_PAGE_DIAGRAMS] ?? []).length > 0 };
 }
 
 const isFileOn = (path) => { try { return statSync(path).isFile(); } catch { return false; } };

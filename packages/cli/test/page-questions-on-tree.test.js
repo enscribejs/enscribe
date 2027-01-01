@@ -4,7 +4,7 @@
 // - a page's description is its first paragraph's words: a note's number left out, a formula as written, escaped once
 //   in the head (the note's row 9); a book's cover is described by the book's first words, not by the line Enscribe
 //   writes on it;
-// - the footer's check sees a figure whose address has no prefix (`#logo`; row 10), and a heading of any level.
+// - the footer's check sees a figure whose address has no prefix (`#logo`; row 10), and a heading below the first level.
 //
 // Every input below was written for this test.
 import assert from 'node:assert/strict';
@@ -43,9 +43,9 @@ export async function run_tests() {
     const chapter = readFileSync(join(dir, 'out', 'story', 'the-second-boat.html'), 'utf8');
     assert.equal(descriptionOf(chapter), 'Then came a second boat.', 'a chapter page is described by its own words');
 
-    assert.match(said, /footer holds a heading, a numbered figure, table, equation or statement/,
+    assert.match(said, /footer holds a heading and a numbered figure, table, equation or statement,/,
       `the footer's check sees the heading below the first level and the figure whose address has no prefix (the build said: ${said.match(/footer holds[^\n]*/)?.[0] ?? 'nothing of it'})`);
-    console.log("PASS: page-questions-on-tree — a built page's description is its first paragraph's words, asked of its tree (row 9), a book's cover takes the book's first words, and the footer's check sees `#logo` and a heading of any level (row 10)");
+    console.log("PASS: page-questions-on-tree — a built page's description is its first paragraph's words, asked of its tree (row 9), a book's cover takes the book's first words, and the footer's check sees `#logo` (row 10) and a heading below the first level");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -224,7 +224,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "y"
+                      }
                     },
                     {
                       "type": "text",
@@ -308,7 +311,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "x"
+                      }
                     },
                     {
                       "type": "text",
@@ -1104,7 +1110,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "y = \\beta_0 + \\beta_1 x + \\varepsilon"
+                  }
                 },
                 {
                   "type": "element",
@@ -1345,7 +1354,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "\\beta_0"
+                      }
                     },
                     {
                       "type": "text",
@@ -1430,7 +1442,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "y"
+                      }
                     },
                     {
                       "type": "text",
@@ -1588,7 +1603,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "x = 0"
+                      }
                     },
                     {
                       "type": "text",
@@ -1824,7 +1842,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "\\beta_1"
+                      }
                     },
                     {
                       "type": "text",
@@ -1909,7 +1930,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "y"
+                      }
                     },
                     {
                       "type": "text",
@@ -1993,7 +2017,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "x"
+                      }
                     },
                     {
                       "type": "text",
@@ -2077,7 +2104,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "\\varepsilon"
+                      }
                     },
                     {
                       "type": "element",
@@ -3594,7 +3624,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "\\text{minimize} \\sum_{i=1}^{n} (y_i - \\beta_0 - \\beta_1 x_i)^2"
+                  }
                 },
                 {
                   "type": "element",
@@ -5685,7 +5718,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "\\hat{\\beta}_1 = \\frac{\\sum (x_i - \\bar{x})(y_i - \\bar{y})}{\\sum (x_i - \\bar{x})^2}"
+                  }
                 },
                 {
                   "type": "element",
@@ -6857,7 +6893,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "\\hat{\\beta}_0 = \\bar{y} - \\hat{\\beta}_1 \\bar{x}"
+                  }
                 },
                 {
                   "type": "element",
@@ -7059,7 +7098,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "\\bar{x}"
+                      }
                     },
                     {
                       "type": "text",
@@ -7302,7 +7344,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "\\bar{y}"
+                      }
                     },
                     {
                       "type": "text",
@@ -7605,7 +7650,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "R^2"
+                      }
                     },
                     {
                       "type": "text",
@@ -8612,7 +8660,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "R^2 = 1 - \\frac{\\text{SS}_{\\text{res}}}{\\text{SS}_{\\text{tot}}}"
+                  }
                 },
                 {
                   "type": "element",
@@ -9656,7 +9707,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "\\text{SS}_{\\text{res}} = \\sum (y_i - \\hat{y}_i)^2"
+                      }
                     },
                     {
                       "type": "text",
@@ -10543,7 +10597,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "\\text{SS}_{\\text{tot}} = \\sum (y_i - \\bar{y})^2"
+                      }
                     },
                     {
                       "type": "text",
@@ -10734,7 +10791,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "R^2"
+                      }
                     },
                     {
                       "type": "text",
@@ -10906,7 +10966,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "x"
+                          }
                         },
                         {
                           "type": "text",
@@ -10991,7 +11054,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "y"
+                          }
                         },
                         {
                           "type": "text",
@@ -11390,7 +11456,10 @@
                                         }
                                       ]
                                     }
-                                  ]
+                                  ],
+                                  "data": {
+                                    "written": "R^2"
+                                  }
                                 },
                                 {
                                   "type": "text",
@@ -11937,7 +12006,10 @@
                                     }
                                   ]
                                 }
-                              ]
+                              ],
+                              "data": {
+                                "written": "\\varepsilon \\sim \\mathcal{N}(0, \\sigma^2)"
+                              }
                             },
                             {
                               "type": "text",

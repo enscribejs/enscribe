@@ -25,7 +25,8 @@
 
 import { makeTag, isEnscribeTag } from '../core/tag.js';
 import { discover } from '../core/walkers/discover.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_PLACE_LINKS } from '../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_PLACE_LINKS, ENSCRIBE_PAGE_DIAGRAMS } from '../core/file-data-keys.js';
+import { pageDescription } from '../interpreter/lib/page-description.js';
 import { findPageLayout } from '../interpreter/lib/page-layout.js';
 import { writePage } from '../interpreter/lib/page-writer.js';
 import { documentFiles } from '../interpreter/lib/page-files.js';
@@ -163,7 +164,8 @@ function onlyChild(node, name) {
  * @param {object} proc - a configured pipeline
  * @param {object} [file] - the run's file
  * @param {((outer: ((place: string) => string|null)|null) => (place: string) => string|null)|null} [links]
- * @returns {object} the page's tree
+ * @returns {{ tree: object, diagrams: string[] }} the page's tree, and the kinds of diagram it draws, which the compiler
+ *   records as it writes the page (ENSCRIBE_PAGE_DIAGRAMS; step 5)
  */
 function pageTree(book, proc, file, links = null) {
   if (!proc || typeof proc.stringify !== 'function') {
@@ -180,7 +182,7 @@ function pageTree(book, proc, file, links = null) {
     delete run.data[ENSCRIBE_WRITTEN_TREE];
     if (links) { if (outer) run.data[ENSCRIBE_PLACE_LINKS] = outer; else delete run.data[ENSCRIBE_PLACE_LINKS]; }
   }
-  return asked.tree;
+  return { tree: asked.tree, diagrams: run.data[ENSCRIBE_PAGE_DIAGRAMS] ?? [] };
 }
 
 // The book's body, by its place in the tree a page was written from: the page's layout, its main, the book, its body. The
@@ -252,8 +254,10 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
  * @param {Map} registry - as renderChapter's
  * @param {object} opts - as renderChapter's, and `links`: the book's step for a link to a place on another of its pages
  *   (pageTree; step 4), which a page of the book gives and renderChapter, the chapter alone, does not
- * @returns {{ html: string, files: { styles: string, scripts: string }, cited: string }} the chapter's `<book-part>` HTML, its
- *   page's files, written, and the entries it cites that its page carries hidden after it (citedEntries)
+ * @returns {{ html: string, files: { styles: string, scripts: string }, cited: string, description: string, diagrams: string[] }}
+ *   the chapter's `<book-part>` HTML, its page's files, written, the entries it cites that its page carries hidden after
+ *   it (citedEntries), its page's description (pageDescription: the first paragraph of what the page shows) and the kinds
+ *   of diagram it draws (design-page-from-its-own-tree-1.md, step 5)
  */
 export function chapterPage(bookPartNode, registry, opts = {}) {
   const { proc, file, numbered, within = null, links = null } = opts;
@@ -269,9 +273,10 @@ export function chapterPage(bookPartNode, registry, opts = {}) {
   // The chapter is taken from the tree the compiler wrote the page from, by its place (the book's body, the chapter, and
   // in a part the chapter in it), and written with the compiler's own writer: nothing reads the page's text back
   // (design-page-from-its-own-tree-1.md, step 1).
-  const tree = pageTree(makeTag('book', [makeTag('book-body', [placed])]), proc, file, links);
+  const { tree, diagrams } = pageTree(makeTag('book', [makeTag('book-body', [placed])]), proc, file, links);
   const outer = onlyChild(bookBodyOf(tree), 'book-part');
-  return { html: writePage(within ? onlyChild(outer, 'book-part') : outer), files: filesForTheDocument(tree), cited: citedEntries(part.content, numbered) };
+  const shown = within ? onlyChild(outer, 'book-part') : outer;
+  return { html: writePage(shown), files: filesForTheDocument(tree), cited: citedEntries(part.content, numbered), description: pageDescription(shown), diagrams };
 }
 
 /**
@@ -282,10 +287,12 @@ export function chapterPage(bookPartNode, registry, opts = {}) {
  * @param {object[]} nodes - the words before the first part (publish-pages.js, collectFrontLoose), with their notes
  * @param {{ proc: object, file?: object, numbered?: object }} run - the pipeline, the run's file and the numbered tree, as
  *   chapterPage's
- * @returns {{ html: string, files: { styles: string, scripts: string }, cited: string }} the words' HTML ('' for none),
- *   the page's files, written, and the entries the words cite that the page carries hidden after them (citedEntries)
+ * @returns {{ html: string, files: { styles: string, scripts: string }, cited: string, description: string, diagrams: string[] }}
+ *   the words' HTML ('' for none), the page's files, written, the entries the words cite that the page carries hidden
+ *   after them (citedEntries), and, as chapterPage's, the words' description and the kinds of diagram they draw
  */
 export function frontPage(nodes, { proc, file, numbered = null, links = null }) {
-  const tree = pageTree(makeTag('book', [makeTag('book-body', nodes)]), proc, file, links);
-  return { html: writePage({ type: 'root', children: bookBodyOf(tree).children }).trim(), files: filesForTheDocument(tree), cited: citedEntries(nodes, numbered) };
+  const { tree, diagrams } = pageTree(makeTag('book', [makeTag('book-body', nodes)]), proc, file, links);
+  const body = bookBodyOf(tree);
+  return { html: writePage({ type: 'root', children: body.children }).trim(), files: filesForTheDocument(tree), cited: citedEntries(nodes, numbered), description: pageDescription(body), diagrams };
 }

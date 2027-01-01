@@ -624,6 +624,8 @@ export function run() {
     assert.ok(/<pre><code>&#x3C;\/aside>\n<\/code><\/pre>\s*<p>The box goes on after the code\.<\/p>\s*<\/aside>/.test(html),
       'doc78: a fence in a box shows the box\'s closing tag, and the box goes on');
     assert.ok(html.includes('words &#x3C;/b> more.'), 'doc78: a closing tag with no opening tag is shown as typed');
+    // In a line too (#672): an underline holds an underline, and a closing tag in backticks is code.
+    assert.ok(html.includes('In a line too: <u>outer <u>inner</u> rest</u>, and <b>see <code>&#x3C;/b></code> here</b>.'), 'doc78: tags pair in order in a line');
     snapshotHast('document-78', hast);
     console.log('PASS: integration doc78 (a tag holding what it may not is flagged; a heading where no section may stand is shown as typed; tags over lines pair in order)');
   }

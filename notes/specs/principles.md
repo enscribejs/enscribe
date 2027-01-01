@@ -63,7 +63,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A list of references has a heading only when the author writes one (26 December; `interpreter.md` §3.12).
 - Which tags pair, and which may hold a tag of their own kind, is one rule for every tag: "The parsing rule shoudl apply to ALL tags everywhere." (30 December; reply 41-81; `shorthand-syntax.md`).
 - A thing with no title follows two rules everywhere: "We should try for a comprehensive principle." and "I agree with your rules for missing titles" (31 December; reply 42-97). On the page, nothing is invented: a thing with no title shows no title. Where a name is needed for something to work (a tab, a menu entry, a link's words, an arrow to the next page), one order is used everywhere: words the author wrote for that place, the thing's own title, another name the author gave it (its menu entry's words, its number), its file's name, and one fixed word last. Their home is `title.md`, "Names where they are needed".
-- Where only one is allowed, the first one stands, and the author is told: "Yes. That's the new rule." (31 December, 16:35, in place of Q6's "the later one wins"; reply 40-117; "The same thing defined twice", below).
+- When the same thing is defined twice, the later one wins (Q6: "Yes"; "The same thing defined twice", below).
 - Each thing has one name in the design, and the documents use that name only (Q7: "Yes"). What an author writes has one spelling too (principle 10).
 
 **Not yet:** which setting wins when one is given in two places is answered differently from case to case (principle 9).
@@ -268,24 +268,17 @@ The rules that follow from it:
   is a heading where no section may stand: its words show as an ordinary line, with no number and no
   contents entry (`shape-tokens.md`, "What a tag may hold is checked"; #571, #590).
 
-- **The same thing defined twice → the first one stands.** Where only one is allowed, the first one in
-  reading order stands; a later one is not used, and the author is told (Ariel, 31 December, 16:35: "Yes.
-  That's the new rule. I think it's good. Tags are printed in plain text possibly with a warning. Repeated
-  settings draw a warning."; reply 40-117). It replaces the morning's rule that the later one wins (Q6).
-  One module decides it and words it (`core/first-stands.js`), for each kind of thing a book of its own.
-  A citation key defined again and an id given again in the data store are not used, and only a run
-  warning says so, since nothing on the page needs fixing (`library.md`, `data-store.md`). One library
-  file given twice is read once, with one run warning. An id given to two elements of the page, or one
-  label to two libraries: the first keeps it, and the later is shown without it, with a page warning where
-  it stands and a run warning ("Reusing an id is an actual error"; `interpreter.md`). A field of `<meta>`
-  that names one thing, given twice: the first stands, and a run warning says so, since a `<meta>` is not
-  shown. A tag that gives one thing both as a setting and as words reads its setting first: a `<fig>` or a
-  `<dataset>` with both `src=` and words keeps `src`, with a page warning. A chapter given twice is shown
-  twice ("If an author types 20 <title> tags, that is what they wrote."). The rule is not the one where a
-  local setting overrides the document's: that is principle 9, the nearest setting wins.
-  *Not yet:* a setting given twice, in one tag or in two `<config>` tags, keeps the later and says
-  nothing (session 39 builds its one reader); a second `<meta>` block shows as a second title block, where it
-  should be printed as typed (session 41 builds it).
+- **The same thing defined twice → the later one wins, said in the run.** When two places define the
+  same thing, Enscribe keeps the one written later, and the run says which one it set aside. Nothing is
+  given a page warning, because the author has nothing to fix (Ariel, 31 December, Q6: "Yes. And a
+  warning should be issued somewhere (command line, console). It doesn't need a warning in the
+  document if there isn't a problem that needs to be fixed."; reply 36-8). Two `<config>` tags that
+  set one name keep the later (`config.md`), and so do two entries with one citation key
+  (`library.md`), two assets with one id (`fig.md`) and two elements with one id (`interpreter.md`).
+  *Not yet:* three specs keep the first. A `<fig>` with both `src=` and words of its own keeps `src`;
+  the first page marked `+homepage` is the home page (`website.md`); a table's first caption is kept
+  (`table.md`). And the run says nothing of a setting given twice, in one tag or in two `<config>`
+  tags.
 
 - **Missing information → a page warning.** A reference to something that isn't there (a missing format on a
   dataset→table, an unresolved `@id` / `<xref>` / `<cite>`, an unsupported format word) leaves a visible

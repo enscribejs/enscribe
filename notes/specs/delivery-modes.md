@@ -620,9 +620,11 @@ instead of fetch) and forecloses the server.
   whole and renders whole, **read-only**, and the run says so; so does a book written in one file; a
   website's pages are not carried (below).
 - **Save — the self-saving document (#351).** A single-file document's edits are no longer preview-only.
-  **Save** serializes the edited source back into the vessel by REUSING its exact structure: the pristine
-  file HTML (snapshotted at mount, before the render / editor mutate the DOM) with ONLY the `<template
-  id="enscribe-source">` content swapped for the edited source (`serializeSavedFile`). So the saved file is
+  **Save** serializes the edited source back into the vessel by REUSING its exact structure: a copy of the page's
+  tree, kept at mount (before the render / editor mutate the DOM), with ONLY the `<template id="enscribe-source">`
+  content set to the edited source, the template found by its place in the tree, then written
+  (`serializeSavedFile`; `design-page-from-its-own-tree-1.md`, step 7). Before, the page was kept as text, and the
+  template was found by searching that text before its first `<script>`. So the saved file is
   the original vessel with a new embedded source — its asset-delivery mode is preserved by construction
   (inlined stays inlined, CDN stays CDN) and it self-renders when reopened; no re-build, no re-render. It
   writes via the **File System Access API** (Chromium/Edge — the reader picks the file, the one they opened
@@ -637,7 +639,7 @@ instead of fetch) and forecloses the server.
   `how-fast-tea-cools.html`, "Αρχή του ποταμού" `αρχή-του-ποταμού.html`, and a title that gives no
   name `enscribe-document.html`. The write path (`writeSavedFile`) lives beside
   `serializeSavedFile` in `master-document/save-single-file.js`; the vessel structure is unchanged (no
-  `emitSingleFileShell` edit — the pristine HTML is snapshotted at runtime).
+  `emitSingleFileShell` edit — the page's tree is copied at runtime).
 - **The status beside Save says what happened (#708).** It compares the editor's text with the text last
   written: they differ, `unsaved`; they are the same, where that text is. After a save through the
   browser's file picker, `saved`, and the sentence behind it names the file the reader chose. After a download,

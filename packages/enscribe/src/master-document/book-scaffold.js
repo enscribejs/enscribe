@@ -238,21 +238,19 @@ export function tellListedAddresses(file, parts, bookNav) {
 // re-exported here so publish-pages.js keeps importing it from book-scaffold.
 export { escapeHtml };
 
-/** The book cover's `<main>` body: the book-title hero + the "select a chapter" lede.
- *  Rendered verbatim by P1's static cover (`pages/index.html`) and the live cover view, so
- *  the published cover and the previewed cover are the same artifact. Each consumer wraps
- *  this in its own `<main class="enscribe-body">` + rail + layout. A book with no part yet
- *  says so in place of the lede (#931). */
-export function coverBodyHtml(bookTitle, contentsHtml = '', frontHtml = '', { chapters = true, listed = true } = {}) {
-  // #404/#406: `frontHtml` is the rendered pre-first-part front-region content — it renders on the
-  // cover (the front region's landing page) after the lede, before the contents. '' (the default)
-  // keeps the cover byte-identical for a book with no pre-first-part content.
+/** The book cover's `<main>` body, the same on P1's static cover (`pages/index.html`) and the live cover view, so the
+ *  published cover and the previewed cover are the same artifact: the book's front as the compile of its front part
+ *  wrote it (`front`: its title block, then the words before the first part; frontPage, render-chapter.js), then the
+ *  cover's own lines (the "select a chapter" lede, then the cover's contents), then the book's back the same compile
+ *  wrote (`back`: its licence), in the order the book built as one page shows its front, its body and its back
+ *  (book-navigation.md, "One maker of a book's pages, built and live"). Each consumer wraps this in its own
+ *  `<main class="enscribe-body">` + rail + layout. A book with no part yet says so in place of the lede (#931).
+ *  @param {{ front?: string, contents?: string, back?: string }} written */
+export function coverBodyHtml({ front = '', contents = '', back = '' } = {}, { chapters = true, listed = true } = {}) {
   // #960: "Select a chapter" stands only where the cover shows a list of chapters (`listed`: the chapter list, or the
   // cover's contents); a cover with neither leads on by its "next" link (readingOrder, toc.js).
   const lede = !chapters ? 'This book has no chapters yet.' : (listed ? 'Select a chapter to begin reading.' : '');
-  // A book with no title shows none (book-navigation.md, "A book with no title").
-  const title = bookTitle ? `<book-title>${escapeHtml(bookTitle)}</book-title>` : '';
-  return `${title}${lede ? `<p class="enscribe-book-index-lede">${lede}</p>` : ''}${frontHtml}${contentsHtml}`;
+  return `${front}${lede ? `<p class="enscribe-book-index-lede">${lede}</p>` : ''}${contents}${back}`;
 }
 
 /** Whether a book has a part of any kind but the parts of its lists of references (#764, #994), which hold no chapter

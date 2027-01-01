@@ -34,7 +34,7 @@ import { placesOfRun } from '../interpreter/lib/places.js';
 import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS } from '../core/file-data-keys.js';
 import { assembleMasterDocument, spliceBookInterstitial } from './assemble.js';
 import { pathFromTheTop } from '../core/paths.js';
-import { collectFrontLoose, railsHtml } from './publish-pages.js';
+import { collectFront, railsHtml } from './publish-pages.js';
 import { resolveAssemblyStrict } from '../interpreter/lib/strict-mode.js';
 import { VFile } from 'vfile';
 import { ENSCRIBE_LOADED_SOURCES } from '../core/file-data-keys.js';
@@ -183,7 +183,7 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses, book
   const hrefOf = write
     ? (stem, place = null) => write({ slug: pageSlug, stem, place })
     : (stem, place = null) => withPlace(stem == null ? coverHref(pageSlug) : chapterHref({ stem }, pageSlug), place);
-  return { parts, bookTitle, bookName, registry, marks, places, site: file?.data?.[ENSCRIBE_SITE_PLACES], numbered, stemToIndex, idToStem, hrefOf, bookNav, contents: resolveBookContentsConfig(file), frontLoose: withItsNotes(collectFrontLoose(bookEl), numbered) };
+  return { parts, bookTitle, bookName, registry, marks, places, site: file?.data?.[ENSCRIBE_SITE_PLACES], numbered, stemToIndex, idToStem, hrefOf, bookNav, contents: resolveBookContentsConfig(file), front: withItsNotes(collectFront(bookEl), numbered) };
 }
 
 /**
@@ -277,8 +277,8 @@ export function renderLiveChapterView(model, idx, ctx) {
 
 /**
  * Render the book COVER view (#209) — the empty/root hash route, the live counterpart of
- * P1's `index.html` cover. The SHARED cover body (book-scaffold's coverBodyHtml: book-title
- * hero + lede — so the previewed cover IS the published cover) inside the live chrome rail,
+ * P1's `index.html` cover. The SHARED cover body (book-scaffold's coverBodyHtml: the book's front,
+ * its lede, contents and back — so the previewed cover IS the published cover) inside the live chrome rail,
  * with the masthead marked current (`aria-current="page"`; it self-links to the cover you
  * are on, exactly as P1's renderIndex). No chapter content, no on-this-page rail (matches
  * P1's renderIndex layout).
@@ -286,15 +286,15 @@ export function renderLiveChapterView(model, idx, ctx) {
  * @param {object} model - the buildLiveBook result
  * @returns {string} the mounted cover view HTML (a `<div class="enscribe-layout…">`)
  */
-/** #404: the live cover's FRONT-region content — pre-first-part loose nodes rendered the same
- *  way the static cover renders them (frontPage, from the one compile of them), its links to places written on its tree
- *  with the COVER as the current owner (front→chapter links route to the owning chapter; front→front stays a bare in-page
- *  anchor: liveBookLinks), and the files the cover's page carries (its theme,
- *  where the book has no such words). Neither when no ctx is supplied (older callers) — the cover stays byte-identical. */
-function renderLiveFrontLoose(model, ctx) {
-  if (!ctx?.proc) return { html: '', files: NO_FILES, cited: '' };
-  const front = frontPage(model.frontLoose ?? [], { numbered: model.numbered, links: liveBookLinks(null, model), ...ctx });
-  return { html: front.html, files: front.files, cited: front.cited };
+/** #404: the live cover's front part — the book's `<meta>` and its words before the first part, rendered the same way the
+ *  static cover renders them (frontPage, from the one compile of them: the book's front, its title block and the words,
+ *  and its back, its licence), its links to places written on its tree with the COVER as the current owner (front→chapter
+ *  links route to the owning chapter; front→front stays a bare in-page anchor: liveBookLinks), and the files the cover's
+ *  page carries (its theme, where the book has no such words). None when no ctx is supplied (older callers): no
+ *  compile, no title block. */
+function renderLiveFront(model, ctx) {
+  if (!ctx?.proc) return { front: '', back: '', files: NO_FILES, cited: '' };
+  return frontPage(model.front ?? [], { numbered: model.numbered, links: liveBookLinks(null, model), ...ctx });
 }
 
 export function renderLiveCoverView(model, ctx) {
@@ -314,11 +314,11 @@ export function renderLiveCoverView(model, ctx) {
         depth: contents.depth,
       }))
     : '';
-  const front = renderLiveFrontLoose(model, ctx);
+  const front = renderLiveFront(model, ctx);
   const { prevNext, arrows } = livePageLinks(model, null);
   return withItsFiles(front.files, composeBookBody({
     // The entries the cover's words cite stand hidden after the cover (frontPage, citedEntries), for their previews.
-    rail, content: coverBodyHtml(bookTitle, contentsHtml, front.html, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }) + front.cited,
+    rail, content: coverBodyHtml({ front: front.front, contents: contentsHtml, back: front.back }, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }) + front.cited,
     prevNext, arrows,
     backToTop: bookNav.backToTop ? BACK_TO_TOP_HTML : '',
     bookNav,   // #459 — the cover's chapter rail stands in its side's box too (static≡live, #952)

@@ -58,6 +58,7 @@
 import { ENSCRIBE_ASSETS } from '../../core/file-data-keys.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { discover } from '../../core/walkers/discover.js';
+import { fileOf } from '../../core/content-places.js';
 import { makeErrorNode, injectBodyErrors } from '../lib/error-injection.js';
 import { collectDataNodes } from './library-load.js';
 import { assetWarningWords } from '../handlers/asset.js';
@@ -249,7 +250,8 @@ export function buildAssetIndex(tree, file, options = {}) {
           }
           assets.set(id, { format, file: child.kwargs.src, ...placesOfName(child) });
         } else {
-          assets.set(id, { format, content: datasetPayload(child.content) });
+          // The file its words stand in, where a name in its rows is read from (table-cell-parse.js, dataOf; #1087).
+          assets.set(id, { format, content: datasetPayload(child.content), standsIn: fileOf(child) });
         }
       } else {
         // External (<fig #id src="path" />) vs embedded (<fig #id fmt>base64</fig>):

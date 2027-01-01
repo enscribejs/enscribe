@@ -45,7 +45,7 @@ import { ENSCRIBE_ASSETS } from '../../core/file-data-keys.js';
 import { resolveAssetReference, assetError } from './asset-load.js';
 import { readNamedFile } from '../lib/named-files.js';
 import { fileRole } from '../../core/web-address.js';
-import { placeAt, nameAsRead, fileOfRecord } from '../../core/content-places.js';
+import { placeAt, nameAsRead, fileOfRecord, fileOf } from '../../core/content-places.js';
 import { nameWrittenIn } from '../../core/paths.js';
 
 const DATA_FORMAT_SET = new Set(DATA_TABLE_FORMATS);
@@ -163,7 +163,9 @@ function readDataTable(node, { assets, assetsDir, projectDir, file, readCell }) 
     : [];
   const columnParses = (c) => parseAll || (read.headers != null && parseCols.includes(read.headers[c]));
   const literal = (cell) => ({ text: String(cell) });
-  const cellOf = (cell, parses) => (parses ? { inline: readCell(String(cell), file) } : literal(cell));
+  // A cell's words have no line (their reader gives no field's place; #1098), but they stand in a file, which what is
+  // read from them carries, so a name in them is read from its folder and a message about them names it (#1087).
+  const cellOf = (cell, parses) => (parses ? { inline: readCell(String(cell), file, data.standsIn) } : literal(cell));
   const headers = read.headers ? read.headers.map((cell) => cellOf(cell, parseAll)) : null;
   const rows = read.rows.map((row) =>
     row.map((cell, c) => cellOf(cell, columnParses(c))));
@@ -174,12 +176,13 @@ function readDataTable(node, { assets, assetsDir, projectDir, file, readCell }) 
 /**
  * Where a data table's data comes from, and its format.
  *
- * @returns {{ text: string, format: string, from: string } | { problem: string, kind: string } | null}
- *   `from` names the data in a message ("the file data/yields.csv", "the dataset harvest", "the table"); null when
- *   the table has become the store's asset warning.
+ * @returns {{ text: string, format: string, from: string, standsIn: string } | { problem: string, kind: string } | null}
+ *   `from` names the data in a message ("the file data/yields.csv", "the dataset harvest", "the table"); `standsIn`,
+ *   the file the rows' words stand in, by its one name (#1087): the table's own, the data file it reads, or the file that
+ *   holds a dataset ('' for the main file's own text); null when the table has become the store's asset warning.
  */
 function dataOf(node, word, src, { assets, assetsDir, projectDir, file }) {
-  if (!src) return { text: typeof node.content === 'string' ? node.content : '', format: word, from: 'the table', whose: 'words' };
+  if (!src) return { text: typeof node.content === 'string' ? node.content : '', format: word, from: 'the table', whose: 'words', standsIn: fileOf(node) };
 
   // The form it suggests quotes the value, so that it works for any name (a space in it; an @id, #849).
   const noFormat = (of) => ({
@@ -220,7 +223,7 @@ function dataOf(node, word, src, { assets, assetsDir, projectDir, file }) {
   if (!named) return noFormat(path ?? `the dataset ${id}`);
   // A stored file is read from the folder of the file that declares it (`places`, its name's record; asset-load.js).
   if (path != null) return fromFile(path, nameWrittenIn(fileOfRecord(entry.places), path), named, { file, assetsDir, projectDir, role: fileRole('dataset', 'src') });
-  return { text: entry.content, format: named, from: `the dataset ${id}`, whose: 'dataset' };
+  return { text: entry.content, format: named, from: `the dataset ${id}`, whose: 'dataset', standsIn: entry.standsIn ?? '' };
 }
 
 /**
@@ -229,7 +232,7 @@ function dataOf(node, word, src, { assets, assetsDir, projectDir, file }) {
  */
 function fromFile(name, read, format, { file, assetsDir, projectDir, role }) {
   const got = readNamedFile(read, { file, assetsDir, projectDir, role });
-  if (typeof got.content === 'string') return { text: got.content, format, from: `the file ${name}`, whose: 'file' };
+  if (typeof got.content === 'string') return { text: got.content, format, from: `the file ${name}`, whose: 'file', standsIn: read };
   if (got.missing && got.url) {
     return { problem: `Table: Enscribe did not fetch ${name}: this run does not fetch a web address (every enscribe command but import and import-jats fetches it, and so do a live page and the engine's renderAsync).`, kind: 'table:file' };
   }

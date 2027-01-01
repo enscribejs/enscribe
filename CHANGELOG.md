@@ -283,6 +283,7 @@ a new warning, or after which a script that calls the package must change.
 - A cell of a JSON or YAML table that holds a list or a map is empty, and the table says which row and column. In 0.5.1, it showed the items joined by commas, or "[object Object]".
 - A date in a YAML table shows as you wrote it, `2024-01-01`. In 0.5.1, it showed a date and time in the computer's time zone, a day early west of UTC.
 - A value in quotes in a CSV file can hold a comma, a line break or a doubled quote. In 0.5.1, a line break started a new row.
+- A picture named in a cell of a data table (CSV, TSV, JSON or YAML) is read from the folder of the file its row is written in: the table's own file, the data file it reads, or the file that holds the dataset. A warning about such a cell names that file. In 0.5.1, in a chapter kept in a folder, such a picture was looked for beside the book's main file, and the warning named the main file.
 - A row with more or fewer values than the header row shows as written, with a warning. Every problem with a table's data is reported under the table and in the terminal.
 - A dataset can be kept in a file: `<dataset #harvest src=harvest.csv />`.
 - `+parse-text` and `parse-columns` work on rows from a file or a dataset, and `+parse-text` (or `<config +parse-data-tables />`) formats the header row too: `*Crop*` shows *Crop*. In 0.5.1, they did nothing on such rows.

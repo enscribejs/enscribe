@@ -10,9 +10,9 @@ mechanics build toward*, and hold the mechanics themselves.
 A session reads this file first, with `notes/specs/principles.md` (`CLAUDE.md`). The principles say how
 Ariel decides; this file says what he has decided about the project. A ruling that settles one case is
 written in its spec instead (`principles.md`, "Where a ruling is written"). This file was brought up to
-31 December 2026: "The order of the work", "How far import and export go", "Rare cases and missing
-warnings" and "Executable code" are the decisions of December, and the website's page addresses follow
-the decision of 29 December.
+1 January 2027: "The order of the work", "How far import and export go", "Rare cases and missing
+warnings" and "Executable code" are the decisions of December, the website's page addresses follow
+the decision of 29 December, and its settings the rule of 31 December.
 
 ## The order of the work (December 2026)
 
@@ -266,6 +266,11 @@ site is not a scholarly document, so there is no JATS projection.
   and the sidebar/top bar render through the shared #226 list builder — not parser-level list reuse.
 - **Brand and chrome.** The top-bar name and the icon come from `<meta>` (title + icon) — no in-header
   `<title>`/`<icon>` tags. `<footer src>` is site-wide, set once in the master.
+- **Settings.** Each page of a website is its own document, and the website's main file reaches its
+  pages (31 December; reply 39-114). A setting of the main file holds on every page that does not set
+  it, and a page's own wins. Four settings hold for the whole website only: `sidebar`, `repo`,
+  `editable` and `theme-variant`. A page that sets one is told, and its value is not used
+  (`master-document.md`, "A website's settings reach its pages"; `principles.md`, principle 9).
 - **Routing.** Client-side `?page=slug`, with the browser's back/forward buttons working via history.
   Enscribe ships its **own small router** in this style; when attoweb's router is published as its own
   project, the website can lean on it.

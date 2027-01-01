@@ -22,7 +22,10 @@
 //        the inner content, so the scaffold is stripped from the render before compare (and the document
 //        itself is NOT stripped when the golden is a full `<article>/<book>` document — symmetric; the
 //        page's layout is stripped either way). The page's files at its head, such as the fonts'
-//        `<link>`, are item 5.
+//        `<link>`, are item 5. A book is written as its pages are (ENSCRIBE_BOOK_PAGE): its reading
+//        interface — the chapter list, "On this page", the links and arrows at a chapter's foot — is
+//        the page's frame, as the page's layout is, and a book's example holds the book alone
+//        (book-navigation.md, "A book built as one file").
 //     2. Insignificant whitespace — the HTML whitespace model: runs of whitespace collapse to one
 //        space; whitespace BETWEEN tags and immediately inside BLOCK elements is removed (a browser
 //        ignores it). Whitespace inside `<pre>`/`<code>` is PRESERVED (significant), and whitespace
@@ -57,7 +60,9 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { VOCABULARY } from '@enscribejs/ehtml';
+import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { ENSCRIBE_BOOK_PAGE } from '../src/core/file-data-keys.js';
 
 const proc = buildEnscribePipeline({});
 
@@ -135,7 +140,7 @@ export const isPlaceholder = (h) => {
 // with them switched off. The address an author wrote is in both. A file holds one <config> (master-document.md,
 // §<config>), so an example of <config>'s own entry, which is that one, is rendered alone: it holds no heading.
 export const renderSource = (source, element) =>
-  String(proc.processSync(element === 'config' ? source : `<config heading-links=false />\n\n${source}`));
+  String(proc.processSync(new VFile({ value: element === 'config' ? source : `<config heading-links=false />\n\n${source}`, data: { [ENSCRIBE_BOOK_PAGE]: true } })));
 
 // Examples FLAGGED for maintainer decision — a genuine render-vs-golden "which side is right"
 // question (a latent #277 that needs a call, not a silent re-baseline), each tracked as its own

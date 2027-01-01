@@ -110,7 +110,7 @@ export async function run_tests() {
     // A number of three figures stands in the margin too, apart from the words, in the narrowest theme as in the default.
     writeFileSync(join(dir, 'many.emd'), MANY);
     for (const theme of ['default', 'compact']) {
-      const r2 = spawnSync(process.execPath, [CLI, 'render', join(dir, 'many.emd'), ...(theme === 'default' ? [] : ['--theme', theme])], { encoding: 'utf8' });
+      const r2 = spawnSync(process.execPath, [CLI, 'render', join(dir, 'many.emd'), ...(theme === 'default' ? [] : [`--theme=${theme}`])], { encoding: 'utf8' });
       assert.equal(r2.status, 0, r2.stderr);
       writeFileSync(join(dir, `many-${theme}.html`), r2.stdout);
       const p = await browser.page(false); await p.setViewport({ width: 900, height: 900 }); await p.goto(pathToFileURL(join(dir, `many-${theme}.html`)).href);

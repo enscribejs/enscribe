@@ -262,7 +262,7 @@ c`;
     // The <config +toc> listing (built through entryLabel), with the note at the foot.
     const listing = (render('<config +toc />\n\n' + ARTICLE_NOTE).match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0];
     assert.ok(/<a href="#sec:one">A heading<\/a>/.test(listing), `#791: the <config +toc> listing names the heading by its title alone: ${listing.match(/#sec:one">[^<]*/)?.[0]}`);
-    for (const [what, opts] of [['a note at the foot', { toc: true }], ['a note in the margin', { toc: true, notePosition: 'margin' }]]) {
+    for (const [what, opts] of [['a note at the foot', { toc: true }], ['a note in the margin', { toc: true, settings: { 'note-position': 'margin' } }]]) {
       const html = render(ARTICLE_NOTE, opts);
       const nav = (html.match(/<nav class="enscribe-toc[^"]*"[\s\S]*?<\/nav>/) || [''])[0];
       assert.ok(nav, `#791 (${what}): the contents listing is emitted`);

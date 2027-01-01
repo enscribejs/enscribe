@@ -8,7 +8,7 @@ This follows the core split: semantics live in the tree (a note is a note), and 
 
 ## Selecting it
 
-A **document-level render option**, `note-position` — set as the `notePosition` render option or per document via `<config note-position=…>` (the option wins, mirroring `theme`). It reuses the existing reserved `note-position` config key. Values: **`bottom`** (default — today's foot-of-document footnotes) and **`margin`**. It's a whole-document mode — every note renders in the margin, but one that says its own place (`<note position=foot>`, `position=end`), which keeps it, since a tag's own setting wins over its document's (`note.md`, "Document-level note-position") — not a per-note marking.
+A **document-level render option**, `note-position` — set per document via `<config note-position=…>`, or for one run on the command line (`--note-position=margin`) or by a program (`settings`), which wins (`master-document.md`, "The command line's settings"). It reuses the existing reserved `note-position` config key. Values: **`bottom`** (default — today's foot-of-document footnotes) and **`margin`**. It's a whole-document mode — every note renders in the margin, but one that says its own place (`<note position=foot>`, `position=end`), which keeps it, since a tag's own setting wins over its document's (`note.md`, "Document-level note-position") — not a per-note marking.
 
 ## Layout and render
 

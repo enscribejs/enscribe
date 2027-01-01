@@ -516,7 +516,6 @@ function extractDslSource(el) {
     .join('');
 }
 
-
 /**
  * Static-mode emit: walk the hast tree and replace each of this DSL's contract
  * elements with a raw node carrying the build-time-rendered SVG (marked by its

@@ -1,10 +1,11 @@
 // Self-saving single-file document — pure unit test (#351).
 //
 // SAVE serializes the edited source back into the single-file vessel by reusing its EXACT structure:
-// swap ONLY the `<template id="enscribe-source">` content, touch nothing else. The load-bearing property
-// is proved byte-exactly here: since emitSingleFileShell embeds the source ONLY in that template, saving
-// vessel-A with source B must produce EXACTLY emitSingleFileShell(source: B) — i.e. the asset-delivery
-// mode (inlined vs CDN), the chrome, and the bootstrap are all preserved untouched. (The in-browser
+// set ONLY the `<template id="enscribe-source">` content, in a copy of the page's tree as it was loaded, and
+// touch nothing else (design-page-from-its-own-tree-1.md, step 7). The load-bearing property is proved here
+// on the page as the browser holds it: since emitSingleFileShell embeds the source ONLY in that template,
+// saving vessel-A with source B must give EXACTLY vessel-B as the browser holds it (`asWritten`) — i.e. the
+// asset-delivery mode (inlined vs CDN), the chrome, and the bootstrap are all preserved untouched. (The in-browser
 // snapshot + write path — File System Access / download + reopen self-render — is Tier-2 in
 // packages/cli/test/delivery-browser.mjs, exercised in a real headless browser.)
 //
@@ -29,8 +30,9 @@ const SRC_TRICKY = '<meta type=article />\nA & B < C > D; </template> </script> 
 // the swap — the point is that whatever chrome the vessel carries is preserved verbatim across a save.
 // CRUCIAL regression guard: the engine bytes here CONTAIN the literal `<template id="enscribe-source">`,
 // exactly as the REAL bundle does (it carries emitSingleFileShell's own source). The inlined engine sits
-// in a <script> AFTER the real template, so a naive first/last-index search would target the wrong copy
-// and corrupt the file. The byte-exact assertions below fail loudly if the swap ever hits the engine copy.
+// in a <script> AFTER the real template; those words are no element, and Save finds the template by its place
+// in the tree. The assertions below compare the whole saved page, so they fail loudly if the swap ever hits the
+// engine copy.
 const INLINE = {
   engine: 'window.enscribe = {}; /* the bundle carries emitSingleFileShell: <template id="enscribe-source"> */',
   defaultCss: 'body{color:#111}',
@@ -231,6 +233,9 @@ export async function run() {
       'in its text too, the script stands before the template');
     const saved = serializeSavedFile(page, SRC_B);
     assert.strictEqual(sourceIn(saved), SRC_B, 'the edited source is saved in the template');
+    const scriptedB = emitSingleFileShell({ source: SRC_B, title: 'Doc', editable: true })
+      .replace('</head>', '<script>/* a script of the page\'s own, in its head */</script>\n</head>');
+    assert.strictEqual(saved, asWritten(scriptedB), 'only the embedded source changed, the script in its head kept');
     assert.ok(saved.includes('a script of the page\'s own, in its head'), 'the page\'s own script stays');
     console.log('PASS: #351 — serializeSavedFile finds the template by its place, also behind a script in the head');
   }

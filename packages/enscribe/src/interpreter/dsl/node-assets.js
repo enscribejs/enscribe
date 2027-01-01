@@ -147,8 +147,9 @@ export function renderAbcStatic(source, mark = {}) {
  * Mark a drawing on its `<svg>` element, in the tree it was drawn in: the static class, the diagram's id, and a
  * `viewBox` made from its width and height where it has none, so a figure can scale it to its column (default.css,
  * `figure > svg`; #894). abcjs's root <svg> carries no class or id of its own (verified), so this adds attributes and
- * merges none. They stand first, before the attributes abcjs wrote, which keep their order and their case: the page
- * writes the drawing as it always has.
+ * merges none; were it to carry one, the mark's would stand, as it did when the mark was spliced before it. They stand
+ * first, before the attributes abcjs wrote, which keep their order and their case: the page writes the drawing as it
+ * always has.
  * @param {Element} svg
  * @param {{ id?: string|null, className?: string|null }} mark
  */
@@ -162,5 +163,6 @@ function markDrawing(svg, { id = null, className = null }) {
   if (className) svg.setAttribute('class', className);
   if (id != null) svg.setAttribute('id', String(id));
   if (viewBox) svg.setAttribute('viewBox', viewBox);
-  for (const [name, value] of own) svg.setAttribute(name, value);
+  // The mark stands: an attribute abcjs wrote under the same name (none today) does not take its place.
+  for (const [name, value] of own) if (!svg.hasAttribute(name)) svg.setAttribute(name, value);
 }

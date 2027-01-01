@@ -1043,7 +1043,7 @@ export function run() {
       '`<note placement=foot position=margin>`: two places are given; the note is placed by `placement=foot`, and `position=margin` is not used.',
     ]], 'two places: `placement` is followed, as it always was, and the run says which');
     assert.deepEqual(placeOf('A claim<note placement=margn | A typo.>.'), [{ position: 'margn' }, [
-      '<note placement="margn">: unknown note placement — expected one of: end, foot, margin. Placing at end.',
+      '`<note placement=margn>`: `margn` is not a place of a note (end, foot, margin), so it sets nothing: the note goes where the document\'s notes go.',
     ]], 'a word that names no place is said by the name written, and kept, so lower writes it back');
     const target = gate('See <xref target=sec:a>.');
     assert.deepEqual([target.node.atRefs, target.node.kwargs.target, target.said], [['sec:a'], undefined, []], '`target=` is read as `@`');

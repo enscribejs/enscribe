@@ -941,14 +941,16 @@ values and meaning as in `<config>`: `enscribe render paper.emd --number-section
 
 One function answers every reader of a setting: `settingAt` (`packages/enscribe/src/interpreter/lib/config-helpers.js`),
 asked with the node the setting governs, and `readSettingBool` for a switch. It asks, nearest first, the run's settings
-(the command line's or a program's, `ENSCRIBE_RUN_SETTINGS`), the document's own, then, on a page of a website, the
-website's main file's. The nearer place still to come, a tag's own setting, is asked there as it is built, so that no
+(the command line's or a program's, `ENSCRIBE_RUN_SETTINGS`), the document's own, in a minipage's contents the box's (its
+tag's own over its document's, `ENSCRIBE_BOX_SETTINGS`; `minipage.md`, "What a minipage takes on its tag"), then, on a
+page of a website, the website's main file's. The nearer place still to come, a tag's own setting, is asked there as it is built, so that no
 reader changes with it. No reader inside a run decides on its own where a setting comes from: a page's look (its theme
 and text width, in its head: `documentTokensCss`, `lib/document-tokens.js`), its `wide` and where its notes stand are
 read through it too. One reader reads the parse tree itself, by necessity: `strict-mode` chooses how the source is read,
 so `detectStrictMode` (`lib/strict-mode.js`) reads it before the run, by the same order: the run's mode, else the
 document's own (the first mode stands), else on a page of a website the main file's (`resolveAssemblyStrict`, the
-page's one reading). The settings gear writes into the `<config>` whose setting stands (`settings.md`, "How it
+page's one reading). A minipage's words are read in its document's mode: `resolveAssemblyStrict`, given that mode, reads
+them, as it reads a part of a book. The settings gear writes into the `<config>` whose setting stands (`settings.md`, "How it
 applies").
 
 ## Outputs

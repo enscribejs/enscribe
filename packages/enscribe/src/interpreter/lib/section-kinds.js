@@ -203,12 +203,12 @@ export function titleOfMeta(meta) {
 export const TITLE_OUTSIDE_RULE = 'meta:title-outside';
 /** What the run says of a `<title>` outside `<meta>`, at the tag. */
 export const TITLE_OUTSIDE = 'a <title> outside <meta> is no title, so it is shown as typed. Write the title inside <meta>.';
-/** What the run says of an `<article>` or a `<book>` with words after its bar, at the tag. */
-export const barIsNoTitle = (tagname) => `the words after the bar of <${tagname}> are not the document's title, so the tag is shown as typed. `
-  + 'Write the title inside <meta>.';
-/** What the run says of an `<article>` or a `<book>` written around words, `<article>…</article>`, at the tag. */
-export const wrapIsNoTitle = (tagname) => `the words inside <${tagname}> and </${tagname}> are not the document's title, so the tag is shown as `
-  + 'typed around them. Write the title inside <meta>.';
+/** What the run says of an `<article>` or a `<book>` an author writes, at the tag, in any of its forms: the one sentence
+ *  that the kind is the `<meta>`'s (reply 42-106; Ariel, 31 December 2026: there are no `<article>` or `<book>` blocks). */
+export const KIND_OUTSIDE_RULE = 'meta:kind-outside';
+/** The sentence of KIND_OUTSIDE_RULE. */
+export const kindIsTheMetas = (tagname) => `<${tagname}> is no tag to write: a document's kind is its <meta>'s, as <meta ${tagname}>, so the tag is `
+  + 'shown as typed.';
 /** The kind of what the run says of a part titled by its entry and by its own file's `<meta>`. */
 export const SECOND_TITLE_OF_A_PART_RULE = 'assembly:second-title';
 /** What the run says of it, at the file's `<meta>`: the entry's title stands. */

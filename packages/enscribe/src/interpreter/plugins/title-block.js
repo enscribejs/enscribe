@@ -19,10 +19,11 @@ import { isEnscribeTag } from '../../core/tag.js';
 import { markAsTyped, isShownAsTyped } from '../../core/as-typed.js';
 import { ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../../core/file-data-keys.js';
 import { titleBlockOf } from '../lib/classify-doc-type.js';
-import { isTitleTag, titlesOutsideMeta, titleLinesAsTags, titleOfMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, barIsNoTitle, wrapIsNoTitle } from '../lib/section-kinds.js';
+import { isTitleTag, titlesOutsideMeta, titleLinesAsTags, titleOfMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, kindIsTheMetas, KIND_OUTSIDE_RULE } from '../lib/section-kinds.js';
 import { plainWords } from '../lib/plain-words.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { firstOnes, sayNotUsed } from '../../core/first-stands.js';
+import { NO_CLOSING_TAG } from '../../parser/from-markdown.js';
 
 const SECOND_TITLE_RULE = 'meta:second-title';
 const FIELD_TWICE_RULE = 'meta:field-twice';
@@ -36,19 +37,29 @@ const ONE_OF_EACH = new Set((VOCABULARY.meta?.content?.shape ?? [])
   .filter((field) => field.multiple !== true && !/title$/.test(field.element) && field.element !== 'abstract')
   .map((field) => field.element));
 const isPart = (node) => isEnscribeTag(node, 'book-part');
-/** An `<article>` or a `<book>` written with words, after its bar (`<article | Tea>`) or around them
- *  (`<article>…</article>`): words that were once its title. Not one already shown as typed. */
-const isTitledByWords = (node) => (isEnscribeTag(node, 'article') || isEnscribeTag(node, 'book'))
-  && Array.isArray(node.content) && node.content.length > 0 && !isShownAsTyped(node);
+const KINDS_AS_TAGS = ['article', 'book'];
+/** The `<article>`s and `<book>`s an author wrote, anywhere in the tree, not one shown as typed already: at this step,
+ *  before the structuring makes its own, every one is the author's. One written as an opener alone, `<article #x>`, the
+ *  reader left open (its flag, with NO_CLOSING_TAG): it is the author's too, and its closer was never to come. */
+function writtenArticlesAndBooks(node, found = []) {
+  for (const child of [...(node?.children ?? []), ...(Array.isArray(node?.content) ? node.content : [])]) {
+    const written = isEnscribeTag(child, KINDS_AS_TAGS)
+      || (child?.type === 'enscribeTagError' && child.error === NO_CLOSING_TAG && KINDS_AS_TAGS.includes(child.tagname));
+    if (written && !isShownAsTyped(child)) found.push(child);
+    writtenArticlesAndBooks(child, found);
+  }
+  return found;
+}
 
 /** @returns {(tree: import('mdast').Root, file: import('vfile').VFile) => void} */
 export function enscribeTitleBlock() {
   return (tree, file) => {
-    // An <article> or a <book> with words keeps them, shown as typed, in a box's words too, so that the structuring of
-    // the box's run leaves none out (article-structuring.js).
-    for (const tag of (tree.children ?? []).filter(isTitledByWords)) {
+    // Every <article> and <book> an author writes is shown as typed, with the one sentence that the kind is the
+    // <meta>'s (reply 42-106; there are no <article> or <book> blocks): its words stay, shown with it, in a box's words
+    // too, so that no structuring leaves them out.
+    for (const tag of writtenArticlesAndBooks(tree)) {
       markAsTyped(tag);
-      file?.message?.(tag.form === 'long' ? wrapIsNoTitle(tag.tagname) : barIsNoTitle(tag.tagname), tag, TITLE_OUTSIDE_RULE);
+      file?.message?.(kindIsTheMetas(tag.tagname), tag, KIND_OUTSIDE_RULE);
     }
     if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) return;
     for (const title of titlesOutsideMeta(tree.children ?? [], isPart)) {

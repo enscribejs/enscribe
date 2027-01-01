@@ -121,7 +121,8 @@ What the run says, at the tag:
   `<article> is no tag to write: a document's kind is its <meta>'s, as <meta article>, so the tag is shown as typed.`
   (kind `meta:kind-outside`); before, words after its bar or inside it were taken as the title, and lost where the
   `<meta>` gave one. One in a line of text is not read there: the reader shows it as typed and says so, in its own words
-  (`enscribe:not-read`; `shorthand-syntax.md`, "What each place reads");
+  (`enscribe:not-read`; `shorthand-syntax.md`, "What each place reads"). One in a box is shown as typed and not said:
+  a box's run keeps its warnings (#958);
 - a part titled in two places, at its file's `<meta>`: `this part's title is "One", from its entry, so the title its own
   file gives is shown as typed. Write the title in one of the two places.` (kind `assembly:second-title`).
 

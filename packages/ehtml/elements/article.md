@@ -178,6 +178,8 @@ that a document's kind is its `<meta>`'s (kind `meta:kind-outside`; the project 
   gave one.
 - `<article>` in a line of text: the reader does not read it there; it shows it as typed and says so in its own words
   (`enscribe:not-read`; `shorthand-syntax.md`, "What each place reads").
+- `<article>` in a box (`<minipage>`): shown as typed, but the run does not say it, because a box's words are read in a
+  run of its own whose warnings are lost with it (#958).
 
 An `<article>` gives the document no title: a title is written in its `<meta>` and only there (`title.md`, "A title is
 written in one place"). Its kind is `<meta>`'s first word or its `type=`: `<meta article>`, `<meta type=article>`, or

@@ -13,9 +13,8 @@
 //                  <subtitle> inside <meta> becomes <article-subtitle>.
 //   Both elements stay inside <meta> after promotion.
 //
-// No title from an <article>: a title is written in <meta> and only there (title.md, "A title is written in one place").
-//   An <article> with words, after its bar or around them, is shown as typed (title-block.js); one with none is left
-//   out of the body.
+// No <article> from the author: every one written is shown as typed (title-block.js; reply 42-106), so the structuring
+//   makes the one <article> of an article from its <meta>.
 //
 // Region classification for slice 1:
 //   front  → <meta> (if present)
@@ -137,16 +136,6 @@ function promoteTitles(metaNode) {
 }
 
 /**
- * An `<article>` the author wrote at the top level, which the structuring leaves out of the body: it gives no title (a
- * title is written in `<meta>` and only there; title.md, "A title is written in one place"), and one written with words
- * after its bar is shown as typed where it stands (title-block.js), so it is no such tag. Null when there is none.
- *
- * @param {Array} children - root.children before structuring
- * @returns {object|null}
- */
-const explicitArticleOf = (children) => children.find((c) => isEnscribeTag(c, 'article') && !isShownAsTyped(c)) ?? null;
-
-/**
  * @returns {(tree: import('mdast').Root) => void}
  */
 export function enscribeArticleStructuring() {
@@ -175,6 +164,8 @@ export function enscribeArticleStructuring() {
     // resolved once upstream (enscribeDocTypeResolve → file.data), says which.
     const docType = file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article';
     const bookDocument = docType === 'book' || docType === 'book-part';
+    // A <book> at the root is the one book-structuring made: every one an author wrote is shown as typed before it
+    // runs (title-block.js).
     const bookRoot =
       children.some((c) => isEnscribeTag(c, 'book') && !isShownAsTyped(c)) ||
       children.some((c) => isBookPartTag(c) && (bookDocument || bookPartType(c) !== 'appendix'));
@@ -207,9 +198,6 @@ export function enscribeArticleStructuring() {
       promoteTitles(metaNode);
     }
 
-    // An <article> the author wrote is left out of the body; it gives no title.
-    const explicitArticleTag = explicitArticleOf(children);
-
     // #578: a settings block is in no region — taken out before the partition (so it is never back
     // matter and ends nothing), and set at root after <article>.
     const { configuration, rest: content } = takeOutConfiguration(children);
@@ -236,7 +224,6 @@ export function enscribeArticleStructuring() {
     const isAppendix = (node) => isBookPartTag(node) && bookPartType(node) === 'appendix';
     for (const [i, node] of items.entries()) {
       if (node === metaNode) continue; // goes to front
-      if (node === explicitArticleTag) continue; // structural tag, not body
       if (isEnscribeTag(node, 'data')) {
         dataSiblings.push(node); // extracted to root level
       } else if (isBookPartTag(node) && bookPartType(node) === 'appendix') {

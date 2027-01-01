@@ -1732,7 +1732,8 @@ function mapNode(n, at) {
   }
   // A tag shown as typed where it has no meaning (core/as-typed.js): written as the page shows it, with what it holds;
   // the run said why when it read the document.
-  if (isShownAsTyped(n)) return mapNodes(typedEcho(n), at);
+  // (An opener left open that is so marked is a flag, and written as typed with the flags: contentOf.)
+  if (n.type === 'enscribeTag' && isShownAsTyped(n)) return mapNodes(typedEcho(n), at);
   // In the flow after a part (an article's appendix, a book's chapter), a title, subtitle, author or <meta>
   // is the part's.
   if (at.doc.partOpen && !at.nested && !at.inMeta) refusePartMeta(n, at.doc.partOpen, at);

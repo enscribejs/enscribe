@@ -126,12 +126,12 @@ export const ENSCRIBE_LISTED_ADDRESSES   = 'enscribeListedAddresses';
 export const ENSCRIBE_MINIPAGE_SUBRUN    = 'enscribeMinipageSubrun';
 export const ENSCRIBE_MINIPAGE_DEPTH     = 'enscribeMinipageDepth';
 // #318: the render-time `<a {slug}>` internal-link resolver. The website BUILDER (static or live)
-// injects a `(slug, { empty }) => { href, label } | { broken, label }` function here BEFORE a page
-// renders; the compiler runs it over the in-memory hast `<a data-page-slug>` markers just before
-// serialization (resolvePageSlugLinksInTree), so the SAME mechanism serves both surfaces and no HTML
-// is re-parsed (the scheme — `.html` path vs `?page=` route — lives in the injected resolver, the one
-// output difference per website.md). Absent → the marker is left for a (non-website) caller, byte-
-// identical to a document with no website resolver.
+// injects a `(slug, { empty, place }) => { href, label, said?, kind? } | { broken, label, said?, kind? }` function here
+// BEFORE a page renders (siteLinks, the one link layer); the compiler runs it over the in-memory hast
+// `<a data-page-slug>` markers just before serialization (resolvePageSlugLinksInTree), and says what it says at the link,
+// so the SAME mechanism serves every surface and no HTML is re-parsed. Its `href` is a `?page=` route, which each surface
+// writes as its own address (website.md, "One link layer, every surface"). Absent → the marker is left for a
+// (non-website) caller, byte-identical to a document with no website resolver.
 export const ENSCRIBE_PAGE_LINK_RESOLVER = 'enscribePageLinkResolver';
 // A link to a place (spec-internal-links.md, "A link to a place"). ENSCRIBE_PLACES: the run's places, what a link `#place`
 // can land on: each chapter's, by the chapter's address (null outside every chapter, and for a page that has none), as

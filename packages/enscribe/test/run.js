@@ -38,6 +38,7 @@ import { run as runCiteProseTypography } from './cite-prose-typography.test.js';
 import { run as runCiteMarkAfter } from './cite-mark-after.test.js';
 import { run as runNotes } from './plugins/notes.test.js';
 import { run as runNotePlacement } from './plugins/note-placement.test.js';
+import { run as runEmptyList } from './lib/empty-list.test.js';
 import { run as runNoteHomelessHome } from './note-homeless-home.test.js';
 import { run as runLibraryLoad } from './plugins/library-load.test.js';
 import { run as runCitationJsInPart } from './citation-js-in-part.test.js';
@@ -265,6 +266,7 @@ const suites = [
   ['cite-mark-after',              runCiteMarkAfter],    // #964: a mark right after a citation curls as after a word
   ['plugins/notes',                runNotes],
   ['plugins/note-placement',        runNotePlacement],
+  ['lib/empty-list',                runEmptyList],
   ['note-homeless-home',           runNoteHomelessHome],
   ['plugins/library-load',         runLibraryLoad],
   ['citation-js-in-part',          runCitationJsInPart],

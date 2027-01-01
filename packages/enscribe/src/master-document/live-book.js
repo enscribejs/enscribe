@@ -26,7 +26,7 @@
 // at navigate time, via `idToStem` (anchor → owning-chapter stem, built from the harvested registry).
 
 import { toHtml } from 'hast-util-to-html';
-import { buildChapterRail, buildCombinedNav, buildOnThisPage, buildContentsListing, bookPageLinks } from '../interpreter/lib/toc.js';
+import { bookRails, buildContentsListing, bookPageLinks } from '../interpreter/lib/toc.js';
 import { harvestXrefRegistry } from '../interpreter/lib/xref-registry.js';
 import { chapterPage, frontPage, withItsFiles, NO_FILES, isMarginBook, withItsNotes } from './render-chapter.js';
 import { bookPlaceLinks, withPlace } from './cross-page-links.js';
@@ -34,7 +34,7 @@ import { placesOfRun } from '../interpreter/lib/places.js';
 import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS } from '../core/file-data-keys.js';
 import { assembleMasterDocument, spliceBookInterstitial } from './assemble.js';
 import { pathFromTheTop } from '../core/paths.js';
-import { collectFrontLoose } from './publish-pages.js';
+import { collectFrontLoose, railsHtml } from './publish-pages.js';
 import { resolveAssemblyStrict } from '../interpreter/lib/strict-mode.js';
 import { VFile } from 'vfile';
 import { ENSCRIBE_LOADED_SOURCES } from '../core/file-data-keys.js';
@@ -225,22 +225,11 @@ function liveChapterPage(part, model, ctx, links = null) {
  * @param {object} ctx - { proc, file }
  * @returns {string} the mounted chapter view HTML (a `<div class="enscribe-layout…">`)
  */
-/** The live chapter rail, gated on chapter-nav and threaded with chapter-nav-depth (#221). Chapter
- *  links lead where the book's `hrefOf` says: the `?[page&]chapter=<stem>` route, or on a built page's editor the
- *  chapter's page; at navDepth≥2 a section link is the owning chapter's address + `#<id>` (a cross-chapter section
- *  link, not a bare hash). Returns '' when chapter-nav is off. */
-function liveRail(parts, activeId, home, bookNav, hrefOf) {
-  if (!bookNav.chapterNav || parts.length === 0) return '';   // a book with no part yet draws no empty list (#931)
-  const sHref = (p, s) => hrefOf(p.stem, s.id);
-  // #459 part 2: combined mode returns the ONE expanding nav (absorbs on-this-page); the caller passes
-  // no on-this-page rail. Section links are the owning chapter's route + `#<id>`, exactly as depth>=2.
-  if (bookNav.combined) {
-    const nav = buildCombinedNav(parts, (p) => hrefOf(p.stem), activeId, home, { sectionHref: sHref, bookNav });
-    return nav ? toHtml(nav) : '';
-  }
-  const opts = bookNav.chapterNavDepth >= 2 ? { navDepth: bookNav.chapterNavDepth, sectionHref: sHref } : {};
-  return toHtml(buildChapterRail(parts, (p) => hrefOf(p.stem), activeId, home, opts));
-}
+/** A chapter's and a section's addresses in the live book, its one difference from the built pages
+ *  (book-navigation.md, "One maker of a book's pages, built and live"): where the book's `hrefOf` says, the
+ *  `?[page&]chapter=<stem>` route, or on a built page's editor the chapter's page; and a section the owning chapter's
+ *  address + `#<id>` (a cross-chapter section link, not a bare hash). */
+const liveAddresses = (hrefOf) => ({ chapterHref: (p) => hrefOf(p.stem), sectionHref: (p, s) => hrefOf(p.stem, s.id) });
 
 /** The live book's addresses for the book's step for a link to a place in another chapter (bookPlaceLinks), which the
  *  compile writes on the chapter's tree: the owning chapter's address and the place (`hrefOf`: the route
@@ -274,9 +263,7 @@ export function renderLiveChapterView(model, idx, ctx) {
   const content = chapter.html + chapter.cited;
   // cover off → the masthead 'home' points at the first chapter (the landing), not the cover.
   const home = { href: hrefOf(bookNav.cover ? null : parts[0].stem), title: bookName };
-  const rail = liveRail(parts, part.id, home, bookNav, hrefOf);
-  const onThisPageNav = (!bookNav.combined && bookNav.onThisPage) ? buildOnThisPage([part]) : null; // #248 (#459 part 2: absorbed when combined)
-  const onThisPage = onThisPageNav ? toHtml(onThisPageNav) : '';
+  const { rail, onThisPage } = railsHtml(bookRails(parts, part, home, bookNav, liveAddresses(hrefOf)));
   const { prevNext, arrows } = livePageLinks(model, part);
 
   // The files the chapter's words need, around it (withItsFiles), as on its built page (book-navigation.md, "What a
@@ -313,7 +300,7 @@ function renderLiveFrontLoose(model, ctx) {
 export function renderLiveCoverView(model, ctx) {
   const { parts, bookTitle, bookName, bookNav, contents, hrefOf } = model;
   const home = { href: hrefOf(null), title: bookTitle, current: true };   // the cover's own link needs no name
-  const rail = liveRail(parts, null, home, bookNav, hrefOf);
+  const { rail } = railsHtml(bookRails(parts, null, home, bookNav, liveAddresses(hrefOf)));
   // #226: a `<config toc>` book renders its whole-book contents overview on the cover view —
   // the live counterpart of the separate-pages cover, structurally identical (static≡live),
   // differing only in href form: chapter → the `?chapter=<stem>` route, section → the owning

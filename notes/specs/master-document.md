@@ -688,8 +688,11 @@ Site chrome is minimal and mostly metadata:
   page around them, so no layout, no `<main>` (a page has one, the one that holds its text, `page-columns.md`) and
   none of the head's assets (the page's head has them). One function makes the footer for the built site, the live
   copy and a one-file copy of a page (`makeFooter`, `master-document/site-footer.js`; `design-one-site-maker-1.md`,
-  step 1): it asks whether the main file's footer is a file of the site, reads it by the one reading, renders it, has
-  the shell finish its links, keeps its blocks (`siteFooter`), and says what it holds of a page. Each shell gives it
+  step 1): it asks whether the main file's footer is a file of the site, reads it by the one reading, renders it with
+  its links written as the shell writes an address, keeps its blocks, and says what it holds of a page, each asked of
+  the footer's own trees (`footerOf`; `design-page-from-its-own-tree-1.md`, step 5): the blocks are the written
+  tree's article's, written, and what belongs to a page is asked of the tree its run numbered, where each part
+  stands. Each shell gives it
   only what is its own: how it reads a file (the disk, a fetch, the files a copy carries), how it writes a link from
   where the footer stands, and where a message goes. One function composes the frame both shells draw, the bar, the
   sidebar, the content and the footer (`composeWebsiteShell`, `website-nav-asset.js`). The live build copies the
@@ -711,10 +714,12 @@ Site chrome is minimal and mostly metadata:
     files it reads, shows and links to, and makes a picture in PDF it shows, where the live page asks for them,
     as it holds a page's. What belongs to
     a page and not to the site is shown as the footer's file renders alone, on both shells, and the run says so
-    in one line: a heading, a note, or a numbered figure, table, equation or statement keeps the address the
-    footer gives it, which a page can give its own too (the footer's first note is `note-1`, as a page's is),
-    and a heading enters no page's contents list; a diagram is drawn only on a page that draws one of its
-    kind. The footer's file is read in its own folder, as a page's files are. Its page warning shows where the file is
+    in one line: a heading (a section, at any of its three levels), a note, or a figure, table, equation or statement with an address
+    (what the numbering counts, `NUMBERED_TAGNAMES`, whatever its address: `#logo` as `#fig:logo`) keeps the
+    address the footer gives it, which a page can give its own too (the footer's first note is `note-1`, as a page's
+    is), and a heading enters no page's contents list; a diagram is drawn only on a page that draws one of its
+    kind. Before, patterns over the footer's HTML found these, and missed a figure or a formula whose address has no
+    prefix (`#logo`, `#energy`) and a heading below the first level (`##`, `###`). The footer's file is read in its own folder, as a page's files are. Its page warning shows where the file is
     not read:
     - where the main file names it by a web address: the footer is a part of the site, and a part is not read
       from the web ("A part is a file of the project"; the one answer, `webAddressAnswer('part')`, and the rule's

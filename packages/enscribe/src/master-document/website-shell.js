@@ -100,26 +100,6 @@ const shellBodyScripts = createLazyAsset(() =>
   `<script>${WEBSITE_DROPDOWN_JS}</script>\n` +
   `<script>${SETTINGS_PANEL_JS}</script>`);   // #430: the reader-tier gear (static delivery)
 
-// The external-DSL contract marker the diagram handler emits on every diagram's `<pre>` container,
-// regardless of render mode (the value is the DSL's registry name). collectDslNames reads it back
-// from a rendered page to learn which DSLs it uses; the value space is the lowercase [a-z0-9-] of a
-// registry name. It counts only as an attribute of a tag: a page that shows the marker in a listing holds
-// no diagram, and there the tag's `<` is written `&lt;` or `&#x3C;`.
-const DSL_MARKER_RE = /<[a-z][^<>]*\sdata-enscribe-dsl="([a-z0-9-]+)"/gi;
-
-/**
- * Collect the `data-enscribe-dsl` marker names present in a rendered content fragment (#298). The marker
- * is mode-independent contract markup — it is present whether or not the live runtime is loaded — so
- * scanning the rendered body is the canonical "does this page use mermaid/abc" signal, independent of
- * which delivery the runtime takes.
- *
- * @param {string} contentHtml - a page's rendered content fragment.
- * @returns {Set<string>}
- */
-export function collectDslNames(contentHtml) {
-  return new Set([...String(contentHtml ?? '').matchAll(DSL_MARKER_RE)].map((m) => m[1].toLowerCase()));
-}
-
 /**
  * A page's live-diagram runtime (#298): for each REGISTERED external DSL named in `dslNames`, the DSL's
  * pinned-CDN `<script src>` (the library — browser-cached across pages, NEVER inlined)
@@ -136,7 +116,7 @@ export function collectDslNames(contentHtml) {
  * written: mermaid's `startOnLoad` and abc's `document.readyState` guard each wait for the page's own event.
  * (Its name, and the shell's `dslHead`, are from when it stood in the head.)
  *
- * @param {Iterable<string>} dslNames - the page's `data-enscribe-dsl` names (collectDslNames output).
+ * @param {Iterable<string>} dslNames - the kinds of diagram the page draws, as its compile found them (ENSCRIBE_PAGE_DIAGRAMS).
  * @returns {string} the page's diagram-runtime HTML, or '' if it holds no registered DSL's diagram.
  */
 export function buildWebsiteDslHead(dslNames) {
@@ -161,7 +141,7 @@ export function buildWebsiteDslHead(dslNames) {
  * @param {string} o.title      - the page `<title>`.
  * @param {string} o.topBar     - the website top bar (buildWebsiteTopBar output).
  * @param {string} o.content    - the page's content fragment (article or book body).
- * @param {string} [o.footer]  - the site's footer, the same on every page (site-footer.js, siteFooter; #1052); '' for a
+ * @param {string} [o.footer]  - the site's footer, the same on every page (site-footer.js, makeFooter; #1052); '' for a
  *        site that has none.
  * @param {string} [o.dslHead] - the runtime of the page's own diagrams (buildWebsiteDslHead output),
  *        put last in the body, after the shell's scripts; '' (the default) for a page with none. #298, #717.

@@ -158,12 +158,12 @@ function onlyChild(node, name) {
 }
 
 /**
- * The tree the compiler writes a page from, for a stand-in book that holds what the page shows: a chapter, or the words
- * the book writes before its first part. The compiler gives it through the run's file when asked (ENSCRIBE_WRITTEN_TREE),
+ * The tree the compiler writes a page from, for a stand-in book that holds what the page shows: a chapter in its body, or
+ * the book's front part (its `<meta>` and the words before its first part) as its front. The compiler gives it through the run's file when asked (ENSCRIBE_WRITTEN_TREE),
  * and nothing reads the page's text back (design-page-from-its-own-tree-1.md, steps 1 and 2). `links`: the book's step
  * for a link to a place on another of its pages, which the compiler writes on the tree (ENSCRIBE_PLACE_LINKS; step 4),
  * given the website's step the run already holds, for a place the book does not hold (null on a book of its own).
- * @param {object} book - the stand-in `<book>`, its body holding what the page shows
+ * @param {object} book - the stand-in `<book>`, its body or its front holding what the page shows
  * @param {object} proc - a configured pipeline
  * @param {object} [file] - the run's file
  * @param {((outer: ((place: string) => string|null)|null) => (place: string) => string|null)|null} [links]
@@ -189,10 +189,18 @@ function pageTree(book, proc, file, links = null) {
 // compiler puts every document in the page's layout (ensurePageLayout; notes/specs/page-columns.md), so a part's render
 // nests as deep as the whole book's does, with notes or without.
 function bookBodyOf(tree) {
+  return onlyChild(bookOf(tree), 'book-body');
+}
+
+// The book, by its place in the tree a page was written from: the page's layout, its main, the book.
+function bookOf(tree) {
   const layout = findPageLayout(tree ?? {});
   if (!layout) throw new Error("render-chapter: the page a book's part is compiled in holds no layout");
-  return onlyChild(onlyChild(onlyChild(layout, 'main'), 'book'), 'book-body');
+  return onlyChild(onlyChild(layout, 'main'), 'book');
 }
+
+// A region of the book the compiler wrote (`book-front`, `book-back`), or null where it wrote none.
+const regionOf = (book, name) => (book.children ?? []).find((c) => c.type === 'element' && c.tagName === name) ?? null;
 
 // The files the page's compile put on it for the document (pipeline.md, "Each file is named"), written in their order,
 // the styles and the scripts, each with nothing between them, as a live view writes its own: a live book's edit moves a
@@ -280,19 +288,26 @@ export function chapterPage(bookPartNode, registry, opts = {}) {
 }
 
 /**
- * The cover's page, from the one compile of the words the book writes before its first part (#404), as chapterPage is a
- * chapter's: the words, written from their place in the tree, and the files the compile put on the page for the
- * document. A book that writes no words there gives the files of a page with none, so its theme reaches the cover too
- * (book-navigation.md, "What a chapter's page carries").
- * @param {object[]} nodes - the words before the first part (publish-pages.js, collectFrontLoose), with their notes
+ * The cover's page, from the one compile of the book's front part (#404; design-page-from-its-own-tree-1.md, step 6), as
+ * chapterPage is a chapter's: the book's `<meta>` and the words it writes before its first part, compiled as the book's
+ * front, as the book built as one page compiles them. The compiler writes the book's front (`<book-front>`: the book's
+ * title block, then the words) and, of the `<meta>`, the book's back (`<book-back>`: its licence), each taken from its
+ * place in the tree, and the files it put on the page for the document. A book that writes no words there gives the files
+ * of a page with none, so its theme reaches the cover too (book-navigation.md, "What a chapter's page carries").
+ * @param {object[]} nodes - the book's front part but its parts: its `<meta>` and the words before the first part
+ *   (publish-pages.js, collectFront), with their notes
  * @param {{ proc: object, file?: object, numbered?: object }} run - the pipeline, the run's file and the numbered tree, as
  *   chapterPage's
- * @returns {{ html: string, files: { styles: string, scripts: string }, cited: string, description: string, diagrams: string[] }}
- *   the words' HTML ('' for none), the page's files, written, the entries the words cite that the page carries hidden
- *   after them (citedEntries), and, as chapterPage's, the words' description and the kinds of diagram they draw
+ * @returns {{ front: string, back: string, files: { styles: string, scripts: string }, cited: string, description: string, diagrams: string[] }}
+ *   the book's front and its back, written ('' where the compile wrote none), the page's files, written, the entries the
+ *   words cite that the page carries hidden after them (citedEntries), and, as chapterPage's, the words' description and
+ *   the kinds of diagram they draw
  */
 export function frontPage(nodes, { proc, file, numbered = null, links = null }) {
-  const { tree, diagrams } = pageTree(makeTag('book', [makeTag('book-body', nodes)]), proc, file, links);
-  const body = bookBodyOf(tree);
-  return { html: writePage({ type: 'root', children: body.children }).trim(), files: filesForTheDocument(tree), cited: citedEntries(nodes, numbered), description: pageDescription(body), diagrams };
+  // A book with no front part (no <meta>, no words before its first part) has no front region to compile.
+  const { tree, diagrams } = pageTree(makeTag('book', nodes.length > 0 ? [makeTag('book-front', nodes)] : []), proc, file, links);
+  const book = bookOf(tree);
+  const front = regionOf(book, 'book-front');
+  const back = regionOf(book, 'book-back');
+  return { front: front ? writePage(front) : '', back: back ? writePage(back) : '', files: filesForTheDocument(tree), cited: citedEntries(nodes, numbered), description: pageDescription(front), diagrams };
 }

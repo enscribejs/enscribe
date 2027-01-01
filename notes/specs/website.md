@@ -416,7 +416,7 @@ of per-page discovery/social metadata so a shared link unfurls richly rather tha
   after it, not by the figure's title (#992). A list Enscribe writes (`nav`: the contents of `<config +toc>`) is not the
   page's words either, so such a page is not described by "Contents". A paragraph the author wrote in HTML counts, read
   as the page's reader sees it. A book's chapter page is described by its own words (a part's page by the words it shows, not its chapters');
-  the book's cover by the first words of the book, the cover's own words or else the first chapter's. Before, the
+  the book's cover by the first words of the book: the first paragraph of its front (its title block's abstract, else the words before the first chapter), or else the first chapter's. Before, the
   description was read from the written HTML: it kept a note's number and a formula's drawing ("The energy1 is
   E=mc2"), escaped `&` twice (`Fish &amp;#x26; chips`), a page that lists its contents was described by "Contents",
   and a book's cover took the line Enscribe writes there, "Select a chapter to begin reading." Quarto skips exhibits too: it takes the first paragraph that stands in the

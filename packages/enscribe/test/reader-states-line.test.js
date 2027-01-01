@@ -60,6 +60,11 @@ export function run() {
     clean(got);
     assert.match(got.body, /<b>see <code>&#x3C;\/b><\/code> here<\/b> end\./, got.body);
   });
+  check('a backtick in a kept long form says nothing about the words after it: the note closes', () => {
+    const got = render('Words<note>See <inline-code>a `> b</inline-code> here.</note> end.\n');
+    clean(got);
+    assert.ok(got.html.includes('See <code>a `> b</code> here.') || got.html.includes('See <code>a `&#x3E; b</code> here.'), 'the note holds the code and its words');
+  });
   check('an escaped opener of the name is words, and does not count', () => {
     const got = render('A <b>a \\<b> c</b> end.\n');
     clean(got);

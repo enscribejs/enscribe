@@ -1510,7 +1510,10 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     // its openers are counted. Not for a tag whose own words are kept: those are not read, and end at its first closer.
     let sameName = 0
     /** @type {import('micromark-util-types').Point} */ let ltAt
-    const inBackticks = () => standsInBackticks(self.sliceSerialize({ start: tagToken.start, end: ltAt }))
+    // The backtick runs are counted from the tag's `<`, or from the end of the last kept long form read whole: that is one
+    // unit, as a code span is, and a backtick in its words says nothing about the words after it.
+    /** @type {import('micromark-util-types').Point | undefined} */ let countFrom
+    const inBackticks = () => standsInBackticks(self.sliceSerialize({ start: countFrom ?? tagToken.start, end: ltAt }))
     const KEPT_IN_WORDS = longFormInWords(inBackticks)
     /** @type {import('micromark-util-types').Construct} */ let SAME_NAME_OPENER
     /** @type {import('micromark-util-types').Construct} */ let SAME_NAME_CLOSER
@@ -1842,7 +1845,13 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     /** @param {Code} code — the char after that `<` */
     function afterWordsLt(code) {
       if (!isAsciiAlphaCode(code)) return sameLineContent(code)
-      return effects.attempt(sameNameOpener(), innerOpened, effects.attempt(KEPT_IN_WORDS, sameLineContent, sameLineContent))(code)
+      return effects.attempt(sameNameOpener(), innerOpened, effects.attempt(KEPT_IN_WORDS, keptRead, sameLineContent))(code)
+    }
+
+    /** @param {Code} code — after a kept long form read whole */
+    function keptRead(code) {
+      countFrom = self.now()
+      return sameLineContent(code)
     }
 
     /** @param {Code} code — after the opener of an inner long form of the name */

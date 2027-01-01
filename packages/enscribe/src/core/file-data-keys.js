@@ -10,7 +10,7 @@
 
 export const ENSCRIBE_CONFIG             = 'enscribeConfig';
 export const ENSCRIBE_REGISTRY           = 'enscribeRegistry';
-// Slice A: the resolved document class ('article' | 'book' | 'book-part' | 'website'), computed
+// Slice A: the resolved document class ('article' | 'book' | 'website'), computed
 // ONCE by enscribeDocTypeResolve from <meta type> (validated against meta.md's declared
 // set) before the structuring plugins. The structuring plugins and the gate's
 // book-context detection read this instead of re-reading <meta type> ad-hoc; the

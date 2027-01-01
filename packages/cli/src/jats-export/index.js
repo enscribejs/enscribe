@@ -47,10 +47,6 @@ import { hrefAsRead } from '@enscribejs/enscribe/interpreter/handlers/a';
 // resolve to them (RQ-BOOK-M4). It is the SAME helper computeXrefText uses
 // for the xref text, so the two agree by construction.
 import { formatScopedNumber, tagsShownBare, BLOCK_SHOWING_TAGNAMES } from '@enscribejs/enscribe';
-// #224: the front-matter book-part types derive from the interpreter's single source
-// (book-regions.js), the same set book-structuring.js routes by — so the JATS exporter
-// can't disagree with the renderer on which parts are front matter.
-import { BOOK_PART_FRONT_TYPES as BOOK_FRONT_PART_TYPES } from '@enscribejs/enscribe/interpreter/lib/book-regions';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { escapeXmlAttr, escapeXmlText } from '../lib/xml-escape.js';
 import { jatsEmit, aggregateJatsAttrs } from './lib/jats-emit.js';
@@ -145,7 +141,8 @@ const ROOTS = ['book', 'article'];
 
 // What the run sets at the root beside the document element, and nothing else may stand there:
 // an article's <data> (article-structuring), a <config> (#578), and the note list of a document with
-// no back region, which note placement puts at the document's end (#406: a chapter kept as its own file).
+// no back region, which note placement puts at the document's end (#406; since a chapter kept as its own file
+// says no kind, meta.md, such a document has no article or book root, which jatsRefusal refuses first).
 const ROOT_SIBLINGS = new Set(['data', 'config', '__note-list']);
 
 // #496 GAP-J2: the one namespace the output uses besides the predefined `xml:` (`xlink:href` on

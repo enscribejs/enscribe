@@ -46,8 +46,8 @@ export async function run() {
       `book-part type.values drifted from the pinned 13: {${actual.join(', ')}}`);
     for (const t of expected) {
       const { html, messages } = render(['<meta type=book>', '<title | B>', '</meta>', '', `<book-part type=${t} | A ${t}>`, '', 'Words.'].join('\n'));
-      assert.ok(html.includes(`book-part-type="${t}"`) && !messages.some((m) => /unknown/.test(m)),
-        `a <book-part type=${t}> in a book is a part of that kind, with no warning: ${messages}`);
+      assert.ok(html.includes(`book-part-type="${t}"`), `a <book-part type=${t}> in a book is a part of that kind`);
+      assert.deepEqual(messages, [], `and the run says nothing of it (#618): ${messages}`);
     }
     console.log('PASS: #243 — a <book-part> tag in a book takes exactly the 13 vocab type.values');
   }

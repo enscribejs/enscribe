@@ -284,7 +284,7 @@ export function run_tests() {
       console.log('PASS: #496 — a root that is neither an article nor a book is refused in one line (jatsRefusal; the library throws it)');
     });
 
-    block('#496: a document whose text is not all inside its article or book is refused in one line, not exported in part', () => {
+    block('#496: a document with no article or book at its root (a part written in an article) is refused in one line, not exported in part', () => {
       for (const [name, src] of [
         ['book-part-in-article', 'Opening words.\n\n<book-part type=chapter | Kept Part>\n\nWords after the part tag.\n'],
       ]) {
@@ -300,7 +300,7 @@ export function run_tests() {
       const book = invoke(['export-jats', write('book-in-article.emd', 'Intro words.\n\n<book>\nInner words.\n</book>\n\nOutro words.\n'), '-o', join(dir, 'book-in-article.xml')]);
       assert.equal(book.code, 0, `book-in-article: exit 0:\n${book.err}`);
       assert.ok(readFileSync(join(dir, 'book-in-article.xml'), 'utf8').includes('<p>Inner words.</p>'), 'book-in-article: its words are exported');
-      console.log('PASS: #496 — a document whose text is not all inside its article or book is refused in one line, nothing written; a <book> written in an article is shown as typed, and the article exported whole');
+      console.log('PASS: #496 — a document with no article or book at its root is refused in one line, nothing written; a <book> written in an article is shown as typed, and the article exported whole');
     });
 
     // ── #496 GAP-J2: the namespace ──

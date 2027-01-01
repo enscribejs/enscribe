@@ -5,7 +5,7 @@
 //
 // Document type detection (via <meta type=...>):
 //   - type=article (default, or absent)  → handled here → wrapped in <article>
-//   - type=book or type=book-part        → skipped silently: enscribeBookStructuring, which runs first,
+//   - type=book                          → skipped silently: enscribeBookStructuring, which runs first,
 //                                          wrapped it (a warning only if it did not: a safety net; #618)
 //   - No <meta> at all                   → article-shaped by default
 //
@@ -149,7 +149,7 @@ export function enscribeArticleStructuring() {
     warnMisplacedApparatus(children, file, null);
 
     // Phase 4 slice 4a (2026-05-29): if enscribeBookStructuring already
-    // wrapped the tree in <book> or <book-part>, the root will contain that
+    // wrapped the tree in <book>, the root will contain that
     // wrapper instead of a flat list of meta + body. Detect and skip
     // silently. Same disposition for the original warn-and-skip case
     // (was: warn on <meta type=book> at root) — book-structuring now
@@ -158,10 +158,11 @@ export function enscribeArticleStructuring() {
     // #100: in an ARTICLE an appendix book-part is exempt — `<appendix>` lowers
     // to `<book-part book-part-type="appendix">` at root, and that is article
     // content this plugin must structure (into <article-back>), not a sign that
-    // book-structuring ran. In a book or a book part every root wrapper is
-    // book-structuring's, an appendix kept as its own file included (#618;
-    // interpreter.md §3.3, "An appendix at the root"): the document's class,
-    // resolved once upstream (enscribeDocTypeResolve → file.data), says which.
+    // book-structuring ran. In a book every root wrapper is book-structuring's
+    // (#618; interpreter.md §3.3, "An appendix at the root"): the document's class,
+    // resolved once upstream (enscribeDocTypeResolve → file.data), says which. (Any
+    // other root <book-part> in an article still stops this plugin: a question in
+    // the hand-over of part-file-says-no-kind.)
     const docType = file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article';
     const bookDocument = docType === 'book';
     // A <book> at the root is the one book-structuring made: every one an author wrote is shown as typed before it

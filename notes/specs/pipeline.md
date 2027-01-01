@@ -451,7 +451,7 @@ root
 A root-level `<config>` is in no region: config discovery has read it, it renders
 nothing, and both sorters set it beside the document element (`interpreter.md`
 §3.3, "Region classification"). `enscribeBookStructuring` does the same for a
-book or a book-part document, so a `<config>` written inside a chapter does not
+book, so a `<config>` written inside a chapter does not
 end the chapter.
 
 **Title.** The article title is promoted from the `<title>` inside `<meta>` to
@@ -465,7 +465,7 @@ is filled with a placeholder — see Stage 5′ below.
 `<meta>` internals). `enscribeConfigDiscovery` has already run (no dependency
 between them — ordering is arbitrary).
 
-**Book and book-part documents:** handled by `enscribeBookStructuring`
+**Book documents:** handled by `enscribeBookStructuring`
 (`c7b2b75`), which runs immediately before this
 plugin in the pipeline. When `<meta type=book>`
 is at root, the book-structuring plugin wraps the tree first; this

@@ -31,8 +31,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(__dirname, 'fixtures');
 // The three stored files hold those surfaces with four approved changes applied. #578: a settings block
 // renders nothing, so its `<config></config>` line, and a back region it alone filled (on the page and
-// in BITS), are gone. #496: the JATS of a book part kept as its own file (the `chapterfile-*` inputs and
-// `glossary-file`, whose cases went when such a file came to say no kind, X9). #496 GAP-J2: every JATS root declares xmlns:xlink. A fourth since: #643, on the pages alone, each
+// in BITS), are gone. #496: the JATS of a book part kept as its own file was stored as the wrapper it exported (the
+// `chapterfile-*` inputs and `glossary-file`; their cases went when such a file came to say no kind, X9). #496 GAP-J2: every JATS root declares xmlns:xlink. A fourth since: #643, on the pages alone, each
 // heading's address and its sign. A fifth: #878, on the pages alone, the title block is <title-block> where it was
 // <meta>, and an empty one, which main wrote as HTML's <meta> with no closing tag, gains </title-block>. A sixth: #960,
 // on the pages alone, a book's cover carries the "next" link and arrow to its first part, and the first part a

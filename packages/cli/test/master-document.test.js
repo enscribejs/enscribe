@@ -730,13 +730,14 @@ export function run_tests() {
       const entry = renderOf('entry.emd');
       assert.match(entry.html, /book-part-type="appendix"[\s\S]*Units/, `the entry's tag says the part's kind: ${entry.html.slice(0, 300)}`);
       const fileKind = renderOf('file-kind.emd');
-      assert.match(fileKind.html, /book-part-type="chapter"[^>]*>[\s\S]*?Units/, 'a file that says it is an appendix is the chapter its entry says');
+      assert.match(fileKind.html, /<book-part book-part-type="chapter"[^>]*>(?:(?!<book-part[\s>])[\s\S])*Units/, 'a file that says it is an appendix is the chapter its entry says');
       assert.doesNotMatch(fileKind.html, /book-part-type="appendix"/, 'its own kind is not read');
       // In a book a part's file's <meta> gives its title, and the assembler takes it out (CHILD_STRIP_APPARATUS): the
       // rest of it is not read, with no word, as before (#958; the hand-over's question).
       const alone = renderOf('kind.emd');
       assert.ok(/<article[\s>]/.test(alone.html) && !/book-part-type=/.test(alone.html), 'built alone, the file is an article');
       assert.match(alone.said, /unknown document type/, `and its kind is said: ${alone.said}`);
+      assert.match(alone.said, /unknown kwarg 'book-part-type'/, `and its setting: ${alone.said}`);
       // The same lines typed in the main file, or brought in from a file, make the same page: an empty chapter, then an
       // appendix, as with any chapter with no words and no title.
       assert.equal(renderOf('from-file.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, ''), renderOf('typed.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, ''),

@@ -96,7 +96,7 @@ export const STRUCTURED_ELEMENTS = new Map([
         'version',
         'keywords',
         // `type` is allowlisted but NOT lifted — it controls structural
-        // routing (article / book / book-part) in article-structuring, not
+        // routing (article / book / website) in the structuring, not
         // descriptive document content.
         'type',
         // `slug` is the page's stable public identity (#289) — the tier-1

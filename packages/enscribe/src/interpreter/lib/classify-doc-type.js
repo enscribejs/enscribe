@@ -1,6 +1,6 @@
 // Single source of truth for the DOCUMENT-CLASS classification rule.
 //
-// `<meta type>` declares the document class (article / book / book-part / website). The rule —
+// `<meta type>` declares the document class (article / book / website). The rule —
 // find the first `<meta>` node, read `type`, validate against the vocab-declared set, fall back to
 // the default — used to be re-implemented independently at ~6 sites (only doc-type.js validated;
 // static-website.js even read the RAW source with a regex that could not skip a `<meta>` inside a
@@ -29,7 +29,7 @@ export const DOC_TYPES = Object.freeze(new Set(META_TYPE.values ?? ['article']))
 export const DEFAULT_DOC_TYPE = META_TYPE.default ?? 'article';
 
 // The classes the engine's structuring + live-dispatch are built around (article → article-structuring,
-// book / book-part → book-structuring, website → website-structuring + the browser 3-way mount). Asserted
+// book → book-structuring, website → website-structuring + the browser 3-way mount). Asserted
 // EQUAL to the vocab-derived DOC_TYPES at load, both directions — so a vocab change that adds or drops a
 // class surfaces HERE as a build-time error (the place to decide whether the new class is handled) instead
 // of silently passing validation while no plugin handles it. (The section-kinds.js drift guard.)

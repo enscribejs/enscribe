@@ -35,7 +35,7 @@ import { bookPlaceLinks, withPlace } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
 import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS, ENSCRIBE_PAGE_NAMES } from '../core/file-data-keys.js';
 import { noNames, joinNames } from '../interpreter/lib/page-addresses.js';
-import { chapterPage, frontPage, withItsFiles, NO_FILES, isMarginBook, withItsNotes } from './render-chapter.js';
+import { chapterPage, frontPage, withItsFiles, isMarginBook, withItsNotes } from './render-chapter.js';
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { tabTitle } from '../core/name-where-needed.js';
 import {
@@ -228,33 +228,35 @@ function renderPage(part, parts, registry, idToUrl, opts) {
 }
 
 // #404/#406: content authored BEFORE the first book-part is front-region content (book-structuring
-// routes it into <book-front>). The separate-pages build renders only book-parts + a synthesized
-// cover, so — for it to render at all (projection equivalence) — this front loose content renders on
-// the COVER page (its front region's landing page). Extract the <book-front> children that are neither
-// the <meta> nor a <book-part> — those are the pre-first-part loose nodes.
-export function collectFrontLoose(bookEl) {
+// routes it into <book-front>), with the book's <meta>. The separate-pages build renders only book-parts + a synthesized
+// cover, so — for it to render at all (projection equivalence) — this front content renders on the COVER page (its
+// front region's landing page), the <meta> with it, so the cover shows the book's title block and its licence as the
+// book built as one page does (design-page-from-its-own-tree-1.md, step 6). Extract the <book-front> children that are
+// not a <book-part>.
+export function collectFront(bookEl) {
   const front = (bookEl.content ?? []).find((r) => isEnscribeTag(r, 'book-front'));
   if (!front || !Array.isArray(front.content)) return [];
-  return front.content.filter((n) => !isEnscribeTag(n, 'meta') && !isEnscribeTag(n, 'book-part'));
+  return front.content.filter((n) => !isEnscribeTag(n, 'book-part'));
 }
 
-// The cover's page from the compile of the front loose nodes (frontPage, as chapterPage is a chapter's; the fragment is
-// byte-identical to the in-context full render): the words ('' for a book with no pre-first-part content, so its cover
-// stays byte-identical), and the files the page's words need, which a book with no such words has too (its theme).
-function renderFrontLoose(nodes, { proc, file, registry, idToUrl, onUnowned, marks, cover, numbered }) {
+// The cover's page from the compile of the book's front part (frontPage, as chapterPage is a chapter's): the book's front
+// and back as the compile wrote them, the files the page's words need (which a book with no words there has too: its
+// theme), the entries its words cite, the names of the files they show and link to (#625), their description and the
+// kinds of diagram they draw.
+function coverFront(nodes, { proc, file, registry, idToUrl, onUnowned, marks, cover, numbered }) {
   // #404: the cover's own words can refer to a place in a chapter (front → a chapter): the cover is the current page, so
   // such a link leads to the chapter's page while a place of the cover stays on it (bookLinks), written on the tree.
   const links = bookLinks(null, registry, idToUrl, onUnowned, file, marks, cover);
   const front = frontPage(nodes ?? [], { proc, file, numbered, links });
-  return { html: front.html, files: front.files, cited: front.cited, description: front.description, diagrams: front.diagrams };
+  return { ...front, names: file.data[ENSCRIBE_PAGE_NAMES] ?? noNames() };
 }
 
-/** The landing/index page: the book title + the chapter rail linking to every chapter
- *  PAGE (a stable index.html entry point that does not privilege one chapter). The rail
+/** The landing/index page: the book's front (its title block and the words before the first part) + the chapter rail
+ *  linking to every chapter PAGE (a stable index.html entry point that does not privilege one chapter). The rail
  *  carries the same return-to-cover masthead as the chapter pages (here a self-link to
  *  the cover) so the chrome is uniform across every page. */
 function renderIndexBody(parts, opts) {
-  const { bookTitle, bookName, bookNav, file, frontHtml = '', frontFiles = NO_FILES, frontCited = '', frontNames = noNames(), frontDiagrams = [] } = opts;
+  const { bookTitle, bookNav, file, front } = opts;
   // `current: true` — on the cover the masthead is a self-link (index.html → itself), so
   // mark it aria-current="page" rather than presenting a 'home' link to the page you are
   // already on. Chapter pages omit it (their masthead points elsewhere).
@@ -278,9 +280,9 @@ function renderIndexBody(parts, opts) {
     : '';
   const { prevNext, arrows } = pageLinks(parts, null, opts);
   // The entries the cover's words cite stand hidden after the cover (frontPage, citedEntries), for their previews.
-  const cover = coverBodyHtml(bookTitle, contentsHtml, frontHtml, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }) + frontCited;
-  const body = withItsFiles(frontFiles, bookBodyHtml(rail, cover, prevNext, '', bookNav, arrows), opts.frameScripts);
-  return { body, title: bookPageTab(null, bookTitle), names: frontNames, diagrams: frontDiagrams };   // '' for a book with no title: each host names its tab
+  const cover = coverBodyHtml({ front: front.front, contents: contentsHtml, back: front.back }, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }) + front.cited;
+  const body = withItsFiles(front.files, bookBodyHtml(rail, cover, prevNext, '', bookNav, arrows), opts.frameScripts);
+  return { body, title: bookPageTab(null, bookTitle), names: front.names, diagrams: front.diagrams };   // '' for a book with no title: each host names its tab
 }
 
 /** The landing/index page wrapped in the standalone page shell. */
@@ -288,14 +290,6 @@ function renderIndex(parts, opts) {
   const { body, title, names } = renderIndexBody(parts, opts);
   // The cover's tab: the book's title, else its main file's name (tabTitle).
   return { html: pageShell(body, tabTitle(title, opts.file?.path), opts.defaultCss, opts.bookNav, opts.themeVariant), names };
-}
-
-/** The cover's words written in front of the first part, the files its page carries, the names of the files the
- *  words show and link to (#625), and the words' description and the kinds of diagram they draw (frontPage). */
-function frontOf(frontLoose, run) {
-  const front = renderFrontLoose(frontLoose, run);
-  return { frontHtml: front.html, frontFiles: front.files, frontCited: front.cited, frontNames: frontLoose.length > 0 ? run.file.data[ENSCRIBE_PAGE_NAMES] ?? noNames() : noNames(),
-    frontDescription: front.description, frontDiagrams: front.diagrams };
 }
 
 /**
@@ -337,19 +331,20 @@ export function prepareBook(numbered, file, addresses, cover = INDEX_PAGE) {
   // built at: `cover`, spec-internal-links.md, "Output URLs"); cover off → the book lands on the first chapter, so 'home'
   // points there and the cover redirects to it (#221).
   const homeHref = bookNav.cover ? cover : parts[0].slug;
-  return { parts, bookNav, bookTitle, bookName, registry, idToUrl, marks, homeHref, cover, frontLoose: withItsNotes(collectFrontLoose(bookEl), numbered) };
+  return { parts, bookNav, bookTitle, bookName, registry, idToUrl, marks, homeHref, cover, front: withItsNotes(collectFront(bookEl), numbered) };
 }
 
 export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }) {
-  const { parts, bookNav, bookTitle, bookName, registry, idToUrl, marks, homeHref, frontLoose } = prepareBook(numbered, file);
-  const { frontHtml, frontFiles, frontCited, frontNames } = frontOf(frontLoose, { proc, file, registry, idToUrl, onUnowned, marks, numbered });
+  const { parts, bookNav, bookTitle, bookName, registry, idToUrl, marks, homeHref, front: frontNodes } = prepareBook(numbered, file);
+  // The cover is compiled only for a book that has one; a book with its cover off opens on a redirect (renderIndex).
+  const front = bookNav.cover ? coverFront(frontNodes, { proc, file, registry, idToUrl, onUnowned, marks, numbered }) : null;
   // #431: the book's authored default variant (`<config theme-variant=…>`) pins the appearance of
   // every standalone chapter page. Read here (not in prepareBook) so publishBookPageBodies — the
   // website-embedded path, whose fragments carry NO <html> and take the SITE's variant instead — is
   // untouched. pageShell guards the value (light/dark only), so a book with no pin stays byte-identical.
   // (The book's theme and text width are each page's own files, from its compile: chapterPage, frontPage.)
   const themeVariant = readThemeVariant(file);
-  const opts = { proc, file, numbered, defaultCss, bookTitle, bookName, bookNav, homeHref, frontHtml, frontFiles, frontCited, frontNames, onUnowned, themeVariant, marks, frameScripts: frameScripts(bookNav) };
+  const opts = { proc, file, numbered, defaultCss, bookTitle, bookName, bookNav, homeHref, front, onUnowned, themeVariant, marks, frameScripts: frameScripts(bookNav) };
   const pages = new Map();
   const names = [];
   parts.forEach((part) => {
@@ -387,16 +382,17 @@ export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }
  *   meta-refresh has no body fragment to wrap).
  */
 export function publishBookPageBodies({ numbered, file, proc, onUnowned, addresses, cover = INDEX_PAGE }) {
-  const { parts, bookNav, bookTitle, bookName, registry, idToUrl, marks, homeHref, frontLoose } = prepareBook(numbered, file, addresses, cover);
-  const { frontHtml, frontFiles, frontCited, frontNames, frontDescription, frontDiagrams } = frontOf(frontLoose, { proc, file, registry, idToUrl, onUnowned, marks, cover, numbered });
-  const opts = { proc, file, numbered, bookTitle, bookName, bookNav, homeHref, frontHtml, frontFiles, frontCited, frontNames, frontDiagrams, onUnowned, marks, cover };
+  const { parts, bookNav, bookTitle, bookName, registry, idToUrl, marks, homeHref, front: frontNodes } = prepareBook(numbered, file, addresses, cover);
+  // The cover is compiled only for a book that has one; a book with its cover off opens on a redirect.
+  const front = bookNav.cover ? coverFront(frontNodes, { proc, file, registry, idToUrl, onUnowned, marks, cover, numbered }) : null;
+  const opts = { proc, file, numbered, bookTitle, bookName, bookNav, homeHref, front, onUnowned, marks, cover };
   const pages = new Map();
   parts.forEach((part) => {
     pages.set(part.slug, renderPageBody(part, parts, registry, idToUrl, opts));
   });
   // The cover is described by the first words of the book (website.md, "Page head metadata"): its own, else the first
   // page's in reading order that has a paragraph.
-  const firstWords = [frontDescription, ...parts.map((part) => pages.get(part.slug).description)].find(Boolean) ?? '';
+  const firstWords = [front?.description, ...parts.map((part) => pages.get(part.slug).description)].find(Boolean) ?? '';
   pages.set(INDEX_PAGE, bookNav.cover
     ? { ...renderIndexBody(parts, opts), description: firstWords }
     : { page: redirectPage(parts[0].slug, tabTitle(bookTitle, file?.path)) });

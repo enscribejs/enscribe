@@ -2039,35 +2039,6 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "article-tag-form",
-          "from": "article",
-          "variant": "written as `<article | Title>`",
-          "frame": "whole",
-          "example": "<article | Probe>\n<meta>\n<author | Jane Goodall>\n</meta>\n\nAlpha bravo.\n",
-          "disposition": "maps",
-          "to": "article",
-          "back": "article",
-          "round-trip": "degrades",
-          "note": "It comes back in the `<meta type=article>` form.",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "article-untitled",
           "from": "article",
           "variant": "with no `<title>`",
@@ -11533,76 +11504,6 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "meta",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "article-numbering",
-          "from": "article[numbering-style]",
-          "frame": "whole",
-          "example": "<article numbering-style=roman | Probe>\n\nAlpha bravo.",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's numbering style is not written.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "numbering-style",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "article-note-position",
-          "from": "article[note-position]",
-          "frame": "whole",
-          "example": "<article note-position=end | Probe>\n\nAlpha bravo.<note | A note.>",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's place for its notes is not written: each format places them itself.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "note-position",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
               "classes": [],
               "attrs": [],
             },
@@ -24635,74 +24536,6 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "article-numbering",
-          "from": "article[numbering-style]",
-          "frame": "whole",
-          "example": "<article numbering-style=roman | Probe>\n\nAlpha bravo.",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's numbering style is not written.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "numbering-style",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "article-note-position",
-          "from": "article[note-position]",
-          "frame": "whole",
-          "example": "<article note-position=end | Probe>\n\nAlpha bravo.<note | A note.>",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's place for its notes is not written: each format places them itself.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "note-position",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "title",
           "from": "title",
           "example": "Alpha bravo.",
@@ -35202,76 +35035,6 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "meta",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "article-numbering",
-          "from": "article[numbering-style]",
-          "frame": "whole",
-          "example": "<article numbering-style=roman | Probe>\n\nAlpha bravo.",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's numbering style is not written.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "numbering-style",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "article-note-position",
-          "from": "article[note-position]",
-          "frame": "whole",
-          "example": "<article note-position=end | Probe>\n\nAlpha bravo.<note | A note.>",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's place for its notes is not written: each format places them itself.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "note-position",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
               "classes": [],
               "attrs": [],
             },

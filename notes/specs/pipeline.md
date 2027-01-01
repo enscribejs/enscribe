@@ -128,8 +128,9 @@ projection, `master-document.md` §Outputs), a tree whose root is none of the
 three, and a tree whose text is not all inside its one document element. Beside
 that element the run sets only an article's `<data>`, a `<config>` (#578) and a
 chapter file's end notes (#406); anything else at the root (the paragraphs of an
-article in which a `<book>` or a `<book-part>` was written, which structuring then
-leaves unwrapped) would not be exported, so it is refused. The command prints the refusal in one line, exits 1, writes nothing and
+article in which a `<book-part>` was written, which structuring then leaves
+unwrapped; a `<book>` written there is shown as typed, `book.md`) would not be
+exported, so it is refused. The command prints the refusal in one line, exits 1, writes nothing and
 reports nothing of the run; the library throws it.
 
 **Stage 4′ (JATS): a block inside an element that admits only some (#591).** Four
@@ -919,7 +920,10 @@ document → byte-identical). In call order:
 7. **KaTeX CSS** — see below.
 8. **Hover preview** — see below.
 9. **External-DSL assets** — mermaid / abc per used DSL; a `static` DSL is
-   collected and replaced *after* formatting.
+   collected and replaced *after* formatting. Its drawing program draws each diagram into a tree of its own, and the
+   drawing is marked there, on its `<svg>` element, before it is written: the DSL's static class, the diagram's id, and
+   a `viewBox` made from its width and height where it has none (#894). Nothing reads the written drawing back to mark
+   it (`design-page-from-its-own-tree-1.md`, step 7).
 
 The order is load-bearing (the compiler flags it "do NOT reorder"): ToC nav + its
 CSS first (asset CSS/JS sit outside the layout wrapper), CSS before JS, the book

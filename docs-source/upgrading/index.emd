@@ -148,7 +148,7 @@ A version of Enscribe can change what a document written for the version before 
 | `<author \| Jane Goodall>` gave bare text inside `<author>` | `<author><name>Jane Goodall</name></author>`. `lift` and `enscribe import --emd` write `<name \| Jane Goodall>` inside the author. | Change a stylesheet or script that reads the author's text. |
 | `<license href=… \| CC BY 4.0>` in `<meta>` showed in the title block as bare words | It stands at the end of the page, under "Reuse", as a link. In the HTML it is the last child of `<article-back>` or `<book-back>`. | Change a stylesheet that styled it in the title block. |
 | A heading inside an abstract was listed in the contents and had an address | It is not listed, and has no `#` link and no id unless you write one. | Give it an id if a link points to it. |
-| A DOI, a licence, a language, a version or another field of `<meta>` that names one thing, given twice: both were shown | The first is shown, and a run warning says the later is not used. | Remove the one you do not want. |
+| A DOI, a language, a version or another field of `<meta>` that names one thing, given twice: both were shown | The first is shown, and a run warning says the later is not used. | Remove the one you do not want. |
 </table>
 
 <## Import and export ##>

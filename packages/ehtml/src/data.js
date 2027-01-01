@@ -5218,6 +5218,8 @@ const _meta = Object.freeze({
         {
           "element": "license",
           "required": false,
+          "multiple": true,
+          "notes": "A document may carry more than one licence, such as one for its words and one for its\ncode; each stands at the end of the page, and JATS's <permissions> holds each (#921).\n",
         },
         {
           "element": "lang",

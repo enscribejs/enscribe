@@ -15,9 +15,9 @@
 // every other block they hold is written inside a <p> of its own, and one that holds none gets an empty
 // <p/> (pipeline.md, Stage 4′).
 //
-// #496 (`untitled-book-part`'s item): a chapter kept as its own file exports as BITS's
-// <book-part-wrapper>; what the exporter cannot export it refuses in one line (pipeline.md, Stage 4′,
-// "the root").
+// #496 (`untitled-book-part`'s item): what the exporter cannot export it refuses in one line (pipeline.md,
+// Stage 4′, "the root"). A chapter kept as its own file, which it exported as BITS's <book-part-wrapper>, says
+// no kind since X9 (meta.md): built alone, it is an article, exported as one.
 //
 // #496 GAP-J2: every root declares the xlink namespace the output uses, so the file is
 // namespace-well-formed without its DTD (validXml's second run, xmllint.js).
@@ -264,49 +264,27 @@ export function run_tests() {
 
     // ── #496: a chapter kept as its own file ──
 
-    block('#496: a chapter kept as its own file exports as a BITS <book-part-wrapper>, with its title and its text', () => {
-      const CASES = [
-        // [name, source, the element the part is written as, its title, its text]
-        ['chapter-file', '<meta type=book-part>\n<title | First Chapter>\n</meta>\n\nSome words of the chapter.\n', '<book-part book-part-type="chapter"', 'First Chapter', 'Some words of the chapter.'],
-        ['appendix-file', '<meta type=book-part book-part-type=appendix>\n<title | Notation>\n</meta>\n\nSymbols used.\n', '<book-part book-part-type="appendix"', 'Notation', 'Symbols used.'],
-        ['preface-file', '<meta type=book-part book-part-type=preface>\n<title | A Preface>\n</meta>\n\nWhy this book.\n', '<preface', 'A Preface', 'Why this book.'],
-        ['untitled-file', '<meta type=book-part />\n\nWords with no title.\n', '<book-part book-part-type="chapter"', '', 'Words with no title.'],
-      ];
-      for (const [name, src, part, title, text] of CASES) {
-        const j = invoke(['export-jats', write(`${name}.emd`, src)]);
-        assert.equal(j.code, 0, `${name}: exit 0 — stderr:\n${j.err}`);
-        const x = squash(j.out);
-        assert.ok(/<!DOCTYPE book-part-wrapper PUBLIC "-\/\/NLM\/\/DTD BITS Book Interchange DTD v2\.0 20151225\/\/EN"/.test(x), `${name}: the BITS doctype for a part on its own:\n${x.slice(0, 400)}`);
-        assert.ok(/<book-part-wrapper [^>]*><book-meta\/>/.test(x), `${name}: an empty <book-meta/> first`);
-        assert.ok(x.includes(part), `${name}: the part as the book path writes it (${part})`);
-        assert.ok(x.includes(`<title>${title}</title>`), `${name}: its title`);
-        assert.ok(x.includes(`<p>${text}</p>`), `${name}: its text`);
-        validXml(name, j.out);
-      }
-      console.log(`PASS: #496 — a chapter kept as its own file (${CASES.length} kinds, titled and not) exports as a valid BITS <book-part-wrapper> with its title and text`);
+    block('a chapter kept as its own file, built alone, is an article, exported with its title and its text (X9)', () => {
+      const j = invoke(['export-jats', write('appendix-file.emd', '<meta type=book-part book-part-type=appendix>\n<title | Notation>\n</meta>\n\nSymbols used.\n')]);
+      assert.equal(j.code, 0, `exit 0 — stderr:\n${j.err}`);
+      const x = squash(j.out);
+      assert.ok(/<!DOCTYPE article PUBLIC/.test(x) && !/book-part/.test(x), `a JATS article, no part:\n${x.slice(0, 300)}`);
+      assert.ok(x.includes('<article-title>Notation</article-title>') && x.includes('<p>Symbols used.</p>'), 'its title and its text');
+      validXml('appendix-file', j.out);
+      console.log('PASS: a chapter kept as its own file, built alone, exports as a valid JATS article with its title and its text');
     });
 
-    block('#496: a root the exporter has none of the three for is refused in one line, by the one function the command reads', () => {
+    block('#496: a root the exporter has neither of the two for is refused in one line, by the one function the command reads', () => {
       assert.equal(typeof exporter.jatsRefusal, 'function', 'the exporter states what it cannot export in one function');
       const empty = { type: 'root', children: [] };
       const line = exporter.jatsRefusal(empty);
       assert.ok(typeof line === 'string' && line.length > 0 && !line.includes('\n'), `one line: ${line}`);
       assert.throws(() => exporter.enscribeToJats(empty), (e) => e.message === line, 'the library throws the same line, and writes no empty article');
       assert.equal(exporter.jatsRefusal({ type: 'root', children: [{ type: 'enscribeTag', tagname: 'article', content: [] }] }), null, 'an article is exported');
-      console.log('PASS: #496 — a root that is none of article, book, book part is refused in one line (jatsRefusal; the library throws it)');
+      console.log('PASS: #496 — a root that is neither an article nor a book is refused in one line (jatsRefusal; the library throws it)');
     });
 
-    block('#496: a chapter kept as its own file keeps its notes, in its part\'s <back>', () => {
-      const p = write('chapter-notes.emd', '<meta type=book-part>\n<title | Heron Chapter>\n</meta>\n\nHerons wade<note | A heron note.> and herons fish<note | A second note.>.\n');
-      const j = invoke(['export-jats', p, '--quiet']);
-      assert.equal(j.code, 0);
-      const x = squash(j.out);
-      assert.ok(/<book-part book-part-type="chapter">.*<\/body><back><fn-group[^>]*><fn id="note-1"><label>1<\/label><p>A heron note\.<\/p><\/fn><fn id="note-2">.*<\/fn-group><\/back><\/book-part>/.test(x), `the notes are in the part's <back>:\n${x}`);
-      validXml('chapter-notes', j.out);
-      console.log('PASS: #496 — a chapter kept as its own file keeps its notes, in its part\'s <back> (valid BITS)');
-    });
-
-    block('#496: a document whose text is not all inside its article, book or book part is refused in one line, not exported in part', () => {
+    block('#496: a document with no article or book at its root (a part written in an article) is refused in one line, not exported in part', () => {
       for (const [name, src] of [
         ['book-part-in-article', 'Opening words.\n\n<book-part type=chapter | Kept Part>\n\nWords after the part tag.\n'],
       ]) {
@@ -322,7 +300,7 @@ export function run_tests() {
       const book = invoke(['export-jats', write('book-in-article.emd', 'Intro words.\n\n<book>\nInner words.\n</book>\n\nOutro words.\n'), '-o', join(dir, 'book-in-article.xml')]);
       assert.equal(book.code, 0, `book-in-article: exit 0:\n${book.err}`);
       assert.ok(readFileSync(join(dir, 'book-in-article.xml'), 'utf8').includes('<p>Inner words.</p>'), 'book-in-article: its words are exported');
-      console.log('PASS: #496 — a document whose text is not all inside its article, book or book part is refused in one line, nothing written; a <book> written in an article is shown as typed, and the article exported whole');
+      console.log('PASS: #496 — a document with no article or book at its root is refused in one line, nothing written; a <book> written in an article is shown as typed, and the article exported whole');
     });
 
     // ── #496 GAP-J2: the namespace ──
@@ -332,7 +310,6 @@ export function run_tests() {
       const CASES = [
         ['ns-article', body, '<article '],
         ['ns-book', '<meta type=book>\n<title | B>\n</meta>\n\n<chapter | One>\n\n' + body, '<book '],
-        ['ns-chapter-file', '<meta type=book-part>\n<title | One>\n</meta>\n\n' + body, '<book-part-wrapper '],
       ];
       for (const [name, src, root] of CASES) {
         const j = invoke(['export-jats', write(`${name}.emd`, src), '--quiet']);
@@ -341,7 +318,7 @@ export function run_tests() {
         assert.ok(tag.includes(' xmlns:xlink="http://www.w3.org/1999/xlink"'), `${name}: the root declares it: ${tag}`);
         validXml(name, j.out);
       }
-      console.log('PASS: #496 GAP-J2 — an article, a book and a chapter file each declare xlink on the root, and are namespace-well-formed without the DTD');
+      console.log('PASS: #496 GAP-J2 — an article and a book each declare xlink on the root, and are namespace-well-formed without the DTD');
     });
 
     assert.equal(failures.length, 0, `jats-export-silent: ${failures.length} block(s) failed:\n  ${failures.join('\n  ')}`);

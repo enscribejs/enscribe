@@ -116,7 +116,7 @@
   kind: setting
   status: open
   lean: 'the two ruled spellings only'
-  ruling: 'A third spelling of a caption (reply 36-10, question 2). No answer yet (reply 40-121).'
+  ruling: 'A third spelling of a caption (reply 36-10, question 2). No answer yet (reply 40-121). Back to open (reply 40-124): Ariel''s reasoning on <meta>''s fields at 01:15 points to words that can hold a formula or italics not being written as a setting in quotes, and he is asked whether that holds here.'
   where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the frameable lift of caption='
 
 - thing: an ORCID
@@ -134,7 +134,7 @@
   where: 'packages/ehtml/elements/hr.md'
 
 - thing: a short name and the archival tag it stands for
-  spellings: ['<chapter>', '<part>', '<appendix>', '<preface>', '<foreword>', '<introduction>', '<conclusion>', '<glossary> (a book''s)', '<dedication>', '<afterword>', '<colophon>', '<math>', '<align>', '<cases>', '<matrix>', '<eqnarray>', '<quote>', '<csv>', '<tsv>', '<mermaid>', '<abc>']
+  spellings: ['<chapter>', '<part>', '<appendix>', '<preface>', '<foreword>', '<introduction>', '<conclusion>', '<glossary> (a book''s)', '<dedication>', '<afterword>', '<colophon>', '<math>', '<align>', '<cases>', '<matrix>', '<eqnarray>', '<quote>', '<csv>', '<tsv>', '<mermaid>', '<abc>', '<code> (for <code-block>: not built yet, design-code-is-display-1)']
   kind: tag
   status: ruled-both
   ruling: 'Ariel, 31 December: "I think those are all good to have. Explicit and shorthand. I don''t count those as actual extra spellings." (reply 36-9).'
@@ -182,16 +182,17 @@
 - thing: a statement's name
   spellings: ['<theorem name="Pythagoras" | …>', '<name | Pythagoras> inside']
   kind: setting
-  status: ruled-both
-  ruling: 'design-single-spellings-1, section 1b, row 2. As a caption: "F2: I think it''s ok to have two ways to create a caption. At least for now." (Ariel). The project manager''s reading, and Ariel is told (settled, reply 40-121).'
+  status: open
+  lean: 'both, as a caption'
+  ruling: 'design-single-spellings-1, section 1b, row 2. Back to open (reply 40-124): Ariel''s reasoning on <meta>''s fields at 01:15 points to words that can hold a formula or italics not being written as a setting in quotes, and he is asked whether that holds here.'
   where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the statement''s name (#850)'
 
 - thing: code in a line
   spellings: ['<code | ls>', '<inline-code | ls>']
   kind: tag
-  status: open
-  lean: 'one of them'
-  ruling: 'design-single-spellings-1, section 1b, row 3 (two entries of the vocabulary for one element). Ariel, 1 January: "<code> is display and <inline-code> is inline." Today both make code in a line, and display code is <code-block>; Ariel is asked what he wants <code> to be (reply 40-121).'
+  status: ruled-one
+  keep: '<inline-code>'
+  ruling: 'design-single-spellings-1, section 1b, row 3. Ariel, 1 January, 01:24: "<code> == ```" and "<inline-code> == `". <inline-code> is code in a line, the tag the one-backtick sign stands for. <code> becomes the short name of <code-block>, the tag the three-backtick sign stands for, and moves to the row of short names; the design note design-code-is-display-1 comes first (reply 40-124).'
   where: 'packages/ehtml/elements/code.md and inline-code.md'
 
 - thing: a document's date

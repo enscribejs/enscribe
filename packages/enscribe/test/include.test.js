@@ -17,11 +17,11 @@
 //   - a missing include target renders the visible load-failure marker
 //   - where an include is followed (§Transclusion, "Where an include is followed"): only at
 //     the top of its file; its file is not read anywhere else. Where the reader's place does
-//     not read it (a box, a quotation, a list item, a note) it is shown as typed, with the
-//     reader's run warning at its line (shorthand-syntax.md, "Authoring directives"). Where the
-//     reader reads it (a line of text, a minipage) it is shown as the include's box with one
-//     sentence, said once in the run. A page whose only includes stand so is not put together;
-//     the browser's reading shows the same. A structural entry the reader reads there keeps its
+//     not read it (a box, a quotation, a list item, a note, a line of text) it is shown as
+//     typed, with the reader's run warning at its line (shorthand-syntax.md, "Authoring
+//     directives"). Where the reader reads it (a minipage's words, a document of their own) it
+//     is shown as the include's box with one sentence. A page whose only includes stand so is
+//     not put together; the browser's reading shows the same. A structural entry the reader reads there keeps its
 //     heading. An include at the top is still followed, and says nothing.
 
 import assert from 'node:assert/strict';
@@ -86,7 +86,7 @@ const notReadSaid = (file) => file.messages.filter((m) => m.ruleId === 'not-read
 const TYPED = '&#x3C;include src=part.emd />';
 
 // One include in each place where it is not followed, written for this test; part.emd's words must appear nowhere. The
-// reader does not read it in the first six places; it reads it in the last two, a line of text and a minipage.
+// reader does not read it in the first seven places; it reads it in the last, a minipage.
 const PLACES = [
   '<meta type=article title="Places" />', '',
   'Lead.', '',
@@ -396,26 +396,21 @@ export async function run() {
     assert.deepEqual(asked, [], 'no file is read');
     assert.ok(!html.includes('INCLUDED_WORDS'), 'no included words on the page');
     const written = PLACES.split('\n').flatMap((l, i) => (l.includes('<include') ? [i + 1] : []));
-    // The first six: shown as typed, each with the reader's run warning at its line.
-    assert.equal(count(html, TYPED), 6, `shown as typed in each of the six places the reader does not read it\n${html}`);
+    // The first seven: shown as typed, each with the reader's run warning at its line.
+    assert.equal(count(html, TYPED), 7, `shown as typed in each of the seven places the reader does not read it\n${html}`);
     const notRead = notReadSaid(file);
-    assert.deepEqual(notRead.map((m) => m.line), written.slice(0, 6), `the reader's run warning at each one's line: ${notRead.map(String).join(' | ')}`);
+    assert.deepEqual(notRead.map((m) => m.line), written.slice(0, 7), `the reader's run warning at each one's line: ${notRead.map(String).join(' | ')}`);
     assert.ok(notRead.every((m) => / stands at the top of a file\.$/.test(m.reason)), 'each says where an include stands');
-    // The last two, which the reader reads: each box stands at its include's place (a reader of the page's tree beside
-    // the source's finds it there).
-    const lines = boxNodes(tree).map((b) => b.position?.start?.line);
-    assert.deepEqual(lines, written.slice(6, 7), `the box outside the minipage at its include's line: ${JSON.stringify(lines)}`);
+    // The last, which the reader reads: the include's box, with the one sentence. A minipage's own run is not this run
+    // (its messages are not kept, #958), so this run says nothing of it.
+    assert.deepEqual(boxNodes(tree), [], "no box in this run's tree: the minipage's box is its own run's");
     const shown = boxes(html);
-    assert.equal(shown.length, 2, `one box for each of the two places the reader reads it: ${JSON.stringify(shown)}`);
-    for (const words of shown) assert.ok(words.includes(NOT_FOLLOWED('include src=part.emd')), `the one sentence: ${words}`);
+    assert.equal(shown.length, 1, `one box, in the minipage: ${JSON.stringify(shown)}`);
+    assert.ok(shown[0].includes(NOT_FOLLOWED('include src=part.emd')), `the one sentence: ${shown[0]}`);
     assert.ok(!/not allowed inside a minipage/.test(html), "the minipage's own message is gone");
-    // Said once, at its place; a minipage's own run is not this run (its messages are not kept, #958).
-    const said = notFollowedSaid(file);
-    assert.equal(said.length, 1, `said once for the line of text: ${said.map(String).join(' | ')}`);
-    assert.equal(said[0].reason, NOT_FOLLOWED('include src=part.emd'), 'the run says the sentence the page shows');
-    assert.equal(said[0].line, written[6], 'at its line');
+    assert.deepEqual(notFollowedSaid(file).map(String), [], 'the run says no sentence: the minipage keeps its own');
     assert.deepEqual(file.messages.filter((m) => /unknown tag/.test(m.reason)).map(String), [], 'nothing calls it an unknown tag');
-    console.log("PASS: an include not at the top of its file: shown as typed with the reader's run warning in six places, one box and one sentence in the two the reader reads, no file read");
+    console.log("PASS: an include not at the top of its file: shown as typed with the reader's run warning in seven places, the include's box in a minipage, no file read");
     passed++;
   }
 
@@ -473,10 +468,10 @@ export async function run() {
   {
     const html = await renderMasterAsync(PLACES, { loadSource: async () => 'INCLUDED_WORDS\n' });
     assert.ok(!html.includes('INCLUDED_WORDS'), 'no included words');
-    assert.equal(count(html, TYPED), 6, 'shown as typed in the six places the reader does not read it');
-    assert.equal(boxes(html).length, 2, 'one box for each of the two it reads');
+    assert.equal(count(html, TYPED), 7, 'shown as typed in the seven places the reader does not read it');
+    assert.equal(boxes(html).length, 1, 'one box, in the minipage');
     assert.ok(boxes(html).every((w) => w.includes(NOT_FOLLOWED('include src=part.emd'))), 'the one sentence');
-    console.log("PASS: the browser's reading shows the same in each place: typed in six, a box in two");
+    console.log("PASS: the browser's reading shows the same in each place: typed in seven, a box in the minipage");
     passed++;
   }
 

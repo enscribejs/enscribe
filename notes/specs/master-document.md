@@ -482,15 +482,16 @@ Anywhere else, the include is not followed, and its file is not read:
 
 An include is an authoring directive, whose place is the top of a file (`shorthand-syntax.md`,
 "Authoring directives"). Where the reader's place does not read it (a tag's words, a Markdown
-quotation or list item; `shorthand-syntax.md`, "What each place reads"), it is shown as typed, with
-the run warning every such tag gets (reply 88 to session 41):
+quotation or list item, a line of text, a table's cell included; `shorthand-syntax.md`, "What each
+place reads"), it is shown as typed, with the run warning every such tag gets (reply 88 to session
+41):
 
 > `4:1 include — not read inside <aside>; shown as typed. An <include> stands at the top of a file.`
 
 Where the reader reads it and it still does not stand at the top of its file (in a minipage's words
-and in a page written in a website's menu, each a document of its own to the reader; or where the
-reader reads it in a line of text), the page shows the include's page warning (`__include-error`)
-where it stands, and the run says once, at the entry, one sentence:
+and in a page written in a website's menu, each a document of its own to the reader), the page shows
+the include's page warning (`__include-error`) where it stands, and the run says once, at the entry,
+one sentence:
 
 > `<include src=part.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.`
 
@@ -504,7 +505,7 @@ line does (`lib/split-block-paragraphs.js`).
 Three places do not say the sentence yet. A minipage's own run keeps no messages (#958), so an
 include in a minipage is shown and not said. A `<table md>`'s words are read by the gate, after the
 step that gives page warnings: an include on a line of its own there is words beside the rows, which the table's own page warning
-says; one in a cell is shown as typed, with the warning that the tag is unknown. A reading that puts
+says; one in a cell is shown as typed, with the reader's run warning, as in any line of text. A reading that puts
 no file together, the library's `render()`, which reads no file, leaves an include at the top as it
 is, shown as typed with the same warning: there no sentence about its place would be true.
 

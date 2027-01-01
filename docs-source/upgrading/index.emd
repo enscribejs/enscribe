@@ -83,7 +83,7 @@ A version of Enscribe can change what a document written for the version before 
 | A row with more or fewer values than the header row; words after the bar of a table with `src=`: nothing was said | The run warns, and for the words says how to write a caption. | Even out the row. Write the caption as the run says. |
 | `<table src=fig:data.csv />` read the file | A name with a `:` before its first `/` is a web address, and is not found. | Write the `:` as `%3A`: `fig%3Adata.csv`. |
 | A stylesheet that names `caption.title` | A table's title is a `<p class="title">` inside its one `<caption>`. | Write `caption > .title`. |
-| A dataset or a picture given one id in two `<data>` blocks: a page warning at the top said so | Only a run warning says it. The later one wins, as before. | Nothing; to keep one, remove the other. |
+| A dataset or a picture given one id in two `<data>` blocks: the later one was used, and a page warning at the top said so | The first one is used, and only a run warning says so. | Remove the one you do not want. |
 </table>
 
 <## Citations and references ##>
@@ -107,7 +107,9 @@ A version of Enscribe can change what a document written for the version before 
 | `<library src=/home/me/zotero.bib />`: a full path of your computer was read | The name is read from the project's folder, so the file is not found, and the run says where it looked. | Copy the file into the project, or name it by climbing out of the folder: `../../zotero.bib`. |
 | A heading "Résumé" had the address `#sec:r-sum`; on a numbered page with its contents at the side, `#sec:1results` | `#sec:résumé` and `#sec:results`. Of two headings with the same words, the later one gets `-2`. | Change links from elsewhere. An id you write yourself never changes. |
 | `<a href=#sec:nowhere>`: nothing was said | The run warns of a link to a place that no page holds. | Correct the address. |
-| A citation key defined twice in the libraries: a page warning at the top said so | Only a run warning says it. The later definition wins, as before. | Nothing; to keep one, remove the other. |
+| A citation key defined twice in the libraries: the later definition was used, and a page warning at the top said so | The first definition is used, and only a run warning says so. | Remove the one you do not want. |
+| One id given to two elements, `<fig #fig:cup …>` twice: both carried the id, and a reference went to the later one | The first keeps the id, and a reference goes to it. The later is shown without it, with a page warning and a run warning. | Give each element its own id. |
+| Two libraries with one label, `<library #mine>` twice: a list named `references-from=@mine` held the first library's works, and nothing was said | The same list, and the later library gets a page warning and a run warning. | Give each library its own label. |
 </table>
 
 <## Figures, notes, mathematics and boxes ##>
@@ -151,6 +153,7 @@ A version of Enscribe can change what a document written for the version before 
 | `<author \| Jane Goodall>` gave bare text inside `<author>` | `<author><name>Jane Goodall</name></author>`. `lift` and `enscribe import --emd` write `<name \| Jane Goodall>` inside the author. | Change a stylesheet or script that reads the author's text. |
 | `<license href=… \| CC BY 4.0>` in `<meta>` showed in the title block as bare words | It stands at the end of the page, under "Reuse", as a link. In the HTML it is the last child of `<article-back>` or `<book-back>`. | Change a stylesheet that styled it in the title block. |
 | A heading inside an abstract was listed in the contents and had an address | It is not listed, and has no `#` link and no id unless you write one. | Give it an id if a link points to it. |
+| A DOI, a language, a version or another field of `<meta>` that names one thing, given twice: both were shown | The first is shown, and a run warning says the later is not used. | Remove the one you do not want. |
 </table>
 
 <## Import and export ##>

@@ -19,8 +19,20 @@ import { ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../../c
 import { titleBlockOf } from '../lib/classify-doc-type.js';
 import { isTitleTag, takeOwnTitles, titleLinesAsTags, titleOfMeta } from '../lib/section-kinds.js';
 import { plainWords } from '../lib/plain-words.js';
+import { VOCABULARY } from '@enscribejs/ehtml';
+import { firstOnes, sayNotUsed } from '../../core/first-stands.js';
 
 const SECOND_TITLE_RULE = 'meta:second-title';
+const FIELD_TWICE_RULE = 'meta:field-twice';
+
+/**
+ * The fields of a <meta> that name one thing: each its entry's `content.shape` lists and does not mark `multiple`, but
+ * a title or a subtitle, each of which is shown (Ariel, 31 December: "If an author types 20 <title> tags, that is what
+ * they wrote"), and the abstract, which is words of the page.
+ */
+const ONE_OF_EACH = new Set((VOCABULARY.meta?.content?.shape ?? [])
+  .filter((field) => field.multiple !== true && !/title$/.test(field.element) && field.element !== 'abstract')
+  .map((field) => field.element));
 const isPart = (node) => isEnscribeTag(node, 'book-part');
 
 /** @returns {(tree: import('mdast').Root, file: import('vfile').VFile) => void} */
@@ -47,6 +59,17 @@ export function enscribeTitleBlock() {
       const afterTitles = own.reduce((at, node, i) => (isTitleTag(node) ? i + 1 : at), 0);
       block.content = [...own.slice(0, afterTitles), ...titles, ...own.slice(afterTitles)];
     }
+    // A field that names one thing, given again: the first stands, and a later one is not used; a <meta> is not shown,
+    // so the run says it (Ariel, 31 December: "since a meta tag isn't rendered, then first wins, and a warning is
+    // shown"; reply 40-117; core/first-stands.js).
+    const fields = firstOnes();
+    block.content = block.content.filter((node) => {
+      if (!isEnscribeTag(node) || !ONE_OF_EACH.has(node.tagname)) return true;
+      const before = fields.firstOf(node.tagname, node);
+      if (!before) return true;
+      sayNotUsed(file, { what: '<meta> field', key: node.tagname, node, first: before, rule: FIELD_TWICE_RULE });
+      return false;
+    });
     const first = titleOfMeta(block);
     file.data[ENSCRIBE_TITLE] = first ? plainWords(first.content ?? []) : '';
     for (const second of block.content.filter(isTitleTag).slice(1)) {

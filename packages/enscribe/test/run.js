@@ -34,6 +34,7 @@ import { run as runKatexCss } from './katex-css.test.js';
 import { run as runCaseTransformGuard } from './case-transform-guard.test.js';
 import { run as runInterpretPlugin } from './interpret-plugin.test.js';
 import { run as runRegistry } from './lib/registry.test.js';
+import { run as runFirstStands } from './lib/first-stands.test.js';
 import { run as runWalkNormalize } from './lib/walk-normalize.test.js';
 import { run as runAstHelpers } from './lib/ast-helpers.test.js';
 import { run as runConfigSourceEdit } from './lib/config-source-edit.test.js';
@@ -268,6 +269,7 @@ const suites = [
   ['html-names',                   runHtmlNames],
   ['lib/shorthand-expansions',     runShorthandExpansions],
   ['lib/registry',                 runRegistry],
+  ['lib/first-stands',             runFirstStands],
   ['lib/walk-normalize',           runWalkNormalize],
   ['lib/ast-helpers',              runAstHelpers],
   ['lib/config-source-edit',       runConfigSourceEdit],

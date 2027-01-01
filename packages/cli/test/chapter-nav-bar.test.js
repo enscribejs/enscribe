@@ -81,6 +81,11 @@ export async function run_tests() {
     // No words are lost: find-in-page finds a hidden chapter's words and shows that chapter (a text fragment asks it as
     // the browser's find does); printing prints every chapter; with scripts off the book is one scroll.
     const found = await at('book', 'sec:wells:~:text=Sand%20dries');
+    // The browser looks for a text fragment after the page has loaded: wait for it, up to five seconds.
+    await found.eval(async () => {
+      const drawn = () => { const p = document.getElementById('sec:sand'); return !!p && p.checkVisibility() && p.getBoundingClientRect().height > 0; };
+      for (let i = 0; i < 250 && !drawn(); i++) await new Promise((r) => setTimeout(r, 20));
+    });
     assert.deepEqual((await found.eval(shown)).chapter, ['sec:sand'], 'finding "Sand dries" shows the chapter that holds it');
     const printed = await at('book', 'sec:rain');
     await printed.emulatePrint(true);

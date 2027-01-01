@@ -503,6 +503,7 @@ a new warning, or after which a script that calls the package must change.
 | A row with more or fewer values than the header row; words after the bar of a table with `src=`: nothing was said | The run warns, and for the words says how to write a caption. | Even out the row. Write the caption as the run says. |
 | `<table src=fig:data.csv />` read the file | A name with a `:` before its first `/` is a web address, and is not found. | Write the `:` as `%3A`: `fig%3Adata.csv`. |
 | A stylesheet that names `caption.title` | A table's title is a `<p class="title">` inside its one `<caption>`. | Write `caption > .title`. |
+| A dataset or a picture given one id in two `<data>` blocks: a page warning at the top said so | Only a run warning says it. The later one wins, as before. | Nothing; to keep one, remove the other. |
 | **Citations and references** | | |
 | `<ref @fig:cup>` | `<xref @fig:cup>`. `<ref>` gets the warning for a tag Enscribe does not know. | Search for `<ref` and write `<xref`. |
 | `<config ref-prefix-fig="Fig." />` | `<config xref-prefix-fig="Fig." />`. The old name gets the warning for a setting Enscribe does not know. | Search for `ref-prefix-` and rename it. |
@@ -520,6 +521,7 @@ a new warning, or after which a script that calls the package must change.
 | `<library src=/home/me/zotero.bib />`: a full path of your computer was read | The name is read from the project's folder, so the file is not found, and the run says where it looked. | Copy the file into the project, or name it by climbing out of the folder: `../../zotero.bib`. |
 | A heading "Résumé" had the address `#sec:r-sum`; on a numbered page with its contents at the side, `#sec:1results` | `#sec:résumé` and `#sec:results`. Of two headings with the same words, the later one gets `-2`. | Change links from elsewhere. An id you write yourself never changes. |
 | `<a href=#sec:nowhere>`: nothing was said | The run warns of a link to a place that no page holds. | Correct the address. |
+| A citation key defined twice in the libraries: a page warning at the top said so | Only a run warning says it. The later definition wins, as before. | Nothing; to keep one, remove the other. |
 | **Figures, notes, mathematics and boxes** | | |
 | `<fig src=cup.png \| A cup>` read "Figure 1."; tables, equations, theorems, definitions, examples and minipages were numbered with no label; a table with no caption read "Table 1." | An item is numbered only with a label (`#fig:cup`), with numbering on for its kind, or with `+numbered`. A theorem with no number reads "Theorem." | Add a label, or write `<config +number-figures +number-tables +number-equations +number-theorems +number-definitions +number-examples +number-minipages />`. |
 | A box, a remark or a proof with a label had no number, and a reference to it printed the end of its label ("one") | It is numbered, and a reference prints "remark 1". | Write `-numbered` on it to keep the 0.5.1 look. |
@@ -829,6 +831,7 @@ a new warning, or after which a script that calls the package must change.
 - A table written in HTML says what it does not show. A table with `src=` and words after the bar says that those words are not shown, and how to write a caption.
 - A Markdown table with `src=` (`<table md src=rows.md />`) gets a warning that says to put the whole table, its `<table md>` tag too, in the file, and to bring the file in with `<include>` on a line of its own.
 - In the HTML Enscribe writes, a table's title is a `<p class="title">` inside its one `<caption>`. A stylesheet that names `caption.title` needs `caption > .title`.
+- A dataset or a picture given one id in two `<data>` blocks gets a run warning and no page warning: the later one wins, and nothing on the page needs fixing. In 0.5.1, a page warning at the top said so too.
 
 ### Citations and references
 
@@ -859,6 +862,7 @@ a new warning, or after which a script that calls the package must change.
 - In APA, a section locator is spelled out: `<cite @smith2023, sec. 3.4.1>` shows "Section 3.4.1".
 - A `<library>` whose text is a DOI or a Wikidata id is not read from the web, and the run says it could not be read. In 0.5.1, the entry was fetched.
 - A reference with no words, to a target with no number, shows what the target is called where it has a name: a figure's, a table's or a box's title (`title=`), a statement's name, as it shows a heading's title. A caption is no name. Before, it was a blank link on the target's page, and on another page it showed the figure's words, its caption among them; the two read the same now. So does a reference on another page to a formula, a code listing or a glossary entry with no number: before, it showed the formula's TeX, the listing's code, or the term with its definition; now a blank link, a blank link, and the term.
+- A citation key defined twice, in one library or in two, gets a run warning and no page warning: the later definition wins, and nothing on the page needs fixing. In 0.5.1, a page warning at the top said so too.
 
 ### Settings
 

@@ -24,14 +24,16 @@ const BOOK = (config) => '<meta type=book>\n<title | Field book>\n</meta>\n\n'
   + '<chapter | Sand>\n\nSand dries in summer.\n';
 
 /** The prev/next links the page shows, and the chapter it shows. */
+// What the reader sees: an element the page draws (a part hidden until found keeps a box of no height, and what it holds
+// is not drawn).
 const shown = () => ({
   links: [...document.querySelectorAll('a.enscribe-chapter-prev, a.enscribe-chapter-next')]
-    .filter((a) => a.getClientRects().length)
+    .filter((a) => a.checkVisibility() && a.getClientRects().length)
     .map((a) => [a.classList.contains('enscribe-chapter-prev') ? 'prev' : 'next',
       a.querySelector('toc-num')?.textContent ?? null, a.querySelector('toc-title')?.textContent ?? a.textContent.trim()]),
-  chapter: [...document.querySelectorAll('book-part')].filter((p) => p.getClientRects().length).map((p) => p.id),
-  arrows: [...document.querySelectorAll('a.enscribe-chapter-arrow')].filter((a) => a.getClientRects().length).map((a) => a.getAttribute('aria-label')),
-  whole: [...document.querySelectorAll('.enscribe-chapter-showall')].filter((b) => b.getClientRects().length).map((b) => b.textContent),
+  chapter: [...document.querySelectorAll('book-part')].filter((p) => p.checkVisibility() && p.getBoundingClientRect().height > 0).map((p) => p.id),
+  arrows: [...document.querySelectorAll('a.enscribe-chapter-arrow')].filter((a) => a.checkVisibility() && a.getClientRects().length).map((a) => a.getAttribute('aria-label')),
+  whole: [...document.querySelectorAll('.enscribe-chapter-showall')].filter((b) => b.checkVisibility() && b.getClientRects().length).map((b) => b.textContent),
 });
 
 export async function run_tests() {

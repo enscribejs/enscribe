@@ -1612,23 +1612,47 @@ body:has(.enscribe-layout--columns) {
   color: var(--enscribe-text-primary);
 }
 
-/* ─── Chapter prev/next + opt-in paging (Phase 8 Slice 3; Slice C) ───────────── */
+/* ─── Chapter prev/next + one chapter at a time (Phase 8 Slice 3; Slice C) ───────────── */
 
 /*
- * `.enscribe-chapter-nav` (prev/next at each chapter foot) is STATIC markup in the
- * one-scroll reading interface (built in lib/toc.js — see the book section below).
- * `.chapter-hidden` / `.enscribe-chapter-showall` are inert hooks used only by the
- * OPT-IN paging script (`chapterNav: true`); without it (the book default) and for
- * any article, nothing here paginates. Progressive enhancement throughout.
+ * `.enscribe-chapter-nav` (prev/next at each chapter foot) is STATIC markup in a book
+ * written as one file (built in lib/toc.js — see the book section below). The paging
+ * script (page-parts/chapter-nav.js; the book's `one-chapter-at-a-time`, on by default)
+ * shows one part at a time. Where the browser can search a hidden part's words it hides
+ * a part with hidden="until-found"; elsewhere with `.chapter-hidden`. With no script,
+ * and for any article, nothing here paginates. Progressive enhancement throughout.
  */
 .chapter-hidden {
   display: none;
+}
+
+/* A part hidden until found keeps no space: its words are skipped, and its top space goes with them. */
+book-part[hidden="until-found"] {
+  margin-top: 0;
 }
 
 /* A part that holds the chapter the paging script shows (#684): the part stays, and only its own content (its heading
  * and its own text) is hidden; the chapters it holds are shown or hidden each on its own. */
 book-part.chapter-around > :not(book-part) {
   display: none;
+}
+
+/* Printing prints the whole book: every part the paging script hid, and the words of a part around the one shown
+ * (book-navigation.md, "A book built as one file"). */
+@media print {
+  .chapter-hidden {
+    display: block;
+  }
+  book-part.chapter-around > :not(book-part) {
+    display: revert;
+  }
+  book-part[hidden="until-found"],
+  book-part > [hidden="until-found"] {
+    content-visibility: visible;
+  }
+  book-part[hidden="until-found"] {
+    margin-top: var(--enscribe-space-12);
+  }
 }
 
 /* Prev / next chapter links at the foot of each chapter (static in the one-scroll

@@ -194,7 +194,7 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS, ENSCRIBE_BOX_SETTINGS, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_CONFIG } from '../core/file-data-keys.js';
+import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS, ENSCRIBE_BOX_SETTINGS, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_CONFIG, ENSCRIBE_BOOK_PAGE } from '../core/file-data-keys.js';
 import { writePageAddresses } from './lib/page-addresses.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
@@ -214,9 +214,9 @@ import { parseCsv, csvField, parseTsv, isMarkdownTableFormat } from './handlers/
 // <xref>s in agreement (RQ-BOOK-M4, JATS side). Same re-export pattern as
 // parseCsv above.
 import { formatScopedNumber } from './lib/scoped-number.js';
-// Phase 8 Slice 1: build-time table-of-contents. applyToc is a strict no-op
-// unless the `toc` option enables it, preserving byte-identical output otherwise.
-import { applyToc, readTocConfig, applyConfigToc, dropUnlistedAddresses } from './lib/toc.js';
+// A book's lists, by its settings, on a book written as one file (applyBookLists; book-navigation.md, "A book built as
+// one file"), and the contents listing a `<config toc>` asks for (applyConfigToc).
+import { applyBookLists, readTocConfig, applyConfigToc, dropUnlistedAddresses } from './lib/toc.js';
 // #454: the ONE book-navigation config reader, shared with the separate-pages / live paths, so the
 // compiler's single-scroll book interface honors chapter-nav / chapter-nav-depth / page-navigation /
 // on-this-page identically (it silently ignored the first three before). Lives in interpreter/lib
@@ -246,9 +246,8 @@ import { putFiles, SHARED, FRAME, DOCUMENT } from './lib/page-files.js';
 // non-`off` (the sidenote-injection model).
 import { resolveStrictMode, applyStrictModeReparse, disableMarkdownIdioms, flagStrictText, detectStrictMode, buildStrictOffProcessor, resolveAssemblyStrict } from './lib/strict-mode.js';
 import { createLazyAsset } from './lib/lazy-asset.js';
-// Phase 8 Slice 3: chapter-navigation client script, page-parts/chapter-nav.js. Now an OPT-IN paging
-// escape hatch (chapterNav:true), NOT the book default — see the one-scroll reading interface
-// (Slice C) below; injected only when explicitly opted in for a book + ToC.
+// The paging script, page-parts/chapter-nav.js: a book written as one file shows one part at a time, by its setting
+// `one-chapter-at-a-time` (on by default; book-navigation.md, "A book built as one file").
 import { chapterNavJs } from './assets/chapter-nav-asset.js';
 // Slice C: the "on this page" rail client script, page-parts/on-this-page.js. Injected only for a
 // book + ToC; drives the right rail of the one-scroll book reading interface. #20: scroll-spy,
@@ -580,8 +579,6 @@ function refuseOwnParser(processor) {
  * @param {'skip'|'live-inline'|'live-link'|'static'} [options.dslMode='skip'] External-DSL render mode (all DSLs).
  * @param {'skip'|'live-inline'|'live-link'} [options.mermaidMode] Override dslMode for mermaid (live-only; no 'static').
  * @param {'skip'|'live-inline'|'live-link'|'static'} [options.abcMode] Override dslMode for abc.
- * @param {boolean|'auto'} [options.toc=false] Build-time table-of-contents sidebar. true always; 'auto' past three top-level sections; false (default) none. Where the sidebar stands is default.css's page's columns (consumer-supplied; notes/specs/page-columns.md).
- * @param {boolean} [options.chapterNav] Opt-in single-chapter PAGING view (Slice C made the one-scroll reading interface the book default). When `true`, a book rendered with a ToC also gets the progressive-enhancement paging script that shows one chapter at a time (ToC as selector, ←/→ keys, hash deep links, "show whole book"; the chapter's own prev/next links, which `page-navigation` places). Defaults OFF — the default book + ToC renders as one scrolling document with chapter-navigation chrome (left chapter rail, per-chapter prev/next, right "on this page" rail). Ignored for articles and for books without a ToC.
  * @param {string|null} [options.assetsDir=null] Base directory for resolving `src=` paths in `<library src=…>` and `<table src=…>` (server-side only).
  * @param {string|null} [options.projectDir] The project's folder, where a name from `/` in those is read (#625;
  *   master-document.md §Path resolution, "A name from `/`"): the main file's folder, which `assetsDir` is unless the run
@@ -736,14 +733,6 @@ export function enscribeRendering(options = {}) {
   // The project's folder (#625), where a name from `/` is read: given for a website's page, the site's; when not given,
   // the main file's folder, `assetsDir` (the one reader, lib/named-files.js, says so).
   const projectDir = options.projectDir;
-  // Phase 8 Slice 1: table-of-contents. false (default) / true / 'auto'
-  // (show only past a few top-level sections). Off → applyToc is a no-op.
-  const tocOption = options.toc ?? false;
-  // Opt-in single-chapter PAGING (Slice C). Default OFF — a book + ToC renders as
-  // one scrolling document with chapter-navigation chrome (the reading interface);
-  // `chapterNav: true` swaps in the paging script. The `=== true` gate below depends
-  // on this staying a raw read (undefined unless the caller opts in).
-  const chapterNavOption = options.chapterNav;
   // #54: smart typography — display-projection punctuation (curly quotes, dashes,
   // ellipses) on the HTML side only. On by default; `smartTypography: false` opts
   // out. Never touches the canonical AST / `.emd` / JATS (see smart-typography.js).
@@ -1091,7 +1080,7 @@ export function enscribeRendering(options = {}) {
   // ToC nav + its CSS land first; CSS before JS; the book scripts go
   // chapter-nav → on-this-page → scroll-spy; the static-DSL replacement runs AFTER
   // formatHtml). Each closes over the resolved option config (options / fontsMode /
-  // cssMode / hoverMode / tocOption / chapterNavOption) and takes the per-compile hast.
+  // cssMode / hoverMode) and takes the per-compile hast.
 
   // Table-of-contents. The #218 config-driven listing supersedes the legacy build-passed
   // `toc` OPTION (mutually exclusive — no double ToC). Returns { tocType, configTocShape }
@@ -1104,23 +1093,22 @@ export function enscribeRendering(options = {}) {
     let bookNav = null;   // #459 part 2 — surfaced so injectBookScripts can gate the combined-nav script
     if (tocConfig) {
       configTocShape = applyConfigToc(hast, tocConfig);
-    } else {
-      // #454: the single-scroll BOOK reading interface now reads its WHOLE nav config from the ONE
-      // shared reader (resolveBookNavConfig) — the same one the separate-pages / live paths use — so
-      // chapter-nav / chapter-nav-depth / page-navigation / on-this-page behave identically on all
-      // three book shapes (the compiler silently ignored the first three before, honoring only
-      // on-this-page). Resolved whenever the interface is requested (toc on); applyToc uses it only for
-      // a <book> (an article ignores it), and the separate-pages per-chapter renders (tocOption off)
-      // never pay for it or fire its diagnostics. resolveBookNavConfig is null-safe (no config ⇒ all
-      // defaults, so an unconfigured book is byte-identical). paginated:false — --single-page is
-      // unpaginated (it IS split-by=none), so the split-by-deferred pagination warning does not apply.
-      const wantsInterface = tocOption === true || tocOption === 'auto';
-      bookNav = wantsInterface ? resolveBookNavConfig(file, { paginated: false }) : null;
-      tocType = applyToc(hast, tocOption, bookNav);
+    } else if (!file?.data?.[ENSCRIBE_BOOK_PAGE] && (hast.children ?? []).some((c) => c.type === 'element' && c.tagName === 'book')) {
+      // A book written as one file shows its lists by its settings, with no option (book-navigation.md, "A book built as
+      // one file"; reply 39-120, C1), read by the ONE shared reader of a book's navigation (resolveBookNavConfig), the
+      // one the separate pages and the live book ask, so chapter-nav / chapter-nav-depth / page-navigation /
+      // on-this-page behave identically on all three shapes. A page of a book built as pages is written by this
+      // compiler too, with one part; its frame holds its lists, and its builder marks the run (ENSCRIBE_BOOK_PAGE), so
+      // it gets none here. paginated:false — one file is unpaginated (it IS split-by=none), so the split-by-deferred
+      // pagination warning does not apply.
+      bookNav = resolveBookNavConfig(file, { paginated: false });
+      tocType = applyBookLists(hast, bookNav);
       // #454: inject the conditional book-nav CSS the non-default rail needs (the same shared blocks
       // pageShell injects for separate-pages) — only when the interface actually rendered as a book.
-      if (tocType === 'book' && bookNav) {
+      if (tocType === 'book') {
         if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) putFiles(hast, { name: 'book-nav-depth', serves: FRAME }, makeStyleElement(pagePart('book-nav-depth.css')));
+        // Each part's arrows (#293), drawn as on a book's pages, with the foot links they share a gate with.
+        if (bookNav.pageNavigation) putFiles(hast, { name: 'chapter-arrows', serves: FRAME }, makeStyleElement(pagePart('chapter-arrows.css')));
         // #459 part 2: the combined expand/collapse layer. (Where each nav stands is default.css's book
         // columns, the same on every surface, #952: nothing to deliver for it here.)
         if (bookNav.combined) putFiles(hast, { name: 'combined-nav', serves: FRAME }, makeStyleElement(pagePart('combined-nav.css')));
@@ -1148,7 +1136,7 @@ export function enscribeRendering(options = {}) {
     // is the truthy twin of injectSpans' `!= null` — divergent only for ids '' / 0, which
     // the registry never mints. Gate + walk + markMarginLayout stay one unit: the
     // item⇒marker invariant is the ONLY assumption. NOTE this call must also stay AFTER
-    // injectToc — markMarginLayout co-marks the layout wrapper applyToc may have created.
+    // injectToc — markMarginLayout co-marks the layout wrapper the book's lists or a contents sidebar may have created.
     if (!assets.notes) return;
     const notePosition = settingAt(file, 'note-position') ?? 'bottom';   // the run's, else the document's
     // warn → the vfile channel (#402): a note whose body cannot be phrasing-projected into
@@ -1174,11 +1162,11 @@ export function enscribeRendering(options = {}) {
   }
 
   // Slice C book reading-interface scripts, in their load-bearing unshift order:
-  // chapter-nav (opt-in single-chapter paging), on-this-page (book right rail), then
-  // scroll-spy (any ToC SIDEBAR — legacy book/article tocType OR a #218 config sidebar;
-  // a body listing needs none). Pure progressive enhancements; articles inject none.
-  function injectBookScripts(hast, tocType, configTocShape, bookNav) {
-    if (tocType === 'book' && chapterNavOption === true) {
+  // chapter-nav (one part at a time, the book's `one-chapter-at-a-time`, on by default), on-this-page (book right
+  // rail), then scroll-spy (any ToC SIDEBAR — the book's rails OR a #218 config sidebar; a body listing needs none).
+  // Pure progressive enhancements; articles inject none.
+  function injectBookScripts(hast, tocType, configTocShape, bookNav, file) {
+    if (tocType === 'book' && readSettingBool(file, 'one-chapter-at-a-time', null, true)) {
       putFiles(hast, { name: 'chapter-nav', serves: FRAME }, makeScriptElement(chapterNavJs()));
     }
     if (tocType === 'book') {
@@ -1364,7 +1352,7 @@ export function enscribeRendering(options = {}) {
 
     injectStrictFlag(hast, file);
 
-    injectBookScripts(hast, tocType, configTocShape, tocBookNav);
+    injectBookScripts(hast, tocType, configTocShape, tocBookNav, file);
 
     injectFonts(hast);
 

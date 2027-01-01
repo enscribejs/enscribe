@@ -193,20 +193,6 @@ export function buildList(entries, content, hrefFor = (e) => `#${e.id}`) {
   ])));
 }
 
-/**
- * Build the article ToC `<nav>`. The links work with no JavaScript; a `<details>`
- * (open by default) gives a native, JS-free collapse on narrow viewports, while
- * the desktop CSS hides the `<summary>` and shows it as an always-open sidebar.
- */
-function buildNav(entries) {
-  return el('nav', { className: ['enscribe-toc'], ariaLabel: 'Table of contents' }, [
-    el('details', { className: ['enscribe-toc-details'], open: true }, [
-      el('summary', { className: ['enscribe-toc-summary'] }, [text('Contents')]),
-      buildList(entries, entryLink),
-    ]),
-  ]);
-}
-
 // ─── Book reading interface (Slice C) ───────────────────────────────────────────
 
 /**
@@ -541,18 +527,22 @@ function appendChapterNav(parts) {
   parts.forEach((p, i) => {
     const bar = chapterNavBar(parts, i);
     if (!bar) return;
+    // Each part's arrows to the parts before and after it, drawn by the code that draws them on a book's pages
+    // (chapterNavArrows, from the same targets as the bar): the part shown one at a time keeps them (book-navigation.md,
+    // "A book built as one file"; reply 39-123).
+    const arrows = chapterNavArrows(parts, i);
     // A part's bar ends its own text, before the first chapter it holds (#684).
     const kids = p.el.children ?? [];
     const first = kids.findIndex((c) => c.type === 'element' && c.tagName === 'book-part');
-    p.el.children = first < 0 ? [...kids, bar] : [...kids.slice(0, first), bar, ...kids.slice(first)];
+    const foot = arrows ? [bar, arrows] : [bar];
+    p.el.children = first < 0 ? [...kids, ...foot] : [...kids.slice(0, first), ...foot, ...kids.slice(first)];
   });
 }
 
 /** Build the book's three-column reading interface in place. */
-function applyBookToc(hast, docIdx, bookEl, toc, bookNav = {}) {
+function applyBookToc(hast, docIdx, bookEl, bookNav = {}) {
   const parts = collectBookParts(bookEl);
   if (parts.length === 0) return null;
-  if (toc === 'auto' && parts.length <= 3) return null;
 
   // #454: the single-scroll interface now honors the SAME book-nav config the separate-pages / live
   // shapes do (resolveBookNavConfig, threaded from injectToc). Defaults match resolveBookNavConfig so a
@@ -597,40 +587,21 @@ function applyBookToc(hast, docIdx, bookEl, toc, bookNav = {}) {
 }
 
 /**
- * Apply the table-of-contents to a compiled hast tree, in place. No-op unless
- * `toc` is `true` or (`'auto'` with more than three top-level sections).
+ * A book's lists, by its settings, on a book written as one file (book-navigation.md, "A book built as one file"): the
+ * chapter rail, the on-this-page rail, the foot links and arrows, around the text. A page of a book built as pages
+ * gets its lists from its frame, so the compiler does not call this there.
  *
- * @param {import('hast').Root} hast  the compiled document hast (children hold the
- *   `<article>` / `<book>` element; assets are injected by the caller afterwards).
- * @param {boolean|'auto'} toc
- * @param {object} [bookNav={}] #454 — the resolved book-navigation config (resolveBookNavConfig
- *   output: {chapterNav, chapterNavDepth, pageNavigation, onThisPage, …}) the single-scroll book
- *   interface gates its rail / depth / prev-next / on-this-page on. Ignored for articles; defaults
- *   inside applyBookToc match resolveBookNavConfig so an unconfigured book is byte-identical.
- * @returns {'article'|'book'|null} the document type when a ToC was applied (so the
- *   caller can gate book-only render assets — the on-this-page script — on it), or
- *   null when nothing was done.
+ * @param {import('hast').Root} hast  the compiled document hast (its children hold the `<book>` element; assets are
+ *   injected by the caller afterwards).
+ * @param {object} [bookNav={}] the book's settings (resolveBookNavConfig): {chapterNav, chapterNavDepth,
+ *   pageNavigation, onThisPage, …}; defaults inside applyBookToc match resolveBookNavConfig.
+ * @returns {'book'|null} 'book' when the lists were written (so the caller can gate the book's scripts on it), or null
+ *   for a document that is no book, or a book with no part.
  */
-export function applyToc(hast, toc, bookNav = {}) {
-  if (toc !== true && toc !== 'auto') return null;
-
-  const docIdx = (hast.children ?? []).findIndex(
-    (c) => c.type === 'element' && (c.tagName === 'article' || c.tagName === 'book'),
-  );
+export function applyBookLists(hast, bookNav = {}) {
+  const docIdx = (hast.children ?? []).findIndex((c) => c.type === 'element' && c.tagName === 'book');
   if (docIdx === -1) return null;
-  const docEl = hast.children[docIdx];
-
-  // Book: the three-column reading interface (Slice C).
-  if (docEl.tagName === 'book') return applyBookToc(hast, docIdx, docEl, toc, bookNav);
-
-  // Article: the single nested sidebar, in the left margin's box (page-columns.md).
-  const entries = collectEntries(docEl);
-  if (entries.length === 0) return null;
-  // 'auto': only worth a sidebar past a few top-level sections.
-  if (toc === 'auto' && entries.length <= 3) return null;
-
-  hast.children[docIdx] = pageLayout({ text: textElement(docEl), left: [buildNav(entries)], kinds: ['enscribe-layout--toc'] });
-  return docEl.tagName;
+  return applyBookToc(hast, docIdx, hast.children[docIdx], bookNav);
 }
 
 // ─── Config-driven contents listing (#218; notes/specs/toc-and-numbering.md) ──────

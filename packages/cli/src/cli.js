@@ -244,15 +244,12 @@ Options:
   --dsl-mode <mode>    Diagram (Mermaid/ABC) rendering: live-inline (default
                        when embedding), live-link (default with --no-embed),
                        static, skip
-  --toc                Add a table-of-contents sidebar (--toc=auto to show it
-                       only past three sections)
   --<setting>=<value>  Any setting of <config>, for this build, over the file's
-                       own: --theme=tufte, --number-sections=true,
+                       own: --theme=tufte, --number-sections=true, --toc=true,
                        --note-position=margin (the names and values of <config>;
-                       --toc, --chapter-nav and --quiet keep the meaning above)
-  --chapter-nav        For a book with --toc, opt into the single-chapter PAGING
-                       view (default off — the book renders as one scrolling
-                       document with chapter-navigation chrome)
+                       --quiet keeps the meaning below). A book shows one
+                       chapter at a time; --one-chapter-at-a-time=false, one
+                       scroll
   --quiet              Suppress warnings
   -h, --help           Show this help
 `;
@@ -321,8 +318,7 @@ Options:
   --dsl-mode <mode>    DSL rendering mode: skip, live-link, live-inline, static
   --<setting>=<value>  Any setting of <config>, for this build, over every file:
                        --theme=tufte, --number-sections=true (the names and values
-                       of <config>; --toc, --chapter-nav and --quiet keep their
-                       own meaning)
+                       of <config>; --quiet keeps its own meaning)
   --quiet              Suppress warnings
   -h, --help           Show this help
 
@@ -384,7 +380,7 @@ function parseCommandArgs(args) {
   const opts = {
     input: null, output: null, help: false,
     embed: undefined, dslMode: undefined, quiet: false, markdown: false, emd: false,
-    toc: undefined, chapterNav: undefined, from: undefined, to: undefined,
+    from: undefined, to: undefined,
     pages: undefined, package: false, assetDelivery: undefined,
     fragment: false, css: undefined, emitCss: false,
     given: {},   // the document's settings the command line gives, `--name=value`, before they are read
@@ -408,16 +404,12 @@ function parseCommandArgs(args) {
       }
     } else if (a === '--quiet') opts.quiet = true;
     else if (a === '--package') opts.package = true;
-    else if (a === '--toc') opts.toc = true;
-    else if (a.startsWith('--toc=')) {
-      const v = a.slice('--toc='.length);
-      if (v !== 'auto' && v !== 'true' && v !== 'false') {
-        throw new CliError(`--toc takes 'auto' (or use a bare --toc for always-on); got ${v}`);
-      }
-      opts.toc = v === 'auto' ? 'auto' : v === 'true';
-    } else if (a === '--chapter-nav') opts.chapterNav = true;
-    else if (a === '--no-chapter-nav') opts.chapterNav = false;
-    else if (a === '--fragment') opts.fragment = true;
+    else if (a === '--chapter-nav' || a === '--no-chapter-nav') {
+      // What these two asked for, one chapter at a time, is the setting `one-chapter-at-a-time`, on by default; the
+      // setting `chapter-nav` is the chapter list (book-navigation.md, "A book built as one file"; reply 39-122).
+      opts.said.push(`\`${a}\` no longer asks for one chapter at a time: a book built as one file shows one chapter at a time by `
+        + 'itself, and `--one-chapter-at-a-time=false` shows it as one scroll (`--chapter-nav=false` hides the chapter list)');
+    } else if (a === '--fragment') opts.fragment = true;
     else if (a === '--css') {
       opts.css = args[++i];
       if (opts.css == null) throw new CliError('--css needs a stylesheet path or URL');
@@ -491,10 +483,9 @@ function parseCommandArgs(args) {
   return opts;
 }
 
-// LIFESPAN: `--toc`, `--chapter-nav` and `--quiet` share a setting's name and mean something else (a list beside the
-// text or a book's lists, a book's paging, a quiet terminal). They keep their meaning until `book-lists-by-settings`
-// (the first two) and a ruling (the third); master-document.md, "The command line's settings", "Not yet".
-const OPTIONS_WITH_A_SETTING_NAME = new Set(['toc', 'chapter-nav', 'quiet']);
+// LIFESPAN: `--quiet` shares a setting's name and means something else (a quiet terminal), until a ruling;
+// master-document.md, "The command line's settings", "Not yet".
+const OPTIONS_WITH_A_SETTING_NAME = new Set(['quiet']);
 
 /** Whether `--name=value` gives the document's setting `name` for this build (master-document.md). */
 const isCommandSetting = (name) => isConfigKwarg(name) && !OPTIONS_WITH_A_SETTING_NAME.has(name);
@@ -570,17 +561,14 @@ function checkStandaloneFlags(opts) {
   }
 }
 
-// Thread the shared presentation flags (`--toc`, `--chapter-nav`) and the document's settings the command line gives
-// (`--name=value`, as the run's settings: master-document.md, "The command line's settings") onto a pipeOpts
-// object, mutating and returning it. ONE place, so `render` and `build` cannot drift apart:
+// Thread the document's settings the command line gives (`--name=value`, as the run's settings: master-document.md,
+// "The command line's settings") onto a pipeOpts object, mutating and returning it. ONE place, so `render` and `build` cannot drift apart:
 // `build` silently dropped them because it hand-built its pipeOpts and never copied render's
 // lines (#453 — a book built with the theme option came out unthemed). A new presentation
 // flag joins here and both commands get it. (Delivery flags — --embed/--dsl-mode/--assetsDir —
 // stay per-command: their defaults differ by command, unlike these presentation flags.)
 function applyPresentationFlags(pipeOpts, opts) {
-  if (opts.toc !== undefined) pipeOpts.toc = opts.toc;
   if (opts.settings?.size) pipeOpts.settings = opts.settings;
-  if (opts.chapterNav !== undefined) pipeOpts.chapterNav = opts.chapterNav;
   return pipeOpts;
 }
 
@@ -1235,7 +1223,7 @@ function doBuild(opts, diag) {
     // #402: assembler diagnostics join the document's message stream (the warn sink defaults to
     // file.message inside assembleAndNumber) instead of a bare console.warn — they reach all
     // three channels with the master's filename as provenance.
-    // #453: thread the presentation flags (--toc/--chapter-nav) and the command line's settings the same way `render`
+    // #453: thread the command line's settings the same way `render`
     // does — `build` dropped them silently before. (Each page of a separate-pages book carries the theme its compile is
     // given, `--theme` among them: book-navigation.md, "What a chapter's page carries"; the website path threads its own
     // theme, #452/#456.)
@@ -1394,7 +1382,7 @@ function doBuild(opts, diag) {
     // stylesheet, which the build writes beside it. A book written in HTML is not built so yet (STATUS.md).
     if (html && !isBook && !opts.fragment) {
       // The built file is the author's file: the flags that shape today's page do not reach it, and are refused (#414).
-      const shaping = [['--css', opts.css], ['--title', opts.title], ...[...opts.settings.keys()].map((key) => [`--${key}`, true]), ['--toc', opts.toc],
+      const shaping = [['--css', opts.css], ['--title', opts.title], ...[...opts.settings.keys()].map((key) => [`--${key}`, true]),
         ['--embed or --no-embed', opts.embed], ['--dsl-mode', opts.dslMode]].filter(([, set]) => set !== undefined).map(([flag]) => flag);
       if (shaping.length) {
         throw new CliError(`${shaping.join(', ')} ${shaping.length === 1 ? 'does' : 'do'} not apply to the built file of an article written in HTML, which is the file as written: give --fragment for the page`);

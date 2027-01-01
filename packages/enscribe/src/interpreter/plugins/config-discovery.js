@@ -19,8 +19,9 @@
 // a retired word and a warned value are no setting (#836, #529).
 //
 // A file holds one <config>: the reading shows a second one in a file as typed (shorthand-syntax.md, "A tag allowed
-// once"), and the grammar keeps the first of a setting written twice in one tag. The <config> tags found here are those
-// of the main file and of the files it brings in, and they merge. The first setting of a key stands (Ariel, 31 December
+// once"), and the grammar keeps the first of a setting written twice in one tag. Assembly shows a <config> in a file it
+// brings in as typed (master-document.md, §<config>), so the one found here is the main file's; a page of a website can
+// hold two, its own file's and one in the menu's text after its item, and they merge. The first setting of a key stands (Ariel, 31 December
 // 2026: "Where only one is allowed, the first one stands. A later one is not used, and the author is told.";
 // master-document.md, §<config>): a later one is not used, and the run warning `config:set-twice` says so at its tag.
 // Document-order traversal is preserved, so "first" is first in reading order.

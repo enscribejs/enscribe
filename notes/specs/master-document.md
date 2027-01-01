@@ -159,11 +159,12 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    takes the files to read, fetch or copy from assembly itself, §The files assembly reads). It is
    followed only at the top of its file (§"Where an include is followed").
 
-   **Settings are the main file's.** A document's settings are its main file's (§`<config>`), and
-   a file an `<include>` brings in is read as if typed where it stands, its `<config>` too. So a
-   `<config>` in a file an `<include>` of the main file brings in is the main file's, while one in
-   a part's own file, or in a file an `<include>` of it brings in, has no meaning: assembly shows
-   it as typed where it stands, with a run warning at its line.
+   **Settings are the main file's.** A document's settings are its main file's (§`<config>`). A
+   file an `<include>` brings in is read as if typed where it stands, but for its `<config>`: an
+   include does not set the document's settings (Ariel, 1 January 2027: "I1. Agree no. An include should not override a master document."; reply 96 to session 41). So a `<config>`
+   in a file an `<include>` brings in, in the main file or in a part's own file, has no meaning, as
+   one in a part's own file has none: assembly shows it as typed where the file's words are placed,
+   with a run warning at its line.
 
 ### Path resolution
 
@@ -886,18 +887,17 @@ Whitespace-separated keyword arguments; never renders. Holds the document's sett
 
 **Whose settings they are** (Ariel, 31 December 2026, 16:26 to 16:35). A document's settings are its main file's:
 - A book is one document, and an article is one. A `<config>` holds for the whole document, wherever it stands
-  between the main file's parts (under a chapter's heading too, and at the file's end), and so does one in a file an
-  `<include>` of the main file brings in, as if typed there. Inside a tag (`<meta>`, an aside, a quotation, a
+  between the main file's parts (under a chapter's heading too, and at the file's end). Inside a tag (`<meta>`, an aside, a quotation, a
   `<section>` written as a tag) a `<config>` has no meaning: the vocabulary places it at the top of a file, and the
   reading shows it as typed, with a run warning, and reads none of its settings (session 41's reader states; the
   project manager's ruling of reply 39-116: "a `<config>` inside `<meta>` is not a place for settings").
-- A part's own file (a file `<chapter src>`, `<appendix src>`, `<section src>` or another part names) holds no
-  settings. A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
+- A file the main file brings in holds no settings: a part's own file (a file `<chapter src>`, `<appendix src>`,
+  `<section src>` or another part names), and a file an `<include>` brings in, in the main file or in a part's own
+  file (Ariel, 1 January 2027: "I1. Agree no. An include should not override a master document."; reply 96 to session 41). A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
   Ariel's words: "if this tag is nonsensical here, then we just read it as plain text", and "Tags are printed in
   plain text possibly with a warning." Assembly shows it as typed where it stands (a paragraph of its characters:
   `__shown-as-typed`, `assemble.js`), and the run warning `assembly:config-in-a-part` says at its line that settings
-  go in the main file. None of its settings is read. The same holds for a file an `<include>` of a part's own file
-  brings in.
+  go in the main file. None of its settings is read.
 - One `<config>` in a file, and the first setting stands (Ariel, 31 December 2026, 16:35: "Where only one is allowed,
   the first one stands. A later one is not used, and the author is told." — "Yes. That's the new rule."; the list of
   tags allowed once, 21:15, "YEs"). For the author, in one sentence: **a file holds one `<config>`, and a setting keeps
@@ -905,9 +905,10 @@ Whitespace-separated keyword arguments; never renders. Holds the document's sett
   with the reader's run warning (`shorthand-syntax.md`, "What each place reads"; `shape-tokens.md`, "How many a place
   holds"); a page written in a website's menu is a place of its own, and holds its own. A setting written twice in
   one `<config>` keeps the first, and the gate says so (`shorthand-syntax.md`, "Attribute forms"). A file brought in
-  with `<include>` is read on its own, so its `<config>` is its own tag: a setting it gives again, after the main
-  file's, is not used, and the run warning `config:set-twice` says so at its tag, naming the setting and the value
-  that stands. A value that is no setting (a word the setting does not take, a retired word) sets nothing, and unsets
+  holds no `<config>` (above), so in a document one `<config>` holds its settings. A page of a website can meet two:
+  its own file's, and one in the menu's text after its item, which joins the page (`website.md`, "One reading of a
+  page"). There a setting the second gives again is not used, and the run warning `config:set-twice` says so at its
+  tag, naming the setting and the value that stands. A value that is no setting (a word the setting does not take, a retired word) sets nothing, and unsets
   nothing.
 - The nearer place still wins across places: a tag's own setting over its document's (a note's `position`,
   `numbered`); a page of a website over the website's main file; the command line over the files.

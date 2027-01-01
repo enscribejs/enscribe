@@ -175,7 +175,7 @@ export async function run() {
 
   check('the duplicate id names the first declaration\'s file when it is another file', () => {
     assert.equal(lineOf(file, 'duplicate id "#sec:twice"'),
-      `[enscribe] book/parts/ch2.emd:${at(ch2, '<section #sec:twice')} — duplicate id "#sec:twice" — first declared at book/ch1.emd:${at(ch1, '<section #sec:twice')}; the last declaration wins (references resolve to it) [registry:duplicate-id]`);
+      `[enscribe] book/parts/ch2.emd:${at(ch2, '<section #sec:twice')} — duplicate id "#sec:twice" — first declared at book/ch1.emd:${at(ch1, '<section #sec:twice')}; the first stands, and this one is shown without it [ids:duplicate-id]`);
   });
 
   check('the duplicate id keeps the first place beside its words, which name the file by the document\'s name (#1074)', () => {
@@ -189,7 +189,7 @@ export async function run() {
 
   check('the duplicate id in one file names no file before the first declaration\'s line', () => {
     assert.equal(lineOf(file, 'duplicate id "#sec:here"'),
-      `[enscribe] book/ch1.emd:${at(ch1, '<section #sec:here | Here again>')} — duplicate id "#sec:here" — first declared at ${at(ch1, '<section #sec:here | Here>')}; the last declaration wins (references resolve to it) [registry:duplicate-id]`);
+      `[enscribe] book/ch1.emd:${at(ch1, '<section #sec:here | Here again>')} — duplicate id "#sec:here" — first declared at ${at(ch1, '<section #sec:here | Here>')}; the first stands, and this one is shown without it [ids:duplicate-id]`);
   });
 
   check('a Markdown form\'s tip is said once in each file, at its place, with that file\'s own count', () => {

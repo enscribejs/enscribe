@@ -79,10 +79,11 @@ export function readComparison(text) {
  * so a row inside a comment or a code listing is no row, and however the row is spelled, it is found.
  *
  * @param {string} source - the page's source
- * @returns {[string, string][]} address and the row's words, in the page's order (an address held twice is twice)
+ * @returns {[string, string][]} address and the row's words, in the page's order. An address the page gives twice is
+ *   the first row's: the engine shows the later row without it, and says so (whatWorksProblems).
  */
 export function whatWorksRows(source) {
-  return readWhatWorks(source).map(({ id, words }) => [id, words]);
+  return readWhatWorks(source).rows.map(({ id, words }) => [id, words]);
 }
 
 /**
@@ -92,12 +93,18 @@ export function whatWorksRows(source) {
  * @returns {Map<string, Set<number>>}
  */
 export function whatWorksIssues(source) {
-  return new Map(readWhatWorks(source).map(({ id, issues }) => [id, issues]));
+  return new Map(readWhatWorks(source).rows.map(({ id, issues }) => [id, issues]));
 }
 
-/** The rows of "What Works Today" as the engine renders the page: each row's address, words, and the issues it links. */
+/**
+ * The rows of "What Works Today" as the engine renders the page: each row's address, words, and the issues it links;
+ * and each address the page gives to a second element, which the engine says in the run (core/first-stands.js: the
+ * first keeps it).
+ */
 function readWhatWorks(source) {
-  const html = String(buildEnscribePipeline({ embedResources: false }).processSync(new VFile({ path: WHAT_WORKS, value: source })));
+  const file = buildEnscribePipeline({ embedResources: false }).processSync(new VFile({ path: WHAT_WORKS, value: source }));
+  const html = String(file);
+  const twice = file.messages.filter((m) => m.notUsed?.what === 'id').map((m) => String(m.notUsed.key).replace(/^#/, ''));
   const words = (node) => (node.type === 'text' ? node.value : (node.children ?? []).map(words).join(''));
   const rows = [];
   visit(fromHtml(html), 'element', (row) => {
@@ -114,7 +121,7 @@ function readWhatWorks(source) {
     });
     rows.push({ id, words: words(first).replace(/\s+/g, ' ').trim(), issues });
   });
-  return rows;
+  return { rows, twice: twice.filter((id) => id.startsWith('ww-')) };
 }
 
 /** The rows of "What Works Today" by address (whatWorksRows). */
@@ -215,11 +222,9 @@ export function problemsOf(data, addresses, { issues = null, legend = null } = {
   return problems;
 }
 
-/** The problems of "What Works Today" itself: an address held by two rows. */
-export function whatWorksProblems(rows) {
-  const seen = new Set();
-  const twice = new Set(rows.map(([id]) => id).filter((id) => (seen.has(id) ? true : (seen.add(id), false))));
-  return [...twice].map((id) => `"What Works Today" holds the address ${id} on two rows`);
+/** The problems of "What Works Today" itself: an address held by two rows, as the engine says it. */
+export function whatWorksProblems(source) {
+  return [...new Set(readWhatWorks(source).twice)].map((id) => `"What Works Today" holds the address ${id} on two rows`);
 }
 
 /** The earliest and the latest date a tool's documentation was read. */
@@ -388,7 +393,7 @@ async function main(argv) {
   const whatWorks = readFileSync(WHAT_WORKS, 'utf8');
   const page = readFileSync(PAGE, 'utf8');
   const legend = page.slice(0, page.indexOf(BEGIN));   // the page's words above the marked lines
-  const problems = [...problemsOf(data, rows, { issues: whatWorksIssues(whatWorks), legend }), ...whatWorksProblems(rowList)];
+  const problems = [...problemsOf(data, rows, { issues: whatWorksIssues(whatWorks), legend }), ...whatWorksProblems(whatWorks)];
   if (problems.length) {
     console.error(`[comparison] ${rel(DATA)} has ${problems.length} problem(s):\n${problems.map((p) => `  ${p}`).join('\n')}`);
     return 1;

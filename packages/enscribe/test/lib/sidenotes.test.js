@@ -1,6 +1,6 @@
 // #33 (part 1) — sidenote render mode (numbered notes in the margin).
 //
-// A display-only HTML projection: notePosition='margin' (or <config
+// A display-only HTML projection: the run's note-position=margin (or <config
 // note-position=margin>) copies each numbered note's content into a margin
 // <span> beside its marker. Markers, numbering, the note tree, and JATS are
 // unchanged; the bottom <note-list> stays as the below-breakpoint fallback.
@@ -23,7 +23,7 @@ const markersOf = (h) =>
 
 export async function run() {
   const bottom = html({});
-  const margin = html({ notePosition: 'margin' });
+  const margin = html({ settings: { 'note-position': 'margin' } });
 
   // ── default (bottom) mode: no sidenote spans, no margin layout ──────────────
   assert.ok(!bottom.includes('<sidenote>'), 'default mode emits no sidenote spans');
@@ -67,7 +67,7 @@ export async function run() {
 
   // ── display-only: the mdast tree (→ JATS + numbering) is byte-identical ──────
   assert.strictEqual(
-    treeJson({ notePosition: 'margin' }),
+    treeJson({ settings: { 'note-position': 'margin' } }),
     treeJson({}),
     'note position never changes the mdast tree (so JATS export is identical)',
   );
@@ -78,10 +78,10 @@ export async function run() {
     buildEnscribePipeline({}).processSync('<config note-position=margin />\n\n' + SRC),
   );
   assert.ok(viaConfig.includes('<sidenote>'), '<config note-position=margin> selects margin mode');
-  // …and the explicit option wins over config.
+  // …and the run's setting wins over the document's.
   const optionWins = String(
-    buildEnscribePipeline({ notePosition: 'bottom' }).processSync('<config note-position=margin />\n\n' + SRC),
+    buildEnscribePipeline({ settings: { 'note-position': 'bottom' } }).processSync('<config note-position=margin />\n\n' + SRC),
   );
-  assert.ok(!optionWins.includes('<sidenote>'), 'the notePosition option overrides the <config> setting');
-  console.log('PASS: <config note-position=margin> selects the mode; the option overrides it');
+  assert.ok(!optionWins.includes('<sidenote>'), "the run's note-position overrides the <config> setting");
+  console.log("PASS: <config note-position=margin> selects the mode; the run's setting overrides it");
 }

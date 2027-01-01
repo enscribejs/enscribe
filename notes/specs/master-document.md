@@ -918,17 +918,38 @@ heading should hold for that chapter alone, as one in the chapter's own file mig
 differently-configured book chapters at this time? I can see a use case--where a book is a compilation. But at this
 time?" It is not needed now; the fault the design review found was the silence, which the run warning ends.
 
+**The command line's settings** (reply 39-112, S2 and S3: "S2: Yes", "Yes to the command line options."; reply
+39-119). Every document setting can be given for one build on the command line as `--name=value`, with the same name,
+values and meaning as in `<config>`: `enscribe render paper.emd --number-sections=true --theme=tufte`.
+- It wins over every file: a page's own setting, a book's main file's, a website's main file's.
+- Its value is checked as a file's is; a word the setting does not take is said, and not used.
+- A setting's name with no `=` (`--number-sections`) is said, and not used, as a bare name in a `<config>` is; so is
+  `--theme tufte`, written with a space. The word after the name is taken with it, and not read as a file, only when it
+  is a word the setting takes (`tufte` for `--theme`; `true` or `false` for a switch).
+- A setting given twice (`--theme=tufte --theme=modern`): the first stands, and the second is said and not used, as in a
+  `<config>`.
+- A program gives the same settings as the pipeline's option `settings`, by the same names
+  (`buildEnscribePipeline({ settings: { theme: 'tufte' } })`); the options `theme`, `notePosition` and `strictMode` are
+  gone.
+- *Not yet:* three of the command's options share a setting's name and mean something else: `--toc` (a list of
+  contents beside an article's text; a one-page book's lists), `--chapter-nav` (a one-page book's paging) and
+  `--quiet` (the terminal hushed). They keep their meaning until `book-lists-by-settings` (the first two) and a ruling
+  (the third). And the command's settings do not reach a live folder, a page built as one file or a one-file copy of a
+  website's page, whose pages are read again in the browser without them: the build says so. Nor do they reach the
+  editor of a built page, which draws the page again from its source without them (`editBuiltPage`, `browser.js`), nor
+  any command but `render` and `build` (`lift`, `lower`, `export`, `import`), which says it does not use them.
+
 One function answers every reader of a setting: `settingAt` (`packages/enscribe/src/interpreter/lib/config-helpers.js`),
-asked with the node the setting governs, and `readSettingBool` for a switch. It asks the document's own settings,
-then, on a page of a website, the website's main file's. The nearer places still to come (a tag's own setting, the
-command line) are asked there as they are built, so that no reader changes with them. No reader inside a run decides on
-its own where a setting comes from: a page's look (its theme and text width, in its head: `documentTokensCss`,
-`lib/document-tokens.js`) and its `wide` are read through it too. *Not yet:* the compiler's options win over the
-document by `resolveOption` (`interpreter/index.js`), which becomes a place `settingAt` asks. One reader reads the
-parse tree itself, by necessity: `strict-mode` chooses how the source is read, so `detectStrictMode`
-(`lib/strict-mode.js`) reads it before the run, by the same rule (the first mode stands), and on a page of a website
-takes the main file's mode where the page has none (`resolveAssemblyStrict`, the page's one reading). The settings
-gear writes into the `<config>` whose setting stands (`settings.md`, "How it applies").
+asked with the node the setting governs, and `readSettingBool` for a switch. It asks, nearest first, the run's settings
+(the command line's or a program's, `ENSCRIBE_RUN_SETTINGS`), the document's own, then, on a page of a website, the
+website's main file's. The nearer place still to come, a tag's own setting, is asked there as it is built, so that no
+reader changes with it. No reader inside a run decides on its own where a setting comes from: a page's look (its theme
+and text width, in its head: `documentTokensCss`, `lib/document-tokens.js`), its `wide` and where its notes stand are
+read through it too. One reader reads the parse tree itself, by necessity: `strict-mode` chooses how the source is read,
+so `detectStrictMode` (`lib/strict-mode.js`) reads it before the run, by the same order: the run's mode, else the
+document's own (the first mode stands), else on a page of a website the main file's (`resolveAssemblyStrict`, the
+page's one reading). The settings gear writes into the `<config>` whose setting stands (`settings.md`, "How it
+applies").
 
 ## Outputs
 

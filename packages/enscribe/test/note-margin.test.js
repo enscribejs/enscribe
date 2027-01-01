@@ -93,7 +93,7 @@ export async function run() {
 
   // ── doc-level note-position=margin still relocates ALL notes ────────────────
   {
-    const h = html('A <note | relocated>.', { notePosition: 'margin' });
+    const h = html('A <note | relocated>.', { settings: { 'note-position': 'margin' } });
     assert.ok(h.includes('<sidenote>'), 'note-position=margin relocates every numbered note to the margin');
     assert.ok(h.includes('enscribe-layout--margin'), 'the margin layout is established');
     console.log('PASS: #333 — doc-level note-position=margin relocates every note');

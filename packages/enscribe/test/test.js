@@ -575,7 +575,11 @@ function parseLongFormTag(src) {
   assert.equal(node.form, 'long')
   assert.equal(node.tagname, 'theorem')
   assert.equal(node.contentHandler, 'default')
-  assert.equal(node.content, '\nAll primes greater than 2 are odd.\n')
+  // A box's words are read once, in the one reading (shorthand-syntax.md, "What is read is kept"): its content is the
+  // paragraph that reading made, in its place.
+  assert.deepEqual(node.content.map((n) => n.type), ['paragraph'])
+  assert.equal(node.content[0].children[0].value, 'All primes greater than 2 are odd.')
+  assert.equal(node.content[0].position.start.line, 2)
   console.log('PASS: <theorem> long-form gets default handler (regular vocab; post-DSL-purge)')
 }
 
@@ -586,7 +590,8 @@ function parseLongFormTag(src) {
   assert.equal(node.form, 'long')
   assert.equal(node.tagname, 'aside')
   assert.equal(node.contentHandler, 'default')
-  assert.equal(node.content, '\nSome aside text.\n')
+  assert.deepEqual(node.content.map((n) => n.type), ['paragraph'])
+  assert.equal(node.content[0].children[0].value, 'Some aside text.')
   console.log('PASS: registered structural long-form tag gets contentHandler "default" (aside)')
 }
 
@@ -1036,7 +1041,9 @@ console.log('\n--- Parser Maturity: DSL_REGISTRY entries ---')
   assert.equal(node.tagname, 'data')
   assert.equal(node.contentHandler, 'default')
   assert.equal(node.isOpaqueContent, false)
-  assert.equal(node.content, '\nsome content here\n')
+  // A box's words are read once: its content is what that reading made (shorthand-syntax.md, "What is read is kept").
+  assert.deepEqual(node.content.map((n) => n.type), ['paragraph'])
+  assert.equal(node.content[0].children[0].value, 'some content here')
   console.log('PASS PM-6: <data> long-form has contentHandler=default, isOpaqueContent=false')
 }
 
@@ -1063,16 +1070,17 @@ console.log('\n--- Parser Maturity: DSL_REGISTRY entries ---')
   console.log('PASS PM-8: <library | bibtex> pipe form has contentHandler=library, isOpaqueContent=true')
 }
 
-// PM-9: <data> with nested long-form <library> — data content is verbatim string
-// (recursive parsing is interpreter-level; at parse time, content is the raw string)
+// PM-9: <data> with nested long-form <library> — the box's words are read once, at parse time (shorthand-syntax.md,
+// "What is read is kept"): its content holds the <library>, whose own words are kept as written
 {
   const node = parseLongFormTag('<data>\n<library>\n@article{Smith2020}\n</library>\n</data>')
   assert.equal(node.tagname, 'data')
   assert.equal(node.form, 'long')
   assert.equal(node.contentHandler, 'default')
-  assert.ok(node.content.includes('<library>'), 'nested library tag preserved in data content string')
-  assert.ok(node.content.includes('@article{Smith2020}'))
-  console.log('PASS PM-9: <data> content string preserves nested <library> for interpreter re-parsing')
+  const library = node.content.find((n) => n.type === 'enscribeTag' && n.tagname === 'library')
+  assert.ok(library, 'the nested <library> is read as a tag in the data\'s content')
+  assert.ok(library.content.includes('@article{Smith2020}'), 'its words kept as written')
+  console.log('PASS PM-9: <data> content holds the nested <library>, read once; its words kept as written')
 }
 
 // ─── Parser Maturity: self-closing form ──────────────────────────────────

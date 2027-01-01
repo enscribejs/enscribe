@@ -38,6 +38,8 @@ After recursive parsing, the same node's content is structured:
 
 The string has been parsed; markdown idioms, nested enscribe constructs, and plain text are all represented as proper AST nodes.
 
+**A long form over lines is read once.** Its words are read in the one reading of the file, as a container of lines (`shorthand-syntax.md`, "A long form whose closer starts a later line"), and the tag keeps the children that reading made (`design-one-reading-1.md`, (A)). Recursive parsing reads no string for it. It still does, for such a tag, what it does for every tag: it reads the tag's attributes that are content, applies the single-paragraph unwrap to the children (§"Single-paragraph unwrap"), and reads in turn the tags inside them whose words are still a string, with the tag among the holders of their place. A tag's words written in a line (a short form's body, a long form in a line) are still read here, from their string, until the one reading reads them too (`design-one-reading-1.md`, (B)).
+
 ## Which tags get recursively parsed
 
 The discriminator is the `contentHandler` field. A tag whose handler is `"default"` gets recursively parsed **by this plugin** — its whole body string is re-fed through the pipeline into structured child nodes. A tag with a **named handler** is skipped here; the named handler owns the body. But "named" is not a single behavior, and it is **not** uniformly "opaque source that stays a string":

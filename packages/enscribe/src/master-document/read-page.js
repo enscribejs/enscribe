@@ -77,8 +77,9 @@ export function readPage(source, { name = '', here = null, path, reader, pipelin
       readFile: reader.readFile,
       here,
       resolve: (rel) => rel,
-      parse: (text) => { if (own && text === source) { const given = own; own = null; return given; } return parse(text); },
-      warn: (m) => (warn ? warn(m, file, isBook) : file.message(m)),
+      parse: (text, holders) => { if (own && text === source && !holders?.length) { const given = own; own = null; return given; } return parse(text, holders); },
+      // A warning assembly gives a place and an origin (a <config> in a part's own file) keeps them in the run's record.
+      warn: (m, place, origin) => (warn ? warn(m, file, isBook) : file.message(m, place, origin)),
       ...(name ? { selfSrc: name } : {}),
       onRead: (read) => recordAssemblyRead(file, read),   // #626: the run's record of what it read
     });

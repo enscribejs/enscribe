@@ -38,7 +38,8 @@ export async function run() {
       '<config +number-sections> ≡ <config number-sections=true>');
     eq(META + '<config +toc />\n\n<config -toc />' + SX, META + '<config +toc />\n\n<config toc=false />' + SX,
       'a later <config -toc> ≡ a later <config toc=false>');
-    assert.ok(!/enscribe-contents/.test(R(META + '<config +toc />\n\n<config -toc />' + SX)), 'a later -toc turns the contents list off');
+    // A setting written twice: the first stands (master-document.md, §<config>), whichever form the later one takes.
+    assert.ok(/enscribe-contents/.test(R(META + '<config +toc />\n\n<config -toc />' + SX)), 'a later -toc does not turn the first +toc off');
     // One reading on every tag: a signed flag wins over the same name written with `=`, and a bare name, which sets
     // nothing, leaves the `=` form standing.
     eq(META + '<config +toc toc=false />' + SX, META + '<config +toc />' + SX, 'a signed flag wins over the same setting written with =');

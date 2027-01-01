@@ -23,9 +23,10 @@ function check(label, cond) {
   else { fail++; console.log(`FAIL: ${label}`); }
 }
 
-// Render a source and return { html, messages }. The body carries two raw-HTML
-// passthrough triggers (bare close tags in prose) — warnings-worthy markup that
-// emits `normalize-to-canonical:raw-html-passthrough` on file.messages.
+// Render a source and return { html, messages }. The body carries two closing tags
+// with no opening tag, in prose — warnings-worthy markup that the reader shows as
+// typed, each with the warning `no-opening-tag` on file.messages
+// (shorthand-syntax.md, "What each place reads").
 const BODY = 'Intro paragraph.\n\nA mention of </code> and a literal </section> in prose.\n\nClosing text.\n';
 function run(source) {
   const file = buildEnscribePipeline({}).processSync(source);
@@ -36,8 +37,8 @@ const bodyRenders = (html) => /code|section/.test(html) && !/tag-error/.test(htm
 
 // ── 1. The noise exists: a plain doc emits the authoring warnings ────────────
 const plain = run(BODY);
-check('plain doc emits raw-html-passthrough warnings',
-  plain.messages.length >= 2 && ruleIds(plain.messages).every((r) => r === 'raw-html-passthrough'));
+check('plain doc warns of each closing tag with no opening tag',
+  plain.messages.length >= 2 && ruleIds(plain.messages).every((r) => r === 'no-opening-tag'));
 check('plain doc renders the warnings-worthy markup inline', bodyRenders(plain.html));
 
 // ── 2. <config +quiet /> suppresses THIS doc's messages ───────────────────────

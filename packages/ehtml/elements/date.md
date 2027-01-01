@@ -46,15 +46,27 @@ jats_counterpart:
     <date date-type="...">. The exporter dispatches based on the type
     kwarg value.
 shorthand_examples:
-  - source: '<date | 2024-03-15>'
-    ehtml: '<date>2024-03-15</date>'
+  - source: |
+      <meta>
+        <date | 2024-03-15>
+      </meta>
+    ehtml: |
+      <title-block>
+        <date>2024-03-15</date>
+      </title-block>
     notes: |
       A bare <date> is UNTYPED (no data-date-type) — an authoring date is
       "when you wrote it" (like the date on a letter), not a publication
       date (cf. Quarto/Pandoc/Bookdown preamble date slots). Use an explicit
       type= (e.g. <date type=publication | …>) for a typed date. (#325)
-  - source: '<date type=submission | 2023-11-01>'
-    ehtml: '<date data-date-type="submission">2023-11-01</date>'
+  - source: |
+      <meta>
+        <date type=submission | 2023-11-01>
+      </meta>
+    ehtml: |
+      <title-block>
+        <date data-date-type="submission">2023-11-01</date>
+      </title-block>
   - source: |
       <meta>
         <date type=submission | 2023-11-01>
@@ -70,8 +82,14 @@ shorthand_examples:
     notes: |
       Multiple dates of different types. The publication date is the
       primary; submission, acceptance, etc., go in JATS history.
-  - source: '<date | March 15, 2024>'
-    ehtml: '<date>March 15, 2024</date>'
+  - source: |
+      <meta>
+        <date | March 15, 2024>
+      </meta>
+    ehtml: |
+      <title-block>
+        <date>March 15, 2024</date>
+      </title-block>
     notes: |
       Free-form date format. Acceptable but ISO 8601 is preferred for
       machine readability and for predictable JATS export.

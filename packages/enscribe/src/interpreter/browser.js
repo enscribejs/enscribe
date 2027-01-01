@@ -39,6 +39,10 @@ import {
   settlePageNames,
   pageFileStem,
   notNumbered,
+  pageTabName,
+  siteTab,
+  NOT_FOUND_TAB,
+  tabTitle,
   renderNotFoundView,
   pageErrorViewHtml,
   notFoundViewHtml,
@@ -57,6 +61,7 @@ const sayCutNamesOnce = (file) => routeMessagesToConsole({ messages: (file?.mess
 import { serializeSavedFile, writeSavedFile, suggestedFileName } from '../master-document/save-single-file.js';
 import { COVER_STEM, editedText, renderLiveNotFoundView } from '../master-document/live-book.js';
 import { buildWebsiteDslHead, collectDslNames } from '../master-document/website-shell.js';
+import { bookPageTab } from '../master-document/publish-pages.js';
 import { fileOfChapter } from '../master-document/book-scaffold.js';
 import { TWO_COLUMNS } from '../master-document/live-edit-view.js';
 import { readFetching, readPreloadedChild, readPage } from '../master-document/read-page.js';   // the one loop (website.md, "One reading of a page")
@@ -67,7 +72,7 @@ import { makeFooter, siteFooterSource, footerFolderOf, FOOTER_NOT_SHOWN } from '
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
-import { readConfigBool } from './lib/config-helpers.js';
+import { readSettingBool, readThemeVariant, settingAt } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
 import { isPlainClick } from './assets/plain-click.js';
 import { injectBookNavStyles, bindBackToTop } from './assets/book-nav-asset.js';
@@ -208,6 +213,12 @@ function createModeControl({ corner, editorFactory, up, mode, editor = null }) {
       place = id ? { id } : { height: 0 };
       if (!id) goToId();   // the source of another page or chapter scrolls with the window: it starts at its top too
     },
+    /** Keep the place an address names, with no id the page's top, for a page out of sight (the editor shows), where the
+     *  browser cannot take the reader: it goes there when the page comes into sight. A page in sight is left where it
+     *  is: on an address whose page stays, the browser has put the reader there already (#963). */
+    note(id) {
+      if (shown() === 'edit') place = id ? { id } : { height: 0 };
+    },
     /**
      * The page shown from now on, in the place of the last one: what that one put into the chrome is taken back.
      * `region`: the element that holds the page. `begin(editor)` puts the editor into it (editInPlace). A page that
@@ -236,7 +247,7 @@ function placeInAddress() {
 
 /**
  * Bring the element with this id into sight; with no id, the top of the page. Where a live router stands the reader
- * when it shows another page or chapter (notes/specs/website.md, "The routing invariant", point 4; #774).
+ * when it shows another page or chapter (notes/specs/website.md, "The routing invariant", point 3; #774).
  */
 function goToId(id) {
   if (!id) {
@@ -250,15 +261,33 @@ function goToId(id) {
 /**
  * Bring the place the address names into sight, or the page's top where it names nothing on the page: what a live page
  * does once it stands, since the browser looked for the place before it did (website.md, "The routing invariant", point
- * 4; delivery-modes.md, "A live page opens at the place its address names"; #734). With the control of a page that can
+ * 3; delivery-modes.md, "A live page opens at the place its address names"; #734). With the control of a page that can
  * be edited, the control's way: it keeps the place until the page comes into sight.
  *
  * @param {{ goTo: (id: string|null) => void }|null} [control]
  */
 function goToAddress(control = null) {
+  (control?.goTo ?? goToId)(placeNamed());   // the place the address names, or the page's top
+}
+
+/** The place the address names on the page shown, or null for the page's top (a `#` that names nothing there). */
+function placeNamed() {
   const anchor = placeInAddress().replace(/^#/, '');
-  const there = anchor && typeof document !== 'undefined' && document.getElementById(anchor);
-  (control?.goTo ?? goToId)(there ? anchor : null);   // the place the address names, or the page's top
+  return anchor && typeof document !== 'undefined' && document.getElementById(anchor) ? anchor : null;
+}
+
+/**
+ * Where a router goes on an address (website.md, "The routing invariant", point 3; #774, #963): to the place the address
+ * names, or the page's top, when it shows another page or chapter, or for a link it followed (bindRouteNav), as a built
+ * page opens; else, on an address whose page and chapter stay (Back, Forward, a plain `#` link), it leaves the place to
+ * the browser, which keeps each entry's place and scrolls to a section a link names, and only notes the place for a
+ * page out of sight (control.note). One rule for the live website's pages and the live book's chapters.
+ * @param {object|null} control
+ * @param {boolean} moves - another page or chapter is shown, or a link was followed
+ */
+function goOnAddress(control, moves) {
+  if (moves) goToAddress(control);
+  else control?.note?.(placeNamed());
 }
 
 /**
@@ -291,17 +320,18 @@ function standaloneControl({ editor = null, editorFactory, edit = !!editor }) {
   return createModeControl({ corner: document.getElementById('enscribe-shell-actions-floating'), editorFactory, mode: readersState().atLoad(edit), editor });
 }
 
-// #430: read the master's own <config> for the live variant stamp below. config-discovery populates
-// file.data[ENSCRIBE_CONFIG] during the transform (it needs the NORMALIZED tree — a raw parse has not yet
-// turned `<config …>` into a node with kwargs), so this runs the pipeline transform on a throwaway file.
-// One extra transform at mount (not per-render) — tolerant: any failure yields null (OS stays in charge).
-function readMasterConfig(proc, source) {
+// #430: read the master's own settings for the live variant stamp below. config-discovery gathers them
+// during the transform (it needs the NORMALIZED tree — a raw parse has not yet turned `<config …>` into a
+// node with kwargs), so this runs the pipeline transform on a throwaway file, whose settings the one reader
+// then answers from (settingAt). One extra transform at mount (not per-render) — tolerant: any failure
+// yields null (OS stays in charge).
+function readMasterRun(proc, source) {
   try {
     const file = new VFile({ data: {} });   // a run file of its own (delivery-modes.md, "Live surfaces"; #973)
     const tree = proc.parse(source);
     proc.data('enscribeRecoverText')(tree, source);   // recovered with its own text as it is read
     proc.runSync(tree, file);
-    return file.data[ENSCRIBE_CONFIG] || null;
+    return file;
   } catch { return null; }
 }
 
@@ -327,9 +357,9 @@ const showVariant = (documentDefault) => stampRootVariant(readerVariant() ?? doc
 // site-wide read-mode default, matching the STATIC website (static-website.js) so live≡static per
 // render-parity.md. (This closes the residual gap #431 left and #443 tracked.) The reader-tier switch is
 // the visitor's local override on top, either way.
-function applyDocumentThemeVariant(configMap) {
-  if (typeof document === 'undefined' || !configMap) return;
-  stampRootVariant(configMap.get?.('theme-variant'));
+function applyDocumentThemeVariant(file) {
+  if (typeof document === 'undefined' || !file) return;
+  stampRootVariant(settingAt(file, 'theme-variant'));
 }
 
 /**
@@ -407,14 +437,13 @@ function wireDocumentTier({ proc, getSource, setSource, siteVariant = null, show
   onToggle();
   // A source that does not hold the word sets nothing, and is not read for it.
   if (showOwnVariant && getSource().includes('theme-variant')) {
-    const pin = readMasterConfig(proc, getSource())?.get?.('theme-variant');
-    showVariant(pin === 'light' || pin === 'dark' ? pin : siteVariant);
+    showVariant(readThemeVariant(readMasterRun(proc, getSource())) ?? siteVariant);
   }
   return () => { gear.removeEventListener('toggle', onToggle); takeOut(); };
 }
 
 function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
-  const cfg = readMasterConfig(proc, getSource());
+  const run = readMasterRun(proc, getSource());
   // #445: one generic wire per gear control, from the SAME spec list the markup generated from. Read-back
   // reflects the source truthfully: a flag, written with its sign or `=`, is in the map as the gate gave it, true or false,
   // and the select shows its word,
@@ -422,15 +451,17 @@ function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
   // discovery leaves it out of the map, and a pinned value OUTSIDE the offered set (e.g. toc-depth=9) gets a one-off option rather than the
   // select silently showing "Default" over a real pin — see-what-you-set holds in both directions. Writes:
   // the '' Default sentinel removes the kwarg; any other pick writes the value (editConfigKwarg,
-  // last-carrier semantics). theme-variant keeps its #443 extra: the root re-stamp the preview needs.
+  // into the <config> whose setting stands, the first; Default takes it out of every one). theme-variant keeps its #443
+  // extra: the root re-stamp the preview needs.
   for (const spec of gearControlSpecs()) {
     const sel = panel.querySelector(`select[data-doc="${spec.key}"]`);
     if (!sel) continue;
-    const has = !!cfg?.has?.(spec.key);
-    const raw = has ? String(cfg.get(spec.key)) : null;
+    const setting = settingAt(run, spec.key);
+    const has = setting !== undefined;
+    const raw = has ? String(setting) : null;
     let value;
     if (!has) value = spec.gear.noUnset ? (sel.options[0]?.value ?? '') : '';
-    else if (spec.type === 'boolean') value = cfg.get(spec.key) === true ? 'true' : 'false';
+    else if (spec.type === 'boolean') value = setting === true ? 'true' : 'false';
     else value = raw;
     if (value !== '' && !Array.prototype.some.call(sel.options, (o) => o.value === value)) {
       const extra = document.createElement('option');
@@ -804,7 +835,7 @@ function bindRouteNav(root, route, onNav) {
       history.pushState(null, '', `?${next}${link.hash}`);
     }
     if (typeof onNav === 'function') onNav();
-    route();
+    route({ followed: true });   // a link followed: the router goes to its place (the browser does not, for pushState)
   });
 }
 
@@ -880,13 +911,16 @@ export async function mountLiveBook(target, source, options = {}) {
     debounceMs: editDebounceMs, fileData: links.data, finish: links.finish, trailing: site?.trailing,
     cover: coverAt(site?.references.pages[site.slug]),   // a copy of a website's page names its chapters as the site does
     said: (messages) => routeMessagesToConsole({ messages }),   // what writing a chapter says, as the load's messages are
+    // A book shown alone names each view in the tab, as its built pages do; a one-file copy of a website's page keeps its
+    // shell's tab.
+    ...(site ? {} : { tabOf: (part, bookTitle, { notFound = false } = {}) => (notFound ? NOT_FOUND_TAB : part ? bookPageTab(part, bookTitle) : tabTitle(bookTitle, masterName)) }),
   });
   sayCutNamesOnce(loadedFile);
   // #221: inject the active book-nav CSS once (no-op at defaults — a default book adds none).
   injectBookNavStyles(book.bookNav);
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    window.addEventListener('popstate', book.route);   // back/forward over the ?chapter= route (pushState is silent)
-    window.addEventListener('hashchange', book.route); // a #section anchor change → scroll within the chapter
+    window.addEventListener('popstate', () => book.route());   // back/forward over the ?chapter= route (pushState is silent)
+    window.addEventListener('hashchange', () => book.route()); // a #section anchor change: the browser keeps the place
     bindRouteNav(root, book.route);                    // ?chapter= links are query nav → intercept (no reload)
   }
   await book.route();                                  // initial render from the current ?chapter= + #section
@@ -1192,13 +1226,17 @@ function editArticle({ region, file, changes, undrawn, render, reading = null, e
  * @param {(messages: object[]) => void} [o.said] - what writing a view of the book, as published, adds to its run's
  *   messages (a link by name's sentence, a place a link names that no page holds): the book's run was printed before its
  *   chapters are written. None by default: a draw of an edited book is the editor's.
- * @returns {{ route: () => (Promise<void>|undefined), edit: () => Promise<void>, bookNav: object|undefined }} `route`:
- *   show what the address says; `edit`: show the standing chapter to the control
+ * @param {(part: object|null, bookTitle: string, o?: { notFound?: boolean }) => string} [o.tabOf] - the browser's tab for a
+ *   view (the cover with `part` null, or the "not found" view), set on each route that shows another view; none leaves
+ *   the tab as it is (a built page's editor, a one-file copy of a website's page)
+ * @returns {{ route: (o?: { followed?: boolean }) => (Promise<void>|undefined), edit: () => Promise<void>, bookNav: object|undefined }}
+ *   `route`: show what the address says (`followed`: a link the router followed, bindRouteNav); `edit`: show the
+ *   standing chapter to the control
  */
 function liveBook({
   region, proc, source, masterName, numbered = null, file = null, loaded, load = null, changes = pageChanges(textsIn(loaded)), control, debounceMs = EDIT_DEBOUNCE_MS,
   pageSlug = null, fileData = () => ({}), trailing, finish = (html) => html, addresses = new Map(), standing = null, undrawn = false,
-  here = null, cover = undefined, said = () => {},
+  here = null, cover = undefined, said = () => {}, tabOf = null,
 }) {
   // `addresses`, the chapters' addresses, stay while the book is edited.
   let model = numbered ? buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName, cover }) : null;
@@ -1312,18 +1350,19 @@ function liveBook({
     }
   };
 
-  const route = () => {
+  const route = ({ followed = false } = {}) => {
     const { chapter, hash } = currentRoute();
     refresh();
     const dest = resolveRoute(chapter, hash, model);
     let shown;
     if (dest == null) {
-      // #404 routing invariant point 3: an unknown ?chapter= stem shows the graceful not-found view (the shared
+      // #404: an unknown ?chapter= stem shows the graceful not-found view, as an address no page has does (the shared
       // body the website router uses) — never a silent stale view, never the cover. Home = the no-chapter route.
       region.innerHTML = renderLiveNotFoundView(ctx, notFoundViewHtml(`chapter "${String(chapter)}"`, coverHref(pageSlug)));   // with the book's look
+      if (tabOf && typeof document !== 'undefined') document.title = tabOf(null, model?.bookTitle ?? '', { notFound: true });
       current = 'not found';
       shown = control?.show({});
-      goToAddress(control);   // another view: it starts at its top (website.md, "The routing invariant", 4)
+      goToAddress(control);   // another view: it starts at its top (website.md, "The routing invariant", point 3)
       return shown;
     }
     const stem = dest.cover ? COVER_STEM : model.parts[dest.index].stem;
@@ -1331,17 +1370,22 @@ function liveBook({
     if (another) {
       current = stem;
       swapLiveContent(region, viewOf(stem));   // #462: swap AND run the view's scripts
+      // The browser's tab names the view, as each built page's own does (book-navigation.md, "One maker of a book's
+      // pages, built and live"): the host that shows the book gives how (`tabOf`).
+      if (tabOf && typeof document !== 'undefined') document.title = tabOf(dest.cover ? null : model.parts[dest.index], model.bookTitle);
       if (model.bookNav.backToTop) bindBackToTop();
       const can = textIn(fileOfChapter(addresses, stem)) != null;
       shown = control?.show({ changes, ...(can && { region, begin }) });   // the book is changed when any of its files is
     }
     // A section anchor: scroll to it once its owning page — a chapter OR the cover (#404: front-region anchors
     // live there) — is mounted. Another chapter with none, or with an anchor it does not hold, starts at its top, as
-    // its own page does (website.md, "The routing invariant", point 4; #774). Back and Forward then put the reader
+    // its own page does (website.md, "The routing invariant", point 3; #774). Back and Forward then put the reader
     // back: the browser restores the place after this handler, so everything up to here must stay synchronous (an
-    // await before the swap would let the browser restore first, and Back would land at the top).
-    const there = dest.anchor && typeof document !== 'undefined' && document.getElementById(dest.anchor);
-    if (there || another) goToAddress(control);
+    // await before the swap would let the browser restore first, and Back would land at the top). On the same chapter
+    // the router goes to the place only for a link it followed (`followed`, bindRouteNav): the browser scrolls to a
+    // section a plain link names, and keeps each entry's place on Back and Forward, so the router would undo it (#963);
+    // it notes the place for the chapter out of sight (goOnAddress).
+    goOnAddress(control, another || followed);
     return shown;
   };
   return { route, edit: () => control.show({ changes, undrawn, region, begin }), bookNav: model?.bookNav };
@@ -1664,8 +1708,6 @@ function builtSiteLinks(references, pageAddress, look, place = {}) {
   const site = siteLinks({
     seedRegistry: seedOf(targets), idToOwner: new Map([...targets].map(([id, t]) => [id, t.owner])), places, linkedPlaces, pageOf: (slug) => references.pages[slug], look,
     placeOf: () => place,
-    // What it says of the site: the page has no record of the site's, so it says it on the console, as a run's.
-    say: (sentence, kind) => routeMessagesToConsole({ messages: [new VFile().message(sentence, undefined, kind)] }),
   });
   return { data: site.data, finish: (html, slug, own) => routesToAddresses(site.finish(html, slug, own), pageAddress) };
 }
@@ -1828,10 +1870,16 @@ export async function mountLiveWebsite(target, source, options = {}) {
   proc.runSync(masterTree, navFile);
   routeMessagesToConsole(navFile);
   const navModel = navFile.data[ENSCRIBE_NAV_MODEL] ?? { entries: [] };
+  // The site's name: its main file's title, or none, as the built site reads it (website.md, "Page head metadata"): the
+  // bar shows it, and each page's tab says it after the page's name (siteTab).
+  const siteTitle = navFile.data[ENSCRIBE_TITLE];
+  /** A page's tab, as the built site frames it (siteTab): `name`, its name there, then the site's; `mayBeHome`: the view
+   *  is the page itself (an article, a book's cover), the home page's when the page is. */
+  const pageTab = (pd, name, mayBeHome) => siteTab(pageTabName(name, pd.p), siteTitle, mayBeHome && pd.p === home);
   // #246 S1.5: the left sidebar is a master opt-in (<config sidebar>), default OFF. The top bar is the
   // website's primary nav; the sidebar is a second surface a larger site asks for. Read off the master's
   // config (config-discovery populated it during the pass-1 runSync above), like the book's nav config.
-  const showSidebar = readConfigBool(navFile.data[ENSCRIBE_CONFIG], 'sidebar', false);
+  const showSidebar = readSettingBool(navFile, 'sidebar', null, false);
   // #443: the master's `<config theme-variant>` is the site-wide READ-MODE default — stamp it on the root
   // at mount, exactly as the STATIC website does server-side (static-website.js), so live≡static. Captured
   // for reuse: leaving an edited page restores this default (leak-free), so its own pin never shows on the
@@ -1845,7 +1893,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // the shell's, not the theme's"), so the order changes nothing.
   const look = siteLook(masterConfigMap);
   const siteTokens = lookTokensCss(look);
-  applyDocumentThemeVariant(masterConfigMap);
+  applyDocumentThemeVariant(navFile);
   showTokens(siteTokens);
   const allPages = flattenNavPages(navModel.entries);
   // The menu read for its pages (menuPages), as the site's build reads it. A file is one page (spec-internal-links.md, "A
@@ -2014,9 +2062,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // (build-live.js, #1069): its page writer writes a name behind the page's folder, and a name from `/` from the top
   // (#352, #625). A page written in the main file names its files from the site's top.
   const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), look,
-    placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pageFolder(pd.resolved.sourcePath) : '' }; },
-    // What it says of the site goes on the site's record, the main file's run, printed as a run's messages are.
-    say: (sentence, kind) => routeMessagesToConsole({ messages: [navFile.message(sentence, undefined, kind)] }) });
+    placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pageFolder(pd.resolved.sourcePath) : '' }; } });
   // Resolve `?page=` → a page (empty → the home page; unknown → not-found).
   const resolvePage = (search) => {
     const requested = new URLSearchParams(search || '').get('page');
@@ -2074,11 +2120,11 @@ export async function mountLiveWebsite(target, source, options = {}) {
     document.head.appendChild(s);
   }
   // The icon's address from the live folder's top, where the page stands and the main file names it (#625).
-  const brand = { title: navFile.data[ENSCRIBE_TITLE], icon: brandIcon && pageAddressOf(brandIcon), homeSlug, classes: brandClasses };
+  const brand = { title: siteTitle, icon: brandIcon && pageAddressOf(brandIcon), homeSlug, classes: brandClasses };
   // #392 chrome corner (the live SPA): the one control (#718) when the site can be edited, the GitHub mark
   // when the master carries `<config repo=…>`, and the gear. The controls stand in the persistent chrome; each
   // page it shows has an editor or has none (control.show, below).
-  const repoUrl = navFile.data[ENSCRIBE_CONFIG]?.get?.('repo') ?? null;
+  const repoUrl = settingAt(navFile, 'repo') ?? null;
   root.innerHTML = composeWebsiteShell({
     topBar: buildWebsiteTopBar(brand, navModel.entries, buildShellActions({ modes: editable, repoUrl, settings: true })),
     sidebar: showSidebar ? buildWebsiteSidebar(navModel.entries) : '',
@@ -2185,7 +2231,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       if (!control) return undefined;
       // A page written inside the main file has no source of its own to show (#718).
       if (pd.inline) return control.show({});
-      const siteVariant = masterConfigMap?.get?.('theme-variant');
+      const siteVariant = settingAt(navFile, 'theme-variant');
       return showSiteArticle({
         control, region: contentRegion, proc, file, changes, render, reading, siteVariant, showOwnVariant: siteVariant !== undefined,
         debounceMs,
@@ -2224,6 +2270,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
           pageSlug: pd.slug, fileData, trailing: pd.bookTrailing, finish: (html, own) => links.finish(html, pd.slug, own),
           cover: coverOf(pd),   // its chapters named as Phase 1 named them (#1125)
           said: (messages) => tellMore(pd.slug, messages),
+          // The tab, as the built site frames each book page's: the view's name, then the site's (only a home book's
+          // cover is the home page's).
+          tabOf: (part, bookTitle, { notFound = false } = {}) => (notFound ? siteTab(NOT_FOUND_TAB, siteTitle, false) : pageTab(pd, bookPageTab(part, bookTitle), !part)),
         });
         if (firstShown) sayCutNamesOnce(file);
         // #420: the conditional book-nav CSS, as the standalone mount injects it. Idempotent-update: navigating between
@@ -2235,11 +2284,12 @@ export async function mountLiveWebsite(target, source, options = {}) {
   };
 
   let currentSlug = null;
-  const route = () => {
+  const route = ({ followed = false } = {}) => {
     const dest = resolvePage((typeof location !== 'undefined' && location.search) || '');
     const { slug } = dest;
     let shown;                                                     // resolves once the page is in its mode (#718)
-    if (slug !== currentSlug) {
+    const another = slug !== currentSlug;
+    if (another) {
       draws += 1;                                                  // a read still on its way for the page left shows nothing
       currentBook = null;                                          // leaving any prior page (book or article)
       showTokens(siteTokens);                                      // the site's look, until the page's draw shows its own
@@ -2250,8 +2300,14 @@ export async function mountLiveWebsite(target, source, options = {}) {
         contentRegion.innerHTML = dest.notFound ? renderNotFoundView(slug, { homeSlug })
           : slug == null ? ''
             : pageErrorViewHtml(slug, pd.errorReason, homeSlug ? `?page=${homeSlug}` : '');
+        // The tab: the live site's "page not found" view's, or a failed page's, as the built site's failed page has it.
+        if (slug != null && typeof document !== 'undefined') {
+          document.title = dest.notFound ? siteTab(NOT_FOUND_TAB, siteTitle, false) : pageTab(pd, pd.p.ownTitle, true);
+        }
         shown = control?.show({});
       } else {
+        // An article's tab is its page's name, as the built page's (a book's view names itself: liveBook's tabOf).
+        if (!pd.isBook && typeof document !== 'undefined') document.title = pageTab(pd, pd.p.ownTitle, true);
         // Render the page NATIVELY — an article as an article, a book as a book sub-view (#314). The
         // render helpers own executeAssets + the page's own layout (a book carries its own rail), and give
         // the control the page's editor, which it opens when the reader is editing.
@@ -2262,13 +2318,15 @@ export async function mountLiveWebsite(target, source, options = {}) {
       setActivePage(root, dest.notFound ? null : slug);
     } else if (currentBook) {
       // SAME book page: the `?chapter=` and/or `#section` changed → the book's own router reads both from the URL.
-      shown = currentBook.route();
+      shown = currentBook.route({ followed });
     }
     // An ARTICLE `?page=…#anchor` deep-link scrolls here, once the page is shown (a read that fetched first shows it
-    // later); a BOOK page scrolls to its section anchor inside its own router once the chapter mounts.
+    // later); a BOOK page scrolls to its section anchor inside its own router once the chapter mounts. On the same
+    // article the router goes to the place only for a link it followed: the browser scrolls to a section a plain link
+    // names, and keeps each entry's place on Back and Forward (#963).
     const routed = draws;   // a read the reader has left by the time it is shown moves nothing
     if (typeof shown?.then === 'function') return shown.then((done) => { if (draws === routed && !currentBook) goToAddress(control); return done; });
-    if (!currentBook) goToAddress(control);
+    if (!currentBook) goOnAddress(control, another || followed);
     return shown;
   };
 
@@ -2287,9 +2345,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
 
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('popstate', () => { closeOpenDropdowns(); route(); });   // back/forward — pushState does NOT fire popstate
-    // hashchange drives the book sub-view's in-page section scroll (a `#anchor` inside a book page) AND an
-    // article's `#anchor` deep-link scroll; route() is a no-op when neither applies.
-    window.addEventListener('hashchange', route);
+    // hashchange: an address whose page stays (a `#anchor` link, Back, Forward): the browser keeps the place; the
+    // router notes it for a page out of sight (goOnAddress).
+    window.addEventListener('hashchange', () => route());
     // Delegated internal nav: any `?…` route link (a `?page=` page link, a `?page=…&chapter=…` chapter route,
     // a cross-page/cross-chapter cross-reference) → pushState (preserving &edit) + route. The shared bindRouteNav owns the
     // merge; the rider closes an open dropdown after the nav.
@@ -2374,9 +2432,9 @@ export async function mountLiveDocument(target, source, options = {}) {
     // (linksOfCopy). An edit of an article's copy shows its look again at each draw (showRunLook).
     if (site) {
       stampRootVariant(site.look.variant);
-      showTokens(lookTokensCss(pageLook(site.look, readMasterConfig(proc, source))));
+      showTokens(lookTokensCss(pageLook(site.look, readMasterRun(proc, source)?.data?.[ENSCRIBE_CONFIG])));
     } else {
-      applyDocumentThemeVariant(readMasterConfig(proc, source));
+      applyDocumentThemeVariant(readMasterRun(proc, source));
     }
     // An article that can be edited gets its corner from its own mount, with the control (standaloneControl), and
     // so does a book; a page that cannot has the gear alone. The gear's document tier is an article's: a BOOK is

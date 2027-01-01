@@ -17,9 +17,9 @@
 //   3. Neither → warn; skip this library node.
 //
 // always-renders (#133): a failed external load (unreachable / 404 / CORS-blocked
-// / parse-fail), a duplicate-key collision, or a <library> misplaced inside
-// <config>/<meta> renders a visible __library-error block naming the source — it
-// is never silently dropped. A successful <library src> renders nothing visible.
+// / parse-fail), a duplicate-key collision, or a <library> misplaced at body level
+// renders a visible __library-error block naming the source — it is never silently
+// dropped. A successful <library src> renders nothing visible.
 //
 // #539: a payload is read by readLibrary. The entries citation-js can read are kept;
 // each it cannot is skipped and named (the BibTeX entry localizer, a stopgap — #552).
@@ -43,7 +43,7 @@
 // code (browser defaults never call them); tsup aliases both the node: and bare
 // forms to a throwing stub. See packages/enscribe/src/interpreter/tsup.config.js.
 import { Cite, plugins } from '../lib/citation-js.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS, ENSCRIBE_LOADED_SOURCES } from '../../core/file-data-keys.js';
+import { ENSCRIBE_CITATIONS, ENSCRIBE_LOADED_SOURCES } from '../../core/file-data-keys.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { makeErrorNode, injectBodyErrors } from '../lib/error-injection.js';
 import { DEFAULT_CITATION_STYLE, isCitationStyle, citationStyles, namesStyleFile, addStyleFile } from '../lib/citation-styles.js';
@@ -53,6 +53,7 @@ import { fileRole } from '../../core/web-address.js';
 import { settingFileRole } from '../lib/config-options-doc.js';
 import { placeAt, nameAsRead } from '../../core/content-places.js';
 import { firstOnes, sayNotUsed } from '../../core/first-stands.js';
+import { settingAt } from '../lib/config-helpers.js';
 
 
 // C1 (#436): the citation-style vocabulary + default now live in lib/citation-styles.js — one
@@ -223,25 +224,17 @@ export function minipageLibraryMessage(citeCount) {
     `a cite inside the box resolves against the document's library.`;
 }
 
-/** Recursively classify every misplaced `<library>` node (#410: a library LOADS only as a
- * direct child of a `<data>` block — library.md §Placement is a requirement, not a
- * convention). Two misplacement classes, matching the load loop's actual reach:
- *   apparatus — inside `<config>`/`<meta>` (the pre-#410 flag case);
- *   bare      — anywhere else outside a `<data>` block's direct children (body level, or
- *               nested deeper inside `<data>` than the loop reads). Not loaded either way.
- * Data-placed libraries are not collected — the load loop handles them. */
-function collectMisplacedLibraries(nodes, ctx = 'body', out = { apparatus: [], bare: [] }) {
+/** Every `<library>` node that stands outside a `<data>` block's direct children (#410: a library LOADS only as a
+ * direct child of a `<data>` block — library.md §Placement is a requirement, not a convention): at body level, or
+ * nested deeper inside `<data>` than the load loop reads. Not loaded. (One inside a tag that does not hold it, a
+ * `<config>`, a `<meta>`, a box, is not read as a tag at all: the reader shows it as typed and says where it stands,
+ * shorthand-syntax.md, "What each place reads".) Data-placed libraries are not collected — the load loop handles them. */
+function collectMisplacedLibraries(nodes, ctx = 'body', out = []) {
   for (const node of nodes ?? []) {
-    if (isEnscribeTag(node, 'library')) {
-      if (ctx === 'apparatus') out.apparatus.push(node);
-      else if (ctx !== 'data') out.bare.push(node);
-    }
-    // Children's context: apparatus is sticky; a <data> node's DIRECT children are 'data'
-    // (the loop loads exactly those); everything else — including a data grandchild's
-    // content — is 'body'.
-    const childCtx = ctx === 'apparatus' || isEnscribeTag(node, 'config') || isEnscribeTag(node, 'meta')
-      ? 'apparatus'
-      : isEnscribeTag(node, 'data') ? 'data' : 'body';
+    if (isEnscribeTag(node, 'library') && ctx !== 'data') out.push(node);
+    // A <data> node's DIRECT children are 'data' (the loop loads exactly those); everything else — including a data
+    // grandchild's content — is 'body'.
+    const childCtx = isEnscribeTag(node, 'data') ? 'data' : 'body';
     if (isEnscribeTag(node) && Array.isArray(node.content)) collectMisplacedLibraries(node.content, childCtx, out);
     if (Array.isArray(node.children)) collectMisplacedLibraries(node.children, childCtx, out);
   }
@@ -358,16 +351,12 @@ export function buildCitationIndex(tree, file, options = {}) {
   // cite-resolution coupling is needed (the count is a same-plugin tree walk). A
   // misplaced library is not declared in a <data> block, so it does not set the index.
   const misplaced = collectMisplacedLibraries(tree.children ?? []);
-  for (const mis of misplaced.apparatus) {
-    flag(mis, mis.kwargs?.src ?? '',
-      '<library> is not allowed inside <config> or <meta> — place it inside a <data> block', MISPLACED);
-  }
-  if (misplaced.bare.length > 0) {
+  if (misplaced.length > 0) {
     const cites = countCites(tree.children ?? []);
     const hint = cites > 0
       ? `; ${cites} citation${cites === 1 ? '' : 's'} in this document cannot resolve against it`
       : '';
-    for (const mis of misplaced.bare) {
+    for (const mis of misplaced) {
       flag(mis, mis.kwargs?.src ?? '',
         `a <library> loads only from inside a <data> block — this one was NOT loaded${hint}. Move the <library> into a <data> block.`, MISPLACED);
     }
@@ -539,7 +528,7 @@ export function buildCitationIndex(tree, file, options = {}) {
       mergedCite = new Cite([]); // the index is still set: unset means "none declared" (#539)
       incomplete = true;
     }
-    const configured = file?.data?.[ENSCRIBE_CONFIG]?.get('citation-style');
+    const configured = settingAt(file, 'citation-style');
     // C1 (#436, #492): a style is one citation-js has (lib/citation-styles.js asks its register). A name it does not
     // have would make citation-js throw (since 0.8; before, it rendered the default with no word); it is warned through
     // the seam like every warned-default

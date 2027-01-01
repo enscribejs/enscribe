@@ -12,6 +12,7 @@
 // including fixture parsing, so failures here may trace to any layer.
 
 import assert from 'node:assert/strict';
+import { VFile } from 'vfile';
 import process from 'node:process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -77,10 +78,13 @@ function runPipeline(source, opts = {}) {
   // mdast — the same tree the compiler's toHast consumes — then convert it with
   // the same handlers. This captures the pre-asset-injection hast (no font /
   // KaTeX / hover-preview nodes, no rehype-format), matching the prior snapshot.
-  const transformed = processor.runSync(processor.parse(source));
+  // The run's settings go with it, as the compiler gives the handlers its file: a handler asks a setting where its
+  // node stands (settingAt; `show-source`). The data alone, with no message channel, so the flags only, as before.
+  const run = new VFile({ value: source });
+  const transformed = processor.runSync(processor.parse(run), run);
   const hast = toHast(transformed, {
     handlers: {
-      enscribeTag: createEnscribeTagHandler(opts),
+      enscribeTag: createEnscribeTagHandler({ ...opts, file: { data: run.data } }),
       ...createParserErrorHandlers(),   // no run's file here: the flags only
       paragraph: paragraphHandler,   // the page's paragraph (#482): a display alone is shown as the display
     },
@@ -592,28 +596,36 @@ export function run() {
 
   // ── Document 78: what a tag may hold (#571, #590) ────────────────────────
   // A tag holding a kind its declaration does not allow is flagged once in the page; a heading
-  // where no section may stand is an ordinary line, the same for both spellings, never numbered or
-  // listed; an aside may hold a heading (shape-tokens.md, "What a tag may hold is checked"). The fixture
-  // is in the register round-trip corpus, so it keeps to what writes back today: <u> and <em> (a bold or
-  // italic holding paragraphs cannot be written back as Markdown, #599) and no #### heading (#481).
+  // where no section may stand is not read, and is shown as typed in either spelling, never numbered or
+  // listed (shorthand-syntax.md, "What each place reads"); an aside may hold a heading (shape-tokens.md,
+  // "What a tag may hold is checked"). The fixture is in the register round-trip corpus, so it keeps to what
+  // writes back today: <u> and <em> (a bold or italic holding paragraphs cannot be written back as Markdown,
+  // #599) and no #### heading (#481).
   {
     const src = readFileSync(join(FIXTURES_DIR, 'document-78-content-model.emd'), 'utf8');
     const { html, hast } = runPipeline(src);
     const marks = html.match(/<tag-error>\?\?tag: &#x3C;[a-z-]+> — [^<]*<\/tag-error>/g) ?? [];
-    assert.equal(marks.length, 4, `doc78: four marks (underline, emphasis, two notes) — ${marks.join(' | ')}`);
+    assert.equal(marks.length, 2, `doc78: two marks (underline, emphasis) — ${marks.join(' | ')}`);
     assert.ok(html.includes('<tag-error>??tag: &#x3C;u> — holds 3 paragraphs, which it may not hold??</tag-error>underlined text whose closer was forgotten.'),
       'doc78: the forgotten closer is flagged where the underline opens');
-    const line = '<tag-error>??tag: &#x3C;note> — may not hold a heading; it is shown as a line??</tag-error>A heading in a note</p>';
-    assert.equal(html.split(line).length - 1, 2, 'doc78: both spellings of the heading in a note are the same line');
-    assert.ok(html.includes('<p id="sec:in-note">' + line), 'doc78: the line keeps the id the author gave');
-    assert.ok(html.includes('??xref: sec:in-note??'), 'doc78: a <xref> to the line prints the unresolved marker');
+    assert.ok(/<p>## A heading in a note<\/p>/.test(html), 'doc78: the heading written with hashes in a note is shown as typed');
+    assert.ok(/<p>&#x3C;sub-section #sec:in-note \| A heading in a note><\/p>/.test(html), 'doc78: the heading written as a tag in a note is shown as typed');
+    assert.ok(html.includes('??xref: sec:in-note??'), 'doc78: a <xref> to it prints the unresolved marker');
     const numbers = [...html.matchAll(/<section-number>([^<]*)<\/section-number>/g)].map((m) => m[1]);
-    assert.deepEqual(numbers, ['1', '2', '2.1', '3'], `doc78: the sections keep their numbers — ${numbers}`);
+    assert.deepEqual(numbers, ['1', '2', '2.1', '3', '4'], `doc78: the sections keep their numbers — ${numbers}`);
     const toc = (html.match(/<nav[\s\S]*?<\/nav>/) ?? [''])[0];
     assert.ok(!/A heading in a note|Untitled|A heading in an aside/.test(toc), 'doc78: the contents list only real sections');
     assert.ok(/<sub-section-title>\s*<h3>A heading in an aside<\/h3>/.test(html), 'doc78: the aside\'s heading stays a section');
+    // Tags written over lines pair in order (shorthand-syntax.md, "A long form whose closer starts a later line"): an
+    // aside holds an aside of its name (#895), a fence in a box shows the box's closing tag (#984), and a closing tag
+    // with no opening tag is shown as typed.
+    assert.ok(/<aside[^>]*>\s*<p>The outer box\.<\/p>\s*<aside[^>]*>\s*<p>The inner box, inside a box of its own name\.<\/p>\s*<\/aside>\s*<p>The outer box goes on after the inner one\.<\/p>\s*<\/aside>/.test(html),
+      'doc78: an aside holds an aside of its name');
+    assert.ok(/<pre><code>&#x3C;\/aside>\n<\/code><\/pre>\s*<p>The box goes on after the code\.<\/p>\s*<\/aside>/.test(html),
+      'doc78: a fence in a box shows the box\'s closing tag, and the box goes on');
+    assert.ok(html.includes('words &#x3C;/b> more.'), 'doc78: a closing tag with no opening tag is shown as typed');
     snapshotHast('document-78', hast);
-    console.log('PASS: integration doc78 (a tag holding what it may not is flagged; a heading where no section may stand is a line)');
+    console.log('PASS: integration doc78 (a tag holding what it may not is flagged; a heading where no section may stand is shown as typed; tags over lines pair in order)');
   }
 
   // ── Document 79: the names the code and math signs stand for (#488) ──────
@@ -2025,10 +2037,9 @@ export function run() {
 
     // The `html` here goes through the real compiler, which reads `show-source`
     // from the document <config> (NOT from render opts) — so this `html` is
-    // config-driven. The render option of the same name is passed only so the
-    // harness's *separate* snapshot-hast toHast (which reads handler opts, not
-    // the document config) reflects the same disclosure the compile emits.
-    const { html, hast } = runPipeline(src, { showSource: true });
+    // config-driven. The harness's *separate* snapshot-hast toHast is given the
+    // run's settings, so it reflects the same disclosure the compile emits.
+    const { html, hast } = runPipeline(src);
 
     // One native <details> "See source" disclosure per DSL block (mermaid + abc).
     assert.equal((html.match(/<details class="enscribe-source">/g) || []).length, 2,
@@ -2046,11 +2057,10 @@ export function run() {
     assert.ok(html.includes('class="abc" data-enscribe-dsl="abc"'),
       'doc53: the rendered abc block is still emitted');
 
-    // The documented surface is the <config> switch: config alone (no render
-    // opt — compileToHtml never consults an opts.showSource) drives the disclosure.
-    const { html: htmlConfigOnly } = runPipeline(src);
-    assert.ok(htmlConfigOnly.includes('<details class="enscribe-source">'),
-      'doc53: <config show-source=true> alone turns the disclosure on');
+    // The documented surface is the <config> switch: a render option of that name is no setting.
+    const { html: htmlWithOption } = runPipeline(src.replace(/show-source=true/, 'show-source=false'), { showSource: true });
+    assert.ok(!htmlWithOption.includes('<details class="enscribe-source">'),
+      'doc53: only <config show-source> turns the disclosure on');
 
     snapshotHast('document-53', hast);
     console.log('PASS: integration doc53 (show-source disclosure — mermaid + abc)');

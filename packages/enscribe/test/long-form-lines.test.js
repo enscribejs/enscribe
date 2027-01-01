@@ -171,9 +171,10 @@ check('a formula tag opened in a line holds its paragraph to its closer, as $$ d
     ok(/^<p>Words <display-math>[\s\S]*<\/display-math><\/p>/.test(body(end)) && !body(end).includes('<tag-error>'), `an opener that ends its paragraph is an empty formula, as before: ${body(end)}`);
   }
   // Its words past a line ending: it held those lines, so it is flagged where it opens, and the lines it held read again
-  // as on main: a block on the next line is a block.
+  // as on main: a block on the next line is a block. The closing tag after the blank line pairs with no opening tag, and
+  // is shown as typed (shorthand-syntax.md, "What each place reads").
   const blank = body(L('Words <display-math>', 'x', '', 'y', '</display-math> after.'));
-  ok(blank.includes('<tag-error>') && /<p>y <\/display-math> after\.<\/p>$/.test(squash(blank)), `a blank line inside: a flag, then the next paragraph as on main: ${blank}`);
+  ok(blank.includes('<tag-error>') && /<p>y &#x3C;\/display-math> after\.<\/p>$/.test(squash(blank)), `a blank line inside: a flag, then the next paragraph as on main: ${blank}`);
   const list = body(L('Words <display-math> x', '- item one', '- item two'));
   ok(/^<p>Words <tag-error>[\s\S]*<\/tag-error> x<\/p><ul><li>item one<\/li><li>item two<\/li><\/ul>$/.test(squash(list)), `a list on the line after an unclosed opener is a list: ${squash(list)}`);
   ok(/<\/tag-error><\/p><ul><li>item<\/li><\/ul>$/.test(squash(body(L('Use <math>', '- item')))), `an opener that ends its line, then a list: ${squash(body(L('Use <math>', '- item')))}`);
@@ -225,7 +226,8 @@ check('a tag left without its closer in a line does not hold its paragraph: a no
   ok(/<p><sup>1<\/sup> one<\/p>/.test(notes) && /<p>two <a [^>]*>↩<\/a><\/p>/.test(notes), `the note holds both paragraphs, its number in the first and its arrow in the last (#816): ${notes}`);
 });
 check('in a line, a closer after a blank line is not reached (#669): the opener is left open (#1096)', () => {
-  equal(body(L('A <b>words', '', 'more</b> end.')), '<p>A <tag-error>??tag: b — long-form tag has no closing tag??</tag-error>words</p><p>more</b> end.</p>', 'the page');
+  // The closer pairs with no opening tag in its paragraph, and is shown as typed.
+  equal(body(L('A <b>words', '', 'more</b> end.')), '<p>A <tag-error>??tag: b — long-form tag has no closing tag??</tag-error>words</p><p>more&#x3C;/b> end.</p>', 'the page');
 });
 check('in a line, an opener with no closer in its paragraph is left open: its flag, then its words (#1096)', () => {
   equal(body(L('Before <b>some text and the rest.')), '<p>Before <tag-error>??tag: b — long-form tag has no closing tag??</tag-error>some text and the rest.</p>', 'the page');

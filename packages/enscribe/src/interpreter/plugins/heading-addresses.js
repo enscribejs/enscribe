@@ -20,12 +20,12 @@
 
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { isFrameable } from '../../core/frameable-elements.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_LINKED_PLACES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
+import { ENSCRIBE_LINKED_PLACES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
 import { pagePlaceOf, placeOfHref, spellingsOf } from '../lib/places.js';
 import { isEnscribeTag } from '../../core/tag.js';
 import { isHeadedContainer, addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../lib/section-kinds.js';
 import { headingAddress, uniqueId } from '../lib/slugs.js';
-import { readConfigBool } from '../lib/config-helpers.js';
+import { readSettingBool } from '../lib/config-helpers.js';
 import { bookPartType } from './book-structuring.js';
 import { firstOnes, sayNotUsed } from '../../core/first-stands.js';
 
@@ -141,7 +141,7 @@ export function enscribeHeadingAddresses() {
     }
     for (const heading of nameless) heading.computedAddress = uniqueId(kindAddress(heading), ids);
     if (file?.data) { file.data[ENSCRIBE_PLACES] = placesOf(placed); file.data[ENSCRIBE_LINKED_PLACES] = linked; }
-    if (!readConfigBool(file?.data?.[ENSCRIBE_CONFIG], 'heading-links', true)) return;
+    if (!readSettingBool(file, 'heading-links', null, true)) return;
     for (const heading of headings) giveSign(heading);
   };
 }

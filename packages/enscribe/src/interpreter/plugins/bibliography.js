@@ -28,7 +28,7 @@
 // preview shows; failing that, the work's first entry on the page, by its key (`data-csl-entry-id`).
 
 import { makeInternalMarker } from '../../core/tag.js';
-import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
+import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
 import { sayEmptyList } from '../lib/empty-list.js';
 import { plugins } from '../lib/citation-js.js';
 import { DEFAULT_CITATION_STYLE, citationFormOf, printsAuthorsAlone } from '../lib/citation-styles.js';
@@ -39,6 +39,7 @@ import { markMadeFrom } from '../../core/emd-from.js';
 import { fromHtml } from 'hast-util-from-html';
 import { toHtml } from 'hast-util-to-html';
 import { addressOf, isHeadedContainer, isTitledList } from '../lib/section-kinds.js';
+import { settingAt } from '../lib/config-helpers.js';
 
 // ─── Lists that stand in boxes, and the words for no list ────────────────────
 
@@ -70,7 +71,7 @@ function noListWords(file, style) {
   const words = 'bibliography: This document cites works but has no list of references, so the page shows none. To show the list, write <bibliography /> where it should stand: at the end, or between two sections.';
   const shows = POINTING_FORMS.get(citationFormOf(style ?? DEFAULT_CITATION_STYLE));
   if (!shows) return words;
-  const named = file?.data?.[ENSCRIBE_CONFIG]?.get?.('citation-style') ?? style;
+  const named = settingAt(file, 'citation-style') ?? style;
   return `${words} With the citation style ${named}, a citation shows only a ${shows}. The ${shows} names an entry of the list, so without the list a reader cannot tell which work a citation means.`;
 }
 

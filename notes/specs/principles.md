@@ -253,10 +253,12 @@ The rules that follow from it:
 - **A placement element that produces nothing → a visible placeholder.** A deferred master-scope
   `<toc>`, an authored `<bibliography>` that resolved no citations, or an authored `<endnotes>` in a
   document with no notes, leaves a small visible placeholder where it stood (+ the warning), rather
-  than vanishing (Ariel, 31 December, Q5: "Yes, and yes to placeholdr"; reply 36-8). A placeholder is
-  conceptually distinct from an *error* (produces-nothing vs a mistake), but it shares the error
-  family's diagnostic-box **voice** — the wording ("deferred", "empty") distinguishes it. (Gated on the
-  element being *authored*: a document that wrote nothing still renders nothing.)
+  than vanishing (Ariel, 31 December, Q5: "Yes, and yes to placeholdr"; reply 36-8). An empty list's
+  placeholder is plain words, and both lists ask one place for them (`interpreter/lib/empty-list.js`:
+  "No citations resolved.", "No notes."): nothing is wrong, so the page does not look as if something
+  were (reply 40-114, B). A placement that is not built, the deferred `<toc>`, keeps the error family's
+  diagnostic-box **voice**, and its word "deferred" says it is not a mistake. (Gated on the element
+  being *authored*: a document that wrote nothing still renders nothing.)
 
 - **Structure never fails the build.** A declared `<chapter/section/… src>` whose file is missing does
   **not** abort the build. The chapter **keeps its number** (the assembler preserves the numbered

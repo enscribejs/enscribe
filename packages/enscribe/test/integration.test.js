@@ -887,14 +887,15 @@ export function run() {
     assert.equal(tagErrorMatches.length, 0,
       `doc17: no tag-error markers (self-closing <table /> should parse cleanly); got ${tagErrorMatches.length}`);
 
-    // Visible parse-error: \z is an unknown escape sequence; the grammar
-    // produces an enscribeParseError; the new handler renders it as a
-    // visible <parse-error>??parse: unknown-escape-sequence …??</parse-error>.
+    // Visible parse-error: ^{} is an empty shortcut; the reader produces an
+    // enscribeParseError; the handler renders it as a visible
+    // <parse-error>??parse: empty-shortcut …??</parse-error>. (Until one-reading (B) the
+    // fixture's error was an unknown escape, `\z`, which is now a backslash, as everywhere.)
     assert.ok(html.includes('<parse-error>'),
       'doc17: parse-error element present in rendered output');
     assert.ok(html.includes('??parse:'),
       'doc17: house-style ??parse: …?? marker present in rendered output');
-    assert.ok(html.includes('unknown-escape-sequence'),
+    assert.ok(html.includes('empty-shortcut'),
       'doc17: error subtype identifies the cause');
 
     // Surrounding content continues to render normally — bounded error.

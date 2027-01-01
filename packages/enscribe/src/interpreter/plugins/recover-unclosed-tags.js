@@ -178,8 +178,16 @@ export function recoverUnclosed(tree, processor, source) {
       tree.children.splice(i, 1, marker(child), ...words);
       i += words.length;
     } else if (readBox(child)) {
-      // A box that kept its children: they are blocks, read once; an unclosed tag among them is recovered in place.
-      recoverUnclosed({ type: 'box', children: child.content }, processor);
+      // A box that kept its children: they are blocks, read once; an unclosed tag among them is recovered in place, and
+      // its words are read again in the box's place, the box among their holders, as its words were read (the reader's
+      // states, parser/reader-states.js): an item left open in a website's menu gives back the menu's other items.
+      const reading = processor.freeze().data('enscribeReading');
+      reading?.holders.push(child.tagname);
+      try {
+        recoverUnclosed({ type: 'box', children: child.content }, processor);
+      } finally {
+        reading?.holders.pop();
+      }
     } else {
       recoverUnclosed(child, processor); // descend: a list holds list items, a list item blocks
     }

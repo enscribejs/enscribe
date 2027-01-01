@@ -67,7 +67,9 @@ export function suggestedFileName(title, address = '') {
  * @param {object} [opts]
  * @param {FileSystemFileHandle|null} [opts.fileHandle] - a handle from a prior save → overwrite in place.
  * @param {string} [opts.suggestedName] - the picker's suggested / download filename.
- * @returns {Promise<{method:'fsa'|'download', handle?:object}>} how it wrote, and the FSA handle to persist.
+ * @returns {Promise<{method:'fsa'|'download'|'cancelled', handle?:object}>} how it wrote, and the FSA handle to persist;
+ *   `cancelled` when the reader closed the save picker, which wrote nothing and is no failure. Any other error is thrown:
+ *   the caller says it (#1111). Only the picker's own AbortError is a cancel, so one from writing the file is a failure.
  */
 export async function writeSavedFile(html, { fileHandle = null, suggestedName = 'enscribe-document.html' } = {}) {
   // In-place overwrite: we already hold the target's handle from an earlier save this session.
@@ -79,10 +81,16 @@ export async function writeSavedFile(html, { fileHandle = null, suggestedName = 
   }
   // First save via the File System Access API: pick a target, then persist the handle for in-place saves.
   if (typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function') {
-    const handle = await window.showSaveFilePicker({
-      suggestedName,
-      types: [{ description: 'Enscribe self-contained document', accept: { 'text/html': ['.html', '.htm'] } }],
-    });
+    let handle;
+    try {
+      handle = await window.showSaveFilePicker({
+        suggestedName,
+        types: [{ description: 'Enscribe self-contained document', accept: { 'text/html': ['.html', '.htm'] } }],
+      });
+    } catch (err) {
+      if (err && err.name === 'AbortError') return { method: 'cancelled' };
+      throw err;
+    }
     const writable = await handle.createWritable();
     await writable.write(html);
     await writable.close();

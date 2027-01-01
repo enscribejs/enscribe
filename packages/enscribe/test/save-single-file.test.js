@@ -151,16 +151,50 @@ export async function run() {
     } finally { await page.close(); }
   }
 
-  // ── #708 — a save that fails saved nothing ───────────────────────────────────────────────────
+  // ── #708, #1111 — a save that fails is said, and the next Save asks where to save ─────────────
   {
     const page = await openEditView({ oneFile: true });
-    const { error } = console;
-    console.error = () => {};   // the failure is reported there
+    // The browser's file picker, counted, where the reader picks `name`, and whose file is written by `write`.
+    let asked = 0;
+    const picker = (name, write) => async () => {
+      asked += 1;
+      return { name, createWritable: async () => ({ write: async () => write(), close: async () => {} }) };
+    };
+    const full = () => { throw new Error('the disk is full.'); };
+    const FAILED = (reason) => `The file could not be written: ${reason}.`;
     try {
       page.type(SRC_B);
-      await page.save(pickerChoosing('cups.html', () => { throw new Error('the disk is full'); }));
-      assert.deepStrictEqual([page.status(), page.held()], ['unsaved', true], '#708: a save that failed saved nothing, so the page still asks');
-    } finally { console.error = error; await page.close(); }
+      await page.save(picker('cups.html', full));
+      assert.deepStrictEqual([page.status(), page.held()], ['unsaved · Save failed', true],
+        '#1111: a save that failed is said beside "unsaved", and saved nothing, so the page still asks');
+      assert.strictEqual(page.why(), `${SAVE_STATUS.unsaved.title} ${FAILED('the disk is full')}`, '#1111: the sentence behind it adds the reason');
+      page.type(`${SRC_B}More.\n`);
+      assert.strictEqual(page.status(), 'unsaved · Save failed', '#1111: an edit keeps the note of the failed save');
+      page.type(SRC_A);
+      assert.strictEqual(page.status(), 'saved · Save failed', '#1111: so does an edit back to the text last written: the note stays until a save works');
+      await page.save(pickerCancelled);
+      assert.strictEqual(page.status(), 'saved · Save failed', '#1111: closing the save picker is no save: the note stays');
+      // A save that works, then the file is moved away: said, and the file is forgotten, so the next Save asks.
+      let fault = null;   // what writing the kept file throws, as the browser throws it
+      const kept = picker('tea.html', () => { if (fault) throw fault; });
+      page.type(SRC_B);
+      asked = 0;
+      await page.save(kept);
+      assert.deepStrictEqual([page.status(), page.why()], ['saved', 'Saved in tea.html, the file you chose.'], '#1111: the save works, and the note is gone');
+      fault = Object.assign(new Error('A requested file or directory could not be found.'), { name: 'NotFoundError' });
+      await page.save(kept);   // no edit since: the page says the text is saved, and that this save failed
+      assert.deepStrictEqual([page.status(), asked], ['saved · Save failed', 1], '#1111: a save to the kept file, moved away, is said, with no new edit too, and asked nothing');
+      assert.strictEqual(page.why(), `Saved in tea.html, the file you chose. ${FAILED('A requested file or directory could not be found')}`, '#1111: with the browser\'s reason');
+      fault = null;
+      await page.save(kept);
+      assert.deepStrictEqual([page.status(), asked], ['saved', 2], '#1111: the file that could not be written is forgotten: the next Save asks where to save');
+      // The browser's AbortError from writing the kept file, not from its picker, is a failure, not a cancel.
+      page.type(SRC_A);
+      fault = Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' });
+      await page.save(kept);
+      assert.deepStrictEqual([page.status(), asked], ['unsaved · Save failed', 2], '#1111: an AbortError from writing the kept file is a failure: said');
+      console.log('PASS: #1111 — a save that fails is said beside the status with its reason until a save works, and the next Save asks where to save; only the picker\'s cancel is no failure');
+    } finally { await page.close(); }
   }
 
   // ── #708 — a page with no Save never asks: there is nothing better to answer ─────────────────

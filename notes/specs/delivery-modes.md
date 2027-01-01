@@ -463,7 +463,7 @@ is the multi-page profile of Live, not a separate mode.**
 place when the page loads, before the live page has put the document in. So once a live article stands,
 it goes there itself, at once, or to its top where the address names nothing on it, by the one function
 the live routers use when they show a page or a chapter (`goToAddress`; `website.md`, "The routing
-invariant", point 4; #734). It does not wait for the editor of a page opened to be edited: the reader may
+invariant", point 3; #734). It does not wait for the editor of a page opened to be edited: the reader may
 be reading by the time it has come. A page being edited keeps the place until it comes into sight, as the
 control does for every page.
 
@@ -983,7 +983,7 @@ chrome's corner, **View**, **Edit**, **Side by side**, the one in force filled i
 - **The page stays where the reader sees it.** Going between View and Side by side, the paragraph at the top of
   the window stays there. Edit shows no page; after it, the page comes back where it was, or at the section whose
   link was followed meanwhile, or at the top of another page or chapter opened meanwhile (`website.md`, "The
-  routing invariant", point 4).
+  routing invariant", point 3).
 - **View after a change is the reading render of the changed source**: the same numbers, references, links,
   arrows and lists at the sides, and the same included files. While the source stands alone nothing is
   rendered; the page is when it comes into sight. (One exception: on a live website with a light or dark

@@ -34,7 +34,6 @@
 import { visit } from 'unist-util-visit';
 import { isPageTop, placeIn, spellingsOf } from '../interpreter/lib/places.js';
 import { ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_PLACES, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
-import { NOT_FOUND_SLUG } from './live-website.js';
 
 /**
  * Write the links of a page to places on other pages, on the page's tree, before it is written
@@ -258,12 +257,10 @@ export function resolvePageSlugLinksInTree(tree, resolve, file) {
  *   run takes (page-columns.md, "The text's width")
  * @param {(slug: string) => object} [o.placeOf] - where the page `slug` stands, which its page writer writes each name's
  *   address from (#625; core/paths.js pageAddressOf)
- * @param {(sentence: string, kind: string) => void} [o.say] - the site's record, for what the site says of a link
- * @returns {{ data: (slug: string|null, write?: (to: {slug: string, stem: string|null, place: string|null}) => string) => object, ledToNotFound: () => boolean }}
- *   `data`: what a run file of the page `slug` starts with, its links written as `write` writes where they lead;
- *   `ledToNotFound`: whether a place led to the "page not found" page
+ * @returns {{ data: (slug: string|null, write?: (to: {slug: string, stem: string|null, place: string|null}) => string) => object }}
+ *   `data`: what a run file of the page `slug` starts with, its links written as `write` writes where they lead
  */
-export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf, look, placeOf = () => ({}), say = () => {} }) {
+export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf, look, placeOf = () => ({}) }) {
   // A book's chapter page, from its owner key (`slug::<stem>.html`): its stem, none for its cover.
   const stemOfOwner = (owner) => {
     const fname = String(owner).split('::')[1];
@@ -286,18 +283,9 @@ export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageO
     return { ...link, kind: 'link:derived-name',
       said: `the link to the page \`${slug}\` names it by a name made from its title: a new title would change the name, and the link would go nowhere. To keep the name, give that page \`<meta slug="${slug}">\`.` };
   };
-  // A place whose page is not a page of the site leads to the site's "page not found" page (row 8 of the design; the
-  // routing invariant, website.md), said once for each place.
-  const notBuilt = new Set();
-  const placeOn = (owner, anchor) => {
-    const page = pageOfOwner(owner);
-    if (pageOf(page)) return { slug: page, stem: stemOfOwner(owner), place: anchor };
-    if (!notBuilt.has(anchor)) {
-      notBuilt.add(anchor);
-      say(`a link to "#${anchor}" leads to a page that was not built: it leads to the site's "page not found" page instead`, 'link:not-built');
-    }
-    return { slug: NOT_FOUND_SLUG, stem: null, place: anchor };
-  };
+  // Where a place leads: its page, a book's chapter that holds it, and the place. Its page is always a page of the site:
+  // the site's places are those its pages' runs hold (website.md, "One link layer, every surface").
+  const placeOn = (owner, anchor) => ({ slug: pageOfOwner(owner), stem: stemOfOwner(owner), place: anchor });
   return {
     // What a run of the page `slug` starts with (null: the site's main file, or its footer, a run that is no page): the
     // numbers and titles of other pages' targets; its link to a page by its name and its links to places on other pages,
@@ -316,8 +304,6 @@ export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageO
       [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),
       [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)), [ENSCRIBE_SITE_LOOK]: look, [ENSCRIBE_PAGE_PLACE]: placeOf(slug),
     }),
-    // Whether a link led to the "page not found" page, which a built site then writes.
-    ledToNotFound: () => notBuilt.size > 0,
   };
 }
 

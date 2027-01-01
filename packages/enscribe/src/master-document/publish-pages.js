@@ -25,9 +25,7 @@
 
 import { toHtml } from 'hast-util-to-html';
 import {
-  buildChapterRail,
-  buildCombinedNav,
-  buildOnThisPage,
+  bookRails,
   buildContentsListing,
   bookPageLinks,
   entryLabel,
@@ -174,7 +172,6 @@ const INDEX_PAGE = `${COVER_PAGE_STEM}.html`;   // the cover's page; book-scaffo
  *  for the standalone artifact. Returns `{ body, title }` (the `<title>` a host shell needs). */
 function renderPageBody(part, parts, registry, idToUrl, opts) {
   const { proc, file, numbered, bookTitle, bookName, bookNav, homeHref } = opts;
-  const chapterHref = (p) => p.slug;
 
   // The chapter, and the files its words need (chapterPage), which the page carries around it (withItsFiles); its links
   // to places on other pages written on its tree (bookLinks).
@@ -185,30 +182,34 @@ function renderPageBody(part, parts, registry, idToUrl, opts) {
   const content = chapter.html + chapter.cited;
 
   const home = { href: homeHref, title: bookName };   // the link back to the cover, named where a name is needed
-  // separate-pages section links are cross-page (`page#id`); only built at depth >= 2.
-  const sectionHref = (p, s) => `${p.slug}#${s.id}`;
-  let rail, onThisPage;
-  if (bookNav.combined) {
-    // #459 part 2 — ONE combined nav absorbs the on-this-page rail (the current chapter's sections
-    // appear inline under its entry). Same section-href scheme as depth>=2 (cross-page `page#id`).
-    const combinedNav = buildCombinedNav(parts, chapterHref, part.id, home, { sectionHref, bookNav });
-    rail = combinedNav ? toHtml(combinedNav) : '';
-    onThisPage = '';
-  } else {
-    const railOpts = bookNav.chapterNavDepth >= 2 ? { navDepth: bookNav.chapterNavDepth, sectionHref } : {};
-    rail = bookNav.chapterNav ? toHtml(buildChapterRail(parts, chapterHref, part.id, home, railOpts)) : '';
-    const onThisPageNav = bookNav.onThisPage ? buildOnThisPage([part]) : null; // #248
-    onThisPage = onThisPageNav ? toHtml(onThisPageNav) : '';
-  }
+  const { rail, onThisPage } = railsHtml(bookRails(parts, part, home, bookNav, BUILT_ADDRESSES));
   const { prevNext, arrows } = pageLinks(parts, part, opts);
 
   const body = withItsFiles(chapter.files, bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows), opts.frameScripts);
-  // The page <title> names the chapter by the one label rule (toc.js entryLabel, #506): "1 · Title",
-  // an untitled chapter by its number alone; with neither, its own file's name, and "Untitled" only with no file either.
-  // Then the book's title, when it has one (book-navigation.md, "A book with no title").
+  return { body, title: bookPageTab(part, bookTitle), names, description: chapter.description, diagrams: chapter.diagrams };
+}
+
+/** A chapter's and a section's addresses on the built pages, a book's pages' one difference from the live book's
+ *  (book-navigation.md, "One maker of a book's pages, built and live"): `chapter.html`, `chapter.html#id`. */
+const BUILT_ADDRESSES = { chapterHref: (p) => p.slug, sectionHref: (p, s) => `${p.slug}#${s.id}` };
+
+/** A book page's rails (toc.js bookRails) as HTML, '' where there is none. */
+export const railsHtml = ({ rail, onThisPage }) => ({ rail: rail ? toHtml(rail) : '', onThisPage: onThisPage ? toHtml(onThisPage) : '' });
+
+/**
+ * A book's page's tab, the one rule for the built pages and the live book (book-navigation.md, "A book with no title"):
+ * a chapter's page names the chapter by the one label rule (toc.js entryLabel, #506: "1 · Title", an untitled chapter
+ * by its number alone; with neither, its own file's name, and "Untitled" only with no file either), then the book's title
+ * when it has one; the cover (`part` null), the book's title, '' for a book with none (each host names that tab: tabTitle,
+ * or a website's page's name).
+ * @param {object|null} part
+ * @param {string} bookTitle
+ * @returns {string}
+ */
+export function bookPageTab(part, bookTitle) {
+  if (!part) return bookTitle;
   const { number, title: name } = entryLabel(part);
-  const title = [[number, name].filter(Boolean).join(' · '), bookTitle].filter(Boolean).join(' — ');
-  return { body, title, names, description: chapter.description, diagrams: chapter.diagrams };
+  return [[number, name].filter(Boolean).join(' · '), bookTitle].filter(Boolean).join(' — ');
 }
 
 /** The "previous" and "next" links and arrows of one page, the cover (`page` null) or a part, by the book's reading
@@ -259,14 +260,8 @@ function renderIndexBody(parts, opts) {
   // already on. Chapter pages omit it (their masthead points elsewhere).
   // The cover's own link to itself, at the top of its chapter list, needs no name: a book with no title has none there.
   const home = { href: opts.cover ?? INDEX_PAGE, title: bookTitle, current: true };
-  const sectionHref = (p, s) => `${p.slug}#${s.id}`;
-  // #459 part 2 — the combined nav also fronts the cover (no active chapter → nothing expanded);
-  // otherwise the depth>=2 chapter rail, as before.
-  // A book with no part yet draws no empty list of them (#931).
-  const coverNav = parts.length === 0 ? null : bookNav.combined
-    ? buildCombinedNav(parts, (p) => p.slug, null, home, { sectionHref, bookNav })
-    : (bookNav.chapterNav ? buildChapterRail(parts, (p) => p.slug, null, home, bookNav.chapterNavDepth >= 2 ? { navDepth: bookNav.chapterNavDepth, sectionHref } : {}) : null);
-  const rail = coverNav ? toHtml(coverNav) : '';
+  // The cover's rail: no chapter is shown, so none is expanded and there is no "on this page" rail.
+  const { rail } = railsHtml(bookRails(parts, null, home, bookNav, BUILT_ADDRESSES));
   // #226: a `<config toc>` book gets a whole-book contents overview on the cover (the chapter
   // rail is the book's sidebar ToC; this is the landing-page index, the Quarto book pattern).
   // Built from `parts` with the rail's cross-page resolvers. No `<config toc>` → '' → the
@@ -285,7 +280,7 @@ function renderIndexBody(parts, opts) {
   // The entries the cover's words cite stand hidden after the cover (frontPage, citedEntries), for their previews.
   const cover = coverBodyHtml(bookTitle, contentsHtml, frontHtml, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }) + frontCited;
   const body = withItsFiles(frontFiles, bookBodyHtml(rail, cover, prevNext, '', bookNav, arrows), opts.frameScripts);
-  return { body, title: bookTitle, names: frontNames, diagrams: frontDiagrams };   // '' for a book with no title: each host names its tab
+  return { body, title: bookPageTab(null, bookTitle), names: frontNames, diagrams: frontDiagrams };   // '' for a book with no title: each host names its tab
 }
 
 /** The landing/index page wrapped in the standalone page shell. */

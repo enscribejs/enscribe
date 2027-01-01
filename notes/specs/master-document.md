@@ -152,6 +152,12 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    takes the files to read, fetch or copy from assembly itself, §The files assembly reads). It is
    followed only at the top of its file (§"Where an include is followed").
 
+   **Settings are the main file's.** A document's settings are its main file's (§`<config>`), and
+   a file an `<include>` brings in is read as if typed where it stands, its `<config>` too. So a
+   `<config>` in a file an `<include>` of the main file brings in is the main file's, while one in
+   a part's own file, or in a file an `<include>` of it brings in, has no meaning: assembly shows
+   it as typed where it stands, with a run warning at its line.
+
 ### Path resolution
 
 `src`/`include` paths resolve **relative to the including file**, recursively — each file resolves
@@ -844,6 +850,33 @@ Two deliberately distinct mechanisms:
 ## `<config>`
 
 Whitespace-separated keyword arguments; never renders. Holds the document's settings, such as `theme`, `toc-location`, `number-sections` and `note-position`. Each setting, its values and its default are listed once, in the generated `<config>` options reference (`config-options-doc.js`, shown in the Authoring Guide).
+
+**Whose settings they are** (Ariel, 31 December 2026, 16:26 to 16:35). A document's settings are its main file's:
+- A book is one document, and an article is one. A `<config>` holds for the whole document, wherever in the main
+  file it stands (under a chapter's heading too), and so does one in a file an `<include>` of the main file brings
+  in, as if typed there.
+- A part's own file (a file `<chapter src>`, `<appendix src>`, `<section src>` or another part names) holds no
+  settings. A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
+  Ariel's words: "if this tag is nonsensical here, then we just read it as plain text", and "Tags are printed in
+  plain text possibly with a warning." Assembly shows it as typed where it stands (a paragraph of its characters:
+  `__shown-as-typed`, `assemble.js`), and the run warning `assembly:config-in-a-part` says at its line that settings
+  go in the main file. None of its settings is read. The same holds for a file an `<include>` of a part's own file
+  brings in.
+- Within one file, a later `<config>` replaces an earlier one, setting by setting (to become "the first stands",
+  by the same ruling, when the one reader of settings is built).
+- The nearer place still wins across places: a tag's own setting over its document's (a note's `position`,
+  `numbered`); a page of a website over the website's main file; the command line over the files.
+
+**Before the ruling** (31 December 2026, 16:26 to 16:35): the question was whether a `<config>` under a chapter's
+heading should hold for that chapter alone, as one in the chapter's own file might. Ariel: "Do we want/need to support
+differently-configured book chapters at this time? I can see a use case--where a book is a compilation. But at this
+time?" It is not needed now; the fault the design review found was the silence, which the run warning ends.
+
+One function answers every reader of a setting: `settingAt` (`packages/enscribe/src/interpreter/lib/config-helpers.js`),
+asked with the node the setting governs, and `readSettingBool` for a switch. The document is the one place it reads
+today; the nearer places (a tag's own setting, a website's main file for its pages, the command line) are asked there as
+they are built, so that no reader changes with them. No reader inside a run decides on its own where a setting comes
+from.
 
 ## Outputs
 

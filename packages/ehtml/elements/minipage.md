@@ -116,7 +116,7 @@ shorthand_examples:
       `number-equations`, …; notes/specs/minipage.md, "What a minipage takes on
       its tag"). Here the figure in the box is numbered, by the box's own
       setting, though it has no label. A `<config>` written inside the box is
-      shown as typed, with a run warning: what a box says about itself is
+      shown as typed, and sets nothing: what a box says about itself is
       written on its tag.
   - source: |
       <minipage #mp:panel |

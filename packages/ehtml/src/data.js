@@ -5366,7 +5366,7 @@ const _minipage = Object.freeze({
       {
         "source": "<minipage +number-figures |\n<fig src=\"left.png\" | A panel.>\n>\n",
         "ehtml": "<figure class=\"frameable-border\"><figure><img alt=\"A panel.\" src=\"left.png\"><figcaption><figure-label>Figure 1.</figure-label> A panel.</figcaption></figure></figure>",
-        "notes": "A minipage takes its document's settings, and its own numbering settings,\nwritten on its tag, win for its contents (`number-figures`,\n`number-equations`, …; notes/specs/minipage.md, \"What a minipage takes on\nits tag\"). Here the figure in the box is numbered, by the box's own\nsetting, though it has no label. A `<config>` written inside the box is\nshown as typed, with a run warning: what a box says about itself is\nwritten on its tag.\n",
+        "notes": "A minipage takes its document's settings, and its own numbering settings,\nwritten on its tag, win for its contents (`number-figures`,\n`number-equations`, …; notes/specs/minipage.md, \"What a minipage takes on\nits tag\"). Here the figure in the box is numbered, by the box's own\nsetting, though it has no label. A `<config>` written inside the box is\nshown as typed, and sets nothing: what a box says about itself is\nwritten on its tag.\n",
       },
       {
         "source": "<minipage #mp:panel |\n<caption | One panel, its caption first>\nThe words of the box.\n>\n",

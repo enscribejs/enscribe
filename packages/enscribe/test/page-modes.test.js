@@ -372,7 +372,7 @@ export async function run() {
 
       // A chapter keeps its address while the book is edited: after its title changed, also to another's title.
       await press('edit');
-      s.type(s.text.replace('"First"', '"Second"')); await press('view');
+      s.type(s.text.replace('<title | First>', '<title | Second>')); await press('view');
       assert.ok(region.querySelector('nav a[href$="chapter=first"]').textContent.includes('Second'), `${where}: the list has the new title, and the address it had`);
       await go('second');
       assert.ok(region.textContent.includes('Beta'), `${where}: the chapter that had that title is still at its address`);

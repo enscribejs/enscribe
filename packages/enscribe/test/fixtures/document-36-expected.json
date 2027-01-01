@@ -33,14 +33,14 @@
                           "value": "Frameable build fixture (Phase 3 slice 3b)",
                           "position": {
                             "start": {
-                              "line": 1,
-                              "column": 27,
-                              "offset": 26
+                              "line": 2,
+                              "column": 10,
+                              "offset": 29
                             },
                             "end": {
-                              "line": 1,
-                              "column": 69,
-                              "offset": 68
+                              "line": 2,
+                              "column": 52,
+                              "offset": 71
                             }
                           }
                         }
@@ -79,14 +79,14 @@
                           "value": "The frameable class",
                           "position": {
                             "start": {
-                              "line": 4,
+                              "line": 5,
                               "column": 12,
-                              "offset": 91
+                              "offset": 93
                             },
                             "end": {
-                              "line": 4,
+                              "line": 5,
                               "column": 31,
-                              "offset": 110
+                              "offset": 112
                             }
                           }
                         }
@@ -116,14 +116,14 @@
                       "value": "Phase 3 slice 3b builds the frameable shared capability. Three new vocab\nentries (",
                       "position": {
                         "start": {
-                          "line": 6,
+                          "line": 7,
                           "column": 1,
-                          "offset": 113
+                          "offset": 115
                         },
                         "end": {
-                          "line": 7,
+                          "line": 8,
                           "column": 10,
-                          "offset": 195
+                          "offset": 197
                         }
                       }
                     },
@@ -143,14 +143,14 @@
                       "value": ", ",
                       "position": {
                         "start": {
-                          "line": 7,
+                          "line": 8,
                           "column": 17,
-                          "offset": 202
+                          "offset": 204
                         },
                         "end": {
-                          "line": 7,
+                          "line": 8,
                           "column": 19,
-                          "offset": 204
+                          "offset": 206
                         }
                       }
                     },
@@ -170,14 +170,14 @@
                       "value": ", ",
                       "position": {
                         "start": {
-                          "line": 7,
+                          "line": 8,
                           "column": 26,
-                          "offset": 211
+                          "offset": 213
                         },
                         "end": {
-                          "line": 7,
+                          "line": 8,
                           "column": 28,
-                          "offset": 213
+                          "offset": 215
                         }
                       }
                     },
@@ -197,14 +197,14 @@
                       "value": ") join the existing handlers\n(",
                       "position": {
                         "start": {
-                          "line": 7,
+                          "line": 8,
                           "column": 37,
-                          "offset": 222
+                          "offset": 224
                         },
                         "end": {
-                          "line": 8,
+                          "line": 9,
                           "column": 2,
-                          "offset": 252
+                          "offset": 254
                         }
                       }
                     },
@@ -224,14 +224,14 @@
                       "value": ", ",
                       "position": {
                         "start": {
-                          "line": 8,
+                          "line": 9,
                           "column": 11,
-                          "offset": 261
+                          "offset": 263
                         },
                         "end": {
-                          "line": 8,
+                          "line": 9,
                           "column": 13,
-                          "offset": 263
+                          "offset": 265
                         }
                       }
                     },
@@ -251,14 +251,14 @@
                       "value": ", ",
                       "position": {
                         "start": {
-                          "line": 8,
+                          "line": 9,
                           "column": 20,
-                          "offset": 270
+                          "offset": 272
                         },
                         "end": {
-                          "line": 8,
+                          "line": 9,
                           "column": 22,
-                          "offset": 272
+                          "offset": 274
                         }
                       }
                     },
@@ -278,14 +278,14 @@
                       "value": ", ",
                       "position": {
                         "start": {
-                          "line": 8,
+                          "line": 9,
                           "column": 29,
-                          "offset": 279
+                          "offset": 281
                         },
                         "end": {
-                          "line": 8,
+                          "line": 9,
                           "column": 31,
-                          "offset": 281
+                          "offset": 283
                         }
                       }
                     },
@@ -305,14 +305,14 @@
                       "value": ", ",
                       "position": {
                         "start": {
-                          "line": 8,
+                          "line": 9,
                           "column": 42,
-                          "offset": 292
+                          "offset": 294
                         },
                         "end": {
-                          "line": 8,
+                          "line": 9,
                           "column": 44,
-                          "offset": 294
+                          "offset": 296
                         }
                       }
                     },
@@ -332,14 +332,14 @@
                       "value": ") in the frameable\nclass. They share a frameable surface (id, title, caption, border,\nnumbered) and the same ",
                       "position": {
                         "start": {
-                          "line": 8,
+                          "line": 9,
                           "column": 51,
-                          "offset": 301
+                          "offset": 303
                         },
                         "end": {
-                          "line": 10,
+                          "line": 11,
                           "column": 24,
-                          "offset": 410
+                          "offset": 412
                         }
                       }
                     },
@@ -359,28 +359,28 @@
                       "value": " primitive for their number-label\nrendering.",
                       "position": {
                         "start": {
-                          "line": 10,
+                          "line": 11,
                           "column": 37,
-                          "offset": 423
+                          "offset": 425
                         },
                         "end": {
-                          "line": 11,
+                          "line": 12,
                           "column": 11,
-                          "offset": 467
+                          "offset": 469
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 6,
+                      "line": 7,
                       "column": 1,
-                      "offset": 113
+                      "offset": 115
                     },
                     "end": {
-                      "line": 11,
+                      "line": 12,
                       "column": 11,
-                      "offset": 467
+                      "offset": 469
                     }
                   }
                 },
@@ -406,14 +406,14 @@
                               "value": "The ",
                               "position": {
                                 "start": {
-                                  "line": 13,
+                                  "line": 14,
                                   "column": 16,
-                                  "offset": 484
+                                  "offset": 486
                                 },
                                 "end": {
-                                  "line": 13,
+                                  "line": 14,
                                   "column": 20,
-                                  "offset": 488
+                                  "offset": 490
                                 }
                               }
                             },
@@ -433,14 +433,14 @@
                               "value": " canonical form",
                               "position": {
                                 "start": {
-                                  "line": 13,
+                                  "line": 14,
                                   "column": 27,
-                                  "offset": 495
+                                  "offset": 497
                                 },
                                 "end": {
-                                  "line": 13,
+                                  "line": 14,
                                   "column": 42,
-                                  "offset": 510
+                                  "offset": 512
                                 }
                               }
                             }
@@ -481,14 +481,14 @@
                           "value": " is the canonical eHTML name; ",
                           "position": {
                             "start": {
-                              "line": 15,
+                              "line": 16,
                               "column": 8,
-                              "offset": 520
+                              "offset": 522
                             },
                             "end": {
-                              "line": 15,
+                              "line": 16,
                               "column": 38,
-                              "offset": 550
+                              "offset": 552
                             }
                           }
                         },
@@ -508,14 +508,14 @@
                           "value": " is an authoring alias\nthat rewrites to ",
                           "position": {
                             "start": {
-                              "line": 15,
+                              "line": 16,
                               "column": 48,
-                              "offset": 560
+                              "offset": 562
                             },
                             "end": {
-                              "line": 16,
+                              "line": 17,
                               "column": 18,
-                              "offset": 600
+                              "offset": 602
                             }
                           }
                         },
@@ -535,28 +535,28 @@
                           "value": " at the normalize-to-canonical gate.",
                           "position": {
                             "start": {
-                              "line": 16,
+                              "line": 17,
                               "column": 25,
-                              "offset": 607
+                              "offset": 609
                             },
                             "end": {
-                              "line": 16,
+                              "line": 17,
                               "column": 61,
-                              "offset": 643
+                              "offset": 645
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 15,
+                          "line": 16,
                           "column": 1,
-                          "offset": 513
+                          "offset": 515
                         },
                         "end": {
-                          "line": 16,
+                          "line": 17,
                           "column": 61,
-                          "offset": 643
+                          "offset": 645
                         }
                       }
                     },
@@ -601,14 +601,14 @@
                               "value": "An African elephant.",
                               "position": {
                                 "start": {
-                                  "line": 18,
+                                  "line": 19,
                                   "column": 39,
-                                  "offset": 683
+                                  "offset": 685
                                 },
                                 "end": {
-                                  "line": 18,
+                                  "line": 19,
                                   "column": 59,
-                                  "offset": 703
+                                  "offset": 705
                                 }
                               }
                             }
@@ -626,28 +626,28 @@
                           "value": "The alias form:",
                           "position": {
                             "start": {
-                              "line": 20,
+                              "line": 21,
                               "column": 1,
-                              "offset": 706
+                              "offset": 708
                             },
                             "end": {
-                              "line": 20,
+                              "line": 21,
                               "column": 16,
-                              "offset": 721
+                              "offset": 723
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 20,
+                          "line": 21,
                           "column": 1,
-                          "offset": 706
+                          "offset": 708
                         },
                         "end": {
-                          "line": 20,
+                          "line": 21,
                           "column": 16,
-                          "offset": 721
+                          "offset": 723
                         }
                       }
                     },
@@ -692,14 +692,14 @@
                               "value": "A zebra in the savanna.",
                               "position": {
                                 "start": {
-                                  "line": 22,
+                                  "line": 23,
                                   "column": 36,
-                                  "offset": 758
+                                  "offset": 760
                                 },
                                 "end": {
-                                  "line": 22,
+                                  "line": 23,
                                   "column": 59,
-                                  "offset": 781
+                                  "offset": 783
                                 }
                               }
                             }
@@ -717,14 +717,14 @@
                           "value": "Both render as HTML-native ",
                           "position": {
                             "start": {
-                              "line": 24,
+                              "line": 25,
                               "column": 1,
-                              "offset": 784
+                              "offset": 786
                             },
                             "end": {
-                              "line": 24,
+                              "line": 25,
                               "column": 28,
-                              "offset": 811
+                              "offset": 813
                             }
                           }
                         },
@@ -744,14 +744,14 @@
                           "value": " elements. The handler decides the\noutput tagname; the vocab key (and the AST tagname after the gate\nrewrite) is ",
                           "position": {
                             "start": {
-                              "line": 24,
+                              "line": 25,
                               "column": 38,
-                              "offset": 821
+                              "offset": 823
                             },
                             "end": {
-                              "line": 26,
+                              "line": 27,
                               "column": 13,
-                              "offset": 934
+                              "offset": 936
                             }
                           }
                         },
@@ -771,28 +771,28 @@
                           "value": " regardless.",
                           "position": {
                             "start": {
-                              "line": 26,
+                              "line": 27,
                               "column": 18,
-                              "offset": 939
+                              "offset": 941
                             },
                             "end": {
-                              "line": 26,
+                              "line": 27,
                               "column": 30,
-                              "offset": 951
+                              "offset": 953
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 24,
+                          "line": 25,
                           "column": 1,
-                          "offset": 784
+                          "offset": 786
                         },
                         "end": {
-                          "line": 26,
+                          "line": 27,
                           "column": 30,
-                          "offset": 951
+                          "offset": 953
                         }
                       }
                     }
@@ -823,14 +823,14 @@
                               "value": "DSL counter assignments",
                               "position": {
                                 "start": {
-                                  "line": 28,
+                                  "line": 29,
                                   "column": 16,
-                                  "offset": 968
+                                  "offset": 970
                                 },
                                 "end": {
-                                  "line": 28,
+                                  "line": 29,
                                   "column": 39,
-                                  "offset": 991
+                                  "offset": 993
                                 }
                               }
                             }
@@ -860,14 +860,14 @@
                           "value": "Slice 3a wired the math envs into the equation counter. Slice 3b\nextends NUMBERED_TAGNAMES with the DSL handlers' counter assignments:\n",
                           "position": {
                             "start": {
-                              "line": 30,
+                              "line": 31,
                               "column": 1,
-                              "offset": 994
+                              "offset": 996
                             },
                             "end": {
-                              "line": 32,
+                              "line": 33,
                               "column": 1,
-                              "offset": 1129
+                              "offset": 1131
                             }
                           }
                         },
@@ -887,14 +887,14 @@
                           "value": " and ",
                           "position": {
                             "start": {
-                              "line": 32,
+                              "line": 33,
                               "column": 8,
-                              "offset": 1136
+                              "offset": 1138
                             },
                             "end": {
-                              "line": 32,
+                              "line": 33,
                               "column": 13,
-                              "offset": 1141
+                              "offset": 1143
                             }
                           }
                         },
@@ -914,14 +914,14 @@
                           "value": " share the ",
                           "position": {
                             "start": {
-                              "line": 32,
+                              "line": 33,
                               "column": 20,
-                              "offset": 1148
+                              "offset": 1150
                             },
                             "end": {
-                              "line": 32,
+                              "line": 33,
                               "column": 31,
-                              "offset": 1159
+                              "offset": 1161
                             }
                           }
                         },
@@ -941,14 +941,14 @@
                           "value": " counter with ",
                           "position": {
                             "start": {
-                              "line": 32,
+                              "line": 33,
                               "column": 38,
-                              "offset": 1166
+                              "offset": 1168
                             },
                             "end": {
-                              "line": 32,
+                              "line": 33,
                               "column": 52,
-                              "offset": 1180
+                              "offset": 1182
                             }
                           }
                         },
@@ -968,14 +968,14 @@
                           "value": "; ",
                           "position": {
                             "start": {
-                              "line": 32,
+                              "line": 33,
                               "column": 61,
-                              "offset": 1189
+                              "offset": 1191
                             },
                             "end": {
-                              "line": 32,
+                              "line": 33,
                               "column": 63,
-                              "offset": 1191
+                              "offset": 1193
                             }
                           }
                         },
@@ -995,14 +995,14 @@
                           "value": "\nand ",
                           "position": {
                             "start": {
-                              "line": 32,
+                              "line": 33,
                               "column": 74,
-                              "offset": 1202
+                              "offset": 1204
                             },
                             "end": {
-                              "line": 33,
+                              "line": 34,
                               "column": 5,
-                              "offset": 1207
+                              "offset": 1209
                             }
                           }
                         },
@@ -1022,14 +1022,14 @@
                           "value": " share the ",
                           "position": {
                             "start": {
-                              "line": 33,
+                              "line": 34,
                               "column": 12,
-                              "offset": 1214
+                              "offset": 1216
                             },
                             "end": {
-                              "line": 33,
+                              "line": 34,
                               "column": 23,
-                              "offset": 1225
+                              "offset": 1227
                             }
                           }
                         },
@@ -1049,14 +1049,14 @@
                           "value": " counter with ",
                           "position": {
                             "start": {
-                              "line": 33,
+                              "line": 34,
                               "column": 31,
-                              "offset": 1233
+                              "offset": 1235
                             },
                             "end": {
-                              "line": 33,
+                              "line": 34,
                               "column": 45,
-                              "offset": 1247
+                              "offset": 1249
                             }
                           }
                         },
@@ -1076,28 +1076,28 @@
                           "value": ".",
                           "position": {
                             "start": {
-                              "line": 33,
+                              "line": 34,
                               "column": 52,
-                              "offset": 1254
+                              "offset": 1256
                             },
                             "end": {
-                              "line": 33,
+                              "line": 34,
                               "column": 53,
-                              "offset": 1255
+                              "offset": 1257
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 30,
+                          "line": 31,
                           "column": 1,
-                          "offset": 994
+                          "offset": 996
                         },
                         "end": {
-                          "line": 33,
+                          "line": 34,
                           "column": 53,
-                          "offset": 1255
+                          "offset": 1257
                         }
                       }
                     },
@@ -1111,28 +1111,28 @@
                           "value": "A standalone CSV with a table cross-reference:",
                           "position": {
                             "start": {
-                              "line": 35,
+                              "line": 36,
                               "column": 1,
-                              "offset": 1257
+                              "offset": 1259
                             },
                             "end": {
-                              "line": 35,
+                              "line": 36,
                               "column": 47,
-                              "offset": 1303
+                              "offset": 1305
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 35,
+                          "line": 36,
                           "column": 1,
-                          "offset": 1257
+                          "offset": 1259
                         },
                         "end": {
-                          "line": 35,
+                          "line": 36,
                           "column": 47,
-                          "offset": 1303
+                          "offset": 1305
                         }
                       }
                     },
@@ -1168,14 +1168,14 @@
                               "value": "Software engineer salary by level",
                               "position": {
                                 "start": {
-                                  "line": 37,
+                                  "line": 38,
                                   "column": 29,
-                                  "offset": 1333
+                                  "offset": 1335
                                 },
                                 "end": {
-                                  "line": 37,
+                                  "line": 38,
                                   "column": 62,
-                                  "offset": 1366
+                                  "offset": 1368
                                 }
                               }
                             }
@@ -1367,28 +1367,28 @@
                           "value": "A mermaid diagram on the figure counter:",
                           "position": {
                             "start": {
-                              "line": 44,
+                              "line": 45,
                               "column": 1,
-                              "offset": 1455
+                              "offset": 1457
                             },
                             "end": {
-                              "line": 44,
+                              "line": 45,
                               "column": 41,
-                              "offset": 1495
+                              "offset": 1497
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 44,
+                          "line": 45,
                           "column": 1,
-                          "offset": 1455
+                          "offset": 1457
                         },
                         "end": {
-                          "line": 44,
+                          "line": 45,
                           "column": 41,
-                          "offset": 1495
+                          "offset": 1497
                         }
                       }
                     },
@@ -1439,14 +1439,14 @@
                               "value": "Compilation flow",
                               "position": {
                                 "start": {
-                                  "line": 46,
+                                  "line": 47,
                                   "column": 29,
-                                  "offset": 1525
+                                  "offset": 1527
                                 },
                                 "end": {
-                                  "line": 46,
+                                  "line": 47,
                                   "column": 45,
-                                  "offset": 1541
+                                  "offset": 1543
                                 }
                               }
                             }
@@ -1464,14 +1464,14 @@
                           "value": "Cross-references resolve with the right prefixes — ",
                           "position": {
                             "start": {
-                              "line": 53,
+                              "line": 54,
                               "column": 1,
-                              "offset": 1622
+                              "offset": 1624
                             },
                             "end": {
-                              "line": 53,
+                              "line": 54,
                               "column": 52,
-                              "offset": 1673
+                              "offset": 1675
                             }
                           }
                         },
@@ -1496,14 +1496,14 @@
                           "value": "\nresolves to \"table 3\" (1: the ",
                           "position": {
                             "start": {
-                              "line": 53,
+                              "line": 54,
                               "column": 72,
-                              "offset": 1693
+                              "offset": 1695
                             },
                             "end": {
-                              "line": 54,
+                              "line": 55,
                               "column": 31,
-                              "offset": 1724
+                              "offset": 1726
                             }
                           }
                         },
@@ -1523,14 +1523,14 @@
                           "value": " aliased above\ncounts as a ",
                           "position": {
                             "start": {
-                              "line": 54,
+                              "line": 55,
                               "column": 55,
-                              "offset": 1748
+                              "offset": 1750
                             },
                             "end": {
-                              "line": 55,
+                              "line": 56,
                               "column": 13,
-                              "offset": 1775
+                              "offset": 1777
                             }
                           }
                         },
@@ -1550,14 +1550,14 @@
                           "value": " registration; 2: the zebra; ... actually wait,\nthe table counter is independent — this is \"table 1\"). And\n",
                           "position": {
                             "start": {
-                              "line": 55,
+                              "line": 56,
                               "column": 20,
-                              "offset": 1782
+                              "offset": 1784
                             },
                             "end": {
-                              "line": 57,
+                              "line": 58,
                               "column": 1,
-                              "offset": 1889
+                              "offset": 1891
                             }
                           }
                         },
@@ -1582,28 +1582,28 @@
                           "value": " resolves to \"figure 3\" (1: elephant, 2: zebra, 3: flow).",
                           "position": {
                             "start": {
-                              "line": 57,
+                              "line": 58,
                               "column": 17,
-                              "offset": 1905
+                              "offset": 1907
                             },
                             "end": {
-                              "line": 57,
+                              "line": 58,
                               "column": 74,
-                              "offset": 1962
+                              "offset": 1964
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 53,
+                          "line": 54,
                           "column": 1,
-                          "offset": 1622
+                          "offset": 1624
                         },
                         "end": {
-                          "line": 57,
+                          "line": 58,
                           "column": 74,
-                          "offset": 1962
+                          "offset": 1964
                         }
                       }
                     }
@@ -1634,14 +1634,14 @@
                               "value": "Theorem-family label rendering",
                               "position": {
                                 "start": {
-                                  "line": 59,
+                                  "line": 60,
                                   "column": 16,
-                                  "offset": 1979
+                                  "offset": 1981
                                 },
                                 "end": {
-                                  "line": 59,
+                                  "line": 60,
                                   "column": 46,
-                                  "offset": 2009
+                                  "offset": 2011
                                 }
                               }
                             }
@@ -1671,28 +1671,28 @@
                           "value": "Slice 3b's theorem-family handler renders the \"Theorem N (Name).\" label\nspans that slice 3a left deferred (the registry-side numbering landed in\n3a; the visible labels in 3b).",
                           "position": {
                             "start": {
-                              "line": 61,
+                              "line": 62,
                               "column": 1,
-                              "offset": 2012
+                              "offset": 2014
                             },
                             "end": {
-                              "line": 63,
+                              "line": 64,
                               "column": 31,
-                              "offset": 2187
+                              "offset": 2189
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 61,
+                          "line": 62,
                           "column": 1,
-                          "offset": 2012
+                          "offset": 2014
                         },
                         "end": {
-                          "line": 63,
+                          "line": 64,
                           "column": 31,
-                          "offset": 2187
+                          "offset": 2189
                         }
                       }
                     },
@@ -1722,14 +1722,14 @@
                                   "value": "Fundamental Theorem of Arithmetic",
                                   "position": {
                                     "start": {
-                                      "line": 65,
+                                      "line": 66,
                                       "column": 33,
-                                      "offset": 2221
+                                      "offset": 2223
                                     },
                                     "end": {
-                                      "line": 65,
+                                      "line": 66,
                                       "column": 66,
-                                      "offset": 2254
+                                      "offset": 2256
                                     }
                                   }
                                 }
@@ -1755,28 +1755,28 @@
                               "value": "Every integer greater than 1 either is prime itself or is the product\nof prime numbers, and that this product is unique up to ordering.",
                               "position": {
                                 "start": {
-                                  "line": 66,
+                                  "line": 67,
                                   "column": 1,
-                                  "offset": 2257
+                                  "offset": 2259
                                 },
                                 "end": {
-                                  "line": 67,
+                                  "line": 68,
                                   "column": 66,
-                                  "offset": 2392
+                                  "offset": 2394
                                 }
                               }
                             }
                           ],
                           "position": {
                             "start": {
-                              "line": 66,
+                              "line": 67,
                               "column": 1,
-                              "offset": 2257
+                              "offset": 2259
                             },
                             "end": {
-                              "line": 67,
+                              "line": 68,
                               "column": 66,
-                              "offset": 2392
+                              "offset": 2394
                             }
                           }
                         }
@@ -1814,28 +1814,28 @@
                               "value": "Every nonempty subset of the natural numbers has a least element.",
                               "position": {
                                 "start": {
-                                  "line": 71,
+                                  "line": 72,
                                   "column": 1,
-                                  "offset": 2425
+                                  "offset": 2427
                                 },
                                 "end": {
-                                  "line": 71,
+                                  "line": 72,
                                   "column": 66,
-                                  "offset": 2490
+                                  "offset": 2492
                                 }
                               }
                             }
                           ],
                           "position": {
                             "start": {
-                              "line": 71,
+                              "line": 72,
                               "column": 1,
-                              "offset": 2425
+                              "offset": 2427
                             },
                             "end": {
-                              "line": 71,
+                              "line": 72,
                               "column": 66,
-                              "offset": 2490
+                              "offset": 2492
                             }
                           }
                         }
@@ -1871,28 +1871,28 @@
                               "value": "By induction on the size of the subset.",
                               "position": {
                                 "start": {
-                                  "line": 74,
+                                  "line": 75,
                                   "column": 10,
-                                  "offset": 2510
+                                  "offset": 2512
                                 },
                                 "end": {
-                                  "line": 74,
+                                  "line": 75,
                                   "column": 49,
-                                  "offset": 2549
+                                  "offset": 2551
                                 }
                               }
                             }
                           ],
                           "position": {
                             "start": {
-                              "line": 74,
+                              "line": 75,
                               "column": 10,
-                              "offset": 2510
+                              "offset": 2512
                             },
                             "end": {
-                              "line": 74,
+                              "line": 75,
                               "column": 49,
-                              "offset": 2549
+                              "offset": 2551
                             }
                           }
                         }
@@ -1908,14 +1908,14 @@
                           "value": "Cross-reference to ",
                           "position": {
                             "start": {
-                              "line": 76,
+                              "line": 77,
                               "column": 1,
-                              "offset": 2552
+                              "offset": 2554
                             },
                             "end": {
-                              "line": 76,
+                              "line": 77,
                               "column": 20,
-                              "offset": 2571
+                              "offset": 2573
                             }
                           }
                         },
@@ -1940,28 +1940,28 @@
                           "value": " resolves to \"theorem 1\".",
                           "position": {
                             "start": {
-                              "line": 76,
+                              "line": 77,
                               "column": 43,
-                              "offset": 2594
+                              "offset": 2596
                             },
                             "end": {
-                              "line": 76,
+                              "line": 77,
                               "column": 68,
-                              "offset": 2619
+                              "offset": 2621
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 76,
+                          "line": 77,
                           "column": 1,
-                          "offset": 2552
+                          "offset": 2554
                         },
                         "end": {
-                          "line": 76,
+                          "line": 77,
                           "column": 68,
-                          "offset": 2619
+                          "offset": 2621
                         }
                       }
                     }
@@ -1992,14 +1992,14 @@
                               "value": "The +border frameable surface",
                               "position": {
                                 "start": {
-                                  "line": 78,
+                                  "line": 79,
                                   "column": 16,
-                                  "offset": 2636
+                                  "offset": 2638
                                 },
                                 "end": {
-                                  "line": 78,
+                                  "line": 79,
                                   "column": 45,
-                                  "offset": 2665
+                                  "offset": 2667
                                 }
                               }
                             }
@@ -2029,14 +2029,14 @@
                           "value": "The ",
                           "position": {
                             "start": {
-                              "line": 80,
+                              "line": 81,
                               "column": 1,
-                              "offset": 2668
+                              "offset": 2670
                             },
                             "end": {
-                              "line": 80,
+                              "line": 81,
                               "column": 5,
-                              "offset": 2672
+                              "offset": 2674
                             }
                           }
                         },
@@ -2056,14 +2056,14 @@
                           "value": " flag opts a ",
                           "position": {
                             "start": {
-                              "line": 80,
+                              "line": 81,
                               "column": 14,
-                              "offset": 2681
+                              "offset": 2683
                             },
                             "end": {
-                              "line": 80,
+                              "line": 81,
                               "column": 27,
-                              "offset": 2694
+                              "offset": 2696
                             }
                           }
                         },
@@ -2083,14 +2083,14 @@
                           "value": " into the frameable-border class. Off\nby default for ",
                           "position": {
                             "start": {
-                              "line": 80,
+                              "line": 81,
                               "column": 34,
-                              "offset": 2701
+                              "offset": 2703
                             },
                             "end": {
-                              "line": 81,
+                              "line": 82,
                               "column": 16,
-                              "offset": 2754
+                              "offset": 2756
                             }
                           }
                         },
@@ -2110,28 +2110,28 @@
                           "value": ".",
                           "position": {
                             "start": {
-                              "line": 81,
+                              "line": 82,
                               "column": 23,
-                              "offset": 2761
+                              "offset": 2763
                             },
                             "end": {
-                              "line": 81,
+                              "line": 82,
                               "column": 24,
-                              "offset": 2762
+                              "offset": 2764
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 80,
+                          "line": 81,
                           "column": 1,
-                          "offset": 2668
+                          "offset": 2670
                         },
                         "end": {
-                          "line": 81,
+                          "line": 82,
                           "column": 24,
-                          "offset": 2762
+                          "offset": 2764
                         }
                       }
                     },
@@ -2163,14 +2163,14 @@
                               "value": "A plot with a frame around it.",
                               "position": {
                                 "start": {
-                                  "line": 83,
+                                  "line": 84,
                                   "column": 29,
-                                  "offset": 2792
+                                  "offset": 2794
                                 },
                                 "end": {
-                                  "line": 83,
+                                  "line": 84,
                                   "column": 59,
-                                  "offset": 2822
+                                  "offset": 2824
                                 }
                               }
                             }
@@ -2188,14 +2188,14 @@
                           "value": "The class flows through to the rendered ",
                           "position": {
                             "start": {
-                              "line": 85,
+                              "line": 86,
                               "column": 1,
-                              "offset": 2825
+                              "offset": 2827
                             },
                             "end": {
-                              "line": 85,
+                              "line": 86,
                               "column": 41,
-                              "offset": 2865
+                              "offset": 2867
                             }
                           }
                         },
@@ -2215,28 +2215,28 @@
                           "value": " so theme stylesheets\ncan target it.",
                           "position": {
                             "start": {
-                              "line": 85,
+                              "line": 86,
                               "column": 51,
-                              "offset": 2875
+                              "offset": 2877
                             },
                             "end": {
-                              "line": 86,
+                              "line": 87,
                               "column": 15,
-                              "offset": 2911
+                              "offset": 2913
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 85,
+                          "line": 86,
                           "column": 1,
-                          "offset": 2825
+                          "offset": 2827
                         },
                         "end": {
-                          "line": 86,
+                          "line": 87,
                           "column": 15,
-                          "offset": 2911
+                          "offset": 2913
                         }
                       }
                     }
@@ -2262,9 +2262,9 @@
       "offset": 0
     },
     "end": {
-      "line": 87,
+      "line": 88,
       "column": 1,
-      "offset": 2912
+      "offset": 2914
     }
   }
 }

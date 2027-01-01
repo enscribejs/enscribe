@@ -49,7 +49,7 @@ export async function run() {
     assert.equal(settings.get('toc'), true, "the first <config>'s setting stands");
     assert.equal(settings.has('number-sections'), false, "the second <config>'s settings are not used");
     assert.ok(html.includes('&#x3C;config +number-sections />'), 'it is shown as typed');
-    assert.deepEqual(said(messages, 'allowed-once'), ['5:1 config — a second <config> at the top of the file; shown as typed. A file holds one <config>.']);
+    assert.deepEqual(said(messages, 'allowed-once'), ['7:1 config — a second <config> at the top of the file; shown as typed. A file holds one <config>.']);
     assert.deepEqual(said(messages, 'set-twice'), [], 'no setting is said as given twice: the second tag is not read');
     console.log("PASS: a second <config> is shown as typed, and none of its settings is used");
     passed++;
@@ -58,7 +58,7 @@ export async function run() {
     const { html, messages } = read({ 'main.emd': '<meta type=article>\n<title | T>\n</meta>\n\n<abstract | One.>\n\n<abstract | Two.>\n\nWords.\n' });
     assert.equal(count(html, 'One.'), 1);
     assert.ok(html.includes('&#x3C;abstract | Two.>'), 'the second abstract is shown as typed');
-    assert.deepEqual(said(messages, 'allowed-once'), ['5:1 abstract — a second <abstract> at the top of the file; shown as typed. A file holds one <abstract>.']);
+    assert.deepEqual(said(messages, 'allowed-once'), ['7:1 abstract — a second <abstract> at the top of the file; shown as typed. A file holds one <abstract>.']);
     console.log('PASS: a second <abstract> at the top of a file is shown as typed');
     passed++;
   }
@@ -68,10 +68,10 @@ export async function run() {
     const cases = [
       ['title', '<meta type=article>\n<title | One>\n<title | Two>\n</meta>\n\nWords.\n', '3:1 title — a second <title> inside <meta>; shown as typed. A <meta> holds one <title>.', '&#x3C;title | Two>'],
       ['subtitle', '<meta type=article>\n<title | T>\n<subtitle | One>\n<subtitle | Two>\n</meta>\n\nWords.\n', '4:1 subtitle — a second <subtitle> inside <meta>; shown as typed. A <meta> holds one <subtitle>.', '&#x3C;subtitle | Two>'],
-      ['caption', '<meta type=article>\n<title | T>\n</meta>\n\n<fig src=a.png>\n<caption | One>\n<caption | Two>\n</fig>\n', '5:1 caption — a second <caption> inside <fig>; shown as typed. A <fig> holds one <caption>.', '&#x3C;caption | Two>'],
-      ['caption in a line', '<meta type=article>\n<title | T>\n</meta>\n\n<fig src=a.png>\nWords <caption | One> and <caption | Two>.\n</fig>\n', '4:27 caption — a second <caption> inside <fig>; shown as typed. A <fig> holds one <caption>.', '&#x3C;caption | Two>'],
-      ['summary', '<meta type=article>\n<title | T>\n</meta>\n\n<details>\n<summary | One>\n<summary | Two>\n\nWords.\n</details>\n', '5:1 summary — a second <summary> inside <details>; shown as typed. A <details> holds one <summary>.', '&#x3C;summary | Two>'],
-      ['name', '<meta type=article>\n<title | T>\n</meta>\n\n<theorem>\n<name | One>\n<name | Two>\n\nWords.\n</theorem>\n', '5:1 name — a second <name> inside <theorem>; shown as typed. A <theorem> holds one <name>.', '&#x3C;name | Two>'],
+      ['caption', '<meta type=article>\n<title | T>\n</meta>\n\n<fig src=a.png>\n<caption | One>\n<caption | Two>\n</fig>\n', '7:1 caption — a second <caption> inside <fig>; shown as typed. A <fig> holds one <caption>.', '&#x3C;caption | Two>'],
+      ['caption in a line', '<meta type=article>\n<title | T>\n</meta>\n\n<fig src=a.png>\nWords <caption | One> and <caption | Two>.\n</fig>\n', '6:27 caption — a second <caption> inside <fig>; shown as typed. A <fig> holds one <caption>.', '&#x3C;caption | Two>'],
+      ['summary', '<meta type=article>\n<title | T>\n</meta>\n\n<details>\n<summary | One>\n<summary | Two>\n\nWords.\n</details>\n', '7:1 summary — a second <summary> inside <details>; shown as typed. A <details> holds one <summary>.', '&#x3C;summary | Two>'],
+      ['name', '<meta type=article>\n<title | T>\n</meta>\n\n<theorem>\n<name | One>\n<name | Two>\n\nWords.\n</theorem>\n', '7:1 name — a second <name> inside <theorem>; shown as typed. A <theorem> holds one <name>.', '&#x3C;name | Two>'],
     ];
     for (const [what, source, warning, typed] of cases) {
       const { html, messages } = read({ 'main.emd': source });
@@ -93,7 +93,7 @@ export async function run() {
     assert.deepEqual(said(again.messages, 'allowed-once'), ['19:1 meta — a second <meta> in this <chapter>; shown as typed. A <chapter> holds one <meta>.'],
       `a second <meta> after one chapter's tag: shown as typed: ${again.messages.map(String).join(' | ')}`);
     const config = read({ 'main.emd': '<meta type=book>\n<title | B>\n</meta>\n\n<config +toc />\n\n<chapter #ch:one />\n\n<config +number-sections />\n\nWords.\n' });
-    assert.deepEqual(said(config.messages, 'allowed-once'), ['7:1 config — a second <config> at the top of the file; shown as typed. A file holds one <config>.'],
+    assert.deepEqual(said(config.messages, 'allowed-once'), ['9:1 config — a second <config> at the top of the file; shown as typed. A file holds one <config>.'],
       'a <config> after a chapter\'s tag is still the file\'s second: no part names a <config>');
     console.log("PASS: at the top of a file, each chapter's own <meta> is its own; a second after one chapter, and a second <config>, are shown as typed");
     passed++;
@@ -125,9 +125,9 @@ export async function run() {
   // ── a setting written twice in one opener: the first stands ──
   {
     const cases = [
-      ['a keyword twice', '<config toc=true toc=false />', true, '3:1 config — `toc` is written twice in this tag; the first, `true`, stands, and this one is not used.'],
-      ['a switch twice', '<config +toc -toc />', true, '3:1 config — `toc` is written twice in this tag; the first, `true`, stands, and this one is not used.'],
-      ['a switch, then a keyword', '<config +toc toc=false />', true, '3:1 config — `toc` is written twice in this tag; the first, `true`, stands, and this one is not used.'],
+      ['a keyword twice', '<config toc=true toc=false />', true, '5:1 config — `toc` is written twice in this tag; the first, `true`, stands, and this one is not used.'],
+      ['a switch twice', '<config +toc -toc />', true, '5:1 config — `toc` is written twice in this tag; the first, `true`, stands, and this one is not used.'],
+      ['a switch, then a keyword', '<config +toc toc=false />', true, '5:1 config — `toc` is written twice in this tag; the first, `true`, stands, and this one is not used.'],
     ];
     for (const [what, line, value, warning] of cases) {
       const { settings, messages } = read({ 'main.emd': `<meta type=article>\n<title | T>\n</meta>\n\n${line}\n\n${BODY}` });
@@ -136,7 +136,7 @@ export async function run() {
     }
     const { html, messages } = read({ 'main.emd': '<meta type=article>\n<title | T>\n</meta>\n\n<fig #fig:one #fig:two src=a.png | A picture.>\n\nSee <xref @fig:one>.\n' });
     assert.ok(html.includes('id="fig:one"') && !html.includes('id="fig:two"'), 'an id given twice: the first stands');
-    assert.deepEqual(said(messages, 'written-twice'), ['3:1 fig — an id is written twice in this tag; the first, `fig:one`, stands, and this one is not used.']);
+    assert.deepEqual(said(messages, 'written-twice'), ['5:1 fig — an id is written twice in this tag; the first, `fig:one`, stands, and this one is not used.']);
     console.log('PASS: a setting written twice in one opener keeps the first, in either spelling, and so does an id; the run says so once');
     passed++;
   }

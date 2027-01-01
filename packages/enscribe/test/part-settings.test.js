@@ -51,7 +51,7 @@ export async function run() {
     const { html, messages } = read({ 'main.emd': BOOK(), 'one.emd': ONE('<config +number-sections toc-title="Inside" />'), 'two.emd': TWO() });
     assert.deepEqual(shown(html), ['<config +number-sections toc-title="Inside" />'], `shown as typed, its quotes straight: ${shown(html)}`);
     const told = said(messages, RULE);
-    assert.deepEqual(told.map((m) => [placeName(m.place), m.line]), [['one.emd', 3]], `one warning, in one.emd at line 3: ${told.map(String)}`);
+    assert.deepEqual(told.map((m) => [placeName(m.place), m.line]), [['one.emd', 5]], `one warning, in one.emd at line 5: ${told.map(String)}`);
     assert.ok(told[0].reason.includes('main file'), 'it says where settings go');
     assert.deepEqual(Object.values(numbers(html)), [null, null, null, null, null], 'none of its settings is read');
     const [one] = html.split('Herons wade.');

@@ -34,7 +34,7 @@ export async function run() {
     assert.equal(settings.get('toc'), true, 'the first stands');
     assert.ok(html.includes('class="enscribe-contents"'), 'the contents list is shown');
     assert.equal(twice(messages).length, 0, `no setting is said as set twice: ${messages.map(String)}`);
-    assert.deepEqual(byRule(messages, 'allowed-once').map((m) => m.line), [5], 'the second <config> is said, at its line');
+    assert.deepEqual(byRule(messages, 'allowed-once').map((m) => m.line), [7], 'the second <config> is said, at its line');
     console.log('PASS: a switch set in a second <config> of the file: that <config> is shown as typed, and the first stands');
     passed++;
   }

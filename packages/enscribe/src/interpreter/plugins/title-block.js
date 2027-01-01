@@ -6,10 +6,11 @@
 // written at the document's top level, outside its <meta> and before its first part, is no title: it is shown as typed
 // where it stands (core/as-typed.js), and the run says that a title goes in <meta>. So is every <article> and <book> an
 // author writes, and the run says that the kind is the <meta>'s. A line of the <meta> that holds a title is read as its
-// tags, so the structuring finds the title among the <meta>'s own tags. A title block holds one title: each title tag
-// after the first is shown under it and said here, at its place. The title's plain words go on the run's file (ENSCRIBE_TITLE), which
-// the tab and a website's name read after the run, and beside them the title block's `slug`, a website page's fixed name
-// (ENSCRIBE_SLUG), which its name reads (settlePageNames).
+// tags, so the structuring finds the title among the <meta>'s own tags. A title block holds one title: the reader shows
+// a second <title> in it as typed (the entry's `occurs: once`); a title tag after the first of another spelling, a
+// <book-part-title> beside a <title>, is shown under it and said here, at its place. The title's plain words go on the
+// run's file (ENSCRIBE_TITLE), which the tab and a website's name read after the run, and beside them the title block's
+// `slug`, a website page's fixed name (ENSCRIBE_SLUG), which its name reads (settlePageNames).
 //
 // The rule is each file's: the assembler says a part's file's own <title> outside its <meta> (assemble.js,
 // loadFileBody), so what reaches this step at the top level is the document's. A box's words, read in a run of their own,
@@ -85,6 +86,9 @@ export function enscribeTitleBlock() {
     });
     const first = titleOfMeta(block);
     file.data[ENSCRIBE_TITLE] = first ? plainWords(first.content ?? []) : '';
+    // LIFESPAN: reached only by a title of another spelling beside the first (a <book-part-title> beside a <title>), which
+    // `occurs: once` does not count with it; this goes when the reader's places count a <meta>'s titles as one field
+    // (question 4 of title-block-in-meta, the design note design-typed-in-the-reader-1).
     for (const second of block.content.filter(isTitleTag).slice(1)) {
       file?.message?.(`This document's title is "${plainWords(first.content ?? [])}", so this second <title> is shown under it. `
         + 'Write one <title>, or make this one a <subtitle>.', second, SECOND_TITLE_RULE);

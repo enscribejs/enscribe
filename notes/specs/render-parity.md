@@ -60,7 +60,9 @@ unit the live lazy path renders on demand). `renderChapter` takes the chapter fr
 compiler wrote the page from (the page's layout, its `<main>`, the book, its body, the chapter; in a part, the chapter
 in it), and writes it with the compiler's own writer (`interpreter/lib/page-writer.js`): nothing reads the written
 page's text back, so no word the chapter holds, a `book-part` tag written as raw text among them, can end its page
-(`design-page-from-its-own-tree-1.md`, step 1; #1128). The invariant:
+(`design-page-from-its-own-tree-1.md`, step 1; #1128). The files the compile puts on the page for the chapter's words
+(its theme, the hover preview, …) are not the chapter: `chapterPage` gives them beside it, for the page that shows it
+(`book-navigation.md`, "What a chapter's page carries"; step 2). The invariant:
 
 > A chapter compiled in isolation via `renderChapter` is **byte-identical** to that
 > chapter's content within the full-book compile.

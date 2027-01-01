@@ -28,6 +28,9 @@ import { discover } from '../core/walkers/discover.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
 import { findPageLayout } from '../interpreter/lib/page-layout.js';
 import { writePage } from '../interpreter/lib/page-writer.js';
+import { documentFiles } from '../interpreter/lib/page-files.js';
+import { listWorks } from '../interpreter/handlers/cite.js';
+import { citeMarkersWithin } from '../interpreter/plugins/bibliography.js';
 import { VFile } from 'vfile';
 
 // ── #467 / #773: the notes of a page ──────────────────────────────────────────────────────
@@ -87,12 +90,126 @@ export function isMarginBook(numbered, file) {
   return marked.some((id) => wanted.has(id));
 }
 
-// The one element named `name` among a node's children. The stand-in page a chapter is compiled in holds exactly one at
-// each step down to the chapter, so any other count is a fault of the compiler, said as such, not a document's.
+// ── The entries a page carries for the works it cites (design-page-from-its-own-tree-1.md, step 3) ─────────────────
+
+/** Every entry of the lists in `nodes`, in order, as the list shows it (listWorks): the elements with a work's key. A
+ *  list in a box or a cell shows no work (#521, #1090), so the walk need not enter one. */
+function entriesOf(nodes) {
+  const entries = [];
+  const collect = (node) => {
+    if (node?.type !== 'element') return;
+    if (node.properties?.dataCslEntryId != null) entries.push(node);
+    else for (const child of node.children ?? []) collect(child);
+  };
+  discover({ children: nodes }, new Map([['__bibliography', (list) => listWorks(list).forEach(collect)]]));
+  return entries;
+}
+
+// The book's entries, read once for each numbered tree, which every page of the book asks.
+const bookEntries = new WeakMap();
+function entriesOfTheBook(numbered) {
+  if (!bookEntries.has(numbered)) bookEntries.set(numbered, entriesOf([numbered]));
+  return bookEntries.get(numbered);
+}
+
+/**
+ * The entries of the book's lists for the works the words cite and do not list themselves, hidden, for the page that
+ * shows the words (book-navigation.md, "What a chapter's page carries"; step 3; #1107). For each citation, the entry it
+ * names (its `refs`, aligned with its `keys`), else the work's first entry in the book, with its id: so a citation's
+ * preview finds its work on the page, as Quarto's chapter page carries the entries it cites (`display: none`). A work
+ * the words' own list holds, and a work no list holds, bring none.
+ * @param {object[]} content - the words a page shows (a chapter's, the cover's)
+ * @param {object} numbered - the book's numbered tree
+ * @returns {string} the hidden list, written, or '' for none
+ */
+export function citedEntries(content, numbered) {
+  const cited = [];
+  // The citations the words hold, a box's and a cell's among them: the list step's own walk (bibliography.js).
+  for (const marker of content.flatMap(citeMarkersWithin)) {
+    const refs = String(marker.kwargs?.refs ?? '').split(',');
+    String(marker.kwargs?.keys ?? '').split(',').forEach((key, i) => {
+      if (key.trim()) cited.push({ key: key.trim(), ref: refs[i] && refs[i] !== '-' ? refs[i].trim() : null });
+    });
+  }
+  if (cited.length === 0 || !numbered) return '';
+  const listed = new Set(entriesOf(content).map((entry) => String(entry.properties.dataCslEntryId)));
+  const inTheBook = entriesOfTheBook(numbered);
+  const carried = new Map();
+  for (const { key, ref } of cited) {
+    if (listed.has(key)) continue;
+    const entry = (ref && inTheBook.find((e) => e.properties.id === ref && String(e.properties.dataCslEntryId) === key))
+      ?? inTheBook.find((e) => String(e.properties.dataCslEntryId) === key);
+    if (entry) carried.set(entry.properties.id ?? key, entry);
+  }
+  if (carried.size === 0) return '';
+  return writePage({ type: 'element', tagName: 'div', properties: { className: ['csl-bib-body', 'enscribe-cited-here'], hidden: true }, children: [...carried.values()] });
+}
+
+// The one element named `name` among a node's children. The stand-in page a book's part is compiled in holds exactly one
+// at each step down to the part, so any other count is a fault of the compiler, said as such, not a document's.
 function onlyChild(node, name) {
   const found = (node?.children ?? []).filter((c) => c.type === 'element' && c.tagName === name);
-  if (found.length !== 1) throw new Error(`renderChapter: the chapter's page holds ${found.length} <${name}> where it holds one`);
+  if (found.length !== 1) throw new Error(`render-chapter: the page a book's part is compiled in holds ${found.length} <${name}> where it holds one`);
   return found[0];
+}
+
+/**
+ * The tree the compiler writes a page from, for a stand-in book that holds what the page shows: a chapter, or the words
+ * the book writes before its first part. The compiler gives it through the run's file when asked (ENSCRIBE_WRITTEN_TREE),
+ * and nothing reads the page's text back (design-page-from-its-own-tree-1.md, steps 1 and 2).
+ * @param {object} book - the stand-in `<book>`, its body holding what the page shows
+ * @param {object} proc - a configured pipeline
+ * @param {object} [file] - the run's file
+ * @returns {object} the page's tree
+ */
+function pageTree(book, proc, file) {
+  if (!proc || typeof proc.stringify !== 'function') {
+    throw new Error("render-chapter: a book's part needs opts.proc, a configured pipeline (buildEnscribePipeline(options))");
+  }
+  const run = file ?? new VFile();   // the compiler gives its tree through the run's file
+  const asked = {};
+  run.data[ENSCRIBE_WRITTEN_TREE] = asked;
+  try {
+    proc.stringify({ type: 'root', children: [book] }, run);
+  } finally {
+    delete run.data[ENSCRIBE_WRITTEN_TREE];
+  }
+  return asked.tree;
+}
+
+// The book's body, by its place in the tree a page was written from: the page's layout, its main, the book, its body. The
+// compiler puts every document in the page's layout (ensurePageLayout; notes/specs/page-columns.md), so a part's render
+// nests as deep as the whole book's does, with notes or without.
+function bookBodyOf(tree) {
+  const layout = findPageLayout(tree ?? {});
+  if (!layout) throw new Error("render-chapter: the page a book's part is compiled in holds no layout");
+  return onlyChild(onlyChild(onlyChild(layout, 'main'), 'book'), 'book-body');
+}
+
+// The files the page's compile put on it for the document (pipeline.md, "Each file is named"), written in their order,
+// the styles and the scripts, each with nothing between them, as a live view writes its own: a live book's edit moves a
+// view's files, and nothing else, to their places (browser.js, liveBook); '' for none.
+function filesForTheDocument(tree) {
+  const files = documentFiles(tree);
+  const written = (elements) => elements.map(writePage).join('');
+  return { styles: written(files.filter((el) => el.tagName !== 'script')), scripts: written(files.filter((el) => el.tagName === 'script')) };
+}
+
+/** A page's files when its compile gave it none (a live view drawn with no pipeline). */
+export const NO_FILES = Object.freeze({ styles: '', scripts: '' });
+
+/**
+ * A page that shows a book's part, with the files its compile put on it for the document (book-navigation.md, "What a
+ * chapter's page carries"): their styles before the part (`body`), so it is drawn with them, and their scripts at the
+ * page's end, so its words wait for none of them, after the frame's own (`frame`), which wait for none either: a website's
+ * page has its scripts in that order (#717; website-shell.js, the shell's scripts and then a page's diagrams').
+ * @param {{ styles: string, scripts: string }} files - the files (chapterPage, frontPage)
+ * @param {string} body - what the page shows
+ * @param {string} [frame] - the frame's scripts, written ('' when the page's host writes its own)
+ * @returns {string}
+ */
+export function withItsFiles(files, body, frame = '') {
+  return `${files.styles}${body}${frame}${files.scripts}`;
 }
 
 /**
@@ -116,10 +233,23 @@ function onlyChild(node, name) {
  * @returns {string} the chapter's `<book-part>` HTML fragment, written from its place in the tree the compiler wrote
  */
 export function renderChapter(bookPartNode, registry, opts = {}) {
+  return chapterPage(bookPartNode, registry, opts).html;
+}
+
+/**
+ * A chapter's page, from the one compile of it (design-page-from-its-own-tree-1.md, step 2): the chapter, as renderChapter
+ * gives it, and the files its compile put on the page for the document (book-navigation.md, "What a chapter's page
+ * carries": its theme, strict mode's style, a preview where it holds a note, what starts its diagrams), as the compiler
+ * made them, in its order. A page that shows the chapter carries these files (withItsFiles), and chooses none itself;
+ * its layout and lists are its frame's, with their files.
+ * @param {object} bookPartNode - as renderChapter's
+ * @param {Map} registry - as renderChapter's
+ * @param {object} opts - as renderChapter's
+ * @returns {{ html: string, files: { styles: string, scripts: string }, cited: string }} the chapter's `<book-part>` HTML, its
+ *   page's files, written, and the entries it cites that its page carries hidden after it (citedEntries)
+ */
+export function chapterPage(bookPartNode, registry, opts = {}) {
   const { proc, file, numbered, within = null } = opts;
-  if (!proc || typeof proc.stringify !== 'function') {
-    throw new Error('renderChapter: opts.proc must be a configured pipeline (buildEnscribePipeline(options))');
-  }
 
   // A page shows one book part (#684; book-navigation.md, "A part's page"): a part's page shows its heading and its own
   // text, and leaves out the chapters it holds, each of which has a page of its own.
@@ -129,22 +259,26 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
   // with this chapter alone in it), and taken out of it below.
   const placed = within ? { ...within, content: [part] } : part;
 
-  // The compiler puts every document in the page's layout (ensurePageLayout; notes/specs/page-columns.md), so a
-  // chapter's render nests its book-parts as deep as the whole book's does, with notes or without. The chapter is taken
-  // from the tree the compiler wrote the page from, by its place (the page's layout, its main, the book, its body, the
-  // chapter, and in a part the chapter in it), and written with the compiler's own writer: nothing reads the page's
-  // text back (design-page-from-its-own-tree-1.md, step 1).
-  const book = makeTag('book', [makeTag('book-body', [placed])]);
-  const run = file ?? new VFile();   // the compiler gives its tree through the run's file
-  const asked = {};
-  run.data[ENSCRIBE_WRITTEN_TREE] = asked;
-  try {
-    proc.stringify({ type: 'root', children: [book] }, run);
-  } finally {
-    delete run.data[ENSCRIBE_WRITTEN_TREE];
-  }
-  const layout = findPageLayout(asked.tree ?? {});
-  if (!layout) throw new Error("renderChapter: the chapter's page holds no layout");
-  const outer = onlyChild(onlyChild(onlyChild(onlyChild(layout, 'main'), 'book'), 'book-body'), 'book-part');
-  return writePage(within ? onlyChild(outer, 'book-part') : outer);
+  // The chapter is taken from the tree the compiler wrote the page from, by its place (the book's body, the chapter, and
+  // in a part the chapter in it), and written with the compiler's own writer: nothing reads the page's text back
+  // (design-page-from-its-own-tree-1.md, step 1).
+  const tree = pageTree(makeTag('book', [makeTag('book-body', [placed])]), proc, file);
+  const outer = onlyChild(bookBodyOf(tree), 'book-part');
+  return { html: writePage(within ? onlyChild(outer, 'book-part') : outer), files: filesForTheDocument(tree), cited: citedEntries(part.content, numbered) };
+}
+
+/**
+ * The cover's page, from the one compile of the words the book writes before its first part (#404), as chapterPage is a
+ * chapter's: the words, written from their place in the tree, and the files the compile put on the page for the
+ * document. A book that writes no words there gives the files of a page with none, so its theme reaches the cover too
+ * (book-navigation.md, "What a chapter's page carries").
+ * @param {object[]} nodes - the words before the first part (publish-pages.js, collectFrontLoose), with their notes
+ * @param {{ proc: object, file?: object, numbered?: object }} run - the pipeline, the run's file and the numbered tree, as
+ *   chapterPage's
+ * @returns {{ html: string, files: { styles: string, scripts: string }, cited: string }} the words' HTML ('' for none),
+ *   the page's files, written, and the entries the words cite that the page carries hidden after them (citedEntries)
+ */
+export function frontPage(nodes, { proc, file, numbered = null }) {
+  const tree = pageTree(makeTag('book', [makeTag('book-body', nodes)]), proc, file);
+  return { html: writePage({ type: 'root', children: bookBodyOf(tree).children }).trim(), files: filesForTheDocument(tree), cited: citedEntries(nodes, numbered) };
 }

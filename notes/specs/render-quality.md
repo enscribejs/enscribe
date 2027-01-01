@@ -839,9 +839,9 @@ default, so a diagram ships rendered); the docs-site builds `live-link`; the
 DSL's runtime from its pinned CDN only on the pages that hold one of its diagrams,
 once, at the end of the page's body — the page shell adds it, and the per-page
 fragments stay at the `skip` default, since the `<pre data-enscribe-dsl>` contract
-they carry is mode-independent and a per-fragment runtime would be stripped from a
-book chapter (the body the shell hosts is sliced out below the asset prepend) or
-duplicated in an article (#298). A page's words never wait for a diagram library: a
+they carry is mode-independent and a per-fragment runtime would be duplicated in an
+article (#298); a book's chapter page there carries the other files its compile puts
+on it (`book-navigation.md`, "What a chapter's page carries"). A page's words never wait for a diagram library: a
 page with no diagram does not fetch one, and a page with one shows its words first,
 the diagram as its source until the library has come (#717); and the fixture
 generator renders DSL fixtures `live-link` so the committed `.html` matches what

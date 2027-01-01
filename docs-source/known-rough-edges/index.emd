@@ -6,7 +6,7 @@
 
 <config toc-location=right toc=true />
 
-<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-appendix-letters #1129, rough-one-page-book-sidebar #925, rough-site-bar-status #788, rough-margin-note-in-quotation #971, rough-config-in-box #1137, rough-same-name-inside #672, rough-closing-tag-in-bold #672, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
+<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-appendix-letters #1129, rough-one-page-book-sidebar #925, rough-site-bar-status #788, rough-margin-note-in-quotation #971, rough-config-in-box #1137, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
 
 A few combinations that most documents never use do not work well yet. This page lists the ones we know of, grouped by what you are writing. Each line says what you write, what you see, and how to avoid the problem when there is a way. Nobody is working on these now. When one is fixed, its line comes off this page.
 
@@ -24,13 +24,6 @@ For what works today, see <a what-works | What works today>. For what changes wh
 
 <list>
 <li> <a #rough-margin-note-in-quotation />Your notes are in the margin, with <`<config note-position=margin />`>, and you put a note inside a quotation. Enscribe places that note 24 pixels nearer the text than the other notes. In a book, the arrow to the next chapter covers its left edge. To avoid this, put the note in the paragraph after the quotation.
-</list>
-
-<# Boxes, quotations and lists #>
-
-<list>
-<li> <a #rough-same-name-inside />In a line of text, you write a tag with its opening and closing tags, and put a tag of the same name inside it, written the same way: <`<b>a <b>b</b> c</b>`>. The outer tag ends at the inner closing tag, and the words after it fall out of the outer one. Enscribe marks the inner opening tag as having no closing tag, and shows the last closing tag as typed. To avoid this, write the inner tag in its short form, with a bar: <`<b>a <b | b> c</b>`>. Tags written over lines pair in order: a box inside a box, or a <`<dl>`> inside one of its own <`<dd>`> tags, works.
-<li> <a #rough-closing-tag-in-bold />Inside a tag written with its opening and closing tags, you show that tag's own closing tag as code, such as <`<b>see `</b>` here</b>`>. The tag ends at the closing tag inside the code. The code is lost from the page, its backticks show as text, and the words after it are not bold. The last closing tag pairs with no opening tag: it is shown as typed, and the run says so. To avoid this, write the outer tag in its short form, with a bar: <`<b | see `</b>` here>`>.
 </list>
 
 <# Documents written in HTML #>

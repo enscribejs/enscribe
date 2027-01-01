@@ -1535,6 +1535,185 @@
                       "offset": 1582
                     }
                   }
+                },
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "In a line too: ",
+                      "position": {
+                        "start": {
+                          "line": 88,
+                          "column": 1,
+                          "offset": 1584
+                        },
+                        "end": {
+                          "line": 88,
+                          "column": 16,
+                          "offset": 1599
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "u",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "outer ",
+                          "position": {
+                            "start": {
+                              "line": 88,
+                              "column": 19,
+                              "offset": 1602
+                            },
+                            "end": {
+                              "line": 88,
+                              "column": 25,
+                              "offset": 1608
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "u",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "inner",
+                              "position": {
+                                "start": {
+                                  "line": 88,
+                                  "column": 28,
+                                  "offset": 1611
+                                },
+                                "end": {
+                                  "line": 88,
+                                  "column": 33,
+                                  "offset": 1616
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " rest",
+                          "position": {
+                            "start": {
+                              "line": 88,
+                              "column": 37,
+                              "offset": 1620
+                            },
+                            "end": {
+                              "line": 88,
+                              "column": 42,
+                              "offset": 1625
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": ", and ",
+                      "position": {
+                        "start": {
+                          "line": 88,
+                          "column": 46,
+                          "offset": 1629
+                        },
+                        "end": {
+                          "line": 88,
+                          "column": 52,
+                          "offset": 1635
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "b",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "see ",
+                          "position": {
+                            "start": {
+                              "line": 88,
+                              "column": 55,
+                              "offset": 1638
+                            },
+                            "end": {
+                              "line": 88,
+                              "column": 59,
+                              "offset": 1642
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "code",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "</b>"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " here",
+                          "position": {
+                            "start": {
+                              "line": 88,
+                              "column": 65,
+                              "offset": 1648
+                            },
+                            "end": {
+                              "line": 88,
+                              "column": 70,
+                              "offset": 1653
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": ".",
+                      "position": {
+                        "start": {
+                          "line": 88,
+                          "column": 74,
+                          "offset": 1657
+                        },
+                        "end": {
+                          "line": 88,
+                          "column": 75,
+                          "offset": 1658
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 88,
+                      "column": 1,
+                      "offset": 1584
+                    },
+                    "end": {
+                      "line": 88,
+                      "column": 75,
+                      "offset": 1658
+                    }
+                  }
                 }
               ],
               "data": {
@@ -2422,9 +2601,9 @@
       "offset": 0
     },
     "end": {
-      "line": 87,
+      "line": 89,
       "column": 1,
-      "offset": 1583
+      "offset": 1659
     }
   }
 }

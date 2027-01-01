@@ -65,7 +65,7 @@ each one visible instead of leaving it buried in prose. Those rows are flagged *
 | Element | Sub-act | Flow | Pair | Addressed? | Processing | Bridge / note |
 |---|---|---|---|---|---|---|
 | `q` | quotation | in | `blockquote` | · | default | inline form; length picks the form. |
-| `blockquote` | quotation | out | `q` | ◆ | handler ⇄ | block form; **frameable in processing** — named bridge (`frame.js`). |
+| `blockquote` | quotation | out | `q` | ◆ | handler ⇄ | block form; **an exhibit in processing** — named bridge (`frame.js`). |
 | `cite` | reference (pointer) | in | — | → | handler ⇄ | points at a bib key; real dispatch is resolution-plugin → internal node (see #341 xref/cite). |
 | `xref` | reference (pointer) | in | — | → | handler ⇄ | points at an `@id`; same resolution-plugin path as `cite`. |
 | `doi` | reference (pointer) | in | — | → | default | points at a DOI target. |
@@ -80,7 +80,7 @@ each one visible instead of leaving it buried in prose. Those rows are flagged *
 | `diagram` | data/visual exhibit | out | — | ◆ | DSL/opaque ⇄ | host for an external engine (mermaid/abc) — language axis. |
 | `svg` | visual exhibit | out | — | ◆ | DSL/opaque ⇄ | opaque markup; `svg.js`. |
 | `frame` | framed exhibit | out | — | ◆ | handler | `frame.js`. |
-| `caption` | exhibit label | out | — | · | default | the exhibit's label; **no coverage disposition yet (#346)**. |
+| `caption` | exhibit caption | out | — | · | default | the exhibit's caption; **no coverage disposition yet (#346)**. |
 | `minipage` | exhibit-by-use | out | — | ◆ | **sealed** ⇄ | sealed sub-document: opaque at parse → deferred Enscribe sub-run. Named bridge, not drift. |
 
 ## 6. Formal statements
@@ -186,7 +186,7 @@ each one visible instead of leaving it buried in prose. Those rows are flagged *
 
 Every bridge the prose names now shows as a row-level mismatch:
 
-- **`blockquote`** — quotation (fam 4), but **frameable** in processing. Length/frame bridge.
+- **`blockquote`** — quotation (fam 4), but an **exhibit** in processing. Length/frame bridge.
 - **`cite` / `xref` / `a`** — reference (fam 4), handler-dispatched (and cite/xref actually via resolution-plugin → internal node; the #341 guard reconciles the stale `handler_module`).
 - **`aside`** — aside (fam 3), handler (`aside.js`).
 - **`table` / `diagram` / `svg`** — exhibit (fam 5), but **DSL/opaque** (language axis owns the content).

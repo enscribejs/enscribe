@@ -456,7 +456,8 @@ A reference to <xref @fig:demo> and <xref @tab:demo>, plus a footnote<note | inl
 
     const tree = importJats(jats);
     assert.equal(tagged(tree, 'fig')[0].kwargs.src, 'pic.png', 'RT: figure src survives');
-    assert.equal(tagged(tree, 'table')[0].content, 'x,y\n1,2', 'RT: table CSV survives');
+    // The rows stand on lines of their own, as the reader gives rows read from a file (a line ending before and after).
+    assert.equal(tagged(tree, 'table')[0].content, '\nx,y\n1,2\n', 'RT: table CSV survives');
     assert.deepEqual(tagged(tree, 'xref').map((r) => r.atRefs[0]).sort(), ['fig:demo', 'tab:demo'], 'RT: cross-references survive (ids consistent)');
     assert.equal(tagged(tree, 'note').length, 1, 'RT: footnote survives as a note');
     const body = proc.stringify(proc.runSync(tree)).replace(/<style[\s\S]*?<\/style>/g, '');

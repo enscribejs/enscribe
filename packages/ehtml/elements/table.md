@@ -158,6 +158,10 @@ jats_counterpart:
     JATS uses <table-wrap> as the container, with <table> nested inside.
     The enscribe <table> maps to JATS's nested <table>; the wrapping
     <table-wrap> is generated at export to provide JATS's expected structure.
+retired_spellings:
+  - written: caption=
+    now: '<caption>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       | Name | Price |
@@ -171,7 +175,8 @@ shorthand_examples:
       Every cell reads inline markup, and a header cell is a cell like any
       other: a column heading can hold emphasis, code or math.
   - source: |
-      <table #prices md caption="Prices">
+      <table #prices md>
+      <caption | Prices>
       | Name | Price |
       |------|-------|
       | foo  | *1*   |
@@ -222,7 +227,8 @@ shorthand_examples:
       or attributes is needed. Its body is content, so the <caption> that
       opens it is its caption, read as content (#515).
   - source: |
-      <table md #tab:cost caption="Cost in $\alpha$ *units*">
+      <table md #tab:cost>
+      <caption | Cost in $\alpha$ *units*>
       | Item | Cost |
       |------|------|
       | Tea  | 3    |
@@ -230,10 +236,9 @@ shorthand_examples:
     ehtml: |
       <table id="tab:cost"><caption><table-label>Table 1.</table-label> Cost in (KaTeX-rendered α) <i>units</i></caption><thead><tr><th>Item</th><th>Cost</th></tr></thead><tbody><tr><td>Tea</td><td>3</td></tr></tbody></table>
     notes: |
-      A caption holds what text holds (#515): `caption=` is read as the
-      same words in the text are, so its mathematics is set and its
-      emphasis kept. The same words in a <caption> written first in the
-      body give the same caption.
+      A caption holds what text holds (#515): a <caption> written first
+      in the body is read as the rest of the text is, so its mathematics
+      is set and its emphasis kept.
 ---
 
 # `<table>`
@@ -277,7 +282,8 @@ Simple, readable in source, handles most tables in academic writing. The pipe-an
 **A Markdown table with an id or a caption.** A bare table cannot carry attributes. Put the same rows inside `<table md>…</table>`:
 
 ```
-<table #tab:prices md caption="Prices">
+<table #tab:prices md>
+<caption | Prices>
 | Name | Price |
 |------|-------|
 | foo  | 1     |
@@ -337,8 +343,8 @@ For most use cases, authors don't need to think about these — markdown produce
 
 ## Captions
 
-A table's caption is written in `caption=` (the `caption` keyword above), or as a `<caption>` that
-opens its body. Either way it is content, as the words of the text are: mathematics, emphasis, a
+A table's caption is written as a `<caption>` that opens its body (`caption=`, the keyword above, is
+its retired spelling, read until Enscribe 0.7.0). Either way it is content, as the rest of the text is: mathematics, emphasis, a
 reference, a citation or a note work in it (#515). The child form works in every table: one written
 in HTML, one of data, and a Markdown table (ruled 2026-12-22; `notes/specs/ehtml-spelling.md`,
 "Tables"; #676).
@@ -494,10 +500,10 @@ their format words in the table host's format map. With none of them, the table 
 Enscribe cannot tell the format of yields.dat. Write it on the table: `<table csv src="yields.dat" />`."
 (The value is written in quotes, so that the form works for any name: one with a space, or an `@id`.)
 
-A table that has a `src=` and words of its own shows the rows `src=` names, and says so: "Table: the
-table has a src= and words of its own: Enscribe shows the rows src= names, not the words. To give
-the table a caption, write `<caption | …>` first in its words, or `caption="…"`." The words after
-the bar are a table's data, as in any data table (Ariel, 2026-12-22). A `<caption>` that opens them
+A table that has a `src=` and text of its own shows the rows `src=` names, and says so: "Table: the
+table has a src= and text of its own: Enscribe shows the rows src= names, not the text. To give
+the table a caption, write `<caption | …>` first in its text." The text after
+the bar is a table's data, as in any data table (Ariel, 2026-12-22). A `<caption>` that opens it
 is the table's caption ("Captions", above), so a table that loads a file may hold its caption and
 nothing else, and says nothing:
 

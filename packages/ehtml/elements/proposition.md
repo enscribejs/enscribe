@@ -48,12 +48,17 @@ jats_counterpart:
     content-type: proposition
   notes: |
     JATS <statement content-type="proposition">.
+retired_spellings:
+  - written: name=
+    now: '<name>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <proposition #prop:even | The sum of two even integers is even.>
     ehtml: '<proposition id="prop:even"><proposition-label>Proposition 1.</proposition-label><p>The sum of two even integers is even.</p></proposition>'
   - source: |
-      <proposition name="Cauchy-Schwarz">
+      <proposition>
+      <name | Cauchy-Schwarz>
       For any vectors $u$, $v$ in an inner-product space,
       $|\langle u, v \rangle| \le \|u\| \, \|v\|$.
       </proposition>

@@ -101,6 +101,10 @@ jats_counterpart:
     `<preformat>` element; a downstream pre-render pass may replace it with
     the rendered `<graphic>`. The engine is read from the format-word
     positional.
+retired_spellings:
+  - written: caption=
+    now: '<caption>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <diagram mermaid>

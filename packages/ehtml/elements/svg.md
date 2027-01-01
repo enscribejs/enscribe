@@ -91,6 +91,10 @@ jats_counterpart:
     is CDATA) and needs no resource-packaging mechanism. A captioned or
     numbered <svg> wraps in <fig>…</fig>, with the number as <label> and
     the caption as <caption>. (#86.)
+retired_spellings:
+  - written: caption=
+    now: '<caption>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <svg viewBox="0 0 100 100" width=200 height=200 |
@@ -105,7 +109,8 @@ shorthand_examples:
       framed, a purely inline graphic. The source is opaque pipe content; the
       attributes pass through to the rendered <svg> element.
   - source: |
-      <svg #fig:diagram viewBox="0 0 100 100" caption="A simple circle" |
+      <svg #fig:diagram viewBox="0 0 100 100" |
+      <caption | A simple circle>
         <circle cx="50" cy="50" r="40" />
       >
     ehtml: '<figure><svg id="fig:diagram" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"></svg><figcaption><figure-label>Figure 1.</figure-label> A simple circle</figcaption></figure>'
@@ -123,8 +128,8 @@ shorthand_examples:
     ehtml: '<figure><svg id="fig:circle" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"></svg><figcaption><figure-label>Figure 1.</figure-label> A circle drawn in SVG</figcaption></figure>'
     notes: |
       The caption written first in the body, the SVG after it (ruled
-      2026-12-22, #676): the same drawing as `caption="A circle drawn in
-      SVG"`. Only the first thing in the body is the caption; a <caption>
+      2026-12-22, #676), as every exhibit's text may open with its
+      caption. Only the first thing in the body is the caption; a <caption>
       further down is a part of the SVG, kept as written.
 interpreter_strategy: handler
 handler_module: ./handlers/svg.js
@@ -174,14 +179,15 @@ The handler is needed because:
 **Captioned SVG (frameable).**
 
 ```
-<svg #fig:phase-diagram caption="Water's phase diagram" |
+<svg #fig:phase-diagram |
+<caption | Water's phase diagram>
   <!-- ... SVG source ... -->
 >
 ```
 
 The id enables `<xref @fig:phase-diagram>` cross-references resolving to "Figure N".
 
-**The caption first in the body.** A `<caption>` written first in the body is the drawing's caption, and the SVG follows it, on the caption's line or below it. It gives the same drawing as `caption=`.
+**The caption first in the body.** A `<caption>` written first in the body is the drawing's caption, and the SVG follows it, on the caption's line or below it.
 
 ```
 <svg #fig:phase-diagram |

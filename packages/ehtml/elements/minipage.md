@@ -81,6 +81,10 @@ jats_counterpart:
     JATS <boxed-text> is the closest counterpart — a generic boxed, set-apart
     content block — matching <frame>. A numbered minipage wraps in <fig> at
     export. The sealed body's resolved eHTML is the boxed-text content.
+retired_spellings:
+  - written: caption=
+    now: '<caption>'
+    until: 0.7.0
 shorthand_examples:
   - source: '<minipage | Two panels side by side.>'
     ehtml: '<figure class="frameable-border"><p>Two panels side by side.</p></figure>'
@@ -91,7 +95,8 @@ shorthand_examples:
       for <minipage>, so the class appears automatically. The body renders as
       sealed eHTML.
   - source: |
-      <minipage #mp:compare caption="Side-by-side comparison" |
+      <minipage #mp:compare |
+      <caption | Side-by-side comparison>
       A figure here counts privately.
 
       <fig #fig:left src="left.png" | Left panel.>

@@ -48,6 +48,10 @@ jats_counterpart:
     content-type: corollary
   notes: |
     JATS <statement content-type="corollary">.
+retired_spellings:
+  - written: name=
+    now: '<name>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <corollary #cor:odd | Every prime greater than 2 is odd.>

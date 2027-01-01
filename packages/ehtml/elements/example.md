@@ -47,6 +47,10 @@ jats_counterpart:
     content-type: example
   notes: |
     JATS <statement content-type="example">.
+retired_spellings:
+  - written: name=
+    now: '<name>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <example #ex:addition | The integers under addition form a group.>

@@ -53,6 +53,10 @@ jats_counterpart:
     JATS <statement content-type="proof">. <proof> is a peer-level
     element in both JATS and enscribe, not nested inside the
     theorem it proves.
+retired_spellings:
+  - written: name=
+    now: '<name>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <theorem | The sum of two even integers is even.>
@@ -68,7 +72,8 @@ shorthand_examples:
       The canonical pattern: <theorem> followed by sibling <proof>.
       The proof is NOT nested inside the theorem.
   - source: |
-      <proof name="of Theorem 1.2">
+      <proof>
+      <name | of Theorem 1.2>
       The argument follows from the preceding lemma.
       </proof>
     ehtml: '<proof><proof-label>Proof (<proof-name>of Theorem 1.2</proof-name>).</proof-label><p>The argument follows from the preceding lemma.</p></proof>'
@@ -95,7 +100,7 @@ The element is block-level. Its content is the proof body — paragraphs, math, 
 `<proof>` is **not nested inside** `<theorem>`:
 
 ```
-<theorem name="Pythagoras">…</theorem>
+<theorem | <name | Pythagoras> …>
 
 <proof>
 By similar triangles…
@@ -105,7 +110,8 @@ By similar triangles…
 Not:
 
 ```
-<theorem name="Pythagoras">
+<theorem>
+  <name | Pythagoras>
   …
   <proof>…</proof>           <-- WRONG
 </theorem>
@@ -117,7 +123,7 @@ The peer pattern matches LaTeX and JATS; the parser does not enforce this conven
 
 `<proof>` is numbered by the one rule of every counted kind (`notes/specs/interpreter.md` §3.7): its flag, then its label (a proof has no document setting). A proof with no label is not numbered, and its head reads "Proof."; a labelled one reads "Proof 1." (write `-numbered` on a labelled proof to keep it "Proof."). A proof's identity usually comes from the theorem it proves, so most proofs carry no label.
 
-The optional `name` kwarg lets the proof identify what it proves (e.g. `<proof name="of Theorem 1.2">`), useful when the proof is separated from its theorem by intervening text. The Phase-2 handler renders the kwarg as "(of Theorem 1.2)" appended to the "Proof" label.
+The optional `<name>`, the first thing in the proof's text, lets the proof identify what it proves (e.g. `<proof | <name | of Theorem 1.2> …>`), useful when the proof is separated from its theorem by intervening text. The Phase-2 handler renders the kwarg as "(of Theorem 1.2)" appended to the "Proof" label.
 
 ## JATS mapping
 

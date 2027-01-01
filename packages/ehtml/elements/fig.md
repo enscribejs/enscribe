@@ -187,6 +187,10 @@ shorthand_expansions:
       bypass of the gate (defensive), and the gate rewrite ensures
       tagname-keyed downstream lookups (NUMBERED_TAGNAMES, handler
       routing) see the single canonical name.
+retired_spellings:
+  - written: caption=
+    now: '<caption>'
+    until: 0.7.0
 shorthand_examples:
   - source: '<fig #fig:elephant src=elephant.jpg | An adult African elephant.>'
     ehtml: '<figure id="fig:elephant"><img alt="An adult African elephant." src="elephant.jpg"><figcaption><figure-label>Figure 1.</figure-label> An adult African elephant.</figcaption></figure>'
@@ -234,12 +238,12 @@ shorthand_examples:
       holds is its caption, the table included. To make the table the
       figure's body and the line its caption, give the caption apart
       (`caption=` or a <caption> child).
-  - source: '<fig #fig:herd src=elephant.jpg caption="An adult African elephant." | Photographed in Tanzania in the dry season.>'
+  - source: '<fig #fig:herd src=elephant.jpg | <caption | An adult African elephant.> Photographed in Tanzania in the dry season.>'
     ehtml: '<figure id="fig:herd"><img alt="An adult African elephant." src="elephant.jpg"><p>Photographed in Tanzania in the dry season.</p><figcaption><figure-label>Figure 1.</figure-label> An adult African elephant.</figcaption></figure>'
     notes: |
-      A caption given apart (`caption=`, or a <caption> child): the pipe
-      content is the figure's body, placed after the <img> and before the
-      figcaption (#653). With no caption given apart, the same words would
+      A caption given apart, a <caption> that opens the figure's text:
+      the rest of the text is the figure's body, placed after the <img>
+      and before the figcaption (#653). With no caption given apart, the same text would
       be the caption.
 interpreter_strategy: handler
 handler_module: ./handlers/figure.js
@@ -330,7 +334,8 @@ The `id` enables cross-referencing with `<xref @fig:elephant>`, and numbers the 
 **Table figure.**
 
 ```
-<fig #revenue-table type=table caption="Quarterly revenue for fiscal year 2024." |
+<fig #revenue-table type=table |
+<caption | Quarterly revenue for fiscal year 2024.>
 <table>
   <tr><th>Quarter</th><th>Revenue</th></tr>
   <tr><td>Q1</td><td>$100M</td></tr>
@@ -338,7 +343,7 @@ The `id` enables cross-referencing with `<xref @fig:elephant>`, and numbers the 
 >
 ```
 
-A figure without `src` whose caption is given apart: the table is its body, and the caption stands below it. Which part is the caption is one rule: a caption given apart (`caption=` or a `<caption>` child) is the caption, and everything else the figure holds is its body; with no caption given apart, everything the figure holds is its caption, a table included.
+A figure without `src` whose caption is given apart: the table is its body, and the caption stands below it. Which part is the caption is one rule: a caption given apart (a `<caption>` that opens the figure's text) is the caption, and everything else the figure holds is its body; with no caption given apart, everything the figure holds is its caption, a table included.
 
 ## Attributes
 

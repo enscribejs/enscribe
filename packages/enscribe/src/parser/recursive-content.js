@@ -145,7 +145,7 @@ function processNodes(subtree, processor, flowTagnames, inlineTags, given = {}) 
     if (node.contentRead) {
       delete node.contentRead
       const { content, paragraphUnwrapped, marks } = applyContentModel(node.content, flowTagnames ? flowTagnames.has(node.tagname) : false)
-      node.content = content
+      node.content = liftOpeningChild(content, given.leadingChildOf?.(node) ?? null)
       keepMarks(node, marks)
       if (paragraphUnwrapped) node.paragraphUnwrapped = true
       const holders = given.reading?.holders
@@ -168,7 +168,7 @@ function processNodes(subtree, processor, flowTagnames, inlineTags, given = {}) 
     holders?.push(node.tagname)
     try {
     const { content, paragraphUnwrapped, marks } = parseContent(node.content, processor, keepParagraph, inlineTags, node.contentPlaces)
-    node.content = content
+    node.content = liftOpeningChild(content, given.leadingChildOf?.(node) ?? null)
     keepMarks(node, marks)
     // The record said where the words stand; what was read from them stands in the file now. A tree read again (a
     // website's page body, run through the pipeline once more) has no words here to place a second time (#524).
@@ -253,6 +253,48 @@ function readAsChild(child, source, processor, flowTagnames, inlineTags, given, 
   } finally {
     given.reading?.holders.pop()
   }
+}
+
+/**
+ * Text that is content and opens with `child` (an exhibit's `<caption>`, a statement's `<name>`: `leadingChildOf`)
+ * give it up, as a body kept as written does (takeLeadingChild), in the short form as in the long form (rule A, reply
+ * 40-132; recursive-content-spec.md, "A child that opens the text"): a child the text opens with, in the paragraph it
+ * opens, leaves it and stands first, where a child on a line of its own stands already. What follows it on its line
+ * stays the body's, with the space after the child gone. A second child of that name (one read from the attribute as
+ * well) is the gate's to say, as a second one written on its own line is.
+ *
+ * @param {Array} content - the text, read: blocks, or a paragraph's inline children where it was unwrapped
+ * @param {string|null} child - the name of the child they may open with
+ * @returns {Array} the content, the child first where the text opened with it
+ */
+function liftOpeningChild(content, child) {
+  if (!child || !Array.isArray(content) || content.length === 0) return content
+  const isChild = (n) => n?.type === 'enscribeTag' && n.tagname === child
+  const paragraph = content[0]?.type === 'paragraph' ? content[0] : null
+  // A child on a line of its own, or text in no paragraph (a phrasing tag's, unwrapped): as they stand.
+  if (!paragraph || !isChild(paragraph.children?.[0])) return content
+  const [tag, ...rest] = paragraph.children
+  if (rest[0]?.type === 'text') {
+    const trimmed = rest[0].value.replace(/^\s+/, '')
+    if (trimmed === '') rest.shift()
+    else rest[0] = withoutLeading(rest[0], rest[0].value.length - trimmed.length, trimmed)
+  }
+  if (!rest.length) return [tag, ...content.slice(1)]
+  const start = rest[0].position?.start
+  const position = start && paragraph.position ? { ...paragraph.position, start } : paragraph.position
+  return [tag, { ...paragraph, children: rest, position }, ...content.slice(1)]
+}
+
+/** A text node with its first `count` characters gone, its place moved past them. */
+function withoutLeading(text, count, value) {
+  const start = text.position?.start
+  if (!start) return { ...text, value }
+  const cut = text.value.slice(0, count)
+  const lines = cut.split('\n')
+  const moved = lines.length > 1
+    ? { line: start.line + lines.length - 1, column: lines[lines.length - 1].length + 1, offset: start.offset + count }
+    : { line: start.line, column: start.column + count, offset: start.offset + count }
+  return { ...text, value, position: { ...text.position, start: moved } }
 }
 
 /**

@@ -2163,7 +2163,7 @@ const _code_block = Object.freeze({
     "html_output": {
       "element": "code-block",
       "is_html_native": false,
-      "notes": "The vocabulary entry key is \"code-block\", but the rendered HTML does NOT\nuse a <code-block> wrapping element. The handler emits <pre><code ...>\ndirectly. A Markdown fence is this element too: the gate makes it one, its\nfirst line read as the sign's opener (notes/specs/interpreter.md, \"Fenced\ncode: one node in three spellings\"; #480). The element field is used only\nas a dispatch key for the interpreter. A code block has no caption and no\ntitle (#820: a listing with a caption is a figure that holds its code,\n`<fig caption=\"…\" | <code-block …>>`): a `caption=` or `title=` written on\none is not shown, and the run says so, and how to write one (#857).\n",
+      "notes": "The vocabulary entry key is \"code-block\", but the rendered HTML does NOT\nuse a <code-block> wrapping element. The handler emits <pre><code ...>\ndirectly. A Markdown fence is this element too: the gate makes it one, its\nfirst line read as the sign's opener (notes/specs/interpreter.md, \"Fenced\ncode: one node in three spellings\"; #480). The element field is used only\nas a dispatch key for the interpreter. A code block has no caption and no\ntitle (#820: a listing with a caption is a figure that holds its code,\n`<fig | <caption | …> <code-block …>>`): a `caption=` or `title=` written on\none is not shown, and the run says so, and how to write one (#857).\n",
     },
     "enscribe_attributes": {
       "positional": [
@@ -2452,6 +2452,13 @@ const _corollary = Object.freeze({
       },
       "notes": "JATS <statement content-type=\"corollary\">.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "name=",
+        "now": "<name>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<corollary #cor:odd | Every prime greater than 2 is odd.>\n",
@@ -2842,13 +2849,20 @@ const _definition = Object.freeze({
       },
       "notes": "JATS <statement content-type=\"definition\">.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "name=",
+        "now": "<name>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<definition #def:group | A *group* is a set with an associative binary operation, identity, and inverses.>\n",
         "ehtml": "<definition id=\"def:group\"><definition-label>Definition 1.</definition-label><p>A <i>group</i> is a set with an associative binary operation, identity, and inverses.</p></definition>",
       },
       {
-        "source": "<definition name=\"Group\" #def:group>\nA *group* is a set $G$ together with a binary operation\n$\\cdot$ satisfying associativity, identity, and inverses.\n</definition>\n",
+        "source": "<definition #def:group>\n<name | Group>\nA *group* is a set $G$ together with a binary operation\n$\\cdot$ satisfying associativity, identity, and inverses.\n</definition>\n",
         "ehtml": "<definition id=\"def:group\"><definition-label>Definition 1 (<definition-name>Group</definition-name>).</definition-label><p>A <i>group</i> is a set $G$ together with a binary operation $\\cdot$ satisfying associativity, identity, and inverses.</p></definition>\n",
       },
     ],
@@ -3005,6 +3019,13 @@ const _diagram = Object.freeze({
       "element": "(no direct JATS counterpart; exported as <fig specific-use=\"enscribe-dsl-<engine>\"> with the verbatim source in <preformat preformat-type=\"<engine>-source\">)",
       "notes": "JATS has no diagram-source counterpart. The JATS exporter emits a\n`<fig>` carrying an `<alt-text>` and the verbatim source in a\n`<preformat>` element; a downstream pre-render pass may replace it with\nthe rendered `<graphic>`. The engine is read from the format-word\npositional.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "caption=",
+        "now": "<caption>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<diagram mermaid>\ngraph LR\n  A[Start] --> B{Decision}\n  B -->|yes| C[OK]\n  B -->|no| D[Stop]\n</diagram>\n",
@@ -3705,6 +3726,13 @@ const _example = Object.freeze({
       },
       "notes": "JATS <statement content-type=\"example\">.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "name=",
+        "now": "<name>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<example #ex:addition | The integers under addition form a group.>\n",
@@ -3850,6 +3878,13 @@ const _fig = Object.freeze({
         "notes": "`<figure>` is an accepted authoring alias for the canonical\n`<fig>`, recorded in `DESIGN.md` §\"Frameable elements: a shared\ncapability\". The normalize-to-canonical gate rewrites\n`<figure>`-authored node tagnames to `fig` before downstream\nplugins run, so the entire pipeline below the gate sees the\ncanonical name. Both shorthand_expansions (this vocab-level\nalias) and the gate rewrite exist together because they serve\ndifferent needs: the vocab alias makes `<figure>` survive a\nbypass of the gate (defensive), and the gate rewrite ensures\ntagname-keyed downstream lookups (NUMBERED_TAGNAMES, handler\nrouting) see the single canonical name.\n",
       },
     ],
+    "retired_spellings": [
+      {
+        "written": "caption=",
+        "now": "<caption>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<fig #fig:elephant src=elephant.jpg | An adult African elephant.>",
@@ -3877,9 +3912,9 @@ const _fig = Object.freeze({
         "notes": "A figure without src and with no caption given apart: everything it\nholds is its caption, the table included. To make the table the\nfigure's body and the line its caption, give the caption apart\n(`caption=` or a <caption> child).\n",
       },
       {
-        "source": "<fig #fig:herd src=elephant.jpg caption=\"An adult African elephant.\" | Photographed in Tanzania in the dry season.>",
+        "source": "<fig #fig:herd src=elephant.jpg | <caption | An adult African elephant.> Photographed in Tanzania in the dry season.>",
         "ehtml": "<figure id=\"fig:herd\"><img alt=\"An adult African elephant.\" src=\"elephant.jpg\"><p>Photographed in Tanzania in the dry season.</p><figcaption><figure-label>Figure 1.</figure-label> An adult African elephant.</figcaption></figure>",
-        "notes": "A caption given apart (`caption=`, or a <caption> child): the pipe\ncontent is the figure's body, placed after the <img> and before the\nfigcaption (#653). With no caption given apart, the same words would\nbe the caption.\n",
+        "notes": "A caption given apart, a <caption> that opens the figure's text:\nthe rest of the text is the figure's body, placed after the <img>\nand before the figcaption (#653). With no caption given apart, the same text would\nbe the caption.\n",
       },
     ],
     "interpreter_strategy": "handler",
@@ -3968,6 +4003,13 @@ const _frame = Object.freeze({
       "attributes": {},
       "notes": "JATS <boxed-text> is the closest counterpart — a generic boxed,\nset-apart content block. The `type` kwarg can map to JATS's\ncontent-type attribute. For numbered frames, wrap in <fig> at\nexport.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "caption=",
+        "now": "<caption>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<frame | A short callout.>",
@@ -3980,7 +4022,7 @@ const _frame = Object.freeze({
         "notes": "With a title rendered at the top.\n",
       },
       {
-        "source": "<frame #fig:method-box caption=\"Workflow steps\" |\n1. Collect data.\n2. Clean.\n3. Model.\n>\n",
+        "source": "<frame #fig:method-box |\n<caption | Workflow steps>\n1. Collect data.\n2. Clean.\n3. Model.\n>\n",
         "ehtml": "<figure class=\"frameable-border\" id=\"fig:method-box\"><ol><li>Collect data.</li><li>Clean.</li><li>Model.</li></ol><figcaption><figure-label>Figure 1.</figure-label> Workflow steps</figcaption></figure>",
         "notes": "Numbered by its label, sharing the figure counter with\n<fig>/<svg>/<mermaid>/<abc>; a frame with no label is not numbered.\n",
       },
@@ -4656,13 +4698,20 @@ const _lemma = Object.freeze({
       },
       "notes": "JATS <statement content-type=\"lemma\">. The Phase-2 handler\nconstructs <label> and (when `name` is set) <title> at export.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "name=",
+        "now": "<name>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<lemma #lem:max | Every continuous function on a compact set attains its maximum.>\n",
         "ehtml": "<lemma id=\"lem:max\"><lemma-label>Lemma 1.</lemma-label><p>Every continuous function on a compact set attains its maximum.</p></lemma>",
       },
       {
-        "source": "<lemma name=\"Zorn\" #lem:zorn>\nEvery non-empty partially-ordered set in which every chain has\nan upper bound contains a maximal element.\n</lemma>\n",
+        "source": "<lemma #lem:zorn>\n<name | Zorn>\nEvery non-empty partially-ordered set in which every chain has\nan upper bound contains a maximal element.\n</lemma>\n",
         "ehtml": "<lemma id=\"lem:zorn\"><lemma-label>Lemma 1 (<lemma-name>Zorn</lemma-name>).</lemma-label><p>Every non-empty partially-ordered set in which every chain has an upper bound contains a maximal element.</p></lemma>",
       },
     ],
@@ -5373,6 +5422,13 @@ const _minipage = Object.freeze({
       "attributes": {},
       "notes": "JATS <boxed-text> is the closest counterpart — a generic boxed, set-apart\ncontent block — matching <frame>. A numbered minipage wraps in <fig> at\nexport. The sealed body's resolved eHTML is the boxed-text content.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "caption=",
+        "now": "<caption>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<minipage | Two panels side by side.>",
@@ -5380,7 +5436,7 @@ const _minipage = Object.freeze({
         "notes": "The simplest case. The handler emits a <figure> wrapper (the vocab\nhtml_output.element `minipage` is only the lookup key for handler-strategy\nentries — the handler controls the actual element). +border is default on\nfor <minipage>, so the class appears automatically. The body renders as\nsealed eHTML.\n",
       },
       {
-        "source": "<minipage #mp:compare caption=\"Side-by-side comparison\" |\nA figure here counts privately.\n\n<fig #fig:left src=\"left.png\" | Left panel.>\n<fig #fig:right src=\"right.png\" | Right panel.>\n>\n",
+        "source": "<minipage #mp:compare |\n<caption | Side-by-side comparison>\nA figure here counts privately.\n\n<fig #fig:left src=\"left.png\" | Left panel.>\n<fig #fig:right src=\"right.png\" | Right panel.>\n>\n",
         "ehtml": "<figure class=\"frameable-border\" id=\"mp:compare\"><p>A figure here counts privately.</p><figure id=\"mp-compare-fig:left\"><img alt=\"Left panel.\" src=\"left.png\"><figcaption><figure-label>Figure 1.</figure-label> Left panel.</figcaption></figure><figure id=\"mp-compare-fig:right\"><img alt=\"Right panel.\" src=\"right.png\"><figcaption><figure-label>Figure 2.</figure-label> Right panel.</figcaption></figure><figcaption><minipage-label>Minipage 1.</minipage-label> Side-by-side comparison</figcaption></figure>",
         "notes": "Numbered by its label. It counts in its own\n\"Minipage N\" series — `<xref @mp:compare>` resolves to \"minipage 1\". The two\ninner figures number 1 and 2 in the minipage's PRIVATE figure counter, NOT\nthe document's: a document <fig> elsewhere is unaffected, and an outside\n`<xref @fig:left>` is a normal not-found xref-error (the seal forbids inbound\nreferences to the body).\n",
       },
@@ -5971,6 +6027,13 @@ const _proof = Object.freeze({
       },
       "notes": "JATS <statement content-type=\"proof\">. <proof> is a peer-level\nelement in both JATS and enscribe, not nested inside the\ntheorem it proves.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "name=",
+        "now": "<name>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<theorem | The sum of two even integers is even.>\n\n<proof>\nLet $a = 2m$ and $b = 2n$. Then $a + b = 2(m + n)$, which is\neven. $\\square$\n</proof>\n",
@@ -5978,7 +6041,7 @@ const _proof = Object.freeze({
         "notes": "The canonical pattern: <theorem> followed by sibling <proof>.\nThe proof is NOT nested inside the theorem.\n",
       },
       {
-        "source": "<proof name=\"of Theorem 1.2\">\nThe argument follows from the preceding lemma.\n</proof>\n",
+        "source": "<proof>\n<name | of Theorem 1.2>\nThe argument follows from the preceding lemma.\n</proof>\n",
         "ehtml": "<proof><proof-label>Proof (<proof-name>of Theorem 1.2</proof-name>).</proof-label><p>The argument follows from the preceding lemma.</p></proof>",
         "notes": "Optional `name` kwarg lets the proof identify what it proves\n(useful when the proof is separated from its theorem by\nintervening text).\n",
       },
@@ -6041,13 +6104,20 @@ const _proposition = Object.freeze({
       },
       "notes": "JATS <statement content-type=\"proposition\">.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "name=",
+        "now": "<name>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<proposition #prop:even | The sum of two even integers is even.>\n",
         "ehtml": "<proposition id=\"prop:even\"><proposition-label>Proposition 1.</proposition-label><p>The sum of two even integers is even.</p></proposition>",
       },
       {
-        "source": "<proposition name=\"Cauchy-Schwarz\">\nFor any vectors $u$, $v$ in an inner-product space,\n$|\\langle u, v \\rangle| \\le \\|u\\| \\, \\|v\\|$.\n</proposition>\n",
+        "source": "<proposition>\n<name | Cauchy-Schwarz>\nFor any vectors $u$, $v$ in an inner-product space,\n$|\\langle u, v \\rangle| \\le \\|u\\| \\, \\|v\\|$.\n</proposition>\n",
         "ehtml": "<proposition><proposition-label>Proposition (<proposition-name>Cauchy-Schwarz</proposition-name>).</proposition-label><p>For any vectors $u$, $v$ in an inner-product space, $|\\langle u, v \\rangle| \\le \\|u\\| \\, \\|v\\|$.</p></proposition>\n",
       },
     ],
@@ -6231,6 +6301,13 @@ const _remark = Object.freeze({
       },
       "notes": "JATS <statement content-type=\"remark\">.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "name=",
+        "now": "<name>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<remark | The converse does not hold in general.>\n",
@@ -7445,6 +7522,13 @@ const _svg = Object.freeze({
       "attributes": {},
       "notes": "JATS uses <graphic> for embedded images (raster or vector). Inline\nSVG has no external resource path, so enscribe embeds it as a base64\ndata URI on the graphic's xlink:href —\n<graphic xlink:href=\"data:image/svg+xml;base64,…\"/> — carrying the\nfull SVG losslessly in a single self-contained XML file (consistent\nwith the HTML path's embedResources). This is DTD-valid (xlink:href\nis CDATA) and needs no resource-packaging mechanism. A captioned or\nnumbered <svg> wraps in <fig>…</fig>, with the number as <label> and\nthe caption as <caption>. (#86.)\n",
     },
+    "retired_spellings": [
+      {
+        "written": "caption=",
+        "now": "<caption>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<svg viewBox=\"0 0 100 100\" width=200 height=200 |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" fill=\"blue\" />\n>\n",
@@ -7452,14 +7536,14 @@ const _svg = Object.freeze({
         "notes": "A lone inline SVG: with no label, no caption and no number, it is not\nframed, a purely inline graphic. The source is opaque pipe content; the\nattributes pass through to the rendered <svg> element.\n",
       },
       {
-        "source": "<svg #fig:diagram viewBox=\"0 0 100 100\" caption=\"A simple circle\" |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" />\n>\n",
+        "source": "<svg #fig:diagram viewBox=\"0 0 100 100\" |\n<caption | A simple circle>\n  <circle cx=\"50\" cy=\"50\" r=\"40\" />\n>\n",
         "ehtml": "<figure><svg id=\"fig:diagram\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"40\"></svg><figcaption><figure-label>Figure 1.</figure-label> A simple circle</figcaption></figure>",
         "notes": "Captioned and numbered → framed by the ordinary frameable rule: the\nhandler wraps the <svg> in a <figure> with the <figcaption> as a\nsibling inside the wrapper (figcaption is not a valid child of <svg>).\nShares the figure counter with <fig>; `<xref @fig:diagram>` resolves\nto \"Figure N\".\n",
       },
       {
         "source": "<svg #fig:circle viewBox=\"0 0 100 100\" |\n<caption | A circle drawn in SVG>\n<circle cx=\"50\" cy=\"50\" r=\"40\" />\n>\n",
         "ehtml": "<figure><svg id=\"fig:circle\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"40\"></svg><figcaption><figure-label>Figure 1.</figure-label> A circle drawn in SVG</figcaption></figure>",
-        "notes": "The caption written first in the body, the SVG after it (ruled\n2026-12-22, #676): the same drawing as `caption=\"A circle drawn in\nSVG\"`. Only the first thing in the body is the caption; a <caption>\nfurther down is a part of the SVG, kept as written.\n",
+        "notes": "The caption written first in the body, the SVG after it (ruled\n2026-12-22, #676), as every exhibit's text may open with its\ncaption. Only the first thing in the body is the caption; a <caption>\nfurther down is a part of the SVG, kept as written.\n",
       },
     ],
     "interpreter_strategy": "handler",
@@ -7586,6 +7670,13 @@ const _table = Object.freeze({
       },
       "notes": "JATS uses <table-wrap> as the container, with <table> nested inside.\nThe enscribe <table> maps to JATS's nested <table>; the wrapping\n<table-wrap> is generated at export to provide JATS's expected structure.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "caption=",
+        "now": "<caption>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "| Name | Price |\n|------|-------|\n| foo  | 1     |\n| bar  | 2     |\n",
@@ -7593,7 +7684,7 @@ const _table = Object.freeze({
         "notes": "Plain markdown table syntax (via remark-gfm). The most common\nauthoring path for simple tables. No explicit enscribe tags needed.\nEvery cell reads inline markup, and a header cell is a cell like any\nother: a column heading can hold emphasis, code or math.\n",
       },
       {
-        "source": "<table #prices md caption=\"Prices\">\n| Name | Price |\n|------|-------|\n| foo  | *1*   |\n| bar  | `2`   |\n</table>\n",
+        "source": "<table #prices md>\n<caption | Prices>\n| Name | Price |\n|------|-------|\n| foo  | *1*   |\n| bar  | `2`   |\n</table>\n",
         "ehtml": "<table id=\"prices\"><caption><table-label>Table 1.</table-label> Prices</caption><thead><tr><th>Name</th><th>Price</th></tr></thead><tbody><tr><td>foo</td><td><i>1</i></td></tr><tr><td>bar</td><td><code>2</code></td></tr></tbody></table>",
         "notes": "A Markdown table that needs an id or a caption: the same pipe rows inside\n`<table md>…</table>`. It is the same node as the bare table above, so the\ncells, header cells included, read inline markup the same way. Write the\nlong form shown here.\n",
       },
@@ -7613,9 +7704,9 @@ const _table = Object.freeze({
         "notes": "Explicit table with cells, used when fine control over structure\nor attributes is needed. Its body is content, so the <caption> that\nopens it is its caption, read as content (#515).\n",
       },
       {
-        "source": "<table md #tab:cost caption=\"Cost in $\\alpha$ *units*\">\n| Item | Cost |\n|------|------|\n| Tea  | 3    |\n</table>\n",
+        "source": "<table md #tab:cost>\n<caption | Cost in $\\alpha$ *units*>\n| Item | Cost |\n|------|------|\n| Tea  | 3    |\n</table>\n",
         "ehtml": "<table id=\"tab:cost\"><caption><table-label>Table 1.</table-label> Cost in (KaTeX-rendered α) <i>units</i></caption><thead><tr><th>Item</th><th>Cost</th></tr></thead><tbody><tr><td>Tea</td><td>3</td></tr></tbody></table>\n",
-        "notes": "A caption holds what text holds (#515): `caption=` is read as the\nsame words in the text are, so its mathematics is set and its\nemphasis kept. The same words in a <caption> written first in the\nbody give the same caption.\n",
+        "notes": "A caption holds what text holds (#515): a <caption> written first\nin the body is read as the rest of the text is, so its mathematics\nis set and its emphasis kept.\n",
       },
     ],
     "_sourceFile": "table.md",
@@ -7731,6 +7822,13 @@ const _theorem = Object.freeze({
       },
       "notes": "JATS does not have a dedicated <theorem> element; all theorem-\nfamily elements (theorem, lemma, corollary, proposition,\ndefinition, example, remark, proof) map to <statement> with a\ncontent-type attribute identifying the rhetorical role. JATS\n<statement> contains <label> (the prefix string like\n\"Theorem 1.2:\"), optional <title> (the optional name from the\n`name` kwarg), then <p> paragraphs. The Phase-2 handler\nconstructs the <label> and <title> at export time; this slice\njust records the mapping.\n",
     },
+    "retired_spellings": [
+      {
+        "written": "name=",
+        "now": "<name>",
+        "until": "0.7.0",
+      },
+    ],
     "shorthand_examples": [
       {
         "source": "<theorem | If $a^2 + b^2 = c^2$ then the triangle is right-angled.>\n",
@@ -7738,14 +7836,14 @@ const _theorem = Object.freeze({
         "notes": "Short-form with pipe content. The body is parsed normally.\n",
       },
       {
-        "source": "<theorem name=\"Pythagoras\" #thm:pyth>\nIf $a^2 + b^2 = c^2$, the triangle with sides $a$, $b$, $c$\nis right-angled.\n</theorem>\n",
+        "source": "<theorem #thm:pyth>\n<name | Pythagoras>\nIf $a^2 + b^2 = c^2$, the triangle with sides $a$, $b$, $c$\nis right-angled.\n</theorem>\n",
         "ehtml": "<theorem id=\"thm:pyth\"><theorem-label>Theorem 1 (<theorem-name>Pythagoras</theorem-name>).</theorem-label><p>If $a^2 + b^2 = c^2$, the triangle with sides $a$, $b$, $c$ is right-angled.</p></theorem>\n",
         "notes": "Long-form with the optional name. Cross-referenceable via id\n(the \"thm:\" colon-prefix convention is consistent with \"fig:\",\n\"eqn:\", \"sec:\" elsewhere in enscribe). The name stands in the\nhead, as the \"(Pythagoras)\" after \"Theorem N\", in\n<theorem-name>. (Each $…$ stands for KaTeX's markup.)\n",
       },
       {
-        "source": "<theorem #thm:bound name=\"Bound on $x$\" | For every $n$, $x_n \\le 1$.>\n",
+        "source": "<theorem #thm:bound | <name | Bound on $x$> For every $n$, $x_n \\le 1$.>\n",
         "ehtml": "<theorem id=\"thm:bound\"><theorem-label>Theorem 1 (<theorem-name>Bound on (KaTeX-rendered x)</theorem-name>).</theorem-label><p>For every (KaTeX-rendered n), (KaTeX-rendered x_n \\le 1).</p></theorem>\n",
-        "notes": "A name holds what text holds (#850): `name=\"Bound on $x$\"` is read\nas the same words in the text are, so its mathematics is set, in\nthe head. Written as a child, `<name | Bound on $x$>` on the\ntheorem's first line, it is the same.\n",
+        "notes": "A name holds what text holds (#850): a <name> that opens the\ntheorem's text is read as the rest of the text is, so its\nmathematics is set, in the head, in the short form as in the long.\n",
       },
     ],
     "interpreter_strategy": "handler",

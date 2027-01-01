@@ -79,6 +79,10 @@ jats_counterpart:
     set-apart content block. The `type` kwarg can map to JATS's
     content-type attribute. For numbered frames, wrap in <fig> at
     export.
+retired_spellings:
+  - written: caption=
+    now: '<caption>'
+    until: 0.7.0
 shorthand_examples:
   - source: '<frame | A short callout.>'
     ehtml: '<figure class="frameable-border"><p>A short callout.</p></figure>'
@@ -95,7 +99,8 @@ shorthand_examples:
     notes: |
       With a title rendered at the top.
   - source: |
-      <frame #fig:method-box caption="Workflow steps" |
+      <frame #fig:method-box |
+      <caption | Workflow steps>
       1. Collect data.
       2. Clean.
       3. Model.
@@ -149,7 +154,8 @@ The title renders at the top of the frame; the `type` is preserved as a data att
 **Numbered frame (callable from elsewhere).**
 
 ```
-<frame #fig:setup caption="Experimental setup" |
+<frame #fig:setup |
+<caption | Experimental setup>
 …description…
 >
 ```

@@ -20,6 +20,7 @@
 #   ruling    — who ruled, when, and where it is recorded
 #   found     — the check's keys for the spellings it finds as data: tag:<short name>, sign:<sign>, word:<tag>.<name>
 #   where     — for a row held by hand, the code or the entry that reads the other spelling
+#   note      — what a reader of the row should keep in mind, such as a ruling made to be looked at again
 #
 # A ruling marked "settled" follows a ruling Ariel had already made: the project manager settled the row from it, and
 # Ariel saw it on the page of 1 January and did not object (reply 40-121).
@@ -112,12 +113,13 @@
   where: 'notes/specs/frameable.md'
 
 - thing: a caption written as a setting
-  spellings: ['caption="…"']
+  spellings: ['caption="…"', '<caption | …> inside, or the text after the bar']
   kind: setting
-  status: open
-  lean: 'the two ruled spellings only'
-  ruling: 'A third spelling of a caption (reply 36-10, question 2). No answer yet (reply 40-121). Back to open (reply 40-124): Ariel''s reasoning on <meta>''s fields at 01:15 points to words that can hold a formula or italics not being written as a setting in quotes, and he is asked whether that holds here.'
-  where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the frameable lift of caption='
+  status: ruled-one
+  keep: '<caption | …> inside, or the text after the bar'
+  ruling: 'Ariel, 1 January, 09:47: "I keep feeling like I want the quoted forms, but I like the simplicity of removing them. I''m going with losing the quoted forms. I''d like to see how it feels." (reply 40-128); and 09:48: "we are using kwargs for settings but not content" (reply 40-129). The exhibits only: on an aside, whose caption and title are going and not moving, caption= waits for a design of its own (Ariel, 1 January, 13:05: "I think asides are different from exhibits. They don''t need a title or caption"; reply 40-133).'
+  note: '"If we get pushback from users, we can re-evaluate." (Ariel, 1 January, 09:47): the ruling is made to be looked at again.'
+  found: ['retired:figure.caption=', 'retired:table.caption=', 'retired:svg.caption=', 'retired:diagram.caption=', 'retired:frame.caption=', 'retired:minipage.caption=']
 
 - thing: an ORCID
   spellings: ['0000-0002-1825-0097', 'https://orcid.org/0000-0002-1825-0097']
@@ -182,10 +184,11 @@
 - thing: a statement's name
   spellings: ['<theorem name="Pythagoras" | …>', '<name | Pythagoras> inside']
   kind: setting
-  status: open
-  lean: 'both, as a caption'
-  ruling: 'design-single-spellings-1, section 1b, row 2. Back to open (reply 40-124): Ariel''s reasoning on <meta>''s fields at 01:15 points to words that can hold a formula or italics not being written as a setting in quotes, and he is asked whether that holds here.'
-  where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the statement''s name (#850)'
+  status: ruled-one
+  keep: '<name | Pythagoras> inside'
+  ruling: 'Ariel, 1 January, 09:47: "I keep feeling like I want the quoted forms, but I like the simplicity of removing them. I''m going with losing the quoted forms. I''d like to see how it feels." (reply 40-128); and 09:48: "we are using kwargs for settings but not content" (reply 40-129).'
+  note: '"If we get pushback from users, we can re-evaluate." (Ariel, 1 January, 09:47): the ruling is made to be looked at again.'
+  found: ['retired:theorem.name=', 'retired:lemma.name=', 'retired:corollary.name=', 'retired:proposition.name=', 'retired:definition.name=', 'retired:example.name=', 'retired:proof.name=', 'retired:remark.name=']
 
 - thing: code in a line
   spellings: ['<code | ls>', '<inline-code | ls>']

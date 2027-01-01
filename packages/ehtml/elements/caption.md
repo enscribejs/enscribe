@@ -64,7 +64,8 @@ legacy `<fig src=… | caption text>` pipe-content form is also accepted.
 An exhibit whose body is kept as written takes the `<caption>` written first in
 its body as its caption: a table, a drawing (`<svg>`), a diagram and a minipage.
 The caption must be a whole tag, and the rest of the body follows it, on the
-caption's line or below it. `caption="…"` gives the same caption. An exhibit has
+caption's line or below it. A figure and a frame take it the same way, in the short form too (rule A).
+`caption="…"`, its retired spelling, gives the same caption until Enscribe 0.7.0. An exhibit has
 one caption: with both written, Enscribe shows the attribute's and warns that
 the other is not shown (`notes/specs/frameable.md`, "What a frameable holds
 beside its caption"; #676).

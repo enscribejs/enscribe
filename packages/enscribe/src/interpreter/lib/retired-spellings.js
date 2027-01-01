@@ -149,10 +149,21 @@ export function retiredSpellingsInOneForm(node, tag, say) {
   node.kwargs = kwargs;
   // A setting that is content was read before the gate, as the child of its name, which the reading marks with the
   // setting it came from (parser/recursive-content.js, `fromSetting`): the reader says it here, as for any setting.
-  for (const child of Array.isArray(node.content) ? node.content : []) {
-    const from = child?.type === 'enscribeTag' ? child.fromSetting : undefined;
-    if (!from) continue;
+  for (const child of childrenReadFromSettings(node)) {
+    const from = child.fromSetting;
     const now = todaysSpelling(retired, from.name, String(from.value));
     if (now.tag === child.tagname && now.until !== null) say(retiredWords(`${from.name}=${from.value}`, written, shown(now), now.until), node, RETIRED_RULE);
   }
+}
+
+/**
+ * The children a tag holds that the reading made from its settings that are content (parser/recursive-content.js,
+ * `fromSetting`): in its content, or, for a tag whose body is kept as written (a table's rows), carried beside it in
+ * `parts`. The gate visits such a tag whatever else it holds, since the setting has left it (`needsGateVisit`).
+ * @param {object} node
+ * @returns {object[]}
+ */
+export function childrenReadFromSettings(node) {
+  return [...(Array.isArray(node?.content) ? node.content : []), ...(Array.isArray(node?.parts) ? node.parts : [])]
+    .filter((child) => child?.type === 'enscribeTag' && child.fromSetting);
 }

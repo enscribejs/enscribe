@@ -61,6 +61,10 @@ jats_counterpart:
     `name` kwarg), then <p> paragraphs. The Phase-2 handler
     constructs the <label> and <title> at export time; this slice
     just records the mapping.
+retired_spellings:
+  - written: name=
+    now: '<name>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <theorem | If $a^2 + b^2 = c^2$ then the triangle is right-angled.>
@@ -69,7 +73,8 @@ shorthand_examples:
     notes: |
       Short-form with pipe content. The body is parsed normally.
   - source: |
-      <theorem name="Pythagoras" #thm:pyth>
+      <theorem #thm:pyth>
+      <name | Pythagoras>
       If $a^2 + b^2 = c^2$, the triangle with sides $a$, $b$, $c$
       is right-angled.
       </theorem>
@@ -82,14 +87,13 @@ shorthand_examples:
       head, as the "(Pythagoras)" after "Theorem N", in
       <theorem-name>. (Each $…$ stands for KaTeX's markup.)
   - source: |
-      <theorem #thm:bound name="Bound on $x$" | For every $n$, $x_n \le 1$.>
+      <theorem #thm:bound | <name | Bound on $x$> For every $n$, $x_n \le 1$.>
     ehtml: |
       <theorem id="thm:bound"><theorem-label>Theorem 1 (<theorem-name>Bound on (KaTeX-rendered x)</theorem-name>).</theorem-label><p>For every (KaTeX-rendered n), (KaTeX-rendered x_n \le 1).</p></theorem>
     notes: |
-      A name holds what text holds (#850): `name="Bound on $x$"` is read
-      as the same words in the text are, so its mathematics is set, in
-      the head. Written as a child, `<name | Bound on $x$>` on the
-      theorem's first line, it is the same.
+      A name holds what text holds (#850): a <name> that opens the
+      theorem's text is read as the rest of the text is, so its
+      mathematics is set, in the head, in the short form as in the long.
 interpreter_strategy: handler
 handler_module: ./handlers/theorem.js
 ---
@@ -107,13 +111,14 @@ The element is block-level. Its content is body content (paragraphs, math, lists
 ## Authoring
 
 ```
-<theorem name="Pythagoras" #thm:pyth>
+<theorem #thm:pyth>
+<name | Pythagoras>
 If $a^2 + b^2 = c^2$, the triangle with sides $a$, $b$, $c$ is
 right-angled.
 </theorem>
 ```
 
-The optional `name` kwarg becomes the "(Pythagoras)" suffix to the rendered label. The `id` is the cross-reference target.
+The optional `<name>`, the first thing in the theorem's text, becomes the "(Pythagoras)" suffix to the rendered label. The `id` is the cross-reference target.
 
 ## Numbering
 
@@ -126,7 +131,7 @@ The shared-counter wiring is a Phase-2 handler concern (the vocab schema has no 
 `<proof>` is a peer block element, not a child of `<theorem>`. In LaTeX amsthm `\begin{proof}…\end{proof}` is independent of any theorem-like environment; in JATS `<statement content-type="proof">` is just another statement. Enscribe follows:
 
 ```
-<theorem name="Pythagoras">…</theorem>
+<theorem | <name | Pythagoras> …>
 
 <proof>
 By similar triangles…

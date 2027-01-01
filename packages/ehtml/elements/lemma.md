@@ -52,12 +52,17 @@ jats_counterpart:
   notes: |
     JATS <statement content-type="lemma">. The Phase-2 handler
     constructs <label> and (when `name` is set) <title> at export.
+retired_spellings:
+  - written: name=
+    now: '<name>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <lemma #lem:max | Every continuous function on a compact set attains its maximum.>
     ehtml: '<lemma id="lem:max"><lemma-label>Lemma 1.</lemma-label><p>Every continuous function on a compact set attains its maximum.</p></lemma>'
   - source: |
-      <lemma name="Zorn" #lem:zorn>
+      <lemma #lem:zorn>
+      <name | Zorn>
       Every non-empty partially-ordered set in which every chain has
       an upper bound contains a maximal element.
       </lemma>

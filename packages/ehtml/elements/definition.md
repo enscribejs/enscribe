@@ -48,12 +48,17 @@ jats_counterpart:
     content-type: definition
   notes: |
     JATS <statement content-type="definition">.
+retired_spellings:
+  - written: name=
+    now: '<name>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <definition #def:group | A *group* is a set with an associative binary operation, identity, and inverses.>
     ehtml: '<definition id="def:group"><definition-label>Definition 1.</definition-label><p>A <i>group</i> is a set with an associative binary operation, identity, and inverses.</p></definition>'
   - source: |
-      <definition name="Group" #def:group>
+      <definition #def:group>
+      <name | Group>
       A *group* is a set $G$ together with a binary operation
       $\cdot$ satisfying associativity, identity, and inverses.
       </definition>

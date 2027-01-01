@@ -47,6 +47,10 @@ jats_counterpart:
     content-type: remark
   notes: |
     JATS <statement content-type="remark">.
+retired_spellings:
+  - written: name=
+    now: '<name>'
+    until: 0.7.0
 shorthand_examples:
   - source: |
       <remark | The converse does not hold in general.>

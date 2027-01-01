@@ -257,6 +257,20 @@ shorthandRegistry.register('csv', { tagname: 'table', positional: ['csv'] });
 shorthandRegistry.register('tsv', { tagname: 'table', positional: ['tsv'] });
 
 /**
+ * Every tag name the gate reads as another tag, with what it reads it as: its aliases (`<figure>`, `<math>`) and its
+ * shorthands (`<chapter>`, `<csv>`, `<align>`, …). The list of spellings (packages/ehtml/spellings.yaml) is checked
+ * against it, so a short name added here without a row there fails that check (test/spellings.test.js).
+ *
+ * @returns {{ written: string, tagname: string, positional?: string[], kwargs?: object }[]}
+ */
+export function tagSpellings() {
+  return [
+    ...[...TAGNAME_ALIASES].map(([written, tagname]) => ({ written, tagname })),
+    ...[...shorthandRegistry.map].map(([written, { tagname, positional, kwargs }]) => ({ written, tagname, positional, kwargs })),
+  ];
+}
+
+/**
  * The attributes that are content for a tag, as `[attribute, child]` pairs (CONTENT_ATTRIBUTES, from the vocabulary): a
  * tag written under a name this gate later rewrites (`<csv>`, `<mermaid>`, `<figure>`) is read by its host's entry, since
  * the attributes are read before the gate runs (parser/recursive-content.js, "Attributes that are content").

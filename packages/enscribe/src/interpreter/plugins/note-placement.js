@@ -242,9 +242,13 @@ function makeNoteListItem({ node: noteNode, entry }) {
   const refId = entry.refId; // computed once in enscribeNotePlacement; see the stamp loop there
   const placement = notePlacement(noteNode);
   const sidenote = placement === 'margin';
+  // A note that says its own place, at the end or the foot, keeps it where the document puts notes in the margin: a
+  // tag's own setting wins over its document's (note.md, "Document-level note-position"). A note that says nothing
+  // follows the document.
+  const keepsPlace = noteNode.kwargs?.position != null && !sidenote;
   return makeInternalMarker('__note-list-item', {
     id: noteId,
-    kwargs: { number, refId, sidenote },
+    kwargs: { number, refId, sidenote, keepsPlace },
     content: Array.isArray(noteNode.content) ? noteNode.content : [],
   });
 }

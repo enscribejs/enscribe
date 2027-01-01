@@ -99,6 +99,7 @@ a new warning, or after which a script that calls the package must change.
 | `<a href=#sec:nowhere>`: nothing was said | The run warns of a link to a place that no page holds. | Correct the address. |
 | A citation key defined twice in the libraries: a page warning at the top said so | Only a run warning says it. The later definition wins, as before. | Nothing; to keep one, remove the other. |
 | **Figures, notes, mathematics and boxes** | | |
+| `<note position=foot \| …>` or `position=end`, in a document with `<config note-position=margin />`: the note stood in the margin with every other | It stays where it says, at the foot or the end. A note with no `position` still goes to the margin. | Write `position=margin` on it, or leave `position` out |
 | `<fig src=cup.png \| A cup>` read "Figure 1."; tables, equations, theorems, definitions, examples and minipages were numbered with no label; a table with no caption read "Table 1." | An item is numbered only with a label (`#fig:cup`), with numbering on for its kind, or with `+numbered`. A theorem with no number reads "Theorem." | Add a label, or write `<config +number-figures +number-tables +number-equations +number-theorems +number-definitions +number-examples +number-minipages />`. |
 | A box, a remark or a proof with a label had no number, and a reference to it printed the end of its label ("one") | It is numbered, and a reference prints "remark 1". | Write `-numbered` on it to keep the 0.5.1 look. |
 | `<note placement=foot position=margin>`: one of the two was dropped without a word | It is placed by `placement`, and the run says that `position` was not used. | Write one place: `position=foot`. |
@@ -327,6 +328,8 @@ a new warning, or after which a script that calls the package must change.
 
 
 ### Figures, notes, mathematics and boxes
+
+- A note that says its own place, `<note position=foot | …>` or `position=end`, keeps it in a document with `<config note-position=margin />`: a tag's own setting wins over its document's. In 0.5.1, every note of such a document went to the margin.
 
 - Enscribe numbers a figure, table, equation, theorem, box or minipage only when it has a label (`#fig:cup`), carries `+numbered`, or its kind is numbered by a setting such as `<config +number-figures />`; `-numbered` always wins. In 0.5.1, every figure, table, equation and theorem was numbered, with or without a label.
 - A box, a remark or a proof with a label gets a number, and a reference to it prints that number ("remark 1"); in 0.5.1, it had no number, and a reference printed the end of its label ("one").

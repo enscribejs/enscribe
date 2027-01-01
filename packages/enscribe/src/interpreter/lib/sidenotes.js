@@ -98,6 +98,21 @@ function withoutWayBack(content) {
 }
 
 /**
+ * Whether a note stands in the margin (#333; note.md, "Document-level note-position"): a margin note
+ * (`position=margin`) does; with the document's `note-position=margin` (`all`) every other note does too, but one that
+ * says its own place (`position=end` or `position=foot`, `keepsPlace`), which keeps it, since a tag's own setting wins
+ * over its document's. The one rule: the page's margin step (collectNotes) and a book's pages (isMarginBook,
+ * render-chapter.js) ask it, of a note's list item.
+ *
+ * @param {{ sidenote?: boolean, keepsPlace?: boolean }} item - the note's list item: a margin note; a note that says its own place
+ * @param {boolean} all - the document's notes stand in the margin (note-position=margin)
+ * @returns {boolean}
+ */
+export function goesToMargin({ sidenote, keepsPlace }, all) {
+  return sidenote === true || (all && keepsPlace !== true);
+}
+
+/**
  * Collect id → { content, li } from the bottom <note-list>. Each note's content
  * is the <li>'s children without the way back to the text and the space before it
  * (withoutWayBack), which have no place in the margin copy.
@@ -108,11 +123,8 @@ function collectNotes(node, entries, all, warn) {
       if (ol.type !== 'element' || ol.tagName !== 'ol') continue;
       for (const li of ol.children ?? []) {
         if (li.type !== 'element' || li.tagName !== 'li' || !li.properties?.id) continue;
-        // Per-note margin (#333): when not projecting every note (doc default is
-        // not note-position=margin), relocate only the margin notes — the ones
-        // flagged sidenote-fallback (placement=margin). When `all`, the document
-        // note-position=margin relocates every numbered note regardless.
-        if (!all && !hasClass(li, 'sidenote-fallback')) continue;
+        // Per-note margin (#333), by the one rule (goesToMargin).
+        if (!goesToMargin({ sidenote: hasClass(li, 'sidenote-fallback'), keepsPlace: li.data?.keepsPlace }, all)) continue;
         // The clone lives INSIDE the host paragraph, so it must be phrasing content: unwrap
         // the copied <p>s (see phrasingSafe). A body that STILL carries a p-closing block
         // after the unwrap (a list, a code block) cannot be
@@ -184,8 +196,8 @@ export function markMarginLayout(hast) {
  * each marker. Returns true if any note was relocated.
  *
  * `all` selects the scope (#333): when true (document note-position=margin) every
- * numbered note is relocated; when false only the margin notes (placement=margin,
- * flagged sidenote-fallback) are — so a per-note `<note position=margin>` lands in
+ * numbered note is relocated but one that says its own place (position=end or foot); when false only the margin notes
+ * (placement=margin, flagged sidenote-fallback) are — so a per-note `<note position=margin>` lands in
  * the margin even on a default (bottom) document.
  *
  * Does NOT mark the layout — the caller calls markMarginLayout when this returns

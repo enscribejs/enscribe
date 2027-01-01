@@ -49,7 +49,7 @@ export function run() {
   console.log('PASS: notes-one-run — a note\'s number, words and arrow back stand in one run');
 
   // The copy of a note in the margin stands inside a sentence: it holds what may stand there, as before #816.
-  const margin = String(buildEnscribePipeline({ notePosition: 'margin' }).processSync(NOTES));
+  const margin = String(buildEnscribePipeline({ settings: { 'note-position': 'margin' } }).processSync(NOTES));
   assert.deepEqual(margin.match(/<sidenote>[^]*?<\/sidenote>/g).slice(0, 2), [
     '<sidenote><sup>1</sup> short note</sidenote>',
     '<sidenote><sup>2</sup> Its first paragraph, with <i>emphasis</i>.<br><br>Its second paragraph.</sidenote>',

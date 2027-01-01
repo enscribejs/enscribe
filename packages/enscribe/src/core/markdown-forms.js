@@ -29,7 +29,8 @@
 
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { ENSCRIBE_TIPS_SAID } from './file-data-keys.js';
-import { placeFile } from './message-file.js';
+import { placeName } from './message-file.js';
+import { fileOf } from './content-places.js';
 
 const row = (fields) => Object.freeze({ ...fields, type: Object.freeze([].concat(fields.type)) });
 
@@ -359,10 +360,9 @@ export function sayTip(file, kind, markdown, place, origin, node) {
  * run's file has no data. A document written over several files keeps a record for each: a chapter's or an included
  * file's tips are counted on their own (#619; idioms.md, "What the run says where a form is not read").
  */
-function said(file, place) {
+function said(file, where) {
   if (!file?.data) return null;
   const records = (file.data[ENSCRIBE_TIPS_SAID] ??= new Map());
-  const where = placeFile(place) ?? '';
   if (!records.has(where)) records.set(where, { kinds: new Map(), keys: new Set(), forms: new WeakMap() });
   return records.get(where);
 }
@@ -378,7 +378,8 @@ function said(file, place) {
  * @param {{ node?: object, point?: object, origin: string, seen?: [object, string] }} o
  */
 export function sayTipOnce(file, kind, markdown, { node, point, origin, seen }) {
-  const record = said(file, point ?? node?.position);
+  // The file the tip stands in: its point's, else its node's (fileOf: a data table's cell says its file; #1087).
+  const record = said(file, point ? placeName(point) ?? '' : fileOf(node));
   if (record && seen) {
     const [owner, key] = seen;
     const keys = record.forms.get(owner) ?? new Set();
@@ -409,7 +410,7 @@ export function sayTipOnce(file, kind, markdown, { node, point, origin, seen }) 
  * @param {object} [node] - the node the tip is about
  */
 export function firstTip(file, key, node) {
-  const record = said(file, node?.position);
+  const record = said(file, fileOf(node));
   if (!record) return true;
   if (record.keys.has(key)) return false;
   record.keys.add(key);

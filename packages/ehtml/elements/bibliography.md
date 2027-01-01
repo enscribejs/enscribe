@@ -20,6 +20,7 @@ enscribe_attributes:
   kwargs:
     style:
       summary: "Not used yet: a citation style for this list alone."
+      status: reserved
       maps_to: data-bibliography-style
       values: [author-year, numbered, footnote, custom]
       notes: |
@@ -29,6 +30,7 @@ enscribe_attributes:
         with this kwarg overriding for the bibliography rendering specifically.
     sort:
       summary: "Not used yet: the order of the list's works."
+      status: reserved
       maps_to: data-bibliography-sort
       values: [alpha, citation-order, year, none]
       default: alpha

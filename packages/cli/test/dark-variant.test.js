@@ -290,7 +290,7 @@ export async function run_tests() {
       browser = await openBrowser(driver, /-core$/.test(driver.name) ? chromium : undefined);
       const themes = ['default', 'modern', 'compact', 'tufte'];
       for (const theme of themes) {
-        const args = ['render', FIXTURE, ...(theme === 'default' ? [] : ['--theme', theme])];
+        const args = ['render', FIXTURE, ...(theme === 'default' ? [] : [`--theme=${theme}`])];
         const { code, out } = invoke(args);
         assert.equal(code, 0, `${theme}: render exits 0`);
         const htmlPath = join(dir, `${theme}.html`);

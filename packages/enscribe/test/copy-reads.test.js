@@ -168,7 +168,7 @@ export async function run() {
     const { restore } = installDom();
     try {
       const root = document.getElementById('root');
-      await mountLiveDocument(root, '<meta type=article>\n<title | Strict>\n</meta>\n\n<config strict-mode=sigil />\n\nSome *emphasis* here.\n', { masterName: 's.emd', strictMode: 'off' });
+      await mountLiveDocument(root, '<meta type=article>\n<title | Strict>\n</meta>\n\n<config strict-mode=sigil />\n\nSome *emphasis* here.\n', { masterName: 's.emd', settings: { 'strict-mode': 'off' } });
       await tick();
       assert.match(root.innerHTML, /<(i|em)>emphasis<\/(i|em)>/, 'the option, off, wins over the document\'s sigil mode');
     } finally { restore(); }

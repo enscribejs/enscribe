@@ -35,8 +35,9 @@ import { textWidth, TEXT_WIDTH_UNITS } from './text-width.js';
 // ── <config> kwarg allowlist (F11: one typed Map) ─────────────────────────────
 //
 // Each entry carries TWO facts in one place: its implementation `status` ('live' = a
-// plugin consumes it today; 'reserved' = settled future surface, accepted silently, no
-// behavior) and its value `type` ('boolean' = a flag, so a BARE `<config X>` resolves to
+// plugin consumes it today; 'reserved' = settled future surface, accepted, no behavior, and
+// said where it is written: "… is accepted, and not built yet: it changes nothing", the gate,
+// interpreter.md "A setting not built yet") and its value `type` ('boolean' = a flag, so a BARE `<config X>` resolves to
 // `X=true` per #219; 'valued' = requires a value, e.g. toc-depth / theme). Co-locating
 // type with the key removes the F11 hazard the parallel CONFIG_BOOLEAN_KWARGS Set had:
 // add a boolean key here and forget the Set and it was accepted but never bare-promoted
@@ -66,6 +67,9 @@ import { textWidth, TEXT_WIDTH_UNITS } from './text-width.js';
 const boolean = (status = 'live', retired = null) => ({ status, type: 'boolean', ...(retired && { retired }) });
 
 const RETIRED_NUMBERING_WORDS = Object.freeze(['labeled', 'labelled']);
+// A setting a minipage takes on its tag, for its contents (minipage.md, "What a minipage takes on its tag"; reply 39-121):
+// the settings that number what a box holds. Every other setting holds for the whole document, and is said there.
+const inABox = (entry) => ({ ...entry, box: true });
 const valued = (status = 'live', accepts = null) => ({ status, type: 'valued', accepts });
 
 // A setting that is gone (interpreter.md, "A setting that is gone"): what became of it, and what to write instead. The
@@ -78,11 +82,11 @@ export const GONE_CONFIG_KEYS = new Map([
 export const CONFIG_KWARGS = new Map([
   // Live (consumed by current plugins).
   ['citation-style',          valued()],    // library-load.js (builds the styled index; a style citation-js has, or a CSL file, #923; default apa, #492)
-  ['number-equations',        boolean('live', RETIRED_NUMBERING_WORDS)],   // numbering.js
-  ['number-figures',          boolean('live', RETIRED_NUMBERING_WORDS)],   // numbering.js
-  ['number-tables',           boolean('live', RETIRED_NUMBERING_WORDS)],   // numbering.js
-  ['number-sections',         boolean()],   // numbering.js (#57; resolveNumberSections holds the default)
-  ['number-depth',            valued('live', { int: { min: 0 } })],    // numbering.js (#218; deepest heading level numbered; default all levels; INDEPENDENT of toc-depth)
+  ['number-equations',        inABox(boolean('live', RETIRED_NUMBERING_WORDS))],   // numbering.js
+  ['number-figures',          inABox(boolean('live', RETIRED_NUMBERING_WORDS))],   // numbering.js
+  ['number-tables',           inABox(boolean('live', RETIRED_NUMBERING_WORDS))],   // numbering.js
+  ['number-sections',         inABox(boolean())],   // numbering.js (#57; resolveNumberSections holds the default)
+  ['number-depth',            inABox(valued('live', { int: { min: 0 } }))],    // numbering.js (#218; deepest heading level numbered; default all levels; INDEPENDENT of toc-depth)
 
   // #218: table-of-contents settings — the config-driven contents listing, read in
   // the shared compiler (index.js → lib/toc.js applyConfigToc) so the static build and
@@ -97,11 +101,11 @@ export const CONFIG_KWARGS = new Map([
   // settings. Same pattern as number-equations/figures/tables — false
   // suppresses the counter for the document, true numbers every element of the kind;
   // with no setting, the elements that carry a label are numbered (#836).
-  ['number-theorems',         boolean('live', RETIRED_NUMBERING_WORDS)],   // numbering.js (theorem/lemma/corollary/proposition)
-  ['number-definitions',      boolean('live', RETIRED_NUMBERING_WORDS)],   // numbering.js (<definition>)
-  ['number-examples',         boolean('live', RETIRED_NUMBERING_WORDS)],   // numbering.js (<example>)
-  ['number-boxes',            boolean('live', RETIRED_NUMBERING_WORDS)],   // numbering.js (numbered <aside> — the 'box' counter, #31)
-  ['number-minipages',        boolean('live', RETIRED_NUMBERING_WORDS)],   // numbering.js (<minipage> own counter, #115/#455 — read through numbering.js CONFIG_KEY; was consumed but undeclared, so the gate stripped it and the suppression never fired)
+  ['number-theorems',         inABox(boolean('live', RETIRED_NUMBERING_WORDS))],   // numbering.js (theorem/lemma/corollary/proposition)
+  ['number-definitions',      inABox(boolean('live', RETIRED_NUMBERING_WORDS))],   // numbering.js (<definition>)
+  ['number-examples',         inABox(boolean('live', RETIRED_NUMBERING_WORDS))],   // numbering.js (<example>)
+  ['number-boxes',            inABox(boolean('live', RETIRED_NUMBERING_WORDS))],   // numbering.js (numbered <aside> — the 'box' counter, #31)
+  ['number-minipages',        inABox(boolean('live', RETIRED_NUMBERING_WORDS))],   // numbering.js (<minipage> own counter, #115/#455 — read through numbering.js CONFIG_KEY; was consumed but undeclared, so the gate stripped it and the suppression never fired)
 
   // Phase 4 slice 4a (2026-05-29): two scope knobs for book documents.
   // Articles default to none/section; books default to chapter/chapter.
@@ -183,7 +187,7 @@ export const CONFIG_KWARGS = new Map([
   // (see the inline comments). The two still marked 'reserved' —
   // `display-style` and `bibliography-position` — have no consumer yet; the
   // allowlist accepts them so author input is not rejected before that
-  // consumer lands.
+  // consumer lands, and the gate says that they change nothing.
   // `default` injects nothing and is a theme like the others (#978); the rest are the shipped themes, one list.
   ['theme',                   valued('live', { enum: ['default', ...KNOWN_THEMES] })],
   // #398 slice 2: the document-tier DEFAULT for the light/dark variant (the two-tier
@@ -252,6 +256,17 @@ export function isBooleanConfigKwarg(key) {
 // every reader applies its own default, as the warning says. Warning-channel
 // only — never an in-document flag (Ariel's #401/#403 clarification: this family is
 // presentation config, not content).
+
+/** Whether a setting takes any word (`citation-style`, `toc-title`): the check of a value accepts each. */
+/** Whether a <config> setting is accepted and read by no step yet (`valued('reserved')`): the gate says it where it is
+ *  written (interpreter.md, "A setting not built yet"). */
+export const isReservedConfigKwarg = (key) => CONFIG_KWARGS.get(key)?.status === 'reserved';
+/** Whether a minipage takes a setting on its tag, for its contents (`inABox`): a numbering setting. */
+export const isBoxSetting = (key) => CONFIG_KWARGS.get(key)?.box === true;
+export const isConfigFreeValued = (key) => { const entry = CONFIG_KWARGS.get(key); return entry?.type === 'valued' && !entry.accepts; };
+
+/** The words a setting takes, as the run says them (readRunSettings, config-helpers.js). */
+export const acceptedValueWords = (key) => (CONFIG_KWARGS.get(key)?.type === 'boolean' ? 'true or false' : describeAccepted(CONFIG_KWARGS.get(key) ?? {}));
 
 /** Human wording of a spec's accepted values, for the warning text. */
 function describeAccepted(entry) {

@@ -37,7 +37,8 @@ export function run() {
     assert.match(both.retired[0], /^`placement=side` on `<note>` is an old spelling, read as `position=margin`/);
     const typo = gate('A claim<note placement=margn | A typo.>.', 'note');
     assert.deepEqual(typo.node.kwargs, { position: 'margn' }, 'a word that names no place is kept, so lower writes it back');
-    assert.ok(typo.said.some((m) => m.reason.startsWith('<note position="margn">: unknown note placement')), 'and the note says it');
+    assert.ok(typo.said.some((m) => m.reason === '`<note position=margn>`: `margn` is not a place of a note (end, foot, margin), so it sets '
+      + 'nothing: the note goes where the document\'s notes go.'), 'and the note says it, in the words of reply 39-121');
     console.log('PASS: retired spellings — a note\'s `placement` and `side` are read as `position` and `margin`, said once each');
   }
 

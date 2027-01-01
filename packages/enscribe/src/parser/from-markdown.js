@@ -228,18 +228,15 @@ function exitEnscribeTag(token) {
     // Its words read in the one reading (words-as-content.js): the tag keeps the children that reading made.
     if (token._enscribeWordsRead) {
       const words = node.children
-      delete node.children
       const { start } = node._words
       delete node._words
       buildShortcutNode(node, source)
-      node.content = words
-      node.contentRead = true
+      keepRead(node, words, start)
       node.constructs = [
         { kind: 'sign', start: point(token.start), end: start },
         { kind: 'words', start, end: point(token._enscribeWordsEnd) },
         { kind: 'sign', start: point(token._enscribeWordsEnd), end: point(token.end) },
       ]
-      Object.defineProperty(node, '_wordsStart', { value: start, configurable: true })
       this.exit(token)
       return
     }
@@ -398,7 +395,6 @@ function exitEnscribeTag(token) {
  */
 function keepReadWords(context, node, token, pieces) {
   const words = node.children
-  delete node.children
   delete node._words
   const from = token._enscribeWordsStart
   const to = token._enscribeWordsEnd
@@ -428,10 +424,7 @@ function keepReadWords(context, node, token, pieces) {
     const values = valuePlacesOf(parts.filter((part) => !inCloser(part.start.offset)), openerRecord, shift)
     if (values) node.valuePlaces = values
     node.contentHandler = getContentHandler(node.tagname)
-    node.content = words
-    node.isOpaqueContent = false
-    node.contentRead = true
-    if (words.length) Object.defineProperty(node, '_wordsStart', { value: point(from), configurable: true })
+    keepRead(node, words, words.length ? point(from) : null)
   } catch (err) {
     node.type = 'enscribeTagError'
     node.source = context.sliceSerialize(token)
@@ -912,12 +905,7 @@ function exitEnscribeLongFormTag(token) {
   const node = this.stack[this.stack.length - 1]
   // A long form in a line whose words the one reading read keeps the children it made of them (words-as-content.js).
   if (node._words) {
-    node.content = node.children
-    delete node.children
-    delete node.contentPlaces
-    node.isOpaqueContent = false
-    node.contentRead = true
-    if (node.content.length) Object.defineProperty(node, '_wordsStart', { value: node._words.start, configurable: true })
+    keepRead(node, node.children, node.children.length ? node._words.start : null)
     delete node._words
   }
   // A closed box whose words are read as Enscribe keeps what the one reading read of its lines (shorthand-syntax.md, "A
@@ -954,17 +942,27 @@ function exitEnscribeLongFormTag(token) {
  * that they are read, recursive-content.js).
  */
 function keepChildren(node, token) {
-  node.content = node.children
-  delete node.children
   delete node._container
-  delete node.contentPlaces
   node._hasClose = true
-  node.isOpaqueContent = false
-  node.contentRead = true
   // Where its words begin, where it has any: the box's own reading of its first line, as the record of its words said
   // it (containerWords). Its closing line marks its words from there for the editor (exitEnscribeClosingLine).
   const words = typeof token._enscribeWords === 'function' ? token._enscribeWords() : token._enscribeWords ?? []
-  if (words.some(({ text }) => text.length > 0)) Object.defineProperty(node, '_wordsStart', { value: { ...words[0].start }, configurable: true })
+  keepRead(node, node.children, words.some(({ text }) => text.length > 0) ? { ...words[0].start } : null)
+}
+
+/**
+ * A tag keeps the children the one reading made of its words, a box's lines or a tag's words in a line (recursive-content-
+ * spec.md, "A tag's words are read once"): they are its content, each in its place in the file, so it carries no record
+ * of where its words stand, and the reading of a tag's words reads no string for it (`contentRead`). `start`, where its
+ * words begin, is where the editor's list marks them from; null where it has none.
+ */
+function keepRead(node, words, start) {
+  node.content = words
+  delete node.children
+  delete node.contentPlaces
+  node.isOpaqueContent = false
+  node.contentRead = true
+  if (start) Object.defineProperty(node, '_wordsStart', { value: start, configurable: true })
 }
 
 /**

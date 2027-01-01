@@ -629,8 +629,8 @@ parse-data-tables>`. Must precede the registration walk (steps 4.5+4.6).
 
 #### 4.4.6 the #108 raw-HTML-grid branch (rides 4.4.5's walk)
 
-Since the wave-1 walk merge, `enscribeHtmlTableCells`' stamp (`stampHtmlTable`,
-still homed in `html-table-cells.js`) is the SECOND branch of 4.4.5's one `table`
+Since the wave-1 walk merge, the raw-HTML grid's stamp (`stampHtmlTable`,
+homed in `html-table-cells.js`) is the SECOND branch of 4.4.5's one `table`
 walk: it re-resolves Enscribe inline inside a no-format raw-HTML `<table>` (the
 escape-hatch grid) by parsing it and stamping `node._htmlTable` (the #106 shape) —
 closing the JATS-import → render round-trip for complex tables, and making a

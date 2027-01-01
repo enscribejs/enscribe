@@ -229,7 +229,7 @@ A maximum recursion depth of 10 is enforced as a sanity check. When a node would
 - `source` is the verbatim fragment.
 - `position` is added by mdast tooling.
 
-**Construction.** Fresh nodes use `makeParseError(subtype, source)` (`@enscribejs/enscribe/core/error-nodes.js`); the grammar (`enscribe.peggy`) emits the sparse shape directly. The recursion-limit case produces it by **in-place mutation** of the offending `enscribeTag` node — stamping `type` / `subtype` / `source` and clearing every other tag field, so it ends in the same sparse shape (with `position` preserved). Every `enscribeParseError`, whatever its construction site, is therefore uniformly sparse.
+**Construction.** The grammar (`enscribe.peggy`) emits the sparse shape directly, and the reader of tags (`parser/from-markdown.js`) stamps it on a shortcut or an item marker it cannot read. (`makeParseError(subtype, source)` in `@enscribejs/enscribe/core/error-nodes.js` builds the same shape; nothing in Enscribe calls it, and it is kept for a program that installed the package, which reaches it through `./core/*`.) The recursion-limit case produces it by **in-place mutation** of the offending `enscribeTag` node — stamping `type` / `subtype` / `source` and clearing every other tag field, so it ends in the same sparse shape (with `position` preserved). Every `enscribeParseError`, whatever its construction site, is therefore uniformly sparse.
 
 ## The `isOpaqueContent` flag
 

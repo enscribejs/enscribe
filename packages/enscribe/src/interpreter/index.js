@@ -181,13 +181,12 @@ import {
 // KNOWN_THEMES + getThemeCss live in a swappable module pair (Node fs-read / browser build-inlined via
 // tsup `define`) so a live `<config theme=…>` render never fs-reads in the bundle (the C4 crash, #430).
 import { KNOWN_THEMES } from './assets/theme-css.js';
-import { lookTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
+import { documentTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
 // #452: re-exported for the CLI, a first-class consumer of the theme tokens, like composeWebsiteShellPage. The
-// static-website build reads the site MASTER's look (siteLook), gives each page's run that look (its `wide`), and writes
-// each page's own look (pageLook: the page's own theme and width, else the site's) in its head with lookTokensCss
-// (page-columns.md, "Where it is built").
+// static-website build writes each page's look in its head with it, from the page's run (its own theme and width, else
+// its website's: page-columns.md, "Where it is built").
 export { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
-export { documentTokensCss, siteLook, pageLook, lookTokensCss } from './lib/document-tokens.js';
+export { documentTokensCss } from './lib/document-tokens.js';
 // DSL render registry (internal): drives live-mode asset emission for external
 // DSLs (mermaid, abc). Distinct concern from @enscribejs/enscribe/core's vocabulary
 // registry imported immediately below.
@@ -196,7 +195,7 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
+import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_SITE_SETTINGS } from '../core/file-data-keys.js';
 import { writePageAddresses } from './lib/page-addresses.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
@@ -231,7 +230,7 @@ import { readSettingBool, settingAt } from './lib/config-helpers.js';
 // layout when anything was relocated. The mdast tree (and thus JATS) is untouched. Its stylesheet,
 // page-parts/margin.css, is added only when the margin is actually used.
 import { applySidenotes, markMarginLayout } from './lib/sidenotes.js';
-import { ensurePageLayout, readWide } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
+import { ensurePageLayout } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
 // The stylesheets and scripts a page carries only when it holds their part, each a file in assets/page-parts/: the
 // margin's (above); #218's config-driven contents listing, added as a <style> only when a `<config toc>` listing is
 // rendered (the sidebar stands where default.css's page's columns put it); strict mode's marks; and the book's reading
@@ -1205,7 +1204,7 @@ export function enscribeRendering(options = {}) {
   // <config theme=…>. Unknown theme → warn + fall back to default (no silent drop, no injection of it).
   function injectTheme(hast, file) {
     const themeName = resolveOption(options, 'theme', file, 'theme', 'default');
-    const css = lookTokensCss({ theme: themeName, textWidth: settingAt(file, 'text-width') });
+    const css = documentTokensCss(file, themeName);
     if (css) putFiles(hast, { name: 'theme', serves: DOCUMENT }, makeStyleElement(css));
     if (themeName && themeName !== 'default' && !KNOWN_THEMES.has(themeName)) {
       // Unknown theme → fall back to default, no injection. Route the warning through the
@@ -1365,8 +1364,8 @@ export function enscribeRendering(options = {}) {
 
     // Every document stands in the page's layout (notes/specs/page-columns.md): the contents list or the margin notes
     // built it above; a plain document gets it here, with both margins at no width. AFTER both, so they built theirs.
-    // `<config wide>` marks it here, whoever built it ("The text's width").
-    ensurePageLayout(hast, { wide: readWide(file) });
+    // `<config wide>` marks it here, whoever built it ("The text's width"); on a page of a website, the website's too.
+    ensurePageLayout(hast, { wide: readSettingBool(file, 'wide', null, false) });
 
     injectStrictFlag(hast, file);
 
@@ -1525,7 +1524,9 @@ export function buildRenderingPipeline(options = {}) {
  *
  * @param {string} source
  * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`; `documentType`, the kind of
- *   document the page reads the file in, where it is not the file's own (`book` for a book's chapter)
+ *   document the page reads the file in, where it is not the file's own (`book` for a book's chapter); `siteSettings`,
+ *   on a page of a website its website's settings, which its run is given too (their strict mode holds where the file
+ *   has none)
  * @param {import('unified').Processor} [processor] - a reading pipeline already built (buildReadingPipeline)
  * @returns {Array<{ kind: string, from: number, to: number }>} offsets in `source`, in its order
  */
@@ -1577,12 +1578,13 @@ export function readExampleConstructs(text) {
  * nothing. What the editor's colours come from (sourceConstructs; delivery-modes.md, "One control").
  *
  * @param {string} source
- * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`
+ * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`; `siteSettings`, on a page of a
+ *   website its website's settings, given to the run as a page's run is given them
  * @param {import('unified').Processor} [processor] - a reading pipeline already built (buildReadingPipeline)
  * @returns {{ tree: import('mdast').Root, file: import('vfile').VFile }}
  */
 export function readSource(source, options = {}, processor = buildReadingPipeline(options)) {
-  const file = new VFile({ value: source });
+  const file = new VFile({ value: source, data: options.siteSettings ? { [ENSCRIBE_SITE_SETTINGS]: options.siteSettings } : {} });
   const tree = processor.runSync(processor.parse(file), file);
   return { tree, file };
 }

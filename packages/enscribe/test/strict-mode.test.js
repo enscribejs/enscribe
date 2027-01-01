@@ -13,7 +13,9 @@
 // live. Native inferences (blank-line→paragraph, section nesting) stay on always.
 
 import assert from 'node:assert';
+import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { ENSCRIBE_SITE_SETTINGS, ENSCRIBE_STRICT_MODE } from '../src/core/file-data-keys.js';
 
 const html = (src, opts = {}) => String(buildEnscribePipeline(opts).processSync(src));
 const cfg = (mode) => `<config strict-mode=${mode} />\n\n`;
@@ -156,5 +158,20 @@ export async function run() {
     const h = html(cfg('sigil') + '<config strict-mode=tue />\n\n*foo*');
     assert.ok(h.includes('*foo*') && hasFlagCss(h), 'sigil, then a wrong word: sigil stands (Markdown is not read)');
     console.log('PASS: #529 — a later wrong strict-mode word leaves the first mode standing');
+  }
+
+  // ── A run given its website's settings records the website's mode where the page has none: a page written in the
+  //    website's menu, whose words the main file's reading read in that mode (master-document.md, "A website's settings
+  //    reach its pages") ──
+  {
+    const proc = buildEnscribePipeline();
+    const recorded = (data, children = []) => {
+      const file = new VFile({ data });
+      proc.runSync({ type: 'root', children }, file);
+      return file.data[ENSCRIBE_STRICT_MODE];
+    };
+    assert.equal(recorded({ [ENSCRIBE_SITE_SETTINGS]: new Map([['strict-mode', 'sigil']]) }), 'sigil', 'a page written in a sigil website\'s menu is recorded in sigil mode');
+    assert.equal(recorded({}), 'off', 'off a website, the default');
+    console.log('PASS: strict mode — a run given its website\'s settings records the website\'s mode where the page has none');
   }
 }

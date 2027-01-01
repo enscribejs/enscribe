@@ -199,8 +199,8 @@ export async function run_tests() {
       const main = enscribe('render', join(dir, 'main.emd'), '--fragment', '--no-embed');
       assert.equal(main.code, 0, `render exits 0: ${main.err}`);
       const heads = [...main.out.replace(/\n\s*/g, '').matchAll(/<h([12])>([^<]*)<\/h\1>/g)].map((m) => `h${m[1]} ${m[2]}`);
-      assert.deepEqual(heads, ['h1 Main Title', 'h2 Pipe Title'],
-        'a <title> at the top of a section\'s file is no title of the section: only the pipe title heads one');
+      assert.deepEqual(heads, ['h1 Main Title', 'h2 ', 'h2 Pipe Title'],
+        'a <title> at the top of a section\'s file is no title of the section: the section is untitled, as one with no title is, and the pipe title heads the other');
       assert.ok(main.out.includes('&#x3C;title | Introduction>'), 'it is shown as typed in the section');
       assert.match(main.err, /a <title> outside <meta> is not the document's title, so it is shown as typed/, `and said: ${main.err}`);
       const cell = enscribe('render', join(dir, 'cell.emd'), '--fragment', '--no-embed');
@@ -424,7 +424,7 @@ export async function run_tests() {
     assert.equal(name('Words.\n\n<aside title="A box title" | In a box.>\n', 'Notes').slug, 'notes', 'a box\'s title is not the page\'s');
     assert.deepEqual(name('<meta>\n<title | Its Title> <author | Ann>\n</meta>\n\nWords.\n', 'Notes'), { slug: 'its-title', pinned: false, title: 'Its Title', ownTitle: 'Its Title' },
       'the title block\'s title');
-    assert.equal(name('<title | At The Top>\n\nWords.\n', 'Notes').slug, 'at-the-top', 'a title written at the top stands in the title block');
+    assert.equal(name('<title | At The Top>\n\nWords.\n', 'Notes').slug, 'notes', 'a title written at the top, outside <meta>, is no title: the page is named by its label');
     assert.equal(name('Words.\n', '', 'field-notes.emd').slug, 'field-notes', 'a page with no title and no label is named by its file');
     console.log('PASS: #1117 #1118 — a page is named from its run: the title block\'s slug and title, not a code example or a box');
   });

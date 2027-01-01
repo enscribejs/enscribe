@@ -29,6 +29,7 @@
 // are suppressed entirely. This matches the plugin-pipeline.md contract.
 
 import { makeTag } from '../../core/tag.js';
+import { isShownAsTyped } from '../../core/as-typed.js';
 import { isEnscribeTag, findTag } from '../lib/ast-helpers.js';
 import { ENSCRIBE_DOC_TYPE } from '../../core/file-data-keys.js';
 // #100: an article `<appendix>` lowers (at the gate) to the same
@@ -137,54 +138,14 @@ function promoteTitles(metaNode) {
 }
 
 /**
- * Apply the title-after-pipe rule: if there is a bare <article | Title> tag
- * at the top level (short-form tag with pipe content), use that content as
- * <article-title>. If <meta> already has a <title> / <article-title>, the
- * meta value wins (with a warning); the pipe-supplied title is discarded.
+ * An `<article>` the author wrote at the top level, which the structuring leaves out of the body: it gives no title (a
+ * title is written in `<meta>` and only there; title.md, "A title is written in one place"), and one written with words
+ * after its bar is shown as typed where it stands (title-block.js), so it is no such tag. Null when there is none.
  *
- * Returns the <article> tag if found (so the caller can exclude it from body
- * content), or null.
- *
- * @param {Array}  children - root.children before structuring
- * @param {object|null} metaNode - the <meta> tag, if present
- * @param {import('vfile').VFile} file - the run's file, which the warning goes on
- * @returns {object|null} the <article> tag (to exclude from body), or null
+ * @param {Array} children - root.children before structuring
+ * @returns {object|null}
  */
-function applyTitleAfterPipe(children, metaNode, file) {
-  const articleTag = findTag(children, 'article');
-  if (!articleTag) return null;
-
-  // A bare <article> with no pipe content is treated as an empty placeholder;
-  // nothing to promote.
-  const pipeContent = articleTag.content;
-  if (!pipeContent || pipeContent.length === 0) return articleTag;
-
-  if (!metaNode) {
-    // No meta: create one with an article-title from the pipe content.
-    // We mutate the existing article tag's surrounding context by building a
-    // fresh meta node and injecting it; the caller handles insertion.
-    articleTag._generatedMeta = makeTag('meta', [
-      makeTag('article-title', pipeContent),
-    ]);
-    return articleTag;
-  }
-
-  // Meta exists: check for existing title.
-  const existingTitle = findTag(metaNode.content ?? [], 'article-title');
-  if (existingTitle) {
-    // On the run's file, at the <article> tag whose title is not used, so every channel prints it with its file and line.
-    file?.message?.('[<article>] both meta <title> and pipe-supplied title found; meta wins', articleTag,
-      'article-structuring:title-precedence');
-    return articleTag; // discard pipe content; meta wins
-  }
-
-  // No existing title in meta: inject article-title from pipe content.
-  metaNode.content = [
-    makeTag('article-title', pipeContent),
-    ...(metaNode.content ?? []),
-  ];
-  return articleTag;
-}
+const explicitArticleOf = (children) => children.find((c) => isEnscribeTag(c, 'article') && !isShownAsTyped(c)) ?? null;
 
 /**
  * @returns {(tree: import('mdast').Root) => void}
@@ -216,7 +177,7 @@ export function enscribeArticleStructuring() {
     const docType = file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article';
     const bookDocument = docType === 'book' || docType === 'book-part';
     const bookRoot =
-      findTag(children, 'book') ||
+      children.some((c) => isEnscribeTag(c, 'book') && !isShownAsTyped(c)) ||
       children.some((c) => isBookPartTag(c) && (bookDocument || bookPartType(c) !== 'appendix'));
     if (bookRoot) {
       return; // already structured by enscribeBookStructuring
@@ -247,12 +208,9 @@ export function enscribeArticleStructuring() {
       promoteTitles(metaNode);
     }
 
-    // Handle title-after-pipe from an explicit <article | Title> tag.
-    const explicitArticleTag = applyTitleAfterPipe(children, metaNode, file);
-    let effectiveMeta = metaNode;
-    if (explicitArticleTag?._generatedMeta) {
-      effectiveMeta = explicitArticleTag._generatedMeta;
-    }
+    // An <article> the author wrote is left out of the body; it gives no title.
+    const explicitArticleTag = explicitArticleOf(children);
+    const effectiveMeta = metaNode;
 
     // #578: a settings block is in no region — taken out before the partition (so it is never back
     // matter and ends nothing), and set at root after <article>.

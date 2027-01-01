@@ -411,6 +411,19 @@ kase('a reference to a place on a page whose slug another page shares leads to t
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+kase('a page whose file is not there has no one-file copy, and the build says the site has no such page to copy', () => {
+  // A failed page is a page a link by its name leads to (its failed page), but no page with a source the copy carries.
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="gone.emd" | Gone>\n</nav>\n',
+    'home.emd': 'Home.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'), '--site-url', 'https://example.org/', '--one-file', 'gone');
+    assert.notEqual(r.code, 0, 'the build stops');
+    assert.match(r.err, /--one-file gone: the site has no page of that name/, `it says why: ${r.err}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 kase('a page whose file is not there stands where its name points, so it meets no other page', () => {
   const dir = siteOf({
     'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="drafts/missing.emd" | Notes>\n<item src="notes.emd" | Notes>\n</nav>\n',

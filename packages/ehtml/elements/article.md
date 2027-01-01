@@ -41,7 +41,7 @@ content:
       required: false
     - element: article-back
       required: false
-title_extraction: true
+title_extraction: false
 jats_counterpart:
   element: article
   notes: |
@@ -91,34 +91,6 @@ shorthand_examples:
       promoted to <article-title>; <meta> itself survives inside
       <article-front>.
   - source: |
-      <article | The Effect of Elephants on Climate>
-      <meta>
-        <author | Jane Goodall>
-      </meta>
-
-      <section | Introduction>
-      The paper begins here.
-    ehtml: |
-      <article>
-        <article-front>
-          <title-block>
-            <article-title><h1>The Effect of Elephants on Climate</h1></article-title>
-            <author><name>Jane Goodall</name></author>
-          </title-block>
-        </article-front>
-        <article-body>
-          <section>
-            <section-title><h2>Introduction</h2></section-title>
-            <p>The paper begins here.</p>
-          </section>
-        </article-body>
-      </article>
-    notes: |
-      Explicit-form escape hatch: <article | Title>. The structural plugin
-      respects the explicit wrapper. Pipe content from <article> becomes
-      <article-title>, placed as the first child of <meta> (creating
-      <meta> if absent, or appending if present).
-  - source: |
       <section | Introduction>
       The introduction.
 
@@ -150,8 +122,8 @@ related_plugins:
       article) and generates the <article> wrapper plus
       <article-front>/<article-body>/<article-back> regions. Promotes
       <title>/<subtitle> in <meta> to <article-title>/<article-subtitle>.
-      Honors explicit <article> if the author wrote it. See
-      notes/specs/pipeline.md for the full pipeline.
+      An <article> the author writes is shown as typed before it runs
+      (title-block.js). See notes/specs/pipeline.md for the full pipeline.
 
 ---
 
@@ -167,7 +139,7 @@ An article represents a single self-contained piece of writing intended to be re
 - `<book>` — a multi-part work containing book-parts.
 - `<book-part>` — a chapter, named part, or appendix within a book.
 
-When in doubt, use `<article>`. It's the default for most academic and editorial writing.
+When in doubt, it is an article: the default for most academic and editorial writing, and the kind of a document whose `<meta>` names none.
 
 ## How `<article>` is produced
 
@@ -191,21 +163,33 @@ When in doubt, use `<article>`. It's the default for most academic and editorial
 
 Authors don't typically write `<article>` directly. The meta-driven path is preferred because changing document type is a single kwarg edit.
 
-## Explicit-form escape hatch
+## An `<article>` the author writes
 
-Authors can write `<article>` explicitly when they need fine control — for example to set attributes (id, classes, numbering-style) on the container:
+The structuring makes the `<article>` around a document from its `<meta>`, and an author does not write one: there are
+no `<article>` or `<book>` blocks (Ariel, 31 December 2026, 18:47: "If document type is set in meta, then there is no
+need for an `<article>` tag."). Every `<article>` an author writes is shown as typed where it stands, and the run says
+that a document's kind is its `<meta>`'s (kind `meta:kind-outside`; the project manager's call from that ruling, reply
+42-106). So it is however the tag is written:
 
-```
-<article #my-paper numbering-style=roman>
-<meta>
-  <author | Author Name>
-</meta>
+- `<article #my-paper numbering-style=roman>` on a line of its own, with no closing tag: its characters are shown, and
+  its id and settings are not read. Before, the run said only that the tag had no closing tag.
+- `<article | The Title>`: shown as typed, its words with it. Before, the words became the document's `<article-title>`,
+  and its tab showed the file's name (#1136).
+- `<article>` written around words, `<article>…</article>`: the tag and its closer are shown as typed, and the words
+  between them are read inside it. A section there shows as a section. A chapter there is none of a book's chapters,
+  because a book's structuring reads its chapters at the top of the file. Before, the words were taken as the title, and
+  lost where the `<meta>` gave one.
+- `<article>` anywhere but at the top of a file, or in the words of an `<article>` written there: in a tag's words (a
+  `<section>`, a `<meta>`), a quotation, a list item or a line of text. The reader does not read it there; it shows it
+  as typed and says so in its own words (`enscribe:not-read`; `shorthand-syntax.md`, "What each place reads"). Its
+  sentence says that an `<article>` stands at the top of a file, where the kind sentence is then said.
+- `<article>` in a box (`<minipage>`): shown as typed, but the run does not say it, because a box's words are read in a
+  run of their own, whose warnings are lost (#958).
 
-<section | Introduction>
-Body content.
-```
-
-The structural plugin respects the explicit wrapper. The title-after-pipe shorthand works on explicit `<article>` too: `<article | The Title>` produces an `<article-title>` placed as the first child of `<meta>` (creating `<meta>` if absent).
+An `<article>` gives the document no title: a title is written in its `<meta>` and only there (`title.md`, "A title is
+written in one place"). Its kind is `<meta>`'s first word or its `type=`: `<meta article>`, `<meta type=article>`, or
+no `<meta>` at all, which is an article. In a document written in HTML, the root tag `<emd-article>` says the kind
+(`ehtml-spelling.md`, "A document"): it is the document, and no tag inside it.
 
 ## Required structure
 
@@ -219,9 +203,7 @@ All three are generated by the structural plugin from the author's input. Author
 
 ## Attributes
 
-`numbering-style` controls how numbered elements (figures, equations, sections) are numbered throughout the document. Document-level default; individual numbered elements can override.
-
-`note-position` selects the document-level note **render mode** — `bottom` (default; notes at the foot of the document) or `margin` (Tufte sidenotes, #33). Where notes *collect* (per-note `end`/`foot`/`side`, and per-section vs per-chapter) is the per-note `placement` kwarg and `note-scope` — see [`<note>`](note.md).
+An author writes no settings on an `<article>`, because an author does not write the tag ("An `<article>` the author writes"). The two settings this entry lists are not read on it. `numbering-style` is not used yet. The notes' **render mode**, `bottom` (the default: notes at the foot of the document) or `margin` (Tufte sidenotes, #33), is set with `<config note-position=margin />` (`config.md`). Where notes *collect* (per-note `end`/`foot`/`side`, and per section or per chapter) is the per-note `placement` kwarg and `note-scope`: see [`<note>`](note.md).
 
 Sub-classification within the article category (research-article, review-article, editorial, letter, etc.) is not currently exposed as an attribute. JATS export will need this distinction eventually; the kwarg will be added back at that point.
 
@@ -268,43 +250,9 @@ The introduction.
 
 The preferred authoring path. `<meta type=article>` declares the document type; the structural plugin generates `<article>`/`<article-front>`/`<article-body>`/`<article-back>` around the content. `<title>` is promoted to `<article-title>`.
 
-**Article with explicit `<article>` and custom attributes.**
-
-```
-<article #my-paper numbering-style=roman | Custom Numbering Paper>
-<meta>
-  <author | Author Name>
-</meta>
-<abstract | A brief summary of the paper.>
-
-<section | Introduction>
-Body content.
-```
-
-Use the explicit form when you need a custom id or numbering style on the `<article>` element itself. The title-after-pipe shorthand still applies.
-
-**Fully explicit structure (escape hatch).**
-
-```
-<article #my-paper>
-  <article-front>
-    <meta>
-      <article-title | The Effect of Elephants on Climate>
-      <author | Jane Goodall>
-      <abstract | A brief summary.>
-    </meta>
-  </article-front>
-  <article-body>
-    <section | Introduction>
-    Body content.
-  </article-body>
-  <article-back>
-    <bibliography></bibliography>
-  </article-back>
-</article>
-```
-
-Use the fully explicit form when you need precise control over what goes in front, body, or back. The structural plugin doesn't override anything an author wrote explicitly.
+(Two explicit forms stood here, `<article #my-paper numbering-style=roman>` and a fully explicit
+`<article>` with its front, body and back written out. Neither did what it said: the structuring never read the
+written tag's id or settings. Both are now shown as typed. See "An `<article>` the author writes".)
 
 ## Render-mode lowering
 

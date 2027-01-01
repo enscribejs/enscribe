@@ -63,7 +63,7 @@ export function run() {
   {
     const s = read(BOOK(TITLED));
     const pages = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS });
-    assert.ok(pages.get('index.html').includes('<book-title>Tea Shelf</book-title>'), 'the cover shows the book\'s title');
+    assert.ok(/<title-block\b[^>]*>\s*<book-title>\s*<h1>Tea Shelf<\/h1>\s*<\/book-title>/.test(pages.get('index.html')), 'the cover shows the book\'s title, in its title block');
     assert.equal(tabOf(pages.get('index.html')), 'Tea Shelf', 'the cover\'s tab is the book\'s title');
     assert.ok(/ — Tea Shelf$/.test(tabOf(pages.get('steeping.html'))), `a chapter's tab names the chapter, then the book: ${tabOf(pages.get('steeping.html'))}`);
     assert.ok(pages.get('steeping.html').includes(MASTHEAD), 'the rail links to the cover by the book\'s title');

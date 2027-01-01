@@ -140,15 +140,16 @@ Each principle gives Ariel's words, with their date and the reply that records t
 >
 > Q1, "When the same setting is given in two places, should the one written nearest to what it governs always win?": "Yes" (31 December).
 
-**What it asks of a session:** when one setting is given in two places, follow the one written nearest to what it governs. A setting on a tag wins over its document's, a website page's over its main file's, and anything written over Enscribe's default.
+**What it asks of a session:** when one setting is given in two places, follow the one written nearest to what it governs. A setting on a tag wins over its document's, a website page's over its main file's, a chapter's over its book's, and anything written over Enscribe's default.
 
 **The rulings it gathers:**
 - An element's own numbering wins over its document's: "Locally always wins" (`interpreter.md`).
-- A website's main file's settings reach every page of the website, and a page's own wins (reply 39-114: "the website's main file reaches its pages"; `master-document.md`, "A website's settings reach its pages"). The theme, `text-width` and `wide` were the first to (`page-columns.md`, "One rule for the three").
-- Some settings hold for a whole place and for nothing smaller. A book is one document: a chapter's own file holds no settings, and a `<config>` there is shown as typed (Ariel, 31 December, 16:35; `master-document.md`, §`<config>`). A website's light or dark, `sidebar`, `repo` and `editable` are its main file's: a page's is said, and not used (the same section).
+- A website page's theme, `text-width` and `wide` win over its main file's (`page-columns.md`, "One rule for the three").
 - On import, an entry's setting wins over the document's (`interchange.md`).
 
 **Not yet:**
+- A chapter kept in its own file loses every setting of its own (`strict-mode.md`; `book-navigation.md`).
+- A website page's light or dark mode follows the main file (`settings.md`).
 - A setting on a tag that its document also has, such as `numbering-style` or `note-position`, does nothing (#1121).
 - Where an option of the command stands in this order is not ruled. Today it wins for the theme and not for the contents list (`interpreter.md`; `toc-and-numbering.md`).
 

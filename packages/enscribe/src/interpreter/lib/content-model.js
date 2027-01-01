@@ -29,6 +29,7 @@
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { enscribeParser } from '../../parser/index.js';
 import { NAV_ITEM_TAGNAMES, BODY_ENCLOSING_BOOK_PARTS } from './section-kinds.js';
+import { DIRECTIVES, isDirective } from '../../core/directives.js';
 
 /**
  * Tagnames whose content model is flow (a <p> is valid inside, a bare inline
@@ -225,10 +226,12 @@ const HELD_BY = (() => {
   return by;
 })();
 
-/** The vocabulary's facts the reader's states read (parser/reader-states.js, ReaderPlaces). */
+/** The vocabulary's facts the reader's states read (parser/reader-states.js, ReaderPlaces), and each authoring
+ *  directive's place from its table (core/directives.js; shorthand-syntax.md, "Authoring directives"): a directive is
+ *  no vocabulary entry, and holds nothing, names nothing and excludes nothing. */
 export const READER_PLACES = Object.freeze({
-  entry: (name) => ENTRY_OF.get(name) ?? null,
-  place: placeOf,
+  entry: (name) => ENTRY_OF.get(name) ?? (isDirective(name) ? name : null),
+  place: (tag) => (isDirective(tag) ? DIRECTIVES[tag].place : placeOf(tag)),
   names: (holder) => partsNamedBy(VOCABULARY[holder]),
   holds: (holder) => allowedKinds(holder),
   excludes: (holder) => new Set(VOCABULARY[holder]?.content?.excludes ?? []),

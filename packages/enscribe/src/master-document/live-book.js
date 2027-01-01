@@ -14,23 +14,22 @@
 // page-builder there, the fs + file-writing in the CLI here.
 //
 // PARITY WITH P1 (the gate): a chapter's live CONTENT is `renderChapter(...)` verbatim
-// — the exact projection P1 publishes, BEFORE P1's cross-page href rewrite. So live
-// content === P1 page content with the rewrite reverted, for every chapter (the L1
+// — the exact projection P1 publishes, with no book's step for its links to other chapters. So live
+// content === P1 page content with those links left in-page, for every chapter (the L1
 // render-chapter-parity invariant, reused). It shares P1's id/slug-stem scaffolding
 // (book-scaffold.js) so the ids baked into the fragment are identical — divergent ids
 // would be divergent content.
 //
-// CROSS-CHAPTER REFS need NO rewrite here (unlike P1). P1 rewrites `#anchor` →
-// `owner.html#anchor` because its pages are separate files. The single-mount live shell
-// keeps a bare `#anchor` and the router resolves it to the owning chapter at navigate
-// time via `idToStem` (anchor → owning-chapter stem, built from the harvested registry).
-// One mount, one hash space: the router IS the cross-page link.
+// CROSS-CHAPTER LINKS: a chapter's view writes each link to a place in another chapter on its tree, as that chapter's
+// route and the place (`?[page&]chapter=<stem>#<place>`; liveBookLinks, by the one rule for a book's links,
+// bookPlaceLinks), as P1 writes `owner.html#place`. The router also resolves a bare `#anchor` to the chapter that owns it
+// at navigate time, via `idToStem` (anchor → owning-chapter stem, built from the harvested registry).
 
 import { toHtml } from 'hast-util-to-html';
 import { bookRails, buildContentsListing, bookPageLinks } from '../interpreter/lib/toc.js';
 import { harvestXrefRegistry } from '../interpreter/lib/xref-registry.js';
 import { chapterPage, frontPage, withItsFiles, NO_FILES, isMarginBook, withItsNotes } from './render-chapter.js';
-import { rewriteCrossPageHrefs, bookChapterOf } from './cross-page-links.js';
+import { bookPlaceLinks, withPlace } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
 import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS } from '../core/file-data-keys.js';
 import { assembleMasterDocument, spliceBookInterstitial } from './assemble.js';
@@ -69,8 +68,9 @@ const liveRailScripts = (bookNav) => bookFrameScripts(bookNav).map((js) => `<scr
 // (publish-pages.js: `<book-dir>/<stem>.html` + `#<id>`) — static `<stem>.html` ⇄ live `?chapter=<stem>`.
 //
 // `pageSlug` is the WEBSITE page slug when the book renders as a website sub-view (mountLiveWebsite),
-// `null` for a standalone live book (mountLiveBook) which has no `?page=`. It is carried on the model so
-// the rail/cover/nav hrefs are FULLY-QUALIFIED in the DOM (copyable section deep-links — the whole point).
+// `null` for a standalone live book (mountLiveBook) which has no `?page=`. The model's `hrefOf` writes it into every
+// link of the book, so the rail/cover/nav hrefs are FULLY-QUALIFIED in the DOM (copyable section deep-links — the whole
+// point).
 
 /** A chapter's route href: `?[page=<slug>&]chapter=<stem>`. */
 export const chapterHref = (p, pageSlug = null) =>
@@ -86,10 +86,6 @@ export const coverHref = (pageSlug = null) => (pageSlug ? `?page=${pageSlug}` : 
 // stem can never collide with it (a stem is a slug, which holds no `:`).
 export const COVER_STEM = '::cover';
 
-/** A section's route href: the owning chapter's route + the section anchor — used by cross-chapter
- *  links (the cover contents listing, the rail at navDepth≥2, cross-chapter cross-references). A SAME-chapter
- *  section link is just `#<id>` (a pure in-page scroll); this is for links that may cross chapters. */
-export const sectionHref = (p, s, pageSlug = null) => `${chapterHref(p, pageSlug)}#${s.id}`;
 
 /**
  * Build the live book model from a numbered tree (proc.runSync output).
@@ -115,9 +111,12 @@ export const sectionHref = (p, s, pageSlug = null) => `${chapterHref(p, pageSlug
  * @param {string} [opts.cover] - the cover's name, which no chapter takes: `index`, or, for a website's page, the name its
  *   own file is built at (pageFileStem; spec-internal-links.md, "Output URLs"), so a chapter is named as the built site
  *   names it (#1125)
- * @returns {{ parts: object[], bookTitle: string, registry: Map, stemToIndex: Map<string,number>, idToStem: Map<string,string> }}
+ * @param {((to: {slug: string, stem: string|null, place: string|null}) => string)|null} [opts.write] - how the surface
+ *   writes where a link of the book leads, where it is not the route: a built page's editor writes the built site's
+ *   address (siteLinks, `write`; design-page-from-its-own-tree-1.md, step 4)
+ * @returns {{ parts: object[], bookTitle: string, registry: Map, stemToIndex: Map<string,number>, idToStem: Map<string,string>, hrefOf: (stem: string|null, place?: string|null) => string }}
  */
-export function buildLiveBook({ numbered, file, pageSlug = null, addresses, bookFile = null, cover = COVER_PAGE_STEM }) {
+export function buildLiveBook({ numbered, file, pageSlug = null, addresses, bookFile = null, cover = COVER_PAGE_STEM, write = null }) {
   const bookEl = findBook(numbered);
   if (!bookEl) throw new Error('buildLiveBook: no <book> element — the live app-shell render is a book-only path');
 
@@ -145,8 +144,8 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses, book
     addSections(p.sections, p.stem);
   }
   // Every harvested cross-reference target (figures, equations, tables, sections, …) → the
-  // stem of the chapter that owns it, so a bare `#anchor` (in-chapter or cross-chapter)
-  // resolves without P1's href rewrite.
+  // stem of the chapter that owns it, so the router takes a bare `#anchor` (in-chapter or
+  // cross-chapter) to its chapter.
   for (const [anchor, entry] of registry) {
     if (entry.chapter != null && chapterIdToStem.has(entry.chapter)) {
       idToStem.set(anchor, chapterIdToStem.get(entry.chapter));
@@ -158,7 +157,7 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses, book
     }
   }
   // A note's way back goes to the chapter that marks the note (#793; spec-internal-links.md, "What is not a place"): the
-  // rewrite asks bookChapterOf, which reads `marks` after the registry and before the places, and the router reads the
+  // book's step for a link asks bookChapterOf, which reads `marks` after the registry and before the places, and the router reads the
   // same chapters here, in the same order. The registry's walk learned them, with each note's own chapter (#999).
   const marks = file?.data?.[ENSCRIBE_NOTE_MARKS] ?? new Map();
   for (const [ref, chapter] of marks) {
@@ -178,13 +177,19 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses, book
   coverWhenNoChapters(parts, bookNav, file, bookEl);   // a book with no part yet is its cover alone (#931)
   tellListedAddresses(file, parts, bookNav);
   bookNav.margin = isMarginBook(numbered, file);   // #467 — composeBookBody stamps --margin + injectBookNavStyles ships page-parts/margin.css
-  return { parts, bookTitle, bookName, registry, marks, places, site: file?.data?.[ENSCRIBE_SITE_PLACES], numbered, stemToIndex, idToStem, pageSlug, bookNav, contents: resolveBookContentsConfig(file), frontLoose: withItsNotes(collectFrontLoose(bookEl), numbered) };
+  // Where each of the book's links leads, a chapter (`stem`) or the cover (null), and a place in it: its rail, its
+  // contents, its previous and next, its links to places in its other chapters. The route (chapterHref, coverHref), or
+  // the address the surface writes (`write`).
+  const hrefOf = write
+    ? (stem, place = null) => write({ slug: pageSlug, stem, place })
+    : (stem, place = null) => withPlace(stem == null ? coverHref(pageSlug) : chapterHref({ stem }, pageSlug), place);
+  return { parts, bookTitle, bookName, registry, marks, places, site: file?.data?.[ENSCRIBE_SITE_PLACES], numbered, stemToIndex, idToStem, hrefOf, bookNav, contents: resolveBookContentsConfig(file), frontLoose: withItsNotes(collectFrontLoose(bookEl), numbered) };
 }
 
 /**
  * Render one chapter's CONTENT fragment — the parity target. This is `renderChapter`
- * verbatim (no cross-page rewrite), byte-identical to P1's page content with its rewrite
- * reverted, and to the chapter's slice of the full-book render (L1).
+ * verbatim (no book's step for its links to other chapters), byte-identical to P1's page content with those links
+ * left in-page, and to the chapter's slice of the full-book render (L1).
  *
  * @param {object} part - a scaffolded book-part (`part.node` is the mdast `<book-part>`)
  * @param {object} model - the buildLiveBook result (its harvested `registry`)
@@ -198,15 +203,15 @@ export function renderLiveChapterContent(part, model, ctx) {
 // A chapter's page from its one compile: the chapter, and the files its words need (chapterPage). #467, #773: the
 // numbered tree is threaded, for the notes the book lists outside the chapter and the margin layout wrapper (see
 // render-chapter.js). ctx.numbered wins if a caller passes it.
-function liveChapterPage(part, model, ctx) {
-  return chapterPage(part.node, model.registry, { numbered: model.numbered, within: part.within?.node ?? null, ...ctx });
+function liveChapterPage(part, model, ctx, links = null) {
+  return chapterPage(part.node, model.registry, { numbered: model.numbered, within: part.within?.node ?? null, links, ...ctx });
 }
 
 /**
  * Render one chapter's full mounted VIEW (chrome + content) as a DOM-ready HTML string,
- * with HASH chapter hrefs. Mirrors P1's renderPage minus the standalone-page shell and
- * the cross-page rewrite: the return-to-cover masthead (the book title, → the cover route),
- * the left chapter rail (current chapter marked active, links = `#stem`), the reading column
+ * its links to chapters written by the book's `hrefOf`. Mirrors P1's renderPage minus the standalone-page shell:
+ * the return-to-cover masthead (the book title, → the cover route),
+ * the left chapter rail (current chapter marked active), the reading column
  * (content + a per-chapter prev/next bar), and the right "on this page" rail of this
  * chapter's sub-sections.
  *
@@ -221,56 +226,44 @@ function liveChapterPage(part, model, ctx) {
  * @returns {string} the mounted chapter view HTML (a `<div class="enscribe-layout…">`)
  */
 /** A chapter's and a section's addresses in the live book, its one difference from the built pages
- *  (book-navigation.md, "One maker of a book's pages, built and live"): the `?[page&]chapter=<stem>` route, and a section
- *  the owning chapter's route + `#<id>` (a cross-chapter section route, not a bare hash). */
-const liveAddresses = (pageSlug) => ({ chapterHref: (p) => chapterHref(p, pageSlug), sectionHref: (p, s) => sectionHref(p, s, pageSlug) });
+ *  (book-navigation.md, "One maker of a book's pages, built and live"): where the book's `hrefOf` says, the
+ *  `?[page&]chapter=<stem>` route, or on a built page's editor the chapter's page; and a section the owning chapter's
+ *  address + `#<id>` (a cross-chapter section link, not a bare hash). */
+const liveAddresses = (hrefOf) => ({ chapterHref: (p) => hrefOf(p.stem), sectionHref: (p, s) => hrefOf(p.stem, s.id) });
 
-/** Rewrite a rendered chapter's CROSS-chapter cross-reference hrefs (`#anchor` whose owning chapter ≠ this one) to
- *  the owning chapter's route + the anchor (`?[page&]chapter=<owning-stem>#<anchor>`) — the live analog
- *  of P1's `<stem>.html#anchor` rewrite, via the SAME shared `rewriteCrossPageHrefs`. A SAME-chapter cross-reference
- *  stays a bare `#anchor` (a pure in-page scroll). Done in the VIEW, never in renderLiveChapterContent
- *  (that stays bare — the parity target). Cross-references owned by NO chapter of this book (a cross-PAGE website cross-reference)
- *  are left bare for the website's own cross-page rewrite (resolveRefs) to handle. */
-function rewriteCrossChapterXrefs(html, currentOwnerId, model) {
+/** The live book's addresses for the book's step for a link to a place in another chapter (bookPlaceLinks), which the
+ *  compile writes on the chapter's tree: the owning chapter's address and the place (`hrefOf`: the route
+ *  `?[page&]chapter=<stem>#<place>`, the live counterpart of a built page's `<stem>.html#place`). #404 total ownership: a
+ *  registered target outside every chapter, or in a chapter with no part of its own, is the words before the first part,
+ *  on the cover, so its link is the cover's address and the place. renderLiveChapterContent, the parity target, writes
+ *  none of the book's.
+ * @param {string|null} current - the part the view shows (its id), or null for the cover
+ * @returns {(outer: ((place: string) => string|null)|null) => (place: string) => string|null}
+ */
+function liveBookLinks(current, model) {
   const byId = new Map(model.parts.map((p) => [p.id, p]));
-  return rewriteCrossPageHrefs(html, currentOwnerId, {
-    // #404 total ownership: a REGISTERED target outside every chapter is front-region content,
-    // owned by the cover — its href is the cover route + anchor (the front content renders
-    // there). A NON-registered anchor goes to the chapter that holds it when it is a place of the book (an authored
-    // `<a href=#place>`, spec-internal-links.md), and a note's way back to the chapter that marks the note (#793); otherwise
-    // it stays null → left bare (a cross-PAGE website cross-reference for resolveRefs, or a note's link, which stays).
-    // The one rule for a book's links (bookChapterOf), which a website's book follows as one page of its website.
-    ownerOf: (anchor) => {
-      const chapter = bookChapterOf(model, anchor);
-      if (chapter === undefined) return null;
-      return (chapter != null && byId.has(chapter)) ? chapter : COVER_STEM;
-    },
-    hrefFor: (owner, anchor) => {
-      if (owner === COVER_STEM) return `${coverHref(model.pageSlug)}#${anchor}`;
-      const owning = byId.get(owner);
-      return owning ? `${chapterHref(owning, model.pageSlug)}#${anchor}` : `#${anchor}`;
-    },
-  });
+  return bookPlaceLinks(model, current, (chapter, place) => model.hrefOf(byId.get(chapter)?.stem ?? null, place));
 }
 
 /** The "previous" and "next" links and arrows of one view of the live book, the cover (`page` null) or a part, by the
  *  book's reading order (bookPageLinks, toc.js; #960), the one helper the static build asks too (publish-pages.js
  *  pageLinks), so static≡live: a part's address is its route, the cover's is the cover route. */
-function livePageLinks({ parts, bookName, bookNav, pageSlug }, page) {
+function livePageLinks({ parts, bookName, bookNav, hrefOf }, page) {
   const { navBar, arrows } = bookPageLinks(parts, page, { cover: bookNav.cover, name: bookName, pageNavigation: bookNav.pageNavigation },
-    (p) => (p.cover ? coverHref(pageSlug) : chapterHref(p, pageSlug)));
+    (p) => hrefOf(p.cover ? null : p.stem));
   return { prevNext: navBar ? toHtml(navBar) : '', arrows: arrows ? toHtml(arrows) : '' };
 }
 
 export function renderLiveChapterView(model, idx, ctx) {
-  const { parts, bookName, bookNav, pageSlug } = model;
+  const { parts, bookName, bookNav, hrefOf } = model;
   const part = parts[idx];
 
-  const chapter = liveChapterPage(part, model, ctx);
-  const content = rewriteCrossChapterXrefs(chapter.html, part.id, model) + chapter.cited;   // the entries it cites, hidden after it
+  // Its links to places in other chapters written on its tree (liveBookLinks); the entries it cites, hidden after it.
+  const chapter = liveChapterPage(part, model, ctx, liveBookLinks(part.id, model));
+  const content = chapter.html + chapter.cited;
   // cover off → the masthead 'home' points at the first chapter (the landing), not the cover.
-  const home = { href: bookNav.cover ? coverHref(pageSlug) : chapterHref(parts[0], pageSlug), title: bookName };
-  const { rail, onThisPage } = railsHtml(bookRails(parts, part, home, bookNav, liveAddresses(pageSlug)));
+  const home = { href: hrefOf(bookNav.cover ? null : parts[0].stem), title: bookName };
+  const { rail, onThisPage } = railsHtml(bookRails(parts, part, home, bookNav, liveAddresses(hrefOf)));
   const { prevNext, arrows } = livePageLinks(model, part);
 
   // The files the chapter's words need, around it (withItsFiles), as on its built page (book-navigation.md, "What a
@@ -294,20 +287,20 @@ export function renderLiveChapterView(model, idx, ctx) {
  * @returns {string} the mounted cover view HTML (a `<div class="enscribe-layout…">`)
  */
 /** #404: the live cover's FRONT-region content — pre-first-part loose nodes rendered the same
- *  way the static cover renders them (frontPage, from the one compile of them), then
- *  cross-chapter cross-references rewritten with the COVER as the current owner (front→chapter cross-references route to
- *  the owning chapter; front→front stays a bare in-page anchor), and the files the cover's page carries (its theme,
+ *  way the static cover renders them (frontPage, from the one compile of them), its links to places written on its tree
+ *  with the COVER as the current owner (front→chapter links route to the owning chapter; front→front stays a bare in-page
+ *  anchor: liveBookLinks), and the files the cover's page carries (its theme,
  *  where the book has no such words). Neither when no ctx is supplied (older callers) — the cover stays byte-identical. */
 function renderLiveFrontLoose(model, ctx) {
   if (!ctx?.proc) return { html: '', files: NO_FILES, cited: '' };
-  const front = frontPage(model.frontLoose ?? [], { numbered: model.numbered, ...ctx });
-  return { html: front.html ? rewriteCrossChapterXrefs(front.html, COVER_STEM, model) : '', files: front.files, cited: front.cited };
+  const front = frontPage(model.frontLoose ?? [], { numbered: model.numbered, links: liveBookLinks(null, model), ...ctx });
+  return { html: front.html, files: front.files, cited: front.cited };
 }
 
 export function renderLiveCoverView(model, ctx) {
-  const { parts, bookTitle, bookName, bookNav, contents, pageSlug } = model;
-  const home = { href: coverHref(pageSlug), title: bookTitle, current: true };   // the cover's own link needs no name
-  const { rail } = railsHtml(bookRails(parts, null, home, bookNav, liveAddresses(pageSlug)));
+  const { parts, bookTitle, bookName, bookNav, contents, hrefOf } = model;
+  const home = { href: hrefOf(null), title: bookTitle, current: true };   // the cover's own link needs no name
+  const { rail } = railsHtml(bookRails(parts, null, home, bookNav, liveAddresses(hrefOf)));
   // #226: a `<config toc>` book renders its whole-book contents overview on the cover view —
   // the live counterpart of the separate-pages cover, structurally identical (static≡live),
   // differing only in href form: chapter → the `?chapter=<stem>` route, section → the owning
@@ -315,8 +308,8 @@ export function renderLiveCoverView(model, ctx) {
   // → '' → byte-identical.
   const contentsHtml = contents && parts.length > 0
     ? toHtml(buildContentsListing(parts, {
-        chapterHref: (p) => chapterHref(p, pageSlug),
-        sectionHref: (p, s) => sectionHref(p, s, pageSlug),
+        chapterHref: (p) => hrefOf(p.stem),
+        sectionHref: (p, s) => hrefOf(p.stem, s.id),
         title: contents.title,
         depth: contents.depth,
       }))
@@ -446,9 +439,10 @@ export function editedText(sources, name, here) {
  * @param {string} [opts.cover] - see buildLiveBook.
  * @param {string|null} [opts.here] - the book's folder from the project's top, from which the include chain compares
  *   names as read mode does (#1060; assembleMasterDocument).
+ * @param {Function|null} [opts.write] - see buildLiveBook.
  * @returns {{ rebuild: () => { numbered: object, file: object, model: object } }}
  */
-export function createIncrementalRebuilder({ masterSource, sources, proc, loadedSources = {}, pageSlug = null, masterName = '', readFallback = null, fileData = () => ({}), trailing, addresses, here = null, cover = COVER_PAGE_STEM }) {
+export function createIncrementalRebuilder({ masterSource, sources, proc, loadedSources = {}, pageSlug = null, masterName = '', readFallback = null, fileData = () => ({}), trailing, addresses, here = null, cover = COVER_PAGE_STEM, write = null }) {
   // Memoize parse by source string; return a CLONE so the cached tree stays pristine while
   // runSync mutates the assembled clones. Cache-miss == a source seen for the first time
   // (the edited chapter on each edit), so exactly one re-parse per edit.
@@ -493,7 +487,7 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
     const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loadedSources, ...fileData() } });   // a run file of its own (#973)
     tree.children = spliceBookInterstitial(tree.children, trailing);
     const numbered = proc.runSync(tree, file);
-    const model = buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName, cover });
+    const model = buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName, cover, write });
     return { numbered, file, model };
   }
 

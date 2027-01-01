@@ -16,6 +16,7 @@ import { escapeHtmlAttr } from '../../core/escape-html.js';
 import { buildSettingsPanel } from './settings-panel.js';
 import { pagePart } from './page-parts.js';
 import { MODES } from '../../master-document/live-edit-view.js';
+import { siteRoute } from '../../master-document/cross-page-links.js';
 
 // The shared 4-entity attribute escaper (#316/1-A), wrapped to keep the inline copy's null-safe
 // guard (escapeHtmlAttr coerces null→"null"; here an absent value — e.g. a missing brand icon — → "").
@@ -108,12 +109,13 @@ export function injectWebsiteNavStyles(doc) {
 // lists the group's child pages — the first cut is shallow, one level). <details>/<summary> OPEN on summary
 // click with no script (the CSS reveals the panel on `[open]`), so opening works identically on a static
 // page and in the live shell; the dropdown's small script (bindWebsiteDropdowns below: the hover, the outside
-// click and Escape) ships to both. data-less; the active mover keys on href.
-function topItemHtml(entry) {
+// click and Escape) ships to both. data-less; the active mover keys on href. `write`: where a page's link leads, as the
+// surface writes it (siteLinks, `write`).
+function topItemHtml(entry, write) {
   if (entry.kind === 'group') {
     const items = (entry.children || [])
       .filter((c) => c.kind === 'page')
-      .map((c) => `<a class="enscribe-site-dropdown-item" href="?page=${esc(c.slug)}">${esc(menuName(c))}</a>`)
+      .map((c) => `<a class="enscribe-site-dropdown-item" href="${esc(write({ slug: c.slug }))}">${esc(menuName(c))}</a>`)
       .join('');
     return (
       `<details class="enscribe-site-dropdown">` +
@@ -121,7 +123,7 @@ function topItemHtml(entry) {
       `<div class="enscribe-site-dropdown-panel">${items}</div></details>`
     );
   }
-  return `<a class="enscribe-site-nav-link" href="?page=${esc(entry.slug)}">${esc(menuName(entry))}</a>`;
+  return `<a class="enscribe-site-nav-link" href="${esc(write({ slug: entry.slug }))}">${esc(menuName(entry))}</a>`;
 }
 
 // A menu entry's words, where a name is needed (title.md, "Names where they are needed"): the label the menu writes for
@@ -136,16 +138,18 @@ function menuName(entry) {
  *  built from the tree's TOP LEVEL (groups → dropdowns) + the shell-actions corner (#392 — '' when
  *  the caller has no actions; `margin-left:auto` right-aligns it, the top-right corner). The brand is
  *  the site's `<meta>` made visible, so it carries the `<meta>`'s classes (`classes`): `.logo` there
- *  marks the icon as a one-colour mark, as on a picture of a page (render-quality RQ-FRM-S8, #829). */
-export function buildWebsiteTopBar({ title, icon, homeSlug, classes = [] }, entries, actions = '') {
+ *  marks the icon as a one-colour mark, as on a picture of a page (render-quality RQ-FRM-S8, #829). `write`: where a
+ *  link to a page leads, as the surface writes it: the live site's route (siteRoute), else the built site's address
+ *  from the page's depth (design-page-from-its-own-tree-1.md, step 4). */
+export function buildWebsiteTopBar({ title, icon, homeSlug, classes = [] }, entries, actions = '', write = siteRoute) {
   const iconHtml = icon ? `<img class="enscribe-site-brand-icon" src="${esc(icon)}" alt="" />` : '';
   const brandClass = ['enscribe-site-brand', ...classes].map(esc).join(' ');
   // A site with no title and no icon shows no name, and its bar holds no empty link (website.md): the name's place stays,
   // empty, so a folded bar keeps its corner at the right.
   const brand = title || icon
-    ? `<a class="${brandClass}" href="?page=${esc(homeSlug || '')}">${iconHtml}${esc(title || '')}</a>`
+    ? `<a class="${brandClass}" href="${esc(write({ slug: homeSlug || '' }))}">${iconHtml}${esc(title || '')}</a>`
     : `<span class="${brandClass}"></span>`;
-  const nav = (entries || []).map(topItemHtml).join('');
+  const nav = (entries || []).map((entry) => topItemHtml(entry, write)).join('');
   return `<header class="enscribe-site-header">${MENU_TOGGLE}${brand}<nav class="enscribe-site-nav" id="enscribe-site-menu">${nav}</nav>${actions}</header>`;
 }
 
@@ -159,7 +163,7 @@ const MENU_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentC
 const MENU_TOGGLE = `<button type="button" class="enscribe-site-menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="enscribe-site-menu">${MENU_SVG}</button>`;
 
 // Map the nav tree → buildList's {id, clean, children} shape: a page carries its slug as `id`
-// (→ an `<a href="?page=slug">`); a group has NO id (→ a non-link `<span>` label, the S2b affordance).
+// (→ a link to the page); a group has NO id (→ a non-link `<span>` label, the S2b affordance).
 function navToListEntries(entries) {
   return (entries || []).map((e) =>
     e.kind === 'group'
@@ -168,10 +172,10 @@ function navToListEntries(entries) {
   );
 }
 
-/** The left sidebar: the FULL nav tree via the #226 buildList (a page → a `?page=` link; a group →
- *  a non-link label with its children nested beneath). */
-export function buildWebsiteSidebar(entries) {
-  const list = buildList(navToListEntries(entries), (e) => [{ type: 'text', value: e.clean }], (e) => `?page=${e.id}`);
+/** The left sidebar: the FULL nav tree via the #226 buildList (a page → a link to it, written as the bar's are
+ *  (`write`); a group → a non-link label with its children nested beneath). */
+export function buildWebsiteSidebar(entries, write = siteRoute) {
+  const list = buildList(navToListEntries(entries), (e) => [{ type: 'text', value: e.clean }], (e) => write({ slug: e.id }));
   return `<nav class="enscribe-site-sidebar" aria-label="Site navigation">${toHtml(list)}</nav>`;
 }
 

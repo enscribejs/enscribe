@@ -127,10 +127,18 @@ export const ENSCRIBE_MINIPAGE_DEPTH     = 'enscribeMinipageDepth';
 // injects a `(slug, { empty, place }) => { href, label, said?, kind? } | { broken, label, said?, kind? }` function here
 // BEFORE a page renders (siteLinks, the one link layer); the compiler runs it over the in-memory hast
 // `<a data-page-slug>` markers just before serialization (resolvePageSlugLinksInTree), and says what it says at the link,
-// so the SAME mechanism serves every surface and no HTML is re-parsed. Its `href` is a `?page=` route, which each surface
-// writes as its own address (website.md, "One link layer, every surface"). Absent → the marker is left for a
-// (non-website) caller, byte-identical to a document with no website resolver.
+// so the SAME mechanism serves every surface and no HTML is re-parsed. Its `href` is the address the surface writes, a
+// `?page=` route on the live site, a built site's address on a built page (website.md, "One link layer, every
+// surface"). Absent → the marker is left for a (non-website) caller, byte-identical to a document with no website
+// resolver.
 export const ENSCRIBE_PAGE_LINK_RESOLVER = 'enscribePageLinkResolver';
+// A link to a place on another page, written on the page's tree beside a link to a page by its name
+// (design-page-from-its-own-tree-1.md, step 4; spec-internal-links.md, "A link to a place"): `(file) => (place) => href |
+// null`, asked with the run's file, whose places are the page's own (#920), and giving the address of each `#place`
+// another page holds, or null for one that stays. A book's pages give the book's (publish-pages.js, live-book.js), which
+// asks its website's for a place the book does not hold; a website's pages give the site's (siteLinks). Absent → every
+// `#place` stays as written.
+export const ENSCRIBE_PLACE_LINKS = 'enscribePlaceLinks';
 // A link to a place (spec-internal-links.md, "A link to a place"). ENSCRIBE_PLACES: the run's places, what a link `#place`
 // can land on: each chapter's, by the chapter's address (null outside every chapter, and for a page that has none), as
 // a Map of Maps, each place → its kind ('id' the author wrote, or 'address' made from a heading's words). The address

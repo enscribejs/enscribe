@@ -610,12 +610,27 @@ is emitted; the pipe-supplied title is discarded.
 
 **Where a title is written.** "Title goes in `<meta>` and should be able to have whatever characters you want
 in it, math, etc." (Ariel, 31 December; reply 36-9; `principles.md`, principle 10). A title in `<meta>` holds
-a formula today: the heading shows it, and the tab shows its plain words. A title is also taken from after
-the bar of `<article | …>` (above; its tab shows the file's name, #1136) and from a `<title>` at a file's top
-level (`title.md`, "Semantic intent"). Whether each is a second spelling to take out, or a title the author
-wrote that the page must show (`principles.md`, principle 1), is not ruled yet. The `title="…"` setting on
-`<meta>` goes: a title is always written as a `<title>` tag (Ariel, 31 December: "Yes"; reply 36-10). *Not
-yet:* `<meta title="…">` is accepted, and gives the page its title.
+a formula today: the heading shows it, and the tab shows its plain words. Where a title is written was ruled
+that evening (Ariel, 31 December, 18:44 to 18:47; reply 36-13; `title.md`, "Semantic intent"):
+
+- A file's title is the `<title>` tag in its title block, and a part's title is its heading's words ("H1: Yes").
+- A title needs a `<meta>` block ("I'm leaning "no". Require a meta block."): a `<title>` outside it is printed as
+  typed, with a warning.
+- The kind of a document is the first word of its `<meta>`, `<meta book>`, and `<meta type=book>` means the same.
+  There are no `<article>` or `<book>` blocks, so `<article | …>` goes ("If document type is set in meta, then
+  there is no need for an `<article>` tag.").
+- Where two places give a title, the second is printed as plain text, with a warning ("The second title would
+  appear as plain text and there would be a warning.").
+- A `#` heading on the first line of a chapter's own file is not its title ("Agree. Don't do what quarto done.").
+  The code already reads it so: such a chapter's tab shows its file's name.
+- The `title="…"` setting on `<meta>` goes (Ariel, 31 December: "Yes"; reply 36-10).
+
+*Not yet* (session 42 builds these):
+- A `<title>` at a file's top level, outside its `<meta>`, becomes the file's title, with no warning.
+- `<article | …>` gives the title ("Title-after-pipe", above); its tab shows the file's name (#1136).
+- `<meta book>` does not set the kind: the document is read as an article, and its `<chapter>` is an unknown tag.
+- A second `<title>` in the title block is shown under the first, as a second heading, with a run warning.
+- `<meta title="…">` is accepted, and gives the page its title.
 
 **Region classification:** Each root child is assigned to one of four buckets:
 
@@ -877,7 +892,7 @@ and every book-part has one (§3.7, #246). `numberSections` finds it by the
 element's registry type (`section` or `book-part`) and its id, whatever the
 id's form, and **registers nothing itself**. So an element's id is declared
 once: a chapter or an appendix with a plain id such as `#intro` raises no
-`registry:duplicate-id` warning (#505). Emission is one
+`ids:duplicate-id` warning (#505). Emission is one
 mechanism: the number is real DOM content, a
 `<section-number>` prepended in `schemaDispatch` (HTML), and
 a `<label>` before `<title>` in JATS — `<sec><label>` for sections and
@@ -1172,9 +1187,11 @@ read.
 **Warnings (always both channels).** Every warning `buildCitationIndex` raises goes through one
 local helper. The helper pushes the page warning (`libraryError` → `__library-error`,
 injected at the top of the body) and makes a run warning (`file.message`) with the same sentence, which
-`libraryErrorText` (`handlers/cite.js`) composes for both channels. A key defined twice is
-said by the helper's second half alone: the later definition wins, and nothing on the page
-needs fixing. The warnings are:
+`libraryErrorText` (`handlers/cite.js`) composes for both channels. What is given again — a
+citation key, a library file, a library's label — is said through `core/first-stands.js`: the
+first stands (`principles.md`, "The same thing defined twice"). A key and a file get a run
+warning only, since nothing on the page needs fixing; a label gets a page warning too. The
+warnings are:
 
 | Case | Page sentence | Rule |
 |---|---|---|
@@ -1182,7 +1199,9 @@ needs fixing. The warnings are:
 | some entries unread, some loaded | `library source "<src>": N entries could not be read and were skipped (lines …); M entries loaded` | `library:partial-load` |
 | an accepted format with no citation-js parser (`endnote-xml`) | `<library> format "<f>" is accepted but not yet supported …` | `library:unwired-format` |
 | a `<library>` outside a `<data>` block, at body level (one in a `<config>`, a `<meta>` or a box is not read as a tag: the reader says so, `shorthand-syntax.md`, "What each place reads") | the #410 misplacement sentences | `library:misplaced` |
-| a citation key defined more than once (last-wins): said in the run only, with no page block (`principles.md`, "The same thing defined twice") | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
+| a citation key defined again, in its own library or another: the first definition stands, and each later one is not used; said in the run only | `duplicate citation key "<k>" within "<src>" — the first stands, and this one is not used` (inline: `within the inline <library>`), or `… in another <library> — first declared at <place>; …` | `library:duplicate-key` |
+| one library file given again: the first is read, the later is not; said in the run only, once for the file | `duplicate library file "<src>" — first declared at <place>; the first stands, and this one is not used` | `library:duplicate-file` |
+| one label on two libraries: the first keeps it, the later is read without it; a page warning and a run warning | `duplicate library label "#<label>" — first declared at <place>; the first stands, and this one is read without it` | `library:duplicate-label` |
 | the merged entries cannot be built into one `Cite` | `could not merge the libraries' entries: <reason>` (the index is then set with no entries) | `library:load-failed` |
 
 The partial block carries `partial: true`, so that its sentence does not say "could not
@@ -1220,7 +1239,7 @@ open #24 question. See `DESIGN.md` §"The two axes: host and language".
 **Merging:** Multiple `<library>` nodes are parsed into separate `Cite`
 instances, then their `.data` arrays are concatenated and a new merged `Cite`
 instance is built from the combined CSL-JSON. A citation key defined more than once
-is last-wins, with a page warning per collided key.
+keeps its first definition, and the run says each later one (the table above).
 
 **Output:** `file.data.enscribeCitations`:
 
@@ -1489,31 +1508,25 @@ setting: the element's switch and its id decide them.
 findable by id via `registry.findByLabel()` for cross-references (e.g.,
 `<xref @sec:intro>`), without assigning sequential numbers.
 
-**Duplicate authored ids (#403):** an authored id that registers twice — a colon
-id colliding across types (the id index is cross-type), a plain id within its
-type — is a **warned last-wins**: the render is deterministic (the last
-declaration wins; references resolve to it, nothing is dropped) and the build
-says so — one `registry:duplicate-id` warning per duplicate through the #402
-diagnostics seam, about the later declaration's tree node and naming the first
-origin's position when known. When the first declaration stands in another file
-(a chapter's, an included file's, or the master's), the message names that file
-before its line, as every message names a file (`delivery-modes.md`,
-"Diagnostics"; #619). The message keeps the first declaration's place beside
-its words, and each channel names that file as it names the message's own
-(`delivery-modes.md`, "A message names its own file"; #1074): "first declared
-at book/ch1.emd:7:1" in the terminal for `enscribe build book/master.emd`, and
-"first declared at ch1.emd:7:1" in the page's record. Being about the node,
-the warning names the node's line in the command line, and in a document written
-in HTML the library hands the
-node's element to the browser's console (`ehtml-spelling.md`, "Messages"). The
-detection lives in the shared registry's `assign()` (one sink wired by
-`ensureRegistry`, so every registerable — sections, figures/tables/equations,
-notes, code, book-parts, and any future `assign` caller — gets the one policy
-with no per-plugin wiring). A page of a website does not yet: its read-through
-registry has no sink ([#927](https://github.com/enscribejs/enscribe/issues/927)).
-Duplicate citation keys (library-load) and duplicate data-store ids (asset-load) are
-said the same way, in the run only: the later definition wins, and the page carries no
-page warning (`principles.md`, "The same thing defined twice"). The website site-registry merge (cross-page
+**An id given twice (#403; reply 40-117):** where the author gives one id to two elements of the page,
+the first keeps it, and the later is shown without it, with a page warning where it stands and a run
+warning (`principles.md`, "The same thing defined twice"; Ariel: "Reusing an id is an actual error"). The
+walk of the heading addresses decides it (step 5.8, `heading-addresses.js`, `markLaterIds`), since it meets
+every id of the document, those in a table's cells and a box's words included, and runs before numbering:
+so the registry never meets an id twice, and references resolve to the first element. What a `<data>`
+block defines has a book of its own (the library reader's, the data store's). The page warning is the
+parser's own error node, drawn `??tag: <fig> — …??`; the run warning, `ids:duplicate-id`, is about the
+later element's tree node and names where the first is, through `core/first-stands.js`. When the first
+stands in another file (a chapter's, an included file's, or the master's), the words name that file
+before its line, as every message names a file (`delivery-modes.md`, "Diagnostics"; #619). The message
+keeps the first one's place beside its words, and each channel names that file as it names the
+message's own (`delivery-modes.md`, "A message names its own file"; #1074): "first declared at
+book/ch1.emd:7:1" in the terminal for `enscribe build book/master.emd`, and "first declared at
+ch1.emd:7:1" in the page's record. Being about the node, the warning names the node's line in the
+command line, and in a document written in HTML the library hands the node's element to the browser's
+console (`ehtml-spelling.md`, "Messages"). A page of a website is checked in its own run. Duplicate
+citation keys (library-load) and duplicate data-store ids (asset-load) keep their first definition too,
+and only a run warning says so (`principles.md`, "The same thing defined twice"). The website site-registry merge (cross-page
 anchors) and pinned page slugs have their own collision story in the website
 assembly layer.
 
@@ -1880,7 +1893,8 @@ until we implement paged output. Then notes can be collected at the bottom of a 
 - **A note the author places `foot`** (`position=foot`, or its other name `placement=foot`) is the one
   input that gives a list elsewhere. It is listed at the end of the top-level section it stands in,
   whether a `#` heading or a `<section>` tag made the section; a note in a deeper section joins the list
-  of its top-level section. With paged output, a `foot` note is to stand at the foot of its page
+  of its top-level section. It keeps that list until Enscribe makes paged output (Ariel, 31 December,
+  evening: "M1: Yes."; reply 36-12). With paged output, a `foot` note is to stand at the foot of its page
   (#164).
 - **Nothing else gives a list at the end of a section.** A note with no place written, the note sign
   `<^ …>`, and a note placed `end` or `margin` all go to the one list. The article's default

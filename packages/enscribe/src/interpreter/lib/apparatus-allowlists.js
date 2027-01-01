@@ -253,6 +253,12 @@ export function isBooleanConfigKwarg(key) {
 // only — never an in-document flag (Ariel's #401/#403 clarification: this family is
 // presentation config, not content).
 
+/** Whether a setting takes any word (`citation-style`, `toc-title`): the check of a value accepts each. */
+export const isConfigFreeValued = (key) => { const entry = CONFIG_KWARGS.get(key); return entry?.type === 'valued' && !entry.accepts; };
+
+/** The words a setting takes, as the run says them (readRunSettings, config-helpers.js). */
+export const acceptedValueWords = (key) => (CONFIG_KWARGS.get(key)?.type === 'boolean' ? 'true or false' : describeAccepted(CONFIG_KWARGS.get(key) ?? {}));
+
 /** Human wording of a spec's accepted values, for the warning text. */
 function describeAccepted(entry) {
   if (entry.type === 'boolean') return 'true or false (or the flag with its sign)';

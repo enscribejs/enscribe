@@ -669,20 +669,20 @@ export function run_tests() {
     console.log('PASS: #1094 — a stray $$ in a main file loses no chapter or part put together after it; a one-file document is still read again (#1049)');
   }
 
-  // ── A strict mode given to the pipeline reaches the parts put together (readPage's strictMode) ───────────────
-  // A library caller can give the pipeline a strict mode (`pipeOpts.strictMode`), which wins over the document's own
+  // ── A strict mode given to the pipeline reaches the parts put together (the run's strict-mode) ───────────────
+  // A library caller can give the pipeline a strict mode (`settings: { 'strict-mode': … }`), which wins over the document's own
   // (strict-mode.md). The one reading settles it as it reads the document, so an included part is read in it too.
   {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-strict-option-'));
     writeFileSync(join(dir, 'part.emd'), 'The part says *kept as written*.\n');
     const article = '<meta type=article>\n<title | Terns>\n</meta>\n\nThe main file says *also as written*.\n\n<include src=part.emd />\n';
-    const strictHtml = String(renderArticleFile({ value: article, path: join(dir, 'terns.emd') }, { strictMode: 'sigil' }));
+    const strictHtml = String(renderArticleFile({ value: article, path: join(dir, 'terns.emd') }, { settings: { 'strict-mode': 'sigil' } }));
     assert.ok(strictHtml.includes('*kept as written*') && strictHtml.includes('*also as written*'), 'a strict mode given to the pipeline reads the main file and the part in it');
     assert.ok(!/<(em|i)>kept as written/.test(strictHtml), 'the part is not read as Markdown');
     const plainHtml = String(renderArticleFile({ value: article, path: join(dir, 'terns.emd') }));
     assert.ok(/<(em|i)>kept as written/.test(plainHtml), 'with no strict mode the part reads its Markdown, as before');
     rmSync(dir, { recursive: true, force: true });
-    console.log("PASS: a strict mode given to the pipeline reaches the parts put together (readPage's strictMode)");
+    console.log("PASS: a strict mode given to the pipeline reaches the parts put together (the run's strict-mode)");
   }
 
   // Where the designs meet (reply 39-100: "If the table data or references list is in a file"): the library is a file in

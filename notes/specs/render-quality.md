@@ -1194,7 +1194,7 @@ and its definition hoists to the note list, like any other.
 - **`RQ-NOTE-S2`** — `sup[data-note-id]` renders a small sans superscript in the
   link colour with `cursor: pointer`; `.note-backref` renders muted.
 
-**Margin render (#33).** `note-position=margin` (the `notePosition` option or
+**Margin render (#33).** `note-position=margin` (the run's `note-position` setting or
 `<config note-position=margin>`) is a display-only mode: each numbered note's
 rendered body is copied into a `<sidenote>` after its in-text marker and floated
 into a margin column (the document element is marked

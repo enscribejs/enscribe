@@ -149,7 +149,9 @@ a new warning, or after which a script that calls the package must change.
 | A missing file was said in several ways: "no such file or directory", "HTTP 404 Not Found" | Every message says `file not found` or `folder not found`. | Change a script that matches the old words. |
 | `--pandoc-time` took any whole number above zero | It takes a whole number of seconds from 1 to 86400. | Give at most 86400. |
 | A picture whose path climbs out of the output's folder (`../../pics/a.png`) was written outside it | It is not copied, and the run names it. | Keep pictures inside the project's folder. |
+| `--theme tufte`, with a space; on a website, `--theme` reached no page | A setting on the command line is written `--name=value`, with the name and the values of `<config>`: `--theme=tufte`, `--number-sections=true`. It wins over every file, on every page of a book or a website. `--theme tufte` is said, and applies no theme. | Write `--theme=tufte`. |
 | **For code that uses the library** | | |
+| `buildEnscribePipeline({ theme, notePosition, strictMode })` | Gone. A program gives the run's settings by their `<config>` names: `settings: { theme: 'tufte', 'note-position': 'margin', 'strict-mode': 'sigil' }`, which win over the document's. `readPage` takes no `strictMode`: it asks the pipeline. | Write the settings under their `<config>` names. |
 | `renderLiveArticleEditView`, `renderLiveChapterEditView`, `renderLiveChapterPreviewBody`, `enscribeListStructuring` and `ENSCRIBE_SOURCE_HANDLERS` from `@enscribejs/enscribe`; `readTableData`, `parseTableData`, `buildTableBodyHast` (`…/interpreter/handlers/table`); `FRAMEABLE_LIFTABLE`, `getFrameableLiftSpec`, `isFrameableLiftable` (`…/core/frameable-elements`); `booleanValuesOf`, `configValueSpellings` (`…/interpreter/lib/config-options-doc`) | Gone. | Remove the import. |
 | The shell writers' `headExtra` option; `composeWebsiteShellPage`'s `playgroundHref`; `collectDslNames`' second argument; `loadRows`' `complete` option (`@enscribejs/ehtml/interchange`) | Gone. `loadRows` holds every converter to its whole table. | Remove them from the call. |
 | `…/interpreter/plugins/ref-resolution`, `enscribeRefResolution`, `…/core/ref-prefixes`, `harvestCrossRefRegistry`, `ENSCRIBE_CROSSREF_REGISTRY` | `…/interpreter/plugins/xref-resolution`, `enscribeXrefResolution`, `…/core/xref-prefixes`, `harvestXrefRegistry`, `ENSCRIBE_XREF_REGISTRY` | Rename them. |
@@ -574,6 +576,7 @@ a new warning, or after which a script that calls the package must change.
 - `enscribe lift` and `lower` write a setting whose value ends in `/` in quotation marks, `width="a/"`, so a box written over lines keeps its words. They wrote it bare, `<aside width=a/>`, which reads as a box that closes itself: the box came back empty, and its paragraphs stood after it.
 - `enscribe lift`, `lower` and the Pandoc export read words indented inside a tag as words, not as code; `lift` keeps an indented `<aside>` body, and a `<table md>` in it, as written.
 - Enscribe installs semver 7.8.6 and reads HTML with parse5 8.1.1, which mend two security advisories. In 0.5.1, two low surrogates in a row, which only the editor or a script can pass, stopped a render or broke a formula.
+- A document setting can be given for one build as `--name=value`, with the name and the values it has in `<config>`: `enscribe render paper.emd --number-sections=true --theme=tufte`. It wins over every file, on a page, on every page of a book built as pages and on every page of a website. A word the setting does not take, a setting's name with no `=`, and `--theme tufte` with a space are said, and not used. In 0.5.1, only `--theme` was given so, with a space, and it reached no page of a website. The settings do not reach a live folder or a page built as one file yet, and the build says so.
 
 ### For code that uses the library
 
@@ -614,6 +617,7 @@ a new warning, or after which a script that calls the package must change.
 
 Install it, or update to it, with `npm install -g @enscribejs/cli`. It needs what 0.5.0 needs: Node.js 22
 or later, and Pandoc 3.10 or later to import and export.
+- `buildEnscribePipeline` takes the run's settings as `settings`, by their `<config>` names; the options `theme`, `notePosition` and `strictMode` are gone, and so is `readPage`'s `strictMode`, which the page's reading now asks the pipeline for. `settingAt` asks the run's settings (`ENSCRIBE_RUN_SETTINGS`) first; `readRunSettings` and `runSettingOf` (`…/interpreter/lib/config-helpers`) read them. The message `theme:unknown` is gone: an unknown theme given to the run is said as `settings:not-used`.
 
 ### New
 

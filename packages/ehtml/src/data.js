@@ -1626,6 +1626,11 @@ const _book_part = Object.freeze({
           "notes": "Body content sits as direct children of <book-part> after <meta>.",
         },
         {
+          "element": "title",
+          "required": false,
+          "notes": "A part's title and subtitle as an author writes them in its words, beside its <meta>; the gate moves them\ninto the part's <meta> (interpreter.md §3.3.5; shape-tokens.md, \"What a holder names\").\n",
+        },
+        {
           "element": "subtitle",
           "required": false,
         },
@@ -4082,6 +4087,11 @@ const _glossary = Object.freeze({
           "multiple": true,
         },
         {
+          "element": "title",
+          "required": false,
+          "notes": "Written by an author in the holder's own words, with the rest of its title block (a subtitle, an author, a\n<meta>); the gate moves them into the holder's title block (interpreter.md §3.3.5; shape-tokens.md, \"What a\nholder names\").\n",
+        },
+        {
           "element": "subtitle",
           "required": false,
         },
@@ -4108,9 +4118,9 @@ const _glossary = Object.freeze({
         "notes": "A glossary with two entries. Each <glossary-entry> uses <dt>/<dd>\nfor its term and definition (the same shapes <dl> uses), wrapped\nin the entry's own envelope for cross-reference / styling.\n",
       },
       {
-        "source": "<meta type=book>\n<title | A Book>\n</meta>\n\n<chapter | Origins>\n\nText.\n\n<glossary #gl:terms>\n<meta>\n<title | Glossary of Terms>\n</meta>\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n</glossary>\n",
+        "source": "<meta type=book>\n<title | A Book>\n</meta>\n\n<chapter | Origins>\n\nText.\n\n<glossary #gl:terms>\n<title | Glossary of Terms>\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n</glossary>\n",
         "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\">\n      <book-title><h1>A Book</h1></book-title>\n    </title-block>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title><h2>Origins</h2></book-part-title>\n      </title-block>\n      <p>Text.</p>\n    </book-part>\n  </book-body>\n  <book-back>\n    <book-part id=\"gl:terms\" book-part-type=\"glossary\">\n      <title-block>\n        <book-part-title><h2>Glossary of Terms</h2></book-part-title>\n      </title-block>\n      <glossary-entry id=\"term:alpha\">\n        <dt>Alpha</dt>\n        <dd><p>The first letter.</p></dd>\n      </glossary-entry>\n    </book-part>\n  </book-back>\n</book>\n",
-        "notes": "In a book a glossary is a book part, placed in the back matter, and it\nstill holds its entries: what its long form encloses is its body, as in\nan article, except a phrase alone, which is its title. A <meta> among\nthe entries holding its <title> gives its title too, and so does\n`<glossary | Glossary of Terms>` followed by its entries. With none of\nthese it has no title.\n",
+        "notes": "In a book a glossary is a book part, placed in the back matter, and it\nstill holds its entries: what its long form encloses is its body, as in\nan article, except a phrase alone, which is its title. A <title> among\nthe entries is its title too, and so is `<glossary | Glossary of Terms>`\nfollowed by its entries. With none of these it has no title.\n",
       },
     ],
     "interpreter_strategy": "schema",
@@ -6532,6 +6542,11 @@ const _section = Object.freeze({
           ],
         },
         {
+          "element": "title",
+          "required": false,
+          "notes": "Written by an author in the holder's own words, with the rest of its title block (a subtitle, an author, a\n<meta>); the gate moves them into the holder's title block (interpreter.md §3.3.5; shape-tokens.md, \"What a\nholder names\").\n",
+        },
+        {
           "element": "subtitle",
           "required": false,
         },
@@ -6813,6 +6828,11 @@ const _sub_section = Object.freeze({
           ],
         },
         {
+          "element": "title",
+          "required": false,
+          "notes": "Written by an author in the holder's own words, with the rest of its title block (a subtitle, an author, a\n<meta>); the gate moves them into the holder's title block (interpreter.md §3.3.5; shape-tokens.md, \"What a\nholder names\").\n",
+        },
+        {
           "element": "subtitle",
           "required": false,
         },
@@ -7031,6 +7051,11 @@ const _sub_sub_section = Object.freeze({
             "block",
           ],
           "notes": "Sub-sub-sections do not contain further nested section levels. Depth\nbottoms out at three. Documents requiring deeper nesting should\nreorganize their structure or extend the depth ladder explicitly.\n",
+        },
+        {
+          "element": "title",
+          "required": false,
+          "notes": "Written by an author in the holder's own words, with the rest of its title block (a subtitle, an author, a\n<meta>); the gate moves them into the holder's title block (interpreter.md §3.3.5; shape-tokens.md, \"What a\nholder names\").\n",
         },
         {
           "element": "subtitle",

@@ -185,14 +185,14 @@ function ownPartsNamedBy(spec) {
 }
 
 /**
- * Where a tag may stand, by what its entry records: its own `source_position` (and `shows_as`), else a section on the
- * outline ladder; else null. The vocabulary records no kind yet for a tag with neither (a box, a figure, `<code>`, a
+ * Where a tag may stand, by what its entry records: its own `source_position` (and `shows_as`; `none`, in no place, for a
+ * tag Enscribe makes), else a section on the outline ladder; else null. The vocabulary records no kind yet for a tag with neither (a box, a figure, `<code>`, a
  * list, #597; `<code>` also renders a listing from `src=`, so it is not placed in a line, #483): no state refuses it by
  * its kind, and it is read in any tag's words, as `tagKind` gives the content-model check no kind for it.
  */
 function placeOf(tag) {
   const spec = VOCABULARY[tag];
-  if (spec?.source_position === 'top' || spec?.source_position === 'named') return spec.source_position;
+  if (spec?.source_position === 'top' || spec?.source_position === 'named' || spec?.source_position === 'none') return spec.source_position;
   if (spec?.source_position === 'inline') return spec.shows_as === 'block' ? 'block' : 'inline';
   return OUTLINE_LADDER.has(tag) ? 'section' : null;
 }
@@ -210,10 +210,13 @@ const REGIONS = [
   ...BOOK_PART_ELEMENTS,
 ];
 
+/** Whether a tag is a part of a document's outline, whose words follow it at the top of a file: a section, a book's part,
+ *  a glossary. */
+const dividesTheOutline = (tag) => placeOf(tag) === 'section' || BOOK_PART_ELEMENTS.includes(tag);
+
 /** What a tag's words become, where they become a document of their own: a minipage's sealed sub-document, a website's
- *  menu's pages, the document an `<article>` or a `<book>` written as a tag holds (`shape-tokens.md`, "Words that are a
- *  document of their own"). */
-const WORDS_A_DOCUMENT = new Set(['sealed-subdocument', 'pages', 'document']);
+ *  menu's pages (`shape-tokens.md`, "Words that are a document of their own"). */
+const WORDS_A_DOCUMENT = new Set(['sealed-subdocument', 'pages']);
 
 /** For each tag placed `named`, the entries that name it (what a holder names). */
 const HELD_BY = (() => {
@@ -228,6 +231,17 @@ const HELD_BY = (() => {
   return by;
 })();
 
+/**
+ * The parts the top of a file reads (shorthand-syntax.md, "What each place reads"): the regions of a document, the markers
+ * of its outline and its stores, and what each names, but a part allowed once that a marker names (a `<title>`, a
+ * `<subtitle>`): that is the marker's title block's, written in its own `<meta>` (title.md, "A title is written in one
+ * place"; reply 107 to session 42, question 3), so after the marker's tag at the top it is not read. In a marker's own
+ * words, written closed around them, the marker names it, and it is read there (#621).
+ */
+let namedAtTop = null;
+const namedAtTopOnce = () => (namedAtTop ??= new Set([...REGIONS, ...REGIONS.flatMap((region) => [...partsNamedBy(VOCABULARY[region])]
+  .filter((part) => !(dividesTheOutline(region) && VOCABULARY[ENTRY_OF.get(part) ?? part]?.occurs === 'once')))]));
+
 /** The vocabulary's facts the reader's states read (parser/reader-states.js, ReaderPlaces), and each authoring
  *  directive's place from its table (core/directives.js; shorthand-syntax.md, "Authoring directives"): a directive is
  *  no vocabulary entry, and holds nothing, names nothing and excludes nothing. */
@@ -239,11 +253,14 @@ export const READER_PLACES = Object.freeze({
   excludes: (holder) => new Set(VOCABULARY[holder]?.content?.excludes ?? []),
   heldBy: (tag) => HELD_BY.get(tag) ?? [],
   ownDocument: (holder) => WORDS_A_DOCUMENT.has(VOCABULARY[holder]?.content?.becomes),
-  namedAtTop: new Set([...REGIONS, ...REGIONS.flatMap((region) => [...partsNamedBy(VOCABULARY[region])])]),
+  // Made when first asked: the outline's markers are known further down this module.
+  get namedAtTop() { return namedAtTopOnce(); },
   holdsWordsOnly: (holder) => { const kinds = allowedKinds(holder); return kinds !== null && !kinds.has('block'); },
   takesLabel: (tag) => Boolean(VOCABULARY[tag]?.id_prefix),
   once: (tag) => VOCABULARY[tag]?.occurs === 'once',
-  divides: (tag) => placeOf(tag) === 'section' || BOOK_PART_ELEMENTS.includes(tag),
+  countsAs: (tag) => VOCABULARY[tag]?.counts_as ?? tag,
+  writtenAs: (tag) => VOCABULARY[tag]?.written_as ?? null,
+  divides: (tag) => dividesTheOutline(tag),
   holdsPages: (holder) => VOCABULARY[holder]?.content?.becomes === 'pages',
 });
 

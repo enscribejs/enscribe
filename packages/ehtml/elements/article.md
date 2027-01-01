@@ -169,7 +169,8 @@ The structuring makes the `<article>` around a document from its `<meta>`, and a
 no `<article>` or `<book>` blocks (Ariel, 31 December 2026, 18:47: "If document type is set in meta, then there is no
 need for an `<article>` tag."). No place reads an `<article>` (`source_position: none`; `shape-tokens.md`, "Where an
 element sits"): the reader shows every one an author writes as typed where it stands, at the top of a file and in any
-tag's words, a quotation, a list item, a line of text or a box, and the run says it in one sentence, at the tag:
+tag's words, a quotation, a list item, a line of text or a box, and the run says it in one sentence, at the tag (but
+in a box, below):
 `article — not read; shown as typed. Write <meta article> instead.` (kind `enscribe:not-read`; the entry's `written_as`;
 reply 106 to session 42, and design-typed-in-the-reader-1, accepted in reply 111). So it is however the tag is written:
 
@@ -182,9 +183,11 @@ reply 106 to session 42, and design-typed-in-the-reader-1, accepted in reply 111
   section, and a chapter inside a `<book>` … `</book>` is the book's chapter. The closer says nothing of its own. Before,
   the words were read inside the shown tag, so such a chapter was none of the book's; and before that, they were taken
   as the title, and lost where the `<meta>` gave one.
-- `<article>` anywhere else (in a tag's words, a quotation, a list item, a line of text, a box): the same sentence.
-  Before, one at the top of a file was said in another sentence than one elsewhere (`meta:kind-outside` at the top,
-  "An `<article>` stands at the top of a file" elsewhere), and one in a box was not said.
+- `<article>` anywhere else (in a tag's words, a quotation, a list item, a line of text): the same sentence. Before,
+  one at the top of a file was said in another sentence than one elsewhere (`meta:kind-outside` at the top, "An
+  `<article>` stands at the top of a file" elsewhere).
+- `<article>` in a box (`<minipage>`): shown as typed, but the run does not say it, because a box's words are read in a
+  run of their own, whose warnings are lost, as every sentence the reader says there is (#958).
 
 An `<article>` gives the document no title: a title is written in its `<meta>` and only there (`title.md`, "A title is
 written in one place"). Its kind is `<meta>`'s first word or its `type=`: `<meta article>`, `<meta type=article>`, or

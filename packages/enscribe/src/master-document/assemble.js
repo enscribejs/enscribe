@@ -38,9 +38,8 @@ import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { endsABookPart } from '../interpreter/lib/back-matter.js';
 import {
-  SECTION_TAGNAMES, titleOfMeta, titlesOutsideMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, secondTitleOfAPart, SECOND_TITLE_OF_A_PART_RULE,
+  SECTION_TAGNAMES, titleOfMeta, secondTitleOfAPart, SECOND_TITLE_OF_A_PART_RULE,
 } from '../interpreter/lib/section-kinds.js';
-import { markAsTyped } from '../core/as-typed.js';
 import { titleBlockOf } from '../interpreter/lib/classify-doc-type.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
 
@@ -336,15 +335,8 @@ function loadFileBody(src, chain, ctx, structural) {
     body.push(node);
   }
   // A part's file titles it in its <meta> and only there (title.md, "A title is written in one place"; master-document.md,
-  // "Title precedence"): a <title> at its top level, outside the <meta>, one an include of it brings there among them
-  // (an include is read as if typed where it stands), is shown as typed where it stands, and the run says so. A file
-  // that is no part's (an include's) is its including file's: the titles it brings are found there.
-  if (structural) {
-    for (const title of titlesOutsideMeta(body, isBookPartEntry)) {
-      markAsTyped(title);
-      ctx.warn(TITLE_OUTSIDE, title.position, TITLE_OUTSIDE_RULE);
-    }
-  }
+  // "Title precedence"): the reader, reading the file, shows a <title> at its top level, outside the <meta>, as typed and
+  // says so, as in any file (shorthand-syntax.md, "What each place reads").
   return { body, metaTitle: own?.words ?? '', typedTitle: own ? () => own.typed(text) : null };
 }
 
@@ -376,9 +368,11 @@ function fileTitle(meta, ctx) {
   if (!words) return null;
   const title = titleOfMeta({ content: words });
   if (!title) return null;
-  // A <title> in the <meta>: the tag itself, marked to be shown as typed (its words are still as typed here), at the
-  // <meta>'s place in the file, on a line of its own.
-  return { words: wordsOfTitle(title.content), typed: () => ({ type: 'paragraph', children: [markAsTyped({ ...title, position: meta.position })], position: meta.position }) };
+  // A <title> in the <meta>: the tag as written in the file, shown as typed at the <meta>'s place, on a line of its own;
+  // where the <meta>'s words were read from a string of their own, their places are that string's, so the tag is its
+  // words in the pipe form.
+  const typedTitle = (text) => (meta.contentRead && title.position ? text.slice(title.position.start.offset, title.position.end.offset) : `<title | ${plainWords(title.content ?? [])}>`);
+  return { words: wordsOfTitle(title.content), typed: (text) => typedLine(typedTitle(text), meta.position) };
 }
 
 // A title tag's words, as the pipe's are read: text with its ASCII ends trimmed (titleWords), or the list of text and the
@@ -543,12 +537,15 @@ function placementPlaceholderNode(message) {
 }
 
 // A tag that has no meaning where it stands, shown as its characters (Ariel, 31 December 2026: "Tags are printed in plain
-// text possibly with a warning."): the text of the file it was read from, from its first character to its last, and its
-// place. The page shows it as a paragraph, as typed (shownAsTypedHandler); an export writes its words.
+// text possibly with a warning."): the text of the file it was read from, from its first character to its last, at its
+// place, as the reader shows a tag it does not read (shorthand-syntax.md, "What each place reads"): a paragraph of a text
+// marked shown as typed, which the page, the exports and `lift` write as its characters.
 function shownAsTypedNode(node, text) {
-  const typed = text.slice(node.position?.start?.offset ?? 0, node.position?.end?.offset ?? 0);
-  return { type: 'enscribeTag', tagname: '__shown-as-typed', kwargs: {}, content: [{ type: 'text', value: typed }], position: node.position };
+  return typedLine(text.slice(node.position?.start?.offset ?? 0, node.position?.end?.offset ?? 0), node.position);
 }
+
+/** A paragraph holding one text shown as typed, at a place. */
+const typedLine = (value, position) => ({ type: 'paragraph', children: [{ type: 'text', value, data: { shownAsTyped: true } }], position });
 
 function stripSrc(kwargs) {
   if (!kwargs) return {};

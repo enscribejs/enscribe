@@ -129,7 +129,8 @@ export async function run_tests() {
       };
       const headings = (html) => [...html.matchAll(/<h1>([^<]*)<\/h1>/g)].map((m) => m[1]);
       const secondSaid = (said) => said.match(/second <title>/g)?.length ?? 0;
-      const outsideSaid = (said) => said.match(/a <title> outside <meta> is no title, so it is shown as typed/g)?.length ?? 0;
+      // The reader says it, as it reads the file (design-typed-in-the-reader-1): a <title> at the top of a file is not read.
+      const outsideSaid = (said) => said.match(/title — not read at the top of the file; shown as typed/g)?.length ?? 0;
       const typed = (html, words) => html.includes(`&#x3C;title | ${words}>`);
       const top = page('top');
       assert.deepEqual(headings(top.html), [], 'a <title> at the top of the file, outside any <meta>: no title');
@@ -184,7 +185,7 @@ export async function run_tests() {
       assert.match(twice.err, /one\.emd\n\s*1:1[^\n]*this part's title is "One"/, `at the file's <meta>, its first line: ${twice.err}`);
       assert.ok(twice.out.includes('&#x3C;meta title="Tres" />'), 'a file that titles itself with title= shows its <meta> as typed');
       assert.match(twice.err, /this part's title is "Three"/, 'and it is said');
-      assert.ok(twice.out.includes('&#x3C;title | Cuatro>') && /a <title> outside <meta> is no title/.test(twice.err),
+      assert.ok(twice.out.includes('&#x3C;title | Cuatro>') && /title — not read at the top of the file/.test(twice.err),
         'a <title> an include brings to the top of a chapter\'s file is no title: shown as typed, and said');
       console.log('PASS: a part titled in two places keeps its entry\'s title, its file\'s shown as typed and said');
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -212,14 +213,16 @@ export async function run_tests() {
       'sec.emd': '<book #b>\n\nWords of the section.\n',
       // One written in the words of one written: each is the author's.
       'nested.emd': '<meta>\n<title | Tea>\n</meta>\n\n<article>\n<article | Inner>\n\nWords.\n</article>\n',
-      // A <book> written around a book's chapters, with the kind in the <meta>: its words stay, read inside it.
+      // A <book> written around a book's chapters, with the kind in the <meta>: its words stay, read where they stand, so
+      // its chapter is the book's.
       'book-wrap.emd': '<meta book>\n<title | Leaves>\n</meta>\n\n<book>\n<chapter | One>\n\nWords of one.\n</book>\n',
     });
-    const KIND = (tag) => new RegExp(`<${tag}> is no tag to write: a document's kind is its <meta>'s, as <meta ${tag}>, so the tag is shown as typed\\.`);
+    // The reader says it, in one sentence wherever the tag stands: no place reads it (source_position: none), and the
+    // author writes the kind in the <meta> (design-typed-in-the-reader-1, accepted in reply 111).
+    const KIND = (tag) => new RegExp(`${tag} — not read; shown as typed\\. Write <meta ${tag}> instead\\.`);
     const saidOnce = (r, tag, what) => {
       assert.equal((r.err.match(new RegExp(KIND(tag).source, 'g')) ?? []).length, 1, `${what}: the run says the kind once: ${r.err}`);
-      assert.match(r.err, /1 × meta:kind-outside/, `${what}: of kind meta:kind-outside: ${r.err}`);
-      assert.doesNotMatch(r.err, /no closing tag|title-outside|not the document's title/, `${what}: and says nothing else of the tag: ${r.err}`);
+      assert.doesNotMatch(r.err, /no closing tag|closing tag with no opening tag|title-outside|kind-outside|not the document's title/, `${what}: and says nothing else of the tag: ${r.err}`);
     };
     try {
       const article = enscribe('render', join(dir, 'article-bar.emd'), '-o', join(dir, 'article-bar.html'));
@@ -240,7 +243,7 @@ export async function run_tests() {
       assert.ok(opener.out.includes('&#x3C;article #my-paper numbering-style=roman>'), `an opener alone is shown as typed: ${opener.out}`);
       assert.match(opener.out, /<h1>Tea<\/h1>/, 'the <meta> after it titles the document');
       assert.ok(opener.out.includes('Words about tea.') && !/id="my-paper"/.test(opener.out), 'its words follow; its id is not read');
-      assert.match(opener.err, /1:1-1:\d+ +warning +<article> is no tag to write/, `said at the tag's line: ${opener.err}`);
+      assert.match(opener.err, /1:1-1:\d+ +warning +article — not read/, `said at the tag's line: ${opener.err}`);
       saidOnce(opener, 'article', 'an opener alone');
       for (const [name, typed] of [['book-alone', '&#x3C;book>'], ['book-slash', '&#x3C;book />']]) {
         const r = enscribe('render', join(dir, `${name}.emd`), '--fragment', '--no-embed');
@@ -266,7 +269,8 @@ export async function run_tests() {
       assert.equal((nested.err.match(new RegExp(KIND('article').source, 'g')) ?? []).length, 2, `each is said once: ${nested.err}`);
       const bookWrap = enscribe('render', join(dir, 'book-wrap.emd'), '--fragment', '--no-embed');
       assert.ok(bookWrap.out.includes('&#x3C;book>') && bookWrap.out.includes('&#x3C;/book>') && bookWrap.out.includes('Words of one.'),
-        `a <book> around chapters is shown as typed, its words inside it: ${bookWrap.out.slice(0, 400)}`);
+        `a <book> around chapters is shown as typed, its words kept: ${bookWrap.out.slice(0, 400)}`);
+      assert.match(bookWrap.out.replace(/\n\s*/g, ''), /<book-body>.*<h2>One<\/h2>/, `and its chapter is the book's: ${bookWrap.out.slice(0, 600)}`);
       saidOnce(bookWrap, 'book', 'a <book> around chapters');
       console.log('PASS: every <article> and <book> an author writes is shown as typed, and the run says once that the kind is the <meta>\'s');
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -308,7 +312,7 @@ export async function run_tests() {
       assert.deepEqual(heads, ['h1 Main Title', 'h2 ', 'h2 Pipe Title'],
         'a <title> at the top of a section\'s file is no title of the section: the section is untitled, as one with no title is, and the pipe title heads the other');
       assert.ok(main.out.includes('&#x3C;title | Introduction>'), 'it is shown as typed in the section');
-      assert.match(main.err, /a <title> outside <meta> is no title, so it is shown as typed/, `and said: ${main.err}`);
+      assert.match(main.err, /title — not read at the top of the file; shown as typed/, `and said: ${main.err}`);
       const cell = enscribe('render', join(dir, 'cell.emd'), '--fragment', '--no-embed');
       assert.ok(!/<td>[^]*<title-block/.test(cell.out.replace(/\n\s*/g, '')), 'a <title> in a table\'s cell is no document\'s title block');
       assert.ok(!/second <title>/.test(cell.err), `nothing is said of a second title: ${cell.err}`);
@@ -317,7 +321,7 @@ export async function run_tests() {
       const part = enscribe('render', join(dir, 'part-title.emd'), '-o', join(dir, 'part-title.html'));
       const html = readFileSync(join(dir, 'part-title.html'), 'utf8');
       assert.equal(tabOf(html), 'Own Part Title', 'a <book-part-title> in the <meta> stays the first title');
-      assert.match(part.err, /a <title> outside <meta> is no title/, `a <title> after it, outside the <meta>, is shown as typed and said: ${part.err}`);
+      assert.match(part.err, /title — not read at the top of the file/, `a <title> after it, outside the <meta>, is shown as typed and said: ${part.err}`);
       console.log('PASS: a section\'s file titles it in its <meta> only; a cell is no document; lower keeps a line with no title; a <book-part-title> counts as the title');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });

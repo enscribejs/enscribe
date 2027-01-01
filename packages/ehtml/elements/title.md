@@ -101,10 +101,12 @@ then the rendering program must display a title. Period."). Where a title is wri
 **A title is written in one place, its title block.** Whether a tag has a meaning where it stands is answered by the
 reader, as it reads the file, from the vocabulary (`shorthand-syntax.md`, "What each place reads"; design-typed-in-the-
 reader-1, accepted in reply 111 to session 42):
-- A `<title>` stands only in a tag that names it: a `<meta>`, and the tags it titles (a figure, a box). Written at the
-  top of a file, outside its `<meta>`, before a part's tag or after it (a chapter, an appendix), in the main file, in a
-  file a part is kept in or in one an `<include>` brings in, it is not read: it is shown as typed where it stands, and
-  the run says so: `title — not read at the top of the file; shown as typed. A <title> stands only in a tag that holds
+- A `<title>` stands only in a tag that names it: a `<meta>`, the tags it titles (a figure, a box), and a part written
+  closed around its words (`book-part.md`, #621, the eHTML spelling's form). Written at the top of a file, outside its
+  `<meta>`, before a part's tag or after it (a chapter, an appendix), in the main file, in a file a part is kept in or
+  in one an `<include>` brings in, it is not read: a part's title after its tag is its title block's, written in its own
+  `<meta>` (reply 107 to session 42, question 3, Ariel's H2: "Require a meta block"). It is shown as typed where it
+  stands, and the run says so: `title — not read at the top of the file; shown as typed. A <title> stands only in a tag that holds
   it.` (kind `enscribe:not-read`). The author still sees the words (Ariel, 31 December 2026: "If the author writes a
   title tag, then the rendering program must display a title. Period."), as plain text. A part is titled by its tag
   (`<chapter | One>`) or in its own `<meta>`; a part's own file titles it in its `<meta>`.

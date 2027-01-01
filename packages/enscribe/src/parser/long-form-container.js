@@ -299,9 +299,10 @@ function heldAt(self, reading, offset) {
 
 /** Where the first of each tag allowed once stands, by its place (one map per parse): place and tag → its offset. */
 const firstsOf = (parser) => (parser._enscribeFirsts ??= new Map())
-/** The tags allowed once that the flow found again and made a line of words (one map per parse): offset → why. The
- *  reading of that line's words says the flow's reason, not the line's. */
-const secondsOf = (parser) => (parser._enscribeSeconds ??= new Map())
+/** The tags the flow did not read at block position and made a line of words (one map per parse): offset → why: one its
+ *  place does not read, or one allowed once found again. The reading of that line's words says the flow's reason and
+ *  place (`at the top of the file`, `inside <aside>`), not the line's. */
+const flowWhyOf = (parser) => (parser._enscribeFlowWhy ??= new Map())
 /** Where each part of a document begins, at its top (one map per parse): the document's place → `{ at, entry }`, in order:
  *  each page of a holder whose words are pages, else each part of the outline (noteRegion). */
 const partsOf = (parser) => (parser._enscribeParts ??= new Map())
@@ -313,8 +314,11 @@ const partsOf = (parser) => (parser._enscribeParts ??= new Map())
  * gets one answer. Asked only of a tag its place reads (`declined` says no).
  */
 function secondInPlace(self, places, tag, at, held) {
-  const entry = places?.entry(tag)
-  if (!entry || !places.once(entry)) return null
+  const written = places?.entry(tag)
+  if (!written) return null
+  // A tag is counted as the one its entry counts it as (`counts_as`: a <book-part-title> is a <title> in a <meta>).
+  const entry = places.countsAs?.(written) ?? written
+  if (!places.once(entry)) return null
   const place = onceIn(places, held)
   const part = place.top ? partAt(self.parser, places, place, entry, at) : null
   const key = `${place.key}${part ? ` from ${part.at}` : ''}\u0000${entry}`
@@ -323,7 +327,7 @@ function secondInPlace(self, places, tag, at, held) {
   if (first === undefined) { firsts.set(key, at); return null }
   if (first === at) return null
   // In a page of a menu the page is named; in a part of the outline, the part (`in this <chapter>`).
-  return { reason: 'second', holder: part && !place.pages ? part.name : place.holder, pages: place.pages, part: Boolean(part && !place.pages), tag: entry }
+  return { reason: 'second', holder: part && !place.pages ? part.name : place.holder, pages: place.pages, part: Boolean(part && !place.pages), tag: written, ...(entry !== written ? { countedAs: entry } : {}) }
 }
 
 /**
@@ -831,6 +835,31 @@ function tokenizeClosingLine(effects, ok, nok) {
 
 // ── Tags shown as typed ───────────────────────────────────────────────────────────────────────
 
+/** The openers this parse showed as typed, each waiting for its closer (one map per parse): tag → their offsets; and each
+ *  closing tag's opener, once found: the closer's offset → the opener's, or null (shorthand-syntax.md, "What each place
+ *  reads", "A closing tag that pairs with no opener"). Kept by offset, so a construct tried again gives the same answer. */
+const typedOpenersOf = (parser) => (parser._enscribeTypedOpeners ??= new Map())
+const typedPairsOf = (parser) => (parser._enscribeTypedPairs ??= new Map())
+
+/** Record an opener shown as typed: a tag written with no bar and not closed by its own `/>`, whose closer may come later. */
+function keepTypedOpener(parser, tag, at) {
+  const openers = typedOpenersOf(parser)
+  if (!openers.has(tag)) openers.set(tag, new Set())
+  openers.get(tag).add(at)
+}
+
+/** The opener shown as typed that a closing tag at `at` pairs with: the nearest one of its name before it that no other
+ *  closer has taken; null when there is none. */
+function typedOpenerOf(parser, tag, at) {
+  const pairs = typedPairsOf(parser)
+  if (pairs.has(at)) return pairs.get(at)
+  const taken = new Set([...pairs.entries()].filter(([closer, opener]) => closer !== at && opener !== null).map(([, opener]) => opener))
+  const before = [...(typedOpenersOf(parser).get(tag) ?? [])].filter((offset) => offset < at && !taken.has(offset))
+  const opener = before.length ? Math.max(...before) : null
+  pairs.set(at, opener)
+  return opener
+}
+
 /** The holders of a place in a line's words: they end with the line, once (a table cell's words are read as a line). */
 const inALine = (holders) => (holders[holders.length - 1] === LINE_OF_TEXT ? holders : [...holders, LINE_OF_TEXT])
 
@@ -838,9 +867,9 @@ const inALine = (holders) => (holders[holders.length - 1] === LINE_OF_TEXT ? hol
 function whyTyped(self, reading, places, written, closer, offset, onLine, inLine = false) {
   if (!places?.entry(written)) return null
   if (closer) return { closer: true }
-  // A tag allowed once that the flow found again at block position is words for that reason (typed flow, below).
-  const second = secondsOf(self.parser).get(offset)
-  if (second) return { ...second, closer: false }
+  // A tag the flow did not read at block position is words for the flow's reason (typed flow, below).
+  const flowWhy = flowWhyOf(self.parser).get(offset)
+  if (flowWhy) return { ...flowWhy, closer: false }
   const held = onLine ? heldOnLine(self, reading, offset) : heldAt(self, reading, offset)
   const holders = held.map((h) => h.name)
   // A tag read in a line's words stands in a line of text (reader-states.js, LINE_OF_TEXT).
@@ -863,6 +892,13 @@ export function makeTypedTagText({ places, reading, sigils = true }) {
     let sign = 0
     let depth = 0
     let found = null
+    // Whether the tag has a bar, ends with its own `/>`, and ends on its line: only an opener with none of the first two,
+    // ended by its `>`, waits for a closer (keepTypedOpener).
+    let bar = false
+    let slash = false
+    let ended = false
+    // A sign (a heading's, a formula's or code's, a note's) is no opener, whatever it ends with.
+    let signed = false
     // A formula or code sign: its character, the run read, the sign's length, and the closing run read.
     let signChar = 0
     let run = 0
@@ -923,6 +959,7 @@ export function makeTypedTagText({ places, reading, sigils = true }) {
       return signBody(code)
     }
     function noteSign(code) {
+      signed = true
       const why = declined(places, FOOTNOTE_SIGIL_TAGNAME, inALine(holdersAt(self, reading, at)))
       if (!why) return nok(code)
       found = { ...why, closer: false, name: FOOTNOTE_SIGIL_TAGNAME }
@@ -940,20 +977,28 @@ export function makeTypedTagText({ places, reading, sigils = true }) {
     // (a `<` and a letter inside open a tag the `>` count pays back), so nothing in it is read as Markdown.
     function rest(code) {
       if (code === null || markdownLineEnding(code)) return done(code)
-      if (code === LT) { depth++; effects.consume(code); return rest }
+      if (code === LT) { depth++; slash = false; effects.consume(code); return rest }
       if (code === GT) {
         effects.consume(code)
-        if (depth === 0) return done
+        if (depth === 0) { ended = true; return done }
         depth--
+        slash = false
         return rest
       }
+      if (depth === 0 && code === PIPE) bar = true
+      slash = depth === 0 && code === SLASH
       effects.consume(code)
       return rest
     }
     function done(code) {
       const token = effects.exit('enscribeTypedTag')
       const name = found.heading ? 'heading' : found.name
-      markPieces([...pieces, token], { ...found, name, words: found.closer ? noOpenerWords(found.name) : notReadWords(found, name, places) })
+      const tag = found.heading || signLength || signed ? null : places.entry(found.name)
+      // A closing tag whose opener this reading showed as typed pairs with it, and says nothing of its own: the opener's
+      // warning covers both. An opener shown as typed waits for its closer.
+      const paired = found.closer && tag && typedOpenerOf(self.parser, tag, at) !== null
+      if (!found.closer && tag && ended && !bar && !slash) keepTypedOpener(self.parser, tag, at)
+      markPieces([...pieces, token], { ...found, name, words: found.closer ? noOpenerWords(found.name) : notReadWords(found, name, places), ...(paired ? { silent: true } : {}) })
       return ok(code)
     }
   }
@@ -1101,13 +1146,15 @@ export function makeTypedTagFlow({ places, reading, paragraph }) {
       if (!places.entry(written)) return nok(code)
       if (!closer) {
         const held = heldOnLine(self, reading, at)
-        if (!declined(places, written, held.map((h) => h.name))) {
+        const why = declined(places, written, held.map((h) => h.name))
+        if (why) flowWhyOf(self.parser).set(at, why)
+        else {
           const second = secondInPlace(self, places, written, at, held)
           if (!second) {
             noteRegion(self, places, written, at, held)
             return nok(code)
           }
-          secondsOf(self.parser).set(at, second)
+          flowWhyOf(self.parser).set(at, second)
         }
       }
       // A line that would go on in a paragraph stays words of it, unless Markdown's HTML block would end the paragraph

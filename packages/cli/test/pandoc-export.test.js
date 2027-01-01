@@ -1166,8 +1166,12 @@ function stepTwoC() {
     stops('<aside>\n<appendix | Boxed>\n</aside>\n\n<appendix | Real>', /appendix.*inside/);
     assert.doesNotThrow(() => exportOf(ARTICLE('> <appendix | Quoted>\n\n<appendix | Real>'), 'probe.emd', 'latex'));
     stops('<appendix | Proofs>\n\n<author | A. Coauthor>', /<author>.*appendix/);
-    stops('<appendix | Proofs>\n\n<subtitle | Of the theorems>', /<subtitle>.*appendix/);
-    stops('<appendix />\n\n<title | Notation>', /<title>.*appendix/);
+    // A <title> or a <subtitle> after a part's tag is no metadata of the part: its title block is the part's own <meta>
+    // (reply 42-107, question 3), so the reader shows it as typed, says so, and the export writes its words.
+    for (const [typed, last] of [['<appendix | Proofs>\n\n<subtitle | Of the theorems>', 'theorems>'], ['<appendix />\n\n<title | Notation>', 'Notation>']]) {
+      const { tree } = exportOf(ARTICLE(typed), 'probe.emd', 'latex');
+      assert.ok(nodesNamed(tree, 'Str').some((s) => s.c === last), `${typed}: its words are written, as typed: ${JSON.stringify(tree.blocks)}`);
+    }
   });
 
   assert.equal(failures.length, 0, `${failures.length} of step 2c's cases fail:\n    - ${failures.join('\n    - ')}`);
@@ -1529,14 +1533,17 @@ function booksInOneFile() {
     const body = '<config number-sections=true />\n\n<chapter | One>\n\nC.\n\n<glossary | Terms>\n\nG.\n\n<appendix | Data>\n\nA.';
     assert.deepEqual(shapeOf(exportOf(BOOK(body), 'probe.emd', 'latex').tree), ['R:latex:\\mainmatter', 'H1:::One', 'Para', 'H1::unnumbered:Terms', 'Para', 'R:latex:\\appendix', 'H1:::Data', 'Para']);
   });
-  check('a chapter\'s own author is a paragraph under its heading, said; a title written for it stops the export', () => {
+  check('a chapter\'s own author is a paragraph under its heading, said; a subtitle after its tag is words, shown as typed', () => {
     for (const table of ['latex', 'quarto']) {
       const { tree, reports } = exportOf(BOOK('<chapter | One>\n<author | Guest Author>\n\nC.'), 'probe.emd', table);
       assert.ok(tree.blocks.some((b) => b.t === 'Para' && textOf(b.c).trim() === 'Guest Author'), JSON.stringify(tree.blocks));
       assert.ok(reports.includes(said('pandoc', 'author-in-part')), JSON.stringify(reports));
       assert.ok(!textOf(tree.meta.author ?? { c: [] }).includes('Guest'), 'the book\'s authors are the book\'s');
     }
-    assert.throws(() => exportOf(BOOK('<chapter | One>\n<subtitle | A second line>\n\nC.'), 'probe.emd', 'latex'), (e) => e.name === 'ExportRefusal' && /<subtitle> written for a <chapter>/.test(e.message));
+    // A <subtitle> after a part's tag is no metadata of the part (its title block is its own <meta>; reply 42-107): the
+    // reader shows it as typed, and the export writes its words.
+    const typedSubtitle = exportOf(BOOK('<chapter | One>\n<subtitle | A second line>\n\nC.'), 'probe.emd', 'latex');
+    assert.ok(nodesNamed(typedSubtitle.tree, 'Str').some((s) => s.c === 'line>'), JSON.stringify(typedSubtitle.tree.blocks));
   });
   check('a part written round its body (a glossary\'s long form) stops the export in one line', () => {
     assert.throws(() => exportOf(BOOK('<chapter | One>\n\nC.\n\n<glossary>\nTerm one is the first.\n\nTerm two is the second.\n</glossary>'), 'probe.emd', 'latex'), (e) => e.name === 'ExportRefusal' && /written round its body/.test(e.message) && !e.message.includes('\n'));

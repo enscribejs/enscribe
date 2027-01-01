@@ -27,7 +27,7 @@
 // are suppressed entirely. This matches the plugin-pipeline.md contract.
 
 import { makeTag } from '../../core/tag.js';
-import { isShownAsTyped } from '../../core/as-typed.js';
+import { aOrAn } from '../../core/a-or-an.js';
 import { isEnscribeTag, findTag } from '../lib/ast-helpers.js';
 import { ENSCRIBE_DOC_TYPE } from '../../core/file-data-keys.js';
 // #100: an article `<appendix>` lowers (at the gate) to the same
@@ -138,6 +138,33 @@ function promoteTitles(metaNode) {
 /**
  * @returns {(tree: import('mdast').Root) => void}
  */
+/** What the run says of a part other than an appendix in an article, at the tag. */
+export const PART_IN_AN_ARTICLE_RULE = 'article-structuring:book-part-in-article';
+const partInAnArticle = (kind) => `book-part — not read in an article; shown as typed. Only a book holds ${aOrAn(kind)} ${kind}: <meta book>.`;
+
+/**
+ * A <book-part> an article does not hold, as the reader shows a tag it does not read (shorthand-syntax.md, "What each
+ * place reads"): as written in the file, a text marked shown as typed in a paragraph. Written with a bar, the whole tag.
+ * Written long, its opener, then what it still holds, which is the article's words, then its closing tag, each tag as
+ * typed; where the gate has taken its words out after it (a part closed around text, whose closing tag it says is
+ * ignored), it holds nothing, and its opener alone is shown. The node's own constructs say where its words are. No word
+ * is lost. The run says it once, at the tag.
+ */
+function partShownAsTyped(node, file) {
+  const kind = bookPartType(node);
+  file?.message?.(partInAnArticle(kind), node, PART_IN_AN_ARTICLE_RULE);
+  const source = typeof file?.value === 'string' ? file.value : String(file?.value ?? '');
+  const start = node.position?.start?.offset;
+  const end = node.position?.end?.offset;
+  const slice = (from, to) => (source && from != null && to != null ? source.slice(from, to).trim() : '');
+  const typed = (value) => ({ type: 'paragraph', children: [{ type: 'text', value, data: { shownAsTyped: true } }], position: node.position });
+  const words = node.form === 'long' ? node.constructs?.find((c) => c.kind === 'words') : null;
+  if (!words) return [typed(slice(start, end) || `<book-part type=${kind}>`)];
+  const held = Array.isArray(node.content) ? node.content : [];
+  const closer = held.length ? slice(words.end.offset, end) : '';
+  return [typed(slice(start, words.start.offset)), ...held, ...(closer ? [typed(closer)] : [])];
+}
+
 export function enscribeArticleStructuring() {
   return (tree, file) => {
     const children = tree.children ?? [];
@@ -160,16 +187,15 @@ export function enscribeArticleStructuring() {
     // content this plugin must structure (into <article-back>), not a sign that
     // book-structuring ran. In a book every root wrapper is book-structuring's
     // (#618; interpreter.md §3.3, "An appendix at the root"): the document's class,
-    // resolved once upstream (enscribeDocTypeResolve → file.data), says which. (Any
-    // other root <book-part> in an article still stops this plugin: a question in
-    // the hand-over of part-file-says-no-kind.)
+    // resolved once upstream (enscribeDocTypeResolve → file.data), says which. Any
+    // other root <book-part> in an article is shown as typed below, and the article is
+    // made as any article (reply 112 to session 42).
     const docType = file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article';
     const bookDocument = docType === 'book';
-    // A <book> at the root is the one book-structuring made: every one an author wrote is shown as typed before it
-    // runs (title-block.js).
+    // A <book> at the root is the one book-structuring made: one an author writes is words, which no place reads
+    // (source_position: none).
     const bookRoot =
-      children.some((c) => isEnscribeTag(c, 'book') && !isShownAsTyped(c)) ||
-      children.some((c) => isBookPartTag(c) && (bookDocument || bookPartType(c) !== 'appendix'));
+      children.some((c) => isEnscribeTag(c, 'book')) || (bookDocument && children.some((c) => isBookPartTag(c)));
     if (bookRoot) {
       return; // already structured by enscribeBookStructuring
     }
@@ -197,6 +223,15 @@ export function enscribeArticleStructuring() {
     // Promote <title> / <subtitle> inside <meta> to article-scoped names.
     if (metaNode) {
       promoteTitles(metaNode);
+    }
+
+    // An article holds an appendix part and no other (interpreter.md, "A part other than an appendix in an article"): a
+    // <book-part> of another kind at its root is shown as typed where it stands, and said; the words after it are the
+    // article's. The reader does not know the document's kind, so this step answers it, in the reader's form.
+    for (let i = 0; i < children.length; i++) {
+      const node = children[i];
+      if (!isBookPartTag(node) || bookPartType(node) === 'appendix') continue;
+      children.splice(i, 1, ...partShownAsTyped(node, file));
     }
 
     // #578: a settings block is in no region — taken out before the partition (so it is never back

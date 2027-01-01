@@ -2,31 +2,27 @@
 // 31 December 2026: "H1: Yes", and "giving the author a choice between where to specify the title, but they can only
 // choose one. So, when they choose both, they immediately see it, so can choose.").
 //
-// The step after the gate. The title block is the document's first <meta> at its top level (titleBlockOf). A <title>
-// written at the document's top level, outside its <meta> and before its first part, is no title: it is shown as typed
-// where it stands (core/as-typed.js), and the run says that a title goes in <meta>. So is every <article> and <book> an
-// author writes, and the run says that the kind is the <meta>'s. A line of the <meta> that holds a title is read as its
-// tags, so the structuring finds the title among the <meta>'s own tags. A title block holds one title: the reader shows
-// a second <title> in it as typed (the entry's `occurs: once`); a title tag after the first of another spelling, a
-// <book-part-title> beside a <title>, is shown under it and said here, at its place. The title's plain words go on the
-// run's file (ENSCRIBE_TITLE), which the tab and a website's name read after the run, and beside them the title block's
-// `slug`, a website page's fixed name (ENSCRIBE_SLUG), which its name reads (settlePageNames).
+// The step after the gate. The title block is the document's first <meta> at its top level (titleBlockOf). Where a tag
+// may stand is the reader's, as it reads the file (shorthand-syntax.md, "What each place reads"): a <title> outside a
+// <meta>, every <article>, <book> and region an author writes (source_position: none), a second title in a <meta> in
+// either spelling (occurs: once, counts_as) are words it shows as typed and says, so this step decides none of them
+// (design-typed-in-the-reader-1, accepted in reply 111 to session 42). A line of the <meta> that holds a title is read as
+// its tags, so the structuring finds the title among the <meta>'s own tags. A field the <meta> gives twice: the first
+// stands, and the run says the second. The title's plain words go on the run's file (ENSCRIBE_TITLE), which the tab and
+// a website's name read after the run, and beside them the title block's `slug`, a website page's fixed name
+// (ENSCRIBE_SLUG), which its name reads (settlePageNames).
 //
-// The rule is each file's: the assembler says a part's file's own <title> outside its <meta> (assemble.js,
-// loadFileBody), so what reaches this step at the top level is the document's. A box's words, read in a run of their own,
-// are no document; nor is a table's cell, whose reading runs the gate alone (parse-inline.js, cellReaderOf).
+// A box's words, read in a run of their own, are no document; nor is a table's cell, whose reading runs the gate alone
+// (parse-inline.js, cellReaderOf).
 
 import { isEnscribeTag } from '../../core/tag.js';
-import { markAsTyped } from '../../core/as-typed.js';
 import { ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../../core/file-data-keys.js';
 import { titleBlockOf } from '../lib/classify-doc-type.js';
-import { isTitleTag, titlesOutsideMeta, titleLinesAsTags, titleOfMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, kindIsTheMetas, KIND_OUTSIDE_RULE } from '../lib/section-kinds.js';
+import { titleLinesAsTags, titleOfMeta } from '../lib/section-kinds.js';
 import { plainWords } from '../lib/plain-words.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { firstOnes, sayNotUsed } from '../../core/first-stands.js';
-import { NO_CLOSING_TAG } from '../../parser/from-markdown.js';
 
-const SECOND_TITLE_RULE = 'meta:second-title';
 const FIELD_TWICE_RULE = 'meta:field-twice';
 
 /**
@@ -37,35 +33,11 @@ const FIELD_TWICE_RULE = 'meta:field-twice';
 const ONE_OF_EACH = new Set((VOCABULARY.meta?.content?.shape ?? [])
   .filter((field) => field.multiple !== true && !/title$/.test(field.element) && field.element !== 'abstract')
   .map((field) => field.element));
-const isPart = (node) => isEnscribeTag(node, 'book-part');
-const KINDS_AS_TAGS = ['article', 'book'];
-/** The `<article>`s and `<book>`s an author wrote, anywhere in the tree: at this step, before the structuring makes its
- *  own, every one is the author's. One written as an opener alone, `<article #x>`, the reader left open (its flag, with
- *  NO_CLOSING_TAG): it is the author's too, and its closer was never to come. */
-function writtenArticlesAndBooks(node, found = []) {
-  for (const child of [...(node?.children ?? []), ...(Array.isArray(node?.content) ? node.content : [])]) {
-    if (isEnscribeTag(child, KINDS_AS_TAGS)
-      || (child?.type === 'enscribeTagError' && child.error === NO_CLOSING_TAG && KINDS_AS_TAGS.includes(child.tagname))) found.push(child);
-    writtenArticlesAndBooks(child, found);
-  }
-  return found;
-}
 
 /** @returns {(tree: import('mdast').Root, file: import('vfile').VFile) => void} */
 export function enscribeTitleBlock() {
   return (tree, file) => {
-    // Every <article> and <book> an author writes is shown as typed, with the one sentence that the kind is the
-    // <meta>'s (reply 42-106; there are no <article> or <book> blocks): its words stay, shown with it, in a box's words
-    // too, so that no structuring leaves them out.
-    for (const tag of writtenArticlesAndBooks(tree)) {
-      markAsTyped(tag);
-      file?.message?.(kindIsTheMetas(tag.tagname), tag, KIND_OUTSIDE_RULE);
-    }
     if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) return;
-    for (const title of titlesOutsideMeta(tree.children ?? [], isPart)) {
-      markAsTyped(title);
-      file?.message?.(TITLE_OUTSIDE, title, TITLE_OUTSIDE_RULE);
-    }
     const block = titleBlockOf(tree);
     file.data[ENSCRIBE_SLUG] = block?.kwargs.slug ?? null;
     if (!block || !Array.isArray(block.content)) {
@@ -86,12 +58,5 @@ export function enscribeTitleBlock() {
     });
     const first = titleOfMeta(block);
     file.data[ENSCRIBE_TITLE] = first ? plainWords(first.content ?? []) : '';
-    // LIFESPAN: reached only by a title of another spelling beside the first (a <book-part-title> beside a <title>), which
-    // `occurs: once` does not count with it; this goes when the reader's places count a <meta>'s titles as one field
-    // (question 4 of title-block-in-meta, the design note design-typed-in-the-reader-1).
-    for (const second of block.content.filter(isTitleTag).slice(1)) {
-      file?.message?.(`This document's title is "${plainWords(first.content ?? [])}", so this second <title> is shown under it. `
-        + 'Write one <title>, or make this one a <subtitle>.', second, SECOND_TITLE_RULE);
-    }
   };
 }

@@ -10,8 +10,8 @@ import { aOrAn } from '../core/a-or-an.js'
 /**
  * @typedef {object} ReaderPlaces
  * @property {(name: string) => string|null} entry - the entry a name spells (its own name, an alias's, a shorthand's), or null
- * @property {(tag: string) => 'inline'|'block'|'section'|'top'|'named'|null} place - where a tag may stand, by its kind;
- *   null where the vocabulary records none (#597)
+ * @property {(tag: string) => 'inline'|'block'|'section'|'top'|'named'|'none'|null} place - where a tag may stand, by its
+ *   kind; `none` for a tag no place reads (Enscribe makes it); null where the vocabulary records none (#597)
  * @property {(holder: string) => Set<string>} names - the tags a holder names (its parts)
  * @property {(holder: string) => Set<string>|null} holds - the kinds a holder holds, or null when its entry lists none
  * @property {(holder: string) => Set<string>} excludes - the tags a holder may never hold, however deep
@@ -21,6 +21,8 @@ import { aOrAn } from '../core/a-or-an.js'
  * @property {(holder: string) => boolean} holdsWordsOnly - whether a holder holds words and nothing else
  * @property {(tag: string) => boolean} takesLabel - whether a tag takes a label, so a cross-reference can name it
  * @property {(tag: string) => boolean} once - whether a tag stands at most once in the place that holds it (`occurs`)
+ * @property {(tag: string) => string} countsAs - the tag a tag is counted as where it is allowed once (`counts_as`), else itself
+ * @property {(tag: string) => string|null} writtenAs - what the author writes instead of a tag no place reads (`written_as`)
  * @property {(tag: string) => boolean} divides - whether a tag is a part of a document's outline, whose words follow it at
  *   the top of a file (a section, a book's part, a glossary)
  * @property {(holder: string) => boolean} holdsPages - whether a holder's words are pages (a website's menu)
@@ -33,13 +35,16 @@ import { aOrAn } from '../core/a-or-an.js'
  * @param {ReaderPlaces|null} places - the vocabulary's facts; with none, every tag is recognized
  * @param {string} name - the tag's name, as written
  * @param {string[]} holders
- * @returns {null | { holder: string|null, reason: 'top'|'named'|'kind'|'excluded', tag: string }}
+ * @returns {null | { holder: string|null, reason: 'top'|'named'|'kind'|'excluded'|'none', tag: string }}
  */
 export function declined(places, name, holders) {
   if (!places) return null
   const tag = places.entry(name)
   // A name the vocabulary does not hold is read as a tag, as before: the run says later that it is unknown.
   if (!tag) return null
+  // A tag no place reads (`source_position: none`): Enscribe makes it, so it is words wherever it is written, the top of
+  // a file included (shape-tokens.md, "Where an element sits"; design-typed-in-the-reader-1).
+  if (places.place(tag) === 'none') return { holder: null, reason: 'none', tag }
   // A holder whose words are a document of their own (a minipage, a website's menu) is the top of a file again, which
   // recognizes also the tags that holder names (a menu's items and groups).
   const entryOf = (holder) => places.entry(readsAs(holder))
@@ -157,10 +162,17 @@ export function readsAs(holder) {
  */
 export function notReadWords(why, name, places) {
   if (why.reason === 'second') {
-    // A tag allowed once, found again in its place (onceIn): the place, and that it holds one.
+    // A tag allowed once, found again in its place (onceIn): the place, and that it holds one; of the tag it counts as
+    // (`counts_as`: a <book-part-title> after a <title> is a second <title>).
     const where = why.holder === null ? 'at the top of the file' : why.pages ? 'in a page written in the menu' : why.part ? `in this <${why.holder}>` : `inside <${why.holder}>`
     const holds = why.holder === null ? 'A file' : why.pages ? 'A page' : `${aOrAn(why.holder) === 'an' ? 'An' : 'A'} <${why.holder}>`
-    return `${name} — a second <${name}> ${where}; shown as typed. ${holds} holds one <${name}>.`
+    const one = why.countedAs ?? name
+    return `${name} — a second <${one}> ${where}; shown as typed. ${holds} holds one <${one}>.`
+  }
+  if (why.reason === 'none') {
+    // A tag no place reads: what the author writes instead, where its entry says it, else that Enscribe makes it.
+    const instead = places?.writtenAs?.(why.tag)
+    return `${name} — not read; shown as typed. ${instead ? `Write ${instead} instead.` : `Enscribe makes <${why.tag}> itself.`}`
   }
   const where = placeName(why.holder, why.reason === 'kind' ? places : null)
   if (why.reason === 'excluded') {

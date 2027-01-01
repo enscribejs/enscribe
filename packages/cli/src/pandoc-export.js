@@ -26,7 +26,6 @@ import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@ensc
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugin';
-import { isShownAsTyped } from '@enscribejs/enscribe/core/as-typed';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { citationForm } from '@enscribejs/enscribe/interpreter/plugins/cite-resolution';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
@@ -403,14 +402,11 @@ const blocksOf = (n, at, tight = false) => asBlocks(mapNodes(contentOf(n, at), {
 const typed = (value) => ({ type: 'text', value, literal: true });
 
 /**
- * A tag as the page shows it typed, round what the parser did read of it: a tag the vocabulary does not hold, an item
- * outside a list, or a tag marked to be shown as typed where it has no meaning (core/as-typed.js), as the page writes each
- * (interpret-plugin.js, makeUnknownElement). No row of the table speaks for a marked one: the run said why.
+ * A tag as the page shows it typed, round what the parser did read of it: a tag the vocabulary does not hold, or an item
+ * outside a list, as the page writes each (interpret-plugin.js, makeUnknownElement). A tag the reader shows as typed
+ * where it has no meaning is a text already, written as its characters.
  */
 function typedEcho(n) {
-  // An opener left open that is so marked (an `<article #x>` alone): its characters, as the page writes them
-  // (handlers/parser-errors.js, typedOpener).
-  if (n.type === 'enscribeTagError') return [typed(n.opener)];
   const echo = unknownTagEcho(n);
   return echo.whole !== undefined ? [typed(echo.whole)] : [typed(echo.open), ...children(n), typed(echo.close)];
 }
@@ -1733,9 +1729,6 @@ function mapNode(n, at) {
     if (n.literal) for (const w of words) if (w.t === 'Str') at.doc.literal.add(w);
     return words;
   }
-  // A tag shown as typed where it has no meaning (core/as-typed.js): written as the page shows it, with what it holds;
-  // the run said why when it read the document.
-  if (isShownAsTyped(n)) return mapNodes(typedEcho(n), at);
   // In the flow after a part (an article's appendix, a book's chapter), a title, subtitle, author or <meta>
   // is the part's.
   if (at.doc.partOpen && !at.nested && !at.inMeta) refusePartMeta(n, at.doc.partOpen, at);

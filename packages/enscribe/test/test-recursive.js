@@ -154,26 +154,25 @@ function parseTag(src) {
   console.log('PASS RC-9: long-form DSL tag content stays opaque (string)')
 }
 
-// ─── Test RC-10: Escape-error array case — prose between errors parsed ───────
-// Content is (string | enscribeParseError)[] from the escape rules slice.
-// The recursive-content plugin parses each string segment; error nodes preserved.
+// ─── Test RC-10: a backslash before a letter, then emphasis ──────────────────
+// A backslash before a letter is a backslash in a tag's words, as in every other place (escape-rules-spec.md; reply 100
+// to session 41, yes to question 1 of design-one-reading-2.md): the words around it are read, emphasis included.
 {
   const node = parseTag('<aside | She wrote \\q at the start. Then *emphasis*.>')
   assert.ok(Array.isArray(node.content), 'content is Node[]')
-  const hasError = node.content.some(
-    (n) => n.type === 'enscribeParseError' && n.subtype === 'unknown-escape-sequence',
-  )
-  assert.ok(hasError, 'enscribeParseError node preserved')
+  const text = node.content.flatMap((n) => n.children ?? [n]).map((n) => n.value ?? '').join('')
+  assert.ok(text.includes('She wrote \\q at the start.'), `the backslash and the q as typed: ${text}`)
+  assert.ok(!node.content.some((n) => n.type === 'enscribeParseError'), 'no error')
   const hasEmphasis = node.content.some((n) => n.type === 'emphasis')
-  assert.ok(hasEmphasis, 'emphasis after error is parsed correctly')
-  console.log('PASS RC-10: escape-error array — prose between errors parsed, errors preserved')
+  assert.ok(hasEmphasis, 'emphasis after it is read')
+  console.log('PASS RC-10: a backslash before a letter is a backslash; the words after it are read')
 }
 
-// ─── Test RC-11: Maximum recursion depth ────────────────────────────────────
-// Build 11 levels of nested aside tags. At depth 10 the plugin stops and
-// emits enscribeParseError with subtype max-recursion-depth.
+// ─── Test RC-11: tags nested eleven deep are all read ─────────────────────────
+// A tag's words are read once, in the one reading of the file (recursive-content-spec.md, "A tag's words are read
+// once"), each level by micromark in turn, not by a reading that calls itself: there is no depth past which a tag's
+// words are not read (the limit of ten, which guarded that reading, is gone with it; design-one-reading-1.md, (B)).
 {
-  // Construct `<aside | <aside | <aside | ... >>>` with 11 levels.
   let src = 'deepest content'
   for (let i = 0; i < 11; i++) {
     src = `<aside | ${src}>`
@@ -193,10 +192,11 @@ function parseTag(src) {
 
   const outerAside = tree.children[0]
   const { node: deepest, depth } = findDeepest(outerAside, 0)
-  assert.equal(deepest.type, 'enscribeParseError', 'deepest node is error')
-  assert.equal(deepest.subtype, 'max-recursion-depth', 'correct error subtype')
-  assert.ok(depth >= 10, `error at depth ≥ 10 (was ${depth})`)
-  console.log(`PASS RC-11: max recursion depth — enscribeParseError at depth ${depth}`)
+  assert.equal(deepest.type, 'enscribeTag', 'the deepest node is the innermost aside')
+  assert.equal(depth, 10, 'eleven asides, each in the one before')
+  const words = deepest.content.flatMap((n) => n.children ?? [n]).map((n) => n.value ?? '').join('')
+  assert.equal(words, 'deepest content', 'its words are read')
+  console.log(`PASS RC-11: tags nested eleven deep are all read (the deepest at depth ${depth})`)
 }
 
 // ─── Test RC-12: Finite recursion bottoms out cleanly ───────────────────────
@@ -373,43 +373,21 @@ function parseInlineShortcut(src, tagname) {
   console.log('PASS RC-20: ^{see <cite @jones>} in prose → cite node inside sup after recursive-content')
 }
 
-// ─── Test RC-21: max-recursion enscribeParseError is uniformly sparse (#84) ──
-// The recursion-limit node must carry only the canonical sparse fields —
-// { type, subtype, source, position? } — with no residual enscribeTag fields
-// (tagname, positional, booleans, kwargs, id, classes, form, atRefs,
-// selfClosing) and no dropped content fields. Pins the fix for #84.
+// ─── Test RC-21: no depth error, at twenty levels either (#84) ───────────────
+// The depth limit and its error node (`max-recursion-depth`, whose sparse shape #84 pinned) are gone with the reading
+// that called itself: twenty nested asides make no error node at any level.
 {
   let src = 'deepest content'
-  for (let i = 0; i < 11; i++) src = `<aside | ${src}>`
+  for (let i = 0; i < 20; i++) src = `<aside | ${src}>`
   const tree = parse(src)
-  function findDeepest(node) {
-    if (!Array.isArray(node.content)) return node
-    const child = node.content.find(
-      (n) => n.type === 'enscribeTag' || n.type === 'enscribeParseError',
-    )
-    return child ? findDeepest(child) : node
+  const errors = []
+  const walk = (node) => {
+    if (node?.type === 'enscribeParseError') errors.push(node)
+    for (const child of [...(Array.isArray(node?.content) ? node.content : []), ...(node?.children ?? [])]) walk(child)
   }
-  const err = findDeepest(tree.children[0])
-  assert.equal(err.type, 'enscribeParseError', 'deepest is enscribeParseError')
-  assert.equal(err.subtype, 'max-recursion-depth', 'subtype set')
-  assert.equal(err.source, '<aside>', 'source is <tagname>')
-
-  // No own-key beyond the canonical sparse set { type, subtype, source, position }.
-  const ALLOWED = new Set(['type', 'subtype', 'source', 'position'])
-  const extra = Object.keys(err).filter((k) => !ALLOWED.has(k))
-  assert.deepEqual(extra, [], `no residual fields beyond the sparse set (got ${JSON.stringify(extra)})`)
-
-  // Belt-and-suspenders: each known former residual must be absent as an own key.
-  for (const field of [
-    'tagname', 'positional', 'booleans', 'kwargs', 'id', 'classes', 'form',
-    'atRefs', 'selfClosing', 'content', 'contentHandler', 'isOpaqueContent',
-  ]) {
-    assert.ok(
-      !Object.prototype.hasOwnProperty.call(err, field),
-      `residual enscribeTag field "${field}" must be absent`,
-    )
-  }
-  console.log('PASS RC-21: max-recursion enscribeParseError is uniformly sparse (#84)')
+  walk(tree)
+  assert.deepEqual(errors, [], 'no error node')
+  console.log('PASS RC-21: twenty nested asides, no depth error')
 }
 
 // ─── Test RC-22: pipe-body SEAM whitespace is preserved (#330) ───────────────
@@ -428,30 +406,15 @@ function parseInlineShortcut(src, tagname) {
   // when preserved, rides on the adjacent text node (merged, no split text node).
   const texts = (src) => parseTag(src).content.filter((n) => n.type === 'text').map((n) => n.value)
 
-  // A resolved node after a space → the space is kept on the preceding text node ("x ", not "x"). Since #799 the
-  // one such node is an escape's error mark: a ^{…} / _{…} is read with the words around it.
-  assert.deepEqual(texts('<aside | x \\z>'), ['x '], 'RC-22a: an error mark keeps the leading-seam space')
-  // Another unknown escape, likewise.
-  assert.deepEqual(texts('<aside | x \\q>'), ['x '], 'RC-22b: another error mark keeps the leading-seam space')
-  // A trailing-seam space (after the mark) rides on the following text node.
-  assert.deepEqual(
-    texts('<aside | The 1\\z law>'), ['The 1', ' law'],
-    'RC-22c: a space AFTER a mark is preserved (the #330 repro, with a mark in place of a shortcut)',
-  )
-  // A space on BOTH sides of a mark is preserved on both adjacent text nodes.
-  assert.deepEqual(texts('<aside | a \\q b>'), ['a ', ' b'], 'RC-22d: spaces on both sides preserved')
-  // No over-correction: a mark glued to text (no space) gains NO space.
-  assert.deepEqual(texts('<aside | z\\z>'), ['z'], 'RC-22e: a glued mark stays glued (no spurious space)')
-  // Body edges stay trimmed (the trim's legitimate intent): a trailing body space is
-  // not a seam (no node follows it), so it is not restored.
-  assert.deepEqual(texts('<aside | x \\z >'), ['x '], 'RC-22f: a trailing BODY-edge space stays trimmed')
-  // GENERAL (not a per-sigil patch): the same seam rule covers an escape-error marker,
-  // the OTHER construct the outer parse pre-tokenizes into the mixed array.
-  assert.deepEqual(
-    texts('<aside | a \\z b>'), ['a ', ' b'],
-    'RC-22g: an escape-error-marker seam preserves its whitespace too (one general rule)',
-  )
-  console.log('PASS RC-22: pipe-body seam whitespace preserved round escape markers, edges still trimmed (#330)')
+  // Since one-reading (B), a tag's words written in the file are read whole, in the one reading, and a backslash before
+  // a letter is a backslash there (reply 100 to session 41): no escape's error mark stands in them, so there is no seam,
+  // and every space stays where it is written. (The seam rule stays for a list of nodes an importer builds, #609.)
+  assert.deepEqual(texts('<aside | x \\z>'), ['x \\z'], 'RC-22a: the words, whole')
+  assert.deepEqual(texts('<aside | The 1\\z law>'), ['The 1\\z law'], 'RC-22c: a space after the backslash stays')
+  assert.deepEqual(texts('<aside | a \\q b>'), ['a \\q b'], 'RC-22d: spaces on both sides stay')
+  assert.deepEqual(texts('<aside | z\\z>'), ['z\\z'], 'RC-22e: no space is added')
+  assert.deepEqual(texts('<aside | x \\z >'), ['x \\z'], 'RC-22f: the words\' last space is a paragraph\'s edge, trimmed')
+  console.log('PASS RC-22: a tag\'s words are read whole: the spaces round a backslash stay as written (#330)')
 }
 
 // ─── Test RC-23: a paragraph break abutting a resolved node stays a break (#330) ──

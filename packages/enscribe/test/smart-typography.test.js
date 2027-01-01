@@ -128,8 +128,8 @@ export function run() {
     assert.ok(!/[“”‘’]/.test(tagErr), 'tag-error literal tokens are NOT curled');
     assert.ok(tagErr.includes('"'), 'tag-error keeps its straight-quoted grammar tokens');
 
-    const parseErr = region(html('<aside | has \\z escape>'), /<parse-error>[\s\S]*?<\/parse-error>/);
-    assert.ok(parseErr, 'an unknown escape in tag content emits a parse-error span');
+    const parseErr = region(html('<aside | has ^{} shortcut>'), /<parse-error>[\s\S]*?<\/parse-error>/);
+    assert.ok(parseErr, 'an empty shortcut in tag content emits a parse-error span');
     assert.ok(!/[“”‘’]/.test(parseErr), 'parse-error literal source fragment is NOT curled');
     assert.ok(parseErr.includes('"'), 'parse-error keeps the straight quotes around its source fragment');
     console.log('PASS: smart-typography — parse-error / tag-error tokens left verbatim');

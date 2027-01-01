@@ -13,9 +13,8 @@ import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { placeOfHref } from './places.js';
 import { keptLetters } from './slugs.js';
 
-// Nesting bound for a minipage-in-a-minipage chain. recursive-content's
-// MAX_DEPTH does NOT bound this — each sealed sub-run starts a fresh parse with
-// its own depth-0 counter — so the deferred phase carries its own depth on
+// Nesting bound for a minipage-in-a-minipage chain. Each sealed sub-run starts a
+// fresh parse, so the deferred phase carries its own depth on
 // file.data and stops here. A real document never approaches this; it guards
 // against pathologically deep authored nesting.
 export const MAX_MINIPAGE_DEPTH = 10;

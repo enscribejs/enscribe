@@ -105,14 +105,14 @@ This is **not** a parse error — it parses successfully but with unexpected res
 
 Authors should use a quoted value or keep the URL on one line.
 
-### Disallowed: backslash at end of line (no line continuation)
+### A backslash at the end of a line: a line break
 
 ```
 <aside | The paragraph continues \
 on the next line.>
 ```
 
-`\` immediately followed by a line ending is an unknown escape sequence. The parser emits an `enscribeParseError` node (shape defined in `notes/specs/recursive-content-spec.md` §"The `enscribeParseError` node shape") at the backslash position. Line continuation via trailing backslash is **not supported**. Authors who want content that flows across lines should simply write it on multiple lines without a trailing backslash — the prose parser collapses single line breaks to spaces in flowing text.
+`\` immediately followed by a line ending is a line break, in a tag's words as in prose outside any construct (CommonMark's rule, which the one reading reads them by; `escape-rules-spec.md`, "An escape that escapes nothing"; reply 100 to session 41). Until one-reading (B) it was an `enscribeParseError` in a short form's words.
 
 ## Closer detection
 

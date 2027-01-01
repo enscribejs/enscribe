@@ -26,6 +26,11 @@
 #
 # Not a row, since it is no second spelling: the word `fig` stays in ids and settings (`#fig:cup`, `+number-figures`),
 # whatever the tag's name (Ariel, 1 January: "X2: Agree yes."; reply 40-121).
+#
+# How a retired spelling is treated, which is a rule and not a row: a spelling ruled out keeps working for one more
+# release, and the run warns that it is retired and names the spelling to write. The page shows no warning, since it is
+# right. After that release the old spelling is not read. Ariel, 1 January, 01:08: "We could have a rule that changes
+# lead to warnings for the next N releases."; at 01:21: "X1: Agree", to one more release (reply 40-123).
 
 # ── Ruled (reply 36-9, 31 December, 12:59–13:21; reply 36-10, 13:30–13:40) ──────────────────────────────────────────
 

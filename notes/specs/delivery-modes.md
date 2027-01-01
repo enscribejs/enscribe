@@ -217,7 +217,7 @@ message said before the page is written.
   the folder they were looked for in (`… not found under /home/you/site — the emitted page will 404 it`). A file a page
   shows that would stand outside the built site is still said on the site's record, begun with `page "…"`. A file the
   site's footer shows that is not there is said on the footer's run, once, as it is read for its first page; no page's
-  record holds it. A name written from `/` adds where it was looked for, as every run adds it to `file not found`.
+  record holds it. A page's one-file copy (`--one-file`) does not say it again. A name written from `/` adds where it was looked for, as every run adds it to `file not found`.
 - What a live folder's build and a one-file page's build say of the files they hold goes on the build's own record. The
   command prints it with the note of each address it fetched. The page says its run's own messages when it is opened.
 - What a command says of what it wrote ("Wrote …", "Copied …") is its result, on standard output. It is not a message.

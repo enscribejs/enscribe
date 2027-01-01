@@ -685,7 +685,9 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
     else { missing.push(f.name); say(linkNotThere(masterName, f.name), 'not-found'); }
   }
 
-  for (const name of missing) if (!doc?.linked.includes(name)) say(notThere(masterName, name), 'not-found');
+  // A copy of a website's page says nothing of a file its page shows that is not there: the website's build said it on
+  // the page's run, in the same words (static-website.js, filesToCopy; reply 42-107, question 1).
+  for (const name of site ? [] : missing) if (!doc?.linked.includes(name)) say(notThere(masterName, name), 'not-found');
   for (const name of linked) say(`${masterName} links to ${name}, which is not inside the page: the link works where that file sits beside the page`, 'not-carried');
   if (websitePages.length > 0) {
     say(`${masterName} is a website: the page holds one document, and its ${websitePages.length} pages are not inside it (it opens read-only)`, 'read-only');

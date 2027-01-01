@@ -907,8 +907,8 @@ document → byte-identical). In call order:
    option) + the contents-listing CSS when a config listing rendered; yields the
    `tocType` / `configTocShape` the book scripts gate on.
 2. **Margin layout** — `page-parts/margin.css` + margin column (#33 / #333) when a note is
-   relocated into the margin: `note-position=margin` (every note) or a per-note
-   `<note position=margin>`.
+   relocated into the margin: `note-position=margin` (every note that does not say its own place, `position=end` or
+   `position=foot`) or a per-note `<note position=margin>`.
 3. **Strict mode's page warnings** — the CSS of #36's page warnings, only on a non-`off` rung
    (`sigil`/`canonical`).
 4. **Book scripts** — chapter-nav (opt-in, book ToC) → on-this-page (book right

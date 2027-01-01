@@ -432,15 +432,15 @@ export async function run_tests() {
       assert.equal(code, 0, '#619: the build exits 0');
       const lines = err.split('\n');
       const under = (name) => lines[lines.indexOf(name) + 1] ?? '';
-      assert.ok(lines.includes(one) && under(one).startsWith('3:21'), `#619: the terminal lists the first chapter's message under its file:\n${err}`);
-      assert.ok(lines.includes(two) && under(two).startsWith('5:9'), `#619: the terminal lists the second chapter's message under its file:\n${err}`);
+      assert.ok(lines.includes(one) && under(one).startsWith('5:21'), `#619: the terminal lists the first chapter's message under its file:\n${err}`);
+      assert.ok(lines.includes(two) && under(two).startsWith('7:9'), `#619: the terminal lists the second chapter's message under its file:\n${err}`);
       assert.ok(!lines.includes(given), `#619: no message is listed under the main file:\n${err}`);
       assert.ok(err.includes('2 messages in 2 files') && lines.includes(`  ${one}: 1`) && lines.includes(`  ${two}: 1`),
         `#619: the summary counts each file on its own line:\n${err}`);
       for (const page of readdirSync(outDir).filter((f) => f.endsWith('.html'))) {
         const html = readFileSync(join(outDir, page), 'utf8');
         // #574: the record writes each file from the folder of the file the run was given.
-        assert.ok(html.includes('"file":"ch1.emd","line":3') && html.includes('"file":"parts/ch2.emd","line":5') && !html.includes(dir),
+        assert.ok(html.includes('"file":"ch1.emd","line":5') && html.includes('"file":"parts/ch2.emd","line":7') && !html.includes(dir),
           `#619, #574: the page's record names each chapter's file, from the main file's folder (${page})`);
       }
       // The name follows the path as the command was given it.

@@ -256,7 +256,7 @@ export async function run_tests() {
       let type;
       const html = built.pages.get('guide/second.html');
       await editBuiltPage({ page: told(html), source: JSON.parse(built.files.get(`guide/${SOURCE}`)), references, mode: 'edit', editorFactory: async () => ({ mount(el, { onChange }) { type = onChange; return {}; } }) });
-      type(FILES['guide/second.emd'].replace('"Second"', '"Renamed"'));
+      type(FILES['guide/second.emd'].replace('<title | Second>', '<title | Renamed>'));
       document.querySelector('button[data-enscribe-mode="view"]').click();
       const rail = [...document.querySelectorAll('nav.enscribe-chapter-rail a')].find((a) => a.textContent.includes('Renamed'));
       assert.equal(rail && new URL(rail.getAttribute('href'), document.location.href).pathname, '/site/guide/second.html', 'a chapter with a new title is still at the address it was built at');

@@ -410,7 +410,7 @@ export async function run_tests() {
           // current line, the cursor and the outline of the editor in use.
           await pg.eval(() => {
             document.querySelector('.cm-content').focus();
-            const walk = document.createTreeWalker(document.querySelectorAll('.cm-line')[4], NodeFilter.SHOW_TEXT);
+            const walk = document.createTreeWalker(document.querySelectorAll('.cm-line')[6], NodeFilter.SHOW_TEXT);
             let node = walk.nextNode();
             while (node && !node.data.includes('line')) node = walk.nextNode();
             const range = document.createRange();

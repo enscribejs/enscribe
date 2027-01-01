@@ -167,7 +167,7 @@ export async function run_tests() {
       'titled-twice.emd': '<meta type=book>\n<title | A Book>\n</meta>\n\n<chapter src=one.emd | One>\n\n<chapter src=two.emd />\n\n<chapter src=three.emd | Three>\n\n<chapter src=four.emd />\n',
       // A chapter's file that titles itself with title= (which goes, accepted till then), and one whose include brings a
       // <title> to its top (the review's M1).
-      'three.emd': '<meta>\n<title | Tres>\n</meta>\n\nWords of the third chapter.\n',
+      'three.emd': '<meta title="Tres" />\n\nWords of the third chapter.\n',
       'four.emd': '<include src=head.emd />\n\nWords of the fourth chapter.\n',
       'head.emd': '<title | Cuatro>\n',
       'one.emd': '<meta>\n<title | Uno>\n</meta>\n\nWords of the first chapter.\n',

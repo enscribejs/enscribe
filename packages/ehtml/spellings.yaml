@@ -169,9 +169,9 @@
 - thing: a document's author, date, DOI, licence, language, version, keywords
   spellings: ['<meta author="Ida Lark" doi="…">', '<author | Ida Lark> and <doi | …> in <meta>']
   kind: setting
-  status: open
-  lean: 'the tags, as Ariel ruled for title='
-  ruling: 'design-single-spellings-1, section 1b, row 1. Ariel read the question as moving these out of <meta>, which it does not; it is asked again (reply 40-121).'
+  status: ruled-one
+  keep: '<author | Ida Lark> and <doi | …> in <meta>'
+  ruling: 'design-single-spellings-1, section 1b, row 1. The settings on the <meta> tag itself go, as title= did. Ariel, 1 January, 01:15: "It''s interesting. If you count characters, title="the title" has three extra characters. And so does <title | the title> So the feeling that the first is somehow easier to type is an illusion. So yes." The kind word is not part of this row: <meta book> and <meta type=book> stay (reply 40-122).'
   where: 'packages/enscribe/src/core/structured-elements.js, the settings <meta> lifts to tags'
 
 - thing: a statement's name

@@ -28,6 +28,8 @@
 //      draws the others;
 //   k. a page of plain HTML with one Enscribe tag and no root tag is a loose article whose root is its <body> (#934):
 //      with the library, the tag gets its compartment, and the page's own HTML stays as written;
+//   l. a book written in HTML is read as a page of a book (book-navigation.md, "A book written in HTML, in the
+//      browser"): every chapter shows, with no chapter list, foot links or arrows, since the author's page is its frame;
 //   h. after the library has taken a page over, a change of the author's tags shows: a paragraph added to the section,
 //      and a note's new words in the list of notes, on the built file and on the page the library made;
 //   i. two lines load the library (ehtml-spelling.md, "Loading the library"): tea.html with Enscribe's stylesheet in its
@@ -377,6 +379,28 @@ export async function run_tests() {
     }, codeName, VOCABULARY.endnotes.html_name);
     assert.deepEqual(plainShown, { code: 'language-js', heading: 'Kettle', notesAtEnd: true, backReaches: true, warned: 0 }, `a plain page's Enscribe tags get their compartments and its list of notes, its own HTML stays, nothing is said: ${JSON.stringify(plainShown)}`);
     console.log('PASS: on a page of plain HTML with no root tag, the library gives its Enscribe tags their compartments and its list of notes, and keeps the page\'s own HTML');
+
+    // l. A book: the author's page is its frame, so the library reads it as a page of a book (book-navigation.md, "A book
+    // written in HTML, in the browser"; reply 39-128): every chapter shows, with no chapter list, foot links or arrows.
+    // The names, from the vocabulary: a chapter is the book part whose shorthand is `chapter`.
+    const bookChapterTag = VOCABULARY['book-part'].shorthand_expansions.find((e) => e.shorthand === 'chapter').html_name;
+    const [bookTag, bookTitleTag, bookMetaTag] = [VOCABULARY.book.html_name, VOCABULARY.title.html_name, VOCABULARY.meta.html_name];
+    const chapter = (id, title, words) => `<${bookChapterTag} id="${id}"><${bookTitleTag}>${title}</${bookTitleTag}>\n<p>${words}</p>\n</${bookChapterTag}>`;
+    writeFileSync(join(dir, 'kettles.html'), withLibrary(null, ['<!doctype html>', '<html><head><meta charset="utf-8"><title>Kettles</title><link rel="stylesheet" href="default.css"></head><body>',
+      `<${bookTag}>`, `<${bookMetaTag}><${bookTitleTag}>Kettles</${bookTitleTag}></${bookMetaTag}>`, chapter('ch:copper', 'Copper', 'A copper kettle heats fast.'),
+      chapter('ch:iron', 'Iron', 'An iron kettle holds its heat.'), chapter('ch:clay', 'Clay', 'A clay kettle keeps the taste.'), `</${bookTag}>`, '</body></html>', ''].join('\n')));
+    const kettles = await browser.page(false);
+    await kettles.goto(`${base}/kettles.html`);
+    await kettles.eval(() => window.emd.whenRead());
+    const bookShown = await kettles.eval((name) => {
+      const deep = (sel) => { const out = []; const walk = (root) => { out.push(...root.querySelectorAll(sel)); for (const el of root.querySelectorAll('*')) if (el.shadowRoot) walk(el.shadowRoot); }; walk(document); return out; };
+      return { chapters: [...document.querySelectorAll(`${name}[id]`)].filter((c) => c.checkVisibility()).map((c) => c.id),
+        footLinks: deep('a.enscribe-chapter-prev, a.enscribe-chapter-next').length, arrows: deep('.enscribe-chapter-arrows').length,
+        chapterList: deep('.enscribe-chapter-rail').length, warned: window.warned.length };
+    }, bookChapterTag);
+    assert.deepEqual(bookShown, { chapters: ['ch:copper', 'ch:iron', 'ch:clay'], footLinks: 0, arrows: 0, chapterList: 0, warned: 0 },
+      `a book written in HTML is read as a page of a book: every chapter, and no lists, foot links or arrows: ${JSON.stringify(bookShown)}`);
+    console.log('PASS: a book written in HTML, read by the library, shows every chapter, with no chapter list, foot links or arrows: the author\'s page is its frame');
 
     // h. A change after the takeover shows.
     const section = VOCABULARY.section.html_name;

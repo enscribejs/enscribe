@@ -109,7 +109,7 @@ Some elements stand at most once in the place that holds them. That is the front
 | `<summary>` | its `<details>` |
 | `<name>` | its statement, an `<author>` or an `<editor>` |
 
-The place is the one the element's `source_position` already gives it (above): an element with `occurs` is placed `top` or `named`, and a test in `packages/ehtml` holds that. A second `<data>`, a second `<library>` and a second id are not in the list: a second store of works is allowed, and an id given twice is said by the run (`interpreter.md` §3.7).
+The place is the one the element's `source_position` already gives it (above): an element with `occurs` is placed `top` or `named`, and a test in `packages/ehtml` holds that. At the top of a file, a part of the outline that names the element (a section, a book's part, a glossary, each of which names a `<meta>` and a `<title>`) is its place there: a book's `<meta>` and a chapter's own `<meta>` after the chapter's tag are one each. A second `<data>`, a second `<library>` and a second id are not in the list: a second store of works is allowed, and an id given twice is said by the run (`interpreter.md` §3.7).
 
 **Who reads it.** The reader's states (`shorthand-syntax.md`, "What each place reads"): a place reads the first such element, and shows a later one as typed, with a run warning: `4:1 meta — a second <meta> at the top of the file; shown as typed. A file holds one <meta>.`
 

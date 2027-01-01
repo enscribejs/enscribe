@@ -21,6 +21,8 @@ import { aOrAn } from '../core/a-or-an.js'
  * @property {(holder: string) => boolean} holdsWordsOnly - whether a holder holds words and nothing else
  * @property {(tag: string) => boolean} takesLabel - whether a tag takes a label, so a cross-reference can name it
  * @property {(tag: string) => boolean} once - whether a tag stands at most once in the place that holds it (`occurs`)
+ * @property {(tag: string) => boolean} divides - whether a tag is a part of a document's outline, whose words follow it at
+ *   the top of a file (a section, a book's part, a glossary)
  * @property {(holder: string) => boolean} holdsPages - whether a holder's words are pages (a website's menu)
  */
 
@@ -96,12 +98,13 @@ function lineDeclines(places, tag, place, chain, document, entryOf) {
  * the holders of where it stands, outermost first, each `{ name, at }`: `at` is where the holder begins, null for the
  * holders of this reading itself (a tag's words read again later, whose words are this reading's). The place is the
  * innermost holder, a line of text aside. At the top of the file, or of a holder whose words are a document of their
- * own, it is that document; where that document's words are pages (a website's menu), each page is a place of its own,
- * which the reading gives by where it begins.
+ * own, it is that document (`top`): there each part of the outline is a place of its own for the tags it names (a
+ * chapter's own `<meta>`), and where the document's words are pages (a website's menu) each page is one, for every tag;
+ * the reading gives those by where each begins.
  *
  * @param {ReaderPlaces} places
  * @param {{ name: string, at: number|null }[]} held
- * @returns {{ key: string, holder: string|null, pages: boolean }}
+ * @returns {{ key: string, holder: string|null, pages: boolean, top: boolean }}
  */
 export function onceIn(places, held) {
   const chain = held.filter((h) => h.name !== LINE_OF_TEXT)
@@ -114,10 +117,10 @@ export function onceIn(places, held) {
   const inner = chain.slice(from)
   if (inner.length) {
     const holder = inner[inner.length - 1]
-    return { key: `in ${holder.at ?? 'reading'}`, holder: holder.name, pages: false }
+    return { key: `in ${holder.at ?? 'reading'}`, holder: holder.name, pages: false, top: false }
   }
-  if (!document) return { key: 'top', holder: null, pages: false }
-  return { key: `document ${document.at ?? 'reading'}`, holder: document.name, pages: places.holdsPages(places.entry(readsAs(document.name))) }
+  if (!document) return { key: 'top', holder: null, pages: false, top: true }
+  return { key: `document ${document.at ?? 'reading'}`, holder: document.name, pages: places.holdsPages(places.entry(readsAs(document.name))), top: true }
 }
 
 /** How a place is named in a warning: a tag by its name, Markdown's quotation and list item in words. */
@@ -153,7 +156,7 @@ export function readsAs(holder) {
 export function notReadWords(why, name, places) {
   if (why.reason === 'second') {
     // A tag allowed once, found again in its place (onceIn): the place, and that it holds one.
-    const where = why.holder === null ? 'at the top of the file' : why.pages ? 'in a page written in the menu' : `inside <${why.holder}>`
+    const where = why.holder === null ? 'at the top of the file' : why.pages ? 'in a page written in the menu' : why.part ? `in this <${why.holder}>` : `inside <${why.holder}>`
     const holds = why.holder === null ? 'A file' : why.pages ? 'A page' : `${aOrAn(why.holder) === 'an' ? 'An' : 'A'} <${why.holder}>`
     return `${name} — a second <${name}> ${where}; shown as typed. ${holds} holds one <${name}>.`
   }

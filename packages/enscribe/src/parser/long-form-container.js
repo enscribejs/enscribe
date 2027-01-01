@@ -196,8 +196,9 @@ const firstsOf = (parser) => (parser._enscribeFirsts ??= new Map())
 /** The tags allowed once that the flow found again and made a line of words (one map per parse): offset → why. The
  *  reading of that line's words says the flow's reason, not the line's. */
 const secondsOf = (parser) => (parser._enscribeSeconds ??= new Map())
-/** Where each page of a holder whose words are pages begins (one map per parse): the holder's place → offsets, in order. */
-const pagesOf = (parser) => (parser._enscribePages ??= new Map())
+/** Where each part of a document begins, at its top (one map per parse): the document's place → `{ at, entry }`, in order:
+ *  each page of a holder whose words are pages, else each part of the outline (noteRegion). */
+const partsOf = (parser) => (parser._enscribeParts ??= new Map())
 
 /**
  * Why a tag allowed once is not read where it stands, or null (shorthand-syntax.md, "What each place reads", "A tag
@@ -209,32 +210,42 @@ function secondInPlace(self, places, tag, at, held) {
   const entry = places?.entry(tag)
   if (!entry || !places.once(entry)) return null
   const place = onceIn(places, held)
-  const page = place.pages ? ` page ${pageOf(self.parser, place, at)}` : ''
-  const key = `${place.key}${page}\u0000${entry}`
+  const part = place.top ? partAt(self.parser, places, place, entry, at) : null
+  const key = `${place.key}${part ? ` from ${part.at}` : ''}\u0000${entry}`
   const firsts = firstsOf(self.parser)
   const first = firsts.get(key)
   if (first === undefined) { firsts.set(key, at); return null }
-  return first === at ? null : { reason: 'second', holder: place.holder, pages: place.pages, tag: entry }
-}
-
-/** The page the offset `at` stands in, in a holder whose words are pages: where the last page before it begins. */
-function pageOf(parser, place, at) {
-  let page = -1
-  for (const start of pagesOf(parser).get(place.key) ?? []) if (start <= at) page = start
-  return page
+  if (first === at) return null
+  // In a page of a menu the page is named; in a part of the outline, the part (`in this <chapter>`).
+  return { reason: 'second', holder: part && !place.pages ? part.name : place.holder, pages: place.pages, part: Boolean(part && !place.pages), tag: entry }
 }
 
 /**
- * A tag its place reads: where the place is a holder whose words are pages (website.md, "One reading of a page"), a
- * part that holder names (an item, a group) begins a page there.
+ * The part of a document that a tag allowed once at `at` stands in (`{ at, entry, name }`), or null for the document itself: the last
+ * page before it, where the document's words are pages; else the last part of the outline before it that names the tag
+ * (a chapter's own `<meta>` is the chapter's; a second `<config>`, which no part names, is the file's).
  */
-function notePage(self, places, tag, at, held) {
+function partAt(parser, places, place, entry, at) {
+  let begins = null
+  for (const part of partsOf(parser).get(place.key) ?? []) if (part.at < at && (place.pages || places.names(part.entry).has(entry))) begins = part
+  return begins
+}
+
+/**
+ * A tag its place reads, at the top of a document: where the document's words are pages (website.md, "One reading of a
+ * page"), a part the holder names (an item, a group) begins a page there; elsewhere a part of the outline (a section, a
+ * book's part, a glossary; a heading is a section) begins a part of the document (shape-tokens.md, "How many a place
+ * holds").
+ */
+function noteRegion(self, places, tag, at, held) {
   // With no facts of the vocabulary, every tag is recognized and none is allowed once (declined, secondInPlace).
   if (!places) return
   const place = onceIn(places, held)
-  if (!place.pages || !places.names(places.entry(readsAs(place.holder))).has(places.entry(tag))) return
-  const starts = pagesOf(self.parser).get(place.key) ?? []
-  if (!starts.includes(at)) { starts.push(at); starts.sort((a, b) => a - b); pagesOf(self.parser).set(place.key, starts) }
+  const entry = places.entry(tag)
+  if (!place.top || !entry) return
+  if (!(place.pages ? places.names(places.entry(readsAs(place.holder))).has(entry) : places.divides(entry))) return
+  const parts = partsOf(self.parser).get(place.key) ?? []
+  if (!parts.some((part) => part.at === at)) { parts.push({ at, entry, name: tag }); parts.sort((a, b) => a.at - b.at); partsOf(self.parser).set(place.key, parts) }
 }
 
 // ── The container ─────────────────────────────────────────────────────────────────────────────
@@ -287,7 +298,7 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
       // The start is read by the document reader itself, which may not be recorded yet on the file's first line.
       const held = heldOnLine(self, reading, at, self)
       if (declined(places, written, held.map((h) => h.name)) || secondInPlace(self, places, written, at, held)) return nok(code)
-      notePage(self, places, written, at, held)
+      noteRegion(self, places, written, at, held)
       return settings(code)
     }
     function settings(code) {
@@ -965,7 +976,12 @@ export function makeTypedTagFlow({ places, reading }) {
       return effects.check({ tokenize: tokenizeTagAhead, partial: true }, typed, nok)(code)
     }
     function heading(code) {
-      if (!declined(places, 'section', holdersOnLine(self, reading, at))) return nok(code)
+      const held = heldOnLine(self, reading, at)
+      if (!declined(places, 'section', held.map((h) => h.name))) {
+        // A heading is a section: at the top of a document it begins a part of it (noteRegion).
+        noteRegion(self, places, 'section', at, held)
+        return nok(code)
+      }
       return effects.attempt(paragraph, ok, nok)(code)
     }
     function typed(code) {
@@ -977,7 +993,7 @@ export function makeTypedTagFlow({ places, reading }) {
         if (!declined(places, written, held.map((h) => h.name))) {
           const second = secondInPlace(self, places, written, at, held)
           if (!second) {
-            notePage(self, places, written, at, held)
+            noteRegion(self, places, written, at, held)
             return nok(code)
           }
           secondsOf(self.parser).set(at, second)

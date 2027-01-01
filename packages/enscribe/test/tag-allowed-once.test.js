@@ -83,6 +83,22 @@ export async function run() {
     passed++;
   }
 
+  // ── at the top of a file, each part of the outline is a place for the tags it names ──
+  {
+    const book = '<meta type=book>\n<title | A book>\n</meta>\n\n<chapter #ch:one />\n\n<meta>\n<title | One>\n</meta>\n\nWords.\n\n<chapter #ch:two />\n\n<meta>\n<title | Two>\n</meta>\n\nMore.\n';
+    const each = read({ 'main.emd': book });
+    assert.deepEqual(said(each.messages, 'allowed-once'), [], `a book's <meta> and each chapter's own: nothing said: ${each.messages.map(String).join(' | ')}`);
+    assert.ok(each.html.includes('One') && each.html.includes('Two') && !each.html.includes('&#x3C;meta'), 'each chapter has its own title; none is typed');
+    const again = read({ 'main.emd': book.replace('<meta>\n<title | Two>\n</meta>\n', '<meta>\n<title | Two>\n</meta>\n\n<meta>\n<title | Three>\n</meta>\n') });
+    assert.deepEqual(said(again.messages, 'allowed-once'), ['19:1 meta — a second <meta> in this <chapter>; shown as typed. A <chapter> holds one <meta>.'],
+      `a second <meta> after one chapter's tag: shown as typed: ${again.messages.map(String).join(' | ')}`);
+    const config = read({ 'main.emd': '<meta type=book title="B" />\n\n<config +toc />\n\n<chapter #ch:one />\n\n<config +number-sections />\n\nWords.\n' });
+    assert.deepEqual(said(config.messages, 'allowed-once'), ['7:1 config — a second <config> at the top of the file; shown as typed. A file holds one <config>.'],
+      'a <config> after a chapter\'s tag is still the file\'s second: no part names a <config>');
+    console.log("PASS: at the top of a file, each chapter's own <meta> is its own; a second after one chapter, and a second <config>, are shown as typed");
+    passed++;
+  }
+
   // ── one in each of two places ──
   {
     const { messages } = read({ 'main.emd': '<meta type=article title="T" />\n\n<fig src=a.png>\n<caption | One>\n</fig>\n\n<fig src=b.png>\n<caption | Two>\n</fig>\n' });

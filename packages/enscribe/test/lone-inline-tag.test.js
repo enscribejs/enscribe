@@ -153,7 +153,7 @@ check('the multi-line long form is a paragraph holding the tag, as its one-line 
 });
 check('a formula between $$ lines is read as the sign alone on its line is, wherever it stands (#1009)', () => {
   // `blocks`: the place holds blocks, so the formula stands in a paragraph of its own there. A tag that holds only
-  // words drops the paragraph of a formula alone in it, in either spelling.
+  // words reads no display, in either spelling.
   const places = [
     ['a document', (f) => L(...f), true],
     ['a box', (f) => L('<aside>', ...f, '</aside>'), true],
@@ -170,9 +170,15 @@ check('a formula between $$ lines is read as the sign alone on its line is, wher
   ];
   for (const [where, put, blocks] of places) {
     const lines = lifted(put(['$$', 'x^2', '$$'])), sign = lifted(put(['<$$x^2$$>']));
-    equal(lines, sign, `${where}: the tree of $$ lines, beside the sign's`);
-    if (blocks) ok(lines.includes('p[<display-math>]'), `${where}: a paragraph holding the display: ${lines}`);
-    equal(body(put(['$$', 'x^2', '$$'])), body(put(['<$$x^2$$>'])), `${where}: the page of $$ lines, beside the sign's`);
+    if (blocks) {
+      equal(lines, sign, `${where}: the tree of $$ lines, beside the sign's`);
+      ok(lines.includes('p[<display-math>]'), `${where}: a paragraph holding the display: ${lines}`);
+      equal(body(put(['$$', 'x^2', '$$'])), body(put(['<$$x^2$$>'])), `${where}: the page of $$ lines, beside the sign's`);
+    } else {
+      // A place that holds only words does not read a display, in either spelling: each is shown as typed
+      // (shorthand-syntax.md, "A sign"; reply 91 to session 41, (A)).
+      ok(!lines.includes('<display-math>') && !sign.includes('<display-math>'), `${where}: no display in either spelling — ${lines} | ${sign}`);
+    }
   }
 });
 check('$$ … $$ is the sign written Markdown\'s way: a display wherever it stands, its paragraph held to its closer (#1011; "Just as it would in Latex")', () => {

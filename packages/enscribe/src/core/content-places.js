@@ -25,10 +25,19 @@ import { nameWrittenIn } from './paths.js';
 export const fileOfRecord = (record) => record?.[0]?.file ?? '';
 
 /**
+ * The file a node's words stand in, by its one name: the one its place says, else, for a node with no place, the one it
+ * carries (what was read from a data table's cell, `data.file`: withoutPlaces; #1087); '' for the main file's own text
+ * and for a node that says no file.
+ * @param {object} node
+ * @returns {string}
+ */
+export const fileOf = (node) => node?.position?.start?.file ?? node?.data?.file ?? '';
+
+/**
  * The name a node's setting gives, as every reader of it reads it: the name as written, from the folder of the file
  * it stands in (`nameWrittenIn`). That file is the one the record of the setting's value says (`valuePlaces`), which a
  * step that puts another tag's value in its place moves with it (the data store's `<fig src="@id">`), else the one
- * the node's place says; '' for a node with no place (a cell of a data table), which is read from the master's folder.
+ * the node says (fileOf): its place's, or, in a cell of a data table, the file the cell's words stand in (#1087).
  * @param {object} node - a tag
  * @param {string} [setting='src']
  * @returns {*} the name in the one spelling; a value that is not a string as it is
@@ -37,7 +46,7 @@ export function nameAsRead(node, setting = 'src') {
   const value = node?.kwargs?.[setting];
   if (typeof value !== 'string') return value;
   const record = node.valuePlaces?.[setting];
-  return nameWrittenIn(record?.length ? fileOfRecord(record) : node.position?.start?.file ?? '', value);
+  return nameWrittenIn(record?.length ? fileOfRecord(record) : fileOf(node), value);
 }
 
 import { descendCarried } from './walkers/cell-descent.js';
@@ -218,17 +227,22 @@ export function placesInFile(nodes, name) {
  * the table's own reader, or from another file): a place that is not the file's is not kept. Through children, a
  * tag's content, what a node carries beside its body, as every walker reaches it (a part read from a setting, such as
  * a caption, and a table's cells: descendCarried), and a child set aside: all of them are read from the same words.
+ * `file`: the file those words stand in, when it is known but their line is not (a data table's cell; #1087): each
+ * node carries it in its `data` (`data.file`, the file's one name; a unist point needs a line, so it is no place),
+ * which fileOf and messageName read.
  *
  * @param {Array<object>} nodes
+ * @param {string} [file] - the file the words stand in; '' for the main file's own text, or none known
  * @returns {Array<object>} the same nodes
  */
-export function withoutPlaces(nodes) {
+export function withoutPlaces(nodes, file = '') {
   const visit = (node) => {
     if (!node || typeof node !== 'object') return;
     delete node.position;
     delete node.contentPlaces;
     delete node.valuePlaces;
     delete node.constructs;
+    if (file && typeof node.type === 'string') node.data = { ...node.data, file };
     if (Array.isArray(node.children)) node.children.forEach(visit);
     if (Array.isArray(node.content)) node.content.forEach(visit);
     descendCarried(node, (carried) => carried.forEach(visit));

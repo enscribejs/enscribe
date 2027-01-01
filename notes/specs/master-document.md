@@ -196,9 +196,12 @@ file's own folder is read there already and is kept as written. So a name in a c
 Markdown table's rows or a cell of a table written in HTML is read from its file's folder like any
 other, and a message or a tip quotes the name as written, in the file the message names (#972). A
 name the data store holds is read from the file of its declaration: a `<fig src="@id" />` takes the
-stored name and the place it stands in. A name with no place (a cell of a data table, CSV, TSV,
-JSON or YAML: `recursive-content-spec.md`, "What is not placed") is read from the main file's folder
-(#1087). A link's `href` is read so when it names a file (#1086): `<a notes.pdf | the notes>` in
+stored name and the place it stands in. A cell of a data table (CSV, TSV, JSON or YAML) has no
+place, but what is read from it carries the file its words stand in (`recursive-content-spec.md`,
+"What is not placed"; #1087), and a name in it is read from that file's folder: the table's own file
+for rows written in it, the data file for rows it reads (`src=`), and the file a dataset's rows are
+written in. `<fig src=cell.png />` in a row of `ch/tables/data.csv` is `ch/tables/cell.png`. A data
+file read from a web address is that file: a name in its rows is read from the address's folder. A link's `href` is read so when it names a file (#1086): `<a notes.pdf | the notes>` in
 `ch/one.emd` links to `ch/notes.pdf`. An `href` that names a page of a website (`<a design>`, by
 `pagePlaceOf` in `interpreter/lib/places.js`), a place (`href=#x`) or a web address names no file and
 is kept as written; a file from `/` is kept as written too (`joinPath`). A link may name a folder,

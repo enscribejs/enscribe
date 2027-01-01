@@ -16,16 +16,22 @@ Compiles to eHTML <`<corollary>`>.
 
 Compiles to eHTML <`<dd>`>.
 
-<code #code:ag-dd-1 language=enscribe>
+<``` #code:ag-dd-1 enscribe |
+<dl>
+<dt | enscribe>
 <dd | An academic publishing system built on HTML+CSS+JS.>
-</code>
+</dl>
+```>
 
 <minipage #mp:ag-dd-1 -numbered>
+<dl>
+<dt | enscribe>
 <dd | An academic publishing system built on HTML+CSS+JS.>
+</dl>
 </minipage>
 
-<i | A definition-list description. Appears as a child of \<dl\>,
-following the term it defines.>
+<i | A definition-list description. It stands only in a \<dl\> (or a
+glossary's entry), after the term it defines.>
 
 <# #ag-definition | <`<definition>`> #>
 
@@ -72,15 +78,22 @@ authoring pattern.>
 
 Compiles to eHTML <`<dt>`>.
 
-<code #code:ag-dt-1 language=enscribe>
+<``` #code:ag-dt-1 enscribe |
+<dl>
 <dt | enscribe>
-</code>
+<dd | An academic publishing system.>
+</dl>
+```>
 
 <minipage #mp:ag-dt-1 -numbered>
+<dl>
 <dt | enscribe>
+<dd | An academic publishing system.>
+</dl>
 </minipage>
 
-<i | A definition-list term. Appears as a child of \<dl\>.>
+<i | A definition-list term. It stands only in a \<dl\> (or a glossary's
+entry), before the description it names.>
 
 <# #ag-example | <`<example>`> #>
 
@@ -133,17 +146,21 @@ in the entry's own envelope for cross-reference / styling.>
 Compiles to eHTML <`<glossary-entry>`>.
 
 <``` #code:ag-glossary-entry-1 enscribe |
+<glossary>
 <glossary-entry #term:enscribe>
   <dt | enscribe>
   <dd | An academic publishing system built on HTML+CSS+JS.>
 </glossary-entry>
+</glossary>
 ```>
 
 <minipage #mp:ag-glossary-entry-1 -numbered>
+<glossary>
 <glossary-entry #term:enscribe>
   <dt | enscribe>
   <dd | An academic publishing system built on HTML+CSS+JS.>
 </glossary-entry>
+</glossary>
 </minipage>
 
 <i | A single glossary entry. The id uses the "term:" colon-prefix

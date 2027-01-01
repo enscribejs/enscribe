@@ -601,7 +601,7 @@ UnquotedValue = $((IdentifierStart / [#.\-+@]) IdentifierCont*)
 
 // A quoted value (escape-rules-spec.md, "Escapes in attributes"; #573): a backslash before the value's own quote
 // mark, or before another backslash, stands for that character; every other backslash is kept as typed. It is read
-// on one line. The tag scanner (src/parser/syntax.js, scanQuoted) reads the same units to find where a tag ends.
+// on one line. The tag scanner (src/parser/quoted-value.js, quotedValue) reads the same units to find where a tag ends.
 QuotedStringValue
   = '"' v:DoubleQuotedChar* '"' { return v.join('') }
   / "'" v:SingleQuotedChar* "'" { return v.join('') }

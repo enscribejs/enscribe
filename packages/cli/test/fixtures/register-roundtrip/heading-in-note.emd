@@ -1,4 +1,4 @@
-A heading inside a footnote is not a section: it is flagged and shown as an ordinary line of the note, the same whichever way it is written (#590).
+A heading inside a footnote is not a section: it is shown as typed, with a warning, whichever way it is written (#590).
 
 Alpha <note | First line of the note.
 

@@ -76,7 +76,9 @@ export function run() {
   console.log(`PASS: vocabulary-places — the vocabulary's opaque and the registry agree on all ${byName.size} names it holds`);
 
   // Every tag placed top or named stands where its place allows, in every document the project keeps.
-  const REGIONS = ['article-front', 'article-body', 'article-back', 'book-front', 'book-body', 'book-back', 'book-part', 'data'];
+  // The regions, the outline's markers (a book's part, a glossary, a section: their words follow the marker at the top of
+  // the file) and the store, whose parts the top of a file recognizes, as the reader does (READER_PLACES.namedAtTop).
+  const REGIONS = ['article-front', 'article-body', 'article-back', 'book-front', 'book-body', 'book-back', 'book-part', 'glossary', 'section', 'sub-section', 'sub-sub-section', 'data'];
   const namedAtTop = new Set(REGIONS.flatMap((region) => [...namesOf(VOCABULARY[region])]));
   const found = [];
   let placed = 0;

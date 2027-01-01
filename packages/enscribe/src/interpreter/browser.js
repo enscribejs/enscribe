@@ -247,7 +247,7 @@ function placeInAddress() {
 
 /**
  * Bring the element with this id into sight; with no id, the top of the page. Where a live router stands the reader
- * when it shows another page or chapter (notes/specs/website.md, "The routing invariant", point 4; #774).
+ * when it shows another page or chapter (notes/specs/website.md, "The routing invariant", point 3; #774).
  */
 function goToId(id) {
   if (!id) {
@@ -277,7 +277,7 @@ function placeNamed() {
 }
 
 /**
- * Where a router goes on an address (website.md, "The routing invariant", point 4; #774, #963): to the place the address
+ * Where a router goes on an address (website.md, "The routing invariant", point 3; #774, #963): to the place the address
  * names, or the page's top, when it shows another page or chapter, or for a link it followed (bindRouteNav), as a built
  * page opens; else, on an address whose page and chapter stay (Back, Forward, a plain `#` link), it leaves the place to
  * the browser, which keeps each entry's place and scrolls to a section a link names, and only notes the place for a
@@ -1354,7 +1354,7 @@ function liveBook({
     const dest = resolveRoute(chapter, hash, model);
     let shown;
     if (dest == null) {
-      // #404 routing invariant point 3: an unknown ?chapter= stem shows the graceful not-found view (the shared
+      // #404: an unknown ?chapter= stem shows the graceful not-found view, as an address no page has does (the shared
       // body the website router uses) — never a silent stale view, never the cover. Home = the no-chapter route.
       region.innerHTML = renderLiveNotFoundView(ctx, notFoundViewHtml(`chapter "${String(chapter)}"`, coverHref(pageSlug)));   // with the book's look
       if (tabOf && typeof document !== 'undefined') document.title = tabOf(null, model?.bookTitle ?? '', { notFound: true });
@@ -1377,7 +1377,7 @@ function liveBook({
     }
     // A section anchor: scroll to it once its owning page — a chapter OR the cover (#404: front-region anchors
     // live there) — is mounted. Another chapter with none, or with an anchor it does not hold, starts at its top, as
-    // its own page does (website.md, "The routing invariant", point 4; #774). Back and Forward then put the reader
+    // its own page does (website.md, "The routing invariant", point 3; #774). Back and Forward then put the reader
     // back: the browser restores the place after this handler, so everything up to here must stay synchronous (an
     // await before the swap would let the browser restore first, and Back would land at the top). On the same chapter
     // the router goes to the place only for a link it followed (`followed`, bindRouteNav): the browser scrolls to a
@@ -1706,8 +1706,6 @@ function builtSiteLinks(references, pageAddress, look, place = {}) {
   const site = siteLinks({
     seedRegistry: seedOf(targets), idToOwner: new Map([...targets].map(([id, t]) => [id, t.owner])), places, linkedPlaces, pageOf: (slug) => references.pages[slug], look,
     placeOf: () => place,
-    // What it says of the site: the page has no record of the site's, so it says it on the console, as a run's.
-    say: (sentence, kind) => routeMessagesToConsole({ messages: [new VFile().message(sentence, undefined, kind)] }),
   });
   return { data: site.data, finish: (html, slug, own) => routesToAddresses(site.finish(html, slug, own), pageAddress) };
 }
@@ -2062,9 +2060,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // (build-live.js, #1069): its page writer writes a name behind the page's folder, and a name from `/` from the top
   // (#352, #625). A page written in the main file names its files from the site's top.
   const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), look,
-    placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pageFolder(pd.resolved.sourcePath) : '' }; },
-    // What it says of the site goes on the site's record, the main file's run, printed as a run's messages are.
-    say: (sentence, kind) => routeMessagesToConsole({ messages: [navFile.message(sentence, undefined, kind)] }) });
+    placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pageFolder(pd.resolved.sourcePath) : '' }; } });
   // Resolve `?page=` → a page (empty → the home page; unknown → not-found).
   const resolvePage = (search) => {
     const requested = new URLSearchParams(search || '').get('page');

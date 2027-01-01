@@ -4,7 +4,8 @@
 // of multi-page projections to a temp dir and checks the machine-checkable shape the spec names —
 //
 //   every id in the assembled document appears on exactly one emitted page;
-//   every emitted href either resolves to an existing anchor or routes to the not-found view.
+//   every emitted href resolves to an existing anchor (a place's page is always a page of the site: website.md,
+//   "One link layer, every surface"; before 31 December a href could also route to the "page not found" view).
 //
 // WHY a standalone guard (the fit-check the slice was asked to make): the spec itself frames this as
 // the sibling of check-boundary / check-examples-fresh / check-docs-fresh — an independent, auditable
@@ -28,7 +29,6 @@ import { spawnSync } from 'node:child_process';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = join(ROOT, 'packages/cli/bin/enscribe.js');
-const NOT_FOUND_SLUG = 'not-found'; // kept in sync with live-website.js NOT_FOUND_SLUG
 
 // The corpus — "the docs site build and the book fixtures" (the slice's stated targets). Each is ONE
 // multi-page projection. `book` builds apply the extra id-uniqueness clause (a book is one assembled
@@ -103,14 +103,6 @@ function navXrefs(html) {
 }
 
 const isExternal = (href) => /^(https?:|mailto:|\?|\/\/)/.test(href);
-// The not-found route is a page link whose FINAL path segment is NOT_FOUND_SLUG (e.g. `../not-found/`).
-// Match the final segment, not any segment — otherwise a genuinely dead cross-reference to an author page that
-// merely lives under a `not-found/…` path would be wrongly exempted (a false negative). NOT_FOUND_SLUG
-// is also reserved in the builder, so no author page can occupy it.
-const routesToNotFound = (href) => {
-  const segs = href.split('#')[0].split('/').filter(Boolean);
-  return segs.length > 0 && segs[segs.length - 1] === NOT_FOUND_SLUG;
-};
 
 function checkBuild(dir, kind) {
   const violations = [];
@@ -135,11 +127,10 @@ function checkBuild(dir, kind) {
     }
   }
 
-  // Clause 2 (all): every emitted navigation cross-reference href resolves to an existing anchor on its target page,
-  // or routes to the not-found view.
+  // Clause 2 (all): every emitted navigation cross-reference href resolves to an existing anchor on its target page.
   for (const [rel, ids] of idsByRel) {
     for (const { href } of navXrefs(readFileSync(join(dir, rel), 'utf8'))) {
-      if (isExternal(href) || routesToNotFound(href)) continue;
+      if (isExternal(href)) continue;
       const [path, anchor] = href.split('#');
       if (!anchor) continue; // a bare page link (no anchor) — the slug-link layer's concern, not a cross-reference
       if (path === '') {
@@ -187,8 +178,8 @@ for (const { master, label, kind } of CORPUS) {
 
 if (failed) {
   console.error('\n[routing-invariant] FAILED — the routing invariant does not hold (website.md §"The routing invariant").');
-  console.error('  Every cross-reference must resolve to an existing anchor on its owning emitted page, or route');
-  console.error('  to the not-found view. A dead in-page/cross-page cross-reference means page ownership is not total (#404).');
+  console.error('  Every cross-reference must resolve to an existing anchor on its owning emitted page. A dead');
+  console.error('  in-page/cross-page cross-reference means page ownership is not total (#404).');
   process.exit(1);
 }
 // Quiet success — mirrors check-boundary / check-examples-fresh / check-docs-fresh.

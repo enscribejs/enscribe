@@ -203,7 +203,7 @@ export const pageTabName = (title, page) => nameWhereNeeded({ title, other: page
  */
 export const siteTab = (name, siteTitle, home) => (home ? siteTitle || name : !siteTitle || name === siteTitle ? name : `${name} — ${siteTitle}`);
 
-/** The tab of the site's "page not found" page, built and live, before the site's name. */
+/** The tab of the live site's "page not found" view, before the site's name. */
 export const NOT_FOUND_TAB = 'Page not found';
 
 /**
@@ -216,17 +216,13 @@ export const NOT_FOUND_TAB = 'Page not found';
  */
 export const pageFileStem = (main, home) => (home ? 'index' : fileStem(main));
 
-// #404 routing invariant, point 3: a link whose target page is not among the emitted pages routes to
-// ONE graceful not-found view — "the same view the `?page=` router already has for unknown pages." The
-// slug both surfaces emit the not-found page at (dir-per-page on the static build; the live SPA renders
-// it inline for an unknown `?page=`/`?chapter=` route).
+// The name of the site's "page not found" view, which no page takes, on both sites (website.md, "The name `not-found` is
+// the site's"; #1124): the live router shows the view for an address no page has (`?page=`, `?chapter=`).
 export const NOT_FOUND_SLUG = 'not-found';
 
-/** The shared not-found VIEW BODY — the single graceful landing both surfaces render (routing
- *  invariant point 3: "the same view"). `label` names what was not found (a page slug, a chapter
- *  stem, or a cross-page target); `homeHref` links back to a real page. The static build and the
- *  live SPA pass their own `homeHref` (a depth-relative path URL vs a `?page=` route) — the one
- *  output difference website.md allows between the surfaces. NOT a silent redirect, NOT a blank shell. */
+/** The not-found VIEW BODY — the graceful landing the live routers show for an address no page or chapter has (website.md,
+ *  "The routing invariant"). `label` names what was not found (a page slug, a chapter stem); `homeHref` links back to a
+ *  real page. NOT a silent redirect, NOT a blank shell. */
 export function notFoundViewHtml(label, homeHref) {
   return (
     `<div class="enscribe-website-notfound"><p>Page not found: <code>${esc(label)}</code>.</p>` +

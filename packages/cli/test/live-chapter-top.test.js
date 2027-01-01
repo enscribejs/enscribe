@@ -1,4 +1,4 @@
-// A page a link opens starts at its top, live as built (notes/specs/website.md, "The routing invariant", point 4;
+// A page a link opens starts at its top, live as built (notes/specs/website.md, "The routing invariant", point 3;
 // #774). In a real browser, over HTTP: a live book built with `--live`, at the bottom of its first chapter, follows the
 // link to the next chapter, which must open at its top; the reader scrolls the second chapter part way, and Back must
 // come back to the bottom of the first, Forward to the place in the second. A live website's pages keep the same rule.

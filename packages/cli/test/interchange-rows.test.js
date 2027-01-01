@@ -503,8 +503,13 @@ function documentPart(html) {
   return (m ? html.slice(m.index + 1) : html).replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '');
 }
 
+// A book's reading lists (its chapter list, "On this page", the links and arrows at a chapter's foot) are its page's frame,
+// not its eHTML, and repeat its titles' words: the render the rows hold to is the book alone (book-navigation.md, "A book
+// built as one file"). On an article these settings change nothing.
+const NO_BOOK_LISTS = ['--chapter-nav=false', '--on-this-page=false', '--page-navigation=false'];
+
 function render(path) {
-  const r = cli(['render', path, '--fragment', '--no-embed', '--quiet']);
+  const r = cli(['render', path, '--fragment', '--no-embed', '--quiet', ...NO_BOOK_LISTS]);
   return r.code === 0 ? documentPart(r.stdout) : null;
 }
 

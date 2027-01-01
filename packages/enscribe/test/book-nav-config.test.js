@@ -129,7 +129,7 @@ export async function run() {
       '<chapter #c3 | Three>', '', 'Body.', '', '<# #s3 | Gamma #>', '', 'c', '',
       '<chapter #c4 | Four>', '', 'Body.', '', '<# #s4 | Delta #>', '', 'd',
     ].join('\n');
-    const render = (src) => String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(src));
+    const render = (src) => String(buildEnscribePipeline({ embedResources: false }).processSync(src));
     const on = render(BOOK);
     assert.ok(on.includes(ON_THIS_PAGE), 'single-scroll default: on-this-page rail present');
     assert.ok(on.includes(BOOK_LAYOUT) && on.includes(DOCK_RIGHT) && !on.includes(NO_VARIANT), 'single-scroll default: the one layout, on-this-page in the right box');
@@ -204,7 +204,7 @@ export async function run() {
       '<chapter #c1 | One>', '', 'Body one.', '', '<# #s1 | Alpha #>', '', 'a', '',
       '<chapter #c2 | Two>', '', 'Body two.', '', '<# #s2 | Beta #>', '', 'b',
     ].join('\n');
-    const render = (cfg) => String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(BOOK.replace('CFG', cfg)));
+    const render = (cfg) => String(buildEnscribePipeline({ embedResources: false }).processSync(BOOK.replace('CFG', cfg)));
     const def = render('');
     assert.ok(def.includes(BOOK_LAYOUT) && def.indexOf(DOCK_LEFT) < def.indexOf(RAIL) && def.indexOf(RAIL) < def.indexOf('<main'),
       'single-scroll default: the chapter rail in the left box');
@@ -231,7 +231,7 @@ export async function run() {
       '<chapter #c1 | One>', '', 'Text with a note.<note position=margin | A margin note here.> More text.', '',
       '<# #s1 | Alpha #>', '', 'Section body.',
     ].join('\n');
-    const html = String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(BOOK));
+    const html = String(buildEnscribePipeline({ embedResources: false }).processSync(BOOK));
     assert.ok(html.includes('<sidenote>'), 'book margin: note content projected into the margin (single-scroll)');
     assert.ok(html.includes('enscribe-layout--book') && html.includes('enscribe-layout--margin'), 'book margin: the wrapper carries BOTH --book and --margin');
     // One layout for every page (page-columns.md): no grid of an article's own that a book could fall into, and the
@@ -352,7 +352,7 @@ export async function run() {
       '<chapter #c2 | Two>', '', 'Body.', '', '<# #s2 | Beta #>', '', 'b', '',
       '<chapter #c3 | Three>', '', 'Body.', '', '<# #s3 | Gamma #>', '', 'c',
     ].join('\n');
-    const render = (src) => String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(src));
+    const render = (src) => String(buildEnscribePipeline({ embedResources: false }).processSync(src));
     const combined = render(BOOK.replace('</meta>', '</meta>\n\n<config +combined-nav />'));
     assert.ok(combined.includes(COMBINED_RAIL), 'single-scroll combined: the combined nav renders');
     assert.ok(!combined.includes(ON_THIS_PAGE), 'single-scroll combined: on-this-page absorbed');

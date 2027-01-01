@@ -5,23 +5,21 @@
 // beside the body. Each heading already has its address (plugins/heading-levels.js,
 // #643); a list only reads it.
 //
-// Two shapes, chosen by document class (applyToc branches on docEl.tagName):
-//   - ARTICLE: a single nested <nav class="enscribe-toc"> sidebar — chapters/sections
-//     to full depth.
-//   - BOOK (Slice C): a three-column reading interface — a LEFT chapter rail
-//     (chapters only, region-grouped front/body/back, roster-numbered), the reading
-//     column in the middle with per-chapter prev/next links at each chapter foot,
-//     and a RIGHT "on this page" rail of the current chapter's sections. The book
-//     renders as ONE scrolling document; scroll-spy (left) and the on-this-page
-//     script (right) are the post-render highlighters.
+// Two kinds of list:
+//   - A book written as one file (applyBookLists; book-navigation.md, "A book built as one file"): a three-column
+//     reading interface — a LEFT chapter rail (chapters only, region-grouped front/body/back, roster-numbered), the
+//     reading column in the middle with per-chapter prev/next links and arrows at each chapter foot, and a RIGHT "on
+//     this page" rail of the current chapter's sections, by the book's settings. The paging script shows one chapter
+//     at a time (`one-chapter-at-a-time`); scroll-spy (left) and the on-this-page script (right) are the post-render
+//     highlighters.
+//   - The contents listing a `<config toc>` asks for (applyConfigToc): in the body, or a sidebar beside it.
 //
 // Every list names an entry by one rule (entryLabel). Every contents list writes it in one
 // form (entryLink): a number and its title in their own elements, "1 Introduction", never
 // "1Introduction" (toc-and-numbering.md, "Scope and links"; #965). The links at a chapter's
 // foot (chapterLink) write the same two elements beside their arrow.
 //
-// applyToc is a strict no-op unless the ToC is enabled AND (in 'auto') the threshold is
-// met. The page's layout is lib/page-layout.js's, and default.css lays it out
+// The page's layout is lib/page-layout.js's, and default.css lays it out
 // (notes/specs/page-columns.md); the ToC's own look is scoped to `.enscribe-toc` (and
 // `.enscribe-layout--book` for the book chrome).
 
@@ -609,7 +607,7 @@ export function applyBookLists(hast, bookNav = {}) {
 // The NEW, config-driven table of contents — read from `<config toc …>` in the SHARED
 // compiler, so the static build and the live render honor it identically (the property
 // the docs site's live-ToC parity fix depends on, #207). It is a contents LISTING (book
-// navigation — chapter rail, prev/next — is the legacy applyToc above and a sibling
+// navigation — chapter rail, prev/next — is applyBookLists above and a sibling
 // spec); for a book the listing reflects the assembled whole-book structure (book-parts
 // + their sections). Default OFF: with no `<config toc>` this is never invoked, so a
 // non-ToC document is byte-identical.
@@ -769,8 +767,7 @@ function insertBodyListing(docEl, nav) {
 /**
  * Apply the config-driven contents listing to a compiled hast tree, in place. Called by
  * the compiler ONLY when `readTocConfig` returned settings (i.e. `<config toc>` is on);
- * mutually exclusive with the legacy `applyToc` (the build-passed option), so output is
- * byte-identical when no `<config toc>` is present.
+ * in place of a book's lists (applyBookLists), so output is byte-identical when no `<config toc>` is present.
  *
  * @param {import('hast').Root} hast - the compiled document hast.
  * @param {{ depth:number, title:string, location:'body'|'left'|'right', expand:number }} cfg

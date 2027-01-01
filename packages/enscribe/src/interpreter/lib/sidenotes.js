@@ -13,8 +13,8 @@
 //      right after the matching inline marker <sup data-note-id=ID>, and marks the
 //      <li> it was copied from (`in-margin`),
 //   3. marks the layout wrapper `.enscribe-layout--margin` (reusing
-//      enscribe's `.enscribe-layout--*` chrome; creating the wrapper if applyToc
-//      did not already make one).
+//      enscribe's `.enscribe-layout--*` chrome; creating the wrapper if a book's
+//      lists or a contents sidebar did not already make one).
 //
 // The margin styles (assets/page-parts/margin.css) float the copy into the margin near its marker
 // on wide screens and hide the entry it was copied from, and no other (#773: no note is
@@ -178,8 +178,8 @@ function injectSpans(node, entries) {
 
 /**
  * Mark the page's layout as one whose right margin holds notes (`.enscribe-layout--margin`): the notes float into it
- * (#33), and page-parts/margin.css makes it as wide as the notes (notes/specs/page-columns.md). The layout is the one applyToc
- * built, or the page's layout around the plain document (ensurePageLayout), so a contents list and the notes share it.
+ * (#33), and page-parts/margin.css makes it as wide as the notes (notes/specs/page-columns.md). The layout is the one a book's lists
+ * or a contents sidebar built, or the page's layout around the plain document (ensurePageLayout), so a contents list and the notes share it.
  *
  * Exported and factored out of relocation so the caller marks the layout once,
  * after applySidenotes reports that at least one note moved into the column.

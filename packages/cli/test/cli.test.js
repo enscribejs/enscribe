@@ -110,19 +110,20 @@ export function run_tests() {
     console.log('PASS: render --no-embed → external assets');
   }
 
-  // ── render --toc → table-of-contents sidebar markup ─────────────────────────
+  // ── render --toc=true → the contents list, as <config +toc>; --toc=true --toc-location=left beside the text ──
   {
     const plain = invoke(['render', FIXTURE]);
-    const toc = invoke(['render', FIXTURE, '--toc']);
-    assert.equal(toc.code, 0, 'render --toc exits 0');
-    assert.ok(toc.out.includes('<nav class="enscribe-toc"') && toc.out.includes('enscribe-layout--toc'), '--toc adds the ToC nav + layout');
-    assert.ok(toc.out.includes('href="#sec:intro"'), '--toc links the sections');
-    assert.ok(!plain.out.includes('<nav class="enscribe-toc"'), 'no --toc → no ToC markup (opt-in)');
-    // bad value rejected
+    const listed = invoke(['render', FIXTURE, '--toc=true']);
+    assert.equal(listed.code, 0, 'render --toc=true exits 0');
+    assert.ok(listed.out.includes('<nav class="enscribe-contents"') && listed.out.includes('href="#sec:intro"'), '--toc=true adds the contents list, linking the sections');
+    const side = invoke(['render', FIXTURE, '--toc=true', '--toc-location=left']);
+    assert.ok(side.out.includes('<nav class="enscribe-toc enscribe-toc--collapsible"') && side.out.includes('enscribe-layout--toc'), '--toc-location=left puts it beside the text');
+    assert.ok(!plain.out.includes('<nav class="enscribe-toc') && !plain.out.includes('<nav class="enscribe-contents"'), 'no --toc → no contents list');
+    // A word the setting does not take is said, and sets nothing (command-line-settings.test.js holds the words).
     const bad = invoke(['render', FIXTURE, '--toc=sidebar']);
-    assert.equal(bad.code, 1, "--toc with a bad value exits 1");
-    assert.ok(bad.err.includes("--toc takes 'auto'"), 'helpful message for bad --toc value');
-    console.log('PASS: render --toc → ToC sidebar markup');
+    assert.equal(bad.code, 0, '--toc with a word it does not take does not stop the command');
+    assert.ok(/`toc` takes true or false, not `sidebar`/.test(bad.err), `the word is said: ${bad.err}`);
+    console.log('PASS: render --toc=true → the contents list; --toc-location=left beside the text');
   }
 
   // ── render --theme → injected theme CSS ─────────────────────────────────────
@@ -137,20 +138,17 @@ export function run_tests() {
     console.log('PASS: render --theme → injected theme CSS');
   }
 
-  // ── render --toc → book reading interface; --chapter-nav opts into paging ────
+  // ── render a book → its reading interface, one chapter at a time, with no option ────
   {
-    const paging = (out) => out.includes("'Show whole book'"); // marker of the opt-in paging script
-    const withToc = invoke(['render', BOOK_FIXTURE, '--toc']);
-    assert.equal(withToc.code, 0, 'render book --toc exits 0');
-    assert.ok(withToc.out.includes('<book-part'), 'book renders book-part chapters');
-    // Slice C: the default book + --toc is the one-scroll reading interface, NOT paging.
-    assert.ok(withToc.out.includes('enscribe-layout--book'), 'book + --toc → reading-interface layout');
-    assert.ok(!paging(withToc.out), 'book + --toc does NOT page by default (one scrolling document)');
-    const withPaging = invoke(['render', BOOK_FIXTURE, '--toc', '--chapter-nav']);
-    assert.ok(paging(withPaging.out), '--chapter-nav opts INTO the single-chapter paging view');
-    const noToc = invoke(['render', BOOK_FIXTURE]);
-    assert.ok(!paging(noToc.out) && !noToc.out.includes('class="enscribe-layout--book'), 'no --toc → no chrome, no paging');
-    console.log('PASS: render book --toc → reading interface; --chapter-nav → opt-in paging');
+    const paging = (out) => out.includes("'Show whole book'"); // marker of the paging script
+    const book = invoke(['render', BOOK_FIXTURE]);
+    assert.equal(book.code, 0, 'render book exits 0');
+    assert.ok(book.out.includes('<book-part'), 'book renders book-part chapters');
+    assert.ok(book.out.includes('enscribe-layout--book'), 'a book written as one file → its reading-interface layout, with no option');
+    assert.ok(paging(book.out), 'and it shows one chapter at a time (one-chapter-at-a-time, on by default)');
+    const scroll = invoke(['render', BOOK_FIXTURE, '--one-chapter-at-a-time=false']);
+    assert.ok(!paging(scroll.out) && scroll.out.includes('enscribe-layout--book'), '--one-chapter-at-a-time=false → one scroll, with its lists');
+    console.log('PASS: render book → reading interface, one chapter at a time; --one-chapter-at-a-time=false → one scroll');
   }
 
   // ── import (pandoc bridge) ──────────────────────────────────────────────────
@@ -805,7 +803,7 @@ export function run_tests() {
     }
   }
 
-  // ── #453 — `build` must thread --theme / --toc / --chapter-nav (render did; build dropped them) ──
+  // ── #453 — `build` must thread the command line's settings (render did; build dropped them) ──
   // Before the fix, doBuild hand-built its pipeOpts and never copied render's presentation flags,
   // so `build --theme tufte` (etc.) silently produced un-themed output. Each flag now takes visible
   // effect on a single-page book build (the CLI-seam drop; the separate-pages theme strip is #452).
@@ -828,23 +826,17 @@ export function run_tests() {
       assert.ok(!plain.out.includes('tufte'), '#453: default build carries no tufte theme');
       assert.ok(themed.out.includes('tufte'), '#453: --theme=tufte injects the tufte theme (was silently dropped)');
 
-      // --toc: the book reading interface (chapter rail) is rendered (absent by default). Match the
-      // ToC nav ELEMENT, not the bare `enscribe-toc` class — #454 made --single-page inline default.css,
+      // A book written as one file shows its reading interface with no option (book-navigation.md, "A book built as one
+      // file"). Match the ToC nav ELEMENT, not the bare `enscribe-toc` class — #454 made --single-page inline default.css,
       // whose `.enscribe-toc` rules would false-match the class string on any build.
-      const toc = invoke(['build', bookPath, '--single-page', '--toc']);
-      assert.equal(toc.code, 0, '#453: --toc build exits 0');
-      assert.ok(!plain.out.includes('<nav class="enscribe-toc'), '#453: default build renders no ToC nav');
-      assert.ok(toc.out.includes('<nav class="enscribe-toc'), '#453: --toc renders the reading interface (was silently dropped)');
-
-      // --chapter-nav: the single-chapter PAGING script is added atop a ToC book (absent by default).
-      // (Unlike `render`, which only makes articles, a `build` BOOK reaches tocType 'book' — so the
-      // flag is live here once threaded.) Match a JS-only token from the paging script (`function
-      // resolveHash`), not `enscribe-chapter-showall` — that class now rides the inlined default.css (#454).
-      const cnav = invoke(['build', bookPath, '--single-page', '--toc', '--chapter-nav']);
-      assert.equal(cnav.code, 0, '#453: --chapter-nav build exits 0');
-      assert.ok(!toc.out.includes('function resolveHash'), '#453: a --toc book has no paging script by default');
-      assert.ok(cnav.out.includes('function resolveHash'), '#453: --chapter-nav adds the single-chapter paging script (was silently dropped)');
-      console.log('PASS: build — #453 threads --theme / --toc / --chapter-nav (parity with render)');
+      assert.ok(plain.out.includes('<nav class="enscribe-toc'), 'a book built as one page renders its reading interface, with no option');
+      // One chapter at a time by default: the paging script. Match a JS-only token from it (`function resolveHash`),
+      // not `enscribe-chapter-showall` — that class rides the inlined default.css (#454).
+      assert.ok(plain.out.includes('function resolveHash'), 'and it carries the paging script: one chapter at a time');
+      const scroll = invoke(['build', bookPath, '--single-page', '--one-chapter-at-a-time=false']);
+      assert.equal(scroll.code, 0, '--one-chapter-at-a-time=false build exits 0');
+      assert.ok(!scroll.out.includes('function resolveHash') && scroll.out.includes('<nav class="enscribe-toc'), '--one-chapter-at-a-time=false: one scroll, with its lists');
+      console.log('PASS: build — #453 threads --theme and the one-chapter-at-a-time setting (parity with render); a book shows its lists with no option');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -880,28 +872,28 @@ export function run_tests() {
       // theme (the token theme — already threaded by #453; re-pinned on this surface): tufte tokens present.
       assert.ok(/Palatino|Tufte theme/.test(build('theme=tufte').out), '#454: <config theme=tufte> themes the single-page document');
 
-      // The book-nav family on the single-scroll reading interface (needs --toc for the interface to render).
-      const def = build('', '--toc').out;                       // all defaults: rail on, depth 1, prev/next on, on-this-page on
+      // The book-nav family on a book built as one page (its reading interface, with no option).
+      const def = build('').out;                       // all defaults: rail on, depth 1, prev/next on, on-this-page on
       assert.ok(rail.test(def) && prevNext.test(def) && onThisPage.test(def),
-        '#454: a default --toc book shows the chapter rail, prev/next, and on-this-page');
+        '#454: a book built as one page shows the chapter rail, prev/next, and on-this-page, with no option');
       // chapter-nav=false → the left rail is hidden (must-wire: was silently dead).
-      assert.ok(!rail.test(build('chapter-nav=false', '--toc').out),
+      assert.ok(!rail.test(build('chapter-nav=false').out),
         '#454: chapter-nav=false hides the chapter rail on the single scroll (was silently dead)');
       // chapter-nav-depth=2 → the rail deepens to chapters + their sections (must-wire: was silently dead).
-      const d2 = build('chapter-nav-depth=2', '--toc').out;
+      const d2 = build('chapter-nav-depth=2').out;
       assert.ok(/Alpha/.test(d2) && /enscribe-rail-sections/.test(d2),
         '#454: chapter-nav-depth=2 nests sections under chapters in the rail (was silently dead)');
       // page-navigation=false → the foot prev/next bar is hidden (must-wire: was silently dead).
-      assert.ok(!prevNext.test(build('page-navigation=false', '--toc').out),
+      assert.ok(!prevNext.test(build('page-navigation=false').out),
         '#454: page-navigation=false hides the prev/next bar on the single scroll (was silently dead)');
       // on-this-page=false → the right rail is hidden (behaves-already, now via the shared reader).
-      assert.ok(!onThisPage.test(build('on-this-page=false', '--toc').out),
+      assert.ok(!onThisPage.test(build('on-this-page=false').out),
         '#454: on-this-page=false hides the on-this-page rail (shared with the separate-pages/live shapes)');
       // N/A on a single scroll (documented in book-navigation.md): cover (no landing view), split-by (no
       // pagination — the single scroll IS split-by=none), back-to-top (not part of the single-scroll
       // chrome). They must not error and must not fire a false split-by-deferred warning.
-      const naCover = build('cover=false', '--toc');
-      const naSplit = build('split-by=none', '--toc');
+      const naCover = build('cover=false');
+      const naSplit = build('split-by=none');
       assert.equal(naCover.code, 0, '#454: cover=false on a single-page book is a harmless N/A (no error)');
       assert.equal(naSplit.code, 0, '#454: split-by=none on a single-page book is a harmless N/A (no error)');
       assert.ok(!/split-by=none is named/.test(naSplit.err),
@@ -913,10 +905,10 @@ export function run_tests() {
       const bookLayout = /<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc enscribe-layout--book">/;
       const dockLeft = /<div class="enscribe-margin-box enscribe-margin-box--left">/;
       const dockRight = /<div class="enscribe-margin-box enscribe-margin-box--right">/;
-      const plain = build('', '--toc').out;
+      const plain = build('').out;
       assert.ok(bookLayout.test(plain) && plain.search(dockLeft) < plain.search(rail) && plain.search(rail) < plain.indexOf('<main'),
         '#459: default placement on --single-page puts the chapter rail in the left box');
-      const placed = build('chapter-nav-side=right on-this-page-side=left', '--toc').out;
+      const placed = build('chapter-nav-side=right on-this-page-side=left').out;
       assert.ok(bookLayout.test(placed) && dockLeft.test(placed) && dockRight.test(placed),
         '#459: moved navs stand in the boxes of their sides on --single-page, in the same layout');
       // on-this-page in the LEFT box, chapter rail in the RIGHT box (positional — which nav stands

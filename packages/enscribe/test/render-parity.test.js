@@ -52,10 +52,7 @@ const EXCLUDED = {
 // Per-fixture options applied to BOTH sides, so a golden that uses a non-default
 // option is still a real (matched-option) parity check rather than rendered with
 // the wrong options. Most fixtures need nothing here.
-const FIXTURE_OPTIONS = {
-  'document-54-toc-scrollspy': { toc: true },
-  'master-book': { toc: true },
-};
+const FIXTURE_OPTIONS = {};
 
 // #426: structural detection — a fenced src-form is a text node, never an entry (fixture-masters.mjs).
 const isMaster = isMasterSource;
@@ -105,8 +102,8 @@ function assertParity(staticHtml, liveHtml, label) {
 }
 
 // STATIC master render: fs-assemble through the same pipeline the browser uses.
-// `opts` are the per-fixture options (e.g. { toc: true } for a book master) applied
-// to BOTH sides, so a chrome-bearing master is a real matched-option parity check.
+// `opts` are the per-fixture options applied to BOTH sides, so a fixture with a
+// non-default option is a real matched-option parity check.
 function staticMaster(masterPath, opts = {}) {
   const src = readFileSync(masterPath, 'utf8');
   const masterDir = dirname(masterPath);
@@ -158,8 +155,8 @@ export async function run() {
 
   // ── Masters: live (fetch-assemble) ≡ static (fs-assemble), matched options ──
   // Per-fixture options (FIXTURE_OPTIONS, keyed by basename) are applied to BOTH
-  // sides — e.g. the book master renders with { toc: true } so its three-column
-  // reading-interface chrome (Slice C) is parity-checked static≡live, not skipped.
+  // sides. A book master shows its three-column reading-interface chrome (Slice C) by its
+  // settings, with no option, so it is parity-checked static≡live, not skipped.
   for (const masterPath of masters) {
     const src = readFileSync(masterPath, 'utf8');
     const opts = FIXTURE_OPTIONS[basename(masterPath, '.emd')] ?? {};

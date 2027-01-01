@@ -312,7 +312,7 @@ export function run() {
   });
   check('#994: the book on one page lists the list\'s part in its contents, with no number', () => {
     const src = `<meta type=book title=B />\n\n<config +number-sections />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons wade.\n\n<chapter | Three>\n\nCranes.\n\n<chapter | Four>\n\nStorks.\n\n${BOOK_LIST}\n\n${LIBRARY}`;
-    const h = String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(src));
+    const h = String(buildEnscribePipeline({ embedResources: false }).processSync(src));
     const rail = (h.match(/<nav class="enscribe-toc[\s\S]*?<\/nav>/) ?? [''])[0];
     assert.ok(rail.includes('href="#sec:references">References</a>'), `the contents list it, with no number:\n${rail}`);
   });

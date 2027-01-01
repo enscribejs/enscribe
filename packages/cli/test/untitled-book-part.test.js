@@ -87,12 +87,17 @@ export function run_tests() {
     const pages = r.code === 0 ? Object.fromEntries(readdirSync(out).sort().map((f) => [f, readFileSync(join(out, f), 'utf8')])) : {};
     return { ...r, pages };
   };
+  // The command words that give a document with its lists (what `--toc` gave before book-lists-by-settings): a book
+  // shows them with no option, as one scroll with `--one-chapter-at-a-time=false`; an article, the sidebar beside it.
+  const listsOf = (src) => (/<meta type=book[\s>]/.test(src) ? ['--one-chapter-at-a-time=false'] : ['--toc=true', '--toc-location=left']);
   // Every surface of one input, with assets stripped — the extraction both stored "before" files were captured with.
   const surfacesOf = (name, src) => {
     const p = write(`${name}.emd`, src);
     const s = {
       document: stripAssets(invoke(['render', p, '--fragment', '--no-embed']).out),
-      tocDocument: stripAssets(invoke(['render', p, '--fragment', '--no-embed', '--toc']).out),
+      // The document with its lists: a book as one scroll (its lists show with no option; `--toc` asked for them before
+      // book-lists-by-settings), an article with the sidebar beside it.
+      tocDocument: stripAssets(invoke(['render', p, '--fragment', '--no-embed', ...listsOf(src)]).out),
       jats: invoke(['export-jats', p]).out,
       lift: invoke(['lift', p]).out,
       lower: invoke(['lower', p]).out,
@@ -121,7 +126,7 @@ export function run_tests() {
       for (const [name, src] of Object.entries(TITLED)) {
         const p = write(`titled-${name}.emd`, src);
         const frag = render(p);
-        const toc = render(p, '--toc');
+        const toc = render(p, ...listsOf(src));
         const site = build(p, `titled-${name}`);
         surfaces[name] = {
           book: frag.out.match(/<book>[\s\S]*<\/book>/)?.[0] ?? '',
@@ -317,6 +322,10 @@ export function run_tests() {
     // number and its title apart, `<toc-num>1</toc-num><toc-title>Body</toc-title>`, as every contents list does. And a
     // glossary with no title: since `bare-reference` (#843) a reference to it with no words is a blank link named by its id
     // (its JATS an empty <xref>); in each surface that one reference was stored again.
+    // Since `book-lists-by-settings` (1 January 2027, replies 39-120 to 39-123), a book written as one file shows its lists
+    // with no option: each book's document and tocDocument surfaces were stored again with its chapter list, foot links
+    // and arrows, and each article's tocDocument with the sidebar `--toc=true --toc-location=left` gives; in the
+    // glossary file too, and the titled file was written again by its switch.
     block('A title or author written in a long form is gathered as on main', () => {
       const INPUTS = {
         "gl-title": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:one | One>\n\nText about <xref @gl:terms>.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
@@ -483,7 +492,7 @@ export function run_tests() {
         writeFileSync(inline, `${c.head}${c.inline}\n\n${c.file}${c.rest}`, 'utf8');
         writeFileSync(kept, `${c.head}${c.kept}${c.rest}`, 'utf8');
         const surfaces = (p, site) => {
-          const out = { document: invoke(['render', p, '--fragment', '--no-embed']), toc: invoke(['render', p, '--fragment', '--no-embed', '--toc']), jats: invoke(['export-jats', p]) };
+          const out = { document: invoke(['render', p, '--fragment', '--no-embed']), toc: invoke(['render', p, '--fragment', '--no-embed', ...listsOf(readFileSync(p, 'utf8'))]), jats: invoke(['export-jats', p]) };
           const at = join(sub, site);
           const built = invoke(['build', p, '-o', at]);
           // A book is built as a folder of pages, an article as one page.
@@ -565,8 +574,8 @@ export function run_tests() {
       const body = render(src);
       assert.ok(squash(body.out).includes('See <a href="#ch:a" class="xref">1</a> for the start.'), 'a <xref> to it reads its number');
 
-      const toc = render(src, '--toc');
-      assert.equal(toc.code, 0, 'render --toc exits 0');
+      const toc = render(src, ...listsOf(readFileSync(src, 'utf8')));
+      assert.equal(toc.code, 0, 'render with its lists exits 0');
       const scroll = squash(navs(toc.out).join('\n'));
       assert.ok(scroll.includes('<a href="#ch:a"><toc-num>1</toc-num></a>'), `single-scroll chapter rail: the number alone — got:\n${scroll}`);
       assert.ok(scroll.includes('<a class="enscribe-chapter-prev" href="#ch:a" rel="prev"><chapter-arrow>←</chapter-arrow><toc-num>1</toc-num></a>'),
@@ -608,7 +617,7 @@ export function run_tests() {
       assert.equal(body.code, 0, 'render exits 0');
       assert.ok(squash(body.out).includes(`<book-part book-part-type="chapter" id="sec:chapter"><${BLOCK}><book-part-title><h2></h2></book-part-title></${BLOCK}><p>First words.</p>`),
         'an untitled, unnumbered chapter has an empty title element, as an untitled section does');
-      const toc = render(src, '--toc');
+      const toc = render(src, ...listsOf(readFileSync(src, 'utf8')));
       const rail = squash(navs(toc.out).find((n) => n.includes('enscribe-chapter-rail')) ?? '');
       assert.equal((rail.match(/>Untitled<\/a>/g) ?? []).length, 4, `the rail lists each of the four untitled parts as "Untitled" — got:\n${rail}`);
       const site = build(src, 'unnumbered');
@@ -673,15 +682,15 @@ export function run_tests() {
       const site = build(src, 'anchor');
       assert.ok(site.pages['two.html'].includes('<section id="sec:section"'), 'separate pages: the titled section keeps sec:section, as on main');
       assert.ok(/<book-part [^>]*id="sec:glossary"/.test(site.pages['glossary.html']), 'separate pages: the untitled glossary is anchored from its type');
-      const scroll = render(src, '--toc').out;
+      const scroll = render(src, ...listsOf(readFileSync(src, 'utf8'))).out;
       assert.ok(scroll.includes('<section id="sec:section"') && /<book-part [^>]*id="sec:glossary"/.test(scroll), 'single scroll: the same anchors as the separate pages');
       console.log('PASS: #506 — names and anchors: a titled entry keeps main\'s; an id names an untitled chapter before its type does; an untitled part is anchored from its type, last');
     });
 
     // ── An article's lists follow the same rule ──
     block('An article\'s lists follow the same rule', () => {
-      const side = render(write('article-side.emd', '<section | Named>\n\nText.\n\n<section />\n\nMore.\n'), '--toc');
-      assert.equal(side.code, 0, 'render --toc exits 0');
+      const side = render(write('article-side.emd', '<section | Named>\n\nText.\n\n<section />\n\nMore.\n'), '--toc=true', '--toc-location=left');
+      assert.equal(side.code, 0, 'render --toc=true --toc-location=left exits 0');
       assert.ok(/<a href="#sec:section">Untitled<\/a>/.test(squash(navs(side.out).join('\n'))),
         'the article sidebar names an untitled, unnumbered section "Untitled" (never an empty link)');
       const listed = render(write('article-listed.emd', '<config +toc +number-sections />\n\n<section | Named>\n\nText.\n\n<section />\n\nMore.\n'));

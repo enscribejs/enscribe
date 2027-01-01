@@ -1656,7 +1656,7 @@ book-part.chapter-around > :not(book-part) {
 }
 
 /* Prev / next chapter links at the foot of each chapter (static in the one-scroll
- * book; the opt-in paging script reuses the same bar). */
+ * book; the paging script keeps the same bar). */
 .enscribe-chapter-nav {
   display: flex;
   justify-content: space-between;
@@ -1695,7 +1695,7 @@ chapter-arrow {
   color: var(--enscribe-text-muted);
 }
 
-/* "Show whole book" toggle, appended to the ToC by the opt-in paging script. */
+/* "Show whole book" toggle, appended to the ToC by the paging script (one chapter at a time). */
 .enscribe-chapter-showall {
   display: block;
   width: 100%;

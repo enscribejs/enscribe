@@ -350,21 +350,12 @@ The rules that follow from it:
   and words of its own keeps `src`; the first page marked `+homepage` is the home page (`website.md`);
   a table's first caption is kept (`table.md`). So do a citation key, a library file and a library's
   label given again, and an asset id and an element's id given twice (`interpreter.md` §3.5 and §3.7).
-  *Not yet*, the code still does the old way:
-  - A second `<meta>` is shown as a second title block, in the body, with no warning.
-  - A second `<config>` is read. A setting that an earlier `<config>` gave is not used, with a run
-    warning (`config:set-twice`), and its other settings are used (`master-document.md`, §`<config>`;
-    `config.md`, "Two `<config>` tags").
-  - A second `<abstract>` is shown as a second abstract, with no warning.
-  - A second `<title>` in its `<meta>` is shown under the first, as a second heading, with a run
-    warning (`meta:second-title`; `interpreter.md`, "Where a title is written").
-  - A second `<subtitle>` is shown as a second subtitle, with no warning.
-  - A second `<caption>` in a `<fig>` is written into the figure as a second caption, with no warning.
-    In a `<table md>` it is not shown: a page warning and a run warning say that content beside the
-    rows is not rendered.
-  - A second `<summary>` in its `<details>` is written as a second summary, with no warning.
-  - A second `<name>` in a statement is shown as a page warning followed by its words, with a run
-    warning (`statement:named-twice`).
+  So does every tag of the list above: a second one in its place is shown as typed, with a run warning
+  (`allowed-once`; `shape-tokens.md`, "How many a place holds"; `shorthand-syntax.md`, "A tag allowed
+  once"). So does a setting written twice in one tag: the first stands, with a run warning
+  (`written-twice`; `shorthand-syntax.md`). *Not yet*, the code still does the old way:
+  - A second `<caption>` in a `<table md>` is not shown: a page warning says that content beside the
+    rows is not rendered, and the run warning says that it is shown as typed.
   - A `<config>` in a minipage is read, and sets the numbering of the box's contents alone
     (`minipage.md`, by the ruling of 11 December).
   - The `<config>` of a file brought in with `<include>` is read, as if written where the `<include>`
@@ -372,7 +363,6 @@ The rules that follow from it:
   - A part kept in its own file may say what it is, `<meta type=book-part book-part-type=appendix>`
     (`book-part.md`, `meta.md`). Brought in with `<chapter src>`, it is a chapter all the same, and
     the run says nothing of its `appendix`.
-  - A setting written twice in one tag says nothing, and the last one is kept (`<config +toc -toc />`).
 
 - **Missing information → a page warning.** A reference to something that isn't there (a missing format on a
   dataset→table, an unresolved `@id` / `<xref>` / `<cite>`, an unsupported format word) leaves a visible

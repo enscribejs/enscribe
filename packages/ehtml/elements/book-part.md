@@ -19,6 +19,13 @@ enscribe_attributes:
   classes:
     maps_to: class
   kwargs:
+    src:
+      summary: "The file that holds the part's words, read into the document where the tag stands (master-document.md)."
+      notes: |
+        A part kept in its own file: `<chapter src=chapter_1.emd />` or `<section src=section_1.emd | Title>`.
+        The assembler reads the file and splices its words in before the engine runs, so no page carries the
+        setting; `enscribe lift` and `lower`, which read a file alone, keep it as written. The elements that
+        can name a file are exactly the structural ones (master-document.md, "Structure").
     type:
       summary: "The kind of part, such as a chapter or an appendix; writing `<chapter>`, `<appendix>` and the like sets it."
       maps_to: book-part-type

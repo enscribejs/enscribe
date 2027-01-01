@@ -27,8 +27,9 @@ BLOCK note.
 | ${'some words '.repeat(12)} | a cell <note position=margin \\| TABLE note.> |
 `;
 const KINDS = ['MARGIN', 'END', 'FOOT', 'BLOCK', 'TABLE'];
-/** Where a note of this kind is in sight, where there is room for the margin. `all`: the document sets them all there. */
-const wide = (kind, all) => (kind === 'MARGIN' || (all && (kind === 'END' || kind === 'FOOT')) ? 'margin' : 'list');
+/** Where a note of this kind is in sight, where there is room for the margin. `all`: the document sets its notes there,
+ *  but the FOOT note, which says its own place (`position=foot`) and keeps it (note.md, "Document-level note-position"). */
+const wide = (kind, all) => (kind === 'MARGIN' || (all && kind === 'END') ? 'margin' : 'list');
 const ARTICLES = { single: '', all: '<config note-position=margin />', toc: '<config +toc toc-location=left />' };
 const BOOKS = { chapter: '', box: '', all: 'note-position=margin', document: 'note-scope=document', section: 'note-scope=section', 'document-all': 'note-scope=document note-position=margin' };
 

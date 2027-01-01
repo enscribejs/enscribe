@@ -6,7 +6,8 @@
 // surface must agree on, read from what each surface shows (its page) and says (its record, or a live page's console).
 // An aspect checks the sites that hold its subject. Step 1 (`site-footer-once`) adds the footer. Step 2
 // (`site-names-once`) adds each page's name, a book's chapter pages and what is said of a name, and the sites of the
-// design's rows 1 to 4 and 7 (#1124, #1125); steps 3 and 4 add theirs.
+// design's rows 1 to 4 and 7 (#1124, #1125); steps 3 and 4 add theirs. `site-settings-reach-pages` adds the website's
+// settings on a page: the main file's setting holds on a page that sets none, on every surface, its strict mode too.
 //
 // The surfaces, each made as an author makes it:
 //   - built: `enscribe build site.emd -o built --site-url … --one-file home`, its pages read as HTML;
@@ -201,11 +202,39 @@ const SITES = [
     // A one-file copy of the book's page names its chapters as the site does.
     copies: [{ name: 'a-thesis', file: 'thesis.emd', chapters: ['thesis-2'] }],
   },
+  // A website's main file's settings reach its pages (master-document.md, "A website's settings reach its pages"): the
+  // home page's section is numbered by the main file's `+number-sections` on every surface (`numbers`), and a reference
+  // to a section on another page, which the site's first pass numbers, says its number (`xrefWords`).
+  {
+    name: "a website's main file that numbers its pages' sections",
+    config: '+number-sections',
+    files: { 'far.emd': page('Far', '<section #sec:far | A far part>\n\nWords of the far part.') },
+    nav: [['far.emd', 'Far']],
+    names: { 'home.emd': 'home', 'far.emd': 'far' },
+    nowhere: [],
+    named: [],
+    home: '<section #sec:home | A part>\n\nSee <xref @sec:far>.',
+    numbers: ['1'],
+    xrefWords: { 'sec:far': 'section 1' },
+  },
+  // Its strict mode too: each surface reads the home page in the main file's `sigil` mode, so `*plain*` shows as written
+  // (`starred`).
+  {
+    name: "a website's main file in sigil mode",
+    config: 'strict-mode=sigil',
+    files: {},
+    nav: [],
+    names: { 'home.emd': 'home' },
+    nowhere: [],
+    named: [],
+    home: 'A *plain* word.',
+    starred: true,
+  },
 ];
 
 /** Write a site in a folder of its own (`site/`, so a name with `../` has a place outside it); its main file's path. The
- *  home page holds a link to each name of the row, and the row's own words; the menu lists the site's own pages, then the
- *  row's; the footer is written where the row has one. */
+ *  home page holds a link to each name of the row, and the row's own words; the main file holds the row's settings, and
+ *  its menu lists the site's own pages, then the row's; the footer is written where the row has one. */
 function writeSite(site) {
   const top = mkdtempSync(join(tmpdir(), 'enscribe-one-site-'));
   const dir = join(top, 'site');
@@ -222,6 +251,7 @@ function writeSite(site) {
   mkdirSync(join(dir, 'deep'));
   writeFileSync(join(dir, 'deep', 'index.emd'), page('Deep', 'A page in a folder.'));
   writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n'
+    + (site.config ? `<config ${site.config} />\n\n` : '')
     + '<nav>\n<item src="home.emd" +homepage | Home>\n<item src="second.emd" | Second>\n<item src="deep" | Deep>\n'
     + (site.nav ?? []).map(([src, label]) => (label == null ? `<item src="${src}" />\n` : `<item src="${src}" | ${label}>\n`)).join('') + '</nav>\n'
     + (site.footer ? `\n<footer src="${site.footer}" />\n` : ''));
@@ -278,6 +308,10 @@ const nameLinks = (doc, names, leadsTo) => Object.fromEntries(names.map((name) =
   return [name, !a ? 'missing' : !a.getAttribute('href') || a.classList.contains('xref-error') ? null : leadsTo(a.getAttribute('href'))];
 }));
 /** The words of each cross-reference of a page, by its target, as written (a blank link's are no-break spaces). */
+/** The numbers of the sections a page shows, in order. */
+const sectionNumbersOf = (doc) => [...doc.querySelectorAll('section-number')].map((n) => n.textContent);
+/** Whether a page shows `*plain*` as written, with no italics: read with no Markdown. */
+const starredOf = (doc) => doc.body.textContent.includes('*plain*') && ![...doc.querySelectorAll('i, em')].some((n) => n.textContent === 'plain');
 const xrefWordsOf = (doc, targets) => Object.fromEntries(targets.map((t) => [t, doc.querySelector(`a[href$="#${t}"]`)?.textContent ?? null]));
 /** Where each cross-reference of a page leads, read by `leadsTo`. */
 const xrefLinks = (doc, targets, leadsTo) => Object.fromEntries(targets.map((t) => {
@@ -377,6 +411,7 @@ async function surfaces(site) {
     Object.assign(out['built index.html'], { bookNavs: bookNavsOf(doc), bookTab: doc.title });   // the chapter's page, read here
   }
   Object.assign(out['built index.html'], {
+    numbers: sectionNumbersOf(builtHome), starred: starredOf(builtHome),
     words: xrefWordsOf(builtHome, worded),
     names: nameLinks(builtHome, names, (href) => builtFileOf(href).file),
     // The file each menu entry leads to, by its words.
@@ -397,7 +432,8 @@ async function surfaces(site) {
       await mountLiveDocument('#root', source, { masterName: 'home.emd', files: json('enscribe-files'), site: json('enscribe-site') });
       const doc = dom.window.document;
       out.copy = { shows: footerShown(doc, copyPageOf, (src) => /^data:/.test(src)), said: said.join('\n'),
-        names: nameLinks(doc, names, (href) => publishedFileOf(href).file), xrefs: xrefLinks(doc, targets, publishedFileOf), words: xrefWordsOf(doc, worded) };
+        names: nameLinks(doc, names, (href) => publishedFileOf(href).file), xrefs: xrefLinks(doc, targets, publishedFileOf), words: xrefWordsOf(doc, worded),
+        numbers: sectionNumbersOf(doc), starred: starredOf(doc) };
     } finally { restore(); }
   }
 
@@ -438,6 +474,7 @@ async function surfaces(site) {
       names: nameLinks(doc, names, (href) => routeOf(href).get('page')),
       xrefs: xrefLinks(doc, targets, liveLeadsTo),
       words: xrefWordsOf(doc, worded),
+      numbers: sectionNumbersOf(doc), starred: starredOf(doc),
       // The route of each menu entry, by its label.
       menu: Object.fromEntries([...doc.querySelectorAll('a[href^="?page="]')].map((a) => [a.textContent.trim(), a.getAttribute('href')])),
     }));
@@ -583,6 +620,17 @@ const ASPECTS = [
       if (navs && !rails(built.bookNavs)) faults.push('the built page shows no rail');
       for (const [surface, seen] of [['built', built.bookTab], ['live', got.live.bookTab]]) if (seen !== tab) faults.push(`${surface}'s tab says ${JSON.stringify(seen)}, not ${JSON.stringify(tab)}`);
       if (got.live.missingTab !== 'Page not found — A site') faults.push(`live, at a chapter the book does not have, the tab says ${JSON.stringify(got.live.missingTab)}, not "Page not found — A site"`);
+      return faults;
+    },
+  },
+  {
+    name: "the website's settings on a page",
+    check(site, got) {
+      const faults = [];
+      for (const [surface, seen] of [['built', got['built index.html']], ['copy', got.copy], ['live', got.live]]) {
+        if (site.numbers && JSON.stringify(seen.numbers) !== JSON.stringify(site.numbers)) faults.push(`${surface}: the home page's sections are numbered ${JSON.stringify(seen.numbers)}, not ${JSON.stringify(site.numbers)}`);
+        if (site.starred && !seen.starred) faults.push(`${surface}: the home page is not read in the website's strict mode: *plain* is not shown as written`);
+      }
       return faults;
     },
   },

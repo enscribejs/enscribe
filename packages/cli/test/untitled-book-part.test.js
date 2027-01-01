@@ -375,8 +375,9 @@ export function run_tests() {
         ['<chapter #ch:a | >', ''],
         ['<chapter #ch:a></chapter>', ''],
         ['<chapter #ch:a title="" />', ''],
-        ['<chapter #ch:a />\n\n<book-part-title />', ''],
-        ['<chapter #ch:a />\n\n<title />', ''],
+        // A <title> or a <book-part-title> written after the chapter's tag, outside a <meta>, is no spelling of its title
+        // (reply 42-107, question 3; design-typed-in-the-reader-1): the reader shows it as typed and says so
+        // (packages/enscribe/test/typed-in-the-reader.test.js). The title's one place there is the chapter's own <meta>.
         ['<chapter #ch:a />\n\n<meta>\n<title></title>\n</meta>', ''],
         ['<chapter #ch:a | &nbsp;>', ' '],
         ['<chapter #ch:a |  >', ' '],

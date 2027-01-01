@@ -418,7 +418,6 @@ One row for each construct both sides have. A cell says what the plain case does
 | `editor` |  | `contrib[contrib-type=editor]` |  | `editor` (maps) |
 | `date` |  | `pub-date` |  | `date` (maps) |
 | `date[type=submission]` |  | `date[date-type=received]` | a known problem | `date[type=submission]` (maps); **not working yet (a known problem)** |
-| `publication-date` |  | `pub-date` | a known problem | `date` (degrades) |
 | `keywords` |  | `kwd-group` | a known problem | `keywords` (maps); **not working yet (a known problem)** |
 | `lang` |  | `article[xml:lang=fr-CA]` | a known problem | `lang` (maps); **not working yet (a known problem)** |
 | `license` |  | `license` | a known problem | `license` (maps); **not working yet (a known problem)** |
@@ -845,7 +844,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-abstract> | maps | maps; of its 4 cases, 3 degrade | degrades | not measured yet |
 | <xref @sec:sh-author> | maps; of its 3 cases, 2 degrade | maps; of its 4 cases, 3 degrade | maps; of its 4 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-bibliography-title> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
-| <xref @sec:sh-date> | maps; of its 2 cases, 1 degrades | maps; of its 5 cases, 2 degrade and 2 are lost | maps; of its 5 cases, 2 degrade and 2 are lost | not measured yet |
+| <xref @sec:sh-date> | maps; of its 2 cases, 1 degrades | maps; of its 4 cases, 2 degrade and 1 is lost | maps; of its 4 cases, 2 degrade and 1 is lost | not measured yet |
 | <xref @sec:sh-keywords> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-lang> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
 | <xref @sec:sh-subtitle> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -1150,7 +1149,6 @@ One row for each construct both sides have. A cell says what the plain case does
 | `author` | `Meta[key=author]` | `author` (maps) |
 | `name` | `Meta[key=author]` | `name` (maps) |
 | `date` | `Meta[key=date]` | `date` (maps) |
-| `publication-date` | `Meta[key=date]` | `date` (degrades) |
 | `keywords` | `Meta[key=keywords]` | `keywords` (maps) |
 | `lang` | `Meta[key=lang]` | `lang` (maps) |
 | `subject` | `Meta[key=subject]` | nothing (does not translate) |
@@ -1179,7 +1177,6 @@ One row for each construct both sides have. A cell says what the plain case does
 | `author[corresponding]` |  | `Meta[key=author]` |  | Which author is the corresponding one is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | `author` (degrades) |
 | `date[format]` |  | `Meta[key=date]` |  | A date's display format is not written. (a limit of Pandoc's tree) | `date` (degrades) |
 | `date[id]` |  | `Meta[key=date]` |  | An element of the metadata keeps no id: Pandoc's metadata holds none. (a limit of Pandoc's tree) | `date` (degrades) |
-| `publication-date[format]` |  | `Meta[key=date]` |  | A date's display format is not written. (a limit of Pandoc's tree) | `date` (degrades) |
 | `keywords[id]` |  | `Meta[key=keywords]` |  | An element of the metadata keeps no id: Pandoc's metadata holds none. (a limit of Pandoc's tree) | `keywords` (degrades) |
 | `subject[scheme]` |  | `Meta[key=subject]` |  | A subject's scheme is not written. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `abstract[id]` |  | `Meta[key=abstract]` |  | An element of the metadata keeps no id: Pandoc's metadata holds none. (a limit of Pandoc's tree) | `abstract` (degrades) |
@@ -1194,17 +1191,16 @@ One row for each construct both sides have. A cell says what the plain case does
 <b | Not brought over (does not translate)>
 
 <table md>
-| Enscribe | Case | Pandoc's tree | What is lost | After a round trip |
-|---|---|---|---|---|
-| `affiliation` |  | — | An author's affiliation is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
-| `email` |  | — | An author's email is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
-| `orcid` |  | — | An author's ORCID is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
-| `editor` |  | — | An editor is not written: Pandoc's tree gives editors no field. (a limit of Pandoc's tree) | nothing (does not translate) |
-| `date` | beside a `<publication-date>` | — | A date beside a publication date is not written: Pandoc's metadata holds one date, and the publication date is the document's. (a limit of Pandoc's tree) | nothing (does not translate) |
-| `date[type]` |  | — | A date of another kind (a submission, an acceptance) is not written: Pandoc's tree has one date, the document's. (a limit of Pandoc's tree) | nothing (does not translate) |
-| `license` |  | — | A licence is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
-| `version` |  | — | A version is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
-| `config` |  | — | Enscribe's settings are not written, but those a choice of the format's table writes (whether sections are numbered; LaTeX's citation style): Pandoc's tree has none of the others. (a limit of Pandoc's tree) | nothing (does not translate) |
+| Enscribe | Pandoc's tree | What is lost | After a round trip |
+|---|---|---|---|
+| `affiliation` | — | An author's affiliation is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `email` | — | An author's email is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `orcid` | — | An author's ORCID is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `editor` | — | An editor is not written: Pandoc's tree gives editors no field. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `date[type]` | — | A date of another kind (a submission, an acceptance) is not written: Pandoc's tree has one date, the document's. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `license` | — | A licence is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `version` | — | A version is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `config` | — | Enscribe's settings are not written, but those a choice of the format's table writes (whether sections are numbered; LaTeX's citation style): Pandoc's tree has none of the others. (a limit of Pandoc's tree) | nothing (does not translate) |
 </table>
 
 <### Structural scaffolding ###>
@@ -1548,7 +1544,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-author> | maps; of its 3 cases, 2 degrade | maps; of its 4 cases, 3 degrade | maps; of its 4 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-bibliography-title> | maps; of its 2 cases, 1 degrades | maps | degrades | not measured yet |
 | <xref @sec:sh-config> | maps | does not translate | does not come back | not measured yet |
-| <xref @sec:sh-date> | maps; of its 2 cases, 1 degrades | maps; of its 5 cases, 2 degrade and 2 are lost | maps; of its 5 cases, 2 degrade and 2 are lost | not measured yet |
+| <xref @sec:sh-date> | maps; of its 2 cases, 1 degrades | maps; of its 4 cases, 2 degrade and 1 is lost | maps; of its 4 cases, 2 degrade and 1 is lost | not measured yet |
 | <xref @sec:sh-keywords> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-lang> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
 | <xref @sec:sh-subtitle> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -1985,7 +1981,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-author> | maps; of its 3 cases, 2 degrade | maps; of its 4 cases, 3 degrade | maps; of its 4 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-bibliography-title> | maps; of its 2 cases, 1 degrades | maps | degrades | not measured yet |
 | <xref @sec:sh-config> | maps | does not translate | does not come back | not measured yet |
-| <xref @sec:sh-date> | maps; of its 2 cases, 1 degrades | maps; of its 5 cases, 2 degrade and 2 are lost | maps; of its 5 cases, 2 degrade and 2 are lost | not measured yet |
+| <xref @sec:sh-date> | maps; of its 2 cases, 1 degrades | maps; of its 4 cases, 2 degrade and 1 is lost | maps; of its 4 cases, 2 degrade and 1 is lost | not measured yet |
 | <xref @sec:sh-keywords> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-lang> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
 | <xref @sec:sh-subtitle> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |

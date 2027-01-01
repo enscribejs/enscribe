@@ -128,6 +128,7 @@ a new warning, or after which a script that calls the package must change.
 | Words after a code fence's language were ignored with no warning | The fence's first line is read like a code tag's opening. Words it cannot read, and a `caption=` or `title=` on a code block, are named in the run. | Caption a listing as the run says. |
 | `- [ ] to do` drew a checkbox | It prints `[ ] to do` as typed. | No form draws a checkbox. |
 | Words before a list's first item were lost; a heading in an item took in the rest of the list; `<li>` outside a list showed as `<list-item \| >` | Words before the first item stand before the list, with a warning. A heading in an item is an ordinary line, with a warning. `<li>` outside a list shows as written, with a warning. | Move such words and headings out of the list. |
+| A code box or a one-line code marked `emd`, the file's extension | It is shown as Enscribe's own source, as before, and a run warning says to write `enscribe`. Enscribe 0.7.0 will not read `emd`. | Write `enscribe`. |
 | **The title block** | | |
 | A stylesheet that names `meta[data-document-type]` | The title block is `<title-block>`. | Write `title-block`. |
 | A `<title>` written at the top of the file, outside the `<meta>`, was on no page, and only the tab showed it | It is shown as typed where it stands, the run says that a title goes in `<meta>`, and the tab does not show it. | Move it into the `<meta>`. |
@@ -143,6 +144,8 @@ a new warning, or after which a script that calls the package must change.
 | A DOI, a language, a version or another field of `<meta>` that names one thing, given twice: both were shown | The first is shown, and a run warning says the later is not used. | Remove the one you do not want. |
 | `<date format=iso \| 2024-03-15>` | The page writes `data-date-format="ymd"`, and a run warning says to write `format=ymd`. Enscribe 0.7.0 will not read `iso`. | Write `format=ymd`, or leave the setting out: it is the default. |
 | `<meta title="On fields" author="Ida Lark" doi="…">`: the fields written as settings of the `<meta>` | The same title block, and a run warning for each field says to write it as a tag inside the `<meta>`: `<title \| On fields>`, `<author \| Ida Lark>`. Enscribe 0.7.0 will not read them. | Write each field as a tag inside the `<meta>`. |
+| `<publication-date \| 2024-03-15>` in the `<meta>`: the page wrote a `<publication-date>` element | It is read as `<date>`, whose type is publication, and the page writes `<date>2024-03-15</date>`; a run warning says to write `<date>`. Enscribe 0.7.0 will not read `<publication-date>`. A stylesheet rule for `publication-date` no longer meets it. | Write `<date>`, and `date` in a stylesheet rule. |
+| A `<date>` beside a `<publication-date>`: the export through Pandoc left the `<date>` out and said so | The two are two dates of the type publication. The page shows both; the export through Pandoc stops with one line, "a second date in the metadata is not exported: Pandoc's tree holds one", as for any field given twice. | Write one `<date>`, or give the other its type (`type=submission`). |
 | **Import and export** | | |
 | An export to Quarto or Pandoc wrote the list of references under a "References" heading | It writes the list's block with no heading. For a document with no `<bibliography />`, it writes `suppress-bibliography: true`. | Write `<bibliography \| References>` where the list should stand. |
 | An export to LaTeX wrote biblatex's `authoryear`, `ieee` or `numeric` | It writes the style the page shows: `apa` by default. A numbered CSL file goes out as `vancouver`, any other as `authoryear`, with a warning. | Set `citation-style` to the style you want. |
@@ -436,6 +439,7 @@ a new warning, or after which a script that calls the package must change.
 
 ### Lists and code
 
+- `emd` as the language of a code box or a one-line code is retired: Enscribe reads it as `enscribe`, with a run warning, and 0.7.0 will not read it. In 0.5.1, `emd` and `enscribe` were read alike with no word.
 - An item of a list that holds one paragraph shows it bare, and a blank line between items changes nothing: a list written with `<list>` and `<li>` and the same list written with `-` give one page. In 0.5.1, a blank line between items put every item in `<p>`.
 - `- [ ] to do` is an item whose words are `[ ] to do`, printed as typed; in 0.5.1, it drew a checkbox.
 - Words before a list's first item stand before the list, and a heading in an item is an ordinary line; the run says so for both. In 0.5.1, the words vanished, and the heading took in the rest of the list.
@@ -453,6 +457,7 @@ a new warning, or after which a script that calls the package must change.
 
 ### The title block
 
+- `<publication-date>` is retired: Enscribe reads it as `<date>`, whose type is publication, with a run warning, and 0.7.0 will not read it. The page writes `<date>` where it wrote `<publication-date>`. In 0.5.1, both were read with no word ("<date> is enough", Ariel, 1 January).
 - The fields of `<meta>` written as its settings, as in `<meta title="On fields" author="Ida Lark">`, are retired: Enscribe reads each as the tag inside the `<meta>` (`<title | On fields>`, `<author | Ida Lark>`), with a run warning, and 0.7.0 will not read them. The kind, `type=`, and the subtitle are not among them. In 0.5.1, both forms were read with no word.
 - A tag written where its place does not hold it is shown as you typed it, with a run warning that names the place and
   says where the tag stands: a `<config>`, `<meta>`, `<data>` or `<library>` in a box or a quotation ("A `<library>`

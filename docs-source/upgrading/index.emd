@@ -150,6 +150,7 @@ A version of Enscribe can change what a document written for the version before 
 | Words after a code fence's language were ignored with no warning | The fence's first line is read like a code tag's opening. Words it cannot read, and a `caption=` or `title=` on a code block, are named in the run. | Caption a listing as the run says. |
 | `- [ ] to do` drew a checkbox | It prints `[ ] to do` as typed. | No form draws a checkbox. |
 | Words before a list's first item were lost; a heading in an item took in the rest of the list; `<li>` outside a list showed as `<list-item \| >` | Words before the first item stand before the list, with a warning. A heading in an item is an ordinary line, with a warning. `<li>` outside a list shows as written, with a warning. | Move such words and headings out of the list. |
+| A code box or a one-line code marked `emd`, the file's extension | It is shown as Enscribe's own source, as before, and a run warning says to write `enscribe`. Enscribe 0.7.0 will not read `emd`. | Write `enscribe`. |
 </table>
 
 <## The title block ##>
@@ -171,6 +172,8 @@ A version of Enscribe can change what a document written for the version before 
 | A DOI, a language, a version or another field of `<meta>` that names one thing, given twice: both were shown | The first is shown, and a run warning says the later is not used. | Remove the one you do not want. |
 | `<date format=iso \| 2024-03-15>` | The page writes `data-date-format="ymd"`, and a run warning says to write `format=ymd`. Enscribe 0.7.0 will not read `iso`. | Write `format=ymd`, or leave the setting out: it is the default. |
 | `<meta title="On fields" author="Ida Lark" doi="…">`: the fields written as settings of the `<meta>` | The same title block, and a run warning for each field says to write it as a tag inside the `<meta>`: `<title \| On fields>`, `<author \| Ida Lark>`. Enscribe 0.7.0 will not read them. | Write each field as a tag inside the `<meta>`. |
+| `<publication-date \| 2024-03-15>` in the `<meta>`: the page wrote a `<publication-date>` element | It is read as `<date>`, whose type is publication, and the page writes `<date>2024-03-15</date>`; a run warning says to write `<date>`. Enscribe 0.7.0 will not read `<publication-date>`. A stylesheet rule for `publication-date` no longer meets it. | Write `<date>`, and `date` in a stylesheet rule. |
+| A `<date>` beside a `<publication-date>`: the export through Pandoc left the `<date>` out and said so | The two are two dates of the type publication. The page shows both; the export through Pandoc stops with one line, "a second date in the metadata is not exported: Pandoc's tree holds one", as for any field given twice. | Write one `<date>`, or give the other its type (`type=submission`). |
 </table>
 
 <## Import and export ##>

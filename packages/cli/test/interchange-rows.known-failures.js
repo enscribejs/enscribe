@@ -123,7 +123,6 @@ export const KNOWN_FAILURES = {
   'jats export note-holding-blockquote': { 'round trip': ['M1'] },
   'jats export note-holding-code-block': { 'round trip': ['X2', 'M1'] },
   'jats export p-tag': { to: ['X2'] },
-  'jats export publication-date': { valid: ['X1'] },
   'jats export quote': { to: ['X2'], 'round trip': ['X2'], back: ['X2'] },
   'jats export quote-cite': { to: ['X2'], back: ['X2'] },
   'jats export xref-box': { to: ['X2'], 'round trip': ['X2'], back: ['X2'] },

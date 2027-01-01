@@ -599,9 +599,9 @@ paper.emd
   commas between them, an abstract its blocks. A key Pandoc holds once (`title`,
   `date`, …) given by two elements stops the export with one line, since the second
   would replace the first in silence; a date of another kind (`type=submission`) is
-  not the document's date, and its row leaves it out and says so. A `<date>` beside a
-  `<publication-date>` is left out the same way: the publication date is the
-  document's date.
+  not the document's date, and its row leaves it out and says so. (`<publication-date>`
+  is a retired spelling of `<date>`: the gate reads it as `<date>`, so it has no rows of
+  its own, `packages/ehtml/SPEC.md`, "A spelling that is retired".)
 - **Where it goes.** To standard output, or to the file `-o` names; the library's
   BibTeX file and the folder of the pictures the document holds beside it.
 - **Accepted.** The acceptance run (`packages/cli/test/export-acceptance.mjs`) exports
@@ -3052,7 +3052,9 @@ The generator refuses to write the module, naming the file and the row, when:
 4. an attribute in an export row's `from` is not one the element declares, or has
    a value the element does not list;
 5. a format has an export list and some key of the vocabulary (each element, each
-   alias) has no export row in it;
+   alias) has no export row in it, but an element whose own name is retired, which is
+   read as the element it became and takes its rows (`packages/ehtml/SPEC.md`, "A
+   spelling that is retired");
 6. an element named in a `from` has no main row (a kind of the format's text, named in
    `text` by the file or by a file up its chain, needs none), or two rows with the same
    `from` have the same `variant`; `text` is in a file that extends another, or is not a

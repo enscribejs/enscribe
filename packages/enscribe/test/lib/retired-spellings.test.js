@@ -94,6 +94,33 @@ export function run() {
     console.log('PASS: retired spellings — the fields of a <meta> written as its settings are read as its tags, each said once');
   }
 
+  // A tag's own name retired: <publication-date> is <date>, whose type is publication by default. And a code's language
+  // word: `emd` is `enscribe`, written as a word of the tag, in the sign, in a Markdown fence, or as the setting.
+  {
+    const page = (doc) => { const file = buildEnscribePipeline().processSync(doc); return { html: String(file), said: file.messages }; };
+    const retired = (r) => r.said.filter((m) => m.ruleId === 'retired-spelling').map((m) => String(m.reason));
+    const old = page('<meta type=article>\n<title | T>\n<publication-date | 2024-03-15>\n</meta>\n\nWords.\n');
+    const now = page('<meta type=article>\n<title | T>\n<date | 2024-03-15>\n</meta>\n\nWords.\n');
+    assert.equal(old.html, now.html, 'the page is the one <date> gives');
+    assert.deepEqual(retired(old), ['`<publication-date>` is an old spelling, read as `<date>`; write `<date>`, since Enscribe 0.7.0 will not read it.']);
+    assert.deepEqual(retired(now), [], '<date> says nothing');
+    const renamed = gate('<meta type=article>\n<title | T>\n<publication-date format=iso | 2024-03-15>\n</meta>\n\nWords.\n', 'date');
+    assert.equal(renamed.node.kwargs.format, 'ymd', 'its settings are read by <date>\'s field: iso is ymd');
+    assert.equal(renamed.retired.length, 2, 'the name and the word, each said once');
+    const enscribe = page('<``` enscribe |\n<b | bold>\n```>\n');
+    for (const doc of ['<``` emd |\n<b | bold>\n```>\n', '```emd\n<b | bold>\n```\n', '<code-block emd>\n<b | bold>\n</code-block>\n']) {
+      const emd = page(doc);
+      assert.match(emd.html, /<code class="language-enscribe">/, `${JSON.stringify(doc)}: shown as Enscribe's own source`);
+      // Said once, on the tag as the author wrote it (the sign, or the tag's name).
+      const words = retired(emd);
+      assert.equal(words.length, 1, `${JSON.stringify(doc)}: said once: ${words}`);
+      assert.match(words[0], /^`emd` on `<.+?>` is an old spelling, read as `enscribe`; write `enscribe`, since Enscribe 0\.7\.0 will not read it\.$/);
+    }
+    assert.deepEqual(retired(enscribe), [], 'enscribe says nothing');
+    assert.deepEqual(retired(page('```python\nx = 1\n```\n')), [], 'another language says nothing');
+    console.log('PASS: retired spellings — <publication-date> is read as <date>, and the code language emd as enscribe, each said once');
+  }
+
   // What the field does not reach: today's spellings say nothing, and a setting of the same name on another tag, whose
   // entry retires nothing of that name, is not rewritten (the field is each entry's own).
   {

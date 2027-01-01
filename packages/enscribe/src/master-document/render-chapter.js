@@ -25,7 +25,7 @@
 
 import { makeTag, isEnscribeTag } from '../core/tag.js';
 import { discover } from '../core/walkers/discover.js';
-import { ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
+import { ENSCRIBE_WRITTEN_TREE, ENSCRIBE_PLACE_LINKS } from '../core/file-data-keys.js';
 import { settingAt } from '../interpreter/lib/config-helpers.js';
 import { findPageLayout } from '../interpreter/lib/page-layout.js';
 import { writePage } from '../interpreter/lib/page-writer.js';
@@ -157,23 +157,29 @@ function onlyChild(node, name) {
 /**
  * The tree the compiler writes a page from, for a stand-in book that holds what the page shows: a chapter, or the words
  * the book writes before its first part. The compiler gives it through the run's file when asked (ENSCRIBE_WRITTEN_TREE),
- * and nothing reads the page's text back (design-page-from-its-own-tree-1.md, steps 1 and 2).
+ * and nothing reads the page's text back (design-page-from-its-own-tree-1.md, steps 1 and 2). `links`: the book's step
+ * for a link to a place on another of its pages, which the compiler writes on the tree (ENSCRIBE_PLACE_LINKS; step 4),
+ * given the website's step the run already holds, for a place the book does not hold (null on a book of its own).
  * @param {object} book - the stand-in `<book>`, its body holding what the page shows
  * @param {object} proc - a configured pipeline
  * @param {object} [file] - the run's file
+ * @param {((outer: ((place: string) => string|null)|null) => (place: string) => string|null)|null} [links]
  * @returns {object} the page's tree
  */
-function pageTree(book, proc, file) {
+function pageTree(book, proc, file, links = null) {
   if (!proc || typeof proc.stringify !== 'function') {
     throw new Error("render-chapter: a book's part needs opts.proc, a configured pipeline (buildEnscribePipeline(options))");
   }
   const run = file ?? new VFile();   // the compiler gives its tree through the run's file
   const asked = {};
+  const outer = run.data[ENSCRIBE_PLACE_LINKS];
   run.data[ENSCRIBE_WRITTEN_TREE] = asked;
+  if (links) run.data[ENSCRIBE_PLACE_LINKS] = (f) => links(outer ? outer(f) : null);
   try {
     proc.stringify({ type: 'root', children: [book] }, run);
   } finally {
     delete run.data[ENSCRIBE_WRITTEN_TREE];
+    if (links) { if (outer) run.data[ENSCRIBE_PLACE_LINKS] = outer; else delete run.data[ENSCRIBE_PLACE_LINKS]; }
   }
   return asked.tree;
 }
@@ -245,12 +251,13 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
  * its layout and lists are its frame's, with their files.
  * @param {object} bookPartNode - as renderChapter's
  * @param {Map} registry - as renderChapter's
- * @param {object} opts - as renderChapter's
+ * @param {object} opts - as renderChapter's, and `links`: the book's step for a link to a place on another of its pages
+ *   (pageTree; step 4), which a page of the book gives and renderChapter, the chapter alone, does not
  * @returns {{ html: string, files: { styles: string, scripts: string }, cited: string }} the chapter's `<book-part>` HTML, its
  *   page's files, written, and the entries it cites that its page carries hidden after it (citedEntries)
  */
 export function chapterPage(bookPartNode, registry, opts = {}) {
-  const { proc, file, numbered, within = null } = opts;
+  const { proc, file, numbered, within = null, links = null } = opts;
 
   // A page shows one book part (#684; book-navigation.md, "A part's page"): a part's page shows its heading and its own
   // text, and leaves out the chapters it holds, each of which has a page of its own.
@@ -263,7 +270,7 @@ export function chapterPage(bookPartNode, registry, opts = {}) {
   // The chapter is taken from the tree the compiler wrote the page from, by its place (the book's body, the chapter, and
   // in a part the chapter in it), and written with the compiler's own writer: nothing reads the page's text back
   // (design-page-from-its-own-tree-1.md, step 1).
-  const tree = pageTree(makeTag('book', [makeTag('book-body', [placed])]), proc, file);
+  const tree = pageTree(makeTag('book', [makeTag('book-body', [placed])]), proc, file, links);
   const outer = onlyChild(bookBodyOf(tree), 'book-part');
   return { html: writePage(within ? onlyChild(outer, 'book-part') : outer), files: filesForTheDocument(tree), cited: citedEntries(part.content, numbered) };
 }
@@ -279,7 +286,7 @@ export function chapterPage(bookPartNode, registry, opts = {}) {
  * @returns {{ html: string, files: { styles: string, scripts: string }, cited: string }} the words' HTML ('' for none),
  *   the page's files, written, and the entries the words cite that the page carries hidden after them (citedEntries)
  */
-export function frontPage(nodes, { proc, file, numbered = null }) {
-  const tree = pageTree(makeTag('book', [makeTag('book-body', nodes)]), proc, file);
+export function frontPage(nodes, { proc, file, numbered = null, links = null }) {
+  const tree = pageTree(makeTag('book', [makeTag('book-body', nodes)]), proc, file, links);
   return { html: writePage({ type: 'root', children: bookBodyOf(tree).children }).trim(), files: filesForTheDocument(tree), cited: citedEntries(nodes, numbered) };
 }

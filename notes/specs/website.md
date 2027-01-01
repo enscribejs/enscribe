@@ -478,14 +478,18 @@ The `<a {slug}>` form, the slug-source tiers, and the page warning of a degraded
 **One link layer, every surface** (`siteLinks`, `master-document/cross-page-links.js`; design-one-site-maker-1.md,
 step 3). The link to a page by its name, and the address of a place on another page (a cross-reference, a link to a
 place), are each made by one function, for the built site, the live site, a built page's editor and a one-file copy.
-Each writes the live site's route, `?page=<name>[&chapter=<stem>][#place]`; then each surface writes its own address
-from a route, the one difference between them (row 9 of that design): the built site the address of the page's file
-from the page's depth (`staticize`), a one-file copy and a built page's editor the address on the published site, the
-live site the route itself. A place's page is always a page of the site: the site's places are those its pages' runs
-hold, so a page that cannot be read has none, and a reference into it names no target (`xref:target-not-found`); a page
-that fails later keeps its address, its failed page. So the layer has no rule for a place whose page is not the site's
-(before, such a place led to `?page=not-found`, which the built site then wrote, with the sentence kind `link:not-built`;
-no author's input reached it, and Ariel ruled it out on 31 December).
+Each is written where it is made, on the page's tree, as its surface writes where a link leads, the one difference
+between them (row 9 of that design; design-page-from-its-own-tree-1.md, step 4): the live site as its route,
+`?page=<name>[&chapter=<stem>][#place]` (`siteRoute`), the built site as the address of the page's file from the page's
+depth, a one-file copy and a built page's editor as the address on the published site. The site's bar and its sidebar,
+and a book's lists on a built page's editor, are written by the same writer. No surface rewrites the links of a page it
+has written (before, a pass over the written page found each link to a place on another page, and a pattern wrote each
+route as an address: a place whose name holds `&` was written with its `&` escaped, and a route an author showed in code
+was changed). A place's page is always a page of the site: the site's places are those its pages' runs hold, so a page
+that cannot be read has none, and a reference into it names no target (`xref:target-not-found`); a page that fails
+later keeps its address, its failed page. So the layer has no rule for a place whose page is not the site's (before,
+such a place led to `?page=not-found`, which the built site then wrote, with the sentence kind `link:not-built`; no
+author's input reached it, and Ariel ruled it out on 31 December).
 
 **What a link by name says** is the page's own: its run says it at the link's line (the built site's terminal lists it
 under the page's file, and the page's record holds it; the live site and a one-file copy print it to the console, a
@@ -506,9 +510,9 @@ the page has learned (compose-site.js reads them; a book's are each on the chapt
 before the first chapter). The site keeps them by page, each place → the page (or chapter page) it renders on
 (`sitePlacesOf`). Phase 2 gives them to every page it renders, beside the read-through registry. A link
 `<a page#place>` resolves its page as above and keeps `#place`, on the chapter page of a book that holds it. A link
-`<a href=#place>` to a place another page holds is rewritten to that page by the one cross-page resolver
-(`rewriteCrossPageHrefs`), which asks `siteOwnerOf`, in the order `spec-internal-links.md` gives ("Where it
-lands"): an id this page's author wrote, an id another page's author wrote (the cross-reference registry's owner
+`<a href=#place>` to a place another page holds leads to that page: the page's run writes it on its tree, beside a link
+to a page by its name (`writePlaceLinksInTree`, given the site's way by `ENSCRIBE_PLACE_LINKS`), and asks `siteOwnerOf`,
+in the order `spec-internal-links.md` gives ("Where it lands"): an id this page's author wrote, an id another page's author wrote (the cross-reference registry's owner
 first), an address this page made from a heading's words, an address another page made. Both surfaces ask it; the live one, and a built page's editor,
 which reads the places from the site's references file (`enscribe-references.json`, its `places`). A link to a place
 that its page does not hold, or that no page holds, warns once for each link, and still goes to the page (or stays).
@@ -626,10 +630,11 @@ and never halt rendering. The one boundary is structural rather than content: a 
   `data-page-slug` marker, but resolution moved UPSTREAM of serialization: a render-time hast tree-pass
   (`resolvePageSlugLinksInTree`) the compiler runs over the in-memory tree just before stringify, when the
   website builder injects a resolver on `file.data` (`ENSCRIBE_PAGE_LINK_RESOLVER`). So ONE mechanism serves
-  static and live; both write a `?page=` route, which each surface writes as its own address (§The internal link
+  static and live; each writes the address its surface gives (§The internal link
   layer, "One link layer, every surface"). This removed the HTML re-parser the old string-pass
-  needed (parse5 was a browser-bundle hazard, #25) from the slug-link path entirely; cross-page `<xref>`s — a
-  *different*, string-only resolver (`rewriteCrossPageHrefs`) — already resolve live, in every direction.
+  needed (parse5 was a browser-bundle hazard, #25) from the slug-link path entirely. Cross-page `<xref>`s, which a
+  string pass over the written page resolved, are written on the tree the same way since
+  design-page-from-its-own-tree-1.md, step 4 (`writePlaceLinksInTree`), in every direction.
 - **The live edit surface is uniform across page types.** A page is rendered while editing as it is for reading:
   with the site's numbers, references and links, and its included files (#718). An article page is edited as one
   source, a book page per chapter. A book is one thing on both its surfaces (`liveBook`, `browser.js`): one router

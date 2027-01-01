@@ -194,8 +194,8 @@ export function composeWebsiteShellPage({ defaultCss, title, topBar, content, ds
   const themeStyle = themeCss ? `\n<style>\n${themeCss}\n</style>` : '';
   // The frame is the live shell's (composeWebsiteShell: the bar, the opt-in `<config sidebar>` left nav, the content,
   // the site's footer; #456, #1052), so one place decides where each stands. The built page gives its own content box,
-  // the page in it, and the script that measures the bar right after the bar (#782). The sidebar's `?page=` links are
-  // relativized per page by the caller's `staticize`.
+  // the page in it, and the script that measures the bar right after the bar (#782). The caller writes the bar's and
+  // the sidebar's links for the page's depth (buildWebsiteTopBar, buildWebsiteSidebar: `write`).
   const editor = pageEditor ? pageEditorScripts(pageEditor) : { content: (html) => html, open: '' };
   const contentBlock = `<div class="content">\n${editor.content(content)}\n</div>`;
   const frame = composeWebsiteShell({ topBar: `${topBar}\n<script>${BAR_FOLDS_JS}</script>\n<script>${BAR_HEIGHT_JS}</script>\n`, sidebar, content: contentBlock, footer });

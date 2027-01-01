@@ -72,7 +72,7 @@ export function run_tests() {
   console.log('PASS: enscribe build tea.html writes its built file, with Enscribe\'s stylesheet beside it; built again, the same bytes');
 
   // The flags that shape today's page do not reach a built file: refused, not ignored.
-  const flagged = invoke(['build', join(EHTML, 'tea.html'), '--theme', 'tufte', '-o', join(builtDir, 'themed.html')]);
+  const flagged = invoke(['build', join(EHTML, 'tea.html'), '--theme=tufte', '-o', join(builtDir, 'themed.html')]);
   assert.notEqual(flagged.code, 0, 'a flag the built file cannot honour is refused');
   assert.match(flagged.err, /--theme does not apply to the built file of an article written in HTML/, flagged.err);
   // A default.css beside the output that is not Enscribe's is the author's, and stays.

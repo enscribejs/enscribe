@@ -30,6 +30,7 @@ enscribe_attributes:
       notes: 'Same values as <section>. Optional classification of the sub-section role.'
     numbering-style:
       summary: "Not used yet: the section's numbers do not change with it."
+      status: reserved
       maps_to: data-numbering-style
       values: [arabic, roman, alpha, none]
   booleans:

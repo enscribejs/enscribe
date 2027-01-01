@@ -138,10 +138,10 @@ export async function run() {
 
   // ── precedence: the render option wins over <config> (mirrors note-position) ──
   {
-    const offWins = html(cfg('canonical') + '*foo* <# H #>', { strictMode: 'off' });
-    assert.ok(!hasFlagSpan(offWins) && !offWins.includes('*foo*'), 'option strictMode:off overrides <config strict-mode=canonical>');
-    const optCanon = html('<# H #>', { strictMode: 'canonical' });
-    assert.ok(optCanon.includes('# H #') && hasFlagSpan(optCanon), 'option strictMode:canonical applies with no <config>');
+    const offWins = html(cfg('canonical') + '*foo* <# H #>', { settings: { 'strict-mode': 'off' } });
+    assert.ok(!hasFlagSpan(offWins) && !offWins.includes('*foo*'), 'the run\'s strict-mode=off overrides <config strict-mode=canonical>');
+    const optCanon = html('<# H #>', { settings: { 'strict-mode': 'canonical' } });
+    assert.ok(optCanon.includes('# H #') && hasFlagSpan(optCanon), 'the run\'s strict-mode=canonical applies with no <config>');
     console.log('PASS: #36 — the render option wins over <config strict-mode>; precedence matches note-position');
   }
 

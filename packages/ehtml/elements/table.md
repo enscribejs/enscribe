@@ -122,6 +122,7 @@ enscribe_attributes:
         with `<include src=…>` on a line of its own.
     type:
       summary: "Not used yet: the table's kind, meant for styling and for the JATS export."
+      status: reserved
       maps_to: data-table-type
       values: [data, layout, comparison, schedule, results, other]
       notes: |

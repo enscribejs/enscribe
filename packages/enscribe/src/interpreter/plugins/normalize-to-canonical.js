@@ -2026,8 +2026,10 @@ function positionalItemListing(tagname, word) {
 
 /**
  * A positional word's named spelling is the word (shorthand-syntax.md, "A positional word's named spelling"), by one rule
- * for every tag whose vocabulary entry names the item: `<table format=csv>` is `<table csv>`, `<list type=ordered>` is
- * `<list ordered>`, and `<code-block language=python>` is `<code-block python>`, an item with no list of values (#1143).
+ * for every item of a tag's vocabulary entry that names a word (its `kind`): `<table format=csv>` is `<table csv>`, `<list
+ * type=ordered>` is `<list ordered>`, and `<code-block language=python>` is `<code-block python>`, an item with no list
+ * of values (#1143). A link's first word is an address, not a word, and its one form is `href=`, which the link's own
+ * step makes (`linkTarget`).
  * The word goes at the item's place among the tag's words. Where a word of the item is written already (one of its
  * values; for an item with no list, the word at its place), the two are one setting given twice: the one written first
  * stands, and the run says the other is not used; one value written both ways is said by nothing. A value the item does
@@ -2041,7 +2043,7 @@ function positionalItemListing(tagname, word) {
 function readPositionalNames(node, file) {
   const items = attributesAsWritten(node.tagname)?.positional ?? [];
   items.forEach((item, at) => {
-    if (!item?.name) return;
+    if (!item?.name || item.kind !== 'word') return;
     const value = node.kwargs?.[item.name];
     if (typeof value === 'string' && value !== '') {
       delete node.kwargs[item.name];

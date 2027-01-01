@@ -234,8 +234,10 @@ below). The settings panel writes a switch with its sign (`settings.md`).
 **A positional word's named spelling.** A vocabulary entry's `positional` item names the setting its word gives
 (`name`), and the word is that setting's short spelling: `<table csv>` is `<table format=csv>`, and `<list ordered>` is
 `<list type=ordered>`. Both spellings stay (Ariel, 31 December: "Keep both. Same as booleans"; reply 36-9;
-`principles.md`, principle 10). The gate reads the named spelling as the word, by one rule for every tag, a word with no
-list of values included: `<code-block language=python>` is `<code-block python>` (#1143). `lift` writes the word. A value the item does not list is read as the word too, so the word's own check says so: `<table format=xml>` is
+`principles.md`, principle 10). The gate reads the named spelling as the word, by one rule for every item whose `kind` is
+`word`, one with no list of values included: `<code-block language=python>` is `<code-block python>` (#1143). A link's
+first word is an address, not a word: its one form is `href=`, which the link's own step makes ("A link's address as its
+first word", `lift-lower-round-trip.md`). `lift` writes the word. A value the item does not list is read as the word too, so the word's own check says so: `<table format=xml>` is
 said as `<table xml>` is. A word of such an item is not a switch, signed or with `=true|false`: `<list
 +ordered>` and `<list ordered=true>` set nothing, and one warning says to write `<list ordered>` or `<list type=ordered>`;
 `<list -ordered>`'s says to write `<list>`, the item's `default`. A word written both ways with two values is one

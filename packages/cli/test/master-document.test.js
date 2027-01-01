@@ -694,7 +694,7 @@ export function run_tests() {
       mkdirSync(join(dir, 'refs'));
       mkdirSync(join(dir, 'chapters'));
       writeFileSync(join(dir, 'refs', 'works.bib'), '@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n@book{heron2021, author = {Hale, Bo}, title = {Herons by Day}, publisher = {Marsh Press}, year = {2021}}\n');
-      writeFileSync(join(dir, 'chapters', 'one.emd'), '<meta type=book-part>\n<title | Otters>\n</meta>\n\nOtters fish at night <cite @otter2020>.\n');
+      writeFileSync(join(dir, 'chapters', 'one.emd'), '<meta>\n<title | Otters>\n</meta>\n\nOtters fish at night <cite @otter2020>.\n');
       writeFileSync(join(dir, 'book.emd'), '<meta type=book>\n<title | Rivers>\n</meta>\n\n<chapter #ch:one src=chapters/one.emd />\n\n<chapter | Herons>\n\nHerons fish by day <cite @heron2021>.\n\n<bibliography references-from=@ch:one />\n\n<data>\n<library src=refs/works.bib />\n</data>\n');
       const said = [];
       const code = run(['build', join(dir, 'book.emd'), '--single-page', '-o', join(dir, 'book.html')], { stdout: { write: (t) => said.push(t) }, stderr: { write: (t) => said.push(t) } });
@@ -707,5 +707,44 @@ export function run_tests() {
       rmSync(dir, { recursive: true, force: true });
     }
     console.log('PASS: a list names a chapter kept in a folder by its label, and lists its works from a library in another folder');
+  }
+
+  // A part kept in its own file says no kind: its entry in the book's main file says it, and the file is placed there as
+  // if its lines were typed there (Ariel, 1 January 2027, X9; design-part-file-says-no-kind-1). Written for this test.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-part-file-'));
+    try {
+      writeFileSync(join(dir, 'app.emd'), 'Units are metres.\n');
+      writeFileSync(join(dir, 'kind.emd'), '<meta type=book-part book-part-type=appendix>\n<title | Units>\n</meta>\n\nUnits are metres.\n');
+      writeFileSync(join(dir, 'app-tag.emd'), '<appendix | Notation>\n\nSymbols are Greek.\n');
+      writeFileSync(join(dir, 'entry.emd'), '<meta book>\n<title | Tides>\n</meta>\n\n<chapter | One>\n\nWords.\n\n<appendix src=app.emd | Units>\n');
+      writeFileSync(join(dir, 'file-kind.emd'), '<meta book>\n<title | Tides>\n</meta>\n\n<chapter | One>\n\nWords.\n\n<chapter src=kind.emd />\n');
+      writeFileSync(join(dir, 'typed.emd'), '<meta book>\n<title | Tides>\n</meta>\n\n<chapter | One>\n\nWords.\n\n<chapter />\n\n<appendix | Notation>\n\nSymbols are Greek.\n');
+      writeFileSync(join(dir, 'from-file.emd'), '<meta book>\n<title | Tides>\n</meta>\n\n<chapter | One>\n\nWords.\n\n<chapter src=app-tag.emd />\n');
+      const renderOf = (name) => {
+        const said = [];
+        const code = run(['render', join(dir, name), '--fragment', '--no-embed', '-o', join(dir, `${name}.html`)], { stdout: { write: (t) => said.push(t) }, stderr: { write: (t) => said.push(t) } });
+        assert.equal(code, 0, said.join(''));
+        return { html: readFileSync(join(dir, `${name}.html`), 'utf8'), said: said.join('') };
+      };
+      const entry = renderOf('entry.emd');
+      assert.match(entry.html, /book-part-type="appendix"[\s\S]*Units/, `the entry's tag says the part's kind: ${entry.html.slice(0, 300)}`);
+      const fileKind = renderOf('file-kind.emd');
+      assert.match(fileKind.html, /<book-part book-part-type="chapter"[^>]*>(?:(?!<book-part[\s>])[\s\S])*Units/, 'a file that says it is an appendix is the chapter its entry says');
+      assert.doesNotMatch(fileKind.html, /book-part-type="appendix"/, 'its own kind is not read');
+      // In a book a part's file's <meta> gives its title, and the assembler takes it out (CHILD_STRIP_APPARATUS): the
+      // rest of it is not read, with no word, as before (#958; the hand-over's question).
+      const alone = renderOf('kind.emd');
+      assert.ok(/<article[\s>]/.test(alone.html) && !/book-part-type=/.test(alone.html), 'built alone, the file is an article');
+      assert.match(alone.said, /unknown document type/, `and its kind is said: ${alone.said}`);
+      assert.match(alone.said, /unknown kwarg 'book-part-type'/, `and its setting: ${alone.said}`);
+      // The same lines typed in the main file, or brought in from a file, make the same page: an empty chapter, then an
+      // appendix, as with any chapter with no words and no title.
+      assert.equal(renderOf('from-file.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, ''), renderOf('typed.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, ''),
+        'a file that begins with <appendix> gives the page its lines give typed after <chapter />');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    console.log('PASS: a part kept in its own file says no kind: the entry says it, a file built alone is an article, and its lines are placed as if typed');
   }
 }

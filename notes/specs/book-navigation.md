@@ -291,7 +291,10 @@ structure and the `<config>` directives; the navigation is a render product, nev
 ## Scope
 
 Book-only, gated on `<meta type=book>`. Settings live in the book master's `<config>` and apply
-book-wide. (Per-page override layering is deferred, as in the contents/numbering spec.)
+book-wide. (Per-page override layering is deferred, as in the contents/numbering spec: a chapter's own
+settings are "not now" (Ariel, 31 December, evening; reply 36-12). Meanwhile a `<config>` in a part's own
+file is printed as typed, with a run warning (`principles.md`, principle 9). *Not yet:* it is dropped with
+no message.)
 
 ## Deferred (named, not in this spec)
 

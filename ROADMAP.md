@@ -54,8 +54,8 @@ and Quarto-perfection are post-launch.
   `enscribe fetch`, and import round-trip. (#136, #118, #142)
 - **v0.6.0 — The solid basis.** Enscribe's own mistakes fixed before any new feature;
   the state of import and export made solid and said in the docs; a modest review of
-  the code, and the fixes it finds (`notes/decisions.md`, "The order of the work";
-  Ariel, 24 and 31 December).
+  the code, and the fixes it finds; all of the work on settings (`notes/decisions.md`,
+  "The order of the work"; Ariel, 24 and 31 December).
 - **After v0.6.0 — An export that says what it cannot carry.** Its design waits until
   after v0.6.0 (Ariel, 31 December); until then each loss is listed on the docs page
   "What translates".

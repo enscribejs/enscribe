@@ -1165,7 +1165,8 @@ local helper. The helper pushes the page warning (`libraryError` → `__library-
 injected at the top of the body) and makes a run warning (`file.message`) with the same sentence, which
 `libraryErrorText` (`handlers/cite.js`) composes for both channels. A key defined twice is
 said by the helper's second half alone: the later definition wins, and nothing on the page
-needs fixing. The warnings are:
+needs fixing. (*Not yet:* by the rule of 31 December, evening, the first definition is to stand and the
+author is told; `principles.md`, "Where only one is allowed, the first one stands".) The warnings are:
 
 | Case | Page sentence | Rule |
 |---|---|---|
@@ -1173,7 +1174,7 @@ needs fixing. The warnings are:
 | some entries unread, some loaded | `library source "<src>": N entries could not be read and were skipped (lines …); M entries loaded` | `library:partial-load` |
 | an accepted format with no citation-js parser (`endnote-xml`) | `<library> format "<f>" is accepted but not yet supported …` | `library:unwired-format` |
 | a `<library>` outside a `<data>` block (in `<config>`/`<meta>`, or bare) | the #410 misplacement sentences | `library:misplaced` |
-| a citation key defined more than once (last-wins): said in the run only, with no page block (`principles.md`, "The same thing defined twice") | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
+| a citation key defined more than once (last-wins): said in the run only, with no page warning (`principles.md`, "Where only one is allowed, the first one stands", which replaced "The same thing defined twice"; *Not yet:* the first is to stand) | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
 | the merged entries cannot be built into one `Cite` | `could not merge the libraries' entries: <reason>` (the index is then set with no entries) | `library:load-failed` |
 
 The partial block carries `partial: true`, so that its sentence does not say "could not
@@ -1504,7 +1505,8 @@ with no per-plugin wiring). A page of a website does not yet: its read-through
 registry has no sink ([#927](https://github.com/enscribejs/enscribe/issues/927)).
 Duplicate citation keys (library-load) and duplicate data-store ids (asset-load) are
 said the same way, in the run only: the later definition wins, and the page carries no
-page warning (`principles.md`, "The same thing defined twice"). The website site-registry merge (cross-page
+page warning (`principles.md`, "Where only one is allowed, the first one stands", which replaced "The same
+thing defined twice"; *Not yet:* the first is to stand, and the author is told). The website site-registry merge (cross-page
 anchors) and pinned page slugs have their own collision story in the website
 assembly layer.
 
@@ -1871,7 +1873,8 @@ until we implement paged output. Then notes can be collected at the bottom of a 
 - **A note the author places `foot`** (`position=foot`, or its other name `placement=foot`) is the one
   input that gives a list elsewhere. It is listed at the end of the top-level section it stands in,
   whether a `#` heading or a `<section>` tag made the section; a note in a deeper section joins the list
-  of its top-level section. With paged output, a `foot` note is to stand at the foot of its page
+  of its top-level section. It keeps that list until Enscribe makes paged output (Ariel, 31 December,
+  evening: "M1: Yes."; reply 36-12). With paged output, a `foot` note is to stand at the foot of its page
   (#164).
 - **Nothing else gives a list at the end of a section.** A note with no place written, the note sign
   `<^ …>`, and a note placed `end` or `margin` all go to the one list. The article's default

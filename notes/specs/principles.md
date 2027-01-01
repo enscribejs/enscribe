@@ -25,10 +25,10 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A list of references stands where the author writes it, and Enscribe adds no list the author did not write: "if they choose it, that's where it goes. That's the consistent logic I've used." (24 December; reply 29-90; `interpreter.md` §3.12).
 - A chapter with no title is allowed: "Allowed. It's what the author write." (30 December; reply 42-84).
 - A title the author writes is shown: "If the author writes a title tag, then the rendering program must display a title. Period." (31 December; reply 41-87).
-- A chapter kept in its own file, and a file brought in by `<include>`, keep the settings written in them, or the run says that they are dropped (Q2: "Yes").
+- A chapter kept in its own file has no settings of its own: a `<config>` in a part's own file is printed as typed, with a run warning (31 December, evening; reply 36-12; principle 9). Ariel: "The alternative is that &lt;config ......... &gt; is printed." This replaces, for a part's own file, the morning's "Yes" to Q2. For a file brought in by `<include>`, Q2 stands: it keeps the settings written in it, or the run says that they are dropped.
 - A tag with no words of its own shows what its target is called wherever it can, as a link with no words shows its address (Q3: "Yes").
 
-**Not yet:** a chapter kept in its own file loses its `<config>` with no message (`strict-mode.md`), and so does a file brought in by `<include>` (`master-document.md`, "Transclusion"). A cross-reference with no words, to a target with no number, shows a blank link (`xref.md`).
+**Not yet:** a chapter kept in its own file loses its `<config>` with no message, where the page should show it as typed (`strict-mode.md`), and a file brought in by `<include>` loses its `<config>` with no message too (`master-document.md`, "Transclusion"). A cross-reference with no words, to a target with no number, shows a blank link (`xref.md`).
 
 ### 2. Say what actually happened
 
@@ -62,8 +62,8 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A switch is written with a sign, `+toc` or `-toc`, and a bare name sets nothing (29 December; `shorthand-syntax.md`, "Boolean argument naming"). "Let's try to keep things boolean." (by 23 December; reply 39-40).
 - A list of references has a heading only when the author writes one (26 December; `interpreter.md` §3.12).
 - Which tags pair, and which may hold a tag of their own kind, is one rule for every tag: "The parsing rule shoudl apply to ALL tags everywhere." (30 December; reply 41-81; `shorthand-syntax.md`).
-- A thing with no title follows two rules everywhere: "We should try for a comprehensive principle." and "I agree with your rules for missing titles" (31 December; reply 42-97). On the page, nothing is invented: a thing with no title shows no title. Where a name is needed for something to work (a tab, a menu entry, a link's words, an arrow to the next page), one order is used everywhere: words the author wrote for that place, the thing's own title, another name the author gave it (its menu entry's words, its number), its file's name, and one fixed word last. Their home is `title.md`, "Names where they are needed".
-- When the same thing is defined twice, the later one wins (Q6: "Yes"; "The same thing defined twice", below).
+- A thing with no title follows two rules everywhere: "We should try for a comprehensive principle." and "I agree with your rules for missing titles" (31 December; reply 42-97). On the page, nothing is invented: a thing with no title shows no title. Where a name is needed for something to work (a tab, a menu entry, a link's words, an arrow to the next page), one order is used everywhere: words the author wrote for that place, the thing's own title, another name the author gave it (its menu label, its number), its file's name, and one fixed word last. Their home is `title.md`, "Names where they are needed".
+- Where only one of a thing is allowed, the first one stands, and a later one is not used (31 December, evening; "Where only one is allowed, the first one stands", below). This replaces the morning's "the later one wins" (Q6).
 - Each thing has one name in the design, and the documents use that name only (Q7: "Yes"). What an author writes has one spelling too (principle 10).
 
 **Not yet:** which setting wins when one is given in two places is answered differently from case to case (principle 9).
@@ -140,15 +140,18 @@ Each principle gives Ariel's words, with their date and the reply that records t
 >
 > Q1, "When the same setting is given in two places, should the one written nearest to what it governs always win?": "Yes" (31 December).
 
-**What it asks of a session:** when one setting is given in two places, follow the one written nearest to what it governs. A setting on a tag wins over its document's, a website page's over its main file's, a chapter's over its book's, and anything written over Enscribe's default.
+**What it asks of a session:** when one setting is given in two places, follow the one written nearest to what it governs. A setting on a tag wins over its document's, a website page's over its main file's, and anything written over Enscribe's default. A document's settings belong to the whole document: a chapter has none of its own.
+
+**Beside the rule of one** ("Where only one is allowed, the first one stands", below). This principle is about one setting written in two places, the document and a tag, or a website and one of its pages: the nearer one wins. That rule is about two of one thing in one place, a setting written twice in one tag or two `<meta>` blocks: the first stands. Ariel drew the line himself: "It is different from the case where a later setting, such as a local one, overrides a global setting. But I think different in an intuitive way." (31 December, 16:26; reply 36-12).
 
 **The rulings it gathers:**
+- A document's settings belong to the whole document. A chapter's own settings are "not now": a `<config>` in a part's own file is printed as typed, with a run warning ("The alternative is that &lt;config ......... &gt; is printed."; 31 December, evening; reply 36-12). The branch that builds it also writes `master-document.md`'s section on `<config>`.
 - An element's own numbering wins over its document's: "Locally always wins" (`interpreter.md`).
 - A website page's theme, `text-width` and `wide` win over its main file's (`page-columns.md`, "One rule for the three").
 - On import, an entry's setting wins over the document's (`interchange.md`).
 
 **Not yet:**
-- A chapter kept in its own file loses every setting of its own (`strict-mode.md`; `book-navigation.md`).
+- A `<config>` in a chapter's own file is dropped with no message, where it should be printed as typed, with a run warning (`strict-mode.md`; `book-navigation.md`).
 - A website page's light or dark mode follows the main file (`settings.md`).
 - A setting on a tag that its document also has, such as `numbering-style` or `note-position`, does nothing (#1121).
 - Where an option of the command stands in this order is not ruled. Today it wins for the theme and not for the contents list (`interpreter.md`; `toc-and-numbering.md`).
@@ -171,7 +174,8 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A switch keeps both spellings, `+toc` and `toc=true`: "keep both" (`shorthand-syntax.md`, "Boolean argument naming").
 - A positional word keeps both spellings, `<table csv>` and `<table format=csv>`: "Keep both. Same as booleans" (`shorthand-syntax.md`, "A positional word's named spelling").
 - What a cross-reference points to is written with `@` only, not `target=`: "@ form only" (`interpreter.md`, "Target id extraction").
-- A caption keeps both spellings, the words after the bar and a `<caption>` tag: "Both." (`frameable.md`).
+- A caption keeps two spellings, the words after the bar and a `<caption>` tag: "Both." The third, the `caption=` setting, goes: "I think it's ok to have two ways to create a caption. At least for now." (31 December, evening; reply 36-12; `frameable.md`).
+- The archival name of a figure stays `<emd-fig>` for now: "We can leave it for now. But we need to keep a list of alternate spellings so they can be reviewed at any point, rather than only when they cause a problem." (31 December, evening; reply 36-12). Session 40 keeps that list.
 - An ORCID keeps both spellings, its number and its web address: "Both." (`orcid.md`).
 - A document's title: "Title goes in `<meta>` and should be able to have whatever characters you want in it, math, etc." (`title.md`; `interpreter.md`, "Title promotion").
 - The `title="…"` setting on `<meta>` goes, and a title is always written as a `<title>` tag. To "Should the `title="…"` setting on `<meta>` be dropped, so that a title is always written as a `<title>` tag?", Ariel answered "Yes" (31 December, 13:34; reply 36-10).
@@ -185,11 +189,11 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - `target=` is accepted on a cross-reference, and the gate writes it as `@` (`interpreter.md`; `xref.md`).
 - A title is also taken from two places outside `<meta>`: after the bar of `<article | …>` (`interpreter.md`, "Title-after-pipe"; its tab shows the file's name, #1136), and from a `<title>` at a file's top level (`title.md`, "Semantic intent"). The second was built on "If the author writes a title tag, then the rendering program must display a title. Period." (principle 1). Whether each is a second spelling to take out, or a title the author wrote that the page must show, is not ruled yet.
 - `<meta title="…">` is accepted, and gives the page its title (`tag-forms-reference.md`, the row of `<meta>`).
-- A caption has a third spelling, the `caption=` setting (`frameable.md`), which no ruling covers yet.
+- The `caption=` setting is still accepted (`frameable.md`).
 
 ## How the older principles sit with Ariel's
 
-- **The always-renders principle**, and its doctrine of how a mistake reaches the author, is how principle 2 is kept. Two of its rules were corrected on 31 December to follow Ariel's answers: "The same thing defined twice" (Q6) and "A placement element that produces nothing" (Q5).
+- **The always-renders principle**, and its doctrine of how a mistake reaches the author, is how principle 2 is kept. Two of its rules were corrected on 31 December to follow Ariel's answers: "Where only one is allowed, the first one stands" (the evening's rule, which replaced the morning's Q6) and "A placement element that produces nothing" (Q5).
 - **The delegation principle** is principles 5 and 6 seen from the code: Enscribe hands a form to the program that already reads it, and goes as far as that program goes.
 - **The spec-first principle** goes with principle 8: the design is written before the code, one design for each cause.
 - **The maximum-correct-output principle** is principle 1 seen from the page: every correct part of what the author wrote reaches the page.
@@ -268,17 +272,44 @@ The rules that follow from it:
   is a heading where no section may stand: its words show as an ordinary line, with no number and no
   contents entry (`shape-tokens.md`, "What a tag may hold is checked"; #571, #590).
 
-- **The same thing defined twice → the later one wins, said in the run.** When two places define the
-  same thing, Enscribe keeps the one written later, and the run says which one it set aside. Nothing is
-  given a page warning, because the author has nothing to fix (Ariel, 31 December, Q6: "Yes. And a
-  warning should be issued somewhere (command line, console). It doesn't need a warning in the
-  document if there isn't a problem that needs to be fixed."; reply 36-8). Two `<config>` tags that
-  set one name keep the later (`config.md`), and so do two entries with one citation key
-  (`library.md`), two assets with one id (`fig.md`) and two elements with one id (`interpreter.md`).
-  *Not yet:* three specs keep the first. A `<fig>` with both `src=` and words of its own keeps `src`;
-  the first page marked `+homepage` is the home page (`website.md`); a table's first caption is kept
-  (`table.md`). And the run says nothing of a setting given twice, in one tag or in two `<config>`
-  tags.
+- **Where only one is allowed, the first one stands.** This is the global rule of 31 December, evening,
+  and it replaces that morning's rule, "The same thing defined twice → the later one wins" (Q6), which
+  comments in the code still cite. Ariel, 16:26:
+
+  > I'm starting to wonder if we just need a global rule. As elements go into the stack--ids, `<meta>`
+  > blocks, `<config>` blocks, libraries, etc.--we could have a rule for ones that there should only be
+  > one of. And when a 2nd one is found, any subsequent ones are just plain text. This is the same rule
+  > for nested tags that can't next. The rule is--if this tag is nonsensical here, then we just read it
+  > as plain text. Basically, wrap it in `<pre>` or escape `&lt;...%gt;`. That could go for repeated
+  > settings as well. / It is different from the case where a later setting, such as a local one,
+  > overrides a global setting. But I think different in an intuitive way.
+
+  To the wording "Where only one is allowed, the first one stands. A later one is not used, and the
+  author is told", he answered at 16:35: "Yes. That's the new rule. I think it's good. Tags are printed
+  in plain text possibly with a warning. Repeated settings draw a warning." (reply 36-12).
+
+  - "First" is first in reading order.
+  - A tag of which only one is allowed, found again, is printed as plain text, as typed, possibly with
+    a warning. A second `<meta>` is one.
+  - A tag that means nothing where it stands is printed as plain text the same way: a tag that may not
+    hold its own kind, inside one (principle 3), and a `<chapter>` outside a book.
+  - A setting repeated, in one tag or in a second `<config>`, draws a warning, and the first one stands.
+  - An id given to a second element: the second element is shown without the id, and the author is
+    told.
+  - A key repeated inside a library: the first entry stands, and the author is told.
+  - This is not principle 9. There, one setting is written in two places, and the nearer one wins.
+    Here, two of one thing stand in one place, and the first stands.
+
+  The three cases that kept the first before this rule follow it already: a `<fig>` with both `src=`
+  and words of its own keeps `src`; the first page marked `+homepage` is the home page (`website.md`);
+  a table's first caption is kept (`table.md`). *Not yet*, the code still does the old way:
+  - A citation key defined twice keeps the later entry, with a run warning ("last definition wins";
+    `twice-defined-said-in-run`, and `interpreter.md` §3.5, `library.md`, `master-document.md`,
+    "Citations and bibliographies").
+  - A second `<meta>` is shown as a second title block, in the body.
+  - A setting written twice says nothing, in one tag or in two `<config>` tags.
+  - The specs of two `<config>` tags (`config.md`), two assets with one id (`fig.md`) and two elements
+    with one id (`interpreter.md`) still say that the later one wins.
 
 - **Missing information → a page warning.** A reference to something that isn't there (a missing format on a
   dataset→table, an unresolved `@id` / `<xref>` / `<cite>`, an unsupported format word) leaves a visible

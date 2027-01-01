@@ -598,7 +598,7 @@ page.
 The two structural tags are `<item>` (a page) and `<nav-group>` (a grouping):
 
 - **An external page** — `<item src="about.emd" | About>`. `src` names the page's child `.emd`; the pipe
-  gives the menu entry's words and overrides the child's own title, exactly as `<section src | Title>` does in an
+  gives the menu label and overrides the child's own title, exactly as `<section src | Title>` does in an
   article. A page is a part of the website, so a `src` that is a web address is not read (§Path
   resolution, "A part is a file of the project"): the website's step that reads the menu
   (`website-structuring.js`) marks the page with the rule's sentence, and every build shows the
@@ -609,7 +609,7 @@ The two structural tags are `<item>` (a page) and `<nav-group>` (a grouping):
 - **A group** — `<nav-group title="Resources"> … </nav-group>` containing `<item>`s (and, later, nested
   `<nav-group>`s), with no `src` or body of its own. A group is a **long-form container** — no pipe: by the
   three-form grammar (DESIGN.md §"Tag forms"), a tag with neither `|` nor `/` is a long-form opener that
-  pairs with its close tag. Its `title` gives the words the group shows — the same attribute a page's title is sourced
+  pairs with its close tag. Its `title` is the display label — the same attribute a page's title is sourced
   into when no pipe override is given. A group is a dropdown in the top bar and an expandable node in the
   sidebar. Keeping the group its own tag — rather than an `<item>` with children — means `<item>` is
   unambiguously a page and `<nav-group>` unambiguously a grouping.
@@ -826,7 +826,7 @@ Bibliography *display* names its works, not its place (interpreter.md §3.12, "W
 
 A reference cited in more than one chapter appears in **each** list that names one of those chapters, numbered in each from 1, as each list numbers its place's works — listed wherever it is cited, from the one registry (not duplicated as a registry entry). Where a list stands decides where it shows, never what it lists: a `<bibliography>` in any file the master names, by any route (a chapter or section tag, an `<include>`) and at any depth, stands where that file is spliced, exactly as if typed there, and a list the main file writes after a chapter file stands at the end of that chapter, as the main file's other words there do (interpreter.md, "Book placement"). So a list typed after the last chapter and the same list included there are one list. A titled list at the book's own level is a part of its own. The JATS/BITS export carries one document-wide `<ref-list>`: the first list of every work cited, or, where none is written, the works the run keeps for it (`worksInNoList`); a list narrowed to a chapter is an HTML *display* concern, not in it (per-chapter export is a later refinement).
 
-When the same `@key` is defined in more than one merged source, the last definition wins and a run warning says so, with no page warning — the same policy as a within-file duplicate, now spanning files. The citation style is the master's: a child's `<config>` is document-wide apparatus that only the master declares, so one `citation-style` governs the whole registry. A per-chapter `<library src>` is resolved relative to the chapter file that declares it (not the master), so a chapter in a subdirectory loads its own `.bib` correctly.
+When the same `@key` is defined in more than one merged source, the last definition wins and a run warning says so (*Not yet:* by the rule of 31 December, evening, the first is to stand; `principles.md`, "Where only one is allowed, the first one stands"), with no page warning — the same policy as a within-file duplicate, now spanning files. The citation style is the master's: a child's `<config>` is document-wide apparatus that only the master declares, so one `citation-style` governs the whole registry. A per-chapter `<library src>` is resolved relative to the chapter file that declares it (not the master), so a chapter in a subdirectory loads its own `.bib` correctly.
 
 ## Cross-references and links
 

@@ -61,7 +61,7 @@ export async function run_tests() {
     writeFileSync(join(site, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n'
       + '<nav>\n<item src="one" +homepage | One>\n<item src="two" | Two>\n</nav>\n');
     writeFileSync(join(site, 'one.emd'),
-      `<meta title="one" />\n\n${words('first page', 600)}\n<a two | To the second page>\n`);
+      `<meta title="one" />\n\n${words('first page', 600)}\n<a two | To the second page>\n\n<# A section #>\n\n${words('first page', 400)}\n`);
     writeFileSync(join(site, 'two.emd'), `<meta title="two" />\n\n${words('second page', 600)}`);
     build(site, 'site.emd');
     // A live article, opened at the address of a section far down (#734).
@@ -137,6 +137,27 @@ export async function run_tests() {
         }, third.href);
         const gone = await shown(third.words);
         if (gone !== 0) faults.push(`${what}: a link to ${third.href} opens it at ${gone} px, not at its top`);
+      }
+      // #963: a link to a section of the page shown, the reader reads on, Back, Forward: Forward comes back to the
+      // reader's place, as on a built page (the browser scrolls to the section and restores each entry's place).
+      await p.goto(`${url}${start}`);
+      await shown(first);
+      await go(() => {
+        const a = document.createElement('a');
+        a.href = '#sec:a-section';
+        document.body.append(a);
+        a.click();
+      });
+      const atSection = await shown(first);
+      await go(() => window.scrollBy(0, 1000));
+      const readOn = await shown(first);
+      await go(() => history.back());
+      await shown(first);
+      await go(() => history.forward());
+      const returned = await shown(first);
+      if (!(atSection > 0)) faults.push(`${what}: a link to #sec:a-section stays at the top`);
+      else if (Math.abs(returned - readOn) > 2) {
+        faults.push(`${what}: Forward after a link to a section comes to ${returned} px, not where the reader was (${readOn} px)`);
       }
     }
     // A live article opened at a section's address stands at that section, as a built page does (#734).

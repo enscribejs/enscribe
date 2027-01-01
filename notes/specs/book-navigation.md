@@ -45,6 +45,21 @@ cover's tab and a cover-off book's opening page. On the cover itself that link w
 and needs no name: an untitled book's cover has none. A chapter's page's tab names the chapter, then the book's title
 when it has one.
 
+**One maker of a book's pages, built and live** (design-one-site-maker-1.md, step 4). What a book's page shows around
+its text is made by one function each, for the built pages and the live book alike; the two differ only in how they
+write a chapter's or a section's address (`chapter.html#id` built, `?chapter=chapter#id` live):
+- **its rails** (`bookRails`, `toc.js`): the chapter rail, or the combined nav, and the chapter's on-this-page rail.
+  The cover has no on-this-page rail; a book with no part draws no rail. With `combined-nav`, `chapter-nav=false`
+  shows no nav at all, as "The combined expanding nav" says. Before, four copies of this made the rails: a built
+  chapter's page and cover, a live chapter and cover;
+- **the cover's words before the first chapter** (`renderFrontLoose`, `publish-pages.js`), with the links in them
+  written by each surface;
+- **its tab** (`bookPageTab`, `publish-pages.js`): a chapter's page names the chapter by the one label rule, then the
+  book's title when it has one ("1 · First — A book"); the cover names the book (its title, else its main file's name).
+  The live book sets the browser's tab so as the reader moves from view to view, as each built page has its own: before,
+  the live book's tab stayed as the live folder's page set it. On a website, the site frames it as it frames every
+  page's tab (`website.md`, "Page head metadata").
+
 ## Pagination (`split-by`)
 
 `split-by` sets the granularity at which the book becomes navigable units:

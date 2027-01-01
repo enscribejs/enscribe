@@ -929,8 +929,11 @@ file, on every page, whatever folder the page's own file stands in. The one read
 (`settingFrom`, beside `settingAt`), and the one reader of a named file reads it from there (`readNamedFile`, its
 `from`). A website's main file stands at the project's top, so a name it gives is read as a name from `/`
 (`/house.csl`; `joinPath`), which every reader of a name from `/` follows: a page's run, the live folder's list of
-files and a one-file copy. A page's own setting names a file from the page's folder. *Not yet:* a name given on the
-command line (`--citation-style=house.csl`) is read from the document's folder, as a name the document writes.
+files and a one-file copy. A page's own setting names a file from the page's folder. A name given on the command line
+(`--citation-style=styles/house.csl`) is written at the terminal, so it is looked for from the folder the command runs
+in, as a shell reads any path (reply 39-125); a program's `settings` name a file from the program's own folder so too.
+The reader writes it as a name from the project's top (`nameFromTheFolder`, `lib/file-at.js`), as it writes a website's
+main file's, so every later reader and the run's record see one name.
 
 Four settings hold for the whole website and for no smaller part: `sidebar`, `repo`, `editable` and `theme-variant`
 (their entries in the list of settings say so, `sitewide`). A page of a website that sets one is told, by the run

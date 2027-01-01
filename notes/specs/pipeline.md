@@ -119,18 +119,11 @@ DTD validation (#136). The book (BITS) branch needs no equivalent: BITS makes
 `<meta type=book>`, so its metadata region is never absent the way an article's
 can be.
 
-**Stage 4′ (JATS): the root.** The exporter writes one of three roots, by the root
+**Stage 4′ (JATS): the root.** The exporter writes one of two roots, by the root
 the structural plugins made: an `<article>` → JATS 1.3 `<article>`; a `<book>` →
-BITS 2.0 `<book>`; a `<book-part>` (a chapter kept as its own file, `<meta
-type=book-part>`, #496) → BITS 2.0's root for a part exchanged alone,
-`<book-part-wrapper>` (`BITS-book-part-wrap2.ent`: `(collection-meta*, book-meta,
-<a book part>)`). Its required `<book-meta>` is written empty: a chapter file holds
-none of the book's metadata, and every child of `<book-meta>` is optional. The part
-follows as the book path writes it (`<book-part>`, or `<preface>` / `<foreword>` /
-`<dedication>` for a front-matter part), so its title and text are exported as in a
-book. Note placement puts such a file's notes at the document's end, beside the part
-(#406); for a part exchanged alone that end is the part's own `<back>`, where they
-are written. Every root declares the one namespace the output uses besides the predefined
+BITS 2.0 `<book>`. (A chapter kept as its own file was a third, BITS 2.0's
+`<book-part-wrapper>`, #496. It says no kind now, and built alone it is an article:
+`meta.md`; Ariel, 1 January 2027, X9.) Every root declares the one namespace the output uses besides the predefined
 `xml:` — `xmlns:xlink="http://www.w3.org/1999/xlink"` — so the file is
 namespace-well-formed without its DTD (#496 GAP-J2). What the exporter cannot export it refuses, in one function
 (`jatsRefusal`) the command line and the library both read: a website (no JATS
@@ -468,7 +461,7 @@ root
 A root-level `<config>` is in no region: config discovery has read it, it renders
 nothing, and both sorters set it beside the document element (`interpreter.md`
 §3.3, "Region classification"). `enscribeBookStructuring` does the same for a
-book or a book-part document, so a `<config>` written inside a chapter does not
+book, so a `<config>` written inside a chapter does not
 end the chapter.
 
 **Title.** The article title is promoted from the `<title>` inside `<meta>` to
@@ -482,9 +475,9 @@ is filled with a placeholder — see Stage 5′ below.
 `<meta>` internals). `enscribeConfigDiscovery` has already run (no dependency
 between them — ordering is arbitrary).
 
-**Book and book-part documents:** handled by `enscribeBookStructuring`
+**Book documents:** handled by `enscribeBookStructuring`
 (`c7b2b75`), which runs immediately before this
-plugin in the pipeline. When `<meta type=book>` or `<meta type=book-part>`
+plugin in the pipeline. When `<meta type=book>`
 is at root, the book-structuring plugin wraps the tree first; this
 article-structuring plugin then detects the already-book-wrapped tree
 via its early no-op check and skips silently.
@@ -500,7 +493,7 @@ book DTD shape.
 
 **When it runs:** before `enscribeArticleStructuring`. For
 `<meta type=article>` (or absent `type`) documents it returns silently;
-for `<meta type=book>` / `<meta type=book-part>` it transforms the tree.
+for `<meta type=book>` it transforms the tree.
 
 **Region routing by `book-part-type`:**
 

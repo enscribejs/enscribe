@@ -568,6 +568,7 @@ a new warning, or after which a script that calls the package must change.
 
 ### The command line
 
+- A file a setting names on the command line is looked for from the folder you run the command in: `enscribe render paper/moss.emd --citation-style=styles/house.csl`, run from the project's folder, takes `styles/house.csl` there. Before, it was looked for beside the document.
 - Every warning a command prints is one of the run's messages: the terminal shows it under its file, the summary counts it, and a page's record holds it. This covers a picture or another file a page names that is not there, a file outside the document's folder, a picture in PDF, what a website's build says of the whole site, what a live folder's or a one-file page's build says of its files, and an article given a title both in `<meta>` and after `<article |`, which now names its line. No line begins with `[enscribe] warning:`, `enscribe build (website):` or `enscribe build (--live):` any more, and `render` to standard output now says a missing picture. A `<config +quiet />` document no longer prints what `render` and `build` say of its files; `--quiet` still prints nothing.
 - A book built as separate pages with no `-o` folder is refused before its pages are made; in 0.5.1, the refusal came after them, with their warnings.
 - Enscribe needs Node.js 22.12 or later; 0.5.1 asked for Node.js 22. On an older Node 22, npm warns at install, and a page whose music is drawn at build time stops with an error.

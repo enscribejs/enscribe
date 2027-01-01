@@ -22,7 +22,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline, composeRel } from '../src/interpreter/index.js';
 import { relative } from 'node:path';
 import { pageAddressOf, pathFromTheTop, namesAFile, partNotRead } from '../src/core/paths.js';
-import { fileAt } from '../src/interpreter/lib/file-at.js';
+import { fileAt, nameFromTheFolder } from '../src/interpreter/lib/file-at.js';
 import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { renderMasterAsync, mountLiveShell, mountLiveBook, mountLiveArticle } from '../src/interpreter/browser.js';
@@ -219,6 +219,29 @@ export async function run() {
       assert.equal(fileAt(folder, name, project), want, `fileAt(${JSON.stringify(folder)}, ${JSON.stringify(name)}, ${JSON.stringify(project)})`);
     }
     console.log('PASS: #625 — a name from `/` is read in the project\'s folder, any other in its own');
+    passed++;
+  }
+
+  // ── a name written in a folder, spelled from the project's top (reply 39-125: a name given on the command line is
+  //    written in the folder the command runs in): fileAt reads the same file from both spellings ────────────────────
+  {
+    const project = '/srv/site';
+    const cases = [
+      // [the folder it is written in, name, the name from the top]
+      ['/srv/site', 'styles/house.csl', '/styles/house.csl'],
+      ['/srv/site/birds', '../styles/house.csl', '/styles/house.csl'],
+      ['/srv', 'site/styles/house.csl', '/styles/house.csl'],
+      ['/srv/shared', 'house.csl', '/../shared/house.csl'],
+      ['/srv/site', 'my%20style.csl?v=2', '/my%20style.csl?v=2'],
+      ['/srv/site', '/styles/house.csl', '/styles/house.csl'],
+      ['/srv/site', 'https://example.org/house.csl', 'https://example.org/house.csl'],
+    ];
+    for (const [folder, name, want] of cases) {
+      const got = nameFromTheFolder(folder, name, project);
+      assert.equal(got, want, `nameFromTheFolder(${JSON.stringify(folder)}, ${JSON.stringify(name)}, ${JSON.stringify(project)})`);
+      if (!/^https:/.test(name)) assert.equal(fileAt(project, got, project), fileAt(folder, name, project), `${name}: the same file from both spellings`);
+    }
+    console.log('PASS: reply 39-125 — a name written in a folder is spelled from the project\'s top, and names the same file');
     passed++;
   }
 
@@ -602,5 +625,5 @@ export async function run() {
     passed++;
   }
 
-  console.log(`include-loops (#630, #1060, #1067): ${passed}/17 passed`);
+  console.log(`include-loops (#630, #1060, #1067): ${passed}/18 passed`);
 }

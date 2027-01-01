@@ -137,14 +137,16 @@ const SITES = [
   },
   {
     // Its menu item has no label: the menu shows the page's name where a name is needed, its title (`shown`).
-    name: 'a page whose title an included file writes',
+    // A <title> an included file brings to the page's top stands outside its <meta>: it is no title (title.md, "A title
+    // is written in one place"), so the page is named, on both sites, as one with no title is.
+    name: 'a page whose included file writes a <title>, which is no title',
     files: {
       'inc.emd': '<include src="head.emd" />\n\nWords of a page whose title stands in another file.\n',
       'head.emd': '<title | Brought In>\n',
     },
     nav: [['inc.emd', null]],
-    names: { 'home.emd': 'home', 'inc.emd': 'brought-in' },
-    shown: { 'inc.emd': 'Brought In' },
+    names: { 'home.emd': 'home', 'inc.emd': 'inc' },
+    shown: { 'inc.emd': 'inc' },
     nowhere: [],
     named: [],
   },

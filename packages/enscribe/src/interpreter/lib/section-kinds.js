@@ -18,6 +18,7 @@
 
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { makeTag, isEnscribeTag } from '../../core/tag.js';
+import { isShownAsTyped } from '../../core/as-typed.js';
 import { plainWords } from './plain-words.js';
 import { tagnamesInCategory } from './vocab-categories.js';
 import { markWithLink } from '../../core/emd-from.js';
@@ -141,7 +142,7 @@ for (const type of BODY_ENCLOSING_BOOK_PARTS) {
  * book-structuring.js, where the Pandoc export reads it (it stops on one written for an article's appendix, #536).
  */
 export function isMetaBearing(node) {
-  if (!isEnscribeTag(node)) return false;
+  if (!isEnscribeTag(node) || isShownAsTyped(node)) return false;   // a tag shown as typed is no metadata (core/as-typed.js)
   return node.tagname === 'title' || node.tagname === 'book-part-title' ||
          node.tagname === 'subtitle' || node.tagname === 'book-part-subtitle' ||
          node.tagname === 'author';
@@ -158,8 +159,8 @@ const lineOf = (isItem) => (node) => node?.type === 'paragraph' && (node.childre
 export const isMetadataLine = lineOf(isWrittenMetadata);
 /** A line of tags: a paragraph of tags written several to a line (`<title | Origins> <date | 2024>` in a `<meta>`). */
 export const isLineOfTags = lineOf((node) => isEnscribeTag(node));
-/** A title tag: a `<title>`, or a part's own `<book-part-title>`. */
-export const isTitleTag = (node) => isEnscribeTag(node, 'title') || isEnscribeTag(node, 'book-part-title');
+/** A title tag: a `<title>`, or a part's own `<book-part-title>`; not one shown as typed (core/as-typed.js). */
+export const isTitleTag = (node) => (isEnscribeTag(node, 'title') || isEnscribeTag(node, 'book-part-title')) && !isShownAsTyped(node);
 /** Whether metadata names the tag's title: a <title> written for it, or one inside a whole <meta>. */
 const namesTitle = (node) => isTitleTag(node)
   || (isEnscribeTag(node, 'meta') && (Array.isArray(node.content) ? node.content : []).some(namesTitle));
@@ -197,32 +198,44 @@ export function titleOfMeta(meta) {
   return childrenOf(meta).flatMap((node) => (isLineOfTags(node) ? node.children : [node])).find(isTitleTag) ?? null;
 }
 
+/** The kind of what the run says of a title written outside the title block (title.md, "A title is written in one
+ *  place"). */
+export const TITLE_OUTSIDE_RULE = 'meta:title-outside';
+/** What the run says of a `<title>` outside `<meta>`, at the tag. */
+export const TITLE_OUTSIDE = 'a <title> outside <meta> is no title, so it is shown as typed. Write the title inside <meta>.';
+/** What the run says of an `<article>` or a `<book>` an author writes, at the tag, in any of its forms: the one sentence
+ *  that the kind is the `<meta>`'s (reply 42-106; Ariel, 31 December 2026: there are no `<article>` or `<book>` blocks). */
+export const KIND_OUTSIDE_RULE = 'meta:kind-outside';
+/** The sentence of KIND_OUTSIDE_RULE. */
+export const kindIsTheMetas = (tagname) => `<${tagname}> is no tag to write: a document's kind is its <meta>'s, as <meta ${tagname}>, so the tag is `
+  + 'shown as typed.';
+/** The kind of what the run says of a part titled by its entry and by its own file's `<meta>`. */
+export const SECOND_TITLE_OF_A_PART_RULE = 'assembly:second-title';
+/** What the run says of it, at the file's `<meta>`: the entry's title stands. */
+export const secondTitleOfAPart = (words) => `this part's title is "${words}", from its entry, so the title its own file gives is `
+  + 'shown as typed. Write the title in one of the two places.';
+
+/** A `<title>` tag written for the file itself, not one shown as typed. */
+const isOwnTitle = (node) => isEnscribeTag(node, 'title') && !isShownAsTyped(node);
+
 /**
- * The `<title>`s a file writes for itself outside its `<meta>`: at its top level, before its first part (`isPart`), on a
- * line of their own or on a line of tags (title.md, "Semantic intent"). They are taken out of the blocks; the rest of a
- * line stays where it was written, its other tags and comments, the spaces at its ends aside. The step after the gate
- * gathers a document's into its title block (title-block.js); the assembler takes the first of a part's file as that
- * file's title (assemble.js, loadFileBody).
+ * The `<title>`s a file writes outside its `<meta>`: at its top level, before its first part (`isPart`), on a line of
+ * their own or on a line of tags. None is the file's title: a title is written in its `<meta>` and only there (title.md,
+ * "A title is written in one place"; Ariel, 31 December 2026), so each is shown as typed where it stands, and the run
+ * says so. The step after the gate asks it of a document (title-block.js), the assembler of a part's file (assemble.js,
+ * loadFileBody).
  * @param {object[]} blocks - the file's top-level blocks
  * @param {(node: object) => boolean} isPart - what ends the file's top level
- * @param {{ limit?: number }} [o] - take at most this many
- * @returns {{ titles: object[], rest: object[] }}
+ * @returns {object[]} the title tags, in order
  */
-export function takeOwnTitles(blocks, isPart, { limit = Infinity } = {}) {
+export function titlesOutsideMeta(blocks, isPart) {
   const titles = [];
-  let atTheTop = true;
-  const rest = blocks.flatMap((node) => {
-    if (atTheTop && isPart(node)) atTheTop = false;
-    if (!atTheTop || titles.length >= limit) return [node];
-    if (isEnscribeTag(node, 'title')) { titles.push(node); return []; }
-    if (!isLineOfTags(node)) return [node];
-    const taken = node.children.filter((child) => isEnscribeTag(child, 'title')).slice(0, limit - titles.length);
-    if (taken.length === 0) return [node];
-    titles.push(...taken);
-    const left = trimBlank(node.children.filter((child) => !taken.includes(child)));
-    return left.length > 0 ? [{ ...node, children: left }] : [];
-  });
-  return { titles, rest };
+  for (const node of blocks) {
+    if (isPart(node)) break;
+    if (isOwnTitle(node)) titles.push(node);
+    else if (isLineOfTags(node)) titles.push(...node.children.filter(isOwnTitle));
+  }
+  return titles;
 }
 
 /** The lines of a `<meta>` that hold a title tag, read as their tags (spaces aside), so the structuring finds the title
@@ -232,14 +245,6 @@ export function titleLinesAsTags(nodes) {
 }
 
 // The nodes, the spaces at their two ends aside.
-function trimBlank(nodes) {
-  let start = 0;
-  let end = nodes.length;
-  while (start < end && isBlankText(nodes[start])) start++;
-  while (end > start && isBlankText(nodes[end - 1])) end--;
-  return nodes.slice(start, end);
-}
-
 /**
  * Whether a structural tag's own content is its TITLE (the title rule; interpreter.md, "When the own content is a
  * title, and when it is text"). One rule for every section and book part: what follows the pipe is the title, and so is

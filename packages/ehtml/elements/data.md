@@ -150,8 +150,8 @@ The structural plugin places `<data>` blocks in `<article-back>` (or `<book-back
 **Inline bibliography from BibTeX.**
 
 ```
-<article | My Paper>
 <meta>
+  <title | My Paper>
   <author | The Author>
 </meta>
 

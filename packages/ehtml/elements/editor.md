@@ -149,20 +149,18 @@ The `role` kwarg distinguishes between editorial roles:
 In edited volumes, the metadata typically includes the editor(s) at the book level, while individual chapters have their own authors:
 
 ```
-<book document-type=edited-volume>
-  <meta>
-    <title | Selected Topics>
-    <editor | The Editor>
-  </meta>
+<meta book>
+<title | Selected Topics>
+<editor | The Editor>
+</meta>
 
-  <chapter | First Topic>
-  <author | First Topic Author>
-  Content.
+<chapter | First Topic>
+<author | First Topic Author>
+Content.
 
-  <chapter | Second Topic>
-  <author | Second Topic Author>
-  Content.
-</book>
+<chapter | Second Topic>
+<author | Second Topic Author>
+Content.
 ```
 
 ## Attributes

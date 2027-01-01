@@ -307,20 +307,6 @@ Compiles to eHTML <`<orcid>`>.
 
 Compiles to eHTML <`<publication-date>`>.
 
-<``` #code:ag-publication-date-1 enscribe |
-<meta>
-  <publication-date | 2024-03-15>
-</meta>
-```>
-
-<minipage #mp:ag-publication-date-1 -numbered>
-<meta>
-  <publication-date | 2024-03-15>
-</meta>
-</minipage>
-
-<i | ISO 8601 publication date — the preferred form.>
-
 <# #ag-section-subtitle | <`<section-subtitle>`> #>
 
 Compiles to eHTML <`<section-subtitle>`>.

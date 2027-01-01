@@ -798,7 +798,7 @@ In HTML: <`<emd-orcid>`>.
 
 <## Specification ##>
 
-<`category`> <`metadata`> · eHTML <`<publication-date>`> · JATS <`pub-date`> (maps), not working yet (a known problem) · <`content`> <`prose`> → <`<children>`>
+<`category`> <`metadata`> · eHTML <`<publication-date>`> · JATS <i | (no row in the JATS table)> · <`content`> <`prose`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -806,42 +806,11 @@ In HTML: <`<emd-orcid>`>.
 | `format` | kwarg | `ymd` `ymd-time` `mdy` `dmy` `custom` | A hint for how the date is read and shown, with the same choices as `format` on `<date>`. |
 </table>
 
-Enscribe reads the old spelling <`format=iso`> as <`format=ymd`>, with a run warning, until 0.7.0, which no longer reads it.
+Enscribe reads the old spelling <`<publication-date>`> as <`<date>`>, with a run warning, until 0.7.0, which no longer reads it.
 
 Produced by: canonical <`<publication-date>`>.
 
 In HTML: <`<emd-publication-date>`>. Its settings are attributes of the same names.
-
-<## Examples ##>
-
-<``` #code:eh-publication-date-1 enscribe |
-<meta>
-  <publication-date | 2024-03-15>
-</meta>
-```>
-
-<minipage #mp:eh-publication-date-1 -numbered>
-<meta>
-  <publication-date | 2024-03-15>
-</meta>
-</minipage>
-
-<i | ISO 8601 publication date — the preferred form.>
-
-<``` #code:eh-publication-date-2 enscribe |
-<meta>
-  <publication-date | March 15, 2024>
-</meta>
-```>
-
-<minipage #mp:eh-publication-date-2 -numbered>
-<meta>
-  <publication-date | March 15, 2024>
-</meta>
-</minipage>
-
-<i | Free-form publication date. Acceptable but ISO 8601 is preferred
-for predictable JATS export and machine readability.>
 
 <# #eh-section-subtitle | <`<section-subtitle>`> #>
 

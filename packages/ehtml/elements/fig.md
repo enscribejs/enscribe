@@ -62,7 +62,7 @@ enscribe_attributes:
         unresolved `@id`, or an embedded format outside the list above,
         renders a visible asset-error rather than a broken image. Assets
         merge project-wide across an assembled document; the same id declared
-        in two `<data>` blocks is last-wins with a visible collision flag.
+        in two `<data>` blocks keeps the first declaration, and the run says so.
         (JATS `<graphic>` export of assets is done — an embedded asset
         projects to a `data:` URI, an external one to its file path,
         packaged into an `assets/` dir on `export-jats --package`;

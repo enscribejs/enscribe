@@ -29,23 +29,16 @@
 
 import { isColonId } from './colon-id.js';
 import { ENSCRIBE_REGISTRY } from './file-data-keys.js';
-import { messageFileName, messageWords, placeName } from './message-file.js';
 
 /**
  * Create a new registry instance.
  *
- * @param {object} [opts]
- * @param {Function} [opts.onCollision] - #403: called when an AUTHORED id registers twice
- *   (`{ id, type, prior, node }` — `prior` is the evicted entry, `node` the new declaration's
- *   tree node, which a message names so that the library can find its element). Last-wins is unchanged (the render stays deterministic and complete);
- *   the sink makes the collision a warned one. ensureRegistry wires it to file.message so
- *   every registerable that flows through the shared registry gets the one policy;
- *   transient/child registries (tests, the minipage/site read-through children) stay
- *   sink-less — box-local ids are #267-scoped, and the site-registry merge has its own
- *   collision story (deferred on #403; the missing warning on a website's page is #927).
+ * An id the author gives twice never reaches it: the walk of the heading addresses, before numbering, keeps the
+ * first element's id and takes it off a later one (heading-addresses.js, markLaterIds; core/first-stands.js).
+ *
  * @returns {object} registry with assign, lookup, entries, findByLabel, reset
  */
-export function createRegistry({ onCollision } = {}) {
+export function createRegistry() {
   // type → { sequence: number, entries: Map<id, entry> }
   const types = new Map();
   // Cross-type label index: ids containing ":" → entry
@@ -80,14 +73,6 @@ export function createRegistry({ onCollision } = {}) {
       const t = ensure(type);
       t.sequence += 1;
       const id = providedId || `${type}-${t.sequence}`;
-      // #403: an authored id registering twice is a WARNED last-wins, never a silent one.
-      // Colon ids collide across types (the label index is cross-type — a <fig #fig:x>
-      // and a <table #fig:x> fight over one label); plain ids collide within their type.
-      // Auto-generated ids (`${type}-${seq}`) cannot collide.
-      if (providedId && onCollision) {
-        const prior = (isColonId(id) ? labelIndex.get(id) : null) ?? t.entries.get(id) ?? null;
-        if (prior) onCollision({ id, type, prior, node });
-      }
       const entry = { type, id, number: undefined, numbered, data, position: node?.position ?? null };
       t.entries.set(id, entry);
       if (isColonId(id)) {
@@ -214,34 +199,6 @@ export function makeReadThroughRegistry(parent) {
  */
 export function ensureRegistry(file) {
   if (!file?.data) return createRegistry();
-  if (!file.data[ENSCRIBE_REGISTRY]) {
-    // #403: the document registry warns on duplicate authored ids through the #402 seam.
-    // One sink here = one policy for every registerable that flows through the shared
-    // registry (sections, figures/tables/equations, notes, code, book-parts — today's and
-    // any future assign caller). The message names both origins when positions are known;
-    // last-wins stays (the reference text and href stay deterministic; the build says so).
-    file.data[ENSCRIBE_REGISTRY] = createRegistry({
-      onCollision: ({ id, type, prior, node }) => {
-        // #619, #1074: when the first declaration stands in another file (a chapter's, an included file's, or the
-        // master's), the message keeps its place beside the words, and each channel names that file as it names the
-        // message's own (messageWords). The message's own words name it by the document's name, which holds no folder
-        // of the computer and none the command was given.
-        const start = prior?.position?.start;
-        const otherType = prior?.type !== type;
-        const wins = '; the last declaration wins (references resolve to it)';
-        const before = `duplicate id "#${id}" — first declared at `;
-        const after = `${otherType ? ` (a ${prior.type})` : ''}${wins}`;
-        const words = start && placeName(prior.position) !== placeName(node?.position) ? { before, place: prior.position, after } : null;
-        const reason = words ? messageWords({ words, file: file.path }, messageFileName)
-          : start ? `${before}${start.line}:${start.column}${after}`
-            : `duplicate id "#${id}" — ${otherType ? `first declared as a ${prior.type}` : 'declared earlier in the document'}${wins}`;
-        // The message is about the second declaration's node (ehtml-spelling.md, "Messages"): VFile gives the
-        // message that node's place, so the command line names its line, and keeps the node, so the library in a
-        // browser finds its element.
-        const message = file.message?.(reason, node ?? undefined, 'registry:duplicate-id');
-        if (message && words) message.words = words;
-      },
-    });
-  }
+  if (!file.data[ENSCRIBE_REGISTRY]) file.data[ENSCRIBE_REGISTRY] = createRegistry();
   return file.data[ENSCRIBE_REGISTRY];
 }

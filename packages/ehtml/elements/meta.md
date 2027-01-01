@@ -164,6 +164,10 @@ content:
       required: false
     - element: license
       required: false
+      multiple: true
+      notes: |
+        A document may carry more than one licence, such as one for its words and one for its
+        code; each stands at the end of the page, and JATS's <permissions> holds each (#921).
     - element: lang
       required: false
     - element: version
@@ -172,6 +176,9 @@ content:
       required: false
     - element: subject
       required: false
+      multiple: true
+      notes: |
+        A document may have several subject classifications, each its own <subject> (subject.md).
   notes: |
     The structured-child content above is one of two equivalent authoring
     forms for <meta>. The other is the kwarg form: <meta title="..."

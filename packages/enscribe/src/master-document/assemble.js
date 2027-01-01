@@ -30,6 +30,7 @@
 // <toc> placement marker, which leaves a placeholder (DEFERRED_MARKERS, below).
 
 import { isEnscribeTag } from '../core/tag.js';
+import { DIRECTIVES } from '../core/directives.js';
 import { composeRel, lookedForFromTheTop, partNotRead, pathFromTheTop } from '../core/paths.js';
 import { placesInFile } from '../core/content-places.js';
 import { walkNormalize } from '../core/walkers/walk-normalize.js';
@@ -61,10 +62,12 @@ export function isMasterSrcEntry(node) {
 }
 
 /**
- * The tag assembly reads as an include (#424): it puts the named file's text in its place, before the vocabulary is
- * asked, so the vocabulary has no entry for it (#873). Named here once; whatever asks which tags are known asks this.
+ * The directive assembly reads as an include (#424), by its row in the table of directives (core/directives.js;
+ * shorthand-syntax.md, "Authoring directives"): it puts the named file's text in its place, before the vocabulary is
+ * asked, so the vocabulary has no entry for it (#873).
  */
-export const INCLUDE_TAGNAME = 'include';
+const INCLUDE_TAGNAME = 'include';
+const INCLUDE = DIRECTIVES[INCLUDE_TAGNAME];
 
 /**
  * True iff `node` is an `<include src=…>` — the transclusion primitive (#424;
@@ -73,7 +76,7 @@ export const INCLUDE_TAGNAME = 'include';
  * structural `src=` forms are sugar over it.
  */
 export function isIncludeEntry(node) {
-  return isEnscribeTag(node, INCLUDE_TAGNAME) && node.kwargs?.src != null;
+  return isEnscribeTag(node, INCLUDE_TAGNAME) && node.kwargs?.[INCLUDE.file] != null;
 }
 
 function isSourceEntry(node) {

@@ -181,7 +181,7 @@ import {
 // KNOWN_THEMES + getThemeCss live in a swappable module pair (Node fs-read / browser build-inlined via
 // tsup `define`) so a live `<config theme=…>` render never fs-reads in the bundle (the C4 crash, #430).
 import { KNOWN_THEMES } from './assets/theme-css.js';
-import { documentTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
+import { lookTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
 // #452: re-exported for the CLI, a first-class consumer of the theme tokens, like composeWebsiteShellPage. The
 // static-website build reads the site MASTER's look (siteLook), gives each page's run that look (its `wide`), and writes
 // each page's own look (pageLook: the page's own theme and width, else the site's) in its head with lookTokensCss
@@ -196,13 +196,13 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
+import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
 import { writePageAddresses } from './lib/page-addresses.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
 // before serialization) when the website builder has injected a resolver on file.data. Imported for USE
 // here; also re-exported at the barrel below (one home, cross-page-links.js).
-import { resolvePageSlugLinksInTree } from '../master-document/cross-page-links.js';
+import { resolvePageSlugLinksInTree, writePlaceLinksInTree } from '../master-document/cross-page-links.js';
 import { markIncludesNotFollowed } from '../master-document/assemble.js';
 // Phase 5 slice 5c (2026-05-28): re-export the table-format parsers so
 // @enscribejs/cli can replicate the HTML pipeline's
@@ -224,7 +224,7 @@ import { applyToc, readTocConfig, applyConfigToc, dropUnlistedAddresses } from '
 // on-this-page identically (it silently ignored the first three before). Lives in interpreter/lib
 // (not master-document) so importing it here is no cycle.
 import { resolveBookNavConfig } from './lib/book-nav-config.js';
-import { readConfigBool, readSettingBool } from './lib/config-helpers.js';
+import { readSettingBool, settingAt } from './lib/config-helpers.js';
 // #33 / #333: the margin column. applySidenotes relocates margin-note content into
 // the margin — every numbered note when note-position=margin, or just the per-note
 // `<note position=margin>` otherwise; markMarginLayout establishes the shared margin
@@ -415,10 +415,11 @@ function dslCdnOnerror(name, cdnUrl) {
 }
 
 // resolveOption — the compiler's three-tier setting fallthrough (render option > document
-// <config> > default), previously hand-written per setting. Priority order preserved exactly.
-// (show-source is NOT one of these — it is a config-only boolean coercion, not a fallthrough.)
-function resolveOption(options, optKey, configMap, cfgKey, dflt) {
-  return options[optKey] ?? (configMap && configMap.get(cfgKey)) ?? dflt;
+// <config> > default), previously hand-written per setting. Priority order preserved exactly. The document's setting
+// is the one reader's (settingAt); the render option is the command line's place, which that reader will ask itself
+// when it is built (master-document.md, §<config>).
+function resolveOption(options, optKey, file, cfgKey, dflt) {
+  return options[optKey] ?? settingAt(file, cfgKey) ?? dflt;
 }
 
 // #281/#450: clear a <config quiet> document's OWN vfile message stream. Called at
@@ -1089,8 +1090,8 @@ export function enscribeRendering(options = {}) {
   // `toc` OPTION (mutually exclusive — no double ToC). Returns { tocType, configTocShape }
   // for the book-script gates. The contents-listing CSS rides only when a listing was
   // rendered → a non-ToC document stays byte-identical.
-  function injectToc(hast, configMap, file) {
-    const tocConfig = readTocConfig(configMap);
+  function injectToc(hast, file) {
+    const tocConfig = readTocConfig(file);
     let tocType = null;
     let configTocShape = null;
     let bookNav = null;   // #459 part 2 — surfaced so injectBookScripts can gate the combined-nav script
@@ -1131,7 +1132,7 @@ export function enscribeRendering(options = {}) {
   // only the margin notes) and reports whether anything moved into the column;
   // markMarginLayout + page-parts/margin.css fire only then → a default document adds nothing.
   // Display-only (the mdast tree / JATS export is unchanged).
-  function injectMarginLayout(hast, assets, configMap, file) {
+  function injectMarginLayout(hast, assets, file) {
     // Wave-1 gate (re-arming #48's per-asset discipline; the `assets` param had been dead
     // since 84d8bc6): note-placement pairs every note-list item with a sup[data-note-id]
     // marker BY CONSTRUCTION (items and markers are built from the same pending array),
@@ -1142,7 +1143,7 @@ export function enscribeRendering(options = {}) {
     // item⇒marker invariant is the ONLY assumption. NOTE this call must also stay AFTER
     // injectToc — markMarginLayout co-marks the layout wrapper applyToc may have created.
     if (!assets.notes) return;
-    const notePosition = resolveOption(options, 'notePosition', configMap, 'note-position', 'bottom');
+    const notePosition = resolveOption(options, 'notePosition', file, 'note-position', 'bottom');
     // warn → the vfile channel (#402): a note whose body cannot be phrasing-projected into
     // the inline margin copy is skipped with a message, never silently (see sidenotes.js).
     const relocated = applySidenotes(hast, {
@@ -1202,9 +1203,9 @@ export function enscribeRendering(options = {}) {
   // The document's own token values, after the fonts so its `:root` overrides win the cascade: its theme, then its
   // text's width (lib/document-tokens.js; page-columns.md, "The text's width"). The `theme` option wins over
   // <config theme=…>. Unknown theme → warn + fall back to default (no silent drop, no injection of it).
-  function injectTheme(hast, configMap, file) {
-    const themeName = resolveOption(options, 'theme', configMap, 'theme', 'default');
-    const css = documentTokensCss(configMap, themeName);
+  function injectTheme(hast, file) {
+    const themeName = resolveOption(options, 'theme', file, 'theme', 'default');
+    const css = lookTokensCss({ theme: themeName, textWidth: settingAt(file, 'text-width') });
     if (css) putFiles(hast, { name: 'theme', serves: DOCUMENT }, makeStyleElement(css));
     if (themeName && themeName !== 'default' && !KNOWN_THEMES.has(themeName)) {
       // Unknown theme → fall back to default, no injection. Route the warning through the
@@ -1281,11 +1282,10 @@ export function enscribeRendering(options = {}) {
   // stringify step; it is called by processor.stringify() and
   // processor.process().
   this.compiler = function compileToHtml(tree, file) {
-    // Document <config> values, resolved once for this compile. #19: `show-source` (default off) reveals the authored
-    // DSL source behind a rendered diagram in a native <details> disclosure: the diagram handler asks it of the file the
-    // diagram is written in (settingAt), through the run's file in the tag-handler opts. Never stamped on the tree, so
-    // the mdast tree (and therefore the JATS export, which consumes the same tree) is identical whether it is on or off.
-    const configMap = file?.data?.[ENSCRIBE_CONFIG];
+    // The document's settings are read where each is used, through the one reader (settingAt). #19: `show-source`
+    // (default off) reveals the authored DSL source behind a rendered diagram in a native <details> disclosure: the
+    // diagram handler asks it, through the run's file in the tag-handler opts. Never stamped on the tree, so the mdast
+    // tree (and therefore the JATS export, which consumes the same tree) is identical whether it is on or off.
     // #195: per-render pre-loaded external sources (browser fetch / CLI async preload)
     // reach the table handler through the handler opts — the compiler has the VFile,
     // the toHast handlers do not.
@@ -1358,10 +1358,10 @@ export function enscribeRendering(options = {}) {
     // static DSLs replaced post-format. A no-op for every feature a document doesn't use →
     // byte-identical output for a default document. Each helper's rationale lives at its
     // definition above.
-    const { tocType, configTocShape, bookNav: tocBookNav } = injectToc(hast, configMap, file);
-    if (!readConfigBool(configMap, 'heading-links', true)) dropUnlistedAddresses(hast, file?.data?.[ENSCRIBE_LISTED_ADDRESSES], tocType === 'book');
+    const { tocType, configTocShape, bookNav: tocBookNav } = injectToc(hast, file);
+    if (!readSettingBool(file, 'heading-links', null, true)) dropUnlistedAddresses(hast, file?.data?.[ENSCRIBE_LISTED_ADDRESSES], tocType === 'book');
 
-    injectMarginLayout(hast, assets, configMap, file);
+    injectMarginLayout(hast, assets, file);
 
     // Every document stands in the page's layout (notes/specs/page-columns.md): the contents list or the margin notes
     // built it above; a plain document gets it here, with both margins at no width. AFTER both, so they built theirs.
@@ -1374,7 +1374,7 @@ export function enscribeRendering(options = {}) {
 
     injectFonts(hast);
 
-    injectTheme(hast, configMap, file);
+    injectTheme(hast, file);
 
     injectKaTeX(hast, assets);
 
@@ -1412,12 +1412,17 @@ export function enscribeRendering(options = {}) {
 
     // #318: resolve authored `<a {slug}>` internal page links — but ONLY when a website builder injected a
     // resolver on file.data (a standalone document has none, so its `<a data-page-slug>` marker is left
-    // untouched, byte-identical to before). LAST hast mutation before serialization, so every other pass
-    // (smartTypography, asset injection, formatHtml, the page writer's addresses) saw the unmodified markers exactly
-    // as before; the one mechanism every website surface calls, which writes a `?page=` route each surface writes as its
-    // own address (no parse5). What it says of a link, the run says at the link (website.md, "What a link by name says").
+    // untouched, byte-identical to before). With the links to places below, the LAST hast mutations before
+    // serialization, so every other pass (smartTypography, asset injection, formatHtml, the page writer's addresses) saw
+    // the unmodified markers exactly as before; the one mechanism every website surface calls, which writes the address
+    // its surface gives (the live site's `?page=` route, a built site's address; no parse5). What it says of a link, the
+    // run says at the link (website.md, "What a link by name says").
     const pageLinkResolver = file?.data?.[ENSCRIBE_PAGE_LINK_RESOLVER];
     if (pageLinkResolver) resolvePageSlugLinksInTree(hast, pageLinkResolver, file);
+    // A link to a place another page holds, beside it, on the tree: its address from the place's owner (ENSCRIBE_PLACE_LINKS;
+    // design-page-from-its-own-tree-1.md, step 4). A run given none keeps every `#place` as written.
+    const placeLinks = file?.data?.[ENSCRIBE_PLACE_LINKS];
+    if (placeLinks) writePlaceLinksInTree(hast, placeLinks(file));
 
     // #450: the COMPILER tail of the <config quiet> clear. Producers ran during
     // this compile (the tag handler's unknown-tag/handler-error warnings #412, the
@@ -1728,10 +1733,10 @@ export { publishBookPages, publishBookPageBodies, prepareBook } from '../master-
 // from .emd source, routed by the chapter-as-page scheme (`?chapter=<stem>` query; the hash is purely a
 // section anchor) and lazy. buildLiveBook is the pure model (scaffold + router maps + harvested registry);
 // renderLiveChapterView the per-chapter mounted view (renderChapter + C's chrome, `?chapter=` route hrefs);
-// resolveRoute the pure router core (chapter from the query, section from the hash); chapterHref/coverHref/
-// sectionHref the route-href builders. The browser entry (browser.js) wraps these with the fetch loader,
+// resolveRoute the pure router core (chapter from the query, section from the hash); chapterHref/coverHref
+// the route-href builders. The browser entry (browser.js) wraps these with the fetch loader,
 // the DOM mount, and the popstate/hashchange/query-nav router. Shares P1's book-scaffold for content parity.
-export { buildLiveBook, renderLiveChapterContent, renderLiveChapterView, renderLiveCoverView, resolveRoute, chapterHref, coverHref, sectionHref } from '../master-document/live-book.js';
+export { buildLiveBook, renderLiveChapterContent, renderLiveChapterView, renderLiveCoverView, resolveRoute, chapterHref, coverHref } from '../master-document/live-book.js';
 // Edit loop, L2 follow-up (#203 payoff): the incremental rebuilder (re-parse only the edited
 // chapter via a memoized parse + clone; re-run the cheap global pass) and the chapter in the
 // editor's frame. The pure core of the authoring loop; browser.js mountLiveBook wires
@@ -1752,12 +1757,13 @@ export { composeSiteRegistry, seedOf, notNumbered } from '../master-document/com
 export { readPage, readFetching } from '../master-document/read-page.js';
 // The file a book's chapter is written in, by its address (#718): what its editor shows.
 export { fileOfChapter } from '../master-document/book-scaffold.js';
-// The cross-page LINK LAYER — one home for both resolvers: the href-only cross-page <xref> rewriter
-// (rewriteCrossPageHrefs, shared by the live SPA, the separate-pages book publish, and the static
-// website) and the structural <a {slug}> page-link resolver (resolvePageSlugLinksInTree — #318, a
-// render-time hast tree-pass; the compiler above runs it, both surfaces inject the resolver on
-// file.data). See cross-page-links.js.
-export { rewriteCrossPageHrefs, routesToAddresses, resolvePageSlugLinksInTree, siteOwnerOf, ownerOfPlace, sitePlacesOf, siteLinks } from '../master-document/cross-page-links.js';
+// The cross-page LINK LAYER — one home for both steps, each a render-time pass over the hast tree that the compiler
+// above runs, with what the surface gives on file.data: a link to a place on another page (writePlaceLinksInTree,
+// ENSCRIBE_PLACE_LINKS; design-page-from-its-own-tree-1.md, step 4) and a link to a page by its name
+// (resolvePageSlugLinksInTree, ENSCRIBE_PAGE_LINK_RESOLVER — #318). A website's are siteLinks', which writes each
+// address as the surface gives: the live site's route (siteRoute), or a surface's own address (addressWriter). See
+// cross-page-links.js.
+export { resolvePageSlugLinksInTree, writePlaceLinksInTree, siteOwnerOf, ownerOfPlace, sitePlacesOf, siteLinks, siteRoute, addressWriter } from '../master-document/cross-page-links.js';
 // Website nav CHROME (#246 S2b) — the sticky top bar, the left sidebar, and the chrome CSS.
 // Exported so the STATIC website build (cli/src/static-website.js, #278) can inject the same chrome
 // the live shell mounts. The live shell's interactive helpers (injectWebsiteNavStyles needs a DOM;

@@ -49,7 +49,7 @@
 import { makeTag, makeInternalMarker, isEnscribeTag } from '../../core/tag.js';
 import { walkReplace } from '../../core/walkers/walk-replace.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
-import { ENSCRIBE_NOTES_PENDING, ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
+import { ENSCRIBE_NOTES_PENDING } from '../../core/file-data-keys.js';
 import { findTag } from '../lib/ast-helpers.js';
 import { findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared home
 import { resolveConfigEnum } from '../lib/config-helpers.js';
@@ -143,15 +143,15 @@ function findCollectionUnits(treeChildren, scope) {
  * 'document' | 'chapter' | 'section'.
  *
  * @param {Array} treeChildren — root.children
- * @param {Map|null} config
+ * @param {object} file — the run's file (its settings: settingAt)
  * @returns {string} 'document' | 'chapter' | 'section'
  */
 // note-scope: document|chapter|section; default chapter for books, section otherwise.
 // Shares resolveConfigEnum (F8) with counter-reset-scope — only the allowed set + the
 // two defaults differ.
 const NOTE_SCOPES = new Set(['document', 'chapter', 'section']);
-function resolveNoteScope(treeChildren, config) {
-  return resolveConfigEnum(treeChildren, config, 'note-scope', NOTE_SCOPES, 'chapter', 'section');
+function resolveNoteScope(treeChildren, file) {
+  return resolveConfigEnum(treeChildren, file, 'note-scope', NOTE_SCOPES, 'chapter', 'section');
 }
 
 /**
@@ -317,8 +317,7 @@ export function enscribeNotePlacement() {
     // top-level <section> to support book documents with a
     // <config note-scope> knob (defaulting to 'chapter' for books and
     // 'section' for articles).
-    const config = file?.data?.[ENSCRIBE_CONFIG] ?? null;
-    const scope = resolveNoteScope(tree.children, config);
+    const scope = resolveNoteScope(tree.children, file);
     const pendingNoteSet = new Set(pending.map(p => p.node));
     const collectionUnits = findCollectionUnits(tree.children, scope);
     const noteToUnit = new Map(); // noteNode → top-level collection unit

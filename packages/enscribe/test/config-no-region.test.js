@@ -4,7 +4,7 @@
 // element, where it renders nothing and ends nothing. So a settings block written inside a book chapter
 // does not end the chapter — and every reader of the settings still reads them from such a book, because
 // they read the run's settings (file.data), never the node: a chapter page, the live book, and the
-// editor's settings panel (its read is a run's settings map, readMasterConfig in browser.js; its write
+// editor's settings panel (its read is a run's settings, read through the one reader (readMasterRun in browser.js, then settingAt); its write
 // is editConfigKwarg, over the raw parse).
 //
 // The inputs are written here.
@@ -75,7 +75,7 @@ export function run() {
     const view = renderLiveChapterView(model, model.stemToIndex.get(model.parts[1].stem), { proc, file });
     assert.ok(/<section-number>2<\/section-number>Voles/.test(squash(view)), 'the live book: the setting acts');
 
-    // The editor's settings panel: its read is a run's settings map (readMasterConfig, browser.js);
+    // The editor's settings panel: its read is a run's settings (readMasterRun, browser.js, then settingAt);
     // its write rewrites the block where it is written, inside the chapter.
     const panelRead = { data: {} };
     proc.runSync(proc.parse(MID_BOOK), panelRead);

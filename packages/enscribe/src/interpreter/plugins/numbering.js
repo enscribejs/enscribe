@@ -44,7 +44,7 @@ import { plainWords } from '../lib/plain-words.js';
 import { ensureRegistry } from '../../core/registry.js';
 import { discover } from '../../core/walkers/discover.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_NUMBERING_PENDING, ENSCRIBE_COUNTER_RESET_SCOPE } from '../../core/file-data-keys.js';
+import { ENSCRIBE_NUMBERING_PENDING, ENSCRIBE_COUNTER_RESET_SCOPE } from '../../core/file-data-keys.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { SECTION_TAGNAMES, findTitleNode, isTitledList, titleTextOf } from '../lib/section-kinds.js';   // #506: the title rule's reader
@@ -170,8 +170,7 @@ export const CONFIG_KEY = Object.freeze({
  * 'none' | 'chapter' | 'section'.
  *
  * @param {Array} treeChildren — root.children
- * @param {Map|null} config
- * @param {object} file — the run's file: the default follows the document's `number-sections` (settingAt)
+ * @param {object} file — the run's file, whose settings the one reader reads (settingAt)
  * @returns {string} 'none' | 'chapter' | 'section'
  */
 // counter-reset-scope: none|chapter|section; default chapter for books, none otherwise.
@@ -184,9 +183,9 @@ export const CONFIG_KEY = Object.freeze({
 // "Figure 1.1" against a chapter number that no longer renders. An explicit <config counter-reset-scope=…>
 // still wins (an author can force chaptered floats); only the DEFAULT follows the heading scheme.
 const COUNTER_RESET_SCOPES = new Set(['none', 'chapter', 'section']);
-function resolveCounterResetScope(treeChildren, config, file) {
+function resolveCounterResetScope(treeChildren, file) {
   const bookDefault = resolveNumberSections(file) ? 'chapter' : 'none';
-  return resolveConfigEnum(treeChildren, config, 'counter-reset-scope', COUNTER_RESET_SCOPES, bookDefault, 'none');
+  return resolveConfigEnum(treeChildren, file, 'counter-reset-scope', COUNTER_RESET_SCOPES, bookDefault, 'none');
 }
 
 /**
@@ -200,7 +199,6 @@ function resolveCounterResetScope(treeChildren, config, file) {
 export function enscribeNumbering() {
   return (tree, file) => {
     const registry = ensureRegistry(file);
-    const config = file?.data?.[ENSCRIBE_CONFIG] ?? null;
     const pending = [];
 
     const visitors = new Map();
@@ -286,7 +284,7 @@ export function enscribeNumbering() {
     // notes must not acquire — so a scoped document keeps notes' own discover
     // walk, exactly as before the merge. (Both walks reach a table's cells, #475.)
     const notes = buildNoteRegistration(file);
-    const scope = resolveCounterResetScope(tree.children, config, file);
+    const scope = resolveCounterResetScope(tree.children, file);
     if (scope === 'none') {
       const merged = new Map([...notes.visitors, ...visitors]);
       if (merged.size !== notes.visitors.size + visitors.size) {
@@ -622,7 +620,6 @@ function numberSectionLevel(nodes, prefix, registry, maxDepth = Infinity, level 
  * @param {import('vfile').VFile} file
  */
 export function numberSections(tree, file) {
-  const config = file?.data?.[ENSCRIBE_CONFIG] ?? null;
   if (!resolveNumberSections(file)) return;
   const registry = ensureRegistry(file);
   const maxDepth = resolveNumberDepth(file); // #218: deepest numbered level; default Infinity (all).
@@ -640,7 +637,7 @@ export function numberSections(tree, file) {
     // A part (#684; toc-and-numbering.md, "A book's parts") shows its word with its number, "Part I", and is
     // numbered wherever its chapters are; a section in its own text stands outside every chapter, unnumbered.
     if (isPartDivision(part)) {
-      if (maxDepth >= 1) stampSection(part, label, registry, `${partWord(config)} ${label}`);
+      if (maxDepth >= 1) stampSection(part, label, registry, `${partWord(file)} ${label}`);
       return;
     }
     if (maxDepth >= 1) stampSection(part, label, registry);
@@ -722,8 +719,8 @@ function isPartDivision(node) {
 
 /** The word a part's heading prints with its number: the word a reference to a part prints (`xref-prefix-part`, else
  *  `part`), with a capital, as a statement's heading writes "Theorem" (#684; toc-and-numbering.md, "A book's parts"). */
-function partWord(config) {
-  const word = String(config?.get?.('xref-prefix-part') || DEFAULT_PREFIXES.part);
+function partWord(file) {
+  const word = String(settingAt(file, 'xref-prefix-part') || DEFAULT_PREFIXES.part);
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 

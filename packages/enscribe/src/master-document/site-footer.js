@@ -6,8 +6,12 @@
 // a page each give it only how they read a file, how they write a link, and where a message goes. All find the file
 // with `siteFooterSource`. The frame they put it in is `composeWebsiteShell`'s (website-nav-asset.js).
 
-import { DEFAULT_PREFIXES } from '../core/xref-prefixes.js';
 import { partNotRead, pathFromTheTop } from '../core/paths.js';
+import { ENSCRIBE_PAGE_DIAGRAMS } from '../core/file-data-keys.js';
+import { discover } from '../core/walkers/discover.js';
+import { NUMBERED_TAGNAMES } from '../interpreter/plugins/numbering.js';
+import { SECTION_TAGNAMES } from '../interpreter/lib/section-kinds.js';
+import { writePage, writeKeepingTree, firstElement } from '../interpreter/lib/page-writer.js';
 import { readFailureReason } from '../core/read-failure.js';
 import { isEnscribeTag } from '../core/tag.js';
 import { DIRECTIVES } from '../core/directives.js';
@@ -43,28 +47,29 @@ export function siteFooterSource(masterChildren) {
   return node ? String(node.kwargs[FOOTER.file]) : null;
 }
 
-// What belongs to a page and not to the site, found in a footer's blocks, and what becomes of it there (master-document.md,
-// "What a footer holds"). Each is named once. A numbered thing is known by its address's prefix, from the engine's one
-// list of them (xref-prefixes.js). A link to a page, a link to a file and a picture are not here: they work in a footer,
-// rendered for each page's place (#1062).
-const NUMBERED_ID = new RegExp(`\\bid="(?:${Object.keys(DEFAULT_PREFIXES).filter((p) => !['sec', 'note', 'chapter', 'app', 'part'].includes(p)).join('|')}):`);
+// What belongs to a page and not to the site, found in a footer, and what becomes of it there (master-document.md, "What a
+// footer holds"). Each is named once, and asked of the footer's trees where it stands (design-page-from-its-own-tree-1.md,
+// step 5): a heading is a section the footer's words make, at any of its levels; a note is a note's marker; a numbered
+// figure, table, equation or statement is one of the things the numbering counts (NUMBERED_TAGNAMES) that has an
+// address, whatever the address is (`#logo` as `#fig:logo`); a diagram is a kind of diagram its compile found. A link to
+// a page, a link to a file and a picture are not here: they work in a footer, rendered for each page's place (#1062).
 const PAGE_PARTS = [
-  { name: 'a heading', its: 'its heading', found: (h) => /<section\b[^>]*\bid="/.test(h), fate: "keeps an address a page can also have, and enters no page's contents list" },
-  { name: 'a note', its: 'its note', found: (h) => /\bid="noteref-|<note-list\b/.test(h), fate: 'keeps an address a page can also have' },
-  { name: 'a numbered figure, table, equation or statement', its: 'its numbered figure, table, equation or statement', found: (h) => NUMBERED_ID.test(h), fate: 'keeps an address a page can also have' },
-  { name: 'a diagram', its: 'its diagram', found: (h) => /\sdata-enscribe-dsl="/.test(h), fate: 'is drawn only on a page that draws a diagram of its kind' },
+  { name: 'a heading', its: 'its heading', tags: SECTION_TAGNAMES, fate: "keeps an address a page can also have, and enters no page's contents list" },
+  { name: 'a note', its: 'its note', tags: ['__note-marker'], fate: 'keeps an address a page can also have' },
+  { name: 'a numbered figure, table, equation or statement', its: 'its numbered figure, table, equation or statement', tags: [...NUMBERED_TAGNAMES.keys()], addressed: true, fate: 'keeps an address a page can also have' },
+  { name: 'a diagram', its: 'its diagram', drawn: true, fate: 'is drawn only on a page that draws a diagram of its kind' },
 ];
 
-/** The inside of the outermost `<article>` of `html`: the document's blocks and, after them, its notes; null when it
- *  renders no article (a book, say). */
-function articleInner(html) {
-  let start = -1;
-  let depth = 0;
-  for (const m of html.matchAll(/<(\/?)article\b[^>]*>/g)) {
-    if (!m[1]) { if (depth++ === 0) start = m.index + m[0].length; }
-    else if (--depth === 0 && start >= 0) return html.slice(start, m.index);
+/** What of PAGE_PARTS a footer holds: its run's numbered tree walked once, and the kinds of diagram its compile found. */
+function pagePartsIn(tree, file) {
+  const found = new Set();
+  const visitors = new Map();
+  for (const part of PAGE_PARTS) {
+    for (const tag of part.tags ?? []) visitors.set(tag, (node) => { if (!part.addressed || node.id) found.add(part); });
   }
-  return null;
+  discover(tree, visitors);
+  if ((file.data[ENSCRIBE_PAGE_DIAGRAMS] ?? []).length > 0) found.add(PAGE_PARTS.find((part) => part.drawn));
+  return PAGE_PARTS.filter((part) => found.has(part));
 }
 
 /** Why a footer whose file stands outside the site's folder is not read (master-document.md, the footer's line). */
@@ -137,7 +142,7 @@ export function makeFooter({ src, readText, readWith, say, ran }) {
   return whenIn(() => readText(src), (text) => whenIn(() => readWith(text), (run) => {
     let footer = null;
     try {
-      footer = siteFooter(String(run.proc.stringify(run.tree, run.file)));
+      footer = footerOf(run);
       if (footer.said) run.file.message(footer.said, undefined, 'footer:holds-a-page-part');
     } finally {
       ran(run.file, footer !== null);   // its messages are said whether or not its footer was made
@@ -147,20 +152,21 @@ export function makeFooter({ src, readText, readWith, say, ran }) {
 }
 
 /**
- * The footer, from its file as the engine renders it alone (a whole document: a layout, a `<main>`, the head's
- * assets): the blocks of the document, inside `<footer class="enscribe-site-footer">`, with nothing of the page around
- * them. And, when the footer holds what belongs to a page, one line that says so, which makeFooter says on the footer's
- * own run (`footer:holds-a-page-part`).
- * @param {string} html - the footer's file, rendered alone
+ * The footer, from the one compile of its file, as the engine renders it alone (a whole document: a layout, a `<main>`,
+ * the head's assets), asked of its trees (design-page-from-its-own-tree-1.md, step 5): the blocks of the document, the
+ * written tree's article's, written with the compiler's own writer, inside `<footer class="enscribe-site-footer">`, with
+ * nothing of the page around them. And, when the footer holds what belongs to a page, asked of the tree its run numbered,
+ * one line that says so, which makeFooter says on the footer's own run (`footer:holds-a-page-part`).
+ * @param {{ proc: object, tree: object, file: import('vfile').VFile }} run - the footer's run (readPage)
  * @returns {{ html: string, said: string|null }}
  */
-export function siteFooter(html) {
-  const article = articleInner(String(html));
+export function footerOf({ proc, tree, file }) {
+  const article = firstElement(writeKeepingTree(proc, tree, file).tree, 'article');   // the outermost
   if (article === null) {
     return { html: '<footer class="enscribe-site-footer"></footer>', said: "the site's footer file renders no article (it is a book, say): the footer shows nothing" };
   }
-  const inner = article.trim();
-  const found = PAGE_PARTS.filter((p) => p.found(inner));
+  const inner = writePage({ type: 'root', children: article.children }).trim();
+  const found = pagePartsIn(tree, file);
   let said = null;
   if (found.length) {
     const names = found.map((p) => p.name);

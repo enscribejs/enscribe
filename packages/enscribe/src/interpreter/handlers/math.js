@@ -133,16 +133,18 @@ export function mathHandler(_state, node) {
   // has warned (host:unaccepted-format) — renders the error block in place of KaTeX's output.
   const word = node.tagname === 'display-math' ? (node.positional?.[0] ?? null) : null;
   if (word !== null && !isMathEnvironment(word)) {
-    return mathElement(node, [unknownEnvironmentBlock(word, rawLatex)]);
+    return mathElement(node, [unknownEnvironmentBlock(word, rawLatex)], rawLatex);
   }
-  return mathElement(node, renderToHast(displayMathTex(word, rawLatex, 'katex'), spec.displayMode));
+  return mathElement(node, renderToHast(displayMathTex(word, rawLatex, 'katex'), spec.displayMode), rawLatex);
 }
 
 /**
  * The math element: the node's tagname, its id and classes, the given children, and — for a
- * numbered node — its <equation-number> after them.
+ * numbered node — its <equation-number> after them. It keeps the formula as the author wrote it (`written`) in its
+ * `data`, which the page's HTML never holds, so a question about the page's words asks it there (a page's description,
+ * lib/page-description.js; design-page-from-its-own-tree-1.md, step 5).
  */
-function mathElement(node, katexChildren) {
+function mathElement(node, katexChildren, written) {
   // Build properties: id and classes, if present on the node.
   const properties = {};
   if (node.id) properties.id = node.id;
@@ -178,6 +180,7 @@ function mathElement(node, katexChildren) {
     tagName: node.tagname,
     properties,
     children,
+    data: { written },
   };
 }
 

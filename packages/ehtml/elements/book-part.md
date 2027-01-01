@@ -302,7 +302,7 @@ related_plugins:
   - name: enscribeBookStructuring
     runs_before: enscribeInterpreter
     purpose: |
-      Generates <book-part> from <meta type=book-part> or from book-part
+      Generates <book-part> from book-part
       shorthand expansions (<chapter>, <part>, <appendix>, etc.). Inside
       each <book-part>, <meta> and body content sit directly — no nested
       front/body/back wrappers. Promotes <title>/<subtitle> in <meta> to

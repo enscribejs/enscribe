@@ -1,12 +1,8 @@
-// #176 — a single-file <meta type=book-part> can set book-part-type.
-//
-// Before #176 the type=book-part branch read a misspelled kwarg
-// (`book-part-part-type`), and <meta>'s allowlist omitted `book-part-type`, so
-// the value could never be set — a single-file book-part was always wrapped
-// "chapter" (which is wrong: a single-file appendix needs
-// book-part-type="appendix", #100). This suite covers the fixed path: the value
-// flows, defaults to chapter when unset, and an unknown value warns but still
-// renders (always-renders).
+// A part of a book says its kind at the entry that brings it in, never in its own file (Ariel, 1 January 2027, X9: "The
+// file doesn't need to say what kind of part it is. It just needs to be valid .emd."; design-part-file-says-no-kind-1).
+// Built alone, a file is an article: `book-part` is no kind of <meta> and `book-part-type` no setting of it, and each,
+// written, is said by the check of an unknown kind or setting. Before, a single-file <meta type=book-part> was one part
+// (#176, #100, #618). The kinds of a <book-part> tag, and their short names, are still read in a book (below).
 
 import assert from 'node:assert/strict';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
@@ -21,32 +17,18 @@ const doc = (metaOpen) =>
   [metaOpen, '<title | T>', '</meta>', '', '# Section', '', 'Body.'].join('\n');
 
 export async function run() {
-  // ── the value flows: an author-set book-part-type reaches the wrapper ───────
+  // ── a file that says it is a part of a book, built alone: an article, and the kind and the setting are said ─────────
   {
-    const { html } = render(doc('<meta type=book-part book-part-type=appendix>'));
-    assert.ok(html.includes('book-part-type="appendix"'),
-      'author-set book-part-type="appendix" reaches the <book-part> wrapper');
-    assert.ok(!html.includes('book-part-type="chapter"'),
-      'the appendix is not silently downgraded to chapter');
-    console.log('PASS: #176 — single-file book-part honors an author-set book-part-type');
-  }
-
-  // ── default: unset book-part-type defaults to chapter ───────────────────────
-  {
-    const { html } = render(doc('<meta type=book-part>'));
-    assert.ok(html.includes('book-part-type="chapter"'),
-      'unset book-part-type defaults to chapter');
-    console.log('PASS: #176 — unset book-part-type defaults to chapter');
-  }
-
-  // ── unknown value: located non-fatal diagnostic, still renders ──────────────
-  {
-    const { html, messages } = render(doc('<meta type=book-part book-part-type=bogus>'));
-    assert.ok(messages.some((m) => /unknown book-part-type "bogus"/.test(m)),
-      'an unknown book-part-type emits a diagnostic');
-    assert.ok(html.includes('book-part-type="bogus"'),
-      'always-renders: the document still renders with the given value');
-    console.log('PASS: #176 — unknown book-part-type warns but still renders');
+    const { html, messages } = render(doc('<meta type=book-part book-part-type=appendix>'));
+    assert.ok(/<article[\s>]/.test(html), `built alone, the file is an article: ${html.slice(0, 200)}`);
+    assert.ok(!/book-part-type=/.test(html), 'no part is made of it');
+    assert.ok(messages.some((m) => /<meta type="book-part">: unknown document type — expected one of: article, book, website\./.test(m)),
+      `the kind is said as an unknown kind: ${messages}`);
+    assert.ok(messages.some((m) => /unknown kwarg 'book-part-type'/.test(m)), `the setting is said as an unknown setting: ${messages}`);
+    const word = render(doc('<meta book-part>'));
+    assert.ok(/<article[\s>]/.test(word.html) && word.messages.some((m) => /unknown document type/.test(m)),
+      `<meta book-part>, the kind as a first word, is said too: ${word.messages}`);
+    console.log('PASS: a file that says it is a part of a book is an article built alone, and the kind and the setting are said');
   }
 
   // ── membership pin (#243): the validator's accepted set is DERIVED from the vocab
@@ -63,23 +45,11 @@ export async function run() {
     assert.deepEqual(actual, expected,
       `book-part type.values drifted from the pinned 13: {${actual.join(', ')}}`);
     for (const t of expected) {
-      const { messages } = render(doc(`<meta type=book-part book-part-type=${t}>`));
-      assert.ok(!messages.some((m) => /unknown book-part-type/.test(m)),
-        `book-part-type "${t}" must be accepted by the derived validator (no diagnostic)`);
+      const { html, messages } = render(['<meta type=book>', '<title | B>', '</meta>', '', `<book-part type=${t} | A ${t}>`, '', 'Words.'].join('\n'));
+      assert.ok(html.includes(`book-part-type="${t}"`) && !messages.some((m) => /unknown/.test(m)),
+        `a <book-part type=${t}> in a book is a part of that kind, with no warning: ${messages}`);
     }
-    console.log('PASS: #243 — book-part-type validator accepts exactly the 13 vocab type.values');
-  }
-
-  // ── #618: a book part of every kind, kept as its own file, says no warning (on the run's record, where every warning
-  //    goes): book structuring wrapped it, an appendix too (interpreter.md §3.3, "An appendix at the root"). The
-  //    appendix keeps its wrapper. ──
-  {
-    for (const t of VOCABULARY['book-part'].enscribe_attributes.kwargs.type.values) {
-      const { html, messages } = render(['<meta type=book-part book-part-type=' + t + ' title="Units" />', '', 'Every depth is in metres.'].join('\n'));
-      assert.deepEqual(messages, [], `a book part of type ${t} kept as its own file says no warning: ${messages}`);
-      assert.ok(html.includes(`book-part-type="${t}"`) && html.includes('Every depth is in metres.'), `the ${t} keeps its wrapper and its words`);
-    }
-    console.log('PASS: #618 — a book part of every kind kept as its own file, an appendix included, says no warning');
+    console.log('PASS: #243 — a <book-part> tag in a book takes exactly the 13 vocab type.values');
   }
 
   // ── each kind's short name in a book (ehtml-spelling.md, "A book's parts"): the gate reads the names from

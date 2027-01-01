@@ -47,7 +47,7 @@ enscribe_attributes:
     type:
       summary: "The kind of document, which decides its structure; an unknown kind is said, and the document is read as an article."
       maps_to: data-document-type
-      values: [article, book, book-part, website]
+      values: [article, book, website]
       default: article
       notes: |
         Declares the document class. Resolved ONCE before structuring by
@@ -59,8 +59,6 @@ enscribe_attributes:
         wrapper to generate around the document:
         type=article → <article> with <article-front>/<article-body>/<article-back>;
         type=book → <book> with <book-front>/<book-body>/<book-back>;
-        type=book-part → <book-part> containing <meta> and body content directly
-        (no nested front/body/back wrappers).
         type=website → no eHTML wrapper; enscribeWebsiteStructuring builds a nav
         model on file.data from the master's <nav> (#246). HTML render only — no
         JATS/BITS (a site is not a scholarly document).
@@ -68,27 +66,16 @@ enscribe_attributes:
         normal article case: silent default, no diagnostic.
         The kind may be written as the first word of <meta>, as <table csv> is
         written (Ariel, 31 December 2026): <meta book> is <meta type=book>, and
-        <meta article>, <meta book-part> and <meta website> are the others. Both
+        <meta article> and <meta website> are the others. Both
         stand. A first word that is no kind is said as an unknown type=
         is. The gate reads the word as type=, so every step after it reads
         type=, and `enscribe lift` writes type=.
-    book-part-type:
-      summary: "The kind of book part a file written with `type=book-part` is, such as a preface or an appendix; other documents leave it out."
-      maps_to: book-part-type
-      values: [chapter, part, introduction, conclusion, other, preface, foreword, dedication, appendix, glossary, colophon, afterword]
-      default: chapter
-      notes: |
-        For a single-file book-part (type=book-part) only: sets the
-        book-part-type on the generated <book-part> wrapper (#176). This is how
-        a standalone book-part file declares whether it is an appendix, preface,
-        etc. — a single-file appendix needs book-part-type=appendix (#100), so it
-        is not always "chapter". Read by enscribeBookStructuring; allowlisted but
-        not lifted (a structural kwarg, like type — it configures the wrapper, it
-        is not a descriptive <meta> field). Default "chapter" when unset. An
-        unknown value is reported with a non-fatal diagnostic and the document
-        still renders (always-renders). Ignored on type=article / type=book
-        documents, which route their book-parts by the <chapter> / <appendix> /
-        … shorthand instead.
+        A part of a book kept in its own file says no kind: the book's main
+        file says it, at the entry that brings the file in (<appendix
+        src=app.emd>), and the file is placed there as if written (Ariel, 1
+        January 2027, X9). Built alone, such a file is an article. So
+        `book-part` is no kind of <meta>: written, it is said as an unknown
+        type= is.
     icon:
       summary: "The path or web address of the icon in a website's top bar; articles and books leave it out."
       file: shown
@@ -203,7 +190,7 @@ jats_counterpart:
     type kwarg, or by the surrounding container if <meta> is nested):
       type=article (or default) → <article-meta> inside <front>
       type=book → <book-meta> inside <book-front>
-      type=book-part → <book-part-meta> inside <book-part>
+      a part of a book → <book-part-meta> inside <book-part> (the part's own <meta>)
     At eHTML the element is always <meta>; the exporter constructs
     the type-specific JATS container and the surrounding region wrappers
     (<front>, <book-front>, <book-part>) at export time.
@@ -283,11 +270,10 @@ related_plugins:
       places <meta> inside <article-front>. See notes/specs/pipeline.md.
   - name: enscribeBookStructuring
     purpose: |
-      When <meta type=book> or <meta type=book-part> is present (or
-      via shorthand expansions like <chapter>), generates the
-      <book>/<book-part> wrapper. For books: also generates
-      <book-front>/<book-body>/<book-back>. For book-parts: <meta> and
-      body content sit directly inside <book-part> with no nested region
+      When <meta type=book> is present (or via shorthand expansions like
+      <chapter>), generates the <book> wrapper and a <book-part> for each
+      part. For books: also generates <book-front>/<book-body>/<book-back>.
+      In each <book-part>, its <meta> and body content sit directly with no nested region
       wrappers. See notes/specs/pipeline.md.
 
 ---
@@ -350,11 +336,11 @@ The `type` kwarg drives both the wrapper generation and the title-element promot
 |-------------------|-------------------|-----------------------|
 | `article` (default) | `<article>` + `<article-front>`/`<article-body>`/`<article-back>` | `<article-title>` |
 | `book` | `<book>` + `<book-front>`/`<book-body>`/`<book-back>` | `<book-title>` |
-| `book-part` | `<book-part>` (no nested regions) | `<book-part-title>` |
+| a part of a book (`<chapter>`, `<appendix>`, …) | `<book-part>` (no nested regions) | `<book-part-title>` |
 
 Same mapping for `<subtitle>` → `<article-subtitle>` / `<book-subtitle>` / `<book-part-subtitle>`.
 
-When `type=book-part`, the **`book-part-type`** kwarg sets the kind of book-part on the generated `<book-part>` wrapper — `<meta type=book-part book-part-type=appendix>` authors a standalone appendix file, for instance. Values are the BITS set (`chapter` — the default — `part`, `introduction`, `conclusion`, `other`, `preface`, `foreword`, `dedication`, `appendix`, `glossary`, `colophon`, `afterword`); an unrecognized value is diagnosed but still renders (#176). This applies only to the single-file book-part case; inside a `<meta type=book>` document, book-parts take their type from the `<chapter>` / `<appendix>` / … shorthand instead (see `book-part.md`).
+**A part kept in its own file says no kind** (Ariel, 1 January 2027, X9: "The file doesn't need to say what kind of part it is. It just needs to be valid .emd."). The book's main file says it, at the entry that brings the file in: `<appendix src=app.emd | Notation>`, `<preface src=pre.emd>`, as a part written in the main file says it by its tag (`book-part.md`). The file is placed there as if written, and built alone it is an article. So `book-part` is no kind of `<meta>`, and `book-part-type` no setting of it: written, the kind is said as an unknown `type=` is (`<meta type="book-part">: unknown document type — expected one of: article, book, website. Rendering as article.`), and the setting as an unknown setting of `<meta>` is. Before, a file built alone with `<meta type=book-part book-part-type=appendix>` was one appendix part, and in a book its kind was not read, with no word (#176, #100).
 
 An `<article>` an author writes gives no title (`article.md`); the title is the `<meta>`'s.
 
@@ -423,7 +409,7 @@ Putting these in `<meta>` would clutter the descriptive metadata and confuse the
 |-----------|------|
 | `<meta type=article>` (in `<article>`) | `<article-meta>` (inside `<front>`) |
 | `<meta type=book>` (in `<book>`) | `<book-meta>` (inside `<book-front>`) |
-| `<meta type=book-part>` (in `<book-part>`) | `<book-part-meta>` (inside `<book-part>`) |
+| a part's own `<meta>` (in a `<book-part>`, in a book) | `<book-part-meta>` (inside `<book-part>`) |
 | `<title>` (in meta) | `<article-title>` or `<book-title>` |
 | `<subtitle>` (in meta) | `<subtitle>` (inside `<title-group>`) |
 | `<author>` | `<contrib contrib-type="author">` |

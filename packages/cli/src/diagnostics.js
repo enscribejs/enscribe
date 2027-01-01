@@ -41,6 +41,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { reporter } from 'vfile-reporter';
 import { VFile } from 'vfile';
 import { messageFile, messageFileName, messageWords, messageName, runFile } from '@enscribejs/enscribe/core/message-file';
+import { recordEntry, recordLine, printRecord, recordKind } from '@enscribejs/enscribe/core/console-record';
 import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 
 /**
@@ -112,8 +113,8 @@ const linesFor = (files) => reporter(files.length === 1 ? files[0] : files);
  * "library-load: …"); else 'message'.
  */
 export function messageKind(m) {
-  if (m?.source) return m.ruleId ? `${m.source}:${m.ruleId}` : m.source;
-  if (m?.ruleId) return m.ruleId;
+  const kind = recordKind(m);   // the kind a message's line writes (core/console-record.js)
+  if (kind) return kind;
   const prefix = /^([a-z][a-z0-9-]*):\s/.exec(String(m?.reason ?? ''));
   return prefix ? prefix[1] : 'message';
 }
@@ -169,9 +170,10 @@ export function createDiagnostics({ quiet = false, err = process.stderr, top } =
  * Channel 3 (#415): serialize a message stream into the emitted page. Returns '' for an
  * empty stream (zero bytes — no empty script blocks). The payload carries the provenance fields
  * the producer supplied, the file by the name the document gives it and, for a message that carries an outside
- * program's words, the program in place of the words (#574); the inline recap prints each to the viewer's console
- * (console.error for a fatal message, console.warn otherwise) in the same
- * "[enscribe] file:line:col — message [kind]" shape the browser engine uses live.
+ * program's words, the program in place of the words (#574); the inline recap prints each to the viewer's console with
+ * the one printer a live page uses (core/console-record.js, printRecord and recordLine, whose text it carries):
+ * console.error for a fatal message, console.info for a note, console.warn otherwise, as
+ * "[enscribe] file:line:col — message [kind]".
  * Escape-safe: every `<` in the JSON is emitted as <, so `</script>` and `<!--`
  * cannot occur inside the block regardless of message content.
  *
@@ -179,26 +181,10 @@ export function createDiagnostics({ quiet = false, err = process.stderr, top } =
  * @returns {string} a `<script>` block, or '' when there is nothing to carry.
  */
 export function diagnosticsScript(messages) {
-  const list = (messages ?? []).map((m) => {
-    // #574 (delivery-modes.md, channel 3): a message that carries an outside program's words keeps its kind, its line
-    // and the program; its words, which name files by the paths the program opened, stay in the terminal.
-    // Another place the words name is named by the document's name, as the record names the message's file (#1074). For
-    // the duplicate id this is its reason as made; the record asks the one function, so each channel names its own.
-    const o = { message: m.program ? `${m.program} warned while reading this file. The command prints what it said, unless it runs with --quiet.` : messageWords(m, messageFileName) };
-    // The file by the name the document gives it, never the path the command was given (#574).
-    const file = messageFileName(m);
-    if (file) o.file = file;
-    if (m.line != null) o.line = m.line;
-    if (m.column != null) o.column = m.column;
-    const kind = m.source ? (m.ruleId ? `${m.source}:${m.ruleId}` : m.source) : m.ruleId;
-    if (kind) o.kind = kind;
-    if (m.fatal) o.fatal = true;
-    // A note (a message with no `fatal`, as `file.info` makes): shown as information, not as a warning (#944).
-    else if (m.fatal == null) o.info = true;
-    if (m.program) o.program = String(m.program);
-    return o;
-  });
+  // Each entry made as a live page makes it (recordEntry), the file by the name the document gives it, never the path the
+  // command was given (#574); the script prints with the one printer and line, whose text it carries.
+  const list = (messages ?? []).map((m) => recordEntry(m, messageFileName));
   if (list.length === 0) return '';
   const json = JSON.stringify(list).replace(/</g, '\\u003c');
-  return `<script data-enscribe-diagnostics>(function(d){for(var i=0;i<d.length;i++){var m=d[i],w=m.file?m.file+(m.line!=null?":"+m.line+(m.column!=null?":"+m.column:""):"")+" — ":"";(m.fatal?console.error:m.info?console.info:console.warn)("[enscribe] "+w+m.message+(m.kind?" ["+m.kind+"]":""))}})(${json})</script>\n`;
+  return `<script data-enscribe-diagnostics>(function(d){(${printRecord})(d,${recordLine})})(${json})</script>\n`;
 }

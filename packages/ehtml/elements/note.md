@@ -133,7 +133,7 @@ Numbering is independent of position: every note is numbered regardless of where
 
 **Document-level `note-scope`** (`document` \| `chapter` \| `section`) chooses the collection *unit* for `end`/`foot` notes: one `<note-list>` at the document end, one per chapter, or one per section. A page, such as a chapter's own, lists every note it marks, whatever the unit.
 
-**Document-level `note-position`** (`bottom` default \| `margin`) is a document-wide render mode: `margin` projects **every** numbered note into the page margin (#33) — the whole-document counterpart of the per-note `position=margin`. See [`<article>`](article.md) and [`<config>`](config.md).
+**Document-level `note-position`** (`bottom` default \| `margin`) is a document-wide render mode: `margin` projects **every** numbered note into the page margin (#33) — the whole-document counterpart of the per-note `position=margin`. It is set with `<config note-position=margin />` (see [`<config>`](config.md)).
 
 True per-page paged footnotes (notes physically at the bottom of each printed page) need print pagination and are not yet built.
 

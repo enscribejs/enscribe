@@ -163,8 +163,9 @@ one fixed word.
 (§The composition model). The fixed name and the title are those the run's title-block step records
 (`file.data.enscribeSlug`, `file.data.enscribeTitle`; `pipeline-contract.md`, row 1.6), read by where they stand: a
 `<meta slug=…>` shown in a code block or a code span is the page's words, not its name, and a figure's or a box's
-title is not the page's (#1117, #1118). A run follows an include at the top and reads on past a tag left open, so a
-page's name follows the title the page shows, as its tab does. Then one function, `settlePageNames`
+title is not the page's (#1117, #1118). A run reads on past a tag left open, so a page's name follows the title the
+page shows, as its tab does; a `<title>` an include brings to the page's top stands outside its `<meta>`, and is no title
+(`title.md`, "A title is written in one place"). Then one function, `settlePageNames`
 (`master-document/live-website.js`), names every page in the menu's order, for the built site and the live site
 alike, and asks `nameWhereNeeded` for each name; the first phase then keeps what each run holds under those names. A
 page written in the menu, and a page that cannot be read, is named by its label: it has no run that gives a name. No

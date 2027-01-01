@@ -478,7 +478,6 @@ One row for each construct both sides have. A cell says what the plain case does
 | Enscribe | Case | JATS | Not working yet | After a round trip |
 |---|---|---|---|---|
 | `article` |  | `article` |  | `article` (maps) |
-| `article` | written as `<article \| Title>` | `article` |  | `article` (degrades) |
 | `article` | with no `<title>` | `article-title` |  | `article` (degrades) |
 | `article-front` |  | `front` |  | `article-front` (maps) |
 | `article-body` |  | `body` |  | `article-body` (maps) |
@@ -1250,8 +1249,6 @@ One row for each construct both sides have. A cell says what the plain case does
 <table md>
 | Enscribe | Pandoc's tree | What is lost | After a round trip |
 |---|---|---|---|
-| `article[numbering-style]` | `Pandoc` | An article's numbering style is not written. (a limit of Pandoc's tree) | `article` (degrades) |
-| `article[note-position]` | `Pandoc` | An article's place for its notes is not written: each format places them itself. (a limit of Pandoc's tree) | `article` (degrades) |
 | `section[sec-type]` | `Header[level=1]` | A section's type is not written. (a limit of Pandoc's tree) | `section` (degrades) |
 | `section[numbering-style]` | `Header[level=1]` | A section's numbering style is not written. (a limit of Pandoc's tree) | `section` (degrades) |
 | `sub-section[sec-type]` | `Header[level=2]` | A section's type is not written. (a limit of Pandoc's tree) | `sub-section` (degrades) |

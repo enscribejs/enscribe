@@ -7,10 +7,10 @@
 
 ## Summary
 
-- **Behavior cells:** 417  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 20
-- **Covered:** 79 (19%)
-- **By status:** `deferred` 12 · `gap` 324 · `needs-review` 2 · `pass` 79
-- **By disposition:** `alias` 2 · `deferred-presentation` 12 · `generic-implicit` 19 · `needs-review` 2 · `no-output` 8 · `specified` 374
+- **Behavior cells:** 403  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 22
+- **Covered:** 77 (19%)
+- **By status:** `deferred` 12 · `gap` 312 · `needs-review` 2 · `pass` 77
+- **By disposition:** `alias` 2 · `deferred-presentation` 12 · `generic-implicit` 19 · `needs-review` 2 · `no-output` 8 · `specified` 360
 
 An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` cell links a filed render-quality bug. A `deferred` cell is a marked boundary, not a hole.
 
@@ -20,13 +20,6 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 
 | element | cell | disposition | covered-by | status |
 |---|---|---|---|---|
-| `article` | base | specified | `context/ctx-article-minimal.emd` | 🟢 pass |
-| `article` | id | specified | — | 🔴 gap |
-| `article` | class | specified | — | 🔴 gap |
-| `article` | kwarg:numbering-style | specified | — | 🔴 gap |
-| `article` | kwarg:note-position | specified | — | 🔴 gap |
-| `article` | form:pipe | specified | — | 🔴 gap |
-| `article` | form:long | specified | — | 🔴 gap |
 | `section` | base | specified | — | 🔴 gap |
 | `section` | id | specified | — | 🔴 gap |
 | `section` | class | specified | — | 🔴 gap |
@@ -493,13 +486,6 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 
 | element | cell | disposition | covered-by | status |
 |---|---|---|---|---|
-| `book` | base | specified | `context/ctx-book-complete.emd` | 🟢 pass |
-| `book` | id | specified | — | 🔴 gap |
-| `book` | class | specified | — | 🔴 gap |
-| `book` | kwarg:numbering-style | specified | — | 🔴 gap |
-| `book` | kwarg:note-position | specified | — | 🔴 gap |
-| `book` | form:pipe | specified | — | 🔴 gap |
-| `book` | form:long | specified | — | 🔴 gap |
 | `book-part` | base | specified | — | 🔴 gap |
 | `book-part` | id | specified | — | 🔴 gap |
 | `book-part` | class | specified | — | 🔴 gap |
@@ -533,12 +519,14 @@ These elements have an all-`—` tag-forms row: they cannot be authored standalo
 
 | element | area | exercised-by (parent fixture) |
 |---|---|---|
+| `article` | RQ-DOC | — |
 | `article-back` | RQ-DOC | — |
 | `article-body` | RQ-DOC | — |
 | `article-front` | RQ-DOC | — |
 | `article-subtitle` | RQ-DOC | — |
 | `article-title` | RQ-DOC | — |
 | `bibliography-title` | ? | — |
+| `book` | RQ-BOOK | — |
 | `book-back` | RQ-BOOK | — |
 | `book-body` | RQ-BOOK | — |
 | `book-front` | RQ-BOOK | — |

@@ -184,8 +184,8 @@ export async function run_tests() {
   // the SAME source-less tree seam the static build uses. Static ≡ live on the inline page's body content.
   {
     const INLINE_MASTER =
-      '<meta type=website title="Inline Site" />\n\n<nav>\n<item | Home>\n\nWelcome INLINEBODY419 to the inline home.\n\n<item src="about.emd" | About>\n</nav>\n';
-    const inlineFiles = { 'about.emd': '<meta type=article title="About" />\n\nThe ABOUTBODY419 external page.\n' };
+      '<meta type=website>\n<title | Inline Site>\n</meta>\n\n<nav>\n<item | Home>\n\nWelcome INLINEBODY419 to the inline home.\n\n<item src="about.emd" | About>\n</nav>\n';
+    const inlineFiles = { 'about.emd': '<meta type=article>\n<title | About>\n</meta>\n\nThe ABOUTBODY419 external page.\n' };
 
     // STATIC: the inline Home is the FIRST nav entry → the dist-root index.html; the external page renders too.
     const idir = mkdtempSync(join(tmpdir(), 'enscribe-inline-'));

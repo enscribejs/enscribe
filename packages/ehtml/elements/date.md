@@ -25,10 +25,15 @@ enscribe_attributes:
     format:
       summary: "A hint for how the date is read and shown."
       maps_to: data-date-format
-      values: [iso, ymd, ymd-time, mdy, dmy, custom]
+      values: [ymd, ymd-time, mdy, dmy, custom]
       notes: |
         Optional hint about how the date should be parsed and formatted.
-        Default is iso (YYYY-MM-DD).
+        Default is ymd (YYYY-MM-DD). Its older word, iso, is retired
+        (retired_spellings, below).
+retired_spellings:
+  - written: format=iso
+    now: format=ymd
+    until: 0.7.0
 content:
   shape:
     contains: [inline]
@@ -153,8 +158,8 @@ Free-form dates ("March 15, 2024", "Spring 2024", "Late 2023") are acceptable fo
 
 `format` is an optional hint about expected formatting:
 
-- `iso` — YYYY-MM-DD (default).
-- `ymd` — same as iso, alias.
+- `ymd` — YYYY-MM-DD (default). Its older word, `iso`, is retired: it is read as `ymd` until 0.7.0, with a run
+  warning.
 - `ymd-time` — YYYY-MM-DDTHH:MM:SS.
 - `mdy` — Month DD, YYYY (US English).
 - `dmy` — DD Month YYYY (UK English, EU).

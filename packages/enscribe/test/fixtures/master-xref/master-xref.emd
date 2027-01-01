@@ -1,4 +1,7 @@
-<meta type=article title="Cross-File Numbering Demo" author="Test Author" />
+<meta type=article>
+<title | Cross-File Numbering Demo>
+<author | Test Author>
+</meta>
 
 <section #sec:alpha src="alpha.emd" />
 

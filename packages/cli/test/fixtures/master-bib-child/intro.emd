@@ -1,4 +1,6 @@
-<meta title="Introduction" />
+<meta>
+<title | Introduction>
+</meta>
 
 <data>
 <library bibtex | @article{child2021, title={A Child-Declared Reference}, author={Childer, Casey}, journal={Journal of Kids}, year={2021}}>

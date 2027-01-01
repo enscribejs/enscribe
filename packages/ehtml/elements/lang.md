@@ -45,13 +45,6 @@ shorthand_examples:
       BCP 47 language tag. The eHTML form preserves the value as a
       child element of <meta>; downstream consumers (the JATS exporter,
       the render-mode lowering) project it where each format expects.
-  - source: '<meta lang="fr" />'
-    ehtml: |
-      <title-block>
-        <lang>fr</lang>
-      </title-block>
-    notes: |
-      Kwarg-form authoring lifts to the child-tag form at the gate.
 interpreter_strategy: schema
 ---
 
@@ -67,7 +60,7 @@ Enscribe records language as an eHTML *element* rather than an attribute because
 
 ## Authoring
 
-Two equivalent forms:
+Inside `<meta>`:
 
 ```
 <meta>
@@ -75,11 +68,7 @@ Two equivalent forms:
 </meta>
 ```
 
-or:
-
-```
-<meta lang="en-US" />
-```
+The setting on the `<meta>` tag itself, `<meta lang="en-US" />`, is a retired spelling (Ariel, 1 January 2027; reply 40-122): Enscribe 0.6 reads it as the tag, with a run warning, and 0.7.0 will not read it.
 
 BCP 47 / ISO 639-1 tags are preferred: `en`, `en-US`, `en-GB`, `fr`, `de`, `ja`, `zh-Hant`. Free-form language names ("English", "Spanish") are accepted but lose machine readability.
 

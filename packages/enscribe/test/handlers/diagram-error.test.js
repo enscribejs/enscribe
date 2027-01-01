@@ -10,7 +10,7 @@ const render = (src) => String(buildEnscribePipeline({}).processSync(src));
 export function run() {
   // ── an unknown engine → the marker-family block; the source is still shown; the old bare pre is gone ──
   {
-    const html = render('<meta type=article title=D />\n\n<diagram bogusengine |\ngraph TD\n  A --> B\n>\n');
+    const html = render('<meta type=article>\n<title | D>\n</meta>\n\n<diagram bogusengine |\ngraph TD\n  A --> B\n>\n');
     assert.match(html, /<div class="enscribe-diagram-error" role="alert">/, 'C2: unknown engine emits the [role=alert] marker-family block');
     assert.match(html, /⚠ unknown diagram engine/, 'C2: the marker carries the ⚠ diagnostic voice');
     assert.match(html, /mermaid, abc/, 'C2: the marker names the accepted engines');
@@ -21,7 +21,7 @@ export function run() {
 
   // ── a valid engine (mermaid) renders no error marker ──
   {
-    const html = render('<meta type=article title=D />\n\n<diagram mermaid |\ngraph TD\n  A --> B\n>\n');
+    const html = render('<meta type=article>\n<title | D>\n</meta>\n\n<diagram mermaid |\ngraph TD\n  A --> B\n>\n');
     assert.doesNotMatch(html, /enscribe-diagram-error/, 'C2: a valid engine renders no error marker');
     console.log('PASS: diagram-error (#437) — a valid engine is untouched');
   }

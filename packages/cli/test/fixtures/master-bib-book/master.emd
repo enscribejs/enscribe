@@ -1,4 +1,7 @@
-<meta type=book title="Split-Bib Book" author="The Enscribe Project" />
+<meta type=book>
+<title | Split-Bib Book>
+<author | The Enscribe Project>
+</meta>
 
 <data>
 <library src="references.bib" />

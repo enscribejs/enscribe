@@ -1,4 +1,6 @@
-<meta type=book-part title="First Chapter" />
+<meta type=book-part>
+<title | First Chapter>
+</meta>
 
 A cross-page reference to front-region content: <xref @eqn:loose>. Under the #404
 routing invariant this resolves to the cover page (index.html#eqn:loose), where the

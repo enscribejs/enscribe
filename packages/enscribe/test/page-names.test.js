@@ -14,7 +14,7 @@ import { pagePlaceOf } from '../src/interpreter/lib/places.js';
 
 const OPTIONS = { embedResources: false, hoverPreviewMode: 'link', dslMode: 'live-link' };
 
-const BOOK = '<meta type=book title="Rivers of the world" />\n\n'
+const BOOK = '<meta type=book>\n<title | Rivers of the world>\n</meta>\n\n'
   + '<chapter #ch:arxi | Αρχή του ποταμού>\n\nThe source.\n\n'
   + '<chapter | Введение в дельты>\n\nSee <xref @ch:arxi>.\n\n'
   + '<chapter | 河口>\n\nThe mouth.\n\n'
@@ -62,7 +62,7 @@ export function run() {
     assert.deepEqual(pagePlaceOf('donau\u00addampf#sec:x'), { slug: 'donaudampf', place: 'sec:x' });
   });
   check('a chapter whose title and id give no name is named from its type', () => {
-    const { proc, file, numbered } = runOf('<meta type=book title="Rivers" />\n\n<chapter #_ | —>\n\nA rest.\n\n<chapter | \u200B>\n\nAnother.\n');
+    const { proc, file, numbered } = runOf('<meta type=book>\n<title | Rivers>\n</meta>\n\n<chapter #_ | —>\n\nA rest.\n\n<chapter | \u200B>\n\nAnother.\n');
     const pages = publishBookPages({ numbered, file, proc, defaultCss: '' });
     assert.deepEqual([...pages.keys()].sort(), ['chapter-2.html', 'chapter.html', 'index.html']);
   });
@@ -119,7 +119,7 @@ export function run() {
     assert.equal(headingAddress(RIVERS), `sec:${slugifyPage(RIVERS)}`, 'a heading\'s address stays whole');
   });
   check('a book with a long chapter title builds: its page\'s name is cut, a second alike takes -2, and the run says each', () => {
-    const { proc, file, numbered } = runOf(`<meta type=book title="Long" />\n\n<chapter | ${RIVERS}>\n\nOne.\n\n<chapter | ${RIVERS}>\n\nTwo.\n\n<chapter #ch:egret | ${EGRET}>\n\nThree.\n`);
+    const { proc, file, numbered } = runOf(`<meta type=book>\n<title | Long>\n</meta>\n\n<chapter | ${RIVERS}>\n\nOne.\n\n<chapter | ${RIVERS}>\n\nTwo.\n\n<chapter #ch:egret | ${EGRET}>\n\nThree.\n`);
     const pages = publishBookPages({ numbered, file, proc, defaultCss: '' });
     const cut = Array(13).fill('river').join('-');
     assert.deepEqual([...pages.keys()].sort(), [`${cut}-2.html`, `${cut}.html`, `${EGRET.slice(0, 66)}.html`, 'index.html'].sort());
@@ -143,7 +143,7 @@ export function run() {
     assert.equal(titleName(`Results ${HAN}${HAN}`).name, [...`results-${HAN}${HAN}`].slice(0, 80).join('').slice(0, 72), 'a Latin word, then Han');
   });
   check('the live book says each name it cut', () => {
-    const { file, numbered } = runOf(`<meta type=book title="Long" />\n\n<chapter | ${RIVERS}>\n\nOne.\n`);
+    const { file, numbered } = runOf(`<meta type=book>\n<title | Long>\n</meta>\n\n<chapter | ${RIVERS}>\n\nOne.\n`);
     const model = buildLiveBook({ numbered, file });
     const cut = Array(13).fill('river').join('-');
     assert.deepEqual(model.parts.map((p) => p.stem), [cut]);

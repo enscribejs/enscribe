@@ -1,4 +1,5 @@
-<meta type=article title="Scroll-spy in the ToC sidebar (#20)">
+<meta type=article>
+<title | Scroll-spy in the ToC sidebar (#20)>
 </meta>
 
 This article renders with the table-of-contents sidebar on (`toc: true`), so the

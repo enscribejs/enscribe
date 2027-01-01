@@ -313,6 +313,14 @@ function argumentRows(el) {
   return rows;
 }
 
+// An entry's retired spellings (packages/ehtml/SPEC.md, "A spelling that is retired"): one sentence each, after its
+// settings, read from the field the gate reads, so the page names exactly the spellings the gate reads and says.
+function retiredLines(el) {
+  const said = (el.retired_spellings ?? []).map((r) => `Enscribe reads the old spelling ${code(r.written)} as ${code(r.now)}, `
+    + `with a run warning, until ${r.until}, which no longer reads it.`);
+  return said.length ? `${said.join(' ')}\n\n` : '';
+}
+
 // A setting's summary, as its entry gives it. A setting with none would leave its row's cell empty, so the page is
 // not written (the vocabulary's test holds every setting to having one).
 function summaryOf(def, el, setting) {
@@ -360,6 +368,7 @@ function shorthandSection(name) {
     out += `<sub-section | Arguments>\n\n`;
     out += mdTable(['attribute', 'kind', 'values / default', 'notes'], rows) + '\n';
   }
+  out += retiredLines(el);
   if (name === PREFIX_WORDS_ENTRY) out += xrefWordsSection();
   return out;
 }
@@ -775,6 +784,7 @@ function ehtmlSection(name) {
   } else {
     out += `*No kwargs or boolean flags.*\n\n`;
   }
+  out += retiredLines(el);
   const produced = ['canonical ' + code('<' + name + '>')];
   if (MARKDOWN_FORM_OF.has(name)) produced.push('markdown ' + esc(MARKDOWN_FORM_OF.get(name).shown));
   out += `Produced by: ${produced.join('; ')}.\n\n`;

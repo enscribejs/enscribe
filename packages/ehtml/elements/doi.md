@@ -39,15 +39,6 @@ shorthand_examples:
       </title-block>
     notes: |
       Bare DOI as the typical authoring form.
-  - source: '<meta doi="10.5555/test" />'
-    ehtml: |
-      <title-block>
-        <doi>10.5555/test</doi>
-      </title-block>
-    notes: |
-      Kwarg-form authoring lifts to the child-tag form at the
-      normalize-to-canonical gate (per the apparatus-tag reconciliation,
-      DESIGN.md §"Apparatus-tag positioning").
 interpreter_strategy: schema
 ---
 
@@ -61,7 +52,7 @@ The document's DOI (Digital Object Identifier). Appears inside `<meta>` as one o
 
 ## Authoring
 
-Two equivalent forms (per the apparatus-tag reconciliation):
+Inside `<meta>`:
 
 ```
 <meta>
@@ -69,13 +60,7 @@ Two equivalent forms (per the apparatus-tag reconciliation):
 </meta>
 ```
 
-or:
-
-```
-<meta doi="10.1234/example.2024" />
-```
-
-Both produce the same eHTML child-tag structure. Use the kwarg form for compactness in simple cases; use the child-tag form when authoring multiple metadata fields in a structured block.
+The setting on the `<meta>` tag itself, `<meta doi="10.1234/example.2024" />`, is a retired spelling (Ariel, 1 January 2027; reply 40-122): Enscribe 0.6 reads it as the tag, with a run warning, and 0.7.0 will not read it.
 
 ## Authoring conventions
 

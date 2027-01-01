@@ -11,7 +11,7 @@ import { VOID_ELEMENTS, HOLDS_NOTHING } from '../core/tag-forms.js'
 import { keepsWordsAsWritten, holdsMathematics } from '../core/dsl-registry.js'
 import { standsInBackticks } from './in-backticks.js'
 import { quotedValue } from './quoted-value.js'
-import { makeLongFormContainer, indentedContainer, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, makeTypedDollarsText, recordDocument, nonLazyLine } from './long-form-container.js'
+import { makeLongFormContainer, indentedContainer, indentedCodeOn, lastFlow, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, makeTypedDollarsText, recordDocument, nonLazyLine } from './long-form-container.js'
 
 /**
  * The one close rule of every construct the finder claims: its source ends at its closer
@@ -225,7 +225,7 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
   // What each place reads (shorthand-syntax.md, "What each place reads"): a tag its place does not recognize, and a
   // closing tag that pairs with no opener, are words, tried before every other construct at their character, and before
   // Markdown's HTML and heading, which the extension's constructs precede.
-  const typedFlow = makeTypedTagFlow({ places, reading })
+  const typedFlow = makeTypedTagFlow({ places, reading, paragraph: heldParagraph.anywhere })
   const box = makeLongFormContainer({ inlineTags, places, reading })
   return {
     // A long form over lines is a container of lines, read in the one reading (design-reader-states-1.md, step 1).
@@ -1019,7 +1019,10 @@ function makeNamedTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     /** @param {Code} code */
     function attrSection(code) {
       if (code === null) return nok(code)
-      // Both positions: emit a lineEnding sibling and go on (see makeSigilTagTokenizer's body()).
+      // Both positions: emit a lineEnding sibling and go on (see makeSigilTagTokenizer's body()). At block position the
+      // settings' lines are those the containers around the tag go on to, as its words' are (tagContent, nonLazyLine): a
+      // box's closing line is not a line of a tag opened in it (shorthand-syntax.md, "What is read is kept").
+      if (markdownLineEnding(code) && multiLine) return effects.check(nonLazyLine, (c) => lineEndingInRaw(effects, c, attrSection), nok)(code)
       if (markdownLineEnding(code)) return lineEndingInRaw(effects, code, attrSection)
       if (code === GT) {
         effects.consume(code)
@@ -1250,7 +1253,7 @@ function makeItemContainer({ sigils = true } = {}) {
    */
   function tokenizeItemContinuation(effects, ok, nok) {
     const self = this
-    const indent = self.parser.constructs.disable.null.includes('codeIndented') ? undefined : 4
+    const indent = indentedCodeOn(self) ? 4 : undefined
     const markerAhead = {
       tokenize: (e, onMarker, noMarker) => factorySpace(e, e.attempt(marker, onMarker, noMarker), 'linePrefix', indent),
       partial: true,
@@ -1281,13 +1284,14 @@ function makeItemContainer({ sigils = true } = {}) {
  * `<list>`) that is not a paragraph held open by a tag: the item ends a paragraph, held or not, as
  * every container does (lists.md, "Where an item ends"; held-paragraph.js marks its constructs).
  *
- * The one read of micromark's internal state (#484). micromark's document asks the same question
+ * A read of micromark's internal state (#484). micromark's document asks the same question
  * of the same object at the same moment, to keep a new container out of concrete content
  * (`checkNewContainers` in micromark/lib/initialize/document.js), but not when a container's
  * continuation runs, which is where an item needs the answer. The read relies on three fields:
  *   1. the document's `events` hold a `chunkFlow` token for each line it hands to its child flow;
  *   2. that token's `_tokenizer` is the child flow (declared, marked internal, in micromark's types);
  *   3. the child flow's `currentConstruct`, with its `concrete` flag (public in those types).
+ * The first two are read by `lastFlow` (long-form-container.js), which the place of indented code in a box reads too.
  * Measured against micromark 4.0.2 (through remark-parse 11 and mdast-util-from-markdown 2.0.3),
  * the copy the Node parser and the browser bundle both run. If any of the three is missing it
  * throws rather than guesses. test/item-container.test.js holds the read against the installed
@@ -1297,16 +1301,10 @@ function makeItemContainer({ sigils = true } = {}) {
  * @returns {boolean}
  */
 export function blockStillOpen(document) {
-  const events = document.events
-  for (let index = events.length - 1; index >= 0; index--) {
-    const token = events[index][1]
-    if (token.type !== 'chunkFlow') continue
-    const flow = token._tokenizer
-    if (!flow) throw new Error(READ_FAILED)
-    const construct = flow.currentConstruct
-    return Boolean(construct && construct.concrete && !construct.heldParagraph)
-  }
-  throw new Error(READ_FAILED)
+  const flow = lastFlow(document, READ_FAILED)
+  if (!flow) throw new Error(READ_FAILED)
+  const construct = flow.currentConstruct
+  return Boolean(construct && construct.concrete && !construct.heldParagraph)
 }
 
 const READ_FAILED =

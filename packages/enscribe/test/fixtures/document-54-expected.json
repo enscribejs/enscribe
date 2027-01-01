@@ -33,14 +33,14 @@
                           "value": "Scroll-spy in the ToC sidebar (#20)",
                           "position": {
                             "start": {
-                              "line": 1,
-                              "column": 27,
-                              "offset": 26
+                              "line": 2,
+                              "column": 10,
+                              "offset": 29
                             },
                             "end": {
-                              "line": 1,
-                              "column": 62,
-                              "offset": 61
+                              "line": 2,
+                              "column": 45,
+                              "offset": 64
                             }
                           }
                         }
@@ -67,14 +67,14 @@
                   "value": "This article renders with the table-of-contents sidebar on (",
                   "position": {
                     "start": {
-                      "line": 4,
+                      "line": 5,
                       "column": 1,
-                      "offset": 73
+                      "offset": 75
                     },
                     "end": {
-                      "line": 4,
+                      "line": 5,
                       "column": 61,
-                      "offset": 133
+                      "offset": 135
                     }
                   }
                 },
@@ -94,14 +94,14 @@
                   "value": "), so the\nbuild injects the scroll-spy script and the ToC entries gain the active-state\nhook as the reader scrolls. The nested sections below exercise the ancestor-trail\nhighlight (an active ",
                   "position": {
                     "start": {
-                      "line": 4,
+                      "line": 5,
                       "column": 72,
-                      "offset": 144
+                      "offset": 146
                     },
                     "end": {
-                      "line": 7,
+                      "line": 8,
                       "column": 22,
-                      "offset": 335
+                      "offset": 337
                     }
                   }
                 },
@@ -121,28 +121,28 @@
                   "value": "-style entry lights up along with its parents).",
                   "position": {
                     "start": {
-                      "line": 7,
+                      "line": 8,
                       "column": 29,
-                      "offset": 342
+                      "offset": 344
                     },
                     "end": {
-                      "line": 7,
+                      "line": 8,
                       "column": 76,
-                      "offset": 389
+                      "offset": 391
                     }
                   }
                 }
               ],
               "position": {
                 "start": {
-                  "line": 4,
+                  "line": 5,
                   "column": 1,
-                  "offset": 73
+                  "offset": 75
                 },
                 "end": {
-                  "line": 7,
+                  "line": 8,
                   "column": 76,
-                  "offset": 389
+                  "offset": 391
                 }
               }
             },
@@ -168,14 +168,14 @@
                           "value": "Introduction",
                           "position": {
                             "start": {
-                              "line": 9,
+                              "line": 10,
                               "column": 12,
-                              "offset": 402
+                              "offset": 404
                             },
                             "end": {
-                              "line": 9,
+                              "line": 10,
                               "column": 24,
-                              "offset": 414
+                              "offset": 416
                             }
                           }
                         }
@@ -205,28 +205,28 @@
                       "value": "Opening prose. The ToC lists this as a top-level entry linking to the section id.",
                       "position": {
                         "start": {
-                          "line": 11,
+                          "line": 12,
                           "column": 1,
-                          "offset": 417
+                          "offset": 419
                         },
                         "end": {
-                          "line": 11,
+                          "line": 12,
                           "column": 82,
-                          "offset": 498
+                          "offset": 500
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 11,
+                      "line": 12,
                       "column": 1,
-                      "offset": 417
+                      "offset": 419
                     },
                     "end": {
-                      "line": 11,
+                      "line": 12,
                       "column": 82,
-                      "offset": 498
+                      "offset": 500
                     }
                   }
                 }
@@ -257,14 +257,14 @@
                           "value": "Methods",
                           "position": {
                             "start": {
-                              "line": 13,
+                              "line": 14,
                               "column": 12,
-                              "offset": 511
+                              "offset": 513
                             },
                             "end": {
-                              "line": 13,
+                              "line": 14,
                               "column": 19,
-                              "offset": 518
+                              "offset": 520
                             }
                           }
                         }
@@ -294,28 +294,28 @@
                       "value": "The Methods section has sub-sections, which have sub-sub-sections — a three-level\nnest so the \"you are here\" trail has something to walk.",
                       "position": {
                         "start": {
-                          "line": 15,
+                          "line": 16,
                           "column": 1,
-                          "offset": 521
+                          "offset": 523
                         },
                         "end": {
-                          "line": 16,
+                          "line": 17,
                           "column": 56,
-                          "offset": 658
+                          "offset": 660
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 15,
+                      "line": 16,
                       "column": 1,
-                      "offset": 521
+                      "offset": 523
                     },
                     "end": {
-                      "line": 16,
+                      "line": 17,
                       "column": 56,
-                      "offset": 658
+                      "offset": 660
                     }
                   }
                 },
@@ -341,14 +341,14 @@
                               "value": "Data",
                               "position": {
                                 "start": {
-                                  "line": 18,
+                                  "line": 19,
                                   "column": 16,
-                                  "offset": 675
+                                  "offset": 677
                                 },
                                 "end": {
-                                  "line": 18,
+                                  "line": 19,
                                   "column": 20,
-                                  "offset": 679
+                                  "offset": 681
                                 }
                               }
                             }
@@ -378,28 +378,28 @@
                           "value": "A sub-section under Methods.",
                           "position": {
                             "start": {
-                              "line": 20,
+                              "line": 21,
                               "column": 1,
-                              "offset": 682
+                              "offset": 684
                             },
                             "end": {
-                              "line": 20,
+                              "line": 21,
                               "column": 29,
-                              "offset": 710
+                              "offset": 712
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 20,
+                          "line": 21,
                           "column": 1,
-                          "offset": 682
+                          "offset": 684
                         },
                         "end": {
-                          "line": 20,
+                          "line": 21,
                           "column": 29,
-                          "offset": 710
+                          "offset": 712
                         }
                       }
                     }
@@ -430,14 +430,14 @@
                               "value": "Analysis",
                               "position": {
                                 "start": {
-                                  "line": 22,
+                                  "line": 23,
                                   "column": 16,
-                                  "offset": 727
+                                  "offset": 729
                                 },
                                 "end": {
-                                  "line": 22,
+                                  "line": 23,
                                   "column": 24,
-                                  "offset": 735
+                                  "offset": 737
                                 }
                               }
                             }
@@ -467,28 +467,28 @@
                           "value": "Another sub-section, this one with its own sub-sub-sections.",
                           "position": {
                             "start": {
-                              "line": 24,
+                              "line": 25,
                               "column": 1,
-                              "offset": 738
+                              "offset": 740
                             },
                             "end": {
-                              "line": 24,
+                              "line": 25,
                               "column": 61,
-                              "offset": 798
+                              "offset": 800
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 24,
+                          "line": 25,
                           "column": 1,
-                          "offset": 738
+                          "offset": 740
                         },
                         "end": {
-                          "line": 24,
+                          "line": 25,
                           "column": 61,
-                          "offset": 798
+                          "offset": 800
                         }
                       }
                     },
@@ -514,14 +514,14 @@
                                   "value": "Regression",
                                   "position": {
                                     "start": {
-                                      "line": 26,
+                                      "line": 27,
                                       "column": 20,
-                                      "offset": 819
+                                      "offset": 821
                                     },
                                     "end": {
-                                      "line": 26,
+                                      "line": 27,
                                       "column": 30,
-                                      "offset": 829
+                                      "offset": 831
                                     }
                                   }
                                 }
@@ -551,28 +551,28 @@
                               "value": "A sub-sub-section — the deepest level. When this is the current section, its ToC\nentry is active and both Analysis and Methods carry the trail hook.",
                               "position": {
                                 "start": {
-                                  "line": 28,
+                                  "line": 29,
                                   "column": 1,
-                                  "offset": 832
+                                  "offset": 834
                                 },
                                 "end": {
-                                  "line": 29,
+                                  "line": 30,
                                   "column": 68,
-                                  "offset": 980
+                                  "offset": 982
                                 }
                               }
                             }
                           ],
                           "position": {
                             "start": {
-                              "line": 28,
+                              "line": 29,
                               "column": 1,
-                              "offset": 832
+                              "offset": 834
                             },
                             "end": {
-                              "line": 29,
+                              "line": 30,
                               "column": 68,
-                              "offset": 980
+                              "offset": 982
                             }
                           }
                         }
@@ -603,14 +603,14 @@
                                   "value": "Validation",
                                   "position": {
                                     "start": {
-                                      "line": 31,
+                                      "line": 32,
                                       "column": 20,
-                                      "offset": 1001
+                                      "offset": 1003
                                     },
                                     "end": {
-                                      "line": 31,
+                                      "line": 32,
                                       "column": 30,
-                                      "offset": 1011
+                                      "offset": 1013
                                     }
                                   }
                                 }
@@ -640,28 +640,28 @@
                               "value": "A second sub-sub-section under Analysis.",
                               "position": {
                                 "start": {
-                                  "line": 33,
+                                  "line": 34,
                                   "column": 1,
-                                  "offset": 1014
+                                  "offset": 1016
                                 },
                                 "end": {
-                                  "line": 33,
+                                  "line": 34,
                                   "column": 41,
-                                  "offset": 1054
+                                  "offset": 1056
                                 }
                               }
                             }
                           ],
                           "position": {
                             "start": {
-                              "line": 33,
+                              "line": 34,
                               "column": 1,
-                              "offset": 1014
+                              "offset": 1016
                             },
                             "end": {
-                              "line": 33,
+                              "line": 34,
                               "column": 41,
-                              "offset": 1054
+                              "offset": 1056
                             }
                           }
                         }
@@ -702,14 +702,14 @@
                           "value": "Results",
                           "position": {
                             "start": {
-                              "line": 35,
+                              "line": 36,
                               "column": 12,
-                              "offset": 1067
+                              "offset": 1069
                             },
                             "end": {
-                              "line": 35,
+                              "line": 36,
                               "column": 19,
-                              "offset": 1074
+                              "offset": 1076
                             }
                           }
                         }
@@ -739,28 +739,28 @@
                       "value": "A top-level section with one sub-section.",
                       "position": {
                         "start": {
-                          "line": 37,
+                          "line": 38,
                           "column": 1,
-                          "offset": 1077
+                          "offset": 1079
                         },
                         "end": {
-                          "line": 37,
+                          "line": 38,
                           "column": 42,
-                          "offset": 1118
+                          "offset": 1120
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 37,
+                      "line": 38,
                       "column": 1,
-                      "offset": 1077
+                      "offset": 1079
                     },
                     "end": {
-                      "line": 37,
+                      "line": 38,
                       "column": 42,
-                      "offset": 1118
+                      "offset": 1120
                     }
                   }
                 },
@@ -786,14 +786,14 @@
                               "value": "Findings",
                               "position": {
                                 "start": {
-                                  "line": 39,
+                                  "line": 40,
                                   "column": 16,
-                                  "offset": 1135
+                                  "offset": 1137
                                 },
                                 "end": {
-                                  "line": 39,
+                                  "line": 40,
                                   "column": 24,
-                                  "offset": 1143
+                                  "offset": 1145
                                 }
                               }
                             }
@@ -823,28 +823,28 @@
                           "value": "A sub-section under Results.",
                           "position": {
                             "start": {
-                              "line": 41,
+                              "line": 42,
                               "column": 1,
-                              "offset": 1146
+                              "offset": 1148
                             },
                             "end": {
-                              "line": 41,
+                              "line": 42,
                               "column": 29,
-                              "offset": 1174
+                              "offset": 1176
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 41,
+                          "line": 42,
                           "column": 1,
-                          "offset": 1146
+                          "offset": 1148
                         },
                         "end": {
-                          "line": 41,
+                          "line": 42,
                           "column": 29,
-                          "offset": 1174
+                          "offset": 1176
                         }
                       }
                     }
@@ -880,14 +880,14 @@
                           "value": "Conclusion",
                           "position": {
                             "start": {
-                              "line": 43,
+                              "line": 44,
                               "column": 12,
-                              "offset": 1187
+                              "offset": 1189
                             },
                             "end": {
-                              "line": 43,
+                              "line": 44,
                               "column": 22,
-                              "offset": 1197
+                              "offset": 1199
                             }
                           }
                         }
@@ -917,28 +917,28 @@
                       "value": "The final top-level section. When the reader scrolls to the bottom, this entry\nstays active (the graceful end-of-document case).",
                       "position": {
                         "start": {
-                          "line": 45,
+                          "line": 46,
                           "column": 1,
-                          "offset": 1200
+                          "offset": 1202
                         },
                         "end": {
-                          "line": 46,
+                          "line": 47,
                           "column": 50,
-                          "offset": 1328
+                          "offset": 1330
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 45,
+                      "line": 46,
                       "column": 1,
-                      "offset": 1200
+                      "offset": 1202
                     },
                     "end": {
-                      "line": 46,
+                      "line": 47,
                       "column": 50,
-                      "offset": 1328
+                      "offset": 1330
                     }
                   }
                 }
@@ -959,9 +959,9 @@
       "offset": 0
     },
     "end": {
-      "line": 47,
+      "line": 48,
       "column": 1,
-      "offset": 1329
+      "offset": 1331
     }
   }
 }

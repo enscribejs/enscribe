@@ -1,4 +1,5 @@
-<meta type=book title="Numbered book">
+<meta type=book>
+<title | Numbered book>
 </meta>
 
 <config +number-sections />

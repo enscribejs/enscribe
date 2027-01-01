@@ -131,7 +131,7 @@ export async function run_tests() {
   let browser = null;
   try {
     writeFileSync(join(dir, 'site.emd'), MASTER, 'utf8');
-    for (const [name, words] of Object.entries(PAGES)) writeFileSync(join(dir, `${name}.emd`), `<meta title="${name}" />\n\n${words}\n`, 'utf8');
+    for (const [name, words] of Object.entries(PAGES)) writeFileSync(join(dir, `${name}.emd`), `<meta>\n<title | ${name}>\n</meta>\n\n${words}\n`, 'utf8');
     const r = spawnSync(process.execPath, [CLI, 'build', 'site.emd', '-o', 'out'], { encoding: 'utf8', cwd: dir });
     assert.equal(r.status, 0, r.stderr);
     const use = await browserToUse();

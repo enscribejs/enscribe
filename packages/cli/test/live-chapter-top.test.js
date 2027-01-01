@@ -94,12 +94,14 @@ export async function run_tests() {
       throw new Error(`the page never showed "${text}"`);
     };
     const go = (fn, ...args) => p.eval(fn, ...args);
-    for (const { what, root, start, first, second, link, third } of [
+    // `tab`: the browser's tab on the second page, as its built page's own (book-navigation.md, "One maker of a book's
+    // pages, built and live").
+    for (const { what, root, start, first, second, link, third, tab } of [
       { what: 'a live book', root: join(book, 'live'), start: '?chapter=the-first-chapter',
         first: 'Words of the first chapter', second: 'Words of the second chapter', link: 'a.enscribe-chapter-next',
-        third: { href: '?chapter=the-third-chapter#sec:gone', words: 'Words of the third chapter' } },
+        third: { href: '?chapter=the-third-chapter#sec:gone', words: 'Words of the third chapter' }, tab: 'The second chapter — A book' },
       { what: 'a live website', root: join(site, 'live'), start: '?page=one',
-        first: 'Words of the first page', second: 'Words of the second page', link: 'a[href*="page=two"]' },
+        first: 'Words of the first page', second: 'Words of the second page', link: 'a[href*="page=two"]', tab: 'two — A site' },
     ]) {
       const { server, url } = await serve(root);
       servers.push(server);
@@ -114,6 +116,8 @@ export async function run_tests() {
       }, link);
       const opened = await shown(second);
       if (opened !== 0) faults.push(`${what}: the link opens the next page at ${opened} px, not at its top`);
+      const named = await go(() => document.title);
+      if (named !== tab) faults.push(`${what}: the tab on the next page says ${JSON.stringify(named)}, not ${JSON.stringify(tab)}`);
       if (!(await go(() => window.enscribeStayed === true))) faults.push(`${what}: the link loaded a new document`);
       await go(() => window.scrollTo(0, 900));
       const partway = await shown(second);

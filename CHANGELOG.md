@@ -985,6 +985,8 @@ a new warning, or after which a script that calls the package must change.
 - In the editor of a live website or a built page, a link to a place you have just written stays on that page; in 0.5.1, it went to another page that held a place of that name.
 - A page of a live website shows its citations and its tables' data the first time it is shown; in 0.5.1, a page that included no other file showed `??cite` and its tables as not loaded.
 - A one-file page of a document whose only parts are named by a web address can be edited; in 0.5.1, it opened read-only.
+- A book read live names the chapter it shows in the browser's tab, as its built page does ("Opening — A guide"), and a live website each page it shows, with the site's name after it ("Opening — A guide — A site"). Before, the tab stayed as the live folder's page set it.
+- In a book or a website read live, Back and Forward after a link to a section of the same page come back to where the reader was, as on the built pages. Before, Forward went to the section again.
 
 ### Documents written in HTML
 
@@ -1078,6 +1080,7 @@ a new warning, or after which a script that calls the package must change.
 - In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string, `book-part type="chapter"`. Every setting's entry has a `summary`, one sentence for an author, and `<config>`'s entry has no `kwargs`: its words are in `enscribe_attributes.notes`.
 - `resolvePageSlug` and `allocatePageSlug` are gone from `@enscribejs/enscribe`: `settlePageNames` names every page of a website from its run, for both sites, and `pageFileStem` gives the name a page's own file is built at. `composeSiteRegistry` takes each page's run (`page.run`) in place of a `read` function, and `buildStaticWebsite` says what it says of a page's name on its `record`.
 - `siteLinks`, now exported from `@enscribejs/enscribe`, is the one link layer a website's page takes on every surface: it writes a link to a page by its name, and the address of a place on another page, as `?page=` routes, which each surface writes as its own addresses. `composeSiteRegistry` no longer gives `ownerToUrl`, and `resolvePageSlugLinksInTree` takes the run's file, on which it says what the resolver says of a link.
+- A book's page is made by one function for each part, for the built pages and the live book: `bookRails` (`…/interpreter/lib/toc`) gives its rails, `renderFrontLoose` (`…/master-document/publish-pages`) the cover's words and now takes how to finish their links, `bookPageTab` its tab. A website page's tab is `siteTab(pageTabName(…), siteTitle, home)`, exported from `@enscribejs/enscribe` with `NOT_FOUND_TAB`.
 
 ## 0.5.1 — 2026-12-15
 

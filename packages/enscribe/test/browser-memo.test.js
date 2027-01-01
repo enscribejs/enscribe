@@ -36,7 +36,7 @@ export async function run() {
   //    the cache (a reused processor must not leak state between renders).
   const trials = [
     [MATH, {}], [NOTES, {}], [MATH, {}], [PLAIN, {}], [NOTES, {}],
-    [MATH, { toc: true }], [MATH, {}], [MATH, { theme: 'modern' }],
+    [MATH, { toc: true }], [MATH, {}], [MATH, { settings: { theme: 'modern' } }],
     [LIST, {}], [NOTES, { embedResources: true }],
   ];
   for (const [src, opts] of trials) {
@@ -64,8 +64,8 @@ export async function run() {
   );
   assert.notStrictEqual(getPipeline(), getPipeline({ toc: true }), 'different options get distinct pipelines');
   assert.notStrictEqual(
-    getPipeline({ theme: 'modern' }),
-    getPipeline({ theme: 'compact' }),
+    getPipeline({ settings: { theme: 'modern' } }),
+    getPipeline({ settings: { theme: 'compact' } }),
     'a theme change keys a distinct pipeline',
   );
   console.log('PASS: the memo engages — same key reuses the instance, different key rebuilds');

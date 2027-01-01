@@ -86,6 +86,7 @@ enscribe_attributes:
         skips elements with that attribute.
     title:
       summary: "Not used yet: writing it changes nothing."
+      status: reserved
       handled_by: handler
       default: true
       notes: |

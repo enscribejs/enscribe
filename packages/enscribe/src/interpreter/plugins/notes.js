@@ -48,7 +48,7 @@ import { ENSCRIBE_NOTES_PENDING } from '../../core/file-data-keys.js';
 /**
  * Where a note stands: its `position`, which the gate (and the reader of a document written in HTML) wrote in its one
  * form (lib/note-place.js). #333: one note type, three positions — foot, end, margin. A word that names no place, which
- * the gate has said, stands at the end, as no word does.
+ * the gate has said, is read as no word: the note goes where the document's notes go.
  *
  * Exported so enscribeNotePlacement (note-placement.js) can use it too.
  *
@@ -97,7 +97,7 @@ export function buildNoteRegistration(file) {
   const visitors = new Map([
       ['note', (node) => {
         // B1 (#401): a place word that names no place is said by the gate, which still knows the name the author
-        // wrote (lib/note-place.js); the note stands at the end.
+        // wrote (lib/note-place.js); the note goes where the document's notes go, as with no word.
         const placement = notePlacement(node);
         const entry = registry.assign('note', node.id || null, { numbered: true, data: { placement }, node });
         pending.push({ node, entry });

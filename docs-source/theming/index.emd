@@ -10,7 +10,7 @@ A theme changes how an enscribe document <i | looks> without changing what it <i
 
 Theming is a ladder — pick the rung that fits the effort you want to spend. This is the deliberate middle rung the neighbours miss: RMarkdown gives you rung 1; Quarto jumps you from rung 1 straight to authoring Sass against a framework; enscribe's token vocabulary <i | is> rung 2, with no compiler.
 
-<b | 1\. Pick a theme — one config word.> <`<config theme=tufte>`> (or <`--theme tufte`> on the CLI) selects a bundled theme. Zero install, self-contained: the theme's CSS is inlined into the rendered document, so the file carries its own look. The shipped set is listed under The themes, below.
+<b | 1\. Pick a theme — one config word.> <`<config theme=tufte>`> (or <`--theme=tufte`> on the command line) selects a bundled theme. Zero install, self-contained: the theme's CSS is inlined into the rendered document, so the file carries its own look. The shipped set is listed under The themes, below.
 
 The text's width has two settings of its own, so an author needs no CSS for it: <`<config text-width=46rem />`> makes every line of text 46rem wide, and <`<config +wide />`> lets the text take each margin where no list and no margin note stand. Set in a website's main file, each holds for every page of the site, and a page can set its own. The reader's own text width, in the settings panel below, still wins on the reader's screen.
 
@@ -142,7 +142,7 @@ The same tokens style Enscribe's own chrome: the bar and its menus, the settings
 
 <# The themes #>
 
-The bundled starter set — one config word each (<`<config theme=…>`> or <`--theme …`>):
+The bundled starter set — one config word each (<`<config theme=…>`> or <`--theme=…`>):
 
 <list>
 <li> <b | <`default`>> — the academic / print house look: a serif body, a sans heading face, bold headings, a white page. Injects nothing (it <i | is> the base stylesheet).
@@ -151,7 +151,7 @@ The bundled starter set — one config word each (<`<config theme=…>`> or <`--
 <li> <b | <`tufte`>> — the sidenote-forward, generous-margin, old-style-serif look of Edward Tufte's books: a Palatino-family serif for body <i | and> headings, a warm cream page, italic section headings, a classic reading measure, and margin notes as the presented default (pair it with <`<config note-position=margin>`>). The worked example of a rung-3 full theme — almost entirely a token retune, plus one structural rule (see The Tufte worked example).
 </list>
 
-The theme name is an enumerable family: <`<config theme=…>`> takes <`default`> and the engine's <`KNOWN_THEMES`>, the one list of shipped themes, which the CLI <`--theme`> help and this list follow, and a test holds that list to the shipped themes directory.
+The theme name is an enumerable family: <`<config theme=…>`> takes <`default`> and the engine's <`KNOWN_THEMES`>, the one list of shipped themes, which the command line's <`--theme=…`> and this list follow, and a test holds that list to the shipped themes directory.
 
 <# Dark mode #>
 

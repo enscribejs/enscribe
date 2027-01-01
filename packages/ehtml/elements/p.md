@@ -137,8 +137,8 @@ The next paragraph follows normally.
 **Lead paragraph in an article.**
 
 ```
-<article | The Effect of Elephants on Climate>
 <meta>
+  <title | The Effect of Elephants on Climate>
   <author | Jane Goodall>
 </meta>
 

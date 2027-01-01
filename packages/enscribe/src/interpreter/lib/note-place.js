@@ -15,8 +15,8 @@ export const NOTE_PLACES = Object.freeze(['end', 'foot', 'margin']);
  *
  * - Both names given, naming two places: the author asked for two places, and a note stands in one. `placement` is
  *   followed, as it always was, and the run says which, and that the other is not used.
- * - A word that names no place is said by the name the author wrote, and kept, so `lower` writes it back; the note
- *   stands at the end (#401).
+ * - A word that names no place is said by the name the author wrote, and kept, so `lower` writes it back; it sets
+ *   nothing, and the note goes where the document's notes go (#401; reply 39-121), which the warning says.
  *
  * @param {object} node - a `note` tag, or a tag's settings (`kwargs`)
  * @param {(words: string, node: object, origin: string) => void} say - where a message goes: the run's file
@@ -32,8 +32,8 @@ export function notePlaceInOneForm(node, say) {
   }
   const [name, written] = placement !== undefined ? ['placement', placement] : ['position', position];
   if (!NOTE_PLACES.includes(word(written))) {
-    say(`<note ${name}="${written}">: unknown note placement — expected one of: ${NOTE_PLACES.join(', ')}. Placing at end.`,
-      node, 'note:invalid-placement');
+    say(`\`<note ${name}=${written}>\`: \`${written}\` is not a place of a note (${NOTE_PLACES.join(', ')}), so it sets `
+      + `nothing: the note goes where the document's notes go.`, node, 'note:invalid-placement');
   }
   delete kwargs.placement;
   kwargs.position = word(written);

@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { run } from '../src/cli.js';
-import { notThere } from '../src/build-live.js';
+import { notThere } from '../src/lib/output-files.js';
 import { findChromium, detectDriver, openBrowser } from './delivery-browser.mjs';
 
 const failures = [];

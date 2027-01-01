@@ -22,6 +22,7 @@ import { buildEnscribePipeline, canonicalizeTree } from '@enscribejs/enscribe';
 import { run, COMMAND_TARGETS, writeImported, lossAccount } from '../src/cli.js';
 import { convertPandoc } from '../src/pandoc-import.js';
 import { createDiagnostics, diagnosticsScript, messageKind } from '../src/diagnostics.js';
+import { routeMessagesToConsole } from '../../enscribe/src/interpreter/lib/diagnostics-format.js';
 import { importJats } from '../src/jats-import/index.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { findChromium, detectDriver, openBrowser } from './delivery-browser.mjs';
@@ -157,6 +158,29 @@ export async function run_tests() {
     assert.equal(closeAt, evil.trimEnd().length - '</script>'.length, 'the ONLY </script> is the block terminator');
     assert.ok(evil.includes('\\u003c/script'), 'every < in the payload is \\u003c-escaped');
     console.log('PASS: diagnostics — diagnosticsScript provenance, zero-bytes rule, escape safety');
+  }
+
+  // ── One printer in a browser (delivery-modes.md, channel 3; review 4, row 15-D): a built page's record and a live page
+  //    print the same messages as the same lines, each at its level — a warning, a note (file.info) and an error. ──
+  {
+    const file = new VFile({ path: 'doc.emd' });
+    const warning = file.message('key not found in library: "knuth1984"', { line: 5, column: 12 });
+    warning.source = 'cite-resolution'; warning.ruleId = 'missing-key';
+    file.info('read teas.bib from https://example.org/teas.bib', undefined, 'read:fetched');
+    file.message('the page could not be made').fatal = true;
+    const printed = (print) => {
+      const lines = [];
+      const kept = { error: console.error, warn: console.warn, info: console.info };
+      for (const level of Object.keys(kept)) console[level] = (...words) => lines.push([level, words.join(' ')]);
+      try { print(); } finally { Object.assign(console, kept); }
+      return lines;
+    };
+    const script = diagnosticsScript(file.messages);
+    const recap = printed(() => new Function(script.slice(script.indexOf('>') + 1, script.lastIndexOf('</script>')))());
+    const live = printed(() => routeMessagesToConsole(file));
+    assert.deepEqual(recap.map(([level]) => level), ['warn', 'info', 'error'], `the built page's record prints each at its level:\n${JSON.stringify(recap)}`);
+    assert.deepEqual(live, recap, `a live page prints what a built page's record prints:\n  live:  ${JSON.stringify(live)}\n  built: ${JSON.stringify(recap)}`);
+    console.log('PASS: diagnostics — one printer: a built page and a live page print a warning, a note and an error as the same lines, each at its level');
   }
 
   // ── #574: the page's record names no path the author did not write (delivery-modes.md, channel 3; reply 29-115). Each
@@ -523,11 +547,11 @@ export async function run_tests() {
       const { code, err } = invoke(['build', join(dir, 'book.emd'), '--separate-pages', '-o', outDir]);
       assert.equal(code, 0, '#465: the build still completes (always-renders)');
       // Channel 1 + 2: the late split-by warning reaches stderr AND the summary (was swallowed).
-      assert.ok(/split-by=none renders the whole book on one scroll/.test(err), '#465: the late split-by warning reaches stderr (channel 1)');
+      assert.ok(/split-by=none makes the whole book one file/.test(err), '#465: the late split-by warning reaches stderr (channel 1)');
       assert.ok(/book-navigation:split-by-deferred/.test(err), '#465: the late warning is counted in the end-of-run summary (channel 2)');
       // Channel 3: it rides the per-page recap script too.
       const pages = readdirSync(outDir).filter((f) => f.endsWith('.html') && f !== 'index.html');
-      assert.ok(pages.length >= 1 && readFileSync(join(outDir, pages[0]), 'utf8').includes('split-by=none renders the whole book'),
+      assert.ok(pages.length >= 1 && readFileSync(join(outDir, pages[0]), 'utf8').includes('split-by=none makes the whole book one file'),
         '#465: the late warning also rides the in-page recap script (channel 3)');
       console.log('PASS: diagnostics (#465) — a late book-nav producer (split-by) now reaches all three channels');
     } finally {
@@ -858,14 +882,14 @@ export async function run_tests() {
       }
 
       // A website whose menu names a page that is not there: what its build says of the whole site is on the site's
-      // record, said and counted under its main file.
+      // record, said and counted under its main file, each with its kind (website.md, "What a site says of itself").
       mkdirSync(join(dir, 'site'));
       writeFileSync(join(dir, 'site', 'site.emd'), '<meta type=website>\n<title | Otter notes>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="gone" | Gone>\n</nav>\n', 'utf8');
       writeFileSync(join(dir, 'site', 'home.emd'), '<meta>\n<title | Home>\n</meta>\n\nThe otters came back in May.\n', 'utf8');
       const site = onTheRun(['build', join(dir, 'site', 'site.emd'), '-o', join(dir, 'site-out')]);
       assert.equal(site.code, 0, site.err);
-      assert.ok(site.err.includes('could not load "gone": file not found — its address ships the failed-page view')
-        && /site\.emd: 2/.test(site.err) && /2 × website:build/.test(site.err), `the site's record, counted:\n${site.err}`);
+      assert.ok(site.err.includes('could not load "gone": file not found; its page says so')
+        && /site\.emd: 2/.test(site.err) && /1 × page:not-read/.test(site.err) && /1 × page:failed/.test(site.err), `the site's record, counted:\n${site.err}`);
       assert.ok(!/enscribe build \(website\)/.test(site.err), 'no line of its own beside the record');
       console.log('PASS: diagnostics — a message is said in one way, to the run: a title given twice (its line), a picture that is not there (render, build, live, one file) and a website\'s build are counted, and a page\'s record holds them; nothing is printed beside the record');
     } finally {

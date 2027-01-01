@@ -17,8 +17,8 @@
 // projectDir, given for a website's page, the site's folder; else the main file's folder, which assetsDir is. A
 // name from `/` that is not there is said with where it was looked for, and what the author can do.
 
-import { readFileAt } from './file-at.js';
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_SITE_SETTINGS } from '../../core/file-data-keys.js';
+import { readFileAt, nameFromTheFolder } from './file-at.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS } from '../../core/file-data-keys.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../../core/read-failure.js';
 import { lookedForFromTheTop, joinPath } from '../../core/paths.js';
 import { isWebAddress, webAddressAnswer } from '../../core/web-address.js';
@@ -57,7 +57,9 @@ export function filesReadRecord(file) {
  * @param {string|null} [opts.from] - for a name a setting gives, the place the setting came from (config-helpers.js,
  *   settingFrom). A name is looked for from the folder of the file it is written in (reply 39-119): a website's main
  *   file stands at the project's top, so a name its setting gives is read as a name from `/` (`house.csl` is
- *   `/house.csl`), on every page, and is recorded so. A name from any other place is read as written.
+ *   `/house.csl`), on every page, and is recorded so. A name given to the run (the command line's, a program's) is
+ *   written in the folder the command runs in, and is read from there, spelled from the project's top
+ *   (nameFromTheFolder; reply 39-125). A name from any other place is read as written.
  * @returns {{ content: string } | { error: string, from: 'given'|'disk' } | { missing: true, url: boolean }}
  *   `error`: why it could not be read, in plain words, with no error code and no path (core/read-failure.js):
  *   `file not found` for a file that is not there, on the disk or on the web (#919).
@@ -65,7 +67,9 @@ export function filesReadRecord(file) {
  *   its fetch; a URL, before the command line fetches it).
  */
 export function readNamedFile(written, { file = null, loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null, assetsDir = null, projectDir = assetsDir, role, from = null } = {}) {
-  const src = from === ENSCRIBE_SITE_SETTINGS ? joinPath('/', written) : written;
+  const src = from === ENSCRIBE_SITE_SETTINGS ? joinPath('/', written)
+    : from === ENSCRIBE_RUN_SETTINGS && projectDir && typeof process !== 'undefined' ? nameFromTheFolder(process.cwd(), written, projectDir)
+    : written;
   const record = filesReadRecord(file);
   if (record?.has(src)) return record.get(src);
   let result;
@@ -84,7 +88,7 @@ export function readNamedFile(written, { file = null, loaded = file?.data?.[ENSC
     try { result = { content: readFileAt(assetsDir, src, projectDir) }; }
     catch (err) {
       const reason = readFailureReason(err);
-      result = { error: reason === FILE_NOT_FOUND ? `${reason}${lookedForFromTheTop(src)}` : reason, from: 'disk' };
+      result = { error: reason === FILE_NOT_FOUND ? `${reason}${lookedForFromTheTop(written)}` : reason, from: 'disk' };   // the hint is for a name the author wrote from `/`
     }
   } else {
     result = { missing: true, url: false };

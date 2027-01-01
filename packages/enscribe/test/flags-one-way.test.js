@@ -85,6 +85,35 @@ export async function run() {
   }
   console.log('PASS: flags-one-way — <table format=csv> is <table csv>, <list type=ordered> is <list ordered>; +ordered is said; +reversed stays');
 
+  // ── #1143: a word with no list of values has its named spelling too; a word given twice, as itself and as its
+  //    setting, keeps the first written, and the run says the other is not used ──
+  {
+    const languageOf = (html) => /<code class="language-([a-z]+)"/.exec(html)?.[1] ?? null;
+    const twice = (r) => r.said.filter((m) => /twice/.test(m.reason)).map((m) => m.reason);
+    const box = run1(`${META}<code-block language=python>\nx = 1\n</code-block>\n`);
+    assert.equal(languageOf(box.html), 'python', `<code-block language=python> is <code-block python>: ${box.html.match(/<code\b[^>]*>/)?.[0]}`);
+    assert.deepEqual(twice(box), [], 'and nothing is said');
+    const inLine = run1(`${META}A line with <inline-code language=python | x = 1> in it.\n`);
+    assert.equal(languageOf(inLine.html), 'python', '<inline-code language=python> is <inline-code python>');
+    const wordFirst = run1(`${META}<code-block python language=r>\nx = 1\n</code-block>\n`);
+    assert.equal(languageOf(wordFirst.html), 'python', 'the word, written first, stands');
+    assert.deepEqual(twice(wordFirst), ['`<code-block>` gives `language=` twice; the first, `python`, stands, and `language=r` is not used.'],
+      `and the setting is said: ${wordFirst.said.map((m) => m.reason).join(' | ')}`);
+    const settingFirst = run1(`${META}<code-block language=r python>\nx = 1\n</code-block>\n`);
+    assert.equal(languageOf(settingFirst.html), 'r', 'the setting, written first, stands');
+    assert.deepEqual(twice(settingFirst), ['`<code-block>` gives `language=` twice; the first, `language=r`, stands, and `python` is not used.'],
+      `and the word is said: ${settingFirst.said.map((m) => m.reason).join(' | ')}`);
+    const same = run1(`${META}<code-block python language=python>\nx = 1\n</code-block>\n`);
+    assert.deepEqual([languageOf(same.html), twice(same)], ['python', []], 'one language written twice the same way: nothing is said');
+    const table = run1('<table csv format=tsv>\na,b\n1,2\n</table>\n');
+    assert.match(table.html, /<td>1<\/td>/, 'a word with a list of values: the word, written first, stands');
+    assert.deepEqual(twice(table), ['`<table>` gives `format=` twice; the first, `csv`, stands, and `format=tsv` is not used.'],
+      `and the setting is said: ${table.said.map((m) => m.reason).join(' | ')}`);
+    const html = readHtml('<emd-code-block language="python">x = 1</emd-code-block>');
+    assert.equal(languageOf(html.html), 'python', 'a document written in HTML: the attribute is the word');
+  }
+  console.log('PASS: flags-one-way (#1143) — a code box\'s language= is its word; a word given twice keeps the first written, and the other is said');
+
   // ── The review of hand-over 1: a kind written as a flag in either spelling, a wrong value, a shorthand's own words ──
   {
     const reasons = (r) => r.said.map((m) => m.reason).join(' | ');

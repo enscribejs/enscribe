@@ -13,6 +13,22 @@ import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { isWebAddress } from '@enscribejs/enscribe/core/web-address';
 import { placeOf } from './folder-names.js';
 import { CliError } from './cli-error.js';
+import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
+import { lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
+
+/**
+ * The one sentence every build says of a file a page shows that is not there, on the run of the page that shows it
+ * (delivery-modes.md, "Diagnostics"; principles.md, "A file that is not there is `file not found`", #919): it names no
+ * folder of the computer, so a page's record may hold it. A name written from `/` adds where it was looked for, as every
+ * run adds it to `file not found` (lookedForFromTheTop). `master`: the file that names it, as the build names it.
+ */
+export const notThere = (master, name) => `${master} names ${name}: ${FILE_NOT_FOUND}${lookedForFromTheTop(name)}; the page shows it missing`;
+
+/**
+ * The same sentence for a website's icon that is not there, on the site's record: `ending` says what the build does
+ * without it (the built site's top bar shows none; the live folder does not hold it).
+ */
+export const iconNotThere = (master, icon, ending) => `${master} names the icon ${icon}: ${FILE_NOT_FOUND}${lookedForFromTheTop(icon)}; ${ending}`;
 
 /**
  * One file an output holds.

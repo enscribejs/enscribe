@@ -41,6 +41,32 @@ export function fileAt(folder, name, project) {
 }
 
 /**
+ * A name written in `folder`, as a name from the project's top: the same file, spelled from `project` with a `/`
+ * (climbing out of the project with `..` where it lies outside). A name given to the run, on the command line or by a
+ * program, is written in the folder the command runs in, not in a file of the project (master-document.md, "A
+ * website's settings reach its pages"; reply 39-125); spelled so, every reader of a name from `/` reads it, and the
+ * run's record holds it by one name. A web address, and a name from `/`, stay as written.
+ * @param {string} folder - the folder the name is written in, a path on this computer.
+ * @param {string} name - the name as written.
+ * @param {string} project - the project's folder, a path on this computer.
+ * @returns {string}
+ */
+export function nameFromTheFolder(folder, name, project) {
+  const written = String(name);
+  if (fromTheTop(written)) return written;
+  const base = pathToFileURL(folder);
+  if (!base.pathname.endsWith('/')) base.pathname += '/';
+  let url;
+  try { url = new URL(written.replace(STRAY_PERCENT, '%25'), base); } catch { return written; }
+  if (url.protocol !== 'file:') return written;
+  const top = pathToFileURL(project).pathname.replace(/\/?$/, '/').split('/').slice(0, -1);
+  const to = url.pathname.split('/');
+  let same = 0;
+  while (same < top.length && same < to.length - 1 && top[same] === to[same]) same++;
+  return `/${[...top.slice(same).map(() => '..'), ...to.slice(same)].join('/')}${url.search}${url.hash}`;
+}
+
+/**
  * The path of the file a name addresses in `folder`, for a reader that throws when it cannot read: a name that addresses
  * no file on this computer is not found, as a file that is not there is (`ENOENT`, which read-failure.js says
  * `file not found`).

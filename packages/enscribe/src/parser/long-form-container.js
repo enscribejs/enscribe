@@ -15,7 +15,6 @@
 // lines.
 
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
-import { factorySpace } from 'micromark-factory-space'
 import { content as paragraph } from 'micromark-core-commonmark'
 import { HOLDS_NOTHING } from '../core/tag-forms.js'
 import { keepsWordsAsWritten, getContentHandler } from '../core/dsl-registry.js'
@@ -51,29 +50,71 @@ function containersOf(parser) {
  * @param {import('micromark-util-types').TokenizeContext} self
  */
 export function indentedCodeOn(self) {
-  if (self.parser.constructs.disable.null.includes('codeIndented')) return false
-  const line = self.now().line
-  const offset = self.now().offset
-  // The innermost box that holds the line decides: a box whose words a run of their own reads (a minipage's) is read as a
-  // file is; any other box's words are a tag's words.
+  if (readerLeavesOut(self.parser)) return false
+  return !boxHoldsWords(self.parser, self.now())
+}
+
+/** Whether the reader leaves indented code out everywhere (the reading of a tag's words from a string). */
+const readerLeavesOut = (parser) => (parser._enscribeLeftOut ?? parser.constructs.disable.null).includes('codeIndented')
+
+/**
+ * Whether the innermost box that holds the place `at` holds a tag's words: a box whose words a run of their own reads
+ * (a minipage's) is read as a file is.
+ */
+function boxHoldsWords(parser, at) {
   let inner = null
-  for (const box of containersOf(self.parser)) if (box.at < offset && !box.endedBefore(line) && (box.line === line || box.lines.has(line)) && (!inner || box.at > inner.at)) inner = box
-  return inner === null || inner.ownRun
+  for (const box of containersOf(parser)) if (box.at < at.offset && !box.endedBefore(at.line) && (box.line === at.line || box.lines.has(at.line)) && (!inner || box.at > inner.at)) inner = box
+  return inner !== null && !inner.ownRun
 }
 
 /**
- * At an indented line that a box holds: its indentation is the line's prefix, not code, as in a tag's words
- * (indentedCodeOn), so the line is read as an unindented line is. micromark tries its indented code first at such a line
- * (`flowInitial`); this is tried before it, and reads the line the way the flow does once that fails.
+ * The parser's own answer to "is indented code off?", made to follow the place: off in a box's words, as in any tag's words
+ * (indentedCodeOn). micromark asks it before it tries its indented code at all, and its constructs and its extensions' ask
+ * it to measure a line's indentation (`parser.constructs.disable.null.includes('codeIndented')`: a paragraph's next line,
+ * a GFM table's delimiter row, a fence's closing line, a block quote's or a list item's marker). They ask it while the flow
+ * reads a line, or while the document reads the containers of the line the flow waits for: the place is the flow's (the
+ * flow the document last handed a chunk, micromark's `chunkFlow`, as flowOpen reads it). The one change to micromark's
+ * state; `test/one-reading.test.js` holds it against the installed micromark.
  */
-export const indentedInBox = {
-  name: 'enscribeIndentedInBox',
-  tokenize(effects, ok, nok) {
-    const self = this
-    if (indentedCodeOn(self) || self.parser.constructs.disable.null.includes('codeIndented')) return nok
-    return factorySpace(effects, effects.attempt(self.parser.constructs.flow, ok, effects.attempt(paragraph, ok)), 'linePrefix')
-  },
+function answerByPlace(parser) {
+  const left = parser.constructs.disable.null
+  if (parser._enscribeLeftOut || left.includes('codeIndented')) return
+  parser._enscribeLeftOut = [...left]
+  const byPlace = [...left]
+  byPlace.includes = function includes(name, from) {
+    if (name === 'codeIndented') {
+      const document = parser._enscribeDocument
+      const flow = document && lastFlow(document)
+      return Boolean(flow && boxHoldsWords(parser, flow.now()))
+    }
+    return Array.prototype.includes.call(this, name, from)
+  }
+  parser.constructs.disable.null = byPlace
 }
+
+/**
+ * The flow the document last handed a chunk of a line, or null before a line reaches a flow. The read relies on micromark's
+ * document events holding a `chunkFlow` token per line and on that token's `_tokenizer`, the child flow (measured on
+ * micromark 4.0.2); a chunk with no tokenizer throws `failed` rather than guesses. It serves the place of indented code
+ * (answerByPlace) and whether a block in a list item is still open (syntax.js, blockStillOpen); `test/item-container.test.js`
+ * and `test/one-reading.test.js` hold it against the installed micromark.
+ * @param {import('micromark-util-types').TokenizeContext} document
+ * @param {string} [failed]
+ */
+export function lastFlow(document, failed = READ_FAILED) {
+  for (let index = document.events.length - 1; index >= 0; index--) {
+    const token = document.events[index][1]
+    if (token.type !== 'chunkFlow') continue
+    if (!token._tokenizer) throw new Error(failed)
+    return token._tokenizer
+  }
+  return null
+}
+
+const READ_FAILED =
+  "enscribe: cannot tell where the flow reads. The read relies on micromark's document events holding a `chunkFlow` token " +
+  "per line and that token's `_tokenizer` (measured on micromark 4.0.2); one of them has changed (parser/long-form-container.js, " +
+  'lastFlow; test/one-reading.test.js).'
 
 /**
  * Does a box end at this line, at its closing line? Its continuation said so when the document read the line's containers,
@@ -1086,6 +1127,7 @@ export const recordDocument = {
   name: 'enscribeRecordDocument',
   tokenize(effects, ok, nok) {
     this.parser._enscribeDocument ??= this
+    answerByPlace(this.parser)
     return nok
   },
 }

@@ -11,7 +11,7 @@ import { VOID_ELEMENTS, HOLDS_NOTHING } from '../core/tag-forms.js'
 import { keepsWordsAsWritten, holdsMathematics } from '../core/dsl-registry.js'
 import { standsInBackticks } from './in-backticks.js'
 import { quotedValue } from './quoted-value.js'
-import { makeLongFormContainer, indentedContainer, indentedInBox, indentedCodeOn, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, makeTypedDollarsText, recordDocument, nonLazyLine } from './long-form-container.js'
+import { makeLongFormContainer, indentedContainer, indentedCodeOn, lastFlow, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, makeTypedDollarsText, recordDocument, nonLazyLine } from './long-form-container.js'
 
 /**
  * The one close rule of every construct the finder claims: its source ends at its closer
@@ -232,8 +232,6 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
     // At a line indented more than the three columns micromark gives every container, what is tried at a `<` is tried
     // after the indentation, where the line is not Markdown's indented code (long-form-container.js, indentedContainer).
     document: { [LT]: [makeItemContainer({ sigils }), box], [HORIZONTAL_TAB]: [indentedContainer], [VIRTUAL_SPACE]: [indentedContainer], [SPACE]: [indentedContainer], null: [recordDocument] },
-    // A line a box holds is a tag's words, where Markdown's indented code is off (long-form-container.js, indentedInBox).
-    flowInitial: { [HORIZONTAL_TAB]: [indentedInBox], [VIRTUAL_SPACE]: [indentedInBox], [SPACE]: [indentedInBox] },
     flow: { [LT]: [closingLine, typedFlow, ...flowConstructs], [HASH_CODE]: [typedFlow], null: [heldParagraph.firstLineHeld, heldParagraph.anywhere] },
     text: {
       [LT]: [makeTypedTagText({ places, reading, sigils }), ...textConstructs],
@@ -1286,13 +1284,14 @@ function makeItemContainer({ sigils = true } = {}) {
  * `<list>`) that is not a paragraph held open by a tag: the item ends a paragraph, held or not, as
  * every container does (lists.md, "Where an item ends"; held-paragraph.js marks its constructs).
  *
- * The one read of micromark's internal state (#484). micromark's document asks the same question
+ * A read of micromark's internal state (#484). micromark's document asks the same question
  * of the same object at the same moment, to keep a new container out of concrete content
  * (`checkNewContainers` in micromark/lib/initialize/document.js), but not when a container's
  * continuation runs, which is where an item needs the answer. The read relies on three fields:
  *   1. the document's `events` hold a `chunkFlow` token for each line it hands to its child flow;
  *   2. that token's `_tokenizer` is the child flow (declared, marked internal, in micromark's types);
  *   3. the child flow's `currentConstruct`, with its `concrete` flag (public in those types).
+ * The first two are read by `lastFlow` (long-form-container.js), which the place of indented code in a box reads too.
  * Measured against micromark 4.0.2 (through remark-parse 11 and mdast-util-from-markdown 2.0.3),
  * the copy the Node parser and the browser bundle both run. If any of the three is missing it
  * throws rather than guesses. test/item-container.test.js holds the read against the installed
@@ -1302,16 +1301,10 @@ function makeItemContainer({ sigils = true } = {}) {
  * @returns {boolean}
  */
 export function blockStillOpen(document) {
-  const events = document.events
-  for (let index = events.length - 1; index >= 0; index--) {
-    const token = events[index][1]
-    if (token.type !== 'chunkFlow') continue
-    const flow = token._tokenizer
-    if (!flow) throw new Error(READ_FAILED)
-    const construct = flow.currentConstruct
-    return Boolean(construct && construct.concrete && !construct.heldParagraph)
-  }
-  throw new Error(READ_FAILED)
+  const flow = lastFlow(document, READ_FAILED)
+  if (!flow) throw new Error(READ_FAILED)
+  const construct = flow.currentConstruct
+  return Boolean(construct && construct.concrete && !construct.heldParagraph)
 }
 
 const READ_FAILED =

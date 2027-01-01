@@ -139,6 +139,7 @@ import { run as runMasterDocumentBrowser } from './master-document-browser.test.
 import { run as runInclude } from './include.test.js';
 import { run as runIncludeLoops } from './include-loops.test.js';
 import { run as runNamesWhereTheyStand } from './names-where-they-stand.test.js';
+import { run as runPartSettings } from './part-settings.test.js';
 import { run as runAssemblyReads } from './assembly-reads.test.js';
 import { run as runReadPage } from './read-page.test.js';
 import { run as runReadAgainPerText } from './read-again-per-text.test.js';
@@ -152,6 +153,8 @@ import { run as runCrossPageLinks } from './cross-page-links.test.js';
 import { run as runNoteWayBack } from './note-way-back.test.js';
 import { run as runRenderChapterParity } from './render-chapter-parity.test.js';
 import { run as runPageFromTree } from './page-from-tree.test.js';
+import { run as runPageFilesOnce } from './page-files-once.test.js';
+import { run as runPreviewsAcrossPages } from './previews-across-pages.test.js';
 import { run_tests as runMarginBookParity } from './margin-book-parity.test.js';
 import { run_tests as runMarginBookConsumption } from './margin-book-consumption.test.js';
 import { run as runSeparatePagesParity } from './separate-pages-parity.test.js';
@@ -367,6 +370,7 @@ const suites = [
   ['include',                  runInclude],
   ['include-loops',            runIncludeLoops],
   ['names-where-they-stand',   runNamesWhereTheyStand],   // #968, #979, #972: a name is read from the folder of its file
+  ['part-settings',            runPartSettings],          // a part's own file keeps its settings (master-document.md, §`<config>`)
   ['assembly-reads',           runAssemblyReads],
   ['read-page',                runReadPage],      // one reading of a page, one loop (website.md, "One reading of a page")
   ['read-again-per-text',      runReadAgainPerText],   // each text read again where it is read (shorthand-syntax.md)
@@ -380,6 +384,8 @@ const suites = [
   ['note-way-back',                runNoteWayBack],
   ['render-chapter-parity',        runRenderChapterParity],
   ['page-from-tree',               runPageFromTree],
+  ['page-files-once',              runPageFilesOnce],
+  ['previews-across-pages',        runPreviewsAcrossPages],
   ['margin-book-parity',           runMarginBookParity],
   ['margin-book-consumption',      runMarginBookConsumption],
   ['separate-pages-parity',        runSeparatePagesParity],

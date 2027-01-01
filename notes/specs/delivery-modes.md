@@ -161,7 +161,7 @@ carrying its own font/KaTeX assets per `--embed`/`--no-embed`, so the shell neve
 them. The option surface:
 - `--fragment` — the bare eHTML fragment (no doctype/head/stylesheet), for embedding into a
   host page or pipeline; the pre-#395 default, demoted to an explicit choice. The CSS the
-  fragment carries (a hover preview's, margin notes', a contents list's, strict mode's flags)
+  fragment carries (a hover preview's, margin notes', a contents list's, strict mode's page warnings)
   reads `default.css`'s tokens with no fallback (theming, "The token reference"; #1106), so
   the host page supplies them, as it supplies the stylesheet: it loads `default.css`
   (`--emit-css`) or a stylesheet that defines them.
@@ -177,7 +177,7 @@ them. The option surface:
   their derived title is the imported document's own title (a JATS `<article-title>` / pandoc
   title metadata becomes the enscribe `<title>` post-conversion; fallback: the input filename).
   `--emit-css` stays on `render` (it needs no input document). Their `--emd` output is enscribe
-  source, not HTML, so combining it with a shell flag is refused rather than silently ignored.
+  source, not HTML, so combining it with a shell option is refused rather than silently ignored.
 
 ## Diagnostics (the reporting seam — #402/#415)
 
@@ -191,7 +191,7 @@ and nothing prints a message to the console beside it. The terminal, the summary
 printed from that record. So the summary counts every message the terminal prints, and the page's record holds every
 message said before the page is written.
 - The engine's own warnings go on the run's file, with the node they are about (`interpreter.md` §11.1). A step or a
-  handler given no file has no record: it draws its mark on the page and says nothing.
+  handler given no file has no record: it draws its page warning and says nothing.
 - What `render`, `build`, `import` and `import-jats` say of the files a page shows and links to goes on the run's file
   before the page is written, so the page's record holds it: a file that is not there, a file outside the document's
   folder, a picture in PDF of several pages or one that cannot be read (the command makes each SVG before it writes the
@@ -327,8 +327,8 @@ is direct: the engine's public render façades (`render`, `renderAsync`, `render
 `renderIntoAsync`, `renderMasterAsync`, `renderMasterIntoAsync`) route the completed run's
 messages to the browser console in the same one-line shape
 (`lib/diagnostics-format.js`), a document of several files as one of a single file: each run is given a
-run file of its own (a `VFile`), so the messages on it are the ones the run made (#973). (A minipage's box
-is read in a run whose file is thrown away on purpose: its marks show on the page, #427.) A live page
+run file of its own (a `VFile`), so the messages on it are the ones the run made (#973). (A minipage
+is read in a run whose file is thrown away on purpose: its page warnings show on the page, #427.) A live page
 prints the messages of the run that loads it, once: an article's, a split one's included, after the page is
 written (writing it says some: a link to a place no page holds), and a book's reading of its whole text
 (`mountLiveBook`); each is read by the one reading (`website.md`, "One reading of a page"). What drawing a book's chapter says (an unknown
@@ -463,7 +463,7 @@ is the multi-page profile of Live, not a separate mode.**
 place when the page loads, before the live page has put the document in. So once a live article stands,
 it goes there itself, at once, or to its top where the address names nothing on it, by the one function
 the live routers use when they show a page or a chapter (`goToAddress`; `website.md`, "The routing
-invariant", point 4; #734). It does not wait for the editor of a page opened to be edited: the reader may
+invariant", point 3; #734). It does not wait for the editor of a page opened to be edited: the reader may
 be reading by the time it has come. A page being edited keeps the place until it comes into sight, as the
 control does for every page.
 
@@ -706,7 +706,7 @@ document somewhere moves them by one list, made by the reading itself — never 
 the file's text, the reason it could not be read, or — in a browser — that the file has not been fetched
 yet (`file.data` `enscribeFilesRead`). Assembly's reads go into the same record. Both are read in the
 global pass (`runSync`): a table's data is read there, not first when the table is compiled — one named
-through the data store (`@id`) by its file's name, one inside a minipage by the box's run, which shares
+through the data store (`@id`) by its file's name, one inside a minipage by the minipage's run, which shares
 the record — so the record is whole before any part of the document is compiled. The files the page **shows** are the
 names the page writer writes as a `src`; the files it **links to** are the names it writes as an `href`
 (`pageAddressOf`, the fourth place of `master-document.md` §Path resolution, "A name from `/`"): the step that writes
@@ -782,15 +782,15 @@ export: LaTeX's `\includegraphics{contour.pdf}` is the author's own picture, whi
   SVG is made, the page shows the picture's words in its place, as a browser shows a picture it cannot load.
 - **A live page whose SVG no build has made** (a picture added in the editor since the build, or a build that ran without
   `pdftocairo`): the engine in the browser cannot make one, and a build writes into its own output only. Where the live
-  page cannot load the SVG, it puts the mark of a picture that is not shown in its place (`markUnbuiltPdfPictures`,
+  page cannot load the SVG, it puts the page warning of a picture that is not shown in its place (`markUnbuiltPdfPictures`,
   `interpreter/browser.js`): the picture's words, then `A picture in PDF: the page shows it once a build has made its SVG,
   with Poppler's pdftocairo.`, in a box the stylesheet draws (`<span class="picture-not-shown">`), its words also its label
-  for a screen reader. The mark says it where the picture is, not the status beside the editor's buttons, which says where
+  for a screen reader. The page warning says it where the picture is, not the status beside the editor's buttons, which says where
   the reader's change is and is written again at each edit. A live folder and a one-file page hold the SVGs their build
   made, so their pages show those.
 
 **The run says what happened**, in plain words: the files it copied or carried, by name, and once each,
-every file the document names that is not there (the page shows it missing: a flagged box for a file
+every file the document names that is not there (the page shows it missing: a page warning for a file
 read, an empty picture for a file shown), every file it links to that is not there, and every file it
 left out. It does not call a page self-contained.
 
@@ -807,7 +807,7 @@ December: "I accept the rules about web content"; `design-web-address-files-1.md
 
 - **A part of the document** (an included file, a section's or a book part's file, a website's page or its footer) is
   a file of the project: Enscribe does not read it from the web, on any surface. The run says so in the rule's own
-  sentence, and the page shows the box of a part it could not load; a website's page shows its failed page
+  sentence, and the page shows the page warning of a part it could not load; a website's page shows its failed page
   (`master-document.md`, "A part is a file of the project").
 - **A file the document uses** (a library, a citation style's file, a table's or a dataset's data) is fetched by every
   command that reads a document and by every page, and a command says so (below, "Every command reads a file named by
@@ -851,7 +851,7 @@ Enscribe does not rewrite one site's addresses into another's: the check holds f
 
 - A browser reads a file from another site only when that site allows it. This is the browser's rule, not Enscribe's
   to change. Raw files on GitHub are allowed; GitHub's own pages are not; many sites allow nothing. A live page or the
-  editor that fetches such a file shows the box of a file it could not load. A picture is not affected: a browser
+  editor that fetches such a file shows the page warning of a file it could not load. A picture is not affected: a browser
   shows a picture from any site.
 - A file behind a login is not fetched.
 - A file on the web can change or go away. Enscribe fetches it anew at each build, and keeps no copy between builds.
@@ -914,7 +914,7 @@ this axis is the *chrome* assets. **Inlined takes in the display assets too**, b
 everything is inside: fonts and KaTeX go into the shell's head, and the library of the hover previews
 (Popper, Tippy) comes out of the render, as it does in the pages `enscribe render` and `enscribe import`
 write (`hoverPreviewMode: 'inline'`, `interpreter.md` §10.2). The one exception is a diagram's library
-(Mermaid, abcjs), which still loads from the web; with no network it costs that diagram, with a mark that
+(Mermaid, abcjs), which still loads from the web; with no network it costs that diagram, with a page warning that
 says so, and nothing else on the page. **The build's line says the exception where it applies (#715):** a
 document with a diagram "needs no network, except to draw its diagrams"; one without "needs no network". A page that
 will fetch a file named by a web address when it is opened, because the build could not fetch it or what came back
@@ -982,7 +982,7 @@ chrome's corner, **View**, **Edit**, **Side by side**, the one in force filled i
 - **The page stays where the reader sees it.** Going between View and Side by side, the paragraph at the top of
   the window stays there. Edit shows no page; after it, the page comes back where it was, or at the section whose
   link was followed meanwhile, or at the top of another page or chapter opened meanwhile (`website.md`, "The
-  routing invariant", point 4).
+  routing invariant", point 3).
 - **View after a change is the reading render of the changed source**: the same numbers, references, links,
   arrows and lists at the sides, and the same included files. While the source stands alone nothing is
   rendered; the page is when it comes into sight. (One exception: on a live website with a light or dark

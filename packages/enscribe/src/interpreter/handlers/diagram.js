@@ -14,6 +14,7 @@
 // admitted here.
 
 import { extractFrameableChildren, renderFrameable, buildSourceDisclosure } from '../lib/frameable.js';
+import { readSettingBool } from '../lib/config-helpers.js';
 
 /**
  * Build a per-engine render handler. Every external diagram engine (mermaid,
@@ -21,7 +22,7 @@ import { extractFrameableChildren, renderFrameable, buildSourceDisclosure } from
  * carrying `class="<engine>"` (the renderer's DOM-scan convention) and
  * `data-enscribe-dsl="<engine>"` (the enscribe build-time contract), the source
  * verbatim inside, plus the optional title / caption from the frameable surface
- * (and a "See source" disclosure under `showSource`, #19). The engine string is
+ * (and a "See source" disclosure where the diagram's file sets `show-source`, #19). The engine string is
  * the only thing that varies, so one factory produces them all (#170 — this
  * replaced the byte-identical `mermaid.js` / `abc.js` handler modules).
  * Rendering happens external to enscribe — in the consumer's browser (the CDN
@@ -47,7 +48,9 @@ function makeEngineHandler(engine) {
     const pre = { type: 'element', tagName: 'pre', properties: wrapperProps, children: [{ type: 'text', value: source }] };
     // #19: the "See source" disclosure follows the diagram, and its figure when it has one, so that a figure's caption
     // is its last child (#894).
-    const withSource = (block) => (opts?.showSource ? { type: 'root', children: [block, buildSourceDisclosure(source)] } : block);
+    // `show-source` as the file the diagram is written in says it (readSettingBool; master-document.md, §<config>).
+    const shown = readSettingBool(opts?.file, 'show-source', node, false);
+    const withSource = (block) => (shown ? { type: 'root', children: [block, buildSourceDisclosure(source)] } : block);
     // As a drawing: no <figure> when there is no caption, title or number, only the <pre>; otherwise the <pre> stands in
     // a <figure> with them, and keeps its id (#894; frameable.md, "Figure-wrapped members").
     if (!(captionHast || titleHast || node.computedNumber != null)) return withSource(pre);
@@ -78,8 +81,8 @@ const ENGINE_HANDLERS = {
  * @param {object} node  - enscribeTag with tagname "diagram"; positional[0] is the engine
  * @param {object} [_vocab] - the vocabulary entry (unused; the host dispatches by engine)
  * @param {object} [opts]   - interpreter options; forwarded verbatim to the engine
- *                            handler so document-level switches like `showSource`
- *                            (#19) reach mermaid / abc.
+ *                            handler, whose run's file (`opts.file`) holds the
+ *                            settings, such as `show-source` (#19).
  * @returns {import('hast').Element|{type:'root',children:Array}}
  */
 export function diagramHandler(state, node, _vocab, opts) {

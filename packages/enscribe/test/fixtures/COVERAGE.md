@@ -210,7 +210,7 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 | `u` | blanket | generic-implicit | `sweep/swp-inline.emd` | 🟢 pass |
 | `var` | blanket | generic-implicit | `sweep/swp-inline.emd` | 🟢 pass |
 
-## RQ-FRM — Frameables
+## RQ-FRM — Exhibits
 
 **Predicates:** `RQ-FRM-M1`, `RQ-FRM-M2`, `RQ-FRM-M3`, `RQ-FRM-M4`, `RQ-FRM-M5`, `RQ-FRM-M6`, `RQ-FRM-M7`, `RQ-FRM-M8`, `RQ-FRM-M9`, `RQ-FRM-M10`, `RQ-FRM-M11`, `RQ-FRM-S1`, `RQ-FRM-S2`, `RQ-FRM-S3`, `RQ-FRM-S4`, `RQ-FRM-S5`, `RQ-FRM-S6`, `RQ-FRM-S7`, `RQ-FRM-S8`, `RQ-FRM-S9`
 

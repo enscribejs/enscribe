@@ -128,10 +128,11 @@ title, here "Method".
 To number headings, add <`<config +number-sections />`>. A reference to a heading then shows
 "section 1".
 
-A figure or a table with <`-numbered`> in its tag has no number either, and no title of its own. A
-reference to it shows a short blank with a line under it: a link to the figure with no words. A screen
-reader names the link by its kind, "figure". To give the link words, write them after a bar:
-<`<xref @fig:cost | the cost figure>`>.
+A figure or a table with <`-numbered`> in its tag has no number either. A reference to it shows its
+title, when it has one: <`<fig #fig:cup title="The cup" -numbered | A cup of tea.>`> is "The cup". With no
+title, a reference to it shows a short blank with a line under it: a link to the figure with no words. Its
+caption is no title. A screen reader names the link by its kind, "figure". To give the link words, write
+them after a bar: <`<xref @fig:cost | the cost figure>`>.
 
 <# When the label does not exist #>
 

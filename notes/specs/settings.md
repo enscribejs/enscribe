@@ -80,7 +80,7 @@ There are exactly two places a person changes display settings, and they are dif
   (Numbering, Table of contents, Citations & bibliography, Notes, Headings, Display / DSL / strict — the
   Display section, home of the original theme + variant controls, opens by default). The selection
   rule for which keys carry `gear`: a **consumed, document-scope display option representable as a
-  control** (boolean or a small value set). Free-text keys (`toc-title`,
+  control** (a switch or a small value set). Free-text keys (`toc-title`,
   `xref-prefix-*`), reserved keys (nothing reads them), and non-display keys (`quiet`,
   `heading-tags`, `parse-data-tables`) get no control; `strict-mode` is excluded because its
   registers-off effect cannot show in the live edit preview (the #451 guard skips the reparse on a
@@ -95,12 +95,12 @@ There are exactly two places a person changes display settings, and they are dif
 - **How it applies:** the control **rewrites the edited document's `<config>` tag** — the change is
   visible in the source pane (see-what-you-set), and the edit preview reflects it. Picking a
   control's **Default** removes the kwarg (the document falls back to its documented default); any
-  other pick writes the explicit value. A flag may be written with its sign (`+toc`, `-toc`) as well as `toc=true`, and
+  other pick writes the explicit value. A switch may be written with its sign (`+toc`, `-toc`) as well as `toc=true`, and
   the sign wins over `=` (`shorthand-syntax.md`, "Boolean argument naming"), so the rewrite takes out every form of the
   setting the `<config>` holds, a bare `toc` included, and writes the one value, with its sign (#977).
   The rewrite finds each form where the parse found it, and keeps no pattern of its own for where a value ends
   (#1099). The parse records each part of a tag with its place in the file (`source-constructs.md`): a setting's name
-  and value, a flag with its name, a bare word, and the tag's brackets. The rewrite changes the places of the setting's
+  and value, a switch with its name, a bare word, and the tag's brackets. The rewrite changes the places of the setting's
   forms and nothing else. The value is written by the one writer of a setting's value (`escape-rules-spec.md`,
   "Writing a value back"): bare where the grammar reads it back bare, else quoted. A setting the `<config>` does not
   hold goes after its last argument. Where two pieces meet that did not meet before, a space sets them apart, unless
@@ -116,7 +116,8 @@ There are exactly two places a person changes display settings, and they are dif
   generates from, so the two cannot drift; no external docs link is used (the shipped chrome knows
   no docs-site URL, and the options page has no per-key anchors).
 - **The unseen-master exception:** a book's live loop edits its per-chapter `<chapter src>` files, not
-  the master where `<config>` lives; a website's loop edits the current page, not the master. So the
+  the master where `<config>` lives (a `<config>` in a chapter's own file holds no setting, and is shown as typed:
+  `master-document.md`, §`<config>`); a website's loop edits the current page, not the master. So the
   book document tier is not offered in the per-chapter loop, and the website document tier edits the
   *current page* (see precedence below). This is also why the **Book navigation family and the
   website-scope master options (`sidebar`, `repo`, `editable`) have no gear controls**: the master

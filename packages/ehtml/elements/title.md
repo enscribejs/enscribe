@@ -117,10 +117,15 @@ One function gives these names (`nameWhereNeeded`, `packages/enscribe/src/core/n
 the tab's form of it), and every place that needs one asks it: a page's tab rendered alone, built or live, and a
 one-file copy's; a website's page tabs, its menu entries and its pages' names (a page's name is made from the first of
 these, its `<meta slug>` being the author's words for that place; `website.md`, "Page identity"); a book's lists of
-chapters and contents, its "previous" and "next" links, the link back to its cover and the cover's tab. Two places keep an order of their own until session
-29's plan reaches them: the words of a link to a website's page by its name (`site-links-once`), and the live site's
-tab, which is set once and follows no page. A name from it goes only where something cannot work
-without one; it never becomes a heading, a cover's title or the bar's words. An export whose format requires a title
+chapters and contents, its "previous" and "next" links, the link back to its cover and the cover's tab; the words of a
+link to a website's page by its name, with none of its own (`settlePageNames`); the live site's tab, which follows the
+page and the chapter the reader is on, as each built page's own does (`siteTab`, `bookPageTab`). A name from it goes only where something cannot work
+without one; it never becomes a heading, a cover's title or the bar's words. A reference is the one place with an order
+of its own (`xref.md`, "Labeled element that is not numbered"): its own words, then its target's number with the
+kind's word ("figure 3"), then what the target is called, then nothing, a blank link. The number comes first because a
+reference in running text reads so, in LaTeX (`\ref`) and in Quarto (`@fig-cup`) alike; and a target with no name is
+not named by its file or a fixed word, because, as Ariel ruled on 25 December 2026, "the object doesn't have a name,
+but can have a link". An export whose format requires a title
 keeps its format's own word (BITS's `<article-title>` says "Untitled"): that is the format's, not a name where needed.
 A tab names the page's title as the run
 that shows the page read it (`file.data.enscribeTitle`), so a title an include brings in, or one after a tag left open,

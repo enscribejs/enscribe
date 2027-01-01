@@ -35,7 +35,7 @@ paragraph open"). A block may begin right after the marker: `<li> > a quote` is 
 `- x` on a line of its own inside a `<list>` is (§"Item markers").
 
 **Where an item ends.** A line that begins with a marker starts the next item — a tag still
-open in the item's paragraph is unclosed there and flagged in its own item, as in a Markdown
+open in the item's paragraph is unclosed there and gets a page warning in its own item, as in a Markdown
 list item — unless a block begun in the item still owns its lines (a code fence, an HTML block,
 a nested `<list>`, a tag that begins its own line), whose line it then is.
 (Ruled 2026-12-12, #484: a forgotten `>` costs one item, not the rest of the list, and the two
@@ -47,7 +47,7 @@ shows every paragraph in `<p>`. This is the **tight/loose** content-model state 
 wrapping". The tree keeps an item's paragraphs as written; one function decides what is shown bare, and the page
 and the Pandoc export ask it. Nothing reads blank lines between items, or Markdown's
 `spread`: the same list written with and without blank lines gives one page. The space between items is the
-stylesheet's business (#631): a class on the list, not a flag or a setting.
+stylesheet's business (#631): a class on the list, not a switch or a setting.
 
 **What an author wrote is never dropped without a word.** What stands before a list's first item is said, and
 kept as written before the list. An item written with a bar, `<li | x>`, is an item like any other. A heading in an
@@ -71,9 +71,9 @@ written (a marker as its sign, `<li | …>` as typed), as a tag that cannot stan
   is bulleted, and the run says so; a letter or numeral HTML's `type` gives an `<ol>` (`a`, `A`, `i`, `I`, `1`) is the
   marker's style in Enscribe, and the message names the `marker=` to write (`<list type=a>`: `marker=lower-alpha`).
 - `marker=` sets CSS `list-style-type`, passed straight through (decimal, lower-roman,
-  upper-alpha, disc, …); its values are on the list's page in the vocabulary (`list.md`). `start=N` and the flag
-  `reversed` on ordered lists. Unknown marker → default + flag.
-- The writer of the source writes the list back from the tag: its kind's word `ordered`, its flag `+reversed` (#230),
+  upper-alpha, disc, …); its values are on the list's page in the vocabulary (`list.md`). `start=N` and the switch
+  `reversed` on ordered lists. Unknown marker → default + run warning.
+- The writer of the source writes the list back from the tag: its kind's word `ordered`, its switch `+reversed` (#230),
   its settings, and each item after its marker.
 
 ## Nesting
@@ -92,5 +92,5 @@ with its `<li>` as an HTML element, not the shorthand's list (#886, item 2; `eht
 
 ## Strict-mode
 - `off`: `<li>`, `<->`/`<*>`, and `-`/`*` all author.
-- `sigil`: `<li>` and `<->`/`<*>`; markdown off + flagged.
-- `canonical`: only `<li>`; sigil + markdown off + flagged.
+- `sigil`: `<li>` and `<->`/`<*>`; markdown off + page warnings.
+- `canonical`: only `<li>`; sigil + markdown off + page warnings.

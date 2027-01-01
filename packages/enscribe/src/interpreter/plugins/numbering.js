@@ -47,10 +47,12 @@ import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_NUMBERING_PENDING, ENSCRIBE_COUNTER_RESET_SCOPE } from '../../core/file-data-keys.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
-import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '../lib/section-kinds.js';   // #506: the title rule's reader
+import { SECTION_TAGNAMES, findTitleNode, isTitledList, titleTextOf } from '../lib/section-kinds.js';   // #506: the title rule's reader
+import { exhibitTitleOf } from '../lib/frameable.js';
+import { statementNameOf, STATEMENTS } from '../handlers/theorem.js';
 import { isBodyBookPart, PART_DIVISION_TYPE } from '../lib/book-regions.js';
 import { DEFAULT_PREFIXES } from '../../core/xref-prefixes.js';
-import { resolveConfigEnum, readConfigBool } from '../lib/config-helpers.js';
+import { resolveConfigEnum, readSettingBool, settingAt } from '../lib/config-helpers.js';
 import { buildNoteRegistration } from './notes.js';
 
 // Maps the canonical post-gate tagname to the registry type used for display
@@ -169,6 +171,7 @@ export const CONFIG_KEY = Object.freeze({
  *
  * @param {Array} treeChildren — root.children
  * @param {Map|null} config
+ * @param {object} file — the run's file: the default follows the document's `number-sections` (settingAt)
  * @returns {string} 'none' | 'chapter' | 'section'
  */
 // counter-reset-scope: none|chapter|section; default chapter for books, none otherwise.
@@ -181,8 +184,8 @@ export const CONFIG_KEY = Object.freeze({
 // "Figure 1.1" against a chapter number that no longer renders. An explicit <config counter-reset-scope=…>
 // still wins (an author can force chaptered floats); only the DEFAULT follows the heading scheme.
 const COUNTER_RESET_SCOPES = new Set(['none', 'chapter', 'section']);
-function resolveCounterResetScope(treeChildren, config) {
-  const bookDefault = resolveNumberSections(treeChildren, config) ? 'chapter' : 'none';
+function resolveCounterResetScope(treeChildren, config, file) {
+  const bookDefault = resolveNumberSections(file) ? 'chapter' : 'none';
   return resolveConfigEnum(treeChildren, config, 'counter-reset-scope', COUNTER_RESET_SCOPES, bookDefault, 'none');
 }
 
@@ -209,15 +212,16 @@ export function enscribeNumbering() {
         // The one rule (§3.7; #836): the element's own flag, then the document's setting for its
         // kind, then its label.
         const labelled = Boolean(node.id);
-        const numbered = readBoolKwarg(node, 'numbered', config, configKey, labelled);
+        const numbered = readBoolKwarg(node, 'numbered', file, configKey, labelled);
         // An element with no number and no label is not registered: nothing could refer to it.
         if (!numbered && !labelled) {
           return;
         }
+        // What the target is called, where it has a name: a reference to it with no words and no number says it (#1123).
         const entry = registry.assign(
           registryType,
           node.id || null,
-          { numbered, data: {}, node },
+          { numbered, data: namedData(node), node },
         );
         node.registryType = registryType;  // used by compile-time handlers
         // computedNumber is set later by fillNumbering(), after numberRegistry() runs.
@@ -227,11 +231,11 @@ export function enscribeNumbering() {
 
     // Visitors for section types. Sections are registered with numbered: false —
     // they become findable by label for <xref #sec:...> but are not sequentially
-    // numbered through the registry (AUD-09 fix, sections only). The title is stored so a `<xref>` to an
-    // UNnumbered section renders the section's title rather than its id-tail (#246/core).
+    // numbered through the registry (AUD-09 fix, sections only). Its title is kept (targetNameOf), so a `<xref>` to an
+    // UNnumbered section says the section's title (#246/core).
     for (const tagname of SECTION_TAGNAMES) {
       visitors.set(tagname, (node) => {
-        registry.assign('section', node.id || null, { numbered: false, data: { title: structuralTitleText(node) }, node });
+        registry.assign('section', node.id || null, { numbered: false, data: namedData(node), node });
       });
     }
 
@@ -241,7 +245,7 @@ export function enscribeNumbering() {
     // (#57 Layer 2) stamps the chapter/appendix number onto this same entry. This is the one place a
     // book-part is registered: stampSection registers nothing (#505).
     visitors.set('book-part', (node) => {
-      registry.assign('book-part', node.id || null, { numbered: false, data: { title: structuralTitleText(node) }, node });
+      registry.assign('book-part', node.id || null, { numbered: false, data: namedData(node), node });
     });
 
     // Visitor for code-block nodes (canonical tagname 'code-block'; the gate
@@ -261,11 +265,10 @@ export function enscribeNumbering() {
 
     // A glossary entry with an id (#794; interpreter.md, "Glossary entry registration"): findable by its label, as a
     // code block is, so <xref @term:otter> resolves into it (glossary-entry.md, "Cross-referencing"). Not numbered. Its
-    // term is its name, as a section's title is (reply 29-91), so a reference to it prints the term, by the rule for a
-    // target with a title; an empty term leaves the label's tail.
+    // term is its name, as a section's title is (reply 29-91; targetNameOf), so a reference to it prints the term; an
+    // empty term gives a blank link (#843).
     visitors.set('glossary-entry', (node) => {
-      const term = (Array.isArray(node.content) ? node.content : []).find((n) => isEnscribeTag(n, 'dt'));
-      if (node.id) registry.assign('glossary-entry', node.id, { numbered: false, data: { title: plainWords(term?.content ?? []) }, node });
+      if (node.id) registry.assign('glossary-entry', node.id, { numbered: false, data: namedData(node), node });
     });
 
     // Phase 4 slice 4a (2026-05-29): for books / scoped documents, use a
@@ -283,7 +286,7 @@ export function enscribeNumbering() {
     // notes must not acquire — so a scoped document keeps notes' own discover
     // walk, exactly as before the merge. (Both walks reach a table's cells, #475.)
     const notes = buildNoteRegistration(file);
-    const scope = resolveCounterResetScope(tree.children, config);
+    const scope = resolveCounterResetScope(tree.children, config, file);
     if (scope === 'none') {
       const merged = new Map([...notes.visitors, ...visitors]);
       if (merged.size !== notes.visitors.size + visitors.size) {
@@ -506,14 +509,35 @@ function findRegionChild(node, tagname) {
   return structuralChildren(node).find((c) => isEnscribeTag(c, tagname)) ?? null;
 }
 
-/** A section / book-part's title text, or null — the cross-reference label when the heading is unnumbered
- *  (#246/core: numbering is opt-in, so a `<xref>` to an unnumbered heading shows its title). */
-function structuralTitleText(node) {
-  const title = findTitleNode(node);
-  if (!title) return null;
-  const text = plainWords(title);
-  return text || null;
+/** The statements (theorem.js), whose name is their `<name>`. */
+const STATEMENT_TAGS = new Set(STATEMENTS.map((s) => s.kind));
+
+/**
+ * What a registered target is called, where it has a name, in plain words, each kind's by the finder of its own: a
+ * heading's title (a section's, a book part's: titleTextOf, the title rule's reader), a glossary entry's term (its
+ * `<dt>`), a statement's name (statementNameOf), an exhibit's title, `title=` (exhibitTitleOf). '' for a target with
+ * none: a formula, a code listing, an exhibit with only a caption (a caption is no name). A reference to the target
+ * with no words and no number says it, else it is a blank link (#843); it reads it from the target's entry, on the
+ * target's page and on any other (computeXrefText; harvestXrefRegistry). Ariel, 31 December 2026: "Should a tag with
+ * no words always show what its target is called, where the target has a name?" "Yes" (#1123).
+ * @param {object} node - a registered target's node
+ * @returns {string}
+ */
+function targetNameOf(node) {
+  if (SECTION_TAG_SET.has(node.tagname) || node.tagname === 'book-part') return titleTextOf(node);
+  if (node.tagname === 'glossary-entry') {
+    return plainWords((Array.isArray(node.content) ? node.content : []).find((n) => isEnscribeTag(n, 'dt'))?.content ?? []);
+  }
+  const named = STATEMENT_TAGS.has(node.tagname) ? statementNameOf(node) : exhibitTitleOf(node);
+  return named ? plainWords(named) : '';
 }
+
+/** A registered target's data: what it is called (`title`), where it has a name (targetNameOf). */
+function namedData(node) {
+  const title = targetNameOf(node);
+  return title ? { title } : {};
+}
+
 
 /**
  * Resolve whether section/heading numbering is on. **Default OFF for every document type**
@@ -528,8 +552,8 @@ function structuralTitleText(node) {
  * master `<config>` threading into the page pass — the tracked follow-on — so a website's pages are
  * unnumbered until each page asks for numbers.)
  */
-function resolveNumberSections(treeChildren, config) {
-  return readConfigBool(config, 'number-sections', false);
+function resolveNumberSections(file) {
+  return readSettingBool(file, 'number-sections', null, false);
 }
 
 /**
@@ -539,8 +563,8 @@ function resolveNumberSections(treeChildren, config) {
  * listed, or listed but not numbered. For a book the chapter/appendix heading is level 1
  * and its sections level 2 (so number-depth=2 numbers chapters + their direct sections).
  */
-function resolveNumberDepth(config) {
-  const n = parseInt(config?.get?.('number-depth'), 10);
+function resolveNumberDepth(file) {
+  const n = parseInt(settingAt(file, 'number-depth'), 10);
   return Number.isFinite(n) && n >= 0 ? n : Infinity;
 }
 
@@ -599,9 +623,9 @@ function numberSectionLevel(nodes, prefix, registry, maxDepth = Infinity, level 
  */
 export function numberSections(tree, file) {
   const config = file?.data?.[ENSCRIBE_CONFIG] ?? null;
-  if (!resolveNumberSections(tree.children, config)) return;
+  if (!resolveNumberSections(file)) return;
   const registry = ensureRegistry(file);
-  const maxDepth = resolveNumberDepth(config); // #218: deepest numbered level; default Infinity (all).
+  const maxDepth = resolveNumberDepth(file); // #218: deepest numbered level; default Infinity (all).
 
   const docRoot = (tree.children ?? []).find(
     (c) => isEnscribeTag(c, 'article') || isEnscribeTag(c, 'book'),
@@ -640,7 +664,7 @@ export function numberSections(tree, file) {
         if (!isEnscribeTag(part, 'book-part')) continue;
         if ((part.kwargs?.type ?? 'other') !== 'appendix') continue;
         if (part.booleans?.numbered === false) continue; // #218/#230: -numbered — no letter, no advance.
-        const letter = String.fromCharCode(65 + appendixIdx); // A, B, C, …
+        const letter = appendixLetter(appendixIdx);
         appendixIdx += 1;
         numberBookPart(part, letter);
       }
@@ -686,7 +710,7 @@ function bookPartNumbers(book) {
   }
   let appendices = 0;
   for (const part of bookParts(findRegionChild(book, 'book-back'))) {
-    if ((part.kwargs?.type ?? 'other') === 'appendix' && counted(part)) numbers.set(part, String.fromCharCode(65 + appendices++)); // A, B, …
+    if ((part.kwargs?.type ?? 'other') === 'appendix' && counted(part)) numbers.set(part, appendixLetter(appendices++));
   }
   return numbers;
 }
@@ -701,6 +725,15 @@ function isPartDivision(node) {
 function partWord(config) {
   const word = String(config?.get?.('xref-prefix-part') || DEFAULT_PREFIXES.part);
   return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+/**
+ * An appendix's letter, by its place among the appendices from 0: A, B, C, as LaTeX's `\appendix` letters them. The
+ * letters run to Z, the 26th. A 27th appendix gets the character after Z, `[`: no author writes 27 appendices, so it
+ * gets a line on the page Known rough edges, not a fix (Ariel, 28 December: a rare combination is not supported).
+ */
+function appendixLetter(index) {
+  return String.fromCharCode('A'.charCodeAt(0) + index);
 }
 
 /** A positive whole number in Roman numerals, as LaTeX's `\part` numbers: 1 → "I", 4 → "IV", 14 → "XIV". */

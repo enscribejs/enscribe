@@ -3,7 +3,8 @@
  *
  * Attaches Tippy.js tooltips to:
  *   - <sup data-note-id="..."> note markers (showing note content)
- *   - <a class="xref" href="#..."> cross-reference links (showing the target element)
+ *   - <a class="xref" href="#..."> cross-reference links (showing the target element); a link to a place on another
+ *     page of the site, that page read the first time the reader points at it (a served page only)
  *   - <cite class="cite" data-keys="..."> citation markers (showing bib entries)
  *
  * Each preview reads its target when it is shown, not when the page starts: a diagram is drawn later
@@ -96,6 +97,26 @@
     return clone.outerHTML;
   }
 
+  // The widest a preview may be, in pixels, by what it shows: a box over the text no wider than about one line of
+  // reading text (45 to 75 characters, the measure typographers give a line) where it holds words that wrap (a note, a
+  // citation's reference, a figure's caption), and wider where what it holds does not wrap (a displayed formula, a
+  // table). The values were set by eye against the default theme's body size.
+  var PREVIEW_WIDTH = {
+    note: 400,       // a note's words
+    citation: 500,   // a citation's reference
+    target: 420,     // what a cross-reference leads to: a heading, a figure's caption, a statement
+    formula: 500,    // a displayed formula, which does not wrap
+    table: 600,      // a table, whose columns do not wrap
+  };
+
+  /** The widest a cross-reference's preview may be, by what it leads to (PREVIEW_WIDTH): on this page or another. */
+  function targetWidth(targetEl) {
+    var t = targetEl.tagName.toLowerCase();
+    if (t === 'display-math') return PREVIEW_WIDTH.formula;
+    if (t === 'table') return PREVIEW_WIDTH.table;
+    return PREVIEW_WIDTH.target;
+  }
+
   /**
    * Attach a Tippy tooltip to a note marker <sup> element.
    *
@@ -112,7 +133,7 @@
       interactive: true,
       placement: 'top',
       theme: 'light-border',
-      maxWidth: 400,
+      maxWidth: PREVIEW_WIDTH.note,
       appendTo: document.body,
     });
   }
@@ -135,12 +156,7 @@
     if (!targetEl) return;
     var content = getXrefTargetContent(targetEl);
     if (!content) return;
-    var maxWidth = (function() {
-      var t = targetEl.tagName.toLowerCase();
-      if (t === 'display-math') return 500;
-      if (t === 'table') return 600;
-      return 420;
-    })();
+    var maxWidth = targetWidth(targetEl);
     tippy(linkEl, {
       content: content,
       onShow: function (tip) { tip.setContent(getXrefTargetContent(targetEl)); },
@@ -151,6 +167,93 @@
       maxWidth: maxWidth,
       appendTo: document.body,
     });
+  }
+
+  /**
+   * A place on another page of the site (interpreter.md §10.2, "A place on another page"): the page is read the first
+   * time the reader points at a reference to it, as Quarto's preview of a place in another chapter is, and each page
+   * once. The place's element is brought into this page, and its links and files point where they did on its own page.
+   * Resolves to null where the page cannot be read or holds no such place.
+   *
+   * @param {URL} url  The reference's address: another page of this site, with the place's id after `#`.
+   * @returns {Promise<Element|null>}
+   */
+  var pagesRead = {};
+  function placeOnPage(url) {
+    var page = url.href.split('#')[0];
+    if (!pagesRead[page]) {
+      pagesRead[page] = fetch(page)
+        .then(function (r) { return r.ok ? r.text() : null; })
+        .then(function (text) { return text == null ? null : new DOMParser().parseFromString(text, 'text/html'); })
+        .catch(function () { return null; });
+    }
+    var id = url.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch (e) { /* an id with a stray % stands as written */ }
+    return pagesRead[page].then(function (doc) {
+      var found = doc && doc.getElementById(id);
+      if (!found) return null;
+      var el = document.importNode(found, true);
+      [el].concat(Array.prototype.slice.call(el.querySelectorAll('[src], [href]'))).forEach(function (n) {
+        ['src', 'href'].forEach(function (name) {
+          var value = n.getAttribute(name);
+          if (value != null) n.setAttribute(name, new URL(value, page).href);
+        });
+      });
+      return el;
+    });
+  }
+
+  /**
+   * Attach a Tippy tooltip to a reference to a place on another page. The place is read when the reader first points at
+   * the reference or moves to it with the keyboard (Tippy's own trigger), and shown then if the reader is still there,
+   * and at once after that.
+   *
+   * @param {Element} linkEl  The <a class="xref"> element.
+   * @param {URL} url  Its address (placeOnPage).
+   */
+  function attachPageXrefTooltip(linkEl, url) {
+    var there = false;
+    var asked = false;
+    tippy(linkEl, {
+      content: '',
+      onShow: function (instance) { return !!instance.props.content; },   // only once the place is read
+      onTrigger: function (instance) {
+        there = true;
+        if (asked) return;
+        asked = true;
+        placeOnPage(url).then(function (el) {
+          var content = el ? getXrefTargetContent(el) : '';
+          if (!content) return;
+          instance.setProps({ maxWidth: targetWidth(el) });
+          instance.setContent(content);
+          if (there) instance.show();
+        }).catch(function () { /* no preview: the reference stays a link */ });
+      },
+      onUntrigger: function () { there = false; },
+      allowHTML: true,
+      interactive: false,
+      placement: 'top',
+      theme: 'light-border',
+      maxWidth: PREVIEW_WIDTH.target,
+      appendTo: document.body,
+    });
+  }
+
+  /**
+   * A reference's place: on this page (`#id`), on another page of this site (attachPageXrefTooltip), or none to preview:
+   * a page opened from the disk fetches nothing, a link to another site is not followed, and a link to this page's own
+   * file with another query (a live book's chapter, `?chapter=…#…`) is no page to fetch.
+   *
+   * @param {Element} linkEl  The <a class="xref"> element.
+   */
+  function attachAnyXrefTooltip(linkEl) {
+    var href = linkEl.getAttribute('href') || '';
+    if (href.charAt(0) === '#') { attachXrefTooltip(linkEl); return; }
+    if (linkEl.getAttribute('data-no-preview') === 'true' || location.protocol === 'file:') return;
+    var url;
+    try { url = new URL(linkEl.href); } catch (e) { return; }   // the link's address as the browser follows it
+    if (url.origin !== location.origin || !url.hash || url.pathname === location.pathname) return;
+    attachPageXrefTooltip(linkEl, url);
   }
 
   /**
@@ -202,14 +305,14 @@
       interactive: true,
       placement: 'top',
       theme: 'light-border',
-      maxWidth: 500,
+      maxWidth: PREVIEW_WIDTH.citation,
       appendTo: document.body,
     });
   }
 
   function init() {
     document.querySelectorAll('sup[data-note-id]').forEach(attachNoteTooltip);
-    document.querySelectorAll('a.xref[href^="#"]').forEach(attachXrefTooltip);
+    document.querySelectorAll('a.xref[href]').forEach(attachAnyXrefTooltip);
     document.querySelectorAll('cite.cite').forEach(attachCiteTooltip);
   }
 

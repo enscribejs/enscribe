@@ -17,7 +17,7 @@
 // page now keeps BOOK numbering on both surfaces. There is now ONE composition path, no flatten.
 
 import { escapeHtmlAttr } from '../core/escape-html.js';
-import { nameWhereNeeded } from '../core/name-where-needed.js';
+import { nameWhereNeeded, NO_FILE_TAB } from '../core/name-where-needed.js';
 import { composeRel, fileStem } from '../core/paths.js';
 import { ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { slugifyPage, titleName, tooLongForAName, uniqueId, wordsInASentence } from '../interpreter/lib/slugs.js';
@@ -183,6 +183,30 @@ const nameWritten = (fixed, name) => `its <meta slug="${fixed}"> gives the name 
   + `digits, with a hyphen between words. Link to the page as <a ${name}>.`;
 
 /**
+ * A website page's name in its tab, where a name is needed (title.md, "Names where they are needed"; reply 97): the title
+ * the page shows (`title`: its run's, or a book's page's tab, bookPageTab), else its menu label, else its own file's
+ * name; never empty, so a tab never begins with " — ". The built site and the live site ask it.
+ * @param {string} title
+ * @param {object} page - the page's menu entry
+ * @returns {string}
+ */
+export const pageTabName = (title, page) => nameWhereNeeded({ title, other: page.title, file: page.src, fixed: NO_FILE_TAB });
+
+/**
+ * A website page's tab (website.md, "Page head metadata"): the page's name, then the site's name; the home page's is the
+ * site's name, else the page's. The built page's `<title>`, and the live site's tab as the reader moves from page to page
+ * and from chapter to chapter (book-navigation.md, "One maker of a book's pages, built and live").
+ * @param {string} name - the page's name in its tab (pageTabName)
+ * @param {string|undefined} siteTitle - the site's main file's title
+ * @param {boolean} home - the page shown is the home page (a home book's cover only)
+ * @returns {string}
+ */
+export const siteTab = (name, siteTitle, home) => (home ? siteTitle || name : !siteTitle || name === siteTitle ? name : `${name} — ${siteTitle}`);
+
+/** The tab of the live site's "page not found" view, before the site's name. */
+export const NOT_FOUND_TAB = 'Page not found';
+
+/**
  * The name a page's own file is built at, without `.html` (spec-internal-links.md, "Output URLs"): the home page's
  * `index`, another's its main file's name (`thesis` for `thesis.emd`, `index` for `guide/index.emd`). A book's cover
  * stands there, so none of its chapters takes the name, in either phase of either site (#1125).
@@ -192,17 +216,13 @@ const nameWritten = (fixed, name) => `its <meta slug="${fixed}"> gives the name 
  */
 export const pageFileStem = (main, home) => (home ? 'index' : fileStem(main));
 
-// #404 routing invariant, point 3: a link whose target page is not among the emitted pages routes to
-// ONE graceful not-found view — "the same view the `?page=` router already has for unknown pages." The
-// slug both surfaces emit the not-found page at (dir-per-page on the static build; the live SPA renders
-// it inline for an unknown `?page=`/`?chapter=` route).
+// The name of the site's "page not found" view, which no page takes, on both sites (website.md, "The name `not-found` is
+// the site's"; #1124): the live router shows the view for an address no page has (`?page=`, `?chapter=`).
 export const NOT_FOUND_SLUG = 'not-found';
 
-/** The shared not-found VIEW BODY — the single graceful landing both surfaces render (routing
- *  invariant point 3: "the same view"). `label` names what was not found (a page slug, a chapter
- *  stem, or a cross-page target); `homeHref` links back to a real page. The static build and the
- *  live SPA pass their own `homeHref` (a depth-relative path URL vs a `?page=` route) — the one
- *  output difference website.md allows between the surfaces. NOT a silent redirect, NOT a blank shell. */
+/** The not-found VIEW BODY — the graceful landing the live routers show for an address no page or chapter has (website.md,
+ *  "The routing invariant"). `label` names what was not found (a page slug, a chapter stem); `homeHref` links back to a
+ *  real page. NOT a silent redirect, NOT a blank shell. */
 export function notFoundViewHtml(label, homeHref) {
   return (
     `<div class="enscribe-website-notfound"><p>Page not found: <code>${esc(label)}</code>.</p>` +
@@ -227,8 +247,7 @@ export function pageErrorViewHtml(label, reason, homeHref) {
 }
 
 /** The not-found view for an unknown `?page=` slug — the live SPA's router renders it (with a
- *  `{ homeSlug }` model, homePage's) when `?page=` names no known page. Delegates to the shared body so the
- *  static build emits byte-identical markup. */
+ *  `{ homeSlug }` model, homePage's) when `?page=` names no known page, with the shared body (notFoundViewHtml). */
 export function renderNotFoundView(slug, model) {
   const home = model.homeSlug;
   return notFoundViewHtml(slug, home ? `?page=${home}` : '');

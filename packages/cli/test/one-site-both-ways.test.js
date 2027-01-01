@@ -162,6 +162,27 @@ const SITES = [
     home: 'See <xref @fig:cup> and <xref @fig:plain>.',
     xrefWords: { 'fig:cup': 'The cup', 'fig:plain': '\u00a0'.repeat(6) },
   },
+  // Step 4: a book's page (`bookPage`): its rails and its arrows, the same on the built chapter page and the live view
+  // of that chapter, addresses apart; and its tab, the chapter's, framed by the site's name, on both.
+  {
+    name: "a book's page, its rails and its tab",
+    files: { 'guide.emd': '<meta type=book>\n<title | A guide>\n</meta>\n\n<chapter | Opening>\n\n<# A section #>\n\nWords of the opening chapter.\n\n<chapter | Closing>\n\nWords of the closing chapter.\n' },
+    nav: [['guide.emd', 'Guide']],
+    names: { 'home.emd': 'home', 'guide.emd': 'a-guide' },
+    nowhere: [],
+    named: [],
+    bookPage: { book: 'a-guide', chapter: 'opening', file: 'opening.html', tab: 'Opening — A guide — A site', navs: true },
+  },
+  {
+    name: 'a book with the combined nav and no chapter nav',
+    files: { 'notes.emd': '<meta type=book>\n<title | Notes>\n</meta>\n\n<config +combined-nav -chapter-nav />\n\n<chapter | One>\n\nWords of the first note.\n\n<chapter | Two>\n\nWords of the second note.\n' },
+    nav: [['notes.emd', 'Notes']],
+    names: { 'home.emd': 'home', 'notes.emd': 'notes' },
+    nowhere: [],
+    named: [],
+    // With combined-nav, chapter-nav=false shows no nav at all (book-navigation.md, "The combined expanding nav").
+    bookPage: { book: 'notes', chapter: 'one', file: 'one.html', tab: 'One — Notes — A site', navs: false },
+  },
   {
     name: 'a book kept in its own file whose chapter shares its name (#1125)',
     files: {
@@ -283,6 +304,14 @@ function linesOfKind(said, source) {
 }
 const nameLines = (said) => linesOfKind(said, 'page-name');
 
+/** A book's page's rails and arrows, each as written with its addresses taken out (each surface writes its own). */
+const bookNavsOf = (doc) => [...doc.querySelectorAll('nav.enscribe-toc, nav.enscribe-onthispage, nav.enscribe-chapter-nav, nav.enscribe-chapter-arrows')]
+  .map((nav) => {
+    const copy = nav.cloneNode(true);
+    for (const link of copy.querySelectorAll('[href]')) link.removeAttribute('href');
+    return copy.outerHTML.replace(/\s+/g, ' ');
+  });
+
 /** The pages a folder holds, by their paths in it. */
 const pagesIn = (dir) => { const out = []; (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html')) out.push(relative(dir, p)); } })(dir); return out.sort(); };
 
@@ -341,6 +370,10 @@ async function surfaces(site) {
   const targets = (site.xrefs ?? []).map((x) => x.target);
   const builtHome = new JSDOM(readFileSync(join(builtDir, 'index.html'), 'utf8')).window.document;
   const worded = Object.keys(site.xrefWords ?? {});
+  if (site.bookPage) {
+    const doc = new JSDOM(readFileSync(join(builtDir, site.bookPage.file), 'utf8')).window.document;
+    Object.assign(out['built index.html'], { bookNavs: bookNavsOf(doc), bookTab: doc.title });   // the chapter's page, read here
+  }
   Object.assign(out['built index.html'], {
     words: xrefWordsOf(builtHome, worded),
     names: nameLinks(builtHome, names, (href) => builtFileOf(href).file),
@@ -418,6 +451,13 @@ async function surfaces(site) {
     }
     // A book's chapter shown: what the live site says then.
     if (site.bookLinked) out.live.bookSaid = (await mountAt(`?page=${site.bookLinked.book}&chapter=${site.bookLinked.chapter}`, () => null)).said;
+    // A book's page shown at a chapter: its rails and arrows, and the browser's tab.
+    if (site.bookPage) {
+      const { got: page } = await mountAt(`?page=${site.bookPage.book}&chapter=${site.bookPage.chapter}`, (doc) => ({ navs: bookNavsOf(doc), tab: doc.title }));
+      // And at a chapter it does not have: the live book's "not found" view names itself in the tab too.
+      const { got: missing } = await mountAt(`?page=${site.bookPage.book}&chapter=no-such-chapter`, (doc) => doc.title);
+      Object.assign(out.live, { bookNavs: page.navs, bookTab: page.tab, missingTab: missing });
+    }
   }
   return out;
 }
@@ -523,6 +563,24 @@ const ASPECTS = [
           if (said.includes(old)) faults.push(`${surface} still says "${old}"`);
         }
       }
+      return faults;
+    },
+  },
+  {
+    name: "a book's page",
+    check(site, got) {
+      if (!site.bookPage) return [];
+      const faults = [];
+      const { tab, navs } = site.bookPage;
+      const built = got['built index.html'];
+      if (JSON.stringify(built.bookNavs) !== JSON.stringify(got.live.bookNavs)) {
+        faults.push(`its rails and arrows differ, addresses apart:\n  built: ${built.bookNavs.join('\n         ')}\n  live:  ${got.live.bookNavs.join('\n         ')}`);
+      }
+      const rails = (list) => list.filter((n) => /enscribe-toc|enscribe-onthispage/.test(n)).length;
+      if (!navs && (rails(built.bookNavs) || rails(got.live.bookNavs))) faults.push(`built shows ${rails(built.bookNavs)} rails and live ${rails(got.live.bookNavs)}, where it shows none`);
+      if (navs && !rails(built.bookNavs)) faults.push('the built page shows no rail');
+      for (const [surface, seen] of [['built', built.bookTab], ['live', got.live.bookTab]]) if (seen !== tab) faults.push(`${surface}'s tab says ${JSON.stringify(seen)}, not ${JSON.stringify(tab)}`);
+      if (got.live.missingTab !== 'Page not found — A site') faults.push(`live, at a chapter the book does not have, the tab says ${JSON.stringify(got.live.missingTab)}, not "Page not found — A site"`);
       return faults;
     },
   },

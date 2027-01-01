@@ -103,7 +103,7 @@ Build-time and render-time configuration for the document. Holds settings that a
 
 This is parallel to how RMarkdown and Quarto put YAML frontmatter at the top of a document containing both descriptive metadata (`title:`, `author:`) and operational configuration (`output:`, `bibliography:`). Enscribe splits these into separate elements (`<meta>` for descriptive, `<config>` for operational) to keep responsibilities clear.
 
-The element is processed during a discovery pass before body rendering. This means configuration declared anywhere in the document is available everywhere, except across the edge of a `<minipage>` (see [`<minipage>`](minipage.md)).
+The element is processed during a discovery pass before body rendering. This means configuration declared anywhere in the document is available everywhere, except across the edge of a `<minipage>` (see [`<minipage>`](minipage.md)). A document's settings are its main file's: a `<config>` in a chapter's or a section's own file holds no setting, and is shown as typed where it stands, with a warning (`notes/specs/master-document.md`, §`<config>`).
 
 ## What goes in `<config>`
 
@@ -181,9 +181,8 @@ Configuration declared anywhere — front, back, or in the middle of the body �
 
 A document can have multiple `<config>` blocks. They are merged. Later declarations override earlier ones for the same setting. This allows:
 
-- Default configuration at the document level, with overrides for specific sections.
 - Configuration spread across the document for organizational reasons.
-- Modular configuration when content is composed from multiple sources.
+- Modular configuration when content is composed from multiple sources: a file brought in with `<include>` in the main file adds its settings, as if typed there.
 
 For most documents, a single `<config>` block at the back is the cleanest pattern.
 

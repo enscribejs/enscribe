@@ -62,6 +62,15 @@ export function placementPlaceholderHandler(_state, node) {
   };
 }
 
+// `__shown-as-typed` handler: a tag that has no meaning where it stands, shown as its characters (Ariel, 31 December
+// 2026: "Tags are printed in plain text possibly with a warning."), as a paragraph of plain text. `data.verbatim`: smart
+// typography leaves its characters as typed, as it leaves an item's `<li>` (li.js). Assembly makes it, for a <config> in
+// a part's own file (master-document.md, §<config>), and says its run warning.
+export function shownAsTypedHandler(_state, node) {
+  const typed = (node.content ?? []).map((n) => n.value ?? '').join('');
+  return { type: 'element', tagName: 'p', properties: {}, children: [{ type: 'text', value: typed, data: { verbatim: true } }] };
+}
+
 // `__strict-child-override` handler (#460) — strict-mode is DOCUMENT-WIDE: a multi-file child cannot
 // override the master's <config strict-mode>. When a child declares its own, the master's setting still
 // governs (a child cannot override), and this visible flag marks the ignored declaration where it stood

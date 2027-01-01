@@ -238,7 +238,7 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
     document: { [LT]: [makeItemContainer({ sigils }), box], [HORIZONTAL_TAB]: [indentedContainer], [VIRTUAL_SPACE]: [indentedContainer], [SPACE]: [indentedContainer], null: [recordDocument] },
     flow: { [LT]: [closingLine, typedFlow, ...flowConstructs], [HASH_CODE]: [typedFlow], null: [heldParagraph.firstLineHeld, heldParagraph.anywhere] },
     text: {
-      [LT]: [makeTypedTagText({ places, reading }), ...textConstructs],
+      [LT]: [makeTypedTagText({ places, reading, sigils }), ...textConstructs],
       [HASH_CODE]: [makeTypedHeadingText({ places, reading })],
       // `^{}` / `_{}` sup/sub shortcuts stay live in EVERY mode (incl. canonical):
       // they are TeX shortcuts, not part of the sigil register (#36 design call).

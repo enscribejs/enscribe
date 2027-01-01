@@ -661,7 +661,7 @@ function whyTyped(self, reading, places, written, closer, offset, onLine, inLine
  * is words. The construct takes its `<` and its name, which then read as typed, and marks them for the warning; Markdown's
  * HTML, tried after it, does not read them as HTML.
  */
-export function makeTypedTagText({ places, reading }) {
+export function makeTypedTagText({ places, reading, sigils = true }) {
   return { name: 'enscribeTypedTagText', tokenize }
   function tokenize(effects, ok, nok) {
     const self = this
@@ -681,7 +681,8 @@ export function makeTypedTagText({ places, reading }) {
     }
     function afterLt(code) {
       if (code === SLASH && !closer) { closer = true; effects.consume(code); return afterLt }
-      if (code === HASH && !closer) { sign++; effects.consume(code); return hashes }
+      // A heading sign, where the signs are read (in a strict mode that turns them off, `<#` is words by the mode).
+      if (code === HASH && !closer && sigils) { sign++; effects.consume(code); return hashes }
       if (!isAsciiAlpha(code)) return nok(code)
       name.push(code)
       effects.consume(code)

@@ -109,6 +109,11 @@ export function run() {
     assert.ok(!got.html.includes('<tag-error>'), 'no mark');
     assert.ok(got.warnings.includes('1:7 section — not read in a line of text; shown as typed.'), got.warnings.join(' | '));
   });
+  check('in a strict mode that turns the signs off, a heading sign in a sentence is words by the mode, with no warning of the reader', () => {
+    const got = render('<config strict-mode=canonical />\n\nWords and a sign <# like this #> in them.\n');
+    assert.ok(got.body.includes('&#x3C;# like this #>'), got.body);
+    assert.deepEqual(got.warnings.filter((w) => / — not read/.test(w)), [], got.warnings.join(' | '));
+  });
   check('a display in a paragraph is a display, as before', () => {
     const got = render('Words <display-math | x^2> more.\n');
     clean(got);

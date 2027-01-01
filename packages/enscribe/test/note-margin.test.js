@@ -40,6 +40,32 @@ export async function run() {
     console.log('PASS: a note that says its own place keeps it where the document puts notes in the margin, on a page and in a book');
   }
 
+  // ── The command line comes before a note's own place (master-document.md, "One order, the command line first"; reply
+  //    39-126): `--note-position=margin` puts every note in the margin for that build, and `--note-position=bottom` none ──
+  {
+    const copies = (h) => (h.match(/<sidenote>/g) || []).length;
+    const margin = { settings: { 'note-position': 'margin' } };
+    const bottom = { settings: { 'note-position': 'bottom' } };
+    assert.equal(copies(html('A claim.<note position=foot | A footnote.> More.', margin)), 1, 'position=foot goes to the margin under the run\'s margin');
+    assert.equal(copies(html('A claim.<note position=end | An endnote.> More.', margin)), 1, 'so does position=end');
+    assert.equal(copies(html('<config note-position=margin />\n\nA claim.<note position=foot | A footnote.> More.', margin)), 1,
+      'and in a document whose own margin the note keeps its place from');
+    const kept = html('A claim.<note position=margin | A margin note.> More.', bottom);
+    assert.equal(copies(kept), 0, 'a note whose own place is the margin stays out of it under the run\'s bottom');
+    assert.ok(!kept.includes('enscribe-layout--margin'), 'and the page has no margin for notes');
+    assert.ok(kept.includes('A margin note.') && kept.includes('<note-list'), 'its words are in the list at the end');
+    assert.equal(copies(html('<config note-position=margin />\n\nA claim.<note | A note.> More.', bottom)), 0, 'the run\'s bottom wins over the document\'s margin');
+    // With no run setting, the order is the one before: the note's own over the document's (the test above), and a note
+    // with no place follows the document.
+    assert.equal(copies(html('A claim.<note position=foot | A footnote.> More.')), 0, 'with no run setting, position=foot stays at the foot');
+    // A book's pages ask the one rule with the run's settings on the file.
+    const book = (note) => `<meta type=book>\n<title | A book>\n</meta>\n\n<chapter | One>\n\nA claim.${note}\n`;
+    const marginBook = (src, opts) => { const proc = buildEnscribePipeline(opts); const file = new VFile({ value: src }); return isMarginBook(proc.runSync(proc.parse(src), file), file); };
+    assert.equal(marginBook(book('<note position=foot | A footnote.>'), margin), true, 'a book whose only note says foot has its margin under the run\'s margin');
+    assert.equal(marginBook(book('<note position=margin | A margin note.>'), bottom), false, 'a book whose only note says margin has none under the run\'s bottom');
+    console.log('PASS: the command line\'s note-position comes before a note\'s own place, on a page and in a book');
+  }
+
   // ── renders like a note, projected into the margin; establishes the margin ──
   {
     const h = html('A claim.<note position=margin | A caveat in the margin.> More.');

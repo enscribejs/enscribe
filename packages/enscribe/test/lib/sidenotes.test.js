@@ -23,7 +23,7 @@ const markersOf = (h) =>
 
 export async function run() {
   const bottom = html({});
-  const margin = html({ notePosition: 'margin' });
+  const margin = html({ settings: { 'note-position': 'margin' } });
 
   // ── default (bottom) mode: no sidenote spans, no margin layout ──────────────
   assert.ok(!bottom.includes('<sidenote>'), 'default mode emits no sidenote spans');
@@ -67,7 +67,7 @@ export async function run() {
 
   // ── display-only: the mdast tree (→ JATS + numbering) is byte-identical ──────
   assert.strictEqual(
-    treeJson({ notePosition: 'margin' }),
+    treeJson({ settings: { 'note-position': 'margin' } }),
     treeJson({}),
     'note position never changes the mdast tree (so JATS export is identical)',
   );
@@ -80,7 +80,7 @@ export async function run() {
   assert.ok(viaConfig.includes('<sidenote>'), '<config note-position=margin> selects margin mode');
   // …and the explicit option wins over config.
   const optionWins = String(
-    buildEnscribePipeline({ notePosition: 'bottom' }).processSync('<config note-position=margin />\n\n' + SRC),
+    buildEnscribePipeline({ settings: { 'note-position': 'bottom' } }).processSync('<config note-position=margin />\n\n' + SRC),
   );
   assert.ok(!optionWins.includes('<sidenote>'), 'the notePosition option overrides the <config> setting');
   console.log('PASS: <config note-position=margin> selects the mode; the option overrides it');

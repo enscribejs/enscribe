@@ -72,7 +72,7 @@ import { makeFooter, siteFooterSource, footerFolderOf, FOOTER_NOT_SHOWN } from '
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_PAGE_PLACE, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
-import { readSettingBool, readThemeVariant, settingAt } from './lib/config-helpers.js';
+import { readSettingBool, readThemeVariant, settingAt, runSettingOf } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
 import { isPlainClick } from './assets/plain-click.js';
 import { injectBookNavStyles, bindBackToTop } from './assets/book-nav-asset.js';
@@ -516,7 +516,8 @@ function pipelineKey(resolvedOptions) {
   const entries = Object.entries(resolvedOptions).sort(([a], [b]) =>
     a < b ? -1 : a > b ? 1 : 0,
   );
-  return JSON.stringify(entries);
+  // The run's settings may be a Map (`settings`), which JSON would write as {}: its entries are its key.
+  return JSON.stringify(entries, (key, value) => (value instanceof Map ? [...value] : value));
 }
 
 /**
@@ -893,7 +894,7 @@ export async function mountLiveBook(target, source, options = {}) {
   const { numbered, file: loadedFile } = await readFetching({
     loaded, load,
     read: (reader) => readPage(source, {
-      name: masterName, here, reader, pipelineFor: () => proc, strictMode: pipelineOptions.strictMode,
+      name: masterName, here, reader, pipelineFor: () => proc,
       data: { ...links.data(), [ENSCRIBE_LOADED_SOURCES]: loaded }, ...(site?.trailing ? { trailing: site.trailing } : {}),
     }),
     done: (run) => ({ numbered: run.tree, file: run.file }),
@@ -1118,7 +1119,7 @@ function editInPlace({ region, source, undrawn = false, editor, onChange, draw, 
   // in every state. They have their pause of their own, which a draw does not cancel (settle cancels the draw's). The
   // parts are places in the text the editor holds, so the editor gives that text (its line endings are its own). An
   // editor that cannot show them (no setPlaces, no text) is given none.
-  const reading = buildReadingPipeline({ strictMode });
+  const reading = buildReadingPipeline(strictMode ? { settings: { 'strict-mode': strictMode } } : {});
   const colour = () => {
     if (typeof handle?.setPlaces === 'function' && typeof handle.text === 'function') handle.setPlaces(readSourceConstructs(handle.text(), { documentType, siteSettings }, reading));
   };
@@ -1438,7 +1439,7 @@ export async function mountLiveArticle(target, source, options = {}) {
   // with what its run starts from given before the run: a copy's links to its site (#1081), and the menu's text after
   // the page's item (the design's question 2). Its links are written by its run's own places (#920).
   const readOne = (text, reader) => readPage(text, {
-    name: masterName, here, reader, pipelineFor: () => proc, strictMode: pipelineOptions.strictMode,
+    name: masterName, here, reader, pipelineFor: () => proc,
     data: { ...links.data(), [ENSCRIBE_LOADED_SOURCES]: loaded }, ...(site?.trailing ? { trailing: site.trailing } : {}),
   });
   const written = (run) => String(run.proc.stringify(run.tree, run.file));
@@ -1465,7 +1466,7 @@ export async function mountLiveArticle(target, source, options = {}) {
     region: root, changes,
     begin: (adapter) => editArticle({
       region: root, file: masterName, changes, render, reading: { loaded, load }, editor: adapter, debounceMs: editDebounceMs ?? EDIT_DEBOUNCE_MS,
-      control, pristineHtml, documentTier: { proc, onWebsite: site != null }, strictMode: pipelineOptions.strictMode,   // a copy of a website's page is one
+      control, pristineHtml, documentTier: { proc, onWebsite: site != null }, strictMode: runSettingOf(pipelineOptions, 'strict-mode'),   // a copy of a website's page is one
       siteSettings: links.settings,
     }),
   });
@@ -2238,7 +2239,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       return showSiteArticle({
         control, region: contentRegion, proc, file, changes, render, reading, siteSettings,
         debounceMs,
-        strictMode: pipelineOptions.strictMode,
+        strictMode: runSettingOf(pipelineOptions, 'strict-mode'),
       });
     }
   };

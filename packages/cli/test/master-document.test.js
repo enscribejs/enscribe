@@ -676,7 +676,7 @@ export function run_tests() {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-strict-option-'));
     writeFileSync(join(dir, 'part.emd'), 'The part says *kept as written*.\n');
     const article = '<meta type=article>\n<title | Terns>\n</meta>\n\nThe main file says *also as written*.\n\n<include src=part.emd />\n';
-    const strictHtml = String(renderArticleFile({ value: article, path: join(dir, 'terns.emd') }, { strictMode: 'sigil' }));
+    const strictHtml = String(renderArticleFile({ value: article, path: join(dir, 'terns.emd') }, { settings: { 'strict-mode': 'sigil' } }));
     assert.ok(strictHtml.includes('*kept as written*') && strictHtml.includes('*also as written*'), 'a strict mode given to the pipeline reads the main file and the part in it');
     assert.ok(!/<(em|i)>kept as written/.test(strictHtml), 'the part is not read as Markdown');
     const plainHtml = String(renderArticleFile({ value: article, path: join(dir, 'terns.emd') }));

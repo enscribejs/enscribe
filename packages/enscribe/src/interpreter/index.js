@@ -195,7 +195,7 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_SITE_SETTINGS } from '../core/file-data-keys.js';
+import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS } from '../core/file-data-keys.js';
 import { writePageAddresses } from './lib/page-addresses.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
@@ -223,7 +223,7 @@ import { applyToc, readTocConfig, applyConfigToc, dropUnlistedAddresses } from '
 // on-this-page identically (it silently ignored the first three before). Lives in interpreter/lib
 // (not master-document) so importing it here is no cycle.
 import { resolveBookNavConfig } from './lib/book-nav-config.js';
-import { readSettingBool, settingAt } from './lib/config-helpers.js';
+import { readSettingBool, settingAt, readRunSettings, runSettingOf } from './lib/config-helpers.js';
 // #33 / #333: the margin column. applySidenotes relocates margin-note content into
 // the margin — every numbered note when note-position=margin, or just the per-note
 // `<note position=margin>` otherwise; markMarginLayout establishes the shared margin
@@ -411,14 +411,6 @@ function dslCdnOnerror(name, cdnUrl) {
     + `h.className='enscribe-dsl-error';h.setAttribute('role','alert');`
     + `h.textContent='⚠ '+n+' failed to load from its CDN — showing the source below';`
     + `el.parentNode.insertBefore(h,el);}})('${name}','${cdnUrl}')`;
-}
-
-// resolveOption — the compiler's three-tier setting fallthrough (render option > document
-// <config> > default), previously hand-written per setting. Priority order preserved exactly. The document's setting
-// is the one reader's (settingAt); the render option is the command line's place, which that reader will ask itself
-// when it is built (master-document.md, §<config>).
-function resolveOption(options, optKey, file, cfgKey, dflt) {
-  return options[optKey] ?? settingAt(file, cfgKey) ?? dflt;
 }
 
 // #281/#450: clear a <config quiet> document's OWN vfile message stream. Called at
@@ -615,16 +607,39 @@ function refuseOwnParser(processor) {
  * @param {'skip'|'live-inline'|'live-link'} [options.mermaidMode] Override dslMode for mermaid (live-only; no 'static').
  * @param {'skip'|'live-inline'|'live-link'|'static'} [options.abcMode] Override dslMode for abc.
  * @param {boolean|'auto'} [options.toc=false] Build-time table-of-contents sidebar. true always; 'auto' past three top-level sections; false (default) none. Where the sidebar stands is default.css's page's columns (consumer-supplied; notes/specs/page-columns.md).
- * @param {'default'|'modern'|'compact'|'tufte'} [options.theme='default'] Inject a theme's token overrides (and, for a full-selector theme like `tufte`, its structural rules) inline, after the document's base default.css. 'default' (or unset) injects nothing. Also settable per-document via `<config theme=…>`; the option wins.
- * @param {'bottom'|'margin'} [options.notePosition='bottom'] Note render position (#33). 'bottom' (default) keeps numbered notes at the foot of the document; 'margin' projects each note's content into a wide margin column beside its marker (Tufte-style sidenotes) and injects the scoped sidenote CSS, falling back to the bottom rendering below a breakpoint. Display-only — markers, numbering, the note tree, and JATS are unchanged, and bottom-mode output (default) is byte-identical. Also settable per-document via `<config note-position=…>`; the option wins.
  * @param {boolean} [options.chapterNav] Opt-in single-chapter PAGING view (Slice C made the one-scroll reading interface the book default). When `true`, a book rendered with a ToC also gets the progressive-enhancement paging script that shows one chapter at a time (ToC as selector, ←/→ keys, hash deep links, "show whole book"; the chapter's own prev/next links, which `page-navigation` places). Defaults OFF — the default book + ToC renders as one scrolling document with chapter-navigation chrome (left chapter rail, per-chapter prev/next, right "on this page" rail). Ignored for articles and for books without a ToC.
  * @param {string|null} [options.assetsDir=null] Base directory for resolving `src=` paths in `<library src=…>` and `<table src=…>` (server-side only).
  * @param {string|null} [options.projectDir] The project's folder, where a name from `/` in those is read (#625;
  *   master-document.md §Path resolution, "A name from `/`"): the main file's folder, which `assetsDir` is unless the run
  *   is a website's page, whose project's folder is the site's (server-side only).
+ * @param {Map<string, *>|Record<string, *>} [options.settings] The run's settings, by their `<config>` names (`{ theme:
+ *   'tufte', 'note-position': 'margin', 'strict-mode': 'sigil' }`), which win over every file for this run, as the command
+ *   line's `--name=value` does (master-document.md, "The command line's settings"). Read by readRunSettings; what it finds
+ *   wrong is said on the run's file.
  * @param {boolean} [options.smartTypography=true] Smart typography (#54): curly quotes, en/em dashes, and ellipses in prose display output. A display-projection on the HTML side only — never the canonical AST / `.emd` / JATS. `false` disables it.
- * @param {'off'|'sigil'|'canonical'} [options.strictMode='off'] Strictness register switch (#36). Each value names the loosest register still interpreted. 'off' (default) interprets all three registers — today's behavior, byte-identical. 'sigil' turns the markdown register off: `*`, `#`, `-`, `>`, `` ` ``, `[](…)`, `$…$` pass through as literal characters (no escaping) while canonical tags and sigils stay live everywhere, including inside tag pipe bodies; would-be-markdown text is flagged with a visible lint. 'canonical' turns markdown AND sigils off (`<# #>`, `<$ $>`, `<->`, `<*>` also literal), leaving only canonical named tags — the canonical `<li>` and the `^{}`/`_{}` shortcuts stay live; would-be-markdown and would-be-sigil text is flagged. The flag CSS is injected only for a non-`off` rung. Native inferences (blank-line→paragraph, section nesting) stay on in all states. eHTML / JATS are unaffected. Also settable per-document via `<config strict-mode=…>`; the option wins.
  */
+/**
+ * The run's settings on each run's file (master-document.md, "The command line's settings"): the pipeline's option
+ * `settings`, read once by readRunSettings, set before any step reads a setting. What the reading of them finds wrong is
+ * said on each run's file. The reading and the rendering each begin with it, since a document written in HTML runs the
+ * rendering alone; a file that has them keeps them.
+ * @param {object} [options] - enscribeInterpreter's; it reads `settings`
+ */
+function enscribeRunSettings(options = {}) {
+  if (options.settings == null) return undefined;
+  const said = [];
+  const settings = readRunSettings(options.settings, (words) => said.push(words));
+  // Kept with the pipeline too, for a step that reads before the run: a page's reading takes the run's strict mode
+  // from it (lib/strict-mode.js resolveAssemblyStrict).
+  this.data('enscribeRunSettings', settings);
+  return (tree, file) => {
+    if (!file || file.data?.[ENSCRIBE_RUN_SETTINGS]) return;
+    file.data ??= {};
+    file.data[ENSCRIBE_RUN_SETTINGS] = settings;
+    for (const words of said) file.message(words, undefined, 'settings:not-used');
+  };
+}
+
 export function enscribeInterpreter(options = {}) {
   // The two named stages, one after the other (pipeline.md, "Stages 1 and 2: the reading"): the reading, which
   // the editor's colours run alone (readSource), then the rendering.
@@ -637,7 +652,7 @@ export function enscribeInterpreter(options = {}) {
  * always-render recovery of an unclosed tag, and the reading of each tag's words. The interpreter runs it first; it
  * runs alone where only the source's shape is wanted (readSource). It reads the text it is given and nothing else.
  *
- * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`
+ * @param {object} [options] - enscribeInterpreter's; the reading reads `settings` (the run's `strict-mode` among them)
  */
 export function enscribeReading(options = {}) {
   // The parser's registers, in their one order (enscribeParser, parser/index.js): remark-math so
@@ -684,12 +699,13 @@ export function enscribeReading(options = {}) {
   const sigilProcessor = words.processorSigil;
   const canonicalProcessor = words.processorCanonical;
 
-  // #36 (step 0): resolve the strict mode (option ?? <config strict-mode> ?? 'off')
+  // #36 (step 0): resolve the strict mode (the run's setting ?? <config strict-mode> ?? 'off')
   // and, when sigil/canonical, re-parse the source with the matching register(s)
   // off and swap the tree — before recursive-content, so its sub-parses run in the
   // same mode. A strict no-op for 'off' → the default parse is used unchanged
   // (byte-identical).
-  this.use(resolveStrictMode, { sigilProcessor, canonicalProcessor, option: options.strictMode });
+  this.use(enscribeRunSettings, options);
+  this.use(resolveStrictMode, { sigilProcessor, canonicalProcessor, option: runSettingOf(options, 'strict-mode') });
 
   // 0.5 (always-render). Recover an unclosed tag: the finder consumes everything after an unclosed
   // `<tag>`, `<tag | …` or `<$$ …` to EOF and from-markdown flags it as ONE error whose handler
@@ -730,6 +746,7 @@ export function enscribeReading(options = {}) {
  * @param {object} [options] - enscribeInterpreter's
  */
 export function enscribeRendering(options = {}) {
+  this.use(enscribeRunSettings, options);   // a document written in HTML runs the rendering alone
   // embedResources is the global embed/external switch for the two resources
   // enscribe would otherwise inline (fonts, KaTeX CSS); default false → link
   // externally (lean output, the Quarto pattern). Each per-resource option below
@@ -1125,7 +1142,7 @@ export function enscribeRendering(options = {}) {
   }
 
   // #33 / #333 the margin column. Two triggers, one path: the document
-  // note-position=margin (the `notePosition` option wins over <config note-position>)
+  // note-position=margin (the run's setting wins over <config note-position>, by the one reader)
   // relocates every numbered note; a per-note `<note position=margin>` relocates just
   // that note. applySidenotes projects both (all when the doc default is margin, else
   // only the margin notes) and reports whether anything moved into the column;
@@ -1142,7 +1159,7 @@ export function enscribeRendering(options = {}) {
     // item⇒marker invariant is the ONLY assumption. NOTE this call must also stay AFTER
     // injectToc — markMarginLayout co-marks the layout wrapper applyToc may have created.
     if (!assets.notes) return;
-    const notePosition = resolveOption(options, 'notePosition', file, 'note-position', 'bottom');
+    const notePosition = settingAt(file, 'note-position') ?? 'bottom';   // the run's, else the document's
     // warn → the vfile channel (#402): a note whose body cannot be phrasing-projected into
     // the inline margin copy is skipped with a message, never silently (see sidenotes.js).
     const relocated = applySidenotes(hast, {
@@ -1200,28 +1217,12 @@ export function enscribeRendering(options = {}) {
   }
 
   // The document's own token values, after the fonts so its `:root` overrides win the cascade: its theme, then its
-  // text's width (lib/document-tokens.js; page-columns.md, "The text's width"). The `theme` option wins over
-  // <config theme=…>. Unknown theme → warn + fall back to default (no silent drop, no injection of it).
+  // text's width (lib/document-tokens.js; page-columns.md, "The text's width"), each through the one reader, so the
+  // run's setting wins over <config theme=…>. A theme Enscribe does not have never reaches here: the check of a
+  // `<config>` and of the run's settings says it, and it is no setting (#529).
   function injectTheme(hast, file) {
-    const themeName = resolveOption(options, 'theme', file, 'theme', 'default');
-    const css = documentTokensCss(file, themeName);
+    const css = documentTokensCss(file);
     if (css) putFiles(hast, { name: 'theme', serves: DOCUMENT }, makeStyleElement(css));
-    if (themeName && themeName !== 'default' && !KNOWN_THEMES.has(themeName)) {
-      // Unknown theme → fall back to default, no injection. Route the warning through the
-      // vfile message stream like every other diagnostic — it was a raw console.warn, the
-      // one theme diagnostic OFF the message channel, so it carried no provenance and
-      // <config quiet> could not govern it. On-stream it gains file provenance (the #402
-      // reporting seam) and the #450 two-phase clear suppresses it under quiet (the compiler
-      // tail runs suppressMessagesIfQuiet after this). Reachable via the `--theme` render
-      // option (no config node → no source position) only: an unknown `<config theme=…>` value
-      // is caught, positioned, by config-discovery's value validation (#401) and never reaches
-      // here, since a warned value is no setting (#529).
-      file?.message?.(
-        `unknown theme '${themeName}'; rendering with the default ` +
-          `(available: ${[...KNOWN_THEMES].join(', ')}).`,
-        undefined, 'theme:unknown',
-      );
-    }
   }
 
   // KaTeX CSS — only when the document uses math and the mode is not 'skip'.
@@ -1497,7 +1498,7 @@ export function buildEnscribePipeline(options = {}) {
  * The reading alone (pipeline.md, "Stages 1 and 2: the reading"): a processor whose run is the reading stage of the
  * interpreter, and no more.
  *
- * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`
+ * @param {object} [options] - enscribeInterpreter's; the reading reads `settings` (the run's `strict-mode` among them)
  * @returns {import('unified').Processor}
  */
 export function buildReadingPipeline(options = {}) {
@@ -1523,10 +1524,10 @@ export function buildRenderingPipeline(options = {}) {
  * stage. Nothing is fetched.
  *
  * @param {string} source
- * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`; `documentType`, the kind of
- *   document the page reads the file in, where it is not the file's own (`book` for a book's chapter); `siteSettings`,
- *   on a page of a website its website's settings, which its run is given too (their strict mode holds where the file
- *   has none)
+ * @param {object} [options] - enscribeInterpreter's; the reading reads `settings` (the run's `strict-mode` among
+ *   them); `documentType`, the kind of document the page reads the file in, where it is not the file's own (`book` for
+ *   a book's chapter); `siteSettings`, on a page of a website its website's settings, which its run is given too (their
+ *   strict mode holds where the file has none)
  * @param {import('unified').Processor} [processor] - a reading pipeline already built (buildReadingPipeline)
  * @returns {Array<{ kind: string, from: number, to: number }>} offsets in `source`, in its order
  */
@@ -1578,8 +1579,8 @@ export function readExampleConstructs(text) {
  * nothing. What the editor's colours come from (sourceConstructs; delivery-modes.md, "One control").
  *
  * @param {string} source
- * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`; `siteSettings`, on a page of a
- *   website its website's settings, given to the run as a page's run is given them
+ * @param {object} [options] - enscribeInterpreter's; the reading reads `settings` (the run's `strict-mode` among
+ *   them); `siteSettings`, on a page of a website its website's settings, given to the run as a page's run is given them
  * @param {import('unified').Processor} [processor] - a reading pipeline already built (buildReadingPipeline)
  * @returns {{ tree: import('mdast').Root, file: import('vfile').VFile }}
  */

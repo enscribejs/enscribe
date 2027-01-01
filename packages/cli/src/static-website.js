@@ -124,8 +124,8 @@ const addressAt = ({ folder, file }) => addressOfPath(file === 'index.html' ? fo
  * build's first step, shared with pageAddresses (#829). `given`: the files the command fetched (#761).
  * @returns {{ proc: object, file: VFile, entries: Array }}
  */
-function readSiteMenu(masterSource, masterDir, given = null, masterName = 'index.emd') {
-  const proc = buildDocumentPipeline({ assetsDir: masterDir });
+function readSiteMenu(masterSource, masterDir, given = null, masterName = 'index.emd', run = {}) {
+  const proc = buildDocumentPipeline({ assetsDir: masterDir, ...run });
   // Named for the site's main file, which the menu's text given to a page names in its places (#974).
   const file = new VFile({ path: join(masterDir, masterName), value: masterSource, data: { [ENSCRIBE_SITE_MENU]: true, ...(given ? { [ENSCRIBE_LOADED_SOURCES]: given } : {}) } });
   proc.runSync(proc.parse(masterSource), file);
@@ -525,7 +525,11 @@ function buildHeadMeta({ up, description, ogTitle, siteName, icons, picture }) {
   return lines.join('\n');
 }
 
-export function buildStaticWebsite({ masterSource, masterDir, masterName = 'index.emd', defaultCss, siteBaseUrl = null, diagnostics = null, given = null, onRun = null, reader = { ran: () => {} }, record = new VFile({ path: join(masterDir, masterName) }) }) {
+export function buildStaticWebsite({ masterSource, masterDir, masterName = 'index.emd', defaultCss, siteBaseUrl = null, diagnostics = null, given = null, onRun = null, reader = { ran: () => {} }, record = new VFile({ path: join(masterDir, masterName) }), settings = null }) {
+  // `settings`: the run's settings, the command line's (`--name=value`), which every run of the site is given and the
+  // one reader of settings asks first, over each page's own and its main file's (master-document.md, "The command
+  // line's settings"). Every pipeline of the site's build is made with them.
+  const run = settings?.size ? { settings } : {};
   // `record`: the site's record (delivery-modes.md, "Diagnostics"), what this build says of the whole site; the command
   // gives its own and prints it. The footer not shown is said there (makeFooter), and what is said of a page's name
   // (settlePageNames); the build's other sentences are still handed back as `warnings`, which the command puts on the
@@ -544,7 +548,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
 
   // 1. Parse the master → the S1 nav model on file.data. (Nav-model extraction, not a page render —
   //    it just needs the structuring pass; it shares the one pipeline constructor all the same.)
-  const { proc: navProc, file: navFile, entries } = readSiteMenu(masterSource, masterDir, given, masterName);
+  const { proc: navProc, file: navFile, entries } = readSiteMenu(masterSource, masterDir, given, masterName, run);
   onRun?.(navFile);
   // Surface the nav-parse diagnostics — website-structuring raises real ones (a pipe-label nav-group,
   // a zero-entry nav; a duplicate page slug is said below, where each page's slug is settled). They live on navFile.messages. Through the
@@ -586,7 +590,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     try {
       return readSitePage(masterDir, data, { settings: siteSettings, path: data.resolved.sourcePath,
         // Every page of the site reads a name from `/` in the site's folder (#625).
-        pipeOpts: () => ({ assetsDir: data.resolved.pageDir, projectDir: masterDir }),
+        pipeOpts: () => ({ assetsDir: data.resolved.pageDir, projectDir: masterDir, ...run }),
         warn: (m, _file, isBook) => said.push((slug) => `page "${isBook ? slug : data.page.src}": ${m}`) });
     } catch (err) {
       said.push((slug) => notNumbered(slug, err));
@@ -740,7 +744,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         readWith: (text) => readPage(text, {
           name: basename(footerPath), here: fromTheProjectTop(masterDir, footerDir), path: footerPath,
           reader: pageReader(footerDir),
-          pipelineFor: () => buildDocumentPipeline({ assetsDir: footerDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' }),
+          pipelineFor: () => buildDocumentPipeline({ assetsDir: footerDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip', ...run }),
           // What a page's run has of the site (siteLinks, below), as the footer's own: it is no page. What its links say,
           // its run says, once (`ran`).
           data: { ...links.data(null, writeFrom(outPath)), ...givenFiles, [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` } },
@@ -866,8 +870,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         // #402: each page's run file is named by its source file (a page written in the menu has none, #417).
         path: page.src != null ? resolved.sourcePath : undefined,
         pipeOpts: (isBook) => (isBook
-          ? { assetsDir: resolved.pageDir, projectDir: masterDir }
-          : { assetsDir: resolved.pageDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' }),
+          ? { assetsDir: resolved.pageDir, projectDir: masterDir, ...run }
+          : { assetsDir: resolved.pageDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip', ...run }),
         // What an article's assembly says was said in Phase 1. A book's is said on its run's file too, as it was (#405).
         warn: (m, file, isBook) => { if (isBook) file.message(m); },
       });

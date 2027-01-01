@@ -161,6 +161,11 @@ export const ENSCRIBE_SITE_PLACES        = 'enscribeSitePlaces';
 // book's rebuild in the live editor; the editor's colours; the live folder's and a one-file copy's list of files; and
 // the editor on a built page and a one-file copy of a page, from the settings they carry (siteLinks). Absent off a website.
 export const ENSCRIBE_SITE_SETTINGS      = 'enscribeSiteSettings';
+// The run's settings (master-document.md, "The command line's settings"): what the command line gives as
+// `--name=value`, or a program as the pipeline's option `settings`, read by readRunSettings (lib/config-helpers.js). A Map
+// as config discovery keeps a document's. The pipeline sets it on each run's file before any step reads a setting; the
+// one reader of settings asks it first (settingAt).
+export const ENSCRIBE_RUN_SETTINGS       = 'enscribeRunSettings';
 
 // #817: the tips the run has said in each file (core/markdown-forms.js, sayTipOnce): a Map from the file a tip's place
 // stands in ('' for the file the run was given; #619) to each kind's first message and its count, and the forms already

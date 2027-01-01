@@ -121,6 +121,9 @@ export function detectStrictMode(tree, option, outer) {
   return mode ?? (VALID_MODES.has(website) ? website : 'off');
 }
 
+/** The run's strict mode, which the pipeline keeps with its run's settings (index.js, enscribeRunSettings), or none. */
+const runStrictMode = (proc) => proc.freeze().data('enscribeRunSettings')?.get?.('strict-mode');
+
 /**
  * #460: strict-mode is DOCUMENT-WIDE. Resolve the master's `<config strict-mode>` (option ?? config ??
  * 'off') from its parsed tree, and — when sigil/canonical — return the registers-off PARSE the assembler
@@ -145,7 +148,7 @@ export function detectStrictMode(tree, option, outer) {
  *
  * @returns {{ mode: string, parse: (source: string, holders?: string[]) => import('mdast').Root }}
  */
-export function resolveAssemblyStrict(proc, masterTree, option, dataBag, outer = dataBag?.[ENSCRIBE_SITE_SETTINGS]) {
+export function resolveAssemblyStrict(proc, masterTree, option = runStrictMode(proc), dataBag, outer = dataBag?.[ENSCRIBE_SITE_SETTINGS]) {
   const mode = detectStrictMode(masterTree, option, outer);
   // Each file is recovered with its own text as it is read, before it is put together with the others
   // (shorthand-syntax.md, "A tag that a blank line ends"; the pipeline keeps the one recovery, `enscribeRecoverText`).

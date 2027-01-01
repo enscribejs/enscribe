@@ -36,8 +36,6 @@ import { preloadSources } from '../interpreter/lib/preload-library-sources.js';
  * @param {(isBook: boolean) => import('unified').Processor} o.pipelineFor - the pipeline a page of that kind runs in
  * @param {object} [o.data] - the run's data, given before the run (none in a site's Phase 1): the run's file holds this
  *   object, as a file made with it does
- * @param {string} [o.strictMode] - a strict mode given to the pipeline (`pipeOpts.strictMode`, a library caller's), which
- *   wins over the document's own
  * @param {object[]} [o.trailing] - the menu's text after the page's item: copied into the read, at an article's end
  *   or in a book's last chapter
  * @param {object[]} [o.body] - the text of a page written in the menu, which is the whole page
@@ -45,7 +43,7 @@ import { preloadSources } from '../interpreter/lib/preload-library-sources.js';
  *   file says it)
  * @returns {{ tree: object, file: VFile, proc: import('unified').Processor, isBook: boolean }} the run's tree and file
  */
-export function readPage(source, { name = '', here = null, path, reader, pipelineFor, data, trailing, body, warn, strictMode } = {}) {
+export function readPage(source, { name = '', here = null, path, reader, pipelineFor, data, trailing, body, warn } = {}) {
   const fileOf = (value) => new VFile({ ...(value != null ? { value } : {}), ...(path ? { path } : {}), ...(data ? { data } : {}) });
   if (source == null) {
     // A page written in the menu: its text is the page, an article.
@@ -66,7 +64,8 @@ export function readPage(source, { name = '', here = null, path, reader, pipelin
   const menuText = trailing && trailing.length > 0 ? trailing : null;
   // The run's file holds the main file's text only when the tree is that text alone (above).
   const file = fileOf(several || menuText ? null : source);
-  const { mode, parse } = resolveAssemblyStrict(proc, parsed, strictMode, file.data);
+  // The run's strict mode, which the pipeline keeps, wins over the document's own (resolveAssemblyStrict).
+  const { mode, parse } = resolveAssemblyStrict(proc, parsed, undefined, file.data);
   let tree;
   if (!several) {
     tree = mode === 'off' ? parsed : parse(source);

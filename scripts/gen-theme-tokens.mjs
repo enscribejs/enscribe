@@ -101,6 +101,7 @@ const MEANING = {
   'h2-size': 'Heading size, level 2 (`section-title`).',
   'h3-size': 'Heading size, level 3 (`sub-section-title`).',
   'h4-size': 'Heading size, level 4 (`sub-sub-section-title`).',
+  'heading-scale': 'The share of its size above the text\'s that every heading keeps: 1 on a wide screen, 0.6 on a phone.',
   'line-height': 'Body line height.',
   'line-height-heading': 'Heading line height.',
   'line-height-tight': 'Tight line height — captions, notes.',

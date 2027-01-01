@@ -232,6 +232,11 @@ function captionAndTitleOf(node) {
   return { caption, title, parts };
 }
 
+/** An exhibit's title, its first `<title>` (`title=` is read as one), or null: what its page shows above it, and what a
+ *  reference to it with no words and no number says (numbering.js; xref.md, "Labeled element that is not numbered").
+ *  Its caption is no name. */
+export const exhibitTitleOf = (node) => captionAndTitleOf(node).title;
+
 // ─── The unified helper ────────────────────────────────────────────────────
 
 /**

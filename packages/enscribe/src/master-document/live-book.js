@@ -456,7 +456,7 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
   const parseCache = new Map();
   const strict = {};
   let parse = null;
-  const parseMemo = (src) => {
+  const parseMemo = (src, holders = []) => {
     if (!parse) {
       const master = proc.parse(masterSource);
       // Recovered with its own text before it is put together with the chapters (#1091).
@@ -465,8 +465,10 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
       parse = resolved.parse;
       if (resolved.mode === 'off') parseCache.set(masterSource, master);
     }
-    if (!parseCache.has(src)) parseCache.set(src, parse(src));
-    return structuredClone(parseCache.get(src));
+    // A text read as a tag's words is kept apart from the same text read as a file.
+    const key = holders.length ? `${holders.join('>')}\u0000${src}` : src;
+    if (!parseCache.has(key)) parseCache.set(key, parse(src, holders));
+    return structuredClone(parseCache.get(key));
   };
 
   function rebuild() {

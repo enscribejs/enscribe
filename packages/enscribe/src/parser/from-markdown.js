@@ -63,6 +63,11 @@ export function enscribeFromMarkdown() {
       enscribeItem: enterEnscribeItem,
       enscribeTag: enterEnscribeTag,
       enscribeLongFormTag: enterEnscribeLongFormTag,
+      enscribeTypedTag: enterEnscribeTypedTag,
+      // Words join the text before them, but not a tag shown as typed (enterWords).
+      data: enterWords,
+      characterEscape: enterWords,
+      characterReference: enterWords,
       tableHead: enterPipeTableHead,
       // Markdown's marks (#815; source-constructs.md): recorded when each token opens, as the tree builder handles the
       // closing of some of them itself (a heading's `#` sets its depth).
@@ -80,6 +85,8 @@ export function enscribeFromMarkdown() {
       enscribeLongFormContent: exitEnscribeLongFormContent,
       enscribeLongFormClose: exitEnscribeLongFormClose,
       enscribeLongFormTag: exitEnscribeLongFormTag,
+      enscribeClosingLine: exitEnscribeClosingLine,
+      enscribeTypedTag: exitEnscribeTypedTag,
       // Capture line endings inside tags. The syntax.js tokenizer emits explicit
       // lineEnding void-tokens (required by micromark's subtokenize algorithm for
       // multi-line flow constructs). We recapture them here so that a long form's
@@ -499,6 +506,19 @@ function openerPieces(raw, token, ends) {
   return pieces
 }
 
+/**
+ * The pieces of an opener a box read line by line: each line's part, and the line ending after it, which stands between
+ * one part and the next (a box reads its opener's lines only where no Markdown mark stands on them).
+ */
+function openerLines(context, parts) {
+  const pieces = []
+  parts.forEach((part, i) => {
+    pieces.push({ text: part.text, start: part.start, end: part.end })
+    if (i + 1 < parts.length) pieces.push({ text: context.sliceSerialize({ start: part.end, end: parts[i + 1].start }), start: part.end, lineEnding: true })
+  })
+  return pieces
+}
+
 /** The index of the text whose record is `places` at which the file's `filePoint` stands. */
 function indexAt(places, filePoint) {
   let entry = places[0]
@@ -643,17 +663,30 @@ function enterEnscribeLongFormTag(token) {
       contentHandler: 'default',
       _hasClose: false,
       _inOpener: true,
+      // A long form over lines is read as a container (long-form-container.js): the reading of its lines stands in it
+      // while it is open, and it takes its usual shape when it ends (containerWords, below).
+      ...(token._container ? { children: [], _container: true } : {}),
     },
     token,
   )
+  if (token._container) (this.data.enscribeBoxes ??= new Map()).set(token.start.offset, this.stack[this.stack.length - 1])
 }
 
 function exitEnscribeLongFormOpen(token) {
   const node = this.stack[this.stack.length - 1]
+  // An opener whose settings run over lines, read by a box line by line (long-form-container.js): a token for each
+  // line, the opener whole when its last one ends.
+  if (token._enscribeGoesOn || node._openParts) {
+    ;(node._openParts ??= []).push({ text: this.sliceSerialize(token), start: token.start, end: token.end })
+    if (token._enscribeGoesOn) return
+  }
   node._inOpener = false
   // Where the content begins: where it stands if it turns out to have nothing in it.
   node._contentStart = point(token.end)
-  const rawOpen = this.sliceSerialize(token)
+  const parts = node._openParts
+  delete node._openParts
+  const pieces = parts ? openerLines(this, parts) : null
+  const rawOpen = pieces ? pieces.map((piece) => piece.text).join('') : this.sliceSerialize(token)
   // The opening as typed: an unclosed long form keeps it, so the recovery reads the words after it behind it (#967).
   node._opener = rawOpen
   const openEnds = node._openEnds ?? []
@@ -664,7 +697,7 @@ function exitEnscribeLongFormOpen(token) {
     const parsed = peggyParse(rawOpen)
     // Its parts, placed in the file by the opening's own record: its lines, and the line endings between them (#815).
     // Markdown's marks recorded on it while it was open (a quotation's `>` on its later lines) are its too.
-    const openRecord = recordOf(openerPieces(rawOpen, token, openEnds))
+    const openRecord = recordOf(pieces ?? openerPieces(rawOpen, token, openEnds))
     node.constructs = [...(node.constructs ?? []), ...partsInFile(parsed.constructs ?? [], openRecord, 0)]
     const values = valuePlacesOf(parsed.constructs ?? [], openRecord, 0)
     if (values) node.valuePlaces = values
@@ -787,6 +820,7 @@ export const NO_CLOSING_TAG = 'long-form tag has no closing tag'
 
 function exitEnscribeLongFormTag(token) {
   const node = this.stack[this.stack.length - 1]
+  if (node._container) containerWords(node, token)
   // Content with nothing in it stands where it would begin.
   if (node.contentPlaces && !node.contentPlaces.length) node.contentPlaces.push({ at: 0, ...node._contentStart })
   if (!node._hasClose && node.type !== 'enscribeTagError') {
@@ -804,5 +838,102 @@ function exitEnscribeLongFormTag(token) {
   delete node._hasClose
   delete node._inOpener
   delete node._contentStart
+  this.exit(token)
+}
+
+
+/**
+ * A long form read as a container (long-form-container.js) takes the usual shape of a long form when it ends: its words
+ * as the file holds them, line by line from where the box's own reading of each line began, so the steps after it read
+ * them as they read any long form's words. The reading of its lines, which stood in it while it was open, is let go:
+ * the words are read again by the reading of a tag's words, until a box keeps its children (design-reader-states-1.md,
+ * step 3).
+ */
+function containerWords(node, token) {
+  delete node.children
+  delete node._container
+  node._hasClose = token._enscribeClosed === true
+  const pieces = []
+  const words = typeof token._enscribeWords === 'function' ? token._enscribeWords() : token._enscribeWords ?? []
+  for (const { text, start } of words) {
+    let line = start.line
+    let column = start.column
+    let offset = start.offset
+    let k = 0
+    while (k < text.length) {
+      const nl = text.slice(k).search(/\r\n|\r|\n/)
+      const end = nl === -1 ? text.length : k + nl
+      if (end > k) pieces.push({ text: text.slice(k, end), start: { line, column, offset }, end: { line, column: column + (end - k), offset: offset + (end - k) } })
+      if (nl === -1) break
+      offset += end - k
+      column += end - k
+      const eol = text.slice(end).match(/^(\r\n|\r|\n)/)[0]
+      pieces.push({ text: eol, start: { line, column, offset }, lineEnding: true })
+      offset += eol.length
+      line += 1
+      column = 1
+      k = end + eol.length
+    }
+  }
+  node.content = pieces.map((piece) => piece.text).join('')
+  node.contentPlaces = pieces.length ? recordOf(pieces) : []
+}
+
+/**
+ * The closing line of a box read as a container: the box's closing tag, read outside it. The box ends with it, as a
+ * long form ends with its closer (exitEnscribeLongFormClose), and its parts, `</`, the name and `>`, and the box's words
+ * before them, are the box's, for the editor's colours (#815).
+ */
+function exitEnscribeClosingLine(token) {
+  const node = this.data.enscribeBoxes?.get(token._enscribeBoxAt)
+  const text = this.sliceSerialize(token)
+  const open = text.indexOf('</')
+  const close = text.indexOf('>', open)
+  if (!node || open === -1 || close === -1) return
+  const at = (i) => ({ ...point(token.start), column: token.start.column + i, offset: token.start.offset + i })
+  if (node.position) node.position.end = at(close + 1)
+  if (!node.constructs) return
+  if (node.contentPlaces?.length && node.content) node.constructs.push({ kind: 'words', start: placeAt(node.contentPlaces, 0), end: at(open) })
+  node.constructs.push(
+    { kind: 'bracket', start: at(open), end: at(open + 2) },
+    { kind: 'tag-name', start: at(open + 2), end: at(close) },
+    { kind: 'bracket', start: at(close), end: at(close + 1) },
+  )
+}
+
+/**
+ * A tag its place does not recognize, or a closing tag that pairs with no opener (shorthand-syntax.md, "What each place
+ * reads"): words, as typed, a text of its own (the words after it start another, enterWords).
+ */
+function enterEnscribeTypedTag(token) {
+  // Its warning, which the gate says where it stands (sayWarnings, recover-unclosed-tags.js). `shownAsTyped`: the page
+  // shows its characters as they are, which no step of the display changes (curly quotes), and the editor colours them
+  // as what Enscribe shows as typed (source-constructs.md, `shown-as-typed`).
+  const why = token._enscribeNotRead
+  this.enter({
+    type: 'text', value: '',
+    data: { enscribeWarning: { words: why.words, rule: why.closer ? 'no-opening-tag' : 'not-read' }, shownAsTyped: true },
+    constructs: [{ kind: 'shown-as-typed', start: point(token.start), end: point(token.end) }],
+  }, token)
+}
+
+/**
+ * Words: joined to the text before them, as the tree builder's own handler joins them (`onenterdata`), but a tag shown
+ * as typed stays a text of its own, so the words after it start one: its characters are kept from the page's typography,
+ * and its warning stands at its own place (enterEnscribeTypedTag).
+ */
+function enterWords(token) {
+  const node = this.stack[this.stack.length - 1]
+  let tail = node.children[node.children.length - 1]
+  if (tail?.type !== 'text' || tail.data?.shownAsTyped) {
+    tail = { type: 'text', value: '', position: { start: point(token.start) } }
+    node.children.push(tail)
+  }
+  this.stack.push(tail)
+}
+
+function exitEnscribeTypedTag(token) {
+  const node = this.stack[this.stack.length - 1]
+  node.value = this.sliceSerialize(token)
   this.exit(token)
 }

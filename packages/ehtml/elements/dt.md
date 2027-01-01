@@ -27,12 +27,21 @@ jats_counterpart:
     one-to-one mapping at the term-text level; the JATS exporter
     wraps the <dt>/<dd> pair in <def-item> at export.
 shorthand_examples:
-  - source: '<dt | enscribe>'
-    ehtml: '<dt>enscribe</dt>'
+  - source: |
+      <dl>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      </dl>
+    ehtml: '<dl><dt>enscribe</dt><dd><p>An academic publishing system.</p></dd></dl>'
     notes: |
-      A definition-list term. Appears as a child of <dl>.
-  - source: '<dt | <code | strict-mode>>'
-    ehtml: '<dt><code>strict-mode</code></dt>'
+      A definition-list term. It stands only in a <dl> (or a glossary's
+      entry), before the description it names.
+  - source: |
+      <dl>
+      <dt | <code | strict-mode>>
+      <dd | Reads only the canonical form.>
+      </dl>
+    ehtml: '<dl><dt><code>strict-mode</code></dt><dd><p>Reads only the canonical form.</p></dd></dl>'
     notes: |
       Inline markup in a term. The recursive-content pass parses the
       pipe content normally.

@@ -53,31 +53,43 @@ Registers:
 <li> Canonical: <`<dd>`>
 </list>
 
-<code #code:sh-dd-1 language=enscribe>
+<``` #code:sh-dd-1 enscribe |
+<dl>
+<dt | enscribe>
 <dd | An academic publishing system built on HTML+CSS+JS.>
-</code>
+</dl>
+```>
 
 <minipage #mp:sh-dd-1 -numbered>
+<dl>
+<dt | enscribe>
 <dd | An academic publishing system built on HTML+CSS+JS.>
+</dl>
 </minipage>
 
-<i | A definition-list description. Appears as a child of \<dl\>,
-following the term it defines.>
+<i | A definition-list description. It stands only in a \<dl\> (or a
+glossary's entry), after the term it defines.>
 
 <``` #code:sh-dd-2 enscribe |
+<dl>
+<dt | definition>
 <dd |
 A multi-paragraph definition.
 
 The second paragraph of the definition.
 >
+</dl>
 ```>
 
 <minipage #mp:sh-dd-2 -numbered>
+<dl>
+<dt | definition>
 <dd |
 A multi-paragraph definition.
 
 The second paragraph of the definition.
 >
+</dl>
 </minipage>
 
 <i | Multi-paragraph descriptions are valid — the pipe content's
@@ -193,22 +205,35 @@ Registers:
 <li> Canonical: <`<dt>`>
 </list>
 
-<code #code:sh-dt-1 language=enscribe>
+<``` #code:sh-dt-1 enscribe |
+<dl>
 <dt | enscribe>
-</code>
+<dd | An academic publishing system.>
+</dl>
+```>
 
 <minipage #mp:sh-dt-1 -numbered>
+<dl>
 <dt | enscribe>
+<dd | An academic publishing system.>
+</dl>
 </minipage>
 
-<i | A definition-list term. Appears as a child of \<dl\>.>
+<i | A definition-list term. It stands only in a \<dl\> (or a glossary's
+entry), before the description it names.>
 
-<code #code:sh-dt-2 language=enscribe>
+<``` #code:sh-dt-2 enscribe |
+<dl>
 <dt | <code | strict-mode>>
-</code>
+<dd | Reads only the canonical form.>
+</dl>
+```>
 
 <minipage #mp:sh-dt-2 -numbered>
+<dl>
 <dt | <code | strict-mode>>
+<dd | Reads only the canonical form.>
+</dl>
 </minipage>
 
 <i | Inline markup in a term. The recursive-content pass parses the
@@ -338,17 +363,21 @@ Registers:
 </list>
 
 <``` #code:sh-glossary-entry-1 enscribe |
+<glossary>
 <glossary-entry #term:enscribe>
   <dt | enscribe>
   <dd | An academic publishing system built on HTML+CSS+JS.>
 </glossary-entry>
+</glossary>
 ```>
 
 <minipage #mp:sh-glossary-entry-1 -numbered>
+<glossary>
 <glossary-entry #term:enscribe>
   <dt | enscribe>
   <dd | An academic publishing system built on HTML+CSS+JS.>
 </glossary-entry>
+</glossary>
 </minipage>
 
 <i | A single glossary entry. The id uses the "term:" colon-prefix

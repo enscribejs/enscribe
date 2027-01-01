@@ -28,22 +28,32 @@ jats_counterpart:
     one-to-one mapping at the definition-text level; the JATS exporter
     wraps the <dt>/<dd> pair in <def-item> at export.
 shorthand_examples:
-  - source: '<dd | An academic publishing system built on HTML+CSS+JS.>'
-    ehtml: '<dd><p>An academic publishing system built on HTML+CSS+JS.</p></dd>'
-    notes: |
-      A definition-list description. Appears as a child of <dl>,
-      following the term it defines.
   - source: |
+      <dl>
+      <dt | enscribe>
+      <dd | An academic publishing system built on HTML+CSS+JS.>
+      </dl>
+    ehtml: '<dl><dt>enscribe</dt><dd><p>An academic publishing system built on HTML+CSS+JS.</p></dd></dl>'
+    notes: |
+      A definition-list description. It stands only in a <dl> (or a
+      glossary's entry), after the term it defines.
+  - source: |
+      <dl>
+      <dt | definition>
       <dd |
       A multi-paragraph definition.
 
       The second paragraph of the definition.
       >
+      </dl>
     ehtml: |
-      <dd>
-        <p>A multi-paragraph definition.</p>
-        <p>The second paragraph of the definition.</p>
-      </dd>
+      <dl>
+        <dt>definition</dt>
+        <dd>
+          <p>A multi-paragraph definition.</p>
+          <p>The second paragraph of the definition.</p>
+        </dd>
+      </dl>
     notes: |
       Multi-paragraph descriptions are valid — the pipe content's
       paragraph structure is preserved.

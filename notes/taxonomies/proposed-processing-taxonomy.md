@@ -107,8 +107,8 @@ in the architecture, and makes prose swappable like any other processor.
 gets back **a fresh instance of the Enscribe processor** — structurally identical to the diagram handler
 getting the ABC processor. "The engine running on itself in an isolated sub-document" is just *the processor
 the lookup returned happens to be Enscribe.* The one consequence specific to Enscribe-as-processor: because
-its output is same-universe Enscribe (sections, floats, labels), it requires **scope-sealing** so the
-sub-document's labels/floats/footnotes don't bubble to the parent — and that sealing is the natural
+its output is same-universe Enscribe (sections, floats, ids), it requires **scope-sealing** so the
+sub-document's ids/floats/footnotes don't bubble to the parent — and that sealing is the natural
 consequence of "the processor is Enscribe," not a special mechanism. (A foreign processor like ABC needs no
 sealing: its internals aren't Enscribe and can't leak.)
 

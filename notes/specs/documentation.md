@@ -72,7 +72,7 @@ install lines and the license.
   its logo, whose words are "Enscribe".
 - **A picture whose description is empty** is decoration (HTML's own rule; a screen reader skips
   it too) and is not carried. Any other form the generator does not know makes it fail, naming the
-  form, and so does an id, a class, a flag or an attribute the README cannot carry (a link's address
+  form, and so does an id, a class, a switch or an attribute the README cannot carry (a link's address
   is carried; its `title=` is not): a new kind of content on the home page is a decision about the
   README, not something the generator guesses or drops.
 - **A note inside a link's words** stands right after the link, where the site shows it
@@ -109,7 +109,7 @@ The docs page's two pictures, `first-page.png` and `after.png`, stand beside the
 
 **Nothing on the page is typed that a command can make.** `node scripts/gen-samples.mjs` gives each paper's stored tree to the step `enscribe import --emd` runs once Pandoc has read the file (`importAst`, the command's own), and writes `paper.emd`. It also writes into the docs page, between its `BEGIN generated` and `END` lines, every line the run printed, by the command's own printer and in its order, without colour, in a box as the terminal shows it; and three or four passages. A long line of the box is cut at its edge, and the reader scrolls to read its end: a box cannot wrap its lines yet (#912), and the page is not styled by hand. Each passage stands as the author's source, by its lines in the source file, beside the one part of `paper.emd` that the import made of it: the element with an id, or the innermost element whose text holds some words. A passage that names no part, or more than one, makes the script fail. `--check` makes the same files in memory, and `docs:check` fails when one is out of date, so the "after" can never fall behind the import. It also fails when the stored tree is stale by the test the import read-back guard runs on its own stored trees (`staleBecause`, in `make-pandoc-trees`): a source, a reader, a filter or a macro file changed after the tree was made. A docs page that is missing makes the script fail too: its credit and its two marked lines are written by hand. The two pictures are made by `node scripts/gen-samples.mjs --pictures`, beside the docs page: the first page with Poppler's `pdftocairo`, and Enscribe's page with the browser the tests already use. A picture a browser makes changes from one machine to the next, so no check compares it.
 
-**The imported paper is a document of its own,** not a page of the docs website. The site's build builds each `paper.emd` by itself, as `enscribe build` builds any document, into the folder `paper/` beside the built docs page, which it finds as the site build names each page (`pageAddresses`); the docs page links to it as `paper/`. So the website's own checks never read a paper that holds marks, and need no exception for it. A visitor may reach the paper's page from a search, so the page carries the licence's notice itself: at its top, after the title block, an informational note (`<aside type=info>`) gives the paper's title and authors with a link to the paper as published, its licence with a link to the licence, and that the page is Enscribe's import of the paper's source, with a link to the docs page, which says what the import changed. The title, the authors, the two addresses and the licence's name come from the sample's entry in `scripts/gen-samples.mjs`, and the docs page's title from the site's menu; the note's other words are the script's. The note is written by the writer `enscribe import` uses, which escapes each word as the tag form needs. `paper.emd` stays what the import writes: the page is built from a temporary folder that holds `paper.emd` with the note after its `<meta>`, and links to the paper's other files, so that its paths resolve as beside `paper.emd`. The build runs in that folder and names the file `paper.emd`, so the page names no path of the machine it was built on. The "after" picture is of this page.
+**The imported paper is a document of its own,** not a page of the docs website. The site's build builds each `paper.emd` by itself, as `enscribe build` builds any document, into the folder `paper/` beside the built docs page, which it finds as the site build names each page (`pageAddresses`); the docs page links to it as `paper/`. So the website's own checks never read a paper that holds page warnings, and need no exception for it. A visitor may reach the paper's page from a search, so the page carries the licence's notice itself: at its top, after the title block, an informational note (`<aside type=info>`) gives the paper's title and authors with a link to the paper as published, its licence with a link to the licence, and that the page is Enscribe's import of the paper's source, with a link to the docs page, which says what the import changed. The title, the authors, the two addresses and the licence's name come from the sample's entry in `scripts/gen-samples.mjs`, and the docs page's title from the site's menu; the note's other words are the script's. The note is written by the writer `enscribe import` uses, which escapes each word as the tag form needs. `paper.emd` stays what the import writes: the page is built from a temporary folder that holds `paper.emd` with the note after its `<meta>`, and links to the paper's other files, so that its paths resolve as beside `paper.emd`. The build runs in that folder and names the file `paper.emd`, so the page names no path of the machine it was built on. The "after" picture is of this page.
 
 **The docs page is ours.** One page for each paper, `docs-source/sample-<name>/index.emd`, in the menu beside the other import pages, holds:
 - the credit: the title, the authors, a link to the paper, a link to its licence, and the sentence that the "after" is Enscribe's import, with what the import changed;
@@ -140,7 +140,7 @@ A reader who presses Edit on a page sees the notation the pages teach.
 - **Markdown stays in four places, on purpose:**
   1. the cells of a table written with bars, inside `<table md>`: a Markdown table's cells are its
      content (#518);
-  2. an example's box, `<minipage #mp:<name>>`: it shows what the source above it makes, so it
+  2. an example's minipage, `<minipage #mp:<name>>`: it shows what the source above it makes, so it
      contains the same text as that source (the check of example pairs, below);
   3. code: a code block or a code span shows its text as typed;
   4. the Markdown section of Try It! (its row above).
@@ -152,7 +152,7 @@ A reader who presses Edit on a page sees the notation the pages teach.
   `<name>` tag. The site's main file, `docs-source/index.emd`, contains no Markdown.
 - **What `lower` writes that no reader needs.** A backslash before `#` at the start of a link's
   words (`\#147`), and a backslash before `_` inside a word (`html\_output`). (`toc=true` for a bare `toc` went
-  when a bare word stopped being an on/off setting: `lower` writes `+toc`.)
+  when a bare word stopped being a switch: `lower` writes `+toc`.)
   Ariel accepted them (2026-12-22): a page looks the same with them. They go when the writer is
   mended (#555, #490). The generated pages then lose them on the next `npm run docs:gen`, and
   `lower` is run again on the hand-written pages, which #879 lists.
@@ -169,7 +169,7 @@ A reader who presses Edit on a page sees the notation the pages teach.
 A generated book may carry a **preserved hand-authored chapter** — narrative the per-element
 template cannot express, sitting inside a generated book as a real chapter. They are the Enscribe
 Vocabulary's **Showcase**, and the Authoring Guide's **Tables** (every way to write a table, and
-which to choose; #808), **Cross-references** (a label, and a reference to it; #808), **Citations**
+which to choose; #808), **Cross-references** (an id, and a reference to it; #808), **Citations**
 (a library, citing, the list of references, and what a reader sees when a work cannot be found;
 #808), **Tags across lines** (how far any tag reaches — lines, blank lines, a missing `>`; #562) and
 **Multi-file documents** (the `src` / `<include>` transclusion path — a conceptual model, not a
@@ -188,10 +188,10 @@ mechanism is deliberately narrow:
 - Such a chapter is still bound by the docs-clean guard — it must build with zero unexplained
   diagnostics, in pure Enscribe shorthand (no raw HTML) — its own text; its examples may show any
   form an author may write ("Generation rules", the paragraph before rule 1).
-- Its examples are typed twice: the source in a code block labelled `#code:<name>`, and what the
-  source makes in a box labelled `#mp:<name>`. A check in `docs:check`
-  (`docs-gen/check-example-pairs.mjs`, #808) pairs each code block with the box of the same name, on
-  every docs page, and fails when their texts differ. A box that shows something other than its
+- Its examples are typed twice: the source in a code block with the id `#code:<name>`, and what the
+  source makes in a minipage with the id `#mp:<name>`. A check in `docs:check`
+  (`docs-gen/check-example-pairs.mjs`, #808) pairs each code block with the minipage of the same name, on
+  every docs page, and fails when their texts differ. A minipage that shows something other than its
   source takes a name of its own (the multi-file chapter's `#mp:mf-model-1-as-one-file`, which shows
   the one file its source stands for), so the check has no list of exceptions.
 
@@ -223,7 +223,7 @@ the box the class `language-<word>`, and an export hands the word to Pandoc as t
 
 **Which boxes.** Every code box the page holds counts: `<code-block>`, the code sign, a Markdown
 fence, and an indented code block, which the gate reads as the same code block (#480). A box
-inside an example's box (`<minipage #mp:…>`) does not count. That box shows what the example's
+inside an example's minipage (`<minipage #mp:…>`) does not count. That minipage shows what the example's
 source makes, so it holds the source's text again, and its boxes are the example's. A one-line
 code in a sentence (`` <`…`> ``, `<code>`) does not count either: it names no language and stays plain,
 on every page, generated or written by hand (Ariel, 2026-12-22). It is a word of its sentence, most
@@ -383,7 +383,7 @@ rule that a hand-written chapter holds no raw HTML apply to the page's own prose
 1. **Organized by the semantic taxonomy.** Pages and sections follow the taxonomy families
    (`semantic-taxonomy.md`): primary prose, emphasis & marking, notation, structural
    scaffolding, and the rest. Page structure derives from the taxonomy, not a hand-kept order.
-2. **Reference guides are comprehensive.** Every element, every option (kwarg / boolean flag),
+2. **Reference guides are comprehensive.** Every element, every option (kwarg / switch),
    every authoring form (canonical / sigil / markdown), each with a rendered example. Nothing an
    author can write is absent.
 3. **The authoring guide is lighter.** It teaches the common path — it is deliberately *not*
@@ -400,8 +400,8 @@ rule that a hand-written chapter holds no raw HTML apply to the page's own prose
    language").
 6. **Examples show source and rendered result** (the source in a code block + a rendered
    companion), so the reader sees both what to type and what it produces. The rendered
-   companion is a sealed `<minipage>` preview: a frame for the example, with a label so that it can be found and no
-   number (`<minipage #mp:<id> -numbered>`; a labelled box is numbered by the one rule, #851). **Citations render
+   companion is a sealed `<minipage>` preview: a frame for the example, with an id so that it can be found and no
+   number (`<minipage #mp:<id> -numbered>`; a minipage with an id is numbered by the one rule, #851). **Citations render
    live** (#411): the seal
    reads citations through, so a `<cite>` example resolves against the page-level docs
    example library the generator appends to any chapter whose previews cite
@@ -413,21 +413,21 @@ rule that a hand-written chapter holds no raw HTML apply to the page's own prose
    example whose source needs a *storage-side* document-scope counterpart (a `<data>`
    store, an `@`-src consumer) still shows source only, with a one-line stated reason —
    those pulls remain sealed out. Never a silently-broken preview, and never an
-   unintentional failure marker. The docs-clean guard (`scripts/check-docs-clean.mjs`)
-   holds this: it counts the parser's marks (`<tag-error>`, `<parse-error>`) on every
+   unintentional page warning. The docs-clean guard (`scripts/check-docs-clean.mjs`)
+   holds this: it counts the parser's page warnings (`<tag-error>`, `<parse-error>`) on every
    built page against its allowlist of deliberate demonstrations (#556).
 7. **Failure behavior is demonstrated, not just named (#395/D1).** The authoring guide's
    hand-written chapter **Citations** ends with a section on what a reader sees when a citation
    cannot be resolved. It is the one home of that passage: until #808 it was prose kept in the
    generator, appended to the generated quotation-and-sourcing chapter as "When citation resolution
    fails"; it moved into the hand-written chapter so that its words live in one place an author can
-   edit, and the generator keeps no prose for it. It renders the visible `??cite: …??` markers live:
+   edit, and the generator keeps no prose for it. It renders the `??cite: …??` page warnings live:
    an unknown key (a sealed preview resolving through the seal against the page's libraries — #411 —
    with a key none of them contain, stated honestly), a key missing from a real in-scope library
    (rendered in the chapter body against the chapter's own small `<library>`, the found key resolving
-   beside the missing key's marker), and a `<library>` inside the preview box — prohibited under
-   #411's one-document-one-library rule — whose box renders the misplacement-family flag with its
-   box-scoped cannot-resolve citation count, so the placement cause is demonstrated the same way the
+   beside the missing key's page warning), and a `<library>` inside the preview's minipage — prohibited under
+   #411's one-document-one-library rule — whose minipage renders the misplacement-family page warning with its
+   minipage-scoped cannot-resolve citation count, so the placement cause is demonstrated the same way the
    key causes are (the body-level outside-`<data>` misplacement, #410, is described with a pointer to
    `library.md` §Placement rather than rendered live — its whole-document cite-count hint would read
    confusingly on a page full of resolving cites). The chapter claims only what renders on every
@@ -475,8 +475,8 @@ rule that a hand-written chapter holds no raw HTML apply to the page's own prose
     tag, `html_name` (`<emd-fig>`), and says: its second name, `html_name_whole`, and where it is written; that Enscribe
     makes what it holds, for an element an author places and Enscribe fills (`authoring: generated`); the name it is
     written with when its bare word has a value that declares a name of its own (a list's kind `ordered`, `<ol>`: the
-    `html_names` of its entry in `positional`; `SPEC.md`, "The name an author writes in HTML"); that its flags and its
-    settings are attributes of the same names, and how a flag that is off is written (`numbered="false"`); that the
+    `html_names` of its entry in `positional`; `SPEC.md`, "The name an author writes in HTML"); that its switches and its
+    settings are attributes of the same names, and how a switch that is off is written (`numbered="false"`); that the
     document's root tag says `<meta>`'s `type`, naming the roots the reader knows; that each setting the engine calls
     content (`role: content` with `lifts_to_child`: a caption, a title, a name) is a child tag, naming it; the attribute
     the shorthand's bare word is, the `name` of its entry in `positional`, for a word whose values declare no names; the

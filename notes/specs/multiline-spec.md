@@ -89,7 +89,7 @@ The opener `<csv\n    delimiter=","\n    header=true\n>` is parsed as a named ta
 elephant.">
 ```
 
-The tag is not read as a tag: a quoted value is read on one line (`escape-rules-spec.md`, "Escapes in attributes"), so the opener's text stands as text (#683 asks that it be marked). The author has two options:
+The tag is not read as a tag: a quoted value is read on one line (`escape-rules-spec.md`, "Escapes in attributes"), so the opener's text stands as text (#683 asks that it get a page warning). The author has two options:
 
 1. Keep the value on one line: `<figure caption="An adult elephant.">`.
 2. Move the prose to content: `<figure src=elephant.jpg | An adult elephant.>`.
@@ -126,11 +126,11 @@ If the closer is not found before end-of-document, the parser emits an `enscribe
 
 ## Unterminated constructs terminate at EOF
 
-When a multi-line construct opener is recognized but no closer is found, the finder **takes everything from the opener to EOF** as the construct's content and produces a single `enscribeTagError` node at the opener's position. The always-render recovery (`plugins/recover-unclosed-tags.js`) then splits it: the flag stays at the opener, showing the opener alone, and what the construct took is read again as document flow after it, so the rest of the document renders (#562; `shorthand-syntax.md`, "Error nodes"). This is the settled **EOF-only termination** design (Option A, decided 2026-05-26; recorded in `DESIGN.md` §"Multi-paragraph tag content; unclosed tags terminate at EOF"): a blank line is a paragraph break, never a terminator, so multi-paragraph tag content is supported and the only terminators are the explicit closer and EOF. It is the same behavior as long-form DSL tags (`<csv>` with no `</csv>` consumes to EOF).
+When a multi-line construct opener is recognized but no closer is found, the finder **takes everything from the opener to EOF** as the construct's content and produces a single `enscribeTagError` node at the opener's position. The always-render recovery (`plugins/recover-unclosed-tags.js`) then splits it: the page warning stays at the opener, showing the opener alone, and what the construct took is read again as document flow after it, so the rest of the document renders (#562; `shorthand-syntax.md`, "Error nodes"). This is the settled **EOF-only termination** design (Option A, decided 2026-05-26; recorded in `DESIGN.md` §"Multi-paragraph tag content; unclosed tags terminate at EOF"): a blank line is a paragraph break, never a terminator, so multi-paragraph tag content is supported and the only terminators are the explicit closer and EOF. It is the same behavior as long-form DSL tags (`<csv>` with no `</csv>` consumes to EOF).
 
 The finder's EOF-consumption of an unclosed tag is not a gap against the always-renders guarantee (`notes/specs/principles.md`): the error renders visibly at the opener and, through the recovery, the downstream content renders too. Inside a block quote or list item, the end of the container is the end of the tag's input. **Blank-line termination** — ending an unterminated construct at the next blank line to bound the error earlier — was considered and **rejected**: it would reintroduce the blank-line-as-signal heuristic that conflicts with the multi-paragraph content model. Tighter localization remains an incremental future option, not foreclosed by EOF-only.
 
-**Practical guidance for authors:** a tag whose `>` or `#>` never comes is flagged where it opens, and the rest of the document renders after the flag. A `>` that is left out but has another `>` somewhere later is not seen as missing: the tag ends there, and everything up to it is the tag's content — a long stretch set in bold or italic is the sign of it.
+**Practical guidance for authors:** a tag whose `>` or `#>` never comes gets a page warning where it opens, and the rest of the document renders after the page warning. A `>` that is left out but has another `>` somewhere later is not seen as missing: the tag ends there, and everything up to it is the tag's content — a long stretch set in bold or italic is the sign of it.
 
 ## Whitespace inside attribute values
 

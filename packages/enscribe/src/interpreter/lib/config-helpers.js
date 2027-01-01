@@ -1,7 +1,7 @@
 // Shared config-reading helpers for the interpreter plugins.
 import { findTag } from './ast-helpers.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS } from '../../core/file-data-keys.js';
-import { isConfigKwarg, isBooleanConfigKwarg, isRetiredConfigValue, validateConfigValue, acceptedValueWords } from './apparatus-allowlists.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS, ENSCRIBE_BOX_SETTINGS } from '../../core/file-data-keys.js';
+import { isConfigKwarg, isBooleanConfigKwarg, isRetiredConfigValue, validateConfigValue, acceptedValueWords, isBoxSetting } from './apparatus-allowlists.js';
 
 /**
  * The value of a setting where it governs (master-document.md, §<config>): the one reader every reader of a setting asks,
@@ -10,7 +10,10 @@ import { isConfigKwarg, isBooleanConfigKwarg, isRetiredConfigValue, validateConf
  *      win over every file for that one run (master-document.md, "The command line's settings"; readRunSettings);
  *   2. the document's own settings: its main file's (Ariel, 31 December 2026: a book is one document; a `<config>` in a
  *      part's own file is shown as typed and read by no one, assemble.js);
- *   3. on a page of a website, the website's main file's (master-document.md, "A website's settings reach its pages"),
+ *   3. in a minipage's contents, the box's settings: its tag's own numbering settings over its document's (minipage.md,
+ *      "What a minipage takes on its tag"; replies 39-120, 39-121). In a box's run, 2 holds nothing: a `<config>` in a
+ *      box is shown as typed;
+ *   4. on a page of a website, the website's main file's (master-document.md, "A website's settings reach its pages"),
  *      which the site's build gives the page's run. The settings that hold for the whole website only never come from
  *      the page: config discovery leaves them out of its map, and says so.
  * `undefined` where none sets it: the reader's default applies.
@@ -24,7 +27,7 @@ import { isConfigKwarg, isBooleanConfigKwarg, isRetiredConfigValue, validateConf
  * @returns {*} the setting's value (`true`/`false` for a switch), or undefined
  */
 export function settingAt(file, key, at) {
-  for (const place of [ENSCRIBE_RUN_SETTINGS, ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS]) {
+  for (const place of [ENSCRIBE_RUN_SETTINGS, ENSCRIBE_CONFIG, ENSCRIBE_BOX_SETTINGS, ENSCRIBE_SITE_SETTINGS]) {
     const value = file?.data?.[place]?.get?.(key);
     if (value !== undefined) return value;
   }
@@ -42,12 +45,38 @@ export function settingAt(file, key, at) {
  * @returns {Map<string, *>}
  */
 export function readRunSettings(given, say = () => {}) {
+  return readGivenSettings(given, (words) => say(words), 'the run');
+}
+
+/**
+ * A minipage's own settings, from its tag (minipage.md, "What a minipage takes on its tag"; reply 39-121): the
+ * settings a box takes (isBoxSetting, the numbering settings), read as the run's are. A setting of the whole document
+ * written on the tag is said, and not used (Ariel, 31 December 2026, Q8), and so is a word a setting does not take. The
+ * tag's other words (its caption, `+numbered`) are the box's own, which the gate reads.
+ *
+ * @param {{ tagname: string, kwargs?: object, booleans?: object }} node - the `<minipage>` tag
+ * @param {(words: string) => void} [say]
+ * @returns {Map<string, *>}
+ */
+export function readBoxSettings(node, say = () => {}) {
+  const written = (key, value) => `\`<${node.tagname} ${typeof value === 'boolean' ? `${value ? '+' : '-'}${key}` : `${key}=${value}`}>\``;
+  const given = new Map();
+  for (const [key, value] of [...Object.entries(node.kwargs ?? {}), ...Object.entries(node.booleans ?? {})]) {
+    if (!isConfigKwarg(key)) continue;
+    if (!isBoxSetting(key)) { say(`${written(key, value)}: \`${key}\` holds for the whole document, and is set in its \`<config>\`. This one is not used.`); continue; }
+    given.set(key, value);
+  }
+  return readGivenSettings(given, (words, key, value) => say(`${written(key, value)}: ${words}`), 'the box');
+}
+
+/** Settings given by their `<config>` names, read by the check a `<config>` is read by: the run's or a box's. */
+function readGivenSettings(given, say, whose) {
   const settings = new Map();
   for (const [key, written] of given instanceof Map ? given : Object.entries(given ?? {})) {
-    if (!isConfigKwarg(key)) { say(`\`${key}\` is not a setting of a document, so it is not used`); continue; }
+    if (!isConfigKwarg(key)) { say(`\`${key}\` is not a setting of a document, so it is not used`, key, written); continue; }
     const value = isBooleanConfigKwarg(key) && (written === 'true' || written === 'false') ? written === 'true' : written;
     if (isRetiredConfigValue(key, value)) continue;
-    if (validateConfigValue(key, value)) { say(`\`${key}\` takes ${acceptedValueWords(key)}, not \`${written}\`, so this setting of the run is not used`); continue; }
+    if (validateConfigValue(key, value)) { say(`\`${key}\` takes ${acceptedValueWords(key)}, not \`${written}\`, so this setting of ${whose} is not used`, key, written); continue; }
     settings.set(key, value);
   }
   return settings;

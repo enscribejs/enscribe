@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '@enscribejs/enscribe';
 import {
-  readComparison, problemsOf, whatWorksAddresses, whatWorksRows, regionOf, readDates, staleCells, withRegion, firstDifference, BEGIN, END,
+  readComparison, problemsOf, whatWorksAddresses, whatWorksRows, whatWorksProblems, regionOf, readDates, staleCells, withRegion, firstDifference, BEGIN, END,
 } from './gen-comparison.mjs';
 import * as generator from './gen-comparison.mjs';
 
@@ -280,7 +280,10 @@ test('a file with no needs, or no tool beside Enscribe, and a tool with no name 
 test('the addresses are those of the rows the page shows: none from a row in a comment, one from a row with no space after its bar, and an address held twice is named (review B2–B4)', () => {
   const page = WHAT_WORKS.replace('</table>', '|<a #ww-licence />Licence | MIT. |\n| <a #ww-pdf />PDF again | Twice. |\n</table>\n\n<!--\n| <a #ww-ghost />Ghost | Not a row. |\n-->\n');
   const rows = whatWorksRows(page);
-  assert.deepEqual(rows.map(([id]) => id), ['ww-source-file', 'ww-pdf', 'ww-code', 'ww-licence', 'ww-pdf']);
+  // The second row that gives ww-pdf is shown without it (the first one stands), so it is no row of an address; the
+  // engine says the address is given twice, and the check names it.
+  assert.deepEqual(rows.map(([id]) => id), ['ww-source-file', 'ww-pdf', 'ww-code', 'ww-licence']);
+  assert.deepEqual(whatWorksProblems(page), ['"What Works Today" holds the address ww-pdf on two rows']);
   assert.equal(whatWorksAddresses(page).has('ww-ghost'), false, 'a row inside a comment is no row');
 });
 

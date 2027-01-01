@@ -4,6 +4,7 @@
 // self-executing files invoked directly by the package `test` script.)
 
 import { run as runConfigDiscovery } from './plugins/config-discovery.test.js';
+import { run as runSettingTwice } from './setting-twice.test.js';
 import { run as runDocType } from './plugins/doc-type.test.js';
 import { run as runArticleStructuring } from './plugins/article-structuring.test.js';
 import { run as runWebsiteStructuring } from './plugins/website-structuring.test.js';
@@ -11,6 +12,9 @@ import { run as runSectionNesting } from './plugins/section-nesting.test.js';
 import { run as runHeadingLevels } from './plugins/heading-levels.test.js';
 import { run as runContentModel } from './plugins/content-model.test.js';
 import { run as runVocabularyPlaces } from './vocabulary-places.test.js';
+import { run as runReaderStatesLine } from './reader-states-line.test.js';
+import { run as runReaderStatesLines } from './reader-states-lines.test.js';
+import { run as runReaderStatesPairs } from './reader-states-pairs.test.js';
 import { run as runListOneShape } from './list-one-shape.test.js';
 import { run as runNumbering } from './plugins/numbering.test.js';
 import { run as runXrefResolution } from './plugins/xref-resolution.test.js';
@@ -30,6 +34,7 @@ import { run as runKatexCss } from './katex-css.test.js';
 import { run as runCaseTransformGuard } from './case-transform-guard.test.js';
 import { run as runInterpretPlugin } from './interpret-plugin.test.js';
 import { run as runRegistry } from './lib/registry.test.js';
+import { run as runFirstStands } from './lib/first-stands.test.js';
 import { run as runWalkNormalize } from './lib/walk-normalize.test.js';
 import { run as runAstHelpers } from './lib/ast-helpers.test.js';
 import { run as runConfigSourceEdit } from './lib/config-source-edit.test.js';
@@ -137,6 +142,7 @@ import { run as runMasterDocumentBrowser } from './master-document-browser.test.
 import { run as runInclude } from './include.test.js';
 import { run as runIncludeLoops } from './include-loops.test.js';
 import { run as runNamesWhereTheyStand } from './names-where-they-stand.test.js';
+import { run as runPartSettings } from './part-settings.test.js';
 import { run as runAssemblyReads } from './assembly-reads.test.js';
 import { run as runReadPage } from './read-page.test.js';
 import { run as runReadAgainPerText } from './read-again-per-text.test.js';
@@ -221,6 +227,7 @@ import { run as runXrefName } from './xref-name.test.js';
 const suites = [
   ['plugins/doc-type',             runDocType],
   ['plugins/config-discovery',     runConfigDiscovery],
+  ['setting-twice',                runSettingTwice],   // a setting written twice: the first stands (master-document.md, §<config>)
   ['plugins/article-structuring',  runArticleStructuring],
   ['plugins/website-structuring',  runWebsiteStructuring],
   ['routing-invariant',            runRoutingInvariant],
@@ -231,6 +238,9 @@ const suites = [
   ['plugins/heading-levels',       runHeadingLevels],
   ['plugins/content-model',        runContentModel],
   ['vocabulary-places',            runVocabularyPlaces],
+  ['reader-states-line',           runReaderStatesLine],
+  ['reader-states-lines',          runReaderStatesLines],
+  ['reader-states-pairs',          runReaderStatesPairs],
   ['list-one-shape',               runListOneShape],
   ['plugins/numbering',            runNumbering],
   ['plugins/xref-resolution',       runXrefResolution],
@@ -259,6 +269,7 @@ const suites = [
   ['html-names',                   runHtmlNames],
   ['lib/shorthand-expansions',     runShorthandExpansions],
   ['lib/registry',                 runRegistry],
+  ['lib/first-stands',             runFirstStands],
   ['lib/walk-normalize',           runWalkNormalize],
   ['lib/ast-helpers',              runAstHelpers],
   ['lib/config-source-edit',       runConfigSourceEdit],
@@ -365,6 +376,7 @@ const suites = [
   ['include',                  runInclude],
   ['include-loops',            runIncludeLoops],
   ['names-where-they-stand',   runNamesWhereTheyStand],   // #968, #979, #972: a name is read from the folder of its file
+  ['part-settings',            runPartSettings],          // a part's own file keeps its settings (master-document.md, §`<config>`)
   ['assembly-reads',           runAssemblyReads],
   ['read-page',                runReadPage],      // one reading of a page, one loop (website.md, "One reading of a page")
   ['read-again-per-text',      runReadAgainPerText],   // each text read again where it is read (shorthand-syntax.md)

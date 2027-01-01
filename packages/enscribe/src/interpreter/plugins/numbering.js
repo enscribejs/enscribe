@@ -44,7 +44,7 @@ import { plainWords } from '../lib/plain-words.js';
 import { ensureRegistry } from '../../core/registry.js';
 import { discover } from '../../core/walkers/discover.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_NUMBERING_PENDING, ENSCRIBE_COUNTER_RESET_SCOPE } from '../../core/file-data-keys.js';
+import { ENSCRIBE_NUMBERING_PENDING, ENSCRIBE_COUNTER_RESET_SCOPE } from '../../core/file-data-keys.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { SECTION_TAGNAMES, findTitleNode, isTitledList, titleTextOf } from '../lib/section-kinds.js';   // #506: the title rule's reader
@@ -52,7 +52,7 @@ import { exhibitTitleOf } from '../lib/frameable.js';
 import { statementNameOf, STATEMENTS } from '../handlers/theorem.js';
 import { isBodyBookPart, PART_DIVISION_TYPE } from '../lib/book-regions.js';
 import { DEFAULT_PREFIXES } from '../../core/xref-prefixes.js';
-import { resolveConfigEnum, readConfigBool } from '../lib/config-helpers.js';
+import { resolveConfigEnum, readSettingBool, settingAt } from '../lib/config-helpers.js';
 import { buildNoteRegistration } from './notes.js';
 
 // Maps the canonical post-gate tagname to the registry type used for display
@@ -170,7 +170,7 @@ export const CONFIG_KEY = Object.freeze({
  * 'none' | 'chapter' | 'section'.
  *
  * @param {Array} treeChildren — root.children
- * @param {Map|null} config
+ * @param {object} file — the run's file, whose settings the one reader reads (settingAt)
  * @returns {string} 'none' | 'chapter' | 'section'
  */
 // counter-reset-scope: none|chapter|section; default chapter for books, none otherwise.
@@ -183,9 +183,9 @@ export const CONFIG_KEY = Object.freeze({
 // "Figure 1.1" against a chapter number that no longer renders. An explicit <config counter-reset-scope=…>
 // still wins (an author can force chaptered floats); only the DEFAULT follows the heading scheme.
 const COUNTER_RESET_SCOPES = new Set(['none', 'chapter', 'section']);
-function resolveCounterResetScope(treeChildren, config) {
-  const bookDefault = resolveNumberSections(treeChildren, config) ? 'chapter' : 'none';
-  return resolveConfigEnum(treeChildren, config, 'counter-reset-scope', COUNTER_RESET_SCOPES, bookDefault, 'none');
+function resolveCounterResetScope(treeChildren, file) {
+  const bookDefault = resolveNumberSections(file) ? 'chapter' : 'none';
+  return resolveConfigEnum(treeChildren, file, 'counter-reset-scope', COUNTER_RESET_SCOPES, bookDefault, 'none');
 }
 
 /**
@@ -199,7 +199,6 @@ function resolveCounterResetScope(treeChildren, config) {
 export function enscribeNumbering() {
   return (tree, file) => {
     const registry = ensureRegistry(file);
-    const config = file?.data?.[ENSCRIBE_CONFIG] ?? null;
     const pending = [];
 
     const visitors = new Map();
@@ -211,7 +210,7 @@ export function enscribeNumbering() {
         // The one rule (§3.7; #836): the element's own flag, then the document's setting for its
         // kind, then its label.
         const labelled = Boolean(node.id);
-        const numbered = readBoolKwarg(node, 'numbered', config, configKey, labelled);
+        const numbered = readBoolKwarg(node, 'numbered', file, configKey, labelled);
         // An element with no number and no label is not registered: nothing could refer to it.
         if (!numbered && !labelled) {
           return;
@@ -285,7 +284,7 @@ export function enscribeNumbering() {
     // notes must not acquire — so a scoped document keeps notes' own discover
     // walk, exactly as before the merge. (Both walks reach a table's cells, #475.)
     const notes = buildNoteRegistration(file);
-    const scope = resolveCounterResetScope(tree.children, config);
+    const scope = resolveCounterResetScope(tree.children, file);
     if (scope === 'none') {
       const merged = new Map([...notes.visitors, ...visitors]);
       if (merged.size !== notes.visitors.size + visitors.size) {
@@ -551,8 +550,8 @@ function namedData(node) {
  * master `<config>` threading into the page pass — the tracked follow-on — so a website's pages are
  * unnumbered until each page asks for numbers.)
  */
-function resolveNumberSections(treeChildren, config) {
-  return readConfigBool(config, 'number-sections', false);
+function resolveNumberSections(file) {
+  return readSettingBool(file, 'number-sections', null, false);
 }
 
 /**
@@ -562,8 +561,8 @@ function resolveNumberSections(treeChildren, config) {
  * listed, or listed but not numbered. For a book the chapter/appendix heading is level 1
  * and its sections level 2 (so number-depth=2 numbers chapters + their direct sections).
  */
-function resolveNumberDepth(config) {
-  const n = parseInt(config?.get?.('number-depth'), 10);
+function resolveNumberDepth(file) {
+  const n = parseInt(settingAt(file, 'number-depth'), 10);
   return Number.isFinite(n) && n >= 0 ? n : Infinity;
 }
 
@@ -621,10 +620,9 @@ function numberSectionLevel(nodes, prefix, registry, maxDepth = Infinity, level 
  * @param {import('vfile').VFile} file
  */
 export function numberSections(tree, file) {
-  const config = file?.data?.[ENSCRIBE_CONFIG] ?? null;
-  if (!resolveNumberSections(tree.children, config)) return;
+  if (!resolveNumberSections(file)) return;
   const registry = ensureRegistry(file);
-  const maxDepth = resolveNumberDepth(config); // #218: deepest numbered level; default Infinity (all).
+  const maxDepth = resolveNumberDepth(file); // #218: deepest numbered level; default Infinity (all).
 
   const docRoot = (tree.children ?? []).find(
     (c) => isEnscribeTag(c, 'article') || isEnscribeTag(c, 'book'),
@@ -639,7 +637,7 @@ export function numberSections(tree, file) {
     // A part (#684; toc-and-numbering.md, "A book's parts") shows its word with its number, "Part I", and is
     // numbered wherever its chapters are; a section in its own text stands outside every chapter, unnumbered.
     if (isPartDivision(part)) {
-      if (maxDepth >= 1) stampSection(part, label, registry, `${partWord(config)} ${label}`);
+      if (maxDepth >= 1) stampSection(part, label, registry, `${partWord(file)} ${label}`);
       return;
     }
     if (maxDepth >= 1) stampSection(part, label, registry);
@@ -721,8 +719,8 @@ function isPartDivision(node) {
 
 /** The word a part's heading prints with its number: the word a reference to a part prints (`xref-prefix-part`, else
  *  `part`), with a capital, as a statement's heading writes "Theorem" (#684; toc-and-numbering.md, "A book's parts"). */
-function partWord(config) {
-  const word = String(config?.get?.('xref-prefix-part') || DEFAULT_PREFIXES.part);
+function partWord(file) {
+  const word = String(settingAt(file, 'xref-prefix-part') || DEFAULT_PREFIXES.part);
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 

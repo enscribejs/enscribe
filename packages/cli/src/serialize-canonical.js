@@ -297,6 +297,9 @@ function serializeInline(nodes, where = PROSE, before = '\n', after = '\n') {
   let out = '';
   list.forEach((n, i) => {
     if (written[i] !== null) { out += written[i]; return; }
+    // A tag the reader did not read, shown as typed (shorthand-syntax.md, "What each place reads"), is written as the
+    // author typed it: read back where it stands, it is not read again, and is shown and said as before.
+    if (n.data?.shownAsTyped) { out += n.value ?? ''; return; }
     out += writeText(n.value ?? '', where, out === '' ? before : out.at(-1), firstCharacterAfter(list, written, i) ?? after);
   });
   for (const markers of held) handOn(markers);
@@ -1121,16 +1124,21 @@ function markdownEscape(piece, where, before, after) {
  *     remark-gfm each put theirs on the processor that reads), so the writer escapes for
  *     exactly the Markdown the reader reads;
  *   - Enscribe's: every character that starts an Enscribe construct, read from the keys of
- *     the parser's construct table — in text (`<`, `^`, `_`) anywhere, at the start of a
- *     line those of its block constructs — and in tag content the `>` that would end it, in
- *     a sigil's title the `|` that would end its attributes.
+ *     the parser's construct table — in text (`<`, `^`, `_`) anywhere, but where every
+ *     construct of a character starts only at the start of a line (`atLineStart`: the hashes
+ *     of a heading a place does not read), there only; at the start of a line those of its
+ *     block constructs — and in tag content the `>` that would end it, in a sigil's title
+ *     the `|` that would end its attributes.
  * Built once, on first use.
  */
 let WRITER_EXTENSIONS;
 function writerExtensions() {
   if (WRITER_EXTENSIONS) return WRITER_EXTENSIONS;
   const { text, flow } = enscribeSyntax();
-  const starts = (constructs, pattern) => Object.keys(constructs).map((code) => ({ character: String.fromCharCode(Number(code)), ...pattern }));
+  const starts = (constructs, pattern) => Object.entries(constructs).map(([code, list]) => ({
+    character: String.fromCharCode(Number(code)),
+    ...([].concat(list).every((construct) => construct.atLineStart) ? { atBreak: true } : pattern),
+  }));
   WRITER_EXTENSIONS = [
     ...(reader().data('toMarkdownExtensions') ?? []).map(withoutUndefinedKeys),
     { unsafe: [

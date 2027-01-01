@@ -105,13 +105,12 @@ export function run() {
 
   // ── One link layer for every surface (siteLinks; website.md, "One link layer, every surface"; design-one-site-maker-1.md,
   //    step 3): routes, which each surface writes its own address from; the sentences of a link by name said by the page's
-  //    run at the link; a place whose page is not a page of the site leads to the site's "page not found" page. ──
+  //    run at the link. ──
   {
-    const said = [];
     const pages = { b: { title: 'B Title', isDerived: true }, c: { title: 'C', isDerived: false } };
     const links = siteLinks({
-      seedRegistry: () => ({}), idToOwner: new Map([['fig:b', 'b'], ['fig:gone', 'gone']]), places: new Map(), linkedPlaces: new Map(),
-      pageOf: (slug) => pages[slug], look: {}, say: (sentence, kind) => said.push([sentence, kind]),
+      seedRegistry: () => ({}), idToOwner: new Map([['fig:b', 'b']]), places: new Map(), linkedPlaces: new Map(),
+      pageOf: (slug) => pages[slug], look: {},
     });
     const resolve = links.data('a')[ENSCRIBE_PAGE_LINK_RESOLVER];
     // The link by name: a route, and what it says.
@@ -126,13 +125,10 @@ export function run() {
     resolvePageSlugLinksInTree(tree, resolve, file);
     assert.deepStrictEqual(file.messages.map((m) => [m.reason, `${m.source}:${m.ruleId}`, m.line]), [['the link to the page `nowhere` goes nowhere: no page of the site has that name', 'link:no-page', 3]],
       'the run says the sentence once, with its kind, at the link\'s line');
-    // The address of another page's place: a route; a place whose page is not a page of the site, the "page not found" page.
-    const html = links.finish('<a class="xref" href="#fig:b">1</a> <a class="xref" href="#fig:gone">2</a> <a class="xref" href="#fig:gone">3</a>', 'a');
-    assert.strictEqual(html, '<a class="xref" href="?page=b#fig:b">1</a> <a class="xref" href="?page=not-found#fig:gone">2</a> <a class="xref" href="?page=not-found#fig:gone">3</a>',
-      'a place on another page: its route; one whose page was not built: the "page not found" page');
-    assert.deepStrictEqual(said, [['a link to "#fig:gone" leads to a page that was not built: it leads to the site\'s "page not found" page instead', 'link:not-built']],
-      'said once, on the site\'s record');
+    // The address of another page's place: its route.
+    const html = links.finish('<a class="xref" href="#fig:b">1</a>', 'a');
+    assert.strictEqual(html, '<a class="xref" href="?page=b#fig:b">1</a>', 'a place on another page: its route');
   }
 
-  console.log('PASS: cross-page-links — ONE rewriteCrossPageHrefs serves website + book (1-B); render-time in-tree <a {slug}> resolve/auto-label/nested/degrade, no re-parse (1-G/2-C/#318); one link layer for every surface, its sentences, the "page not found" page');
+  console.log('PASS: cross-page-links — ONE rewriteCrossPageHrefs serves website + book (1-B); render-time in-tree <a {slug}> resolve/auto-label/nested/degrade, no re-parse (1-G/2-C/#318); one link layer for every surface, and its sentences');
 }

@@ -141,9 +141,8 @@ through the **same** `assetError` → `__asset-error` path (the inline block nam
 broken `<img src="@…">` / a silent-empty table). That one function also writes the warning's message
 to the run, in the same words, at the tag it replaces (#862): every asset warning is said on the page
 and in the run, and no caller writes a message of its own beside it. The one exception is an id declared
-twice: the later declaration wins and nothing on the page needs fixing, so the run alone says it, through
-the half of that function that writes the message (`sayAssetWarning`; `principles.md`, "The same thing defined
-twice"). The neutral resolver returns the not-found *signal*
+twice: the first declaration stands, the later is not used, and nothing on the page needs fixing, so the run
+alone says it, through `core/first-stands.js` (`principles.md`, "The same thing defined twice"). The neutral resolver returns the not-found *signal*
 uniformly; each consumer renders that — and its own kind mismatch — the same way, before numbering (so
 an errored use-site is never counted).
 

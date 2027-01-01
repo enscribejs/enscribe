@@ -19,8 +19,7 @@
 // sections are numbered).
 
 import { SECTION_TITLE_MAP, isHeadedContainer } from '../lib/section-kinds.js';
-import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
-import { readConfigBool } from '../lib/config-helpers.js';
+import { readSettingBool } from '../lib/config-helpers.js';
 
 
 // The outline TITLE set (RQ-DOC-M4): the anchors + the per-container titles.
@@ -66,6 +65,6 @@ export function enscribeHeadingLevels() {
  * @param {import('vfile').VFile} file - the run's file, which holds its settings
  */
 function stampHeadingLevels(nodes, depth, file) {
-  if (!readConfigBool(file?.data?.[ENSCRIBE_CONFIG], 'heading-tags', true)) return; // host-level opt-out: no stamps, no wraps
+  if (!readSettingBool(file, 'heading-tags', null, true)) return; // host-level opt-out: no stamps, no wraps
   stamp(nodes, depth);
 }

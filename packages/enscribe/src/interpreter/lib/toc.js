@@ -28,7 +28,7 @@
 import { NAV_ITEM_TAGNAMES } from './section-kinds.js';
 import { nameWhereNeeded, UNTITLED } from '../../core/name-where-needed.js';
 import { BOOK_REGIONS, PART_DIVISION_TYPE, bookPartsInOrder } from './book-regions.js';
-import { readConfigBool } from './config-helpers.js';
+import { readSettingBool, settingAt } from './config-helpers.js';
 import { placeOfHref, spellingsOf } from './places.js';
 import { resolveBookPlacement, bookListSides } from '../assets/book-nav-asset.js';   // #459 — the shared nav-placement rule (pure module, no cycle)
 import { pageLayout, textElement } from './page-layout.js';   // the page's layout (notes/specs/page-columns.md)
@@ -375,6 +375,31 @@ export function chapterListDepth({ chapterNav, chapterNavDepth, combined, onThis
   return onThisPage ? Math.max(2, chapterNavDepth || 1) : 1;
 }
 
+/**
+ * A book's page's rails, the one maker for the built pages and the live book (book-navigation.md, "One maker of a book's
+ * pages, built and live"; design-one-site-maker-1.md, step 4): the chapter rail, or the combined nav, and the chapter's
+ * "on this page" rail. `active` is the chapter the page shows, null for the cover, which has no "on this page" rail; a
+ * book with no part draws no rail (#931). The two surfaces differ only in how they write a chapter's and a section's
+ * address (`addresses`): `chapter.html#id` built, `?chapter=chapter#id` live.
+ * @param {object[]} parts - the book's parts
+ * @param {object|null} active - the part the page shows, or null for the cover
+ * @param {object|null} home - the link back to the cover (buildChapterRail's `home`)
+ * @param {object} bookNav - the book's navigation settings (resolveBookNavConfig)
+ * @param {{ chapterHref: (p: object) => string, sectionHref: (p: object, s: object) => string }} addresses
+ * @returns {{ rail: object|null, onThisPage: object|null }} hast nodes, or null where there is none
+ */
+export function bookRails(parts, active, home, bookNav, { chapterHref, sectionHref }) {
+  const activeId = active?.id ?? null;
+  let rail = null;
+  if (parts.length > 0) {
+    // #459 part 2: the combined nav absorbs the "on this page" rail (none when chapter-nav is off).
+    if (bookNav.combined) rail = buildCombinedNav(parts, chapterHref, activeId, home, { sectionHref, bookNav });
+    else if (bookNav.chapterNav) rail = buildChapterRail(parts, chapterHref, activeId, home, bookNav.chapterNavDepth >= 2 ? { navDepth: bookNav.chapterNavDepth, sectionHref } : {});
+  }
+  const onThisPage = active && !bookNav.combined && bookNav.onThisPage ? buildOnThisPage([active]) : null;   // #248
+  return { rail, onThisPage };
+}
+
 /** The RIGHT "on this page" rail: one section group per chapter (those with
  *  sections), each tagged `data-chapter` with the chapter's id. The on-this-page
  *  script reveals the active chapter's group and highlights the in-view section;
@@ -641,21 +666,21 @@ function tocExpand(v) {
 }
 
 /**
- * Resolve the ToC settings from the document's `<config>` map (file.data.enscribeConfig).
- * Returns null when `toc` is off (the default) — the signal to skip the config ToC entirely.
+ * Resolve the ToC settings of a document, as the one reader of settings gives them (settingAt; master-document.md,
+ * §<config>). Returns null when `toc` is off (the default) — the signal to skip the config ToC entirely.
  *
- * @param {Map<string,*>|undefined} configMap
+ * @param {object} file - the run's file, whose settings settingAt reads
  * @returns {{ depth:number, title:string, location:'body'|'left'|'right', expand:number }|null}
  */
-export function readTocConfig(configMap) {
-  if (!readConfigBool(configMap, 'toc', false)) return null;  // F12: config-only boolean reader (default off)
-  const locationRaw = String(configMap.get('toc-location') ?? 'body').toLowerCase();
+export function readTocConfig(file) {
+  if (!readSettingBool(file, 'toc', null, false)) return null;
+  const locationRaw = String(settingAt(file, 'toc-location') ?? 'body').toLowerCase();
   const location = locationRaw === 'left' || locationRaw === 'right' ? locationRaw : 'body';
   return {
-    depth: tocDepth(configMap.get('toc-depth')),
-    title: configMap.get('toc-title') ?? 'Contents',
+    depth: tocDepth(settingAt(file, 'toc-depth')),
+    title: settingAt(file, 'toc-title') ?? 'Contents',
     location,
-    expand: tocExpand(configMap.get('toc-expand')),
+    expand: tocExpand(settingAt(file, 'toc-expand')),
   };
 }
 

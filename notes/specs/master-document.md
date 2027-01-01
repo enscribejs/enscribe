@@ -152,6 +152,12 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    takes the files to read, fetch or copy from assembly itself, §The files assembly reads). It is
    followed only at the top of its file (§"Where an include is followed").
 
+   **Settings are the main file's.** A document's settings are its main file's (§`<config>`), and
+   a file an `<include>` brings in is read as if typed where it stands, its `<config>` too. So a
+   `<config>` in a file an `<include>` of the main file brings in is the main file's, while one in
+   a part's own file, or in a file an `<include>` of it brings in, has no meaning: assembly shows
+   it as typed where it stands, with a run warning at its line.
+
 ### Path resolution
 
 `src`/`include` paths resolve **relative to the including file**, recursively — each file resolves
@@ -826,7 +832,7 @@ Bibliography *display* names its works, not its place (interpreter.md §3.12, "W
 
 A reference cited in more than one chapter appears in **each** list that names one of those chapters, numbered in each from 1, as each list numbers its place's works — listed wherever it is cited, from the one registry (not duplicated as a registry entry). Where a list stands decides where it shows, never what it lists: a `<bibliography>` in any file the master names, by any route (a chapter or section tag, an `<include>`) and at any depth, stands where that file is spliced, exactly as if typed there, and a list the main file writes after a chapter file stands at the end of that chapter, as the main file's other words there do (interpreter.md, "Book placement"). So a list typed after the last chapter and the same list included there are one list. A titled list at the book's own level is a part of its own. The JATS/BITS export carries one document-wide `<ref-list>`: the first list of every work cited, or, where none is written, the works the run keeps for it (`worksInNoList`); a list narrowed to a chapter is an HTML *display* concern, not in it (per-chapter export is a later refinement).
 
-When the same `@key` is defined in more than one merged source, the last definition wins and a run warning says so, with no page warning — the same policy as a within-file duplicate, now spanning files. The citation style is the master's: a child's `<config>` is document-wide apparatus that only the master declares, so one `citation-style` governs the whole registry. A per-chapter `<library src>` is resolved relative to the chapter file that declares it (not the master), so a chapter in a subdirectory loads its own `.bib` correctly.
+When the same `@key` is defined in more than one merged source, the first definition stands and a run warning says so, with no page warning — the same policy as a within-file duplicate, now spanning files. The citation style is the master's: a child's `<config>` is document-wide apparatus that only the master declares, so one `citation-style` governs the whole registry. A per-chapter `<library src>` is resolved relative to the chapter file that declares it (not the master), so a chapter in a subdirectory loads its own `.bib` correctly.
 
 ## Cross-references and links
 
@@ -839,6 +845,45 @@ Two deliberately distinct mechanisms:
 ## `<config>`
 
 Whitespace-separated keyword arguments; never renders. Holds the document's settings, such as `theme`, `toc-location`, `number-sections` and `note-position`. Each setting, its values and its default are listed once, in the generated `<config>` options reference (`config-options-doc.js`, shown in the Authoring Guide).
+
+**Whose settings they are** (Ariel, 31 December 2026, 16:26 to 16:35). A document's settings are its main file's:
+- A book is one document, and an article is one. A `<config>` holds for the whole document, wherever it stands
+  between the main file's parts (under a chapter's heading too, and at the file's end), and so does one in a file an
+  `<include>` of the main file brings in, as if typed there. Inside a tag (`<meta>`, an aside, a quotation, a
+  `<section>` written as a tag) a `<config>` has no meaning: the vocabulary places it at the top of a file, and the
+  reading shows it as typed, with a run warning, and reads none of its settings (session 41's reader states; the
+  project manager's ruling of reply 39-116: "a `<config>` inside `<meta>` is not a place for settings").
+- A part's own file (a file `<chapter src>`, `<appendix src>`, `<section src>` or another part names) holds no
+  settings. A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
+  Ariel's words: "if this tag is nonsensical here, then we just read it as plain text", and "Tags are printed in
+  plain text possibly with a warning." Assembly shows it as typed where it stands (a paragraph of its characters:
+  `__shown-as-typed`, `assemble.js`), and the run warning `assembly:config-in-a-part` says at its line that settings
+  go in the main file. None of its settings is read. The same holds for a file an `<include>` of a part's own file
+  brings in.
+- A setting written twice: the first stands (Ariel, 31 December 2026, 16:35: "Where only one is allowed, the first
+  one stands. A later one is not used, and the author is told." — "Yes. That's the new rule."). Across the `<config>`
+  tags of the main file and the files it brings in, in reading order, the first setting of a name holds; a later one
+  is not used, and the run warning `config:set-twice` says so at its tag, naming the setting and the value that stands.
+  A value that is no setting (a word the setting does not take, a retired word) sets nothing, and unsets nothing.
+  *Not yet:* inside one tag, the parse keeps the last of a setting written twice (`<config +toc -toc />`).
+- The nearer place still wins across places: a tag's own setting over its document's (a note's `position`,
+  `numbered`); a page of a website over the website's main file; the command line over the files.
+
+**Before the ruling** (31 December 2026, 16:26 to 16:35): the question was whether a `<config>` under a chapter's
+heading should hold for that chapter alone, as one in the chapter's own file might. Ariel: "Do we want/need to support
+differently-configured book chapters at this time? I can see a use case--where a book is a compilation. But at this
+time?" It is not needed now; the fault the design review found was the silence, which the run warning ends.
+
+One function answers every reader of a setting: `settingAt` (`packages/enscribe/src/interpreter/lib/config-helpers.js`),
+asked with the node the setting governs, and `readSettingBool` for a switch. The document is the one place it reads
+today; the nearer places (a tag's own setting, a website's main file for its pages, the command line) are asked there as
+they are built, so that no reader changes with them. No reader inside a run decides on its own where a setting comes
+from. *Not yet:* two readers still do: the website's look (`siteLook`, `pageLook` and `readWide`,
+`document-tokens.js` and `page-layout.js`) combines a website's settings with a page's, and the compiler's options
+win over the document by `resolveOption` (`interpreter/index.js`); each becomes a place `settingAt` asks. One reader
+reads the parse tree itself, by necessity: `strict-mode` chooses how the source is read, so `detectStrictMode`
+(`lib/strict-mode.js`) reads it before the run, by the same rule (the first mode stands). The settings gear writes
+into the `<config>` whose setting stands (`settings.md`, "How it applies").
 
 ## Outputs
 

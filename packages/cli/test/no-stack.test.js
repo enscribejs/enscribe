@@ -119,7 +119,7 @@ export function run_tests() {
 
       // Whoever reads the output stops after its first line: the command stops writing, says nothing, exits 0.
       const doc = join(dir, 'tea.emd');
-      writeFileSync(doc, '<meta title="Tea" />\n\n' + Array.from({ length: 4000 }, (_, i) => `Cup ${i} of green tea steeps for two minutes.`).join('\n\n') + '\n');
+      writeFileSync(doc, '<meta>\n<title | Tea>\n</meta>\n\n' + Array.from({ length: 4000 }, (_, i) => `Cup ${i} of green tea steeps for two minutes.`).join('\n\n') + '\n');
       const bin = join(__dirname, '..', 'bin', 'enscribe.js');
       // The page is far longer than a pipe holds (64 KB), so the reader's leaving makes a write fail with EPIPE.
       const whole = spawnSync(process.execPath, [bin, 'render', doc], { encoding: 'utf8', timeout: 120000, maxBuffer: 64 * 1024 * 1024 });

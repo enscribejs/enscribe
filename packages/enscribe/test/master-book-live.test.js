@@ -205,7 +205,7 @@ export async function run() {
   {
     const { dom: d3, orig: o3 } = installDom();
     try {
-      const KEPT = '<meta type=book title="Probe Book" />\n\n<config +number-sections />\n\n<chapter #ch:a src=untitled-file.emd />\n\n<chapter #ch:b | Second Chapter>\n\nMore words.\n';
+      const KEPT = '<meta type=book>\n<title | Probe Book>\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:a src=untitled-file.emd />\n\n<chapter #ch:b | Second Chapter>\n\nMore words.\n';
       const root = await mountLiveBook('#root', KEPT);
       const rail = root.querySelector('nav.enscribe-chapter-rail');
       assert.ok(rail?.innerHTML.includes('<a href="?chapter=ch-a"><toc-num>1</toc-num></a>'), `the rail lists the chapter by its number alone: ${rail?.innerHTML.slice(0, 400)}`);

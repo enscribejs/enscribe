@@ -129,7 +129,7 @@ export async function run_tests() {
     writeFileSync(join(noRail, 'index.emd'), '<meta type=website>\n<title | No rail>\n</meta>\n\n'
       + '<config repo="https://github.com/enscribejs/enscribe" />\n\n'
       + '<nav>\n<item src="home" +homepage | Home>\n<item src="book" | The book>\n</nav>\n');
-    writeFileSync(join(noRail, 'home.emd'), '<meta title="home" />\n\nThe home page.\n');
+    writeFileSync(join(noRail, 'home.emd'), '<meta>\n<title | home>\n</meta>\n\nThe home page.\n');
     build(join(noRail, 'book.emd'), join(dir, 'norail-book'));
     build(join(noRail, 'index.emd'), join(dir, 'norail-site'));
     // #1051: a book in compact, whose gap beside the text (1.75rem, 28 px) is narrower than the default theme's: its

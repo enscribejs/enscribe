@@ -1,4 +1,6 @@
-<meta type=book title="The Book" />
+<meta type=book>
+<title | The Book>
+</meta>
 
 <chapter src=ch1.emd />
 <chapter src=ch2.emd />

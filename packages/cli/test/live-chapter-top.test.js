@@ -61,8 +61,8 @@ export async function run_tests() {
     writeFileSync(join(site, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n'
       + '<nav>\n<item src="one" +homepage | One>\n<item src="two" | Two>\n</nav>\n');
     writeFileSync(join(site, 'one.emd'),
-      `<meta title="one" />\n\n${words('first page', 600)}\n<a two | To the second page>\n\n<# A section #>\n\n${words('first page', 400)}\n`);
-    writeFileSync(join(site, 'two.emd'), `<meta title="two" />\n\n${words('second page', 600)}`);
+      `<meta>\n<title | one>\n</meta>\n\n${words('first page', 600)}\n<a two | To the second page>\n\n<# A section #>\n\n${words('first page', 400)}\n`);
+    writeFileSync(join(site, 'two.emd'), `<meta>\n<title | two>\n</meta>\n\n${words('second page', 600)}`);
     build(site, 'site.emd');
     // A live article, opened at the address of a section far down (#734).
     const article = join(dir, 'article');

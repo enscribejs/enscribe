@@ -398,7 +398,7 @@ paper.emd
   after the first is not written: the export writes one list, a known problem (#989); in
   LaTeX a second list stops the export with one line, since Pandoc's metadata holds one
   `biblio-title`. **A list that
-  asks for every work** (`references-from=library`; `type=full`, its older spelling) is written with the format's own
+  asks for every work** (`references-from=library`; `type=full`, its retired spelling, is read as it) is written with the format's own
   request for that: the entry `nocite: "@*"` of the metadata, which Quarto reads, and from which Pandoc's
   LaTeX writer writes `\nocite{*}`. It comes back as the same setting. The request is the one of the first list of the
   whole document, the list JATS writes (interpreter.md, "JATS"). **A list narrowed to a place or a library**
@@ -599,9 +599,9 @@ paper.emd
   commas between them, an abstract its blocks. A key Pandoc holds once (`title`,
   `date`, …) given by two elements stops the export with one line, since the second
   would replace the first in silence; a date of another kind (`type=submission`) is
-  not the document's date, and its row leaves it out and says so. A `<date>` beside a
-  `<publication-date>` is left out the same way: the publication date is the
-  document's date.
+  not the document's date, and its row leaves it out and says so. (`<publication-date>`
+  is a retired spelling of `<date>`: the gate reads it as `<date>`, so it has no rows of
+  its own, `packages/ehtml/SPEC.md`, "A spelling that is retired".)
 - **Where it goes.** To standard output, or to the file `-o` names; the library's
   BibTeX file and the folder of the pictures the document holds beside it.
 - **Accepted.** The acceptance run (`packages/cli/test/export-acceptance.mjs`) exports
@@ -3052,7 +3052,9 @@ The generator refuses to write the module, naming the file and the row, when:
 4. an attribute in an export row's `from` is not one the element declares, or has
    a value the element does not list;
 5. a format has an export list and some key of the vocabulary (each element, each
-   alias) has no export row in it;
+   alias) has no export row in it, but an element whose own name is retired, which is
+   read as the element it became and takes its rows (`packages/ehtml/SPEC.md`, "A
+   spelling that is retired");
 6. an element named in a `from` has no main row (a kind of the format's text, named in
    `text` by the file or by a file up its chain, needs none), or two rows with the same
    `from` have the same `variant`; `text` is in a file that extends another, or is not a
@@ -3261,9 +3263,10 @@ the guard with the reason it is neither: the exporter reads it itself (a link's
 address), the gate lifts it into a child with rows of its own (a box's `title=`), its
 element's main row names it in its message, its element is left out whole, the
 pipeline makes its element, the element waits for a later part of the exporter, it
-has no effect on the page, the render's own run decides it, the gate writes it as
-another attribute (an older spelling: `type=full`, a note's `placement`), or the
-assembler reads it before the engine runs (a part's `src=`). A name a row now covers,
+has no effect on the page, the render's own run decides it, or the assembler reads it
+before the engine runs (a part's `src=`). A retired spelling is not an attribute the
+vocabulary declares: the gate writes it as today's before any tree holds it
+(`packages/ehtml/SPEC.md`, "A spelling that is retired"). A name a row now covers,
 or one the vocabulary no longer declares, fails, so the list only shrinks and no
 attribute an author writes is passed over in silence.
 

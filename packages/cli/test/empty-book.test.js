@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { run } from '../src/cli.js';
 
-const SHELF = (config) => `<meta type=book title="Tea Shelf" />\n\n${config ? `<config ${config} />\n\n` : ''}The shelf holds no chapters yet.\n`;
+const SHELF = (config) => `<meta type=book>\n<title | Tea Shelf>\n</meta>\n\n${config ? `<config ${config} />\n\n` : ''}The shelf holds no chapters yet.\n`;
 const NO_CHAPTERS = 'the book has no chapters yet: its pages are its cover alone';
 
 function sink() { const c = []; return { write: (s) => c.push(s), get text() { return c.join(''); } }; }
@@ -49,7 +49,7 @@ export function run_tests() {
       mkdirSync(site);
       writeFileSync(join(site, 'index.emd'), '<meta type=website>\n<title | Tea Room>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n'
         + '<item src="shelf.emd" | Shelf>\n<item src="cellar.emd" | Cellar>\n</nav>\n');
-      writeFileSync(join(site, 'home.emd'), '<meta title="Home" />\n\nWelcome to the tea room.\n');
+      writeFileSync(join(site, 'home.emd'), '<meta>\n<title | Home>\n</meta>\n\nWelcome to the tea room.\n');
       writeFileSync(join(site, 'shelf.emd'), SHELF(''));
       writeFileSync(join(site, 'cellar.emd'), SHELF('cover=false').replace('Tea Shelf', 'Tea Cellar'));
       const r = enscribe(['build', join(site, 'index.emd'), '-o', join(dir, 'built')]);
@@ -70,7 +70,7 @@ export function run_tests() {
     // pages, and show once on one page ──
     {
       const src = join(dir, 'notes.emd');
-      writeFileSync(src, '<meta type=book title="Tea Notes" />\n\n<config cover=false />\n\nThese notes come before any part.\n\n'
+      writeFileSync(src, '<meta type=book>\n<title | Tea Notes>\n</meta>\n\n<config cover=false />\n\nThese notes come before any part.\n\n'
         + '<preface | Preface>\n\nWhy tea.\n');
       const pages = join(dir, 'notes-pages');
       const r = enscribe(['build', src, '--separate-pages', '-o', pages]);

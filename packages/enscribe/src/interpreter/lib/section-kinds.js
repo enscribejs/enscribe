@@ -327,8 +327,9 @@ export function findTitleNode(node) {
 export const addressOf = (node) => node.id ?? node.computedAddress ?? null;
 
 /** The words of a section's or book part's title, on one line: '' when it is untitled. Its number is no part of them (it
- *  is drawn by the render), nor is the body. Read by a heading's address, the book's rails and page names, and the
- *  numbering, which keeps it as what a reference to the heading says (numbering.js, targetNameOf). */
+ *  is drawn by the render), nor is the body. Read by a heading's address and the book's rails and page names. (A
+ *  reference to the heading reads the same words from the title's node, which the numbering keeps, once the references
+ *  in it are resolved: numbering.js, targetNameOf; #1138.) */
 export function titleTextOf(node) {
   return plainWords(findTitleNode(node));
 }

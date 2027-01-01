@@ -22,7 +22,7 @@ function render(body, library = LIBRARY) {
 const lists = (h) => [...h.matchAll(/<bibliography[\s>][\s\S]*?<\/bibliography>/g)].map((m) => [...m[0].matchAll(/data-csl-entry-id="([^"]+)"/g)].map((k) => k[1]));
 /** The citations' words in a stretch of the page. */
 const cites = (h) => [...h.matchAll(/<cite class="cite"[^>]*>([\s\S]*?)<\/cite>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
-const BOOK = '<meta type=book title=B />\n\n<config citation-style=vancouver />\n\n';
+const BOOK = '<meta type=book>\n<title | B>\n</meta>\n\n<config citation-style=vancouver />\n\n';
 
 export function run() {
   {
@@ -48,14 +48,14 @@ export function run() {
     console.log('PASS: references-from=@sec:… holds the works cited in that section');
   }
   {
-    // library: every work of every library; type=full is its older spelling, the same list.
+    // library: every work of every library; type=full, its retired spelling, is read as it: the same list.
     const full = render('Otters fish <cite @otter2020>.\n\n<bibliography references-from=library />');
     const old = render('Otters fish <cite @otter2020>.\n\n<bibliography type=full />');
     // The style orders the list (apa, by author): the works, whatever their order.
     assert.deepEqual(lists(full.h).map((l) => [...l].sort()), [['heron2021', 'otter2020', 'owl2019']], `every work: ${JSON.stringify(lists(full.h))}`);
-    assert.deepEqual(lists(old.h), lists(full.h), 'type=full is the same list');
+    assert.deepEqual(lists(old.h), lists(full.h), 'type=full, read as references-from=library, is the same list');
     assert.ok(/<bibliography data-bibliography-type="full" data-references-from="library">/.test(full.h), 'the list says it holds every work, and where its works come from');
-    console.log('PASS: references-from=library holds every work of the libraries, and type=full is its older spelling');
+    console.log('PASS: references-from=library holds every work of the libraries, and type=full, retired, is read as it');
   }
   {
     // A named library: every work of it, and only of it.

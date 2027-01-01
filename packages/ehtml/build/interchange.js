@@ -623,11 +623,13 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
     }
   }
 
-  // 5 — coverage: with an export list, every vocabulary key has an export row.
+  // 5 — coverage: with an export list, every vocabulary key has an export row, but one whose own name is retired: it is
+  // read as the entry it became, whose rows it takes (SPEC.md, "A spelling that is retired").
   const exportRows = table.export ?? [];
   if (exportRows.length > 0) {
     const named = new Set(exportRows.map((r) => r.selectors.from?.name).filter(Boolean));
-    for (const key of Object.keys(vocabulary)) if (!named.has(key)) err(5, `"${key}" is in the vocabulary and has no export row`);
+    const renamed = (key) => (vocabulary[key]?.retired_spellings ?? []).some((r) => r?.written === `<${key}>`);
+    for (const key of Object.keys(vocabulary)) if (!named.has(key) && !renamed(key)) err(5, `"${key}" is in the vocabulary and has no export row`);
   }
 
   // 6 — one main row per element, but a kind of the format's text (`text`, the base file's); rows with one `from`

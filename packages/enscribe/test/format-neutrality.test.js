@@ -107,7 +107,7 @@ export async function run() {
   // ── (5) end-to-end through the compiler: tight cases render with no inserted space ───
   {
     const proc = buildEnscribePipeline({});
-    const out = String(proc.processSync('<meta type=article title="T" />\n\nSee ($a$) and (<term>g</term>) and $z$ ok.'));
+    const out = String(proc.processSync('<meta type=article>\n<title | T>\n</meta>\n\nSee ($a$) and (<term>g</term>) and $z$ ok.'));
     assert.ok(out.includes('(<inline-math'),
       'pipeline: a tight `($x$)` renders with NO space before <inline-math>');
     assert.ok(out.includes('(<term>g</term>)'),

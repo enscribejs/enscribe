@@ -24,18 +24,18 @@ const ON_THE_PAGE = SENTENCE.replace('<', '&#x3C;');
 // The reader's run warning for an include in a box, and the include as the page shows it typed.
 const NOT_READ = 'include — not read inside <aside>; shown as typed. An <include> stands at the top of a file.';
 const TYPED = '&#x3C;include src=part.emd />';
-const PAGE = '<meta type=article title="Page" />\n\nLead.\n\n<aside>\n<include src=part.emd />\n</aside>\n\nEnd.\n';
+const PAGE = '<meta type=article>\n<title | Page>\n</meta>\n\nLead.\n\n<aside>\n<include src=part.emd />\n</aside>\n\nEnd.\n';
 const FILES = {
   'page.emd': PAGE,
   'part.emd': 'INCLUDED_WORDS\n',
-  'book.emd': '<meta type=book title="Book" />\n\n<chapter src=one.emd | One>\n',
+  'book.emd': '<meta type=book>\n<title | Book>\n</meta>\n\n<chapter src=one.emd | One>\n',
   'one.emd': 'Chapter words.\n\n<aside>\n<include src=part.emd />\n</aside>\n',
   'site/index.emd': '<meta type=website>\n<title | Site>\n</meta>\n\n<nav>\n<item src="page.emd" +homepage | Page>\n</nav>\n',
   'site/page.emd': PAGE,
   'site/part.emd': 'INCLUDED_WORDS\n',
   // A page written in the menu: its words stand inside the menu's tag.
   'menu/index.emd': '<meta type=website>\n<title | Site>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item | About>\n\nAbout words.\n\n<include src=part.emd />\n</nav>\n',
-  'menu/home.emd': '<meta type=article title="Home" />\n\nHome words.\n',
+  'menu/home.emd': '<meta type=article>\n<title | Home>\n</meta>\n\nHome words.\n',
   'menu/part.emd': 'INCLUDED_WORDS\n',
 };
 

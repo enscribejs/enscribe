@@ -159,8 +159,8 @@ export async function run() {
   // three things"). The editor is given its parts through the adapter's setPlaces.
   {
     const FILES = {
-      'book.emd': '<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n',
-      'ch/one.emd': '<meta title="One" />\n\nWords.\n\n<chapter | A chapter inside>\n\nMore words.\n',
+      'book.emd': '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=ch/one.emd />\n',
+      'ch/one.emd': '<meta>\n<title | One>\n</meta>\n\nWords.\n\n<chapter | A chapter inside>\n\nMore words.\n',
     };
     const { dom, orig: o4 } = installDom();
     global.fetch = async (url) => {
@@ -198,8 +198,8 @@ export async function run() {
   // Files are served by their full URL path (never by the last segment).
   {
     const FILES = {
-      'book.emd': '<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n',
-      'ch/one.emd': '<meta title="One" />\n\nChapter words.\n\n<section src=sub.emd | Sub>\n\nAfter the section file.\n\n<include src=parts/more.emd />\n',
+      'book.emd': '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=ch/one.emd />\n',
+      'ch/one.emd': '<meta>\n<title | One>\n</meta>\n\nChapter words.\n\n<section src=sub.emd | Sub>\n\nAfter the section file.\n\n<include src=parts/more.emd />\n',
       'ch/sub.emd': 'Section words.\n',
       'ch/parts/more.emd': 'Included words.\n',
     };
@@ -239,9 +239,9 @@ export async function run() {
   // there.
   {
     const FILES = {
-      'tides.emd': '<meta type=book title="A Book of Tides" />\n\n<chapter src=ch/spring.emd />\n\n<chapter src=ch/neap-chapter.emd />\n',
-      'ch/spring.emd': '<meta title="Spring Tides" />\n\nWords about the spring tides.\n',
-      'ch/neap-chapter.emd': '<meta title="Neap Tides" />\n\nWords about the neap tides.\n',
+      'tides.emd': '<meta type=book>\n<title | A Book of Tides>\n</meta>\n\n<chapter src=ch/spring.emd />\n\n<chapter src=ch/neap-chapter.emd />\n',
+      'ch/spring.emd': '<meta>\n<title | Spring Tides>\n</meta>\n\nWords about the spring tides.\n',
+      'ch/neap-chapter.emd': '<meta>\n<title | Neap Tides>\n</meta>\n\nWords about the neap tides.\n',
       'ch/neap.emd': 'Words about neap tides, from a file of their own.\n',
       'ch/slack.emd': 'Words about slack water, from a section file.\n',
       'ch/gauges.emd': 'Words about tide gauges, from a file named just before leaving.\n',

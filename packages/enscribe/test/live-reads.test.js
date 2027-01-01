@@ -141,7 +141,7 @@ export async function run() {
   kase('a document of several files shown live prints its warnings', async () => {
     const nowhere = 'A reference to a figure nobody drew: <xref @fig:nowhere>.\n';
     const files = {
-      'article.emd': '<meta type=article title="Tide Tables" />\n\nWords about the tables.\n\n<include src=part.emd />\n',
+      'article.emd': '<meta type=article>\n<title | Tide Tables>\n</meta>\n\nWords about the tables.\n\n<include src=part.emd />\n',
       'part.emd': nowhere,
       'tides.emd': '<meta type=book>\n<title | A Book of Tides>\n</meta>\n\n<chapter src=ch/spring.emd | Spring Tides>\n',
       'ch/spring.emd': nowhere,

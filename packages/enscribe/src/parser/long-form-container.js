@@ -16,7 +16,7 @@
 
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
 import { content as paragraph } from 'micromark-core-commonmark'
-import { VOID_ELEMENTS } from '../core/tag-forms.js'
+import { HOLDS_NOTHING } from '../core/tag-forms.js'
 import { keepsWordsAsWritten } from '../core/dsl-registry.js'
 import { declined, MARKDOWN_QUOTATION, MARKDOWN_ITEM, notReadWords, noOpenerWords } from './reader-states.js'
 import { quotedValue } from './quoted-value.js'
@@ -217,7 +217,7 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
       if (isNameChar(code)) { name.push(code); effects.consume(code); return nameChar }
       const written = String.fromCharCode(...name)
       const tagName = written.toLowerCase()
-      if (VOID_ELEMENTS.has(tagName) || inlineTags.has(written) || keepsWordsAsWritten(written)) return nok(code)
+      if (HOLDS_NOTHING.has(tagName) || inlineTags.has(written) || keepsWordsAsWritten(written)) return nok(code)
       // The start is read by the document reader itself, which may not be recorded yet on the file's first line.
       if (declined(places, written, holdersOnLine(self, reading, at, self))) return nok(code)
       return settings(code)

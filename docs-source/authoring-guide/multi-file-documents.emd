@@ -120,7 +120,7 @@ does. A <`<config>`> written in the menu, after a page's entry, sets that page a
 Tufte's look.
 
 A footer written once, <`<footer src="footer.emd" />`> in the main file, shows the file's
-words under every page, built and live. Its links, pictures and cross-references work
+words under every page, built and live. The slash may be left out, as for an include. Its links, pictures and cross-references work
 from every page. A heading, a note or a numbered figure in the footer gets a warning:
 each belongs to one page.
 
@@ -144,12 +144,19 @@ Closing prose.
 ```>
 
 Each file drops in at its spot and the whole reads as one continuous document. An
-included file may itself include others, to any depth.
+included file may itself include others, to any depth. An include holds nothing, so the
+slash may be left out: <`<include src=methods.emd>`> is the same include.
 
 An include is followed only at the top of its file: on a line of its own, outside any
 tag, quotation or list item. An include under a chapter's or a section's heading is at
 the top too, because the heading divides the file and holds nothing. Inside a box, a
-quotation, a list item or a line of text, Enscribe does not follow the include. It does
+quotation or a list item, Enscribe does not read the include as a tag. It does not read
+the file, the page shows the include as you typed it, and the command line says where
+it stands, with the line of the include:
+
+<blockquote | <`include — not read inside <aside>; shown as typed. An <include> stands at the top of a file.`>>
+
+In a line of text and in a minipage, Enscribe does not follow the include either. It does
 not read the file, and the page shows a box where the include stands:
 
 <blockquote | <`??<include src=methods.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.??`>>

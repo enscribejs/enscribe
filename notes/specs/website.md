@@ -156,7 +156,7 @@ page supplies *what* it is. The slug is the first of these that yields a non-emp
 
 with two last resorts when none of the above applies: the `src` filename stem, then the literal
 `page`. This is the order of every name where a name is needed (`title.md`, "Names where they are needed"): the
-`<meta slug>` is the author's words for this place, then the page's title, its menu entry's words, its file's name and
+`<meta slug>` is the author's words for this place, then the page's title, its label in the menu, its file's name and
 one fixed word.
 
 **A page is named from its run.** Both sites read every page once, in the first phase, before they name any page
@@ -167,11 +167,11 @@ title is not the page's (#1117, #1118). A run follows an include at the top and 
 page's name follows the title the page shows, as its tab does. Then one function, `settlePageNames`
 (`master-document/live-website.js`), names every page in the menu's order, for the built site and the live site
 alike, and asks `nameWhereNeeded` for each name; the first phase then keeps what each run holds under those names. A
-page written in the menu, and a page that cannot be read, is named by its menu entry's words: it has no run that gives a name. No
+page written in the menu, and a page that cannot be read, is named by its label: it has no run that gives a name. No
 page is read a second time for its name (before, each site lifted each page's file once more to name it).
 
 **The name `not-found` is the site's.** No page takes the name `not-found`, on either site: a page that would take it,
-from its title or its menu entry's words, is named `not-found-2`, and the site says so. So a live reader who types
+from its title or its label, is named `not-found-2`, and the site says so. So a live reader who types
 `?page=not-found` sees the live router's "page not found" view, as for any name no page has (before, the live site gave
 the name to the page, and `<a not-found>` led to it live and nowhere on the built site; #1124). The name was kept because
 the built site wrote its "page not found" page at it. It writes none now: it wrote one only for a link to a place whose
@@ -204,7 +204,7 @@ book's chapter page, a website's page named from its `<meta>` title or its menu 
 the reader sees the name, in the save picker or on the downloaded file, and can rename it.
 Two pages' names alike once cut take `-2`, `-3`, as two pages of one title do. The run says each name it cut, once, with the name it wrote (a live view, in
 the browser's console), and how to choose another: a shorter title, a `<meta slug>` for a page's own file, or a
-shorter menu entry's words for a page written in the menu. A name the author gives, a `<meta slug>`, an id or a file's own name, is not cut:
+shorter label for a page written in the menu. A name the author gives, a `<meta slug>`, an id or a file's own name, is not cut:
 if it is too long for a file, the run says so and stops. A heading's address stays whole, as Pandoc's and Quarto's do,
 since an address is no file (`toc-and-numbering.md`, "A heading's address"). lwarp, the one tool measured that names a
 page after its title, cuts at 80 characters; Pandoc's chunked HTML and tex4ht stop.
@@ -233,10 +233,10 @@ the menu, one that cannot be read) by its item's line in the main file, and says
 
 | The fact | The sentence | Its kind |
 |---|---|---|
-| a name another page has already | `the page "a.emd" has the name "same-title" already: this page is named "same-title-2". To choose another name, give it a <meta slug> or another title.` (a page named by its menu entry's words: `give it another label in the menu`; the name `not-found`: `the site's "page not found" page has …`) | `page-name:taken` |
+| a name another page has already | `the page "a.emd" has the name "same-title" already: this page is named "same-title-2". To choose another name, give it a <meta slug> or another title.` (a page named by its label: `give it another label in the menu`; the name `not-found`: `the site's "page not found" page has …`) | `page-name:taken` |
 | a `<meta slug>` another page has already | `the page "a.emd" has the name "same" already: a <meta slug> is never changed, so a link to "same" leads to this page alone. To choose another name, change its <meta slug>.` | `page-name:taken` |
 | a `<meta slug>` written another way | `its <meta slug="Foo_Bar"> gives the name "foo-bar": a name keeps lower-case letters and digits, with a hyphen between words. Link to the page as <a foo-bar>.` | `page-name:written` |
-| a title too long for a name | `"<its first 40 letters>…" is too long for a name: its page is named "<the name>". To choose another name, give the page a <meta slug>.` (a page named by its menu entry's words: `shorten its label in the menu`), as a book's chapter says it | `page-name:cut` |
+| a title too long for a name | `"<its first 40 letters>…" is too long for a name: its page is named "<the name>". To choose another name, give the page a <meta slug>.` (a page named by its label: `shorten its label in the menu`), as a book's chapter says it | `page-name:cut` |
 
 Before, the built site and the live site each said these in their own words, the live site naming no page (#1124's
 neighbours in `design-one-site-maker-1.md`, rows 2 to 4). The live folder's build names no page, as it runs none, so
@@ -388,14 +388,14 @@ of per-page discovery/social metadata so a shared link unfurls richly rather tha
 - a **`<title>` suffixed with the site name** — `"<page> — <site>"`, except the home page, which is
   the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`. `<page>` is the
   page's name where a name is needed (`title.md`, "Names where they are needed"): its title as the page's run read it
-  (`file.data.enscribeTitle`), an include's title among them, else its menu entry's words, else its own file's name. A site
+  (`file.data.enscribeTitle`), an include's title among them, else its menu label, else its own file's name. A site
   whose main file has no title has no name: its bar shows no title and no empty link, built and live (Ariel, 31
   December 2026); a page's tab is then the page's name alone, and the home page's too. Only a book's cover is its home
   page's page: the book's chapters, at the home page's place too, each have their own tab.
 - **a menu entry's words** are the item's name where a name is needed (`title.md`, "Names where they are needed"): the
-  words the menu writes for it, else the page's own title as the reading that names the page found it (`ownTitle`,
-  beside the menu entry's words in the menu's model), else its file's name. A menu entry is never an empty link, and a group's
-  dropdown, opened by its words, says "Untitled" when the group has no `title=`; a group's words in the sidebar, which
+  label the menu writes for it, else the page's own title as the reading that names the page found it (`ownTitle`,
+  beside the label in the menu's model), else its file's name. A menu entry is never an empty link, and a group's
+  dropdown, opened by its words, says "Untitled" when the group has no `title=`; a group's label in the sidebar, which
   no one clicks, shows only the title it was given. The built site and the live site ask the one function
   (`nameWhereNeeded`). The reading that names a page follows no include, so a page whose title an include brings in is
   named by its file in the menu while its tab says that title, until a page is named from its run (session 29's
@@ -581,7 +581,7 @@ author writes reaches it, "One link layer, every surface".)
 
 Every page **always renders**; no website-specific condition halts the build. In particular:
 
-- a **nav diagnostic** raised by the structurer (a group with words after the bar, a malformed entry) surfaces as
+- a **nav diagnostic** raised by the structurer (a pipe-labelled group, a malformed entry) surfaces as
   a build warning, not a failure;
 - a nav `<item src>` that **does not resolve** to a page body ships a visible **failed-page view at
   its own address**, with a warning (#405) — the nav link lands on a real, explicable page, never a

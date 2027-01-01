@@ -614,7 +614,7 @@ page.
 The two structural tags are `<item>` (a page) and `<nav-group>` (a grouping):
 
 - **An external page** — `<item src="about.emd" | About>`. `src` names the page's child `.emd`; the pipe
-  gives the menu entry's words and overrides the child's own title, exactly as `<section src | Title>` does in an
+  gives the menu label and overrides the child's own title, exactly as `<section src | Title>` does in an
   article. A page is a part of the website, so a `src` that is a web address is not read (§Path
   resolution, "A part is a file of the project"): the website's step that reads the menu
   (`website-structuring.js`) marks the page with the rule's sentence, and every build shows the
@@ -625,7 +625,7 @@ The two structural tags are `<item>` (a page) and `<nav-group>` (a grouping):
 - **A group** — `<nav-group title="Resources"> … </nav-group>` containing `<item>`s (and, later, nested
   `<nav-group>`s), with no `src` or body of its own. A group is a **long-form container** — no pipe: by the
   three-form grammar (DESIGN.md §"Tag forms"), a tag with neither `|` nor `/` is a long-form opener that
-  pairs with its close tag. Its `title` gives the words the group shows — the same attribute a page's title is sourced
+  pairs with its close tag. Its `title` is the display label — the same attribute a page's title is sourced
   into when no pipe override is given. A group is a dropdown in the top bar and an expandable node in the
   sidebar. Keeping the group its own tag — rather than an `<item>` with children — means `<item>` is
   unambiguously a page and `<nav-group>` unambiguously a grouping.

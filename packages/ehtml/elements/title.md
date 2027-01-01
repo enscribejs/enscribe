@@ -104,7 +104,9 @@ What the run says, at the tag:
 - a `<title>` outside `<meta>`: `a <title> outside <meta> is not the document's title, so it is shown as typed. Write the
   title inside <meta>.`;
 - `<article | Tea>` or `<book | Tea>`: `the words after the bar of <article> are not the document's title, so the tag is
-  shown as typed. Write the title inside <meta>.`;
+  shown as typed. Write the title inside <meta>.`; `<article>` written around words, `<article>…</article>`: `the words
+  inside <article> and </article> are not the document's title, so the tag is shown as typed around them. Write the
+  title inside <meta>.` (before, those words were taken as its title, and lost where the `<meta>` gave one);
 - both of kind `meta:title-outside`; a part titled in two places, of kind `assembly:second-title`, at its file's title:
   `this part's title is "One", from its entry in the main file, so the title its own file gives is shown as typed. Write
   the title in one of the two places.`

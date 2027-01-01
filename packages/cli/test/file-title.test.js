@@ -165,6 +165,7 @@ export async function run_tests() {
       'two.emd': '<meta>\n<title | Dos>\n</meta>\n\nWords of the second chapter.\n',
       'article-bar.emd': '<article | Tea>\n\nWords about tea.\n',
       'book-bar.emd': '<meta type=book>\n</meta>\n\n<book | Leaves>\n\n<chapter | One>\n\nWords.\n',
+      'article-wrap.emd': '<meta>\n<title | Tea>\n</meta>\n\n<article>\nWords inside the article.\n</article>\n\nWords after.\n',
     });
     try {
       const twice = enscribe('render', join(dir, 'titled-twice.emd'), '--fragment', '--no-embed');
@@ -183,6 +184,10 @@ export async function run_tests() {
       const book = enscribe('render', join(dir, 'book-bar.emd'), '-o', join(dir, 'book-bar.html'));
       assert.ok(readFileSync(join(dir, 'book-bar.html'), 'utf8').includes('&#x3C;book | Leaves>'), '<book | Leaves> is shown as typed');
       assert.match(book.err, /the words after the bar of <book> are not the document's title, so the tag is shown as typed/, `and said: ${book.err}`);
+      // Written around words, <article> kept them as its title, lost where the <meta> gave one: they stay, shown as typed.
+      const wrap = enscribe('render', join(dir, 'article-wrap.emd'), '--fragment', '--no-embed');
+      assert.ok(wrap.out.includes('Words inside the article.') && wrap.out.includes('Words after.'), `the words inside <article> stay: ${wrap.out}`);
+      assert.match(wrap.err, /the words inside <article> and <\/article> are not the document's title, so the tag is shown as typed around them/, `and said: ${wrap.err}`);
       console.log('PASS: a part titled in two places keeps its entry\'s title, its file\'s shown as typed and said; <article | …> and <book | …> give no title, shown as typed and said');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });

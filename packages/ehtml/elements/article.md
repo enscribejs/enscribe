@@ -174,7 +174,7 @@ Authors can write `<article>` explicitly when they need fine control — for exa
 Body content.
 ```
 
-An `<article>` gives the document no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"; Ariel, 31 December 2026). An `<article>` written with words after its bar, `<article | The Title>`, is shown as typed where it stands, and the run says that a title goes in `<meta>` (kind `meta:title-outside`). Before, those words became the document's `<article-title>`, and its tab showed the file's name (#1136).
+An `<article>` gives the document no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"; Ariel, 31 December 2026). An `<article>` written with words after its bar, `<article | The Title>`, or around them, `<article>…</article>`, is shown as typed where it stands, its words with it, and the run says that a title goes in `<meta>` (kind `meta:title-outside`). Before, those words became the document's `<article-title>`, and its tab showed the file's name (#1136).
 
 ## Required structure
 

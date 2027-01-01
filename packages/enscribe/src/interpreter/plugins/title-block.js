@@ -19,13 +19,14 @@ import { isEnscribeTag } from '../../core/tag.js';
 import { markAsTyped } from '../../core/as-typed.js';
 import { ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../../core/file-data-keys.js';
 import { titleBlockOf } from '../lib/classify-doc-type.js';
-import { isTitleTag, titlesOutsideMeta, titleLinesAsTags, titleOfMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, barIsNoTitle } from '../lib/section-kinds.js';
+import { isTitleTag, titlesOutsideMeta, titleLinesAsTags, titleOfMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, barIsNoTitle, wrapIsNoTitle } from '../lib/section-kinds.js';
 import { plainWords } from '../lib/plain-words.js';
 
 const SECOND_TITLE_RULE = 'meta:second-title';
 const isPart = (node) => isEnscribeTag(node, 'book-part');
-/** An `<article>` or a `<book>` written with words after its bar (`<article | Tea>`): words that were once its title. */
-const isBarTitled = (node) => (isEnscribeTag(node, 'article') || isEnscribeTag(node, 'book'))
+/** An `<article>` or a `<book>` written with words, after its bar (`<article | Tea>`) or around them
+ *  (`<article>…</article>`): words that were once its title. */
+const isTitledByWords = (node) => (isEnscribeTag(node, 'article') || isEnscribeTag(node, 'book'))
   && (typeof node.content === 'string' ? /\S/.test(node.content) : (node.content ?? []).length > 0);
 
 /** @returns {(tree: import('mdast').Root, file: import('vfile').VFile) => void} */
@@ -36,9 +37,9 @@ export function enscribeTitleBlock() {
       markAsTyped(title);
       file?.message?.(TITLE_OUTSIDE, title, TITLE_OUTSIDE_RULE);
     }
-    for (const tag of (tree.children ?? []).filter(isBarTitled)) {
+    for (const tag of (tree.children ?? []).filter(isTitledByWords)) {
       markAsTyped(tag);
-      file?.message?.(barIsNoTitle(tag.tagname), tag, TITLE_OUTSIDE_RULE);
+      file?.message?.(tag.form === 'long' ? wrapIsNoTitle(tag.tagname) : barIsNoTitle(tag.tagname), tag, TITLE_OUTSIDE_RULE);
     }
     const block = titleBlockOf(tree);
     file.data[ENSCRIBE_SLUG] = block?.kwargs.slug ?? null;

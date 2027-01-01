@@ -216,6 +216,9 @@ export const TITLE_OUTSIDE = 'a <title> outside <meta> is not the document\'s ti
 /** What the run says of an `<article>` or a `<book>` with words after its bar, at the tag. */
 export const barIsNoTitle = (tagname) => `the words after the bar of <${tagname}> are not the document's title, so the tag is shown as typed. `
   + 'Write the title inside <meta>.';
+/** What the run says of an `<article>` or a `<book>` written around words, `<article>…</article>`, at the tag. */
+export const wrapIsNoTitle = (tagname) => `the words inside <${tagname}> and </${tagname}> are not the document's title, so the tag is shown as `
+  + 'typed around them. Write the title inside <meta>.';
 /** The kind of what the run says of a part titled by its entry and by its own file's `<meta>`. */
 export const SECOND_TITLE_OF_A_PART_RULE = 'assembly:second-title';
 /** What the run says of it, at the file's `<meta>`: the entry's title stands. */

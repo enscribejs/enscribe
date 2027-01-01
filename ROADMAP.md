@@ -59,6 +59,11 @@ and Quarto-perfection are post-launch.
 - **After v0.6.0 — An export that says what it cannot carry.** Its design waits until
   after v0.6.0 (Ariel, 31 December); until then each loss is listed on the docs page
   "What translates".
+- **After v0.6.0 — A semantic divider or break (planned, #1139).** "A proper semantic
+  divider or break should become part of the vocabulary with necessary options." and
+  "For the short term, I think it's enough to create one or more types of semantic
+  break, and leave how they are styed to CSS." (Ariel, 31 December). `<hr>` stays as it
+  is until then.
 - **v0.7.0 — The eHTML release.** First the eHTML library: a document written in HTML
   works as a custom element, in a browser with one script tag, and as a built file that
   needs no JavaScript. Then the shorthand on the eHTML path: a shorthand document is
@@ -75,6 +80,10 @@ and Quarto-perfection are post-launch.
   their milestones — browser-bundle trim (#25), then presentations/slides (#50),
   minipage panels (#115), and the MDN-grade vocabulary reference (#122). *(Arrow
   smart-typography #139 shipped early on `main`.)*
+- **An idea, not planned work: Enscribe's own kind of stylesheet.** "To fully separate
+  them, enscribe would need it's own kind of stylesheet that would say where notes are
+  placed, whether exhibits are boxed, etc." (Ariel, 31 December, on separating meaning
+  from display.)
 - **Not planned / icebox.** Out-of-scope and parked items live in the `Not Planned`
   and `future` milestones, not here.
 

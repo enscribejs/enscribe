@@ -56,8 +56,8 @@ corollaries:
 
 - **Multi-way kind → positional format word.** Several alternatives (table
   formats, diagram engines) belong in the leading positional.
-- **Binary kind → boolean flag.** An on/off distinction (ordered list or not) is
-  a flag (`+enum`), never a format word.
+- **Binary kind → switch.** An on/off distinction (ordered list or not) is
+  a switch (`+enum`), never a format word.
 
 Why:
 
@@ -110,7 +110,7 @@ that loads a data file and names no format takes the format its file's ending na
 function (`formatOfFile`), for every tag that loads a data file (a table, and a dataset kept in a
 file that a table uses). The step that loads the file gets no list of its own. The ending is read
 without regard to case, from the name's path (a web address's `?` and `#` parts are not the name).
-An ending the map does not hold is no format: the tag is flagged and warned about.
+An ending the map does not hold is no format: the tag gets a page warning and a run warning.
 
 These per-host accept-sets are mirrored in one lookup (`HOST_ACCEPT_SETS` in
 `interpreter/lib/host-accept-sets.js`) so the system can ask "does host H admit
@@ -121,9 +121,9 @@ host carrying a format word outside its accept-set gets a located, non-fatal
 diagnostic (a `file.message` on the offending node, ruleId `host:unaccepted-format`,
 #437) and **still renders** — the handler's own fallback produces visible output.
 Validation observes; it never aborts and never mutates the tree. That "visible
-output" is a real always-renders marker, not a silently-styled passthrough: the
+output" is a real always-renders page warning, not a silently-styled passthrough: the
 **diagram** host, given an unknown or absent engine word, renders the
-`⚠ enscribe-diagram-error[role=alert]` marker family (#437) with the offending
+`⚠ enscribe-diagram-error[role=alert]` page warning family (#437) with the offending
 engine and the accepted set named, so the failure shows in the document itself,
 not only in the diagnostic channel. The **display-math** host does the same with
 an `enscribe-math-error` block (see "The math environments" below). `<data>` is
@@ -159,7 +159,7 @@ unchanged.
   form, so it sits outside the host/language binding; the highlighter language is
   chosen by `lang=` or the fenced ` ```js ` idiom, on a separate type system. A
   format word would be pure sugar over an axis that already has a home.
-- **`<list>` — reject.** Ordered/unordered is binary → a flag (`+enum`), not a
+- **`<list>` — reject.** Ordered/unordered is binary → a switch (`+enum`), not a
   format word; and `<ul>` / `<ol>` / `<dl>` plus the markdown idioms already
   exist.
 
@@ -171,17 +171,17 @@ Mermaid's display handler invokes a JavaScript library (the architectural point
 is in `DESIGN.md`: "render natively" vs "invoke a library" is a per-language
 handler property, not a special case). Two facts follow:
 
-- **`<svg>` is a first-class frameable element, not a host format word.** Unlike
+- **`<svg>` is a first-class exhibit, not a host format word.** Unlike
   `<csv>` / `<mermaid>` (whose tags retired into the `<table>` / `<diagram>`
   hosts as loadable shorthands), the `<svg>` tag stays first-class: it has its own
-  vocabulary entry and handler and *is* a member of the frameable class
+  vocabulary entry and handler and *is* one of the exhibits
   (`frameable.md`). The svg language sits in the registry only so the tag's
   content is opaque (the SVG XML passes through verbatim); there is **no `<svg>`
   gate shorthand**, and svg is registered as its own host on the language axis — a
 bare handler entry (`{ handler: 'svg', opaque: true }`), not a format word on
 another host. (The per-language `(purpose, host)` bindings this once referred to
 were removed by #85 as inert data; see the registry note above.)
-- **`<svg>` framing is the ordinary frameable rule.** A captioned or numbered
+- **`<svg>` framing is the ordinary rule of an exhibit.** A captioned or numbered
   `<svg>` is wrapped in a `<figure>` with its `<figcaption>` inside; a bare
   `<svg>` with no caption and no number is a lone inline `<svg>`. (`<svg>` is numbered
   by the one rule of the counted kinds, `interpreter.md` §3.7, sharing the figure counter.)
@@ -190,10 +190,10 @@ were removed by #85 as inert data; see the registry note above.)
 > `<fig svg | …>` form — the `fig` host carrying the apparatus, the `svg`
 > language supplying the inline content. It is **not built and will not be**: it
 > would be a redundant *second* route to framed inline SVG, which
-> `<svg>`-as-frameable already owns, and it would require content opacity selected
+> `<svg>`-as-exhibit already owns, and it would require content opacity selected
 > by the format-word positional (positional-conditional opacity) — a parser
 > mechanism that was never built and, with this disposition, is not needed.
-> `<svg>`-as-frameable is the sole home for framed inline SVG.
+> `<svg>`-as-exhibit is the sole home for framed inline SVG.
 
 ## Standalone tags are loadable shorthands
 
@@ -252,7 +252,7 @@ slice:
 1. `<diagram>` — clearest payoff; folds in `<mermaid>` / `<abc>` as shorthands.
 2. `<library bibtex>` (then RIS, …).
 3. Retire `<csv>` / `<tsv>` into `<table …>` (as shorthands).
-4. `<svg>` — dispositioned as a first-class frameable member, **not** a
+4. `<svg>` — dispositioned as a first-class exhibit, **not** a
    `<fig svg>` format word; the `<fig svg>` route was retired (#81). No migration
    slice; the disposition is the "svg: a passthrough display language" section above.
 5. `<display-math>` (#543) — the environment words on display math first, then
@@ -294,7 +294,7 @@ standalone tags outside the convention.
 **What a word means.** `<math align>` … `</math>` is a display whose content is the
 body of LaTeX's `align` (a math sign takes no word, #482): `&` aligns, `\\` ends a row.
 The display has one number, Enscribe's, on the equation counter, decided by
-`number-equations` and the flag on the element; the word plays no part in it. So
+`number-equations` and the switch on the element; the word plays no part in it. So
 each word is handed to KaTeX, and written into JATS's `<tex-math>`, in the
 math-mode form that prints no number of its own: `align` as `aligned`, `gather` as
 `gathered`, `alignat` as `alignedat`, `eqnarray` as an `array` of three columns (below), and every other word under
@@ -331,12 +331,12 @@ element's default). It is dropped only when it is the display's one positional, 
 that no other word moves into its place.
 
 **The star.** A starred LaTeX environment is the word with `-numbered`, by the
-corollary above (numbered or not is a binary kind, so a flag, never part of the
+corollary above (numbered or not is a binary kind, so a switch, never part of the
 word). The gate reads `align*` as `align -numbered`, for the words whose LaTeX
 form numbers (the table's column), and `lift` writes `align -numbered`. A
 mathtools star (`matrix*`, which takes a column alignment) is not read this way:
 it is a word outside the set. A star together with `+numbered` warns
-(`normalize-to-canonical:starred-environment-numbered`), and the flag decides.
+(`normalize-to-canonical:starred-environment-numbered`), and the switch decides.
 
 **The forms.** The long form `<math align>` … `</math>` (or `<display-math align>`), on
 one line or several: a math sign takes no word (#482, ruled 2026-12-24). It holds the

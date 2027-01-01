@@ -103,7 +103,7 @@ The consolidated settled-decisions log this note once asked for is `notes/decisi
 
 The default is to **produce the next artifact**, not offer to. When the next step is clear — a ready slice, an obvious fix, the reconciliation a report implies — **write the prompt and hand it over in the same turn.** Do not end with "Want me to write that slice?" or "Should I do X, or hold?" when the work is ready and the answer is obviously yes. Producing it *is* the job; asking first is the friction the PM role exists to remove.
 
-**Only pose a question when it's a genuine decision** the spec, taxonomy, lenses, and project context can't resolve — a real fork with real trade-offs (the boolean archival shape, Rule 4). Surface those with a recommendation. Everything else: act.
+**Only pose a question when it's a genuine decision** the spec, taxonomy, lenses, and project context can't resolve — a real fork with real trade-offs (the archival shape of a switch, Rule 4). Surface those with a recommendation. Everything else: act.
 
 - Finished a review? Hand the next slice(s) in the same turn — don't ask whether to.
 - A report implies follow-up? Write it, don't offer it.

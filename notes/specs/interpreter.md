@@ -263,7 +263,7 @@ in `notes/specs/pipeline.md` §4.0):
   `href`; display math's environment word loses an explicit default (`equation`,
   when it is the one positional), and a starred word whose LaTeX form numbers is
   read as the word with `-numbered` (`align*` → `align -numbered`; with `+numbered`
-  also written, a warning, and the flag decides). See `format-words.md`, "The math
+  also written, a warning, and the switch decides). See `format-words.md`, "The math
   environments".
 - **Kwarg → child-tag lifts** for structured-element tags (`<meta>` / `<author>`)
   and `<config>`: their data fields, as plain words. A caption, a title or a name
@@ -369,25 +369,25 @@ means does not depend on the spelling:
   body row.
 
 A tagged Markdown table always leaves the gate with `_parsedCells`. When its
-rows could not be read, the cells are empty and a flag says why, so no later
+rows could not be read, the cells are empty and a page warning says why, so no later
 stage has to know that a table is a Markdown table, or guess why it has no
-cells. The flags ride beside the cells (`_parsedCells.flags`, present only when
+cells. The page warnings ride beside the cells (`_parsedCells.flags`, present only when
 there is one); the HTML handler renders each as one more row, across the table,
-in the shared error-marker look (`<td class="enscribe-table-error" role="alert">`).
+in the shared look of a page warning (`<td class="enscribe-table-error" role="alert">`).
 
-Diagnostics, each on both channels (a flag in the document and a located
+Diagnostics, each on both channels (a page warning in the document and a located
 `file.message`):
 
 | Condition | In the document | Rule id |
 |---|---|---|
-| A row's cell count differs from the header row's (an unescaped pipe is the usual cause). Every cell is still rendered: the library drops none | the table renders; a flag row names the row | `table:row-cell-count` |
-| The tagged content holds something beside the one table (a prose paragraph, a second table, a `<caption>` below the rows; a `<caption>` that opens the body is the table's caption) | the table renders; a flag row says what was not rendered | `table:content-beside-rows` |
-| The library reads no table from the tagged content (no delimiter row, empty content) | a table with no rows of its own and a flag row | `table:no-markdown-table` |
-| `src=` on a Markdown table | a table with no rows of its own and a flag row saying to put the whole table, its `<table md>` tag too, in the file, and bring it in with `<include src=…>` on a line of its own | `table:markdown-src` |
-| A `<dataset>` of Markdown rows pulled by `<table src="@id">` (the format word arrives with the dataset, after the gate) | asset resolution's own flag (`__asset-error`), with the same words | `table:markdown-src` |
+| A row's cell count differs from the header row's (an unescaped pipe is the usual cause). Every cell is still rendered: the library drops none | the table renders; a page-warning row names the row | `table:row-cell-count` |
+| The tagged content holds something beside the one table (a prose paragraph, a second table, a `<caption>` below the rows; a `<caption>` that opens the body is the table's caption) | the table renders; a page-warning row says what was not rendered | `table:content-beside-rows` |
+| The library reads no table from the tagged content (no delimiter row, empty content) | a table with no rows of its own and a page-warning row | `table:no-markdown-table` |
+| `src=` on a Markdown table | a table with no rows of its own and a page-warning row saying to put the whole table, its `<table md>` tag too, in the file, and bring it in with `<include src=…>` on a line of its own | `table:markdown-src` |
+| A `<dataset>` of Markdown rows pulled by `<table src="@id">` (the format word arrives with the dataset, after the gate) | asset resolution's own page warning (`__asset-error`), with the same words | `table:markdown-src` |
 
-A flag's words are shown as the run says them: its text is marked verbatim, so smart typography
-leaves it (a data table's flags hold file names and readers' reasons; table.md, "Reading a data
+A page warning's words are shown as the run says them: its text is marked verbatim, so smart typography
+leaves it (a data table's page warnings hold file names and readers' reasons; table.md, "Reading a data
 table").
 
 **Identity is stated for the long form.** `<table md>…</table>` and the bare
@@ -526,9 +526,9 @@ what the warning says ("the default applies"): a reader of a key this gate check
 ever given a value its key accepts. (`strict-mode` is the one setting read before the map
 exists, from the `<config>` tag itself, since it chooses how the source is read. Its reader
 follows the same rule: a word that is not a mode is no setting, so, like a later entry, it
-puts the mode back to its default, `off`.) Nothing is marked in the page,
+puts the mode back to its default, `off`.) No page warning is shown,
 as for every bad setting (`principles.md`, "Always both channels"), and the build never
-stops. (Before #529, the warned value stayed in the map, and the shared boolean read
+stops. (Before #529, the warned value stayed in the map, and the shared reader of a switch
 took any word but `false` as `true`, against the warning.)
 Free-valued keys (`toc-title`, the reserved keys) and the
 `xref-prefix-*` wildcards are not value-checked at this gate. **`citation-style` is
@@ -555,15 +555,15 @@ words of list-title-titled, design-list-title-2.md, point 2).
 | Key | Consumed by | Effect |
 |-----|-------------|--------|
 | `citation-style` | `buildCitationIndex` | CSL style for citation formatting: a style citation-js has, or a CSL file's path or web address (default: `apa`, the style citation-js shows when no style is named) |
-| `number-equations`, `number-figures`, … (one key per numbered kind; `CONFIG_KEY` in `numbering.js`) | `enscribeNumbering` | Which elements of that kind are numbered: `true`, every one; `false`, none; with no setting, those with a label (§3.7, the one rule) |
+| `number-equations`, `number-figures`, … (one key per numbered kind; `CONFIG_KEY` in `numbering.js`) | `enscribeNumbering` | Which elements of that kind are numbered: `true`, every one; `false`, none; with no setting, those with an id (§3.7, the one rule) |
 | `number-sections` | `numberSections` | Turn section numbering on/off (#57; its default: `toc-and-numbering.md`, "Defaults") |
-| `xref-prefix-{prefix}` | `enscribeXrefResolution` | Custom display word for cross-reference labels (e.g., `xref-prefix-eqn=Eq.`) |
+| `xref-prefix-{prefix}` | `enscribeXrefResolution` | Custom display word for the link's words of a cross-reference (e.g., `xref-prefix-eqn=Eq.`) |
 
 Deeply-nested `<config>` blocks (e.g., a `<config>` inside a
 `<section>`) **are** read: `visitConfigs` recurses through both mdast
 `children` and `enscribeTag` `content` (this closed the formerly-PG-9
 "deeply-nested `<config>` not read" gap). A `<config>` inside a `<minipage>`
-is not: the box's body is held opaque and read in the box's own run
+is not: the minipage's body is held opaque and read in the minipage's own run
 (`minipage.md`, "The seal policy").
 
 ---
@@ -586,9 +586,9 @@ stage 1.4). A `<meta type=…>` whose value is not one of the recognized classes
 (`article` / `book` / `book-part` / `website`) is not a hard error: the resolver
 emits one `doc-type-resolve:unknown-type` warning through the #402 seam — naming
 the value and the accepted set — and **falls to `article`**, so an unrecognized
-type always renders as an article rather than failing. Nothing is marked in the
-page. A document's type is not a setting: a mistyped one is a mistake in the
-content (`principles.md`, "Always both channels"), so the page owes a mark: #586.
+type always renders as an article rather than failing. It gets no page
+warning. A document's type is not a setting: a mistyped one is a mistake in the
+content (`principles.md`, "Always both channels"), so the page owes a page warning: #586.
 
 **Title promotion:** `<title>` and `<subtitle>` nodes found inside `<meta>`
 content are renamed to `<article-title>` and `<article-subtitle>` in place
@@ -604,7 +604,9 @@ in it, math, etc." (Ariel, 31 December; reply 36-9; `principles.md`, principle 1
 a formula today: the heading shows it, and the tab shows its plain words. A title is also taken from after
 the bar of `<article | …>` (above; its tab shows the file's name, #1136) and from a `<title>` at a file's top
 level (`title.md`, "Semantic intent"). Whether each is a second spelling to take out, or a title the author
-wrote that the page must show (`principles.md`, principle 1), is not ruled yet.
+wrote that the page must show (`principles.md`, principle 1), is not ruled yet. The `title="…"` setting on
+`<meta>` goes: a title is always written as a `<title>` tag (Ariel, 31 December: "Yes"; reply 36-10). *Not
+yet:* `<meta title="…">` is accepted, and gives the page its title.
 
 **Region classification:** Each root child is assigned to one of four buckets:
 
@@ -706,9 +708,9 @@ Per `book-part.md` §"Where book-parts appear".
 `<meta type=book-part book-part-type=…>` whose value is outside the set above is
 not a hard error: book-structuring emits one `book-structuring:unknown-book-part-type`
 warning, and the part renders with the value as typed
-(`<book-part book-part-type="apendix">`). Nothing is marked in the page. A book
+(`<book-part book-part-type="apendix">`). It gets no page warning. A book
 part's type is not a setting: a mistyped one is a mistake in the content
-(`principles.md`, "Always both channels"), so it is owed a mark in the page and a
+(`principles.md`, "Always both channels"), so it is owed a page warning and a
 fall to `chapter`: #586.
 
 **Body absorption:** a book part's body is what follows its tag in the
@@ -964,7 +966,7 @@ document."). What that text is depends on the tag:
   closing tag is ignored, that a `<title>` there is its title, how to write it
   (`<chapter | Title>`, then the text), and its eHTML name (`<emd-chapter>`,
   from the vocabulary) (`structure:closed-in-shorthand`); the page shows no
-  mark, since it reads as the author meant. A phrase or metadata alone between
+  page warning, since it reads as the author meant. A phrase or metadata alone between
   the tags closes in no text: it is the second spelling of the pipe, ruled on
   2026-12-11, and gets no warning.
 - **A glossary is an environment** (`enclosesItsBody`, below)**: between
@@ -980,7 +982,7 @@ several to a line —
 entries written one to a line, as usual, are its body.
 A long form that holds a phrase and entries together is a body: the
 phrase is a loose paragraph before the entries and the glossary has no
-title; nothing marks this yet (#571, a tag given something it may not
+title; no page warning says so yet (#571, a tag given something it may not
 hold). A glossary is an environment, not a heading: it works as in LaTeX
 (the `theglossary` environment holds the entries), Quarto (one definition
 list) and JATS (`<glossary>` contains its `title?` and its entries, or a
@@ -1061,7 +1063,7 @@ anonymous `enscribeDataIndexes` plugin, which also runs `buildAssetIndex` from t
 **Input structure:** `<data>` nodes, deep-collected wherever they sit in the
 tree — at root level in an article, nested inside `<book-body>` in a book.
 Each `<data>` may contain one or more `<library>` nodes. A `<library>` anywhere
-else (body level, inside `<config>`/`<meta>`) is not loaded and is flagged
+else (body level, inside `<config>`/`<meta>`) is not loaded and gets a page warning
 (`library.md` §Placement).
 
 **The citation style, and a style given as a file (#492, #923).** `buildCitationIndex` decides the style the page
@@ -1115,15 +1117,15 @@ shows, from `<config citation-style>`, when the document declares a library.
    - if the async pre-load pass supplied this `src` on
      `file.data.enscribeLoadedSources` (the browser's `renderAsync`, and the command
      line's commands that read a document), its `{ content }` is used, and its
-     `{ error }` is flagged;
-   - otherwise a URL (`scheme://…`) is flagged: the run does not fetch it, and every
+     `{ error }` gets a page warning;
+   - otherwise a URL (`scheme://…`) gets a page warning: the run does not fetch it, and every
      command but `import` and `import-jats` does, as a live page does
      (`unreachedReason`, `lib/named-files.js`; #761);
    - otherwise the path is read synchronously at `resolve(assetsDir ?? '.', src)`,
-     and a read error is flagged.
+     and a read error gets a page warning.
 2. `node.content` is a string → use it as the inline payload.
 3. One emptiness check for every path: a payload that is missing or only whitespace is
-   flagged and skipped. A `src` source is "loaded source was empty"; an inline
+   given a page warning and skipped. A `src` source is "loaded source was empty"; an inline
    `<library>` "has no src= and no content".
 
 **Reading a payload (#539).** `readLibrary(content, forceType)` gives citation-js the
@@ -1158,12 +1160,12 @@ read as the link's attributes (§3.12, "The list's addresses"). citation-js's Bi
 `"` is copied into the index, so each library's own entries (`sources`, which the Pandoc export reads) keep what was
 read.
 
-**Flags (always both channels).** Every flag `buildCitationIndex` raises goes through one
-local helper. The helper pushes the page block (`libraryError` → `__library-error`,
-injected at the top of the body) and makes a `file.message` with the same sentence, which
+**Warnings (always both channels).** Every warning `buildCitationIndex` raises goes through one
+local helper. The helper pushes the page warning (`libraryError` → `__library-error`,
+injected at the top of the body) and makes a run warning (`file.message`) with the same sentence, which
 `libraryErrorText` (`handlers/cite.js`) composes for both channels. A key defined twice is
 said by the helper's second half alone: the later definition wins, and nothing on the page
-needs fixing. The flags are:
+needs fixing. The warnings are:
 
 | Case | Page sentence | Rule |
 |---|---|---|
@@ -1175,7 +1177,7 @@ needs fixing. The flags are:
 | the merged entries cannot be built into one `Cite` | `could not merge the libraries' entries: <reason>` (the index is then set with no entries) | `library:load-failed` |
 
 The partial block carries `partial: true`, so that its sentence does not say "could not
-load". Each unread entry also gets one more descriptive stream message,
+load". Each unread entry also gets one more descriptive run warning,
 `"<src>" line L: an entry could not be read and was skipped (<reason>)` (for inline:
 `the inline <library>, line L: …`), under `library:unread-entry`. For an inline
 payload, L is the document's own line where the entry starts, as every other message
@@ -1192,7 +1194,7 @@ legacy `format=` kwarg as it (`readPositionalNames`), so this step reads the pos
   `@ris/file`).
 - `csl-json`, `other` and an omitted word leave the type to citation-js's
   auto-detect.
-- `endnote-xml` is accepted but has no citation-js parser: the library is flagged and
+- `endnote-xml` is accepted but has no citation-js parser: the library gets a page warning and
   not loaded.
 
 This is the storage-host form of the format-word convention
@@ -1209,7 +1211,7 @@ open #24 question. See `DESIGN.md` §"The two axes: host and language".
 **Merging:** Multiple `<library>` nodes are parsed into separate `Cite`
 instances, then their `.data` arrays are concatenated and a new merged `Cite`
 instance is built from the combined CSL-JSON. A citation key defined more than once
-is last-wins, with a visible flag per collided key.
+is last-wins, with a page warning per collided key.
 
 **Output:** `file.data.enscribeCitations`:
 
@@ -1226,7 +1228,7 @@ is last-wins, with a visible flag per collided key.
 runs whether or not any `<data>` exists. `file.data.enscribeCitations` is set
 whenever at least one `<library>` is declared inside a `<data>` block, **whether or not
 it loaded** (#539). So unset means exactly "none declared". A declared library that
-loaded nothing sets it with no entries and `incomplete: true`, and its flags say why.
+loaded nothing sets it with no entries and `incomplete: true`, and its page warnings say why.
 Downstream citation plugins check for its presence before proceeding.
 
 ---
@@ -1278,7 +1280,7 @@ its cells (§3.1.5). A table with no format word and no file is the HTML escape 
    begins no block (#990). What is read from a data table's cell has no place in the file, so a message
    about it names no line (#524). A cell of a table written in HTML is given where its words stand
    (`placesOfWords`, §3.5.6).
-4. **The checks**, each said twice by one function (`reportTableProblem`): a flag in
+4. **The checks**, each said twice by one function (`reportTableProblem`): a page warning in
    `_parsedCells.flags`, which the handler draws as a row across the table, and a `file.message` at
    the table's tag. A row whose length differs from the first row's is the rule a Markdown table
    has, in one shared function (`rowLengthFlags`, `lib/table-rows.js`): the row keeps its values,
@@ -1287,7 +1289,7 @@ its cells (§3.1.5). A table with no format word and no file is the HTML escape 
    or YAML text it cannot read, or of another shape), a file that cannot be had, data that holds
    nothing, and no format, are said in the words `table.md` lists. A row the reader could not read is
    not shown, so it is not counted for length (one fault, one message). When no rows could be had, `_parsedCells.unread` is true
-   and the table carries only its flags.
+   and the table carries only its page warnings.
 
 **Nothing else reads a table's data.** The handler draws the carried cells (§7.3). The JATS export
 writes them (`emitParsedCellsTable`); the Pandoc export runs this step on a copy of the rendered
@@ -1345,7 +1347,7 @@ cells'").
 **What it does not show, it says** (#865, #869; ruled 2026-12-21 as the step before Enscribe's own
 reader of these tables, which is a design of its own and removes these messages). The grid reader
 keeps rows and cells. Where it skips something that holds words, it says so, once, with a
-`file.message` at the table's tag and a flag row in the grid: a `<caption>` it is given (one the
+`file.message` at the table's tag and a page-warning row in the grid: a `<caption>` it is given (one the
 leading-child step did not take, §3.1); a cell written in Enscribe's own form (`<td | North>`, which
 an HTML parser reads as a cell with attributes and no words); words outside a cell. The words are in
 `table.md`, "Reading a data table".
@@ -1357,9 +1359,9 @@ an HTML parser reads as a cell with attributes and no words); words outside a ce
 **Source:** `packages/enscribe/src/interpreter/plugins/content-model.js`; the
 reading of the declarations in `lib/content-model.js`.
 
-**Purpose:** Flag a tag that holds a kind its declaration does not allow, and
+**Purpose:** Give a page warning to a tag that holds a kind its declaration does not allow, and
 show a heading that stands where no section may stand as an ordinary line
-(#571, #590). The rule, the marks and the wording are
+(#571, #590). The rule, the page warnings and the wording are
 `notes/specs/shape-tokens.md` §"What a tag may hold is checked".
 
 **When it runs:** Step 5.6, after `enscribeTableCellParse` (a data table's cells
@@ -1372,9 +1374,9 @@ heading shown as a line is never numbered or registered). Render pipeline only: 
 tag's content, every Markdown node's children, every parsed table cell. A holder is
 a tag whose own entry declares a list of the three kinds (`allowedKinds`), or a
 Markdown paragraph (which may hold no heading). Each holder that holds
-what it may not is recorded; the marks are applied after the walk, so the walk
+what it may not is recorded; the page warnings are given after the walk, so the walk
 never sees a tree it changed. Each recorded tag gets
-one mark (an `enscribeTagError` node carrying `warnedAs`) and one
+one page warning (an `enscribeTagError` node carrying `warnedAs`) and one
 `file.message(…, 'content-model:not-allowed')`, both made by one function.
 
 ---
@@ -1471,15 +1473,15 @@ document setting (`number-equations`, `number-figures`, …). Tagnames that shar
 registry type share its counter and its setting: `lemma`, `corollary` and
 `proposition` follow `number-theorems`. (Every display is `display-math`, whatever
 its environment word, so all follow `number-equations`.) `remark` and `proof` have no
-setting: the element's flag and its label decide them.
+setting: the element's switch and its id decide them.
 
 **Section registration (AUD-09 fix):** `section`, `sub-section`, and
 `sub-sub-section` nodes are registered with `numbered: false`. This makes them
-findable by label via `registry.findByLabel()` for cross-references (e.g.,
+findable by id via `registry.findByLabel()` for cross-references (e.g.,
 `<xref @sec:intro>`), without assigning sequential numbers.
 
 **Duplicate authored ids (#403):** an authored id that registers twice — a colon
-id colliding across types (the label index is cross-type), a plain id within its
+id colliding across types (the id index is cross-type), a plain id within its
 type — is a **warned last-wins**: the render is deterministic (the last
 declaration wins; references resolve to it, nothing is dropped) and the build
 says so — one `registry:duplicate-id` warning per duplicate through the #402
@@ -1502,18 +1504,18 @@ with no per-plugin wiring). A page of a website does not yet: its read-through
 registry has no sink ([#927](https://github.com/enscribejs/enscribe/issues/927)).
 Duplicate citation keys (library-load) and duplicate data-store ids (asset-load) are
 said the same way, in the run only: the later definition wins, and the page carries no
-mark (`principles.md`, "The same thing defined twice"). The website site-registry merge (cross-page
+page warning (`principles.md`, "The same thing defined twice"). The website site-registry merge (cross-page
 anchors) and pinned page slugs have their own collision story in the website
 assembly layer.
 
 **Code-block sigil registration (G4 / AUD-09 closure):** `` ``` `` nodes
 are registered under registry type `code` with `numbered: false`. A
-colon-label id (e.g. `<``` python #code:newton | ... ```>`) lands in the
-label index, so `<xref @code:newton>` resolves via the same
+colon id (e.g. `<``` python #code:newton | ... ```>`) lands in the
+id index, so `<xref @code:newton>` resolves via the same
 `registry.findByLabel()` path that sections use. A Markdown fence is the same node
 (§"Fenced code: one node in three spellings", #480), so a fence whose first
-line carries a colon-label id (```` ```python #code:newton ````) lands in the
-label index as the sigil does. A code block with no id, in any spelling, is
+line carries a colon id (```` ```python #code:newton ````) lands in the
+id index as the sigil does. A code block with no id, in any spelling, is
 not referenceable (AUD-09, `notes/archive/audit-findings-2026-05.md`). Switching to numbered listings later requires
 flipping `numbered: false` to `numbered: true` here, adding `'code'` to
 `NUMBERED_TAGNAMES`, and adding a `CONFIG_KEY` entry for `'code'`.
@@ -1521,14 +1523,14 @@ flipping `numbered: false` to `numbered: true` here, adding `'code'` to
 **Glossary entry registration (#794):** a `<glossary-entry>` with an id is
 registered under registry type `glossary-entry` with `numbered: false`, so
 `<xref @term:otter>` resolves into the entry by the same `registry.findByLabel()`
-path a code block's label takes (`glossary-entry.md`, "Cross-referencing"). Its term
+path a code block's id takes (`glossary-entry.md`, "Cross-referencing"). Its term
 (`<dt>`) is its name, as a section's title is (reply 29-91), so the entry is registered
 with the term's plain words as its title, and a reference on its page prints the term
 (`Otter`), by the table of §3.9's rule for a target with a title. An entry with an empty
 term has no name, so a reference to it with no words is a blank link, named for a listener
 by its id, since the prefix `term` has no word (xref.md, "Labeled element that is not
 numbered"; #843). An entry with no id is not registered, as an element with no number and
-no label is not.
+no id is not.
 
 **The numbering decision** (#836; ruled 2026-12-17). This is the one statement of how
 an element of a counted kind gets a number; every other page that speaks of numbering
@@ -1541,21 +1543,21 @@ It is decided once, in this plugin's visitor, by `readBoolKwarg()`
 (`lib/bool-kwarg.js`), for every counted kind alike. Three steps, in order; the first
 that answers decides:
 
-1. **The element's own flag**: `+numbered` / `-numbered` (`node.booleans.numbered`), or
+1. **The element's own switch**: `+numbered` / `-numbered` (`node.booleans.numbered`), or
    the same written as a value, `numbered=true` / `numbered=false`.
 2. **The document's setting for its kind**, `<config number-<kind>=…>`: `true` (or
    `+number-<kind>`) numbers every element of the kind; `false` numbers none.
-3. **Its label**: an element that is labelled (below) is numbered; one that is not, is not.
+3. **Its id**: an element that has an id (below) is numbered; one that has none is not.
 
-So the order is the element, then the document, then the label. **Locally always
-wins**, in both directions: `+numbered` numbers an element with no label in a document
-whose setting is `false`, and `-numbered` leaves a labelled element unnumbered. A
-document's `false` wins over a label (ruled 2026-12-17): an author who labels figures
+So the order is the element, then the document, then the id. **Locally always
+wins**, in both directions: `+numbered` numbers an element with no id in a document
+whose setting is `false`, and `-numbered` leaves an element with an id unnumbered. A
+document's `false` wins over an id (ruled 2026-12-17): an author who gives figures ids
 only to link to them writes `<config number-figures=false />` once.
 
 **No kind has a rule of its own**, and a caption plays no part. Whatever the kind, a
 figure, a table, a display, a theorem, a box, a remark, a proof, a minipage: with no
-flag and no setting, it is numbered exactly when it has a label.
+switch and no setting, it is numbered exactly when it has an id.
 
 ```
 <fig src=pot.png | A pot.>                →  A pot.                (no label: no number)
@@ -1578,11 +1580,11 @@ key in `CONFIG_KWARGS` (`lib/apparatus-allowlists.js`), and config discovery, wh
 enters the system (§3.2), leaves it out of the settings map: no reader, docs page or
 settings gear sees it. Like any later setting of the same key it replaces an earlier one,
 with no setting: `<config number-figures=false />` and then `<config number-figures=labeled />`
-leave the figures to their labels. The author's source keeps it (`lift` and `lower` write
+leave the figures to their ids. The author's source keeps it (`lift` and `lower` write
 it back).
 
-**What "labelled" means.** An element is labelled when it carries an id
-(`node.id`) at the moment numbering runs. Any id counts, not only a colon label:
+**Which elements have an id.** An element has an id when it carries one
+(`node.id`) at the moment numbering runs. Any id counts, not only a colon id:
 an `#id` the author wrote, an id an importer carried over from the source file,
 and an asset id that `<fig src=@id>` adopts (asset resolution runs before
 numbering, and the figure answers to that id). The ids the registry makes up for
@@ -1596,10 +1598,10 @@ numbering, and no kind has a list of its own for it.
 **Headings are another machine.** A heading is numbered only when the document asks
 for numbered sections (`<config +number-sections />`, to `number-depth`); `-numbered`
 takes one heading out of the sequence and the count does not advance; `+numbered` does
-not number one heading alone, since a heading's number is its place in the outline. **A
-label does not number a heading**: `<section #sec:methods | Methods>` in an unnumbered
+not number one heading alone, since a heading's number is its place in the outline. **An
+id does not number a heading**: `<section #sec:methods | Methods>` in an unnumbered
 document is "Methods", and a reference to it prints "Methods". What the two machines
-share: the one list of labels (a reference resolves either), the words a reference prints
+share: the one list of ids (a reference resolves either), the words a reference prints
 (`xref-prefix-…`), and the chapter and section boundaries at which the counted kinds'
 counts start again (`counter-reset-scope`). What each keeps: headings nest and number by
 their place in the outline, for the whole document; the counted kinds count flat within
@@ -1607,15 +1609,15 @@ their chapter or section, each element deciding by the rule above.
 
 **Not counted kinds**: footnotes (numbered by their own count, or marked, as the
 document's note style says), an ordered list's items (the list's form), code listings
-(registered for references by label, never numbered), lines of code, the numbers of a
+(registered for references by id, never numbered), lines of code, the numbers of a
 citation style, and the pages of a print export.
 
 **An invalid value** (`<config number-equations=label />`) gets one
 `config:invalid-value` warning at config discovery (§3.2): `expected true or
 false (or the flag with its sign); the default applies`. It is no setting (§3.2, #529), so the
-element's label decides, as the warning says.
+element's id decides, as the warning says.
 
-A `<minipage>`'s contents are numbered by the box's own numbering settings, not
+A `<minipage>`'s contents are numbered by the minipage's own numbering settings, not
 the document's (`minipage.md`, "The seal policy").
 
 An element inside a table cell is registered under every scope, a scoped book's
@@ -1628,11 +1630,11 @@ chapter-prefixed numbers included: both of numbering's walks reach a table's cel
 - `file.data.enscribeNumberingPending.push({ node, entry })` (deferred;
   `node.computedNumber` is set by `enscribeApplyNumbers` in step 8)
 
-An unnumbered element with an id is still registered (a reference by its label finds
+An unnumbered element with an id is still registered (a reference by its id finds
 it), with `number: null` and `numbered: false`. An unnumbered element with no id is
 not registered at all, whatever its kind: nothing could refer to it.
 
-Entries whose id contains `:` are indexed in the cross-type label index for
+Entries whose id contains `:` are indexed in the cross-type id index for
 cross-reference lookup.
 
 **Tree walk:** Uses `discover()` from `core/walkers/discover.js` (same shared walker as
@@ -1679,7 +1681,7 @@ set before cross-reference text is built.
 or `__xref-error` (unresolved) internal node.
 
 **When it runs:** After `enscribeApplyNumbers` (step 8). At this point all numbered
-elements have `computedNumber` set and their colon-ids are in the label index.
+elements have `computedNumber` set and their colon-ids are in the id index.
 
 **Target id extraction:**
 
@@ -1690,7 +1692,7 @@ elements have `computedNumber` set and their colon-ids are in the label index.
 - None → `__xref-error` with `targetId: '(none)'` and a `file.message()` warning.
 
 **Resolution:** Calls `registry.findByLabel(targetId)`. Only colon-ids (ids
-containing `:`) are in the label index — the design intentionally uses the
+containing `:`) are in the id index — the design intentionally uses the
 colon-id convention as the cross-reference namespace (see DESIGN.md, "Design
 tensions and accepted tradeoffs"). An `<xref>` targeting a non-colon id always
 produces `__xref-error`.
@@ -1724,12 +1726,12 @@ Any other value gets one `xref:invalid-format` warning (the kwarg, the value,
 the accepted values, "the default applies"), the default text and no
 `xrefFormat`; the node keeps the authored kwarg, so `lift` / `lower` write it
 back. `format=number` on an unnumbered target gets one `xref:no-number`
-warning, unless the reference has words of its own. Neither is flagged in the document (`principles.md`, "Always both
+warning, unless the reference has words of its own. Neither gets a page warning (`principles.md`, "Always both
 channels"). What each value prints is
 stated in `xref.md`. The `type` kwarg flows through to `data-xref-type` and does
-not change the text. The `+link` / `+preview` boolean
-flags control the rendered output's anchor-vs-span shape and hover-preview
-attachment respectively (both default true). The `+title` flag is reserved.
+not change the text. The `+link` / `+preview`
+switches control the rendered output's anchor-vs-span shape and hover-preview
+attachment respectively (both default true). The `+title` switch is reserved.
 The marker's `content` is the words the reference prints, decided here and
 nowhere else: the reference's own words (its content: `<xref @id | the first
 part>`), their markup kept, else one text node holding the generated `text`
@@ -1752,14 +1754,14 @@ scope, #395) internal nodes.
 **When it runs:** After `buildCitationIndex` (step 5). If `file.data.enscribeCitations`
 is not set, no `<library>` is declared in a `<data>` block (§3.5, #539). Every `<cite>`
 still renders a visible `__cite-error` with its authored keys, never a silent empty
-element (#395 always-renders), and the stream says `no <library> in scope for "<keys>"`,
+element (#395 always-renders), and a run warning says `no <library> in scope for "<keys>"`,
 which is then always true.
 
 A key missing from a library that **did not load completely** (`incomplete`) is said
 as `key not found in library: "<key>" (the library did not load completely — see the
 library-load warnings)`. That sends the author to the library-load warnings, which name
 the source and the line. Otherwise it is said as `key not found in library: "<key>"`.
-The page marker is the same `??cite: key??` in every case.
+The page warning is the same `??cite: key??` in every case.
 
 **Reading the interior.** A parsed `<cite>` carries its arguments region verbatim
 (`node.rawArgs`), and the resolver reads it under the citation item grammar
@@ -1789,8 +1791,8 @@ importer's; tries four sources in order):
 - Mixed → `[__cite-marker, __cite-error]` (both visible in output).
 
 **The citations are recorded in citing order (#763).** The citing order is the order in which the citations stand
-in the text. A citation in a note counts where the note is marked. A box's citations count where the box stands, in
-the order they stand in the box. Each run's walk makes its citations' markers before its notes move (this step, 10,
+in the text. A citation in a note counts where the note is marked. A minipage's citations count where the minipage stands, in
+the order they stand in the minipage. Each run's walk makes its citations' markers before its notes move (this step, 10,
 runs before note placement, 11), so the walk's order is the citing order.
 
 - **What the walk records.** Each citation as citeproc takes one (a cluster: one item per key, `{id, locator, label,
@@ -1798,14 +1800,14 @@ runs before note placement, 11), so the walk's order is the citing order.
   (`suppress-author`, #418). The suffix is passed as the reader returned it, with its own leading comma or space;
   nothing is added to it here. Each record keeps its marker and the keys the library holds. The run's record, in
   citing order, stands on its file (`enscribeCiting`).
-- **A box's citations.** The box's own run makes their markers and records them in its walk, before the box's notes
-  move, and formats none. The deferred phase hands the box's record up with its resolved body
-  (`node.minipageCitations`). The document's walk meets the box where it stands (it walks `cite` and `minipage`
-  nodes in one pass) and takes the box's record there. A box in a box hands its record to the outer box's run in the
-  same way. Like the box's other messages, a box's message about a citation stays with the box (`minipage.md`,
+- **A minipage's citations.** The minipage's own run makes their markers and records them in its walk, before the minipage's notes
+  move, and formats none. The deferred phase hands the minipage's record up with its resolved body
+  (`node.minipageCitations`). The document's walk meets the minipage where it stands (it walks `cite` and `minipage`
+  nodes in one pass) and takes the minipage's record there. A minipage in a minipage hands its record to the outer minipage's run in the
+  same way. Like the minipage's other messages, a minipage's message about a citation stays with the minipage (`minipage.md`,
   "Citations").
 - **The document's order.** When the walk is done, the step writes the document's first-cited `order` from the
-  record. A box's own run writes none.
+  record. A minipage's own run writes none.
 - **The words come later.** A marker's words are written by the bibliography step (§3.12, "The citations' words"),
   from the same record. That step runs after the notes move, so it knows which list holds each citation, and it makes
   each list and its citations' words from one group of the record.
@@ -1933,12 +1935,12 @@ the list names where its works come from, and no position decides it:
 
 - **`anywhere`**, the default (`<bibliography />`): every work the document cites, the keys of `citations.order`, in
   citing order, wherever the list stands, in a chapter or a chapter's own file as anywhere else.
-- **`@label`**, a label the author wrote on a section, a chapter, a part or a titled list (`references-from=@sec:field`):
-  the works cited inside it, its subsections and the chapters a part holds included, in a table's cell and a box too, in
+- **`@label`**, an id the author wrote on a section, a chapter, a part or a titled list (`references-from=@sec:field`):
+  the works cited inside it, its subsections and the chapters a part holds included, in a table's cell and an exhibit too, in
   citing order (a note the page collects at the book's end is cited there, not in the chapter). A chapter kept in its own
-  file is named by the label on its tag in the main file (`<chapter #ch:one src=one.emd />`). A titled list that opens
+  file is named by the id on its tag in the main file (`<chapter #ch:one src=one.emd />`). A titled list that opens
   a part of a book of its own ("Book placement") names that part: its title is the part's. A heading's address made
-  from its words is not a label: a place is named by a label its author wrote (reply 39-98).
+  from its words is not an id: a place is named by an id its author wrote (reply 39-98).
 - **`@label` naming a library** (`<library #special-list>` in `<data>`): every work of that library, cited or not, the
   cited ones first. Its works are numbered among the document's, as biblatex numbers a list it filters: a numbered style
   shows each cited work's number in the document, the one its citations show, and the list's works not cited come after
@@ -1952,11 +1954,11 @@ the list names where its works come from, and no position decides it:
   default; `type=hybrid` is gone. Any other word of the older spelling (`type=hybrid`) gives every work cited, and
   the run says so (`bibliography:unknown-type`): "type=hybrid is not a kind of list Enscribe has, so the list holds
   every work cited. To list every work of the libraries, write references-from=library."
-- **A label that names nothing, or names something else** (a figure, a table): the run says so once, naming it
+- **An id that names nothing, or names something else** (a figure, a table): the run says so once, naming it
   (`bibliography:unknown-place`): "references-from=@fig:map names a figure, not a section, a chapter, a part or a
   library, so the list shows no work.", or "references-from=@sec:nowhere names nothing in this document, so the list
   shows no work." The list shows the empty list's placeholder, so that the mistake shows on the page, as an unknown
-  citation shows `??cite: key??`. A value that is neither a word Enscribe knows nor a label is said the same way:
+  citation shows `??cite: key??`. A value that is neither a word Enscribe knows nor an id is said the same way:
   "references-from=everything is not a place: write anywhere, library, or @ and a label. The list shows no work."
 
 The page writes the value its author wrote, where it is not the default, as `data-references-from` on the list. The
@@ -2039,7 +2041,7 @@ work's place in a list cannot disagree.
 - **Why the engine once,** not the `citation` output's `citationsPre`: called once for each citation, that formats
   every earlier citation again. Measured, 200 citations took 9.3 s that way and 1.1 s at once, with the same words
   (2026-12-23, citation-js 0.7.22; 0.9.0 keeps both the engine and the option).
-- **A box's run** formats nothing: its citations are in the document's record, and the document's run formats them.
+- **A minipage's run** formats nothing: its citations are in the document's record, and the document's run formats them.
 
 **Empty case:** a list that holds no work. Where the author placed the
 `<bibliography>` tag, a visible placeholder stands in its place, with a message.
@@ -2073,7 +2075,7 @@ when the libraries are: it needs no citation in the text.
     (`heading-levels.js`, `heading-addresses.js`; the one test of a headed container, `isHeadedContainer`,
     `lib/section-kinds.js`).
   - **Its number and the contents.** It is not numbered unless its author writes `+numbered`, and it is listed in the
-    contents unless its author writes `-listed`: the flags any heading has (#230; Ariel, reply 39-88: "Whatever is
+    contents unless its author writes `-listed`: the switches any heading has (#230; Ariel, reply 39-88: "Whatever is
     standard for the default. … Then add options around it."). Nothing under a heading without a number has one
     (`toc-and-numbering.md`, #218), so a subsection written after an unnumbered titled list has none either. With
     `+numbered`, the title takes the next number of its depth, and what it holds is numbered under it ("2.1").
@@ -2084,17 +2086,17 @@ when the libraries are: it needs no citation in the text.
     nothing after them, and the run says so once (`bibliography:title-in-line`): "A list of references with a title
     stands in a line of text or a note, so it is not a section of its own: it shows its title over its works, and what
     follows it is not part of it." This is the rule on rare combinations (Ariel, 2026-12-28): a warning, not support.
-  - **In a minipage**, where every list is removed (below), what a titled list holds after its works stays in the box.
+  - **In a minipage**, where every list is removed (below), what a titled list holds after its works stays in the minipage.
   - **A cross-reference to a titled list** is not made: no registry entry stands for it. Whether `<xref>` should reach
     one is a question for the book's part of design-list-title-2.md.
   - **In a chapter's own text** it is a section of that chapter. **At a book's own level** (before the first part, or
     in the main file between chapter files, or after the last) it is a part of its own, of the type `bibliography`,
     titled by the list's title, not numbered unless `+numbered`, on a page of its own ("Book placement").
 - **Every list the author writes is filled** (#989; Ariel, 2026-12-24: "Whatever the author asks for unless it would
-  cause an error"). One walk finds every marker in document order, not inside a box (a marker in a box is an example,
-  #521), and replaces each where it stands. A list written twice shows twice. A marker in a box stays empty, and the
+  cause an error"). One walk finds every marker in document order, not inside an exhibit (a marker in an exhibit is an example,
+  #521), and replaces each where it stands. A list written twice shows twice. A marker in an exhibit stays empty, and the
   run says so once for each such list (`bibliography:in-a-box`): "A list of references in a box is shown as an
-  example, empty.", and, where no list stands outside a box, "To show the list, write `<bibliography />` outside the
+  example, empty.", and, where no list stands outside an exhibit, "To show the list, write `<bibliography />` outside the
   box." A minipage removes its marker, with its own
   message (below).
 - **A list written in a table's cell** (#1090) is not filled either: a cell begins no block (#990), and a list is one.
@@ -2109,7 +2111,7 @@ when the libraries are: it needs no citation in the text.
   Where things will get weird is on citation formats that use footnotes or numbers. they will have nowhere to go. So a
   warning is the right approach."). Enscribe adds no list, in an article or a book, and a chapter that cites works and
   writes no list gets none (reply 39-100 takes out rule 2 of reply 29-112, which added one). Where no list is written
-  outside a box or a cell, the run warns once (`bibliography:no-list`; the message names no place: a citation's marker
+  outside an exhibit or a cell, the run warns once (`bibliography:no-list`; the message names no place: a citation's marker
   carries none): "This document cites works but has no list of references, so the page shows none. To show the list,
   write `<bibliography />` where it should stand: at the end, or between two sections." Where the style's citations name
   only a place in the list, the warning adds what the reader loses, naming the style and its form (a number, or a
@@ -2117,9 +2119,9 @@ when the libraries are: it needs no citation in the text.
   without the list a reader cannot tell which work a citation means." Those are the styles whose form is `numeric` or
   `label`, as citeproc reads it from the style, named or given as a file (`citationFormOf`, `lib/citation-styles.js`). An
   author-and-year style and a note style name the work in each citation, and the warning adds nothing. Where the only
-  lists stand in boxes, the box's message says it, and this one is not given.
+  lists stand in exhibits, the message for a list in an exhibit says it, and this one is not given.
 - **The works no list of the whole document holds.** Where no list of every work cited (`anywhere`, or `library`) is
-  written outside a box or a cell, the works cited stay on the tree's root (`tree.data.worksInNoList`, the CSL entries
+  written outside an exhibit or a cell, the works cited stay on the tree's root (`tree.data.worksInNoList`, the CSL entries
   in citing order) for a format that needs an entry for each citation: the JATS export writes them in `<back>`
   ("JATS", below). A list narrowed to a place holds only that place's works, so JATS writes its own list then too.
 - **Ids** (reply 29-109, Q2). Each entry's id is `ref-{KEY}` in the first list, in document order, that holds the
@@ -2151,7 +2153,7 @@ when the libraries are: it needs no citation in the text.
   the page has a heading only then (reply 39-85). What a titled list holds after its works stands after the `<ref-list>`,
   and where JATS writes no `<ref-list>` for the list (a narrowed list, a second list of the whole document), where the list
   stands, so that no word is lost (LIFESPAN: until list-title-jats writes a titled list as a `<sec>`). **A document whose page shows
-  no list of every work cited** (no list written outside a box, "No list written" above, or only lists narrowed to a place,
+  no list of every work cited** (no list written outside an exhibit, "No list written" above, or only lists narrowed to a place,
   "The works no list of the whole document holds"): JATS writes a `<ref-list>` in `<back>` all the same, holding the
   works the tree's root keeps (`tree.data.worksInNoList`), and the command says so once (`jats-export:list-added`): "The
   page shows no list of every work cited, so the JATS file holds one in <back>: JATS links each citation to its entry."
@@ -2182,7 +2184,7 @@ page. The part goes where its list is written, by the rule above, asked of the p
 first part of the body or the back it stands in `<book-front>`, between two body parts in `<book-body>`, and otherwise
 in `<book-back>`, with the words it holds. A part an author writes
 with this type (`<book-part type=bibliography | …>`) goes by the same rule. It has a number unless its author writes
-`-numbered`, as every part: the flag says that a part has no number, not the type (reply 29-120, question 1 (a)). The list
+`-numbered`, as every part: the switch says that a part has no number, not the type (reply 29-120, question 1 (a)). The list
 that opens the part
 shows no title of its own: the part's title is its heading. A later titled list there is a section of the part, as in a
 chapter's own text.
@@ -2236,7 +2238,7 @@ Where the document's licence stands is the page's choice, not the document's (`r
 paragraphs and smart typography do (`lib/license-place.js`, `placeLicense`). Each `<license>` of the document's title
 block (`<article>` or `<book>` > its front > `<title-block>`) goes to the end of the document's back region
 (`<article-back>`, `<book-back>`), which the pass makes when the page has none. The tree keeps the licence in `<meta>`,
-so every reader of the tree, the JATS export among them, finds it there. A book part's title block and a box's
+so every reader of the tree, the JATS export among them, finds it there. A book part's title block and a minipage's
 (`<minipage>`) keep theirs: Quarto shows no licence for a chapter. The licence's handler (`handlers/license.js`) makes
 the link to its `href`, marked `rel="license"`, as the email's makes its `mailto:` link; the stylesheet writes "Reuse".
 
@@ -2244,7 +2246,7 @@ the link to its `href`, marked `rel="license"`, as the email's makes its `mailto
 
 After `toHast` produces the hast tree, the compiler runs a fixed-order
 post-compile injection phase of nine injectors — table-of-contents, margin
-layout, strict-mode flag, book scripts, document fonts, theme, KaTeX CSS,
+layout, strict mode's page warnings, book scripts, document fonts, theme, KaTeX CSS,
 hover-preview, and external-DSL assets — each prepending to `hast.children` only
 when its feature is in use. See section 10 for the full enumeration, trigger
 conditions, and the load-bearing order.
@@ -2363,7 +2365,7 @@ functions. Elements with `interpreter_strategy: handler` go through this path.
 | `./handlers/svg.js` | `svgHandler` | `svg` |
 | `./handlers/frame.js` | `frameHandler` | `frame` |
 | `./handlers/theorem.js` | `theoremFamilyHandler` | `theorem`, `lemma`, `corollary`, `proposition`, `definition`, `example`, `remark`, `proof` |
-| `./handlers/aside.js` | `asideHandler` | `aside` (frameable boxed-prose member; #31) |
+| `./handlers/aside.js` | `asideHandler` | `aside` (an exhibit of boxed prose, the box; #31) |
 
 The retired `<mermaid>` / `<abc>` tags have no handler entries of their own:
 the gate expands them to `<diagram mermaid>` / `<diagram abc>`, and
@@ -2455,13 +2457,13 @@ target it maps:
    - A kwarg declared `role: content` (with `lifts_to_child: <child>`) never
      reaches this step: §3.1 read it as the child of that name. It has no
      `maps_to`.
-4. For each flag in `node.booleans` (`+flag` / `-flag`, and `flag=true` /
+4. For each switch in `node.booleans` (`+flag` / `-flag`, and `flag=true` /
    `flag=false`, which the gate keeps there too: `shorthand-syntax.md`, "Boolean
    argument naming"), apply the same rule as kwargs: look up its declaration,
    `vocab.enscribe_attributes.booleans[key]`. Skip those marked
-   `handled_by: 'handler'` (handler-strategy flags such as `+numbered` and
-   `+link`), and require a `maps_to`. A true flag emits its mapped attribute; a
-   false flag is omitted (HTML boolean-attribute semantics) unless the vocab
+   `handled_by: 'handler'` (handler-strategy switches such as `+numbered` and
+   `+link`), and require a `maps_to`. A switch that is on emits its mapped attribute; a
+   switch that is off is omitted (HTML boolean-attribute semantics) unless the vocab
    declares a false mapping (not yet a supported shape). `<details>`'s `open`
    (#270): `+open` and `open=true` render `<details open>`; `-open`, absence, and
    a bare `open`, which sets nothing and is said, render it collapsed.
@@ -2577,8 +2579,8 @@ as `<caption>` / `<title>` children (§3.1); optional kwargs `src`, `alt`,
 **It draws; it reads no data.** A data table and a Markdown table arrive carrying their cells
 (`_parsedCells`, §3.5.5 and §3.1.5); a table written in HTML carries its grid (`_htmlTable`, §3.5.6).
 The handler builds `<table>` from what the node carries: the caption (and `Table N.` when numbered,
-on the caption's line, #859), the head row, the body rows as they were read, and one flag row across
-the table for each flag the node carries. A table written in HTML with no grid stays the raw HTML
+on the caption's line, #859), the head row, the body rows as they were read, and one page-warning row across
+the table for each page warning the node carries. A table written in HTML with no grid stays the raw HTML
 pass-through.
 
 The handler's format map (`TABLE_LANGUAGES`) is the table host's accept-set: each format word, the
@@ -2705,7 +2707,7 @@ after the citation (`'s`, a closing quote) curls as it does after a word (#964).
 
 **Source:** `packages/enscribe/src/core/registry.js`
 
-The registry is a per-document numbering and label-lookup service. It is
+The registry is a per-document numbering and id-lookup service. It is
 created per-document by `createRegistry()` and attached to the unified `VFile`
 at `file.data.enscribeRegistry`. The convenience function `ensureRegistry(file)`
 creates it on first call.
@@ -2714,7 +2716,7 @@ creates it on first call.
 
 - **Type map:** Each numbered type (`note`, `equation`, `figure`, `table`) has
   its own independent counter, sequence, and id → entry map.
-- **Label index:** A cross-type map of colon-ids to entries.
+- **Id index:** A cross-type map of colon-ids to entries.
   Only ids containing `:` are indexed here.
 
 ### 8.2 Entry shape
@@ -2731,7 +2733,7 @@ creates it on first call.
 ```
 
 Auto-generated ids take the form `${type}-${sequence}` (e.g., `note-1`,
-`equation-2`). These never contain `:` and are never in the label index.
+`equation-2`). These never contain `:` and are never in the id index.
 
 ### 8.3 Methods
 
@@ -2753,7 +2755,7 @@ Auto-generated ids take the form `${type}-${sequence}` (e.g., `note-1`,
 
 `xrefResolution` calls `findByLabel(targetId)`. This returns the entry for any
 colon-id regardless of type. This is why `<xref @eqn:newton>` works even though
-xref-resolution does not know the target is an equation — the label index is
+xref-resolution does not know the target is an equation — the id index is
 type-agnostic.
 
 ---
@@ -2782,7 +2784,7 @@ does not use its feature, so a default document stays byte-identical.
 2. **`injectMarginLayout`** — the #33 / #333 margin column: its stylesheet (`page-parts/margin.css`) + margin
    layout when a note is relocated into the margin — the document `note-position=margin`
    relocating every numbered note, or a per-note `<note position=margin>`.
-3. **`injectStrictFlag`** — the #36 strict-mode flag CSS, only on a non-`off` rung
+3. **`injectStrictFlag`** — the CSS of strict mode's page warnings (#36), only on a non-`off` rung
    (`sigil`/`canonical`).
 4. **`injectBookScripts`** — the book reading-interface scripts in their
    load-bearing order: chapter-nav (opt-in single-chapter paging, book ToC only),
@@ -2918,15 +2920,15 @@ The guiding principle is the always-renders guarantee defined in
 every mistake in the content renders visibly at the location where it occurred — both
 halves are core, not deferrable. The interpreter currently honors this
 guarantee for every error category enumerated in §11.2 below, including
-the parser-stage error nodes described in §11.5 (rendered as visible
-markers).
+the parser-stage error nodes described in §11.5 (rendered as page
+warnings).
 
 ### 11.1 The interpreter's own warnings
 
 The interpreter prints nothing to the console. Each of its warnings goes on the run's file, with the node it is about,
 and the command line prints it from there with the run's other messages (`delivery-modes.md`, "Diagnostics": a message
 is said in one way, to the run). A tag handler made with no file (the option-less `enscribeTagHandler`) has no record:
-it draws its mark on the page and says nothing, as every handler does.
+it draws its page warning and says nothing, as every handler does.
 
 | words | kind | when |
 |-------|------|------|
@@ -2935,14 +2937,14 @@ it draws its mark on the page and says nothing, as every handler does.
 | `[<article>] both meta <title> and pipe-supplied title found; meta wins` | `article-structuring:title-precedence` | Both a `<meta>` title and a title after `<article \|` (at the `<article>` tag) |
 | `document type "…" is not handled by enscribeArticleStructuring; skipping structural wrapping` | `article-structuring:doc-type-skipped` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3; at the `<meta>`) |
 
-### 11.2 Visible error markers currently emitted
+### 11.2 Page warnings currently emitted
 
-The error categories that the interpreter currently renders as visible
-markers in the document body. This is not a complete enumeration of every
+The error categories that the interpreter currently renders as page
+warnings in the document body. This is not a complete enumeration of every
 error type the system can encounter — §11.5 covers the parser-stage error
-nodes, which are also rendered as visible markers.
+nodes, which are also rendered as page warnings.
 
-| condition | visible marker |
+| condition | page warning |
 |-----------|---------------|
 | Unresolved `<xref>` | `<a class="xref-error" href="#id">??xref: id??</a>` |
 | Missing citation key | `<cite class="cite-error" data-keys="k">??cite: k??</cite>` |
@@ -2950,8 +2952,8 @@ nodes, which are also rendered as visible markers.
 | `<library src>` load failure (#133) | `<div class="enscribe-library-error" role="alert">⚠ could not load library source "src": msg</div>` |
 | A tag holding a kind its declaration does not allow (#571, #590) | `<tag-error>??tag: <b> — holds 3 paragraphs, which it may not hold??</tag-error>`, at the first thing it may not hold (§3.5.7) |
 
-An unknown / non-vocabulary tag is **not** in this table: it is no longer an
-error marker. It renders as the literal source text the author typed, with
+An unknown / non-vocabulary tag is **not** in this table: it is no longer a
+page warning. It renders as the literal source text the author typed, with
 `<`/`>` escaped (see §5.1). Where its pipe content was re-parsed into mdast, a
 recognized tag nested inside it still renders; everything else shows literally.
 
@@ -2973,13 +2975,13 @@ Some plugins use `file.message()` to attach diagnostics to the unified VFile:
 These messages appear in the `file.messages` array after `process()` resolves.
 They do not appear in the HTML output.
 
-**`<config +quiet>` clears the stream (per document).** A document carrying
+**`<config +quiet>` clears the run warnings (per document).** A document carrying
 `<config +quiet />` (or `quiet=true`) has its own `file.messages` cleared by the final
 `enscribeQuietSuppression` transform (#281), which runs **last** — after every producer
 above has attached its diagnostics. The scope is the single document: a quiet page does
 not silence a sibling's messages. The clear is **emission-gating only** — the rendered
 tree and HTML are byte-identical with or without it — and it removes the *vfile*
-diagnostic stream, **not** the inline always-renders markers (`__xref-error`,
+run warnings, **not** the page warnings (`__xref-error`,
 `__asset-error`, the tag-error node, …), which are tree content and still render.
 
 ### 11.4 Recovery behavior
@@ -2988,10 +2990,10 @@ diagnostic stream, **not** the inline always-renders markers (`__xref-error`,
 - Handler module not in HANDLER_REGISTRY → same fallback.
 - Vocabulary YAML malformed → skip entry, continue loading others.
 - Library parse failure → skip that library, continue with others.
-- All citations missing → no bibliography injected; `__cite-error` markers
+- All citations missing → no bibliography injected; `__cite-error` page warnings
   appear inline.
 
-### 11.5 Parser-stage error nodes — rendered as visible markers
+### 11.5 Parser-stage error nodes — rendered as page warnings
 
 The parser (`@enscribejs/enscribe/parser`) produces two error node types when source
 constructs cannot be parsed: `enscribeTagError` (for example, an
@@ -3006,13 +3008,13 @@ are defined canonically elsewhere: `enscribeTagError` in
 The interpreter registers compile-step handlers for both node types
 (`enscribeParseError` and `enscribeTagError` in the `toHast` handler
 table; `packages/enscribe/src/interpreter/handlers/parser-errors.js`).
-They render as house-style visible markers —
+They render as house-style page warnings —
 `<parse-error>??parse: …??</parse-error>` and
 `<tag-error>??tag: …??</tag-error>` — each carrying its source
 position.
 
-These markers are the same family as the §11.2 markers above
-(`??xref: id??`, `??cite: key??`, the inline table-parse-error marker), so
+These page warnings are the same family as the §11.2 page warnings above
+(`??xref: id??`, `??cite: key??`, the inline table-parse-error page warning), so
 an authoring mistake the parser caught is visible in the rendered output
 at its source position — honoring the core always-renders guarantee in
 `notes/specs/principles.md`.

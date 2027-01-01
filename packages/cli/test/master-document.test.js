@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { VFile } from 'vfile';
 import { buildEnscribePipeline, assembleMasterDocument } from '@enscribejs/enscribe';
 import { renderArticleFile, assembleAndNumber } from '../src/render-document.js';
 import { enscribeToJats } from '../src/jats-export/index.js';
@@ -144,7 +145,8 @@ function renderAssetBook() {
     parse: (s) => proc.parse(s),
     warn: (m) => warnings.push(m),
   });
-  return { html: proc.stringify(proc.runSync(tree)), warnings };
+  const file = new VFile();   // the run's record, for what the engine says of the book
+  return { html: proc.stringify(proc.runSync(tree, file), file), warnings, said: file.messages.map((m) => String(m.reason)) };
 }
 
 // Cross-file EXTERNAL asset (#190 slice 3): a BOOK where an external <fig #id src=…> is declared
@@ -541,9 +543,9 @@ export function run_tests() {
   // An embedded PNG asset declared in chapter 1's <data> is referenced cross-chapter
   // from chapter 2 — the asset twin of the cross-file citation-registry merge, free via
   // the assembler hoisting child <data>. A duplicate id declared across two chapters is
-  // last-wins with a visible always-renders collision flag. master-document.md §<data>.
+  // last-wins, said in the run with no mark on the page (principles.md, "The same thing defined twice"). master-document.md §<data>.
   {
-    const { html: raw, warnings } = renderAssetBook();
+    const { html: raw, warnings, said } = renderAssetBook();
     // Count markup only — the standalone doc embeds tooltip JS mentioning <figure>/<img>.
     const book = raw.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
     const imgs = [...book.matchAll(/<img\b[^>]*\bsrc="([^"]*)"/g)].map((m) => m[1]);
@@ -565,16 +567,16 @@ export function run_tests() {
     assert.ok(!/<data\b/.test(book), '<data> blocks are not in the rendered output');
     assert.ok(!/<img\b[^>]*\bsrc="@/.test(book), 'no raw @-src <img> leaked');
 
-    // Duplicate id across chapters: the LAST declaration (chapter 2) wins, with a visible flag.
+    // Duplicate id across chapters: the LAST declaration (chapter 2) wins, said in the run, with no flag on the page.
     const dupFig = (book.match(/<figure\b[^>]*\bid="fig:dup"[\s\S]*?<\/figure>/) || [''])[0];
     assert.ok(/hKmMIQ/.test(dupFig) && !/WjR9aw/.test(dupFig),
       'the duplicated @fig:dup resolves to the chapter-2 payload (last declaration wins)');
-    assert.ok(/class="enscribe-asset-error"/.test(book), 'the duplicate declaration renders a visible collision flag');
-    assert.ok(/duplicate embedded-asset id .fig:dup. declared in more than one/.test(book),
-      'the collision flag names the duplicated id and states last-wins');
+    assert.ok(!/class="enscribe-asset-error"/.test(book), 'the duplicate declaration shows no flag on the page');
+    assert.equal(said.filter((m) => /duplicate embedded-asset id .fig:dup. declared in more than one/.test(m)).length, 1,
+      'the run says it once, naming the duplicated id and that the last declaration wins');
 
     assert.equal(warnings.length, 0, `the asset book assembles with no warnings (got: ${warnings.join('; ')})`);
-    console.log('PASS: #190 slice 2 — cross-file embedded asset resolves cross-chapter; duplicate id is last-wins with a visible flag');
+    console.log('PASS: #190 slice 2 — cross-file embedded asset resolves cross-chapter; duplicate id is last-wins, said in the run, no flag on the page');
   }
 
   // ── #190 slice 3: cross-file external asset (master-relative rebasing) ───────

@@ -35,7 +35,7 @@ import {
   seedOf,
   resolveAssemblyStrict,
   siteLinks,
-  siteRoute,
+  addressWriter,
   settlePageNames,
   pageFileStem,
   notNumbered,
@@ -1672,7 +1672,7 @@ function builtSiteLinks(references, pageAddress, look, place = {}) {
   });
   // Each link to another page, and to a place on one, is written as the address `pageAddress` gives, where it is made: a
   // run's on its tree (siteLinks, `write`), a live book's lists as it draws them (buildLiveBook, `write`).
-  const write = (to) => { const at = pageAddress(to.slug, to.stem ?? null); return at == null ? siteRoute(to) : `${at}${to.place != null ? `#${to.place}` : ''}`; };
+  const write = addressWriter(pageAddress);
   return { data: (slug) => site.data(slug, write), write };
 }
 

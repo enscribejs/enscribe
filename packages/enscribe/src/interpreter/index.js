@@ -1404,10 +1404,11 @@ export function enscribeRendering(options = {}) {
 
     // #318: resolve authored `<a {slug}>` internal page links — but ONLY when a website builder injected a
     // resolver on file.data (a standalone document has none, so its `<a data-page-slug>` marker is left
-    // untouched, byte-identical to before). LAST hast mutation before serialization, so every other pass
-    // (smartTypography, asset injection, formatHtml, the page writer's addresses) saw the unmodified markers exactly
-    // as before; the one mechanism every website surface calls, which writes a `?page=` route each surface writes as its
-    // own address (no parse5). What it says of a link, the run says at the link (website.md, "What a link by name says").
+    // untouched, byte-identical to before). With the links to places below, the LAST hast mutations before
+    // serialization, so every other pass (smartTypography, asset injection, formatHtml, the page writer's addresses) saw
+    // the unmodified markers exactly as before; the one mechanism every website surface calls, which writes the address
+    // its surface gives (the live site's `?page=` route, a built site's address; no parse5). What it says of a link, the
+    // run says at the link (website.md, "What a link by name says").
     const pageLinkResolver = file?.data?.[ENSCRIBE_PAGE_LINK_RESOLVER];
     if (pageLinkResolver) resolvePageSlugLinksInTree(hast, pageLinkResolver, file);
     // A link to a place another page holds, beside it, on the tree: its address from the place's owner (ENSCRIBE_PLACE_LINKS;
@@ -1722,10 +1723,10 @@ export { publishBookPages, publishBookPageBodies, prepareBook } from '../master-
 // from .emd source, routed by the chapter-as-page scheme (`?chapter=<stem>` query; the hash is purely a
 // section anchor) and lazy. buildLiveBook is the pure model (scaffold + router maps + harvested registry);
 // renderLiveChapterView the per-chapter mounted view (renderChapter + C's chrome, `?chapter=` route hrefs);
-// resolveRoute the pure router core (chapter from the query, section from the hash); chapterHref/coverHref/
-// sectionHref the route-href builders. The browser entry (browser.js) wraps these with the fetch loader,
+// resolveRoute the pure router core (chapter from the query, section from the hash); chapterHref/coverHref
+// the route-href builders. The browser entry (browser.js) wraps these with the fetch loader,
 // the DOM mount, and the popstate/hashchange/query-nav router. Shares P1's book-scaffold for content parity.
-export { buildLiveBook, renderLiveChapterContent, renderLiveChapterView, renderLiveCoverView, resolveRoute, chapterHref, coverHref, sectionHref } from '../master-document/live-book.js';
+export { buildLiveBook, renderLiveChapterContent, renderLiveChapterView, renderLiveCoverView, resolveRoute, chapterHref, coverHref } from '../master-document/live-book.js';
 // Edit loop, L2 follow-up (#203 payoff): the incremental rebuilder (re-parse only the edited
 // chapter via a memoized parse + clone; re-run the cheap global pass) and the chapter in the
 // editor's frame. The pure core of the authoring loop; browser.js mountLiveBook wires
@@ -1750,8 +1751,9 @@ export { fileOfChapter } from '../master-document/book-scaffold.js';
 // above runs, with what the surface gives on file.data: a link to a place on another page (writePlaceLinksInTree,
 // ENSCRIBE_PLACE_LINKS; design-page-from-its-own-tree-1.md, step 4) and a link to a page by its name
 // (resolvePageSlugLinksInTree, ENSCRIBE_PAGE_LINK_RESOLVER — #318). A website's are siteLinks', which writes each
-// address as the surface gives (siteRoute, the live site's). See cross-page-links.js.
-export { resolvePageSlugLinksInTree, writePlaceLinksInTree, siteOwnerOf, ownerOfPlace, sitePlacesOf, siteLinks, siteRoute } from '../master-document/cross-page-links.js';
+// address as the surface gives: the live site's route (siteRoute), or a surface's own address (addressWriter). See
+// cross-page-links.js.
+export { resolvePageSlugLinksInTree, writePlaceLinksInTree, siteOwnerOf, ownerOfPlace, sitePlacesOf, siteLinks, siteRoute, addressWriter } from '../master-document/cross-page-links.js';
 // Website nav CHROME (#246 S2b) — the sticky top bar, the left sidebar, and the chrome CSS.
 // Exported so the STATIC website build (cli/src/static-website.js, #278) can inject the same chrome
 // the live shell mounts. The live shell's interactive helpers (injectWebsiteNavStyles needs a DOM;

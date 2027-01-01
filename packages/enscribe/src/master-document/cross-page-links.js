@@ -159,6 +159,26 @@ export function bookChapterOf({ registry, marks, places, site }, anchor) {
   return held.chapter;
 }
 
+/**
+ * A book's step for a link to a place in another of its chapters, which the compile writes on a page's tree
+ * (render-chapter.js, pageTree; design-page-from-its-own-tree-1.md, step 4): the chapter that holds the place, by the one
+ * rule for a book's links (bookChapterOf), as its surface writes that chapter's address (`addressOf(chapter, place)`:
+ * the chapter's id, null for the cover; null where the link stays). A place of the chapter the page shows (`current`,
+ * null for the cover) stays, a scroll within the page. A place the book does not hold is its website's (`outer`: siteLinks),
+ * where the book is one page of a website. The built pages (publish-pages.js) and the live book (live-book.js) ask it.
+ * @param {Parameters<typeof bookChapterOf>[0]} book
+ * @param {string|null} current
+ * @param {(chapter: string|null, place: string) => string|null} addressOf
+ * @returns {(outer: ((place: string) => string|null)|null) => (place: string) => string|null}
+ */
+export function bookPlaceLinks(book, current, addressOf) {
+  return (outer) => (place) => {
+    const chapter = bookChapterOf(book, place);
+    if (chapter === undefined) return outer ? outer(place) : null;
+    return chapter === current ? null : addressOf(chapter, place);
+  };
+}
+
 /** An `<a>` has an empty label when it has no element children and no non-whitespace text: a page-slug
  *  link then takes its target's title, any other link its address (the <a> handler; a.md). */
 export function isEmptyLabel(node) {
@@ -309,5 +329,25 @@ export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageO
  * @returns {string}
  */
 export function siteRoute({ slug, stem = null, place = null }) {
-  return `?page=${slug}${stem ? `&chapter=${stem}` : ''}${place != null ? `#${place}` : ''}`;
+  return withPlace(`?page=${slug}${stem ? `&chapter=${stem}` : ''}`, place);
+}
+
+/**
+ * How a surface with addresses of its own writes where a link of a website leads (siteLinks, `write`): the address
+ * `addressOf` gives for the page (and a book's chapter), with the place after it; where it gives none, the live site's
+ * route (siteRoute). The built site writes so (static-website.js), and a built page's editor and a one-file copy
+ * (browser.js, builtSiteLinks).
+ * @param {(slug: string, stem: string|null) => string|null} addressOf
+ * @returns {(to: { slug: string, stem?: string|null, place?: string|null }) => string}
+ */
+export function addressWriter(addressOf) {
+  return (to) => {
+    const at = addressOf(to.slug, to.stem ?? null);
+    return at == null ? siteRoute(to) : withPlace(at, to.place);
+  };
+}
+
+/** An address, with `#place` after it when there is a place. */
+export function withPlace(href, place = null) {
+  return place != null ? `${href}#${place}` : href;
 }

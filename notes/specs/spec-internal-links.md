@@ -149,6 +149,10 @@ on another.
   `<a>`.
 - **In a book**, a chapter is not a page with a slug: `<a page#place>` is a website's form. A book's author writes
   `<a href=#place>`, which lands both when the book is one page and when it is cut into pages.
+- **Inside a picture's own source** (an `<svg>` the author writes, a diagram drawn when the page is built), a link is
+  the author's markup, which Enscribe does not read: it stays as written, and leads to a place on the page it stands
+  on only. A link to a place on another page is written on the page's tree, where Enscribe made the link
+  (website.md, "One link layer, every surface"); before, a pass over the written page's text also changed such a link.
 
 ## Output URLs — a page stands where its file stands
 Ariel, 29 December 2026 (reply 79): "I think any rule that makes website layout more consistent and less fragile is

@@ -21,8 +21,8 @@
 // page/chapter-page that owns it). PHASE 2 renders each page NATIVELY, written as the CLI single-document build
 // writes a page (stringified for an article, publishBookPageBodies for a book), with the page's numbering registry
 // pre-seeded to a read-through over the
-// site registry — so a cross-page `<xref>` resolves to its target's native number — then rewrites the outbound
-// cross-reference href to the owning page's file. Each page is framed by the ONE static website shell
+// site registry — so a cross-page `<xref>` resolves to its target's native number — and the page's run writes the
+// outbound cross-reference's href on its tree as the owning page's file (siteLinks, writeFrom). Each page is framed by the ONE static website shell
 // (composeWebsiteShellPage, #295). Nothing is flattened: books keep book numbering, articles keep article
 // numbering, and cross-page cross-references resolve in every direction. Each phase reads each page, and the footer,
 // through the engine's readPage, from the disk (website.md, "One reading of a page"). A website page passes only assetsDir, keeping
@@ -59,7 +59,7 @@ import {
   pageFileStem,
   siteLinks,
   footerFolderOf,
-  siteRoute,
+  addressWriter,
   fileOfChapter,
   notFoundViewHtml,
   pageErrorViewHtml,
@@ -68,7 +68,7 @@ import {
   EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -672,12 +672,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // What a page of the site at `outPath` is given to write each link to another page with (siteLinks, `write`;
   // design-page-from-its-own-tree-1.md, step 4): its run and the footer's, on their trees, and its bar and sidebar: the
   // address, and a place after it.
-  const writeFrom = (outPath) => {
-    const address = addressFrom(outPath);
-    return (to) => { const at = address(to.slug, to.stem ?? null); return at == null ? siteRoute(to) : `${at}${to.place != null ? `#${to.place}` : ''}`; };
-  };
+  const writeFrom = (outPath) => addressWriter(addressFrom(outPath));
 
-  // 4. The top bar (cross-site nav) is built once; its `?page=` links are relativized PER PAGE below.
+  // 4. The top bar (cross-site nav) is built PER PAGE below (topBarFor), its links written for the page's depth.
   //    #456: the opt-in left site sidebar (`<config sidebar>` on the master, default OFF) is now built on
   //    the STATIC site too — parity with the LIVE website (browser.js mountLiveWebsite), which read the
   //    same key. Built for each page (its links written from the page's depth, writeFrom, like the top
@@ -757,7 +754,6 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
           // its run says, once (`ran`).
           data: { ...links.data(null, writeFrom(outPath)), ...givenFiles, [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` } },
         }),
-        // A cross-reference to a place on a page leads to that page, as a page's does.
         say: sayNotShown,
         ran: (file, made) => {
           if (first) { onRun?.(file); diagnostics?.report(file); }
@@ -870,7 +866,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     try {
       // Phase 2: the page read anew (readPage), its run given the site's data before it: the read-through seed, so that
       // its OUTBOUND cross-page cross-references resolve to native numbers; the authored `<a {slug}>` resolver (#318),
-      // which the engine runs in-tree and which writes a route, the same for every page (siteLinks); the site's places (a link to a place is checked against them, a.js) and the places its links name
+      // which the engine runs in-tree and which writes the page's address from this page's depth, as do its links to
+      // places on other pages (siteLinks, writeFrom); the site's places (a link to a place is checked against them, a.js) and the places its links name
       // here (#915); the site's look (`wide`, page-columns.md); the page's place (#625: a name from `/` is written from
       // there); and the files the command fetched. A page's pipeline skips the fragment's own font and KaTeX links (#296:
       // the page's head links each once); a book's chapters are written by publishBookPageBodies.

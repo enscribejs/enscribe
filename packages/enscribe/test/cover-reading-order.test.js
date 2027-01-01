@@ -19,9 +19,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CSS = readFileSync(join(__dirname, '..', 'src', 'interpreter', 'assets', 'default.css'), 'utf8');
 const LEDE = 'Select a chapter to begin reading.';
 
-const BOOK = (config) => `<meta type=book title="Tea Notes" />\n\n${config ? `<config ${config} />\n\n` : ''}`
+const BOOK = (config) => `<meta type=book>\n<title | Tea Notes>\n</meta>\n\n${config ? `<config ${config} />\n\n` : ''}`
   + '<chapter | Leaves>\n\nAbout leaves.\n\n<chapter | Water>\n\nAbout water.\n';
-const WITH_PREFACE = '<meta type=book title="Tea Notes" />\n\n<config chapter-nav=false />\n\n<preface | Before tea>\n\nA word first.\n\n'
+const WITH_PREFACE = '<meta type=book>\n<title | Tea Notes>\n</meta>\n\n<config chapter-nav=false />\n\n<preface | Before tea>\n\nA word first.\n\n'
   + '<chapter | Leaves>\n\nAbout leaves.\n';
 
 function run1(config, source = BOOK(config)) {

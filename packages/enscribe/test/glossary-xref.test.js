@@ -26,7 +26,7 @@ export function run() {
   }
   {
     // A book: a glossary of the book's back matter, referred to from a chapter.
-    const BOOK = `<meta type=book title="Rivers">
+    const BOOK = `<meta type=book>\n<title | Rivers>
 </meta>
 
 <chapter #ch:one | One>

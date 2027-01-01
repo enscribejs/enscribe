@@ -92,7 +92,9 @@ const build = (cwd, args) => {
  *  beside the text. */
 const measure = () => {
   const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
-  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  // Drawn: a part the page shows one at a time hides the others until found, and what they hold keeps a box it does not
+  // draw (book-navigation.md, "A book built as one file").
+  const shown = (el) => el.checkVisibility() && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
   const body = document.querySelector('.enscribe-body');
   const text = body ?? [...document.querySelectorAll('p')].find((p) => shown(p) && p.textContent.length > 200);
   const lists = [...document.querySelectorAll('.enscribe-chapter-rail, .enscribe-onthispage')].filter(shown).map(box);
@@ -135,9 +137,9 @@ export async function run_tests() {
         writeFileSync(join(folder, 'book.emd'), master(config), 'utf8');
       }
       build(book, ['book.emd', '-o', 'own']);
-      build(book, ['book.emd', '--single-page', '--toc', '-o', 'one.html']);
+      build(book, ['book.emd', '--single-page', '-o', 'one.html']);
       build(book, ['book.emd', '--live', '-o', 'live']);
-      writeFileSync(join(site, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
+      writeFileSync(join(site, 'home.emd'), '<meta>\n<title | home>\n</meta>\n\nThe home page.\n', 'utf8');
       writeFileSync(join(site, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<nav>\n'
         + '<item src="home" +homepage | Home>\n<item src="book" | The book>\n</nav>\n', 'utf8');
       build(site, ['site.emd', '-o', 'out']);
@@ -146,7 +148,7 @@ export async function run_tests() {
         mkdirSync(beside, { recursive: true });
         for (const [n, s] of CHAPTERS) writeFileSync(join(beside, `${n}.emd`), chapter(n, s), 'utf8');
         writeFileSync(join(beside, 'book.emd'), master(config), 'utf8');
-        writeFileSync(join(beside, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
+        writeFileSync(join(beside, 'home.emd'), '<meta>\n<title | home>\n</meta>\n\nThe home page.\n', 'utf8');
         writeFileSync(join(beside, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config +sidebar />\n\n<nav>\n'
           + '<item src="home" +homepage | Home>\n<item src="book" | The book>\n</nav>\n', 'utf8');
         build(beside, ['site.emd', '-o', 'out']);

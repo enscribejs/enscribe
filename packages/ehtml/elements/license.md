@@ -53,18 +53,6 @@ shorthand_examples:
       License name with canonical URL. On the page the licence ends the
       back matter, under "Reuse", its name a link marked rel="license";
       the title block does not show it.
-  - source: '<meta license="MIT License" />'
-    ehtml: |
-      <article>
-        <article-front><title-block></title-block></article-front>
-        <article-back>
-          <license>MIT License</license>
-        </article-back>
-      </article>
-    notes: |
-      Kwarg-form authoring (license name only) lifts to the child-tag
-      form at the normalize-to-canonical gate. With no href, the page
-      shows the name alone, at the end of the back matter.
 interpreter_strategy: handler
 handler_module: ./handlers/license.js
 ---
@@ -81,7 +69,7 @@ Licensing is a routine part of scholarly metadata; journals and preprint servers
 
 ## Authoring
 
-Two equivalent forms:
+Inside `<meta>`:
 
 ```
 <meta>
@@ -89,13 +77,9 @@ Two equivalent forms:
 </meta>
 ```
 
-or:
+The setting on the `<meta>` tag itself, `<meta license="CC BY 4.0" />`, is a retired spelling (Ariel, 1 January 2027; reply 40-122): Enscribe 0.6 reads it as the tag, with a run warning, and 0.7.0 will not read it.
 
-```
-<meta license="CC BY 4.0" />
-```
-
-The kwarg form is more compact but cannot carry the href; for licenses with canonical URLs (which is most of them), the child-tag form with the `href` kwarg is preferred.
+For a licence with a canonical web address (most of them), give it with `href`, as above.
 
 ## Conventional license names
 

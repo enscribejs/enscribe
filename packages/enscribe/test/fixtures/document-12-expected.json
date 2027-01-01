@@ -1456,12 +1456,12 @@
                         "start": {
                           "line": 55,
                           "column": 2,
-                          "offset": 1581
+                          "offset": 1580
                         },
                         "end": {
                           "line": 56,
                           "column": 1,
-                          "offset": 1582
+                          "offset": 1581
                         }
                       }
                     },
@@ -1472,12 +1472,12 @@
                         "start": {
                           "line": 56,
                           "column": 1,
-                          "offset": 1582
+                          "offset": 1581
                         },
                         "end": {
                           "line": 56,
                           "column": 11,
-                          "offset": 1592
+                          "offset": 1591
                         }
                       }
                     }
@@ -1491,7 +1491,7 @@
                     "end": {
                       "line": 56,
                       "column": 11,
-                      "offset": 1592
+                      "offset": 1591
                     }
                   }
                 },
@@ -1542,13 +1542,13 @@
                                   "position": {
                                     "start": {
                                       "line": 48,
-                                      "column": 24,
-                                      "offset": 1485
+                                      "column": 23,
+                                      "offset": 1484
                                     },
                                     "end": {
                                       "line": 48,
-                                      "column": 52,
-                                      "offset": 1513
+                                      "column": 51,
+                                      "offset": 1512
                                     }
                                   }
                                 }
@@ -1556,13 +1556,13 @@
                               "position": {
                                 "start": {
                                   "line": 48,
-                                  "column": 24,
-                                  "offset": 1485
+                                  "column": 23,
+                                  "offset": 1484
                                 },
                                 "end": {
                                   "line": 48,
-                                  "column": 52,
-                                  "offset": 1513
+                                  "column": 51,
+                                  "offset": 1512
                                 }
                               }
                             },
@@ -1725,7 +1725,7 @@
     "end": {
       "line": 57,
       "column": 1,
-      "offset": 1593
+      "offset": 1592
     }
   }
 }

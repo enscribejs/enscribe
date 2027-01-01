@@ -18,7 +18,7 @@
 // What a list holds (#155; interpreter.md, "What a list holds"; reply 39-100; sourcesOf): what its references-from
 // names, wherever the list stands. `anywhere`, the default: every work the document cites. `@label` on a section, a
 // chapter, a part or a titled list: the works cited inside it, a group of its own, numbered from 1. `@label` on a
-// library: every work of that library. `library` (the older `type=full`): every work of every library. The citations
+// library: every work of that library. `library`: every work of every library. The citations
 // of a group are worded against what its lists hold (#982).
 //
 // Empty case: a list that holds no work, or whose references-from names nothing it can read, shows a placeholder.
@@ -199,9 +199,8 @@ const kindOf = (node) => KIND_WORDS[node.tagname] ?? `a <${node.tagname}>`;
  * Where each list's works come from (interpreter.md §3.12, "What a list holds"; design-list-scope-1.md, reply 39-100):
  * the list's `references-from`, read once for the run. `anywhere` (the default), every work cited; `@label` of a
  * section, a chapter, a part or a titled list (isHeadedContainer), that `place`'s works; `@label` of a `<library>`, every
- * work of that `library`; `library`, `every` work. `type=full`, the older spelling the gate writes as
- * `references-from=library`, is read the same where no gate ran (a document written in HTML). Anything else names
- * `none`, with the `words` the run says.
+ * work of that `library`; `library`, `every` work. Anything else names `none`, with the `words` the run says. The gate
+ * has read a retired `type=` as `references-from` before (lib/retired-spellings.js), for a document written in HTML too.
  *
  * @param {object} tree - the document, whose labelled nodes a list can name (their author's ids)
  * @param {object[]} sources - the libraries the run read (library-load.js, `citations.sources`), each with its node
@@ -220,12 +219,7 @@ function sourcesOf(tree, sources) {
   })(tree.children);
   return (marker) => {
     const written = marker?.kwargs?.['references-from'];
-    const type = marker?.kwargs?.type != null ? String(marker.kwargs.type) : null;
-    // The older spelling's other words (`type=hybrid`, gone): the list holds every work cited, and the run says so.
-    if (written == null && type != null && type !== 'full' && type !== 'cited-only') {
-      return { anywhere: true, rule: 'bibliography:unknown-type', words: `type=${type} is not a kind of list Enscribe has, so the list holds every work cited. To list every work of the libraries, write references-from=library.` };
-    }
-    const value = written != null ? String(written).trim() : (type === 'full' ? 'library' : 'anywhere');
+    const value = written != null ? String(written).trim() : 'anywhere';
     if (value === 'anywhere') return { anywhere: true };
     if (value === 'library') return { every: true };
     if (!value.startsWith('@')) return { none: true, words: `references-from=${value} is not a place: write anywhere, library, or @ and a label. The list shows no work.` };
@@ -399,7 +393,7 @@ export function enscribeBibliography() {
     const lists = markers.map((found) => {
       const marker = found.parent[found.index];
       const source = sourceOf(marker);
-      if (source.words) file?.message?.(`bibliography: ${source.words}`, marker, source.rule ?? 'bibliography:unknown-place');
+      if (source.words) file?.message?.(`bibliography: ${source.words}`, marker, 'bibliography:unknown-place');
       return { ...found, marker, source };
     });
     // Each named place is a group (#763), taken outermost first (by its depth in the tree: a place inside another is

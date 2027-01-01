@@ -17,6 +17,7 @@
 // text the full render bakes (e.g. fig:transect -> "1.1", and chapter 2's cross-
 // chapter <xref> renders "figure 1.1").
 
+import { ENSCRIBE_BOOK_PAGE } from '../src/core/file-data-keys.js';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -121,13 +122,13 @@ export async function run() {
   {
     const LIB = '<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n'
       + '@book{heron2019, author = {Okafor, Ben}, title = {Herons by Day}, publisher = {Marsh Books}, year = {2019}}\n</library>\n</data>';
-    const files = { 'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n', 'c2.emd': '<meta type=book-part title="Two" />\n\nHerons wade <cite @heron2019>.\n' };
+    const files = { 'c1.emd': '<meta type=book-part>\n<title | One>\n</meta>\n\nOtters fish <cite @otter2020>.\n', 'c2.emd': '<meta type=book-part>\n<title | Two>\n</meta>\n\nHerons wade <cite @heron2019>.\n' };
     const books = {
       // The main file writes the book's titled list after the last chapter file (in a book in one file it would be the
       // last chapter's text).
-      'the book\'s list at the end': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n\n<bibliography | References>\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
-      'a list between two chapter files': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography | References>\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
-      'a list between two chapter files, with words after it': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography | References>\n\nA closing paragraph.\n\nAnd one more.\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
+      'the book\'s list at the end': (p) => assembleMasterDocument({ source: `<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n\n<bibliography | References>\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
+      'a list between two chapter files': (p) => assembleMasterDocument({ source: `<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=c1.emd />\n\n<bibliography | References>\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
+      'a list between two chapter files, with words after it': (p) => assembleMasterDocument({ source: `<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=c1.emd />\n\n<bibliography | References>\n\nA closing paragraph.\n\nAnd one more.\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
     };
     for (const [label, make] of Object.entries(books)) {
       const p = buildEnscribePipeline({});
@@ -135,7 +136,10 @@ export async function run() {
       const n = p.runSync(make(p), f);
       // The part, by its type.
       const lists = collectBookParts(n).filter((part) => part.kwargs?.type === 'bibliography');
+      // Written as the book's pages are (ENSCRIBE_BOOK_PAGE): a page's lists stand in its frame (written-book-parts.mjs).
+      f.data[ENSCRIBE_BOOK_PAGE] = true;
       const full = String(p.stringify(n, f)).match(/<book-part book-part-type="bibliography"[\s\S]*?<\/book-part>/g) ?? [];
+      delete f.data[ENSCRIBE_BOOK_PAGE];
       assert.strictEqual(lists.length, 1, `${label}: one part of the type bibliography`);
       assert.strictEqual(renderChapter(lists[0], harvestXrefRegistry(n, f), { proc: p, file: f, numbered: n }), full[0], `${label}: the part's fragment is its slice of the full render`);
     }

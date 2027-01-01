@@ -1,4 +1,6 @@
-<meta title="Gamma" />
+<meta>
+<title | Gamma>
+</meta>
 
 The third section, in a third child file, referring back to the second
 section's figure: <xref @fig:beta>.

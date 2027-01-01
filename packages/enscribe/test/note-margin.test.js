@@ -25,7 +25,7 @@ export async function run() {
     assert.equal(copies(html(doc('<note | It follows the document.>'))), 1, 'a note with no position of its own follows the document: the margin');
     assert.equal(copies(html(doc('<note position=foot | A footnote.>'))), 0, 'position=foot keeps its place at the foot');
     assert.equal(copies(html(doc('<note position=end | An endnote.>'))), 0, 'position=end keeps its place at the end');
-    assert.equal(copies(html(doc('<note placement=foot | A footnote.>'))), 0, 'so does placement=foot, the other name of position');
+    assert.equal(copies(html(doc('<note placement=foot | A footnote.>'))), 0, 'so does placement=foot, a retired spelling read as position=foot');
     assert.equal(copies(html(doc('<note position=top | A note.>'))), 1, 'a word that names no place sets nothing: the note follows the document');
     assert.equal(copies(html(doc('<note position=margin | In the margin.>'))), 1, 'position=margin stands in the margin');
     const mixed = html(doc('<note position=foot | A footnote.> And.<note | A margin note.>'));
@@ -98,8 +98,8 @@ export async function run() {
   {
     const h = html('A<note placement=side | s>.');
     assert.ok(h.includes('<sidenote>') && h.includes('sidenote-fallback'),
-      'placement=side is a legacy alias for position=margin');
-    console.log('PASS: #333 — placement=side is a legacy alias for margin');
+      'placement=side, a retired spelling, is read as position=margin');
+    console.log('PASS: #333 — placement=side, a retired spelling, is read as margin');
   }
 
   // ── numbered and counted (numbering independent of position) ────────────────
@@ -111,7 +111,7 @@ export async function run() {
 
   // ── margin note + foot note coexist ─────────────────────────────────────────
   {
-    const h = html('A <note placement=foot | f>. B <note position=margin | m>.');
+    const h = html('A <note position=foot | f>. B <note position=margin | m>.');
     assert.ok(h.includes('<sidenote>'), 'the margin note is projected into the margin');
     assert.ok(h.includes('<note-list'), 'the foot note still collects into a note-list');
     console.log('PASS: #333 — a margin note and a foot note coexist');
@@ -127,8 +127,8 @@ export async function run() {
 
   // ── toc + margin combined: both classes co-mark the wrapper; CSS resolves ───
   {
-    const doc = '# A\n\nx<note position=margin | n>.\n\n# B\n\ny\n\n# C\n\nz\n\n# D\n\nw';
-    const h = html(doc, { toc: true });
+    const doc = '<config +toc toc-location=left />\n\n# A\n\nx<note position=margin | n>.\n\n# B\n\ny\n\n# C\n\nz\n\n# D\n\nw';
+    const h = html(doc);
     assert.ok(/enscribe-layout--toc[\s\S]{0,40}enscribe-layout--margin/.test(h),
       'a ToC + margin-note doc co-marks --toc and --margin on one wrapper');
     // One layout for every page (page-columns.md): the notes widen the right margin, and no grid of its own is needed.

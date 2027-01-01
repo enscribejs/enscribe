@@ -368,13 +368,13 @@ export function enscribeNotePlacement() {
     //
     // Split pending into per-unit buckets + residual. Which placements
     // collect per-unit depends on scope:
-    //   - 'section' scope (article default): only placement=foot collects
+    //   - 'section' scope (article default): only position=foot collects
     //     per-section; everything else (end / margin / foot outside any
     //     section) goes to residual. Preserves slice 7001aaa behavior.
-    //   - 'chapter' scope (book default): both placement=foot AND
-    //     placement=end collect per-book-part (the chapter-end convention
+    //   - 'chapter' scope (book default): both position=foot AND
+    //     position=end collect per-book-part (the chapter-end convention
     //     book.md L17-20 anticipated; per `note-position: chapter-end`).
-    //     placement=margin goes to residual too — its content is projected
+    //     position=margin goes to residual too — its content is projected
     //     into the margin column from the residual list (#333).
     //   - 'document' scope: no per-unit collection — all collect to
     //     back-matter as residual.

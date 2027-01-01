@@ -25,7 +25,7 @@
 
 import { makeTag, isEnscribeTag } from '../core/tag.js';
 import { discover } from '../core/walkers/discover.js';
-import { ENSCRIBE_PLACE_LINKS, ENSCRIBE_PAGE_DIAGRAMS } from '../core/file-data-keys.js';
+import { ENSCRIBE_PLACE_LINKS, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_BOOK_PAGE } from '../core/file-data-keys.js';
 import { pageDescription } from '../interpreter/lib/page-description.js';
 import { findPageLayout } from '../interpreter/lib/page-layout.js';
 import { goesToMargin } from '../interpreter/lib/sidenotes.js';
@@ -174,11 +174,15 @@ function pageTree(book, proc, file, links = null) {
   const run = file ?? new VFile();   // the compiler gives its tree through the run's file
   const outer = run.data[ENSCRIBE_PLACE_LINKS];
   if (links) run.data[ENSCRIBE_PLACE_LINKS] = (f) => links(outer ? outer(f) : null);
+  // One page of the book: its frame holds the book's lists, so the compiler writes none (book-navigation.md).
+  const wasPage = run.data[ENSCRIBE_BOOK_PAGE];
+  run.data[ENSCRIBE_BOOK_PAGE] = true;
   try {
     const { tree } = writeKeepingTree(proc, { type: 'root', children: [book] }, run);
     return { tree, diagrams: run.data[ENSCRIBE_PAGE_DIAGRAMS] ?? [] };
   } finally {
     if (links) { if (outer) run.data[ENSCRIBE_PLACE_LINKS] = outer; else delete run.data[ENSCRIBE_PLACE_LINKS]; }
+    if (wasPage === undefined) delete run.data[ENSCRIBE_BOOK_PAGE]; else run.data[ENSCRIBE_BOOK_PAGE] = wasPage;
   }
 }
 

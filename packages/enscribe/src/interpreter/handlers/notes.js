@@ -89,7 +89,7 @@ export function noteListHandler(state, node) {
  * one run already.
  *
  * When kwargs.sidenote is true, adds class="sidenote-fallback" to the <li>.
- * This marks items originally authored as placement=side, allowing future
+ * This marks items authored as position=margin, allowing future
  * margin-positioning themes to extract and reposition them.
  *
  * @param {object} state

@@ -22,7 +22,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline, composeRel } from '../src/interpreter/index.js';
 import { relative } from 'node:path';
 import { pageAddressOf, pathFromTheTop, namesAFile, partNotRead } from '../src/core/paths.js';
-import { fileAt } from '../src/interpreter/lib/file-at.js';
+import { fileAt, nameFromTheFolder } from '../src/interpreter/lib/file-at.js';
 import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { renderMasterAsync, mountLiveShell, mountLiveBook, mountLiveArticle } from '../src/interpreter/browser.js';
@@ -90,8 +90,8 @@ function fakeEditor() {
 
 // A book whose chapter file includes the master itself.
 const LOOP_BOOK = {
-  'book.emd': '<meta type=book title="B" />\n\nBook lead.\n\n<chapter src=ch/one.emd />\n',
-  'ch/one.emd': '<meta title="One" />\n\nOne words.\n\n<include src=../book.emd />\n\nAfter.\n',
+  'book.emd': '<meta type=book>\n<title | B>\n</meta>\n\nBook lead.\n\n<chapter src=ch/one.emd />\n',
+  'ch/one.emd': '<meta>\n<title | One>\n</meta>\n\nOne words.\n\n<include src=../book.emd />\n\nAfter.\n',
 };
 const BOOK_CHAIN = /include cycle: book\.emd → ch\/one\.emd → book\.emd/;
 
@@ -222,6 +222,29 @@ export async function run() {
     passed++;
   }
 
+  // ── a name written in a folder, spelled from the project's top (reply 39-125: a name given on the command line is
+  //    written in the folder the command runs in): fileAt reads the same file from both spellings ────────────────────
+  {
+    const project = '/srv/site';
+    const cases = [
+      // [the folder it is written in, name, the name from the top]
+      ['/srv/site', 'styles/house.csl', '/styles/house.csl'],
+      ['/srv/site/birds', '../styles/house.csl', '/styles/house.csl'],
+      ['/srv', 'site/styles/house.csl', '/styles/house.csl'],
+      ['/srv/shared', 'house.csl', '/../shared/house.csl'],
+      ['/srv/site', 'my%20style.csl?v=2', '/my%20style.csl?v=2'],
+      ['/srv/site', '/styles/house.csl', '/styles/house.csl'],
+      ['/srv/site', 'https://example.org/house.csl', 'https://example.org/house.csl'],
+    ];
+    for (const [folder, name, want] of cases) {
+      const got = nameFromTheFolder(folder, name, project);
+      assert.equal(got, want, `nameFromTheFolder(${JSON.stringify(folder)}, ${JSON.stringify(name)}, ${JSON.stringify(project)})`);
+      if (!/^https:/.test(name)) assert.equal(fileAt(project, got, project), fileAt(folder, name, project), `${name}: the same file from both spellings`);
+    }
+    console.log('PASS: reply 39-125 — a name written in a folder is spelled from the project\'s top, and names the same file');
+    passed++;
+  }
+
   // ── the path a name gives from the project's top, to compare two names (#1060): it reads a name as the first place
   //    does, so two names give one path exactly when the first place reads one file from both, and a name it reads no
   //    file from has a key that no path gives ─────────────────────────────────────────────────────────────────────
@@ -264,7 +287,7 @@ export async function run() {
   {
     const reads = [];
     const html = assembleCli({
-      'master.emd': '<meta type=article title="T" />\n\n<include src=./a.emd />\n\n<include src=a.emd />\n\n<include src=x/../a.emd />\n',
+      'master.emd': '<meta type=article>\n<title | T>\n</meta>\n\n<include src=./a.emd />\n\n<include src=a.emd />\n\n<include src=x/../a.emd />\n',
       'a.emd': 'A words.\n',
     }, 'master.emd', reads);
     assert.deepEqual(reads, ['a.emd', 'a.emd', 'a.emd'], 'every spelling reads the one name');
@@ -277,7 +300,7 @@ export async function run() {
   {
     const warnings = [];
     const html = assembleCli({
-      'master.emd': '<meta type=article title="T" />\n\nBefore.\n\n<include src=./part.emd />\n\nAfter.\n',
+      'master.emd': '<meta type=article>\n<title | T>\n</meta>\n\nBefore.\n\n<include src=./part.emd />\n\nAfter.\n',
       'part.emd': 'Part words.\n\n<include src=./part.emd />\n',
     }, 'master.emd', [], warnings);
     assert.equal((html.match(/Part words\./g) || []).length, 1, 'the self-including file is pasted once');
@@ -343,7 +366,7 @@ export async function run() {
   // ── … the article (live shell, read and edit) ───────────────────────────────────
   {
     const files = {
-      'article.emd': '<meta type=article title="A" />\n\nArticle lead.\n\n<include src=p.emd />\n\nArticle end.\n',
+      'article.emd': '<meta type=article>\n<title | A>\n</meta>\n\nArticle lead.\n\n<include src=p.emd />\n\nArticle end.\n',
       'p.emd': 'P words.\n\n<include src=article.emd />\n',
     };
     const chain = /include cycle: article\.emd → p\.emd → article\.emd/;
@@ -372,10 +395,10 @@ export async function run() {
   // ── … a live website's book page (its page master is `<src>/index.emd`) ─────────
   {
     const files = {
-      'site.emd': '<meta type=website title="S" />\n\n<nav>\n<item src=home.emd | Home>\n<item src=bk | Book>\n</nav>\n',
-      'home.emd/index.emd': '<meta title="Home" />\n\nHome words.\n',
-      'bk/index.emd': '<meta type=book title="Bk" />\n\nBook lead.\n\n<chapter src=ch/one.emd />\n',
-      'bk/ch/one.emd': '<meta title="One" />\n\nOne words.\n\n<include src=../index.emd />\n\nAfter.\n',
+      'site.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src=home.emd | Home>\n<item src=bk | Book>\n</nav>\n',
+      'home.emd/index.emd': '<meta>\n<title | Home>\n</meta>\n\nHome words.\n',
+      'bk/index.emd': '<meta type=book>\n<title | Bk>\n</meta>\n\nBook lead.\n\n<chapter src=ch/one.emd />\n',
+      'bk/ch/one.emd': '<meta>\n<title | One>\n</meta>\n\nOne words.\n\n<include src=../index.emd />\n\nAfter.\n',
     };
     const { restore } = installDom(files, '?page=bk&chapter=one');
     try {
@@ -396,8 +419,8 @@ export async function run() {
   // otherwise a loop back to the page is caught one step later live.
   {
     const files = {
-      'site.emd': '<meta type=website title="S" />\n\n<nav>\n<item src=home.emd | Home>\n</nav>\n',
-      'home.emd': '<meta title="Home" />\n\nHome lead.\n\n<include src=part.emd />\n\nHome end.\n',
+      'site.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src=home.emd | Home>\n</nav>\n',
+      'home.emd': '<meta>\n<title | Home>\n</meta>\n\nHome lead.\n\n<include src=part.emd />\n\nHome end.\n',
       'part.emd': 'Part words.\n\n<include src=home.emd />\n\nPart end.\n',
     };
     const { restore } = installDom(files, '?page=home');
@@ -417,8 +440,8 @@ export async function run() {
   //    (master-document.md §Recursion and cycles) ──────────────────────────────────────────────────────────────────
   {
     const atlas = {
-      'atlas.emd': '<meta type=book title="Atlas" />\n\nAtlas lead.\n\n<chapter src=maps/coast.emd />\n',
-      'maps/coast.emd': '<meta title="Coast" />\n\nCoast words.\n\n<include src=/atlas.emd />\n\nCoast end.\n',
+      'atlas.emd': '<meta type=book>\n<title | Atlas>\n</meta>\n\nAtlas lead.\n\n<chapter src=maps/coast.emd />\n',
+      'maps/coast.emd': '<meta>\n<title | Coast>\n</meta>\n\nCoast words.\n\n<include src=/atlas.emd />\n\nCoast end.\n',
     };
     const atlasChain = /include cycle: atlas\.emd → maps\/coast\.emd → \/atlas\.emd/;
     const coastBody = (html) => { const at = html.indexOf('Coast words.'); return at < 0 ? '' : html.slice(at); };
@@ -463,7 +486,7 @@ export async function run() {
     // Two web addresses that differ in their `?…` are two names, and neither is taken for a loop: since #1050 a part
     // named by a web address is not read at all, and each include shows the rule's own sentence.
     {
-      const files = { 'feed.emd': '<meta type=article title="F" />\n\nFeed lead.\n\n<include src="https://data.example.org/get?f=a.emd" />\n\n<include src="https://data.example.org/get?f=b.emd" />\n' };
+      const files = { 'feed.emd': '<meta type=article>\n<title | F>\n</meta>\n\nFeed lead.\n\n<include src="https://data.example.org/get?f=a.emd" />\n\n<include src="https://data.example.org/get?f=b.emd" />\n' };
       const web = {
         'https://data.example.org/get?f=a.emd': 'A words.\n',
         'https://data.example.org/get?f=b.emd': 'B words.\n',
@@ -481,7 +504,7 @@ export async function run() {
     // An article, read and edited, through a name from `/` and through a `?…` tail.
     for (const [back, written] of [['/notes.emd', '\\/notes\\.emd'], ['notes.emd?v=2', 'notes\\.emd\\?v=2']]) {
       const files = {
-        'notes.emd': '<meta type=article title="N" />\n\nNotes lead.\n\n<include src=q.emd />\n\nNotes end.\n',
+        'notes.emd': '<meta type=article>\n<title | N>\n</meta>\n\nNotes lead.\n\n<include src=q.emd />\n\nNotes end.\n',
         'q.emd': `Q words.\n\n<include src="${back}" />\n`,
       };
       const chain = new RegExp(`include cycle: notes\\.emd → q\\.emd → ${written}`);
@@ -511,10 +534,10 @@ export async function run() {
     // article's `/reef/index.emd`. The page's reader does not fetch its master again for the loop.
     {
       const files = {
-        'site.emd': '<meta type=website title="S" />\n\n<nav>\n<item src=tide | Tide>\n<item src=reef | Reef>\n</nav>\n',
-        'tide/index.emd': '<meta type=book title="Tide" />\n\nTide lead.\n\n<chapter src=ch/ebb.emd />\n',
-        'tide/ch/ebb.emd': '<meta title="Ebb" />\n\nEbb words.\n\n<include src=/tide/index.emd />\n\nEbb end.\n',
-        'reef/index.emd': '<meta type=article title="Reef" />\n\nReef lead.\n\n<include src=part.emd />\n',
+        'site.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src=tide | Tide>\n<item src=reef | Reef>\n</nav>\n',
+        'tide/index.emd': '<meta type=book>\n<title | Tide>\n</meta>\n\nTide lead.\n\n<chapter src=ch/ebb.emd />\n',
+        'tide/ch/ebb.emd': '<meta>\n<title | Ebb>\n</meta>\n\nEbb words.\n\n<include src=/tide/index.emd />\n\nEbb end.\n',
+        'reef/index.emd': '<meta type=article>\n<title | Reef>\n</meta>\n\nReef lead.\n\n<include src=part.emd />\n',
         'reef/part.emd': 'Part words.\n\n<include src=/reef/index.emd />\n',
       };
       {
@@ -575,9 +598,9 @@ export async function run() {
   // chapter one's file from the project's top (master-document.md, "What keeping the name as written leaves").
   {
     const atlas = {
-      'atlas.emd': '<meta type=book title="Atlas" />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n',
-      'one.emd': '<meta title="One" />\n\nRiver words.\n',
-      'two.emd': '<meta title="Two" />\n\nSecond chapter.\n\n<include src=/one.emd />\n\n<include src=sub/one.emd />\n',
+      'atlas.emd': '<meta type=book>\n<title | Atlas>\n</meta>\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n',
+      'one.emd': '<meta>\n<title | One>\n</meta>\n\nRiver words.\n',
+      'two.emd': '<meta>\n<title | Two>\n</meta>\n\nSecond chapter.\n\n<include src=/one.emd />\n\n<include src=sub/one.emd />\n',
       'sub/one.emd': 'Another river.\n',
     };
     const { dom, restore } = installDom(atlas, '?chapter=one');
@@ -602,5 +625,5 @@ export async function run() {
     passed++;
   }
 
-  console.log(`include-loops (#630, #1060, #1067): ${passed}/17 passed`);
+  console.log(`include-loops (#630, #1060, #1067): ${passed}/18 passed`);
 }

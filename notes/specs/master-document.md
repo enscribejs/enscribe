@@ -159,11 +159,12 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    takes the files to read, fetch or copy from assembly itself, §The files assembly reads). It is
    followed only at the top of its file (§"Where an include is followed").
 
-   **Settings are the main file's.** A document's settings are its main file's (§`<config>`), and
-   a file an `<include>` brings in is read as if typed where it stands, its `<config>` too. So a
-   `<config>` in a file an `<include>` of the main file brings in is the main file's, while one in
-   a part's own file, or in a file an `<include>` of it brings in, has no meaning: assembly shows
-   it as typed where it stands, with a run warning at its line.
+   **Settings are the main file's.** A document's settings are its main file's (§`<config>`). A
+   file an `<include>` brings in is read as if typed where it stands, but for its `<config>`: an
+   include does not set the document's settings (Ariel, 1 January 2027: "I1. Agree no. An include should not override a master document."; reply 96 to session 41). So a `<config>`
+   in a file an `<include>` brings in, in the main file or in a part's own file, has no meaning, as
+   one in a part's own file has none: assembly shows it as typed where the file's words are placed,
+   with a run warning at its line.
 
 ### Path resolution
 
@@ -886,18 +887,17 @@ Whitespace-separated keyword arguments; never renders. Holds the document's sett
 
 **Whose settings they are** (Ariel, 31 December 2026, 16:26 to 16:35). A document's settings are its main file's:
 - A book is one document, and an article is one. A `<config>` holds for the whole document, wherever it stands
-  between the main file's parts (under a chapter's heading too, and at the file's end), and so does one in a file an
-  `<include>` of the main file brings in, as if typed there. Inside a tag (`<meta>`, an aside, a quotation, a
+  between the main file's parts (under a chapter's heading too, and at the file's end). Inside a tag (`<meta>`, an aside, a quotation, a
   `<section>` written as a tag) a `<config>` has no meaning: the vocabulary places it at the top of a file, and the
   reading shows it as typed, with a run warning, and reads none of its settings (session 41's reader states; the
   project manager's ruling of reply 39-116: "a `<config>` inside `<meta>` is not a place for settings").
-- A part's own file (a file `<chapter src>`, `<appendix src>`, `<section src>` or another part names) holds no
-  settings. A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
+- A file the main file brings in holds no settings: a part's own file (a file `<chapter src>`, `<appendix src>`,
+  `<section src>` or another part names), and a file an `<include>` brings in, in the main file or in a part's own
+  file (Ariel, 1 January 2027: "I1. Agree no. An include should not override a master document."; reply 96 to session 41). A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
   Ariel's words: "if this tag is nonsensical here, then we just read it as plain text", and "Tags are printed in
   plain text possibly with a warning." Assembly shows it as typed where it stands (a paragraph of its characters:
   `__shown-as-typed`, `assemble.js`), and the run warning `assembly:config-in-a-part` says at its line that settings
-  go in the main file. None of its settings is read. The same holds for a file an `<include>` of a part's own file
-  brings in.
+  go in the main file. None of its settings is read.
 - One `<config>` in a file, and the first setting stands (Ariel, 31 December 2026, 16:35: "Where only one is allowed,
   the first one stands. A later one is not used, and the author is told." — "Yes. That's the new rule."; the list of
   tags allowed once, 21:15, "YEs"). For the author, in one sentence: **a file holds one `<config>`, and a setting keeps
@@ -905,9 +905,10 @@ Whitespace-separated keyword arguments; never renders. Holds the document's sett
   with the reader's run warning (`shorthand-syntax.md`, "What each place reads"; `shape-tokens.md`, "How many a place
   holds"); a page written in a website's menu is a place of its own, and holds its own. A setting written twice in
   one `<config>` keeps the first, and the gate says so (`shorthand-syntax.md`, "Attribute forms"). A file brought in
-  with `<include>` is read on its own, so its `<config>` is its own tag: a setting it gives again, after the main
-  file's, is not used, and the run warning `config:set-twice` says so at its tag, naming the setting and the value
-  that stands. A value that is no setting (a word the setting does not take, a retired word) sets nothing, and unsets
+  holds no `<config>` (above), so in a document one `<config>` holds its settings. A page of a website can meet two:
+  its own file's, and one in the menu's text after its item, which joins the page (`website.md`, "One reading of a
+  page"). There a setting the second gives again is not used, and the run warning `config:set-twice` says so at its
+  tag, naming the setting and the value that stands. A value that is no setting (a word the setting does not take, a retired word) sets nothing, and unsets
   nothing.
 - The nearer place still wins across places: a tag's own setting over its document's (a note's `position`,
   `numbered`); a page of a website over the website's main file. The command line comes before them all.
@@ -947,8 +948,11 @@ file, on every page, whatever folder the page's own file stands in. The one read
 (`settingFrom`, beside `settingAt`), and the one reader of a named file reads it from there (`readNamedFile`, its
 `from`). A website's main file stands at the project's top, so a name it gives is read as a name from `/`
 (`/house.csl`; `joinPath`), which every reader of a name from `/` follows: a page's run, the live folder's list of
-files and a one-file copy. A page's own setting names a file from the page's folder. *Not yet:* a name given on the
-command line (`--citation-style=house.csl`) is read from the document's folder, as a name the document writes.
+files and a one-file copy. A page's own setting names a file from the page's folder. A name given on the command line
+(`--citation-style=styles/house.csl`) is written at the terminal, so it is looked for from the folder the command runs
+in, as a shell reads any path (reply 39-125); a program's `settings` name a file from the program's own folder so too.
+The reader writes it as a name from the project's top (`nameFromTheFolder`, `lib/file-at.js`), as it writes a website's
+main file's, so every later reader and the run's record see one name.
 
 Four settings hold for the whole website and for no smaller part: `sidebar`, `repo`, `editable` and `theme-variant`
 (their entries in the list of settings say so, `sitewide`). A page of a website that sets one is told, by the run
@@ -974,10 +978,13 @@ values and meaning as in `<config>`: `enscribe render paper.emd --number-section
 - A program gives the same settings as the pipeline's option `settings`, by the same names
   (`buildEnscribePipeline({ settings: { theme: 'tufte' } })`); the options `theme`, `notePosition` and `strictMode` are
   gone.
-- *Not yet:* three of the command's options share a setting's name and mean something else: `--toc` (a list of
-  contents beside an article's text; a one-page book's lists), `--chapter-nav` (a one-page book's paging) and
-  `--quiet` (the terminal hushed). They keep their meaning until `book-lists-by-settings` (the first two) and a ruling
-  (the third). And the command's settings do not reach a live folder, a page built as one file or a one-file copy of a
+- `--toc` and `--chapter-nav` are the settings of those names (`toc`, the contents listing; `chapter-nav`, a book's
+  chapter list). Before, they were options of their own: `--toc` asked for a one-file book's lists or an article's
+  list beside its text, and `--chapter-nav` for one chapter at a time. A book built as one file shows its lists by
+  its settings (`book-navigation.md`, "A book built as one file"), and `--toc=auto` is no value of `toc`. A bare
+  `--chapter-nav`, and `--no-chapter-nav`, are said, with the setting that does what they did,
+  `--one-chapter-at-a-time` (replies 39-120, 39-122).
+- *Not yet:* `--quiet` shares a setting's name and means something else (the terminal hushed) until a ruling. And the command's settings do not reach a live folder, a page built as one file or a one-file copy of a
   website's page, whose pages are read again in the browser without them: the build says so. Nor do they reach the
   editor of a built page, which draws the page again from its source without them (`editBuiltPage`, `browser.js`), nor
   any command but `render` and `build` (`lift`, `lower`, `export`, `import`), which says it does not use them.

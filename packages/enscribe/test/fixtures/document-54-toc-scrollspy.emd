@@ -1,7 +1,10 @@
-<meta type=article title="Scroll-spy in the ToC sidebar (#20)">
+<meta type=article>
+<title | Scroll-spy in the ToC sidebar (#20)>
 </meta>
 
-This article renders with the table-of-contents sidebar on (`toc: true`), so the
+<config +toc toc-location=left />
+
+This article asks for the table of contents beside it (`toc-location=left`), so the
 build injects the scroll-spy script and the ToC entries gain the active-state
 hook as the reader scrolls. The nested sections below exercise the ancestor-trail
 highlight (an active `3.1.2`-style entry lights up along with its parents).

@@ -35,7 +35,7 @@ export function run() {
   // ── Repro 1: a website master rendered directly ─────────────────────────────
   {
     const html = render(
-      '<meta type=website title="My Site" />\n\n<nav>\n<item | Home>\n\n' +
+      '<meta type=website>\n<title | My Site>\n</meta>\n\n<nav>\n<item | Home>\n\n' +
       'Welcome text with a note.<note | The note body content BRAVO.>\n</nav>\n',
     );
     assertBodyHasHome(html, 'The note body content BRAVO.', 1, '#406 repro-1 (website master)');
@@ -45,7 +45,7 @@ export function run() {
   // ── Repro 2: a standalone <meta type=book-part> chapter (end + foot notes) ───
   {
     const html = render(
-      '<meta type=book-part title="Chapter One" />\n\n# A section\n\n' +
+      '<meta type=book-part>\n<title | Chapter One>\n</meta>\n\n# A section\n\n' +
       'End-note text.<note | The note body content CHARLIE-END.>\n\n' +
       'Foot-note text.<note position=foot | The note body content CHARLIE-FOOT.>\n',
     );
@@ -68,8 +68,8 @@ export function run() {
   {
     // A normal article and a homeless website produce the same note-list structure
     // (class + shape) — the improvised home is not a parallel variant.
-    const normal = render('<meta type=article title=A />\n\nText.<note | Normal end note.>\n');
-    const improvised = render('<meta type=website title=S />\n\n<nav>\n<item | H>\n\nText.<note | Homeless end note.>\n</nav>\n');
+    const normal = render('<meta type=article>\n<title | A>\n</meta>\n\nText.<note | Normal end note.>\n');
+    const improvised = render('<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item | H>\n\nText.<note | Homeless end note.>\n</nav>\n');
     const cls = (h) => (h.match(/<note-list class="([^"]*)"/) || [])[1];
     assert.equal(cls(improvised), cls(normal), '#406: the improvised note-list uses the same class as the normal end-notes list');
     console.log('PASS: #406 — the improvised home is the SAME note-list structure the normal path emits');
@@ -77,7 +77,7 @@ export function run() {
 
   // ── Zero-notes path: an <endnotes/> marker with no notes is no raw shell: it is the empty list ─────
   {
-    const html = render('<meta type=article title=Z />\n\nSome text, no notes at all.\n\n<endnotes />\n');
+    const html = render('<meta type=article>\n<title | Z>\n</meta>\n\nSome text, no notes at all.\n\n<endnotes />\n');
     assert.ok(!/<endnotes\b/.test(html), '#406: the zero-notes path never leaks a raw <endnotes></endnotes> shell');
     assert.ok(/<note-list class="endnotes">\s*<p><em>No notes\.<\/em><\/p>\s*<\/note-list>/.test(html), 'Q5: zero notes → the empty list\'s placeholder where the tag stood');
     console.log('PASS: #406 — a zero-notes <endnotes/> marker is no raw shell: it shows the empty list\'s placeholder');
@@ -85,7 +85,7 @@ export function run() {
 
   // ── Control: the normal (article-rooted) path is unchanged by the fix ────────
   {
-    const html = render('<meta type=article title=A />\n\nText.<note | A normal note that already had a home.>\n');
+    const html = render('<meta type=article>\n<title | A>\n</meta>\n\nText.<note | A normal note that already had a home.>\n');
     assert.ok(html.includes('A normal note that already had a home.') && /id="note-1"/.test(html),
       '#406: a normal article still places its notes in article-back (fix is output-neutral there)');
     console.log('PASS: #406 — the normal article/book path is unaffected (output-neutral)');

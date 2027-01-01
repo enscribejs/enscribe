@@ -18,13 +18,13 @@ import {
 import { COVER_STEM } from '../src/master-document/live-book.js';
 
 const MASTER =
-  '<meta type=book title="Front-Xref Book" />\n\n' +
+  '<meta type=book>\n<title | Front-Xref Book>\n</meta>\n\n' +
   'Preamble loose content, before any chapter.\n\n' +
   '<display-math #eqn:loose>E = mc^2</display-math>\n\n' +
   '<chapter src=ch1.emd />\n<chapter src=ch2.emd />\n';
 const CHILDREN = {
-  'ch1.emd': '<meta type=book-part title="First Chapter" />\n\nSee <xref @eqn:loose> and <xref @fig:x>.\n',
-  'ch2.emd': '<meta type=book-part title="Second Chapter" />\n\n<figure #fig:x src=x.png | X>\n',
+  'ch1.emd': '<meta type=book-part>\n<title | First Chapter>\n</meta>\n\nSee <xref @eqn:loose> and <xref @fig:x>.\n',
+  'ch2.emd': '<meta type=book-part>\n<title | Second Chapter>\n</meta>\n\n<figure #fig:x src=x.png | X>\n',
 };
 
 function numberBook() {
@@ -86,8 +86,8 @@ export function run() {
   {
     const proc = buildEnscribePipeline({});
     const file = new VFile({ path: 'master.emd' });
-    const src = MASTER.replace('<meta type=book title="Front-Xref Book" />',
-      '<meta type=book title="Front-Xref Book" />\n<config cover=false />');
+    const src = MASTER.replace('<meta type=book>\n<title | Front-Xref Book>\n</meta>',
+      '<meta type=book>\n<title | Front-Xref Book>\n</meta>\n<config cover=false />');
     const tree = assembleMasterDocument({ source: src, readFile: (p) => CHILDREN[p], resolve: (r) => r, parse: (s) => proc.parse(s) });
     const numbered = proc.runSync(tree, file);
     const model = buildLiveBook({ numbered, file });

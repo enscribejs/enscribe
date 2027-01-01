@@ -73,8 +73,8 @@ export function run_tests() {
       const master = join(dir, 'book.emd');
       const outDir = join(dir, 'out');
       mkdirSync(join(dir, 'ch'));
-      writeFileSync(master, '<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n');
-      writeFileSync(join(dir, 'ch/one.emd'), '<meta title="One" />\n\n<section src=sub.emd />\n');
+      writeFileSync(master, '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=ch/one.emd />\n');
+      writeFileSync(join(dir, 'ch/one.emd'), '<meta>\n<title | One>\n</meta>\n\n<section src=sub.emd />\n');
       writeFileSync(join(dir, 'ch/sub.emd'), 'Section words.\n');
       const { children } = buildLiveFolder({ master, outDir, delivery: 'cdn' });
       assert.deepStrictEqual(children, ['ch/one.emd', 'ch/sub.emd']);
@@ -559,7 +559,7 @@ export function run_tests() {
     console.warn = (...a) => warns.push(a.map(String).join(' '));
     try {
       writeFileSync(join(dir, 'book.emd'), '<meta type=book>\n<title | C2</title>\n</meta>\n\n<chapter src="ch1.emd" | One>\n<chapter src="gone.emd" | Two>\n');
-      writeFileSync(join(dir, 'ch1.emd'), '<meta title="One" />\n\nChapter one body.\n');
+      writeFileSync(join(dir, 'ch1.emd'), '<meta>\n<title | One>\n</meta>\n\nChapter one body.\n');
       const out = join(dir, 'out');
       let threw = null, res = null;
       try { res = buildLiveFolder({ master: join(dir, 'book.emd'), outDir: out, title: 'C2' }); }

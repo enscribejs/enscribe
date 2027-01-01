@@ -45,13 +45,6 @@ shorthand_examples:
     notes: |
       Semantic version. Other formats are equally valid as a free-form
       string.
-  - source: '<meta version="draft-2" />'
-    ehtml: |
-      <title-block>
-        <version>draft-2</version>
-      </title-block>
-    notes: |
-      Kwarg-form authoring lifts to the child-tag form at the gate.
 interpreter_strategy: schema
 ---
 
@@ -65,7 +58,7 @@ The document's version. A free-form string carrying whatever versioning conventi
 
 ## Authoring
 
-Two equivalent forms:
+Inside `<meta>`:
 
 ```
 <meta>
@@ -73,11 +66,7 @@ Two equivalent forms:
 </meta>
 ```
 
-or:
-
-```
-<meta version="1.0.0" />
-```
+The setting on the `<meta>` tag itself, `<meta version="1.0.0" />`, is a retired spelling (Ariel, 1 January 2027; reply 40-122): Enscribe 0.6 reads it as the tag, with a run warning, and 0.7.0 will not read it.
 
 The value is a free-form string. Common conventions:
 

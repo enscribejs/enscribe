@@ -23,6 +23,7 @@ import assert from 'node:assert';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, basename, relative } from 'node:path';
+import { VFile } from 'vfile';
 import { render, renderAsync, renderMasterAsync } from '../src/interpreter/browser.js';
 import { buildEnscribePipeline, assembleMasterDocument } from '../src/interpreter/index.js';
 import { isMasterSource, consumedChildren } from './fixture-masters.mjs';
@@ -33,8 +34,9 @@ const FIXTURES_DIR = join(__dirname, 'fixtures');
 // Mirror the browser entry's resolved defaults (BROWSER_DEFAULTS in browser.js) so
 // the STATIC (Node) side renders on the same options render()/renderMasterAsync()
 // resolve to — render-parity is byte-identity on MATCHED options. Kept in sync with
-// browser.js (a drift makes this suite fail loudly, which is exactly its job).
-const BROWSER_DEFAULTS = { embedResources: false, hoverPreviewMode: 'link', dslMode: 'live-link' };
+// browser.js (a drift makes this suite fail loudly, which is exactly its job). The library's render functions write
+// into another page, so they give the run `intoAnotherPage` (book-navigation.md, "A book in another page").
+const BROWSER_DEFAULTS = { embedResources: false, hoverPreviewMode: 'link', dslMode: 'live-link', intoAnotherPage: true };
 
 // Fixtures the parity test cannot cover yet — each with a reason and the unblocking
 // issue. The LIVE render of these needs environment-gated external I/O the browser
@@ -52,10 +54,7 @@ const EXCLUDED = {
 // Per-fixture options applied to BOTH sides, so a golden that uses a non-default
 // option is still a real (matched-option) parity check rather than rendered with
 // the wrong options. Most fixtures need nothing here.
-const FIXTURE_OPTIONS = {
-  'document-54-toc-scrollspy': { toc: true },
-  'master-book': { toc: true },
-};
+const FIXTURE_OPTIONS = {};
 
 // #426: structural detection — a fenced src-form is a text node, never an entry (fixture-masters.mjs).
 const isMaster = isMasterSource;
@@ -105,8 +104,8 @@ function assertParity(staticHtml, liveHtml, label) {
 }
 
 // STATIC master render: fs-assemble through the same pipeline the browser uses.
-// `opts` are the per-fixture options (e.g. { toc: true } for a book master) applied
-// to BOTH sides, so a chrome-bearing master is a real matched-option parity check.
+// `opts` are the per-fixture options applied to BOTH sides, so a fixture with a
+// non-default option is a real matched-option parity check.
 function staticMaster(masterPath, opts = {}) {
   const src = readFileSync(masterPath, 'utf8');
   const masterDir = dirname(masterPath);
@@ -120,7 +119,10 @@ function staticMaster(masterPath, opts = {}) {
     readFile: (p) => readFileSync(p, 'utf8'),
     selfSrc: basename(masterPath),   // #630: the master's own name heads the include chain, as on the command line
   });
-  return String(proc.stringify(proc.runSync(tree)));
+  // One file for the run and the page, as the live side and the command have: the run's settings (the library's
+  // `intoAnotherPage` among them) are put on the run's file, and the page is written from it.
+  const file = new VFile();
+  return String(proc.stringify(proc.runSync(tree, file), file));
 }
 
 // Install a document.baseURI + fetch stub serving files off disk from the given dirs
@@ -158,8 +160,8 @@ export async function run() {
 
   // ── Masters: live (fetch-assemble) ≡ static (fs-assemble), matched options ──
   // Per-fixture options (FIXTURE_OPTIONS, keyed by basename) are applied to BOTH
-  // sides — e.g. the book master renders with { toc: true } so its three-column
-  // reading-interface chrome (Slice C) is parity-checked static≡live, not skipped.
+  // sides. A book master shows its three-column reading-interface chrome (Slice C) by its
+  // settings, with no option, so it is parity-checked static≡live, not skipped.
   for (const masterPath of masters) {
     const src = readFileSync(masterPath, 'utf8');
     const opts = FIXTURE_OPTIONS[basename(masterPath, '.emd')] ?? {};

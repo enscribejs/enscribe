@@ -1,4 +1,8 @@
-<meta type=article title="Apparatus-tag reconciliation fixture" author="Test Author" doi="10.1234/example" />
+<meta type=article>
+<title | Apparatus-tag reconciliation fixture>
+<author | Test Author>
+<doi | 10.1234/example>
+</meta>
 
 <section | <xref> reconciliation — kwargs, flags>
 

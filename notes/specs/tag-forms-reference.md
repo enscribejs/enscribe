@@ -194,7 +194,7 @@ parsed table data, DSL diagram source, or inline SVG.
 
 | Tag | Pipe | Slash | Long | Notes |
 |---|---|---|---|---|
-| `<meta>` | — | · | ✓ | Long form for child-tag authoring. Slash form effectively when invoked with kwargs only (e.g. `<meta type=book title="X" author="Y" />`). |
+| `<meta>` | — | · | ✓ | Long form for child-tag authoring. Slash form effectively when invoked with kwargs only (e.g. `<meta type=book />`); its fields written as settings (`title=`, `author=`) are retired. |
 | `<author>` | — | · | ✓ | Same shape as `<meta>` — kwarg form lifts to child tags at the gate. |
 | `<config>` | — | ✓ | ✓ | Slash form for pure-kwarg invocations (`<config citation-style="apa" />`). Long form when authoring structured options. |
 | `<data>` | — | — | ✓ | Container for `<library>` and similar resource-list children. |
@@ -215,7 +215,7 @@ and long form are also accepted when authoring directly.
 | `<orcid>` | ✓ | — | ✓ | ORCID identifier. |
 | `<email>` | ✓ | — | ✓ | Email address. |
 | `<date>` | ✓ | — | ✓ | Date string with optional format kwarg. |
-| `<publication-date>` | ✓ | — | ✓ | Date sub-element. |
+| `<publication-date>` | ✓ | — | ✓ | Date sub-element; a retired spelling of `<date>`, read as it until 0.7.0. |
 | `<doi>` | ✓ | — | ✓ | DOI string. |
 | `<license>` | ✓ | — | ✓ | License declaration. |
 | `<lang>` | ✓ | — | ✓ | Language code (lifts to xml:lang on export). |

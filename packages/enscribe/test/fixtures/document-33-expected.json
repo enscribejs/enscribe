@@ -33,14 +33,14 @@
                           "value": "Per-section footnote collection (formerly PG-1)",
                           "position": {
                             "start": {
-                              "line": 1,
-                              "column": 27,
-                              "offset": 26
+                              "line": 2,
+                              "column": 10,
+                              "offset": 29
                             },
                             "end": {
-                              "line": 1,
-                              "column": 74,
-                              "offset": 73
+                              "line": 2,
+                              "column": 57,
+                              "offset": 76
                             }
                           }
                         }
@@ -79,14 +79,14 @@
                           "value": "First section",
                           "position": {
                             "start": {
-                              "line": 4,
+                              "line": 5,
                               "column": 12,
-                              "offset": 96
+                              "offset": 98
                             },
                             "end": {
-                              "line": 4,
+                              "line": 5,
                               "column": 25,
-                              "offset": 109
+                              "offset": 111
                             }
                           }
                         }
@@ -116,14 +116,14 @@
                       "value": "This section has two footnotes.",
                       "position": {
                         "start": {
-                          "line": 6,
+                          "line": 7,
                           "column": 1,
-                          "offset": 112
+                          "offset": 114
                         },
                         "end": {
-                          "line": 6,
+                          "line": 7,
                           "column": 32,
-                          "offset": 143
+                          "offset": 145
                         }
                       }
                     },
@@ -155,28 +155,28 @@
                       "value": " The numbering is global across the document, so this is note 1.",
                       "position": {
                         "start": {
-                          "line": 6,
-                          "column": 104,
-                          "offset": 215
+                          "line": 7,
+                          "column": 103,
+                          "offset": 216
                         },
                         "end": {
-                          "line": 6,
-                          "column": 168,
-                          "offset": 279
+                          "line": 7,
+                          "column": 167,
+                          "offset": 280
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 6,
+                      "line": 7,
                       "column": 1,
-                      "offset": 112
+                      "offset": 114
                     },
                     "end": {
-                      "line": 6,
-                      "column": 168,
-                      "offset": 279
+                      "line": 7,
+                      "column": 167,
+                      "offset": 280
                     }
                   }
                 },
@@ -190,14 +190,14 @@
                       "value": "A second sentence with another footnote.",
                       "position": {
                         "start": {
-                          "line": 8,
+                          "line": 9,
                           "column": 1,
-                          "offset": 281
+                          "offset": 282
                         },
                         "end": {
-                          "line": 8,
+                          "line": 9,
                           "column": 41,
-                          "offset": 321
+                          "offset": 322
                         }
                       }
                     },
@@ -229,13 +229,13 @@
                       "value": " This is note 2.",
                       "position": {
                         "start": {
-                          "line": 8,
-                          "column": 109,
+                          "line": 9,
+                          "column": 108,
                           "offset": 389
                         },
                         "end": {
-                          "line": 8,
-                          "column": 125,
+                          "line": 9,
+                          "column": 124,
                           "offset": 405
                         }
                       }
@@ -243,13 +243,13 @@
                   ],
                   "position": {
                     "start": {
-                      "line": 8,
+                      "line": 9,
                       "column": 1,
-                      "offset": 281
+                      "offset": 282
                     },
                     "end": {
-                      "line": 8,
-                      "column": 125,
+                      "line": 9,
+                      "column": 124,
                       "offset": 405
                     }
                   }
@@ -276,12 +276,12 @@
                               "value": "A nested sub-section",
                               "position": {
                                 "start": {
-                                  "line": 10,
+                                  "line": 11,
                                   "column": 16,
                                   "offset": 422
                                 },
                                 "end": {
-                                  "line": 10,
+                                  "line": 11,
                                   "column": 36,
                                   "offset": 442
                                 }
@@ -313,12 +313,12 @@
                           "value": "This nested sub-section has its own footnote.",
                           "position": {
                             "start": {
-                              "line": 12,
+                              "line": 13,
                               "column": 1,
                               "offset": 445
                             },
                             "end": {
-                              "line": 12,
+                              "line": 13,
                               "column": 46,
                               "offset": 490
                             }
@@ -352,28 +352,28 @@
                           "value": " This is note 3 — outermost-collection means it belongs to the first section's list.",
                           "position": {
                             "start": {
-                              "line": 12,
-                              "column": 246,
-                              "offset": 690
+                              "line": 13,
+                              "column": 245,
+                              "offset": 689
                             },
                             "end": {
-                              "line": 12,
-                              "column": 330,
-                              "offset": 774
+                              "line": 13,
+                              "column": 329,
+                              "offset": 773
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 12,
+                          "line": 13,
                           "column": 1,
                           "offset": 445
                         },
                         "end": {
-                          "line": 12,
-                          "column": 330,
-                          "offset": 774
+                          "line": 13,
+                          "column": 329,
+                          "offset": 773
                         }
                       }
                     }
@@ -428,14 +428,14 @@
                                   "value": "First footnote — in the first top-level section.",
                                   "position": {
                                     "start": {
-                                      "line": 6,
-                                      "column": 55,
-                                      "offset": 166
+                                      "line": 7,
+                                      "column": 54,
+                                      "offset": 167
                                     },
                                     "end": {
-                                      "line": 6,
-                                      "column": 103,
-                                      "offset": 214
+                                      "line": 7,
+                                      "column": 102,
+                                      "offset": 215
                                     }
                                   }
                                 },
@@ -463,14 +463,14 @@
                               ],
                               "position": {
                                 "start": {
-                                  "line": 6,
-                                  "column": 55,
-                                  "offset": 166
+                                  "line": 7,
+                                  "column": 54,
+                                  "offset": 167
                                 },
                                 "end": {
-                                  "line": 6,
-                                  "column": 103,
-                                  "offset": 214
+                                  "line": 7,
+                                  "column": 102,
+                                  "offset": 215
                                 }
                               }
                             }
@@ -513,13 +513,13 @@
                                   "value": "Second footnote — also in the first section.",
                                   "position": {
                                     "start": {
-                                      "line": 8,
-                                      "column": 64,
+                                      "line": 9,
+                                      "column": 63,
                                       "offset": 344
                                     },
                                     "end": {
-                                      "line": 8,
-                                      "column": 108,
+                                      "line": 9,
+                                      "column": 107,
                                       "offset": 388
                                     }
                                   }
@@ -548,13 +548,13 @@
                               ],
                               "position": {
                                 "start": {
-                                  "line": 8,
-                                  "column": 64,
+                                  "line": 9,
+                                  "column": 63,
                                   "offset": 344
                                 },
                                 "end": {
-                                  "line": 8,
-                                  "column": 108,
+                                  "line": 9,
+                                  "column": 107,
                                   "offset": 388
                                 }
                               }
@@ -598,14 +598,14 @@
                                   "value": "Third footnote — authored in a nested sub-section. Outermost-collection means it should appear in the FIRST SECTION's per-section note-list, not in any nested sub-section list.",
                                   "position": {
                                     "start": {
-                                      "line": 12,
-                                      "column": 69,
-                                      "offset": 513
+                                      "line": 13,
+                                      "column": 68,
+                                      "offset": 512
                                     },
                                     "end": {
-                                      "line": 12,
-                                      "column": 245,
-                                      "offset": 689
+                                      "line": 13,
+                                      "column": 244,
+                                      "offset": 688
                                     }
                                   }
                                 },
@@ -633,14 +633,14 @@
                               ],
                               "position": {
                                 "start": {
-                                  "line": 12,
-                                  "column": 69,
-                                  "offset": 513
+                                  "line": 13,
+                                  "column": 68,
+                                  "offset": 512
                                 },
                                 "end": {
-                                  "line": 12,
-                                  "column": 245,
-                                  "offset": 689
+                                  "line": 13,
+                                  "column": 244,
+                                  "offset": 688
                                 }
                               }
                             }
@@ -682,14 +682,14 @@
                           "value": "Second section",
                           "position": {
                             "start": {
-                              "line": 14,
+                              "line": 15,
                               "column": 12,
-                              "offset": 787
+                              "offset": 786
                             },
                             "end": {
-                              "line": 14,
+                              "line": 15,
                               "column": 26,
-                              "offset": 801
+                              "offset": 800
                             }
                           }
                         }
@@ -719,14 +719,14 @@
                       "value": "A footnote in the second top-level section.",
                       "position": {
                         "start": {
-                          "line": 16,
+                          "line": 17,
                           "column": 1,
-                          "offset": 804
+                          "offset": 803
                         },
                         "end": {
-                          "line": 16,
+                          "line": 17,
                           "column": 44,
-                          "offset": 847
+                          "offset": 846
                         }
                       }
                     },
@@ -758,28 +758,28 @@
                       "value": " Note 4.",
                       "position": {
                         "start": {
-                          "line": 16,
-                          "column": 126,
-                          "offset": 929
+                          "line": 17,
+                          "column": 125,
+                          "offset": 927
                         },
                         "end": {
-                          "line": 16,
-                          "column": 134,
-                          "offset": 937
+                          "line": 17,
+                          "column": 133,
+                          "offset": 935
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 16,
+                      "line": 17,
                       "column": 1,
-                      "offset": 804
+                      "offset": 803
                     },
                     "end": {
-                      "line": 16,
-                      "column": 134,
-                      "offset": 937
+                      "line": 17,
+                      "column": 133,
+                      "offset": 935
                     }
                   }
                 },
@@ -829,14 +829,14 @@
                                   "value": "Fourth footnote — in the second top-level section. Note 4.",
                                   "position": {
                                     "start": {
-                                      "line": 16,
-                                      "column": 67,
-                                      "offset": 870
+                                      "line": 17,
+                                      "column": 66,
+                                      "offset": 868
                                     },
                                     "end": {
-                                      "line": 16,
-                                      "column": 125,
-                                      "offset": 928
+                                      "line": 17,
+                                      "column": 124,
+                                      "offset": 926
                                     }
                                   }
                                 },
@@ -864,14 +864,14 @@
                               ],
                               "position": {
                                 "start": {
-                                  "line": 16,
-                                  "column": 67,
-                                  "offset": 870
+                                  "line": 17,
+                                  "column": 66,
+                                  "offset": 868
                                 },
                                 "end": {
-                                  "line": 16,
-                                  "column": 125,
-                                  "offset": 928
+                                  "line": 17,
+                                  "column": 124,
+                                  "offset": 926
                                 }
                               }
                             }
@@ -913,14 +913,14 @@
                           "value": "Third section: no footnotes",
                           "position": {
                             "start": {
-                              "line": 18,
+                              "line": 19,
                               "column": 12,
-                              "offset": 950
+                              "offset": 948
                             },
                             "end": {
-                              "line": 18,
+                              "line": 19,
                               "column": 39,
-                              "offset": 977
+                              "offset": 975
                             }
                           }
                         }
@@ -950,28 +950,28 @@
                       "value": "This section has no footnotes; no per-section note-list should appear at its end.",
                       "position": {
                         "start": {
-                          "line": 20,
+                          "line": 21,
                           "column": 1,
-                          "offset": 980
+                          "offset": 978
                         },
                         "end": {
-                          "line": 20,
+                          "line": 21,
                           "column": 82,
-                          "offset": 1061
+                          "offset": 1059
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 20,
+                      "line": 21,
                       "column": 1,
-                      "offset": 980
+                      "offset": 978
                     },
                     "end": {
-                      "line": 20,
+                      "line": 21,
                       "column": 82,
-                      "offset": 1061
+                      "offset": 1059
                     }
                   }
                 },
@@ -985,14 +985,14 @@
                       "value": "A regular endnote, though.",
                       "position": {
                         "start": {
-                          "line": 22,
+                          "line": 23,
                           "column": 1,
-                          "offset": 1063
+                          "offset": 1061
                         },
                         "end": {
-                          "line": 22,
+                          "line": 23,
                           "column": 27,
-                          "offset": 1089
+                          "offset": 1087
                         }
                       }
                     },
@@ -1024,28 +1024,28 @@
                       "value": " Note 5 is an endnote, which falls through to article-back per the residual-collection rule.",
                       "position": {
                         "start": {
-                          "line": 22,
+                          "line": 23,
                           "column": 90,
-                          "offset": 1152
+                          "offset": 1150
                         },
                         "end": {
-                          "line": 22,
+                          "line": 23,
                           "column": 182,
-                          "offset": 1244
+                          "offset": 1242
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 22,
+                      "line": 23,
                       "column": 1,
-                      "offset": 1063
+                      "offset": 1061
                     },
                     "end": {
-                      "line": 22,
+                      "line": 23,
                       "column": 182,
-                      "offset": 1244
+                      "offset": 1242
                     }
                   }
                 }
@@ -1107,14 +1107,14 @@
                               "value": "Fifth note — an endnote. Goes to article-back. Note 5.",
                               "position": {
                                 "start": {
-                                  "line": 22,
+                                  "line": 23,
                                   "column": 35,
-                                  "offset": 1097
+                                  "offset": 1095
                                 },
                                 "end": {
-                                  "line": 22,
+                                  "line": 23,
                                   "column": 89,
-                                  "offset": 1151
+                                  "offset": 1149
                                 }
                               }
                             },
@@ -1142,14 +1142,14 @@
                           ],
                           "position": {
                             "start": {
-                              "line": 22,
+                              "line": 23,
                               "column": 35,
-                              "offset": 1097
+                              "offset": 1095
                             },
                             "end": {
-                              "line": 22,
+                              "line": 23,
                               "column": 89,
-                              "offset": 1151
+                              "offset": 1149
                             }
                           }
                         }
@@ -1171,9 +1171,9 @@
       "offset": 0
     },
     "end": {
-      "line": 23,
+      "line": 24,
       "column": 1,
-      "offset": 1245
+      "offset": 1243
     }
   }
 }

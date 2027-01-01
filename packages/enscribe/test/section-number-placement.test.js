@@ -116,7 +116,7 @@ const INLINE_CASES = [
   // A numbered chapter with no title (#506): it has an empty title element, and its number
   // sits in that title's heading, as every other numbered container's does.
   ['inline: untitled numbered chapter (#506)',
-    '<meta type=book title="B">\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:untitled />\n\n' +
+    '<meta type=book>\n<title | B>\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:untitled />\n\n' +
     'Body.\n\n<section | Named section>\n\nText.\n\n<chapter | Named chapter>\n\nText.\n'],
 ];
 

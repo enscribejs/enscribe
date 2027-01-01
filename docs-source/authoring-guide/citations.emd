@@ -160,8 +160,8 @@ stays on the chapter's page.
 
 To list every work in your libraries, cited or not, write <`<bibliography references-from=library />`>. To list every
 work of one library, give the library a label, <`<library #mine bibtex>`>, and name it:
-<`<bibliography references-from=@mine />`>. Enscribe also reads the older <`<bibliography type=full />`>, and writes
-it as <`references-from=library`>.
+<`<bibliography references-from=@mine />`>. Enscribe 0.6 still reads the older <`<bibliography type=full />`> as
+<`references-from=library`>, and the run warns that it is an old spelling. Enscribe 0.7.0 will not read it.
 
 A link to a work's entry in the list is written to its address, <`ref-`> and the work's key: <`<a href=#ref-reed2019 | Reed and Vale>`>. In a book cut into pages, or on a website, the link goes to the page that holds the list. A work that stands in two lists has the address <`ref-reed2019-2`> in the second.
 
@@ -178,7 +178,8 @@ Enscribe warns you, names these three, and writes APA.
 For any other CSL style, give its file in place of a name:
 <`<config citation-style=styles/nature.csl />`>. The path starts from the folder of your
 <`.emd`> file, as every path does. Written in a website's main file, it starts from the main file's folder, for
-every page of the website. The file can also be a web address: Enscribe fetches it, and says that it did.
+every page of the website. Given on the command line, <`--citation-style=styles/nature.csl`>, it starts from the
+folder you run the command in. The file can also be a web address: Enscribe fetches it, and says that it did.
 A page you build as one file holds the fetched file, so it shows the style with no network.
 The Zotero Style Repository (<a https://www.zotero.org/styles | zotero.org/styles>) offers CSL
 styles to download. A dependent style, which only names its parent style, does not work: give

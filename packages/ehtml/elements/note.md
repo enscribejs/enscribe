@@ -29,17 +29,9 @@ enscribe_attributes:
         article-back; "foot" collects per top-level unit (footnotes); "margin"
         projects the note's content into the page margin beside its numbered
         marker (a margin note), per-note and independent of the document
-        `note-position` default. "side" is another word for "margin" (#333),
-        which the gate writes as "margin".
+        `note-position` default. Its older spellings, "placement" and
+        "side" (#333), are retired (retired_spellings, below).
         Numbering is independent of position. Document-wide default is "end".
-    placement:
-      summary: "Another name for `position`, read as it: `<note placement=foot>` is `<note position=foot>`."
-      maps_to: data-note-placement
-      values: [end, foot, margin]
-      notes: |
-        Another name for "position" (same values, same data-note-placement
-        output), which the gate writes as "position". A note given both, with
-        two places, is placed by "placement", and the run says so.
     type:
       summary: "The note's role; most notes are the author's own comments."
       maps_to: data-note-type
@@ -47,6 +39,13 @@ enscribe_attributes:
       default: substantive
       notes: |
         Optional classification. Most notes are substantive (authorial commentary).
+retired_spellings:
+  - written: placement=
+    now: position=
+    until: 0.7.0
+  - written: position=side
+    now: position=margin
+    until: 0.7.0
 content:
   excludes: [note]
   shape:

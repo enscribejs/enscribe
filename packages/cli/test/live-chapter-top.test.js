@@ -61,7 +61,7 @@ export async function run_tests() {
     writeFileSync(join(site, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n'
       + '<nav>\n<item src="one" +homepage | One>\n<item src="two" | Two>\n</nav>\n');
     writeFileSync(join(site, 'one.emd'),
-      `<meta title="one" />\n\n${words('first page', 600)}\n<a two | To the second page>\n`);
+      `<meta title="one" />\n\n${words('first page', 600)}\n<a two | To the second page>\n\n<# A section #>\n\n${words('first page', 400)}\n`);
     writeFileSync(join(site, 'two.emd'), `<meta title="two" />\n\n${words('second page', 600)}`);
     build(site, 'site.emd');
     // A live article, opened at the address of a section far down (#734).
@@ -94,12 +94,14 @@ export async function run_tests() {
       throw new Error(`the page never showed "${text}"`);
     };
     const go = (fn, ...args) => p.eval(fn, ...args);
-    for (const { what, root, start, first, second, link, third } of [
+    // `tab`: the browser's tab on the second page, as its built page's own (book-navigation.md, "One maker of a book's
+    // pages, built and live").
+    for (const { what, root, start, first, second, link, third, tab } of [
       { what: 'a live book', root: join(book, 'live'), start: '?chapter=the-first-chapter',
         first: 'Words of the first chapter', second: 'Words of the second chapter', link: 'a.enscribe-chapter-next',
-        third: { href: '?chapter=the-third-chapter#sec:gone', words: 'Words of the third chapter' } },
+        third: { href: '?chapter=the-third-chapter#sec:gone', words: 'Words of the third chapter' }, tab: 'The second chapter — A book' },
       { what: 'a live website', root: join(site, 'live'), start: '?page=one',
-        first: 'Words of the first page', second: 'Words of the second page', link: 'a[href*="page=two"]' },
+        first: 'Words of the first page', second: 'Words of the second page', link: 'a[href*="page=two"]', tab: 'two — A site' },
     ]) {
       const { server, url } = await serve(root);
       servers.push(server);
@@ -114,6 +116,8 @@ export async function run_tests() {
       }, link);
       const opened = await shown(second);
       if (opened !== 0) faults.push(`${what}: the link opens the next page at ${opened} px, not at its top`);
+      const named = await go(() => document.title);
+      if (named !== tab) faults.push(`${what}: the tab on the next page says ${JSON.stringify(named)}, not ${JSON.stringify(tab)}`);
       if (!(await go(() => window.enscribeStayed === true))) faults.push(`${what}: the link loaded a new document`);
       await go(() => window.scrollTo(0, 900));
       const partway = await shown(second);
@@ -138,6 +142,43 @@ export async function run_tests() {
         const gone = await shown(third.words);
         if (gone !== 0) faults.push(`${what}: a link to ${third.href} opens it at ${gone} px, not at its top`);
       }
+      // #963: the reader stands partway down, follows a link to a section of the page shown, reads on, goes Back, then
+      // Forward: Back comes back to where the reader stood, and Forward to where the reader read on, as on a built page
+      // (the browser scrolls to the section and restores each entry's place).
+      await p.goto(`${url}${start}`);
+      await shown(first);
+      await go(() => window.scrollTo(0, 300));
+      const stood = await shown(first);
+      await go(() => {
+        const a = document.createElement('a');
+        a.href = '#sec:a-section';
+        document.body.append(a);
+        a.click();
+      });
+      const atSection = await shown(first);
+      await go(() => window.scrollBy(0, 1000));
+      const readOn = await shown(first);
+      await go(() => history.back());
+      const before = await shown(first);
+      await go(() => history.forward());
+      const returned = await shown(first);
+      if (!(atSection > stood)) faults.push(`${what}: a link to #sec:a-section stays at ${atSection} px`);
+      else {
+        if (Math.abs(before - stood) > 2) faults.push(`${what}: Back after a link to a section comes to ${before} px, not where the reader was (${stood} px)`);
+        if (Math.abs(returned - readOn) > 2) faults.push(`${what}: Forward after a link to a section comes to ${returned} px, not where the reader was (${readOn} px)`);
+      }
+      // A link the router follows itself, to a section of the page shown (`?…#sec`): the browser does not scroll for it,
+      // so the router goes there.
+      await p.goto(`${url}${start}`);
+      await shown(first);
+      await go((href) => {
+        const a = document.createElement('a');
+        a.href = href;
+        document.body.append(a);
+        a.click();
+      }, `${start}#sec:a-section`);
+      const followedTo = await shown(first);
+      if (!(followedTo > 0)) faults.push(`${what}: a followed link to ${start}#sec:a-section stays at ${followedTo} px`);
     }
     // A live article opened at a section's address stands at that section, as a built page does (#734).
     {

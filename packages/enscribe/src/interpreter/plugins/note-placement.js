@@ -244,8 +244,8 @@ function makeNoteListItem({ node: noteNode, entry }) {
   const sidenote = placement === 'margin';
   // A note that says its own place, at the end or the foot, keeps it where the document puts notes in the margin: a
   // tag's own setting wins over its document's (note.md, "Document-level note-position"). A note that says nothing
-  // follows the document.
-  const keepsPlace = noteNode.kwargs?.position != null && !sidenote;
+  // follows the document, and so does one whose word names no place, which the gate has said: it sets nothing.
+  const keepsPlace = noteNode.kwargs?.position === 'end' || noteNode.kwargs?.position === 'foot';
   return makeInternalMarker('__note-list-item', {
     id: noteId,
     kwargs: { number, refId, sidenote, keepsPlace },

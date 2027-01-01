@@ -26,6 +26,7 @@ export async function run() {
     assert.equal(copies(html(doc('<note position=foot | A footnote.>'))), 0, 'position=foot keeps its place at the foot');
     assert.equal(copies(html(doc('<note position=end | An endnote.>'))), 0, 'position=end keeps its place at the end');
     assert.equal(copies(html(doc('<note placement=foot | A footnote.>'))), 0, 'so does placement=foot, the other name of position');
+    assert.equal(copies(html(doc('<note position=top | A note.>'))), 1, 'a word that names no place sets nothing: the note follows the document');
     assert.equal(copies(html(doc('<note position=margin | In the margin.>'))), 1, 'position=margin stands in the margin');
     const mixed = html(doc('<note position=foot | A footnote.> And.<note | A margin note.>'));
     assert.equal(copies(mixed), 1, 'in one document, the footnote keeps its place and the other note goes to the margin');

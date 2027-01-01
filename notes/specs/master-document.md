@@ -847,9 +847,12 @@ Two deliberately distinct mechanisms:
 Whitespace-separated keyword arguments; never renders. Holds the document's settings, such as `theme`, `toc-location`, `number-sections` and `note-position`. Each setting, its values and its default are listed once, in the generated `<config>` options reference (`config-options-doc.js`, shown in the Authoring Guide).
 
 **Whose settings they are** (Ariel, 31 December 2026, 16:26 to 16:35). A document's settings are its main file's:
-- A book is one document, and an article is one. A `<config>` holds for the whole document, wherever in the main
-  file it stands (under a chapter's heading too), and so does one in a file an `<include>` of the main file brings
-  in, as if typed there.
+- A book is one document, and an article is one. A `<config>` holds for the whole document, wherever it stands
+  between the main file's parts (under a chapter's heading too, and at the file's end), and so does one in a file an
+  `<include>` of the main file brings in, as if typed there. Inside a tag (`<meta>`, an aside, a quotation, a
+  `<section>` written as a tag) a `<config>` has no meaning: the vocabulary places it at the top of a file, and the
+  reading shows it as typed, with a run warning, and reads none of its settings (session 41's reader states; the
+  project manager's ruling of reply 39-116: "a `<config>` inside `<meta>` is not a place for settings").
 - A part's own file (a file `<chapter src>`, `<appendix src>`, `<section src>` or another part names) holds no
   settings. A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
   Ariel's words: "if this tag is nonsensical here, then we just read it as plain text", and "Tags are printed in
@@ -857,8 +860,12 @@ Whitespace-separated keyword arguments; never renders. Holds the document's sett
   `__shown-as-typed`, `assemble.js`), and the run warning `assembly:config-in-a-part` says at its line that settings
   go in the main file. None of its settings is read. The same holds for a file an `<include>` of a part's own file
   brings in.
-- Within one file, a later `<config>` replaces an earlier one, setting by setting (to become "the first stands",
-  by the same ruling, when the one reader of settings is built).
+- A setting written twice: the first stands (Ariel, 31 December 2026, 16:35: "Where only one is allowed, the first
+  one stands. A later one is not used, and the author is told." — "Yes. That's the new rule."). Across the `<config>`
+  tags of the main file and the files it brings in, in reading order, the first setting of a name holds; a later one
+  is not used, and the run warning `config:set-twice` says so at its tag, naming the setting and the value that stands.
+  A value that is no setting (a word the setting does not take, a retired word) sets nothing, and unsets nothing.
+  *Not yet:* inside one tag, the parse keeps the last of a setting written twice (`<config +toc -toc />`).
 - The nearer place still wins across places: a tag's own setting over its document's (a note's `position`,
   `numbered`); a page of a website over the website's main file; the command line over the files.
 
@@ -871,7 +878,12 @@ One function answers every reader of a setting: `settingAt` (`packages/enscribe/
 asked with the node the setting governs, and `readSettingBool` for a switch. The document is the one place it reads
 today; the nearer places (a tag's own setting, a website's main file for its pages, the command line) are asked there as
 they are built, so that no reader changes with them. No reader inside a run decides on its own where a setting comes
-from.
+from. *Not yet:* two readers still do: the website's look (`siteLook`, `pageLook` and `readWide`,
+`document-tokens.js` and `page-layout.js`) combines a website's settings with a page's, and the compiler's options
+win over the document by `resolveOption` (`interpreter/index.js`); each becomes a place `settingAt` asks. One reader
+reads the parse tree itself, by necessity: `strict-mode` chooses how the source is read, so `detectStrictMode`
+(`lib/strict-mode.js`) reads it before the run, by the same rule (the first mode stands). The settings gear writes
+into the `<config>` whose setting stands (`settings.md`, "How it applies").
 
 ## Outputs
 

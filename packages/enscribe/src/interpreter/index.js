@@ -799,8 +799,8 @@ export function enscribeRendering(options = {}) {
   // among the three mutually-exclusive structurers does not matter; it sits first.
   this.use(enscribeWebsiteStructuring);
   // Phase 4 slice 4a (2026-05-29): book-structuring runs BEFORE article-
-  // structuring. For documents with <meta type=book> or <meta type=book-part>,
-  // book-structuring wraps the tree in <book>/<book-part> and the
+  // structuring. For documents with <meta type=book>,
+  // book-structuring wraps the tree in <book> and the
   // subsequent article-structuring sees the wrapped tree (no root <meta>
   // tag visible) and treats it as no-op-shaped. For articles,
   // book-structuring is a no-op and article-structuring does its work.

@@ -1,10 +1,14 @@
 /**
  * remarkRecursiveContent — remark transform plugin.
  *
- * Walks the mdast tree and re-parses string content for any `enscribeTag`
- * node whose `contentHandler` is `"default"`. After this transform, those
- * nodes' `content` field is `Node[]` (structured mdast children) rather than
- * a raw string. Nodes with DSL or opaque handlers are left untouched.
+ * A tag's words written in the file are read in the one reading of it (recursive-content-spec.md, "A tag's words are
+ * read once"; parser/words-as-content.js, and a box's lines by the container of lines): such a tag holds the children
+ * that reading made (`contentRead`). This step walks the mdast tree and, on each such tag, applies the paragraph rule
+ * and reads in turn the tags inside whose words are still a string, with the tag among their holders. It reads from a
+ * string what is still one: a setting that is content (`caption="…"`), the leading child of a body kept as written, and
+ * an `enscribeTag` node whose `contentHandler` is `"default"` and whose content a program built as a string or a mixed
+ * array (an importer). After this transform, those nodes' `content` field is `Node[]`. Nodes with DSL or opaque
+ * handlers are left untouched.
  *
  * Usage:
  *   import remarkRecursiveContent from './recursive-content.js'

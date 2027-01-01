@@ -1,0 +1,290 @@
+# Every thing an author can write in more than one way, with Ariel's ruling or the question it waits on (principle 10,
+# "One spelling for each thing"; Ariel, 31 December 2026: "we need to keep a list of alternate spellings so they can be
+# reviewed at any point, rather than only when they cause a problem").
+#
+# It stands beside the vocabulary, as the interchange tables do, because what an author may write is the vocabulary's
+# to say. The check, packages/enscribe/test/spellings.test.js, finds every second spelling the vocabulary and the gate
+# hold as data: a tag's short name or alias (the vocabulary's shorthand_expansions, the gate's tagSpellings), a sign
+# (core/tagname-sigil-map.js), and the named spelling of a tag's word (a positional item with a `name`). It fails on one
+# with no row here, and on a row whose spelling is gone. A second spelling written in code, not in data (a setting's
+# other name, a value's other word), is a row held by hand: its `where` names the code that reads it, and the check
+# cannot find a new one of its kind until the vocabulary holds such spellings as data (design-single-spellings-1, step 2).
+#
+# Each row:
+#   thing     — what is written, in words
+#   spellings — the ways it is written, as an author writes them
+#   kind      — tag | sign | word | setting | value | form | option
+#   status    — ruled-one: one spelling stays (`keep`); ruled-both: every spelling stays; open: it waits for Ariel
+#   keep      — with ruled-one, the spelling that stays
+#   lean      — with open, the lean of design-single-spellings-1
+#   ruling    — who ruled, when, and where it is recorded
+#   found     — the check's keys for the spellings it finds as data: tag:<short name>, sign:<sign>, word:<tag>.<name>
+#   where     — for a row held by hand, the code or the entry that reads the other spelling
+
+# ── Ruled (reply 36-9, 31 December, 12:59–13:21; reply 36-10, 13:30–13:40) ──────────────────────────────────────────
+
+- thing: a figure
+  spellings: ['<fig>', '<figure>']
+  kind: tag
+  status: ruled-one
+  keep: '<figure>'
+  ruling: 'Ariel, 31 December: "So <figure>" (reply 36-9). Whether the archival name follows is open (reply 36-10, question 3).'
+  found: ['tag:figure']
+
+- thing: where a note stands
+  spellings: ['position=', 'placement=']
+  kind: setting
+  status: ruled-one
+  keep: 'position='
+  ruling: 'Ariel, 31 December (reply 36-9).'
+  where: 'packages/enscribe/src/interpreter/lib/note-place.js, notePlaceInOneForm'
+
+- thing: a note in the margin
+  spellings: ['position=margin', 'position=side']
+  kind: value
+  status: ruled-one
+  keep: 'margin'
+  ruling: 'Ariel, 31 December (reply 36-9).'
+  where: 'packages/enscribe/src/interpreter/lib/note-place.js, notePlaceInOneForm'
+
+- thing: a list of every work of the libraries
+  spellings: ['references-from=library', 'type=full']
+  kind: setting
+  status: ruled-one
+  keep: 'references-from=library'
+  ruling: 'Ariel, 31 December (reply 36-9).'
+  where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the rule for a <bibliography> with type='
+
+- thing: a date written as year, month and day
+  spellings: ['format=ymd', 'format=iso']
+  kind: value
+  status: ruled-one
+  keep: 'ymd'
+  ruling: 'Ariel, 31 December: "ymd. It''s explicit." (reply 36-9).'
+  where: 'packages/ehtml/elements/date.md and publication-date.md, the values of format (no code reads the word)'
+
+- thing: what a cross-reference points to
+  spellings: ['<xref @sec:a>', '<xref target=sec:a>']
+  kind: setting
+  status: ruled-one
+  keep: '@'
+  ruling: 'Ariel, 31 December: "@ form only" (reply 36-9).'
+  where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the rule for an <xref> with target='
+
+- thing: a document's title
+  spellings: ['<title | …> in <meta>', '<meta title="…">']
+  kind: setting
+  status: ruled-one
+  keep: '<title | …> in <meta>'
+  ruling: 'Ariel, 31 December, 13:34: "Yes" (reply 36-10).'
+  where: 'packages/enscribe/src/core/structured-elements.js, the settings <meta> lifts to tags'
+
+- thing: a switch
+  spellings: ['+toc', 'toc=true', '-toc', 'toc=false']
+  kind: setting
+  status: ruled-both
+  ruling: 'Ariel, 31 December: "keep both" (reply 36-9).'
+  where: 'notes/specs/shorthand-syntax.md, "Boolean argument naming"'
+
+- thing: a tag's word, or its setting
+  spellings: ['<table csv>', '<table format=csv>', '<library bibtex>', '<library format=bibtex>', '<dataset csv>', '<dataset format=csv>', '<diagram mermaid>', '<diagram engine=mermaid>', '<display-math align>', '<display-math environment=align>', '<list ordered>', '<list type=ordered>']
+  kind: word
+  status: ruled-both
+  ruling: 'Ariel, 31 December: "Keep both. Same as booleans" (reply 36-9), for <table csv>; the same rule reads every word that has a name.'
+  found: ['word:table.format', 'word:library.format', 'word:dataset.format', 'word:diagram.engine', 'word:display-math.environment', 'word:list.type']
+
+- thing: a caption
+  spellings: ['<fig … | words>', '<caption | words>']
+  kind: form
+  status: ruled-both
+  ruling: 'Ariel, 31 December: "Both." (reply 36-9).'
+  where: 'notes/specs/frameable.md'
+
+- thing: a caption written as a setting
+  spellings: ['caption="…"']
+  kind: setting
+  status: open
+  lean: 'the two ruled spellings only'
+  ruling: 'A third spelling of a caption (reply 36-10, question 2).'
+  where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the frameable lift of caption='
+
+- thing: an ORCID
+  spellings: ['0000-0002-1825-0097', 'https://orcid.org/0000-0002-1825-0097']
+  kind: value
+  status: ruled-both
+  ruling: 'Ariel, 31 December: "Both." (reply 36-9).'
+  where: 'packages/ehtml/elements/orcid.md'
+
+- thing: the divider's look
+  spellings: ['<hr ornamental>', '<hr decorative>']
+  kind: value
+  status: ruled-both
+  ruling: 'Ariel, 31 December, 13:35–13:40: leave everything as it is; a <divider> is planned (reply 36-10).'
+  where: 'packages/ehtml/elements/hr.md'
+
+- thing: a short name and the archival tag it stands for
+  spellings: ['<chapter>', '<part>', '<appendix>', '<preface>', '<foreword>', '<introduction>', '<conclusion>', '<glossary> (a book''s)', '<dedication>', '<afterword>', '<colophon>', '<math>', '<align>', '<cases>', '<matrix>', '<eqnarray>', '<quote>', '<csv>', '<tsv>', '<mermaid>', '<abc>']
+  kind: tag
+  status: ruled-both
+  ruling: 'Ariel, 31 December: "I think those are all good to have. Explicit and shorthand. I don''t count those as actual extra spellings." (reply 36-9).'
+  found: ['tag:chapter', 'tag:part', 'tag:appendix', 'tag:preface', 'tag:foreword', 'tag:introduction', 'tag:conclusion', 'tag:glossary', 'tag:dedication', 'tag:afterword', 'tag:colophon', 'tag:math', 'tag:align', 'tag:cases', 'tag:matrix', 'tag:eqnarray', 'tag:quote', 'tag:csv', 'tag:tsv', 'tag:mermaid', 'tag:abc']
+
+- thing: a sign and the tag it stands for
+  spellings: ['<# … #>', '<## … ##>', '<### … ###>', '<$ … $>', '<$$ … $$>', '<` … `>', '<``` … ```>', '<^ … >', '^{…}', '_{…}']
+  kind: sign
+  status: ruled-both
+  ruling: 'A sign is a short name (Ariel, 31 December, "Explicit and shorthand"; reply 36-9).'
+  found: ['sign:#', 'sign:##', 'sign:###', 'sign:$', 'sign:$$', 'sign:`', 'sign:```', 'sign:^', 'sign:^{}', 'sign:_{}']
+
+# ── Open: found for design-single-spellings-1 (section 1b), each waiting for Ariel ──────────────────────────────────
+
+- thing: a list item's sign
+  spellings: ['<-> One', '<*> One']
+  kind: sign
+  status: open
+  lean: 'one sign'
+  ruling: 'design-single-spellings-1, section 1b, row 6.'
+  found: ['sign:-', 'sign:*']
+
+- thing: a link's address
+  spellings: ['<a https://… | words>', '<a href=https://… | words>']
+  kind: word
+  status: open
+  lean: 'both, as a tag''s word or its setting'
+  ruling: 'design-single-spellings-1, section 1b, row 8.'
+  found: ['word:a.href']
+
+- thing: the language of code
+  spellings: ['<``` python | …>', '<code-block language=python>', '<` python | … `>', '<inline-code language=python>']
+  kind: word
+  status: open
+  lean: 'both, as a tag''s word or its setting'
+  ruling: 'Found with the list of design-single-spellings-1 (the search''s "language of inline code").'
+  found: ['word:code-block.language', 'word:inline-code.language']
+
+- thing: a document's author, date, DOI, licence, language, version, keywords
+  spellings: ['<meta author="Ida Lark" doi="…">', '<author | Ida Lark> and <doi | …> in <meta>']
+  kind: setting
+  status: open
+  lean: 'the tags, as Ariel ruled for title='
+  ruling: 'design-single-spellings-1, section 1b, row 1.'
+  where: 'packages/enscribe/src/core/structured-elements.js, the settings <meta> lifts to tags'
+
+- thing: a statement's name
+  spellings: ['<theorem name="Pythagoras" | …>', '<name | Pythagoras> inside']
+  kind: setting
+  status: open
+  lean: 'both, as a caption'
+  ruling: 'design-single-spellings-1, section 1b, row 2.'
+  where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the statement''s name (#850)'
+
+- thing: code in a line
+  spellings: ['<code | ls>', '<inline-code | ls>']
+  kind: tag
+  status: open
+  lean: 'one of them'
+  ruling: 'design-single-spellings-1, section 1b, row 3 (two entries of the vocabulary for one element).'
+  where: 'packages/ehtml/elements/code.md and inline-code.md'
+
+- thing: a document's date
+  spellings: ['<date | …>', '<publication-date | …>']
+  kind: tag
+  status: open
+  lean: 'one of them'
+  ruling: 'design-single-spellings-1, section 1b, row 4.'
+  where: 'packages/ehtml/elements/date.md and publication-date.md'
+
+- thing: a citation's key
+  spellings: ['<cite @lark2020>', '<cite lark2020>']
+  kind: form
+  status: open
+  lean: 'the @, as for a reference'
+  ruling: 'design-single-spellings-1, section 1b, row 5.'
+  where: 'packages/enscribe/src/interpreter/lib/cite-items.js'
+
+- thing: a book part's kind in its own file
+  spellings: ['<book-part type=appendix>', '<meta type=book-part book-part-type=appendix>']
+  kind: setting
+  status: open
+  ruling: 'design-single-spellings-1, section 1b, row 9.'
+  where: 'packages/ehtml/elements/book-part.md and meta.md'
+
+- thing: a citation's locator
+  spellings: ['<cite @k, p. 42>', '<cite @k page=42>']
+  kind: setting
+  status: open
+  lean: 'in the words, as Pandoc'
+  ruling: 'design-single-spellings-1, section 1b, row 10.'
+  where: 'packages/enscribe/src/interpreter/lib/cite-items.js'
+
+- thing: Enscribe's own code language
+  spellings: ['enscribe', 'emd']
+  kind: value
+  status: open
+  lean: 'enscribe'
+  ruling: 'design-single-spellings-1, section 1b, row 11.'
+  where: 'packages/enscribe/src/core/dsl-registry.js'
+
+- thing: a default written out
+  spellings: ['<list unordered>', '<list>', '<math equation>', '<math>', '<date type=publication>', '<date>']
+  kind: value
+  status: open
+  lean: 'both: a default may be written'
+  ruling: 'design-single-spellings-1, section 1b, row 12.'
+  where: 'packages/enscribe/src/core/list-kind.js, core/math-environments.js'
+
+- thing: a starred environment
+  spellings: ['<math align*>', '<math align -numbered>']
+  kind: value
+  status: open
+  lean: 'both: LaTeX''s own (principle 5)'
+  ruling: 'design-single-spellings-1, section 1b, row 13.'
+  where: 'packages/enscribe/src/core/math-environments.js'
+
+- thing: a locator's word
+  spellings: ['p.', 'pp.', 'page', '§', '…']
+  kind: value
+  status: open
+  lean: 'both: Pandoc''s own (principle 5)'
+  ruling: 'design-single-spellings-1, section 1b, row 14.'
+  where: 'packages/enscribe/src/interpreter/lib/cite-items.js'
+
+- thing: Markdown's forms
+  spellings: ['*x* and _x_', '- and * items', '``` and ~~~ fences']
+  kind: form
+  status: open
+  lean: 'both: Markdown''s own (principle 5)'
+  ruling: 'design-single-spellings-1, section 1b, row 15.'
+  where: 'packages/enscribe/src/core/markdown-forms.js'
+
+- thing: a list marker's word
+  spellings: ['lower-alpha', 'lower-latin']
+  kind: value
+  status: open
+  lean: 'both: CSS''s own'
+  ruling: 'design-single-spellings-1, section 1b, row 16.'
+  where: 'packages/ehtml/elements/list.md'
+
+- thing: a picture's format
+  spellings: ['jpg', 'jpeg']
+  kind: value
+  status: open
+  lean: 'both: the file''s names'
+  ruling: 'design-single-spellings-1, section 1b, row 17.'
+  where: 'packages/enscribe/src/interpreter/plugins/asset-load.js'
+
+- thing: the contents on the command line
+  spellings: ['--toc', '--toc=true']
+  kind: option
+  status: open
+  lean: '--toc=true, as session 39 builds (--name=value)'
+  ruling: 'design-single-spellings-1, section 1b, row 18.'
+  where: 'packages/cli/src/cli.js'
+
+- thing: an option's value
+  spellings: ['--theme X', '--theme=X']
+  kind: option
+  status: open
+  lean: 'both, for every option alike'
+  ruling: 'design-single-spellings-1, section 1b, row 19.'
+  where: 'packages/cli/src/cli.js'

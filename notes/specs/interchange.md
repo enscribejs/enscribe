@@ -3261,7 +3261,9 @@ the guard with the reason it is neither: the exporter reads it itself (a link's
 address), the gate lifts it into a child with rows of its own (a box's `title=`), its
 element's main row names it in its message, its element is left out whole, the
 pipeline makes its element, the element waits for a later part of the exporter, it
-has no effect on the page, or the render's own run decides it. A name a row now covers,
+has no effect on the page, the render's own run decides it, the gate writes it as
+another attribute (an older spelling: `type=full`, a note's `placement`), or the
+assembler reads it before the engine runs (a part's `src=`). A name a row now covers,
 or one the vocabulary no longer declares, fails, so the list only shrinks and no
 attribute an author writes is passed over in silence.
 

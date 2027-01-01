@@ -6,7 +6,7 @@
 
 <nav>
 	<item src="home" +homepage | Home>
-	<nav-group +dropdown title="Usage">
+	<nav-group title="Usage">
 		<item src="authoring-guide" | Authoring Guide>
 		<item src="upgrading" | Upgrading>
 		<item src="html-documents" | Writing in HTML>
@@ -14,7 +14,7 @@
 		<item src="enscribe-vocabulary" | Enscribe Shorthand Vocabulary>
 		<item src="ehtml" | eHTML Vocabulary>
 		</nav-group>
-	<nav-group +dropdown title="Import and Export">
+	<nav-group title="Import and Export">
 		<item src="bring-your-document" | Bring Your Own Document>
 		<item src="import-export" | How Import and Export Work>
 		<item src="interchange" | What Translates>
@@ -22,7 +22,7 @@
 		<item src="sample-longevity" | A Real Paper, Imported>
 		</nav-group>
 	<item src="try-it" | Try It!>
-	<nav-group +dropdown title="About">
+	<nav-group title="About">
 		<item src="compare" | Why Not Just Use X?>
 		<item src="what-works" | What Works Today>
 		<item src="known-rough-edges" | Known Rough Edges>

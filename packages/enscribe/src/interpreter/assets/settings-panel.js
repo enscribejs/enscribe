@@ -43,10 +43,13 @@ const esc = (s) => escapeHtmlAttr(s ?? '');
  * the tier renders only where the edited buffer carries the `<config>` it rewrites — an ARTICLE
  * surface — so a book-only/website-only key has no read-or-write surface here (the unseen-master
  * exclusion, notes/specs/settings.md). When a master-<config> affordance lands, this filter grows a
- * docType parameter instead of the panel growing a second list.
+ * docType parameter instead of the panel growing a second list. On a page of a website (`onWebsite`), a setting that
+ * holds for the whole website only (`sitewide`: light or dark) is the website main file's, and the page's is not used,
+ * so it has no control there either (settings.md, "While editing").
+ * @param {{ onWebsite?: boolean }} [o]
  */
-export function gearControlSpecs() {
-  return CONFIG_OPTIONS_DOC.filter((e) => e.gear && !e.reserved && e.scope === 'all');
+export function gearControlSpecs({ onWebsite = false } = {}) {
+  return CONFIG_OPTIONS_DOC.filter((e) => e.gear && !e.reserved && e.scope === 'all' && !(onWebsite && e.sitewide));
 }
 
 // A gear (#856): eight square teeth and a round hole, drawn from its geometry to read as a gear at 16 pixels;
@@ -113,10 +116,11 @@ export function buildSettingsPanel() {
 
 /**
  * The document tier: one control for each setting with gear metadata. Only where an article's source is in an
- * editor, which wires it (browser.js wireDocumentTier).
+ * editor, which wires it (browser.js wireDocumentTier); on a page of a website, none for a setting of the whole website.
+ * @param {{ onWebsite?: boolean }} [o]
  * @returns {string} the tier's markup
  */
-export function buildDocumentTier() {
+export function buildDocumentTier({ onWebsite = false } = {}) {
   // One document-tier row: label + info affordance + select. The select's value set: booleans offer
   // Default/On/Off (writing true/false — the documented string forms); valued keys offer Default + the
   // gear options (labels from optionLabels, else the value verbatim — the value IS what lands in the
@@ -150,7 +154,7 @@ export function buildDocumentTier() {
     );
   };
   const familySections = CONFIG_FAMILIES.map((fam) => {
-    const entries = gearControlSpecs().filter((e) => e.family === fam);
+    const entries = gearControlSpecs({ onWebsite }).filter((e) => e.family === fam);
     if (entries.length === 0) return '';
     const open = fam === 'Display / DSL / strict' ? ' open' : '';
     return (

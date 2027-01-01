@@ -735,7 +735,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "x &= a + b \\\\ &= c"
+                  }
                 },
                 {
                   "type": "element",
@@ -1176,7 +1179,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "a + b = c \\\\\nd = e"
+                  }
                 },
                 {
                   "type": "element",
@@ -2200,7 +2206,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "{2} a &= b & c &= d \\\\ e &= f & g &= h"
+                  }
                 },
                 {
                   "type": "element",
@@ -2926,7 +2935,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "f &=& g \\\\ h &=& k"
+                  }
                 },
                 {
                   "type": "element",
@@ -3715,7 +3727,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "x & x > 0 \\\\ -x & \\text{otherwise}"
+                  }
                 },
                 {
                   "type": "element",
@@ -4319,7 +4334,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "x & x > 0 \\\\ -x & \\text{otherwise}"
+                  }
                 },
                 {
                   "type": "element",
@@ -4923,7 +4941,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "x & x > 0 \\\\ -x & \\text{otherwise}"
+                  }
                 },
                 {
                   "type": "element",
@@ -5405,7 +5426,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "1 & 2 \\\\ 3 & 4"
+                  }
                 },
                 {
                   "type": "element",
@@ -5956,7 +5980,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "1 & 2 \\\\ 3 & 4"
+                  }
                 },
                 {
                   "type": "element",
@@ -6507,7 +6534,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "1 & 2 \\\\ 3 & 4"
+                  }
                 },
                 {
                   "type": "element",
@@ -7058,7 +7088,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "1 & 2 \\\\ 3 & 4"
+                  }
                 },
                 {
                   "type": "element",
@@ -7853,7 +7886,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "1 & 2 \\\\ 3 & 4"
+                  }
                 },
                 {
                   "type": "element",
@@ -8648,7 +8684,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "1 & 2 \\\\ 3 & 4"
+                  }
                 },
                 {
                   "type": "element",
@@ -9150,7 +9189,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "1 & 2 \\\\ 3 & 4"
+                  }
                 }
               ],
               "data": {
@@ -9492,7 +9534,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "E = mc^2"
+                  }
                 },
                 {
                   "type": "element",
@@ -10024,7 +10069,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "u &= v \\\\ &= w"
+                  }
                 },
                 {
                   "type": "element",
@@ -10444,7 +10492,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "p &= q"
+                  }
                 },
                 {
                   "type": "element",
@@ -10612,7 +10663,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "x = y"
+                  }
                 },
                 {
                   "type": "element",
@@ -10976,7 +11030,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "P(A | B) = 1"
+                  }
                 },
                 {
                   "type": "element",
@@ -11170,7 +11227,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "|x| + 1"
+                  }
                 },
                 {
                   "type": "element",
@@ -11366,7 +11426,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "x = |y|"
+                  }
                 },
                 {
                   "type": "element",
@@ -11609,7 +11672,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "P(A | B) = 1"
+                  }
                 },
                 {
                   "type": "element",
@@ -11852,7 +11918,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "P(A | B) = 1"
+                  }
                 },
                 {
                   "type": "element",
@@ -12511,7 +12580,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "x & |x| > 0 \\\\ 0 & x = 0"
+                  }
                 }
               ],
               "data": {

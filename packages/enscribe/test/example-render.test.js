@@ -132,8 +132,10 @@ export const isPlaceholder = (h) => {
 };
 
 // A heading's computed address and its sign are the page's, not the document's eHTML (#643), so an example is rendered
-// with them switched off. The address an author wrote is in both.
-export const renderSource = (source) => String(proc.processSync(`<config heading-links=false />\n\n${source}`));
+// with them switched off. The address an author wrote is in both. A file holds one <config> (master-document.md,
+// §<config>), so an example of <config>'s own entry, which is that one, is rendered alone: it holds no heading.
+export const renderSource = (source, element) =>
+  String(proc.processSync(element === 'config' ? source : `<config heading-links=false />\n\n${source}`));
 
 // Examples FLAGGED for maintainer decision — a genuine render-vs-golden "which side is right"
 // question (a latent #277 that needs a call, not a silent re-baseline), each tracked as its own
@@ -173,7 +175,7 @@ export function run() {
         continue;
       }
       let rendered;
-      try { rendered = renderSource(ex.source); }
+      try { rendered = renderSource(ex.source, element); }
       catch (e) { rendered = `THREW: ${e.message}`; }
       const got = rendered.startsWith('THREW:') ? rendered : normalizeRender(rendered, ex.ehtml);
       const reason = excludeReason(element, ex, rendered, got);

@@ -10,7 +10,7 @@
 import assert from 'node:assert';
 import { VFile } from 'vfile';
 import { buildEnscribePipeline, publishBookPages } from '../src/interpreter/index.js';
-import { collectFrontLoose } from '../src/master-document/publish-pages.js';
+import { collectFront } from '../src/master-document/publish-pages.js';
 
 const book = (cfg) =>
   `<meta type=book title="Cover-off Front" />\n\n<config +number-sections${cfg} />\n\n` +
@@ -24,7 +24,9 @@ function build(cfg) {
   const numbered = proc.runSync(proc.parse(book(cfg)), file);
   const bookEl = numbered.children.find((n) => n.type === 'enscribeTag' && n.tagname === 'book');
   const pages = publishBookPages({ numbered, file, proc, defaultCss: '/*c*/' });
-  return { pages, frontLoose: collectFrontLoose(bookEl) };
+  // The words before the first chapter that stay in book-front: its part but its parts and its <meta>.
+  const frontWords = collectFront(bookEl).filter((n) => !(n.type === 'enscribeTag' && n.tagname === 'meta'));
+  return { pages, frontWords };
 }
 
 // The <figcaption> text for a figure id, or '(absent)' if the figure isn't on the page.
@@ -37,7 +39,7 @@ const renderedSomewhere = (pages, re) => [...pages.values()].some((h) => re.test
 export function run() {
   // ── cover=off: front content flows to chapter 1's LEAD, numbering in chapter 1's scope ───────────
   {
-    const { pages, frontLoose } = build(' cover=false');
+    const { pages, frontWords } = build(' cover=false');
     assert.ok(renderedSomewhere(pages, /A front-region figure/),
       'cover=off: the pre-first-chapter content is NOT dropped (it renders on some page) — the #439 fix');
     const first = pages.get('first.html');
@@ -47,20 +49,20 @@ export function run() {
       'cover=off: the chapter\'s own figure shifts to 1.2 (the front figure took 1.1) — one continuous chapter-1 scope');
     assert.equal(figCaption(pages.get('index.html'), 'fig:front'), '(absent)',
       'cover=off: index.html is the redirect stub — the front figure is not there (it moved to the chapter)');
-    assert.equal(frontLoose.length, 0,
+    assert.equal(frontWords.length, 0,
       'cover=off: the front loose content left book-front (moved to chapter 1) — no double-render surface remains');
   }
 
   // ── cover=on (default): UNCHANGED — front content renders on the cover, numbering flat ───────────
   {
-    const { pages, frontLoose } = build('');
+    const { pages, frontWords } = build('');
     assert.match(figCaption(pages.get('index.html'), 'fig:front'), /Figure 1\.\s/,
       'cover=on: the front figure renders on the COVER and numbers flat ("Figure 1") — unchanged');
     assert.equal(figCaption(pages.get('first.html'), 'fig:front'), '(absent)',
       'cover=on: the front figure is on the cover, not the first chapter — unchanged');
     assert.match(figCaption(pages.get('first.html'), 'fig:one'), /Figure 1\.1\b/,
       'cover=on: the chapter\'s own figure is "Figure 1.1" — unchanged');
-    assert.ok(frontLoose.length > 0,
+    assert.ok(frontWords.length > 0,
       'cover=on: the front content stays in book-front (rendered on the cover) — unchanged');
   }
 

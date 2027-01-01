@@ -1,7 +1,7 @@
 ---
 semantic_role: book-front
 category: structural-regions
-source_position: top
+source_position: none
 semantic_family: structural-scaffolding
 authoring: generated
 html_output:
@@ -34,6 +34,10 @@ The structural plugin places these children inside `<book-front>`:
 ## Authoring
 
 Authors rarely write `<book-front>` directly. The typical authoring path uses `<meta type=book>` and lets the structural plugin generate the region. The explicit form is available as an escape hatch.
+
+## Written by an author
+
+Enscribe makes the `<book-front>` from the document's words, and an author does not write it: no place reads it (`source_position: none`; `shape-tokens.md`, "Where an element sits"). One written is shown as typed where it stands, the words after it are read where they stand, and the run says `book-front — not read; shown as typed. Enscribe makes <book-front> itself.` (kind `enscribe:not-read`; design-typed-in-the-reader-1, accepted in reply 111 to session 42). Before, it was read at the top of a file.
 
 ## See also
 

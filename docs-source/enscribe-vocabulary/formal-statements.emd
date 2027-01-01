@@ -336,7 +336,9 @@ in the entry's own envelope for cross-reference / styling.>
 Text.
 
 <glossary #gl:terms>
+<meta>
 <title | Glossary of Terms>
+</meta>
 <glossary-entry #term:alpha>
 <dt | Alpha>
 <dd | The first letter.>
@@ -348,9 +350,10 @@ Text.
 
 <i | In a book a glossary is a book part, placed in the back matter, and it
 still holds its entries: what its long form encloses is its body, as in
-an article, except a phrase alone, which is its title. A \<title\> among
-the entries is its title too, and so is <`<glossary | Glossary of Terms>`>
-followed by its entries. With none of these it has no title.>
+an article, except a phrase alone, which is its title. A \<meta\> among
+the entries holding its \<title\> gives its title too, and so does
+<`<glossary | Glossary of Terms>`> followed by its entries. With none of
+these it has no title.>
 
 <# #sec:sh-glossary-entry | <`<glossary-entry>`> #>
 

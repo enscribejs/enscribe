@@ -88,13 +88,17 @@ It is declared on every element of the `inline-formatting` category, and on
 input, read through the interpreter: a tag that sits in a line of text never changes
 whether a line is a paragraph (`notes/specs/shorthand-syntax.md`, §"A tag that
 sits in a line of text"), and the serializer writes content holding such a tag
-as pipe content. Two more values say where an element that is not content may stand: `top`, only at the top of a
-file or in a tag that names it (`<meta>`, `<config>`, `<data>`, `<abstract>`, `<nav>`, the documents and their
-regions), and `named`, only in a tag that names it (a `<caption>`, a `<dt>`, an `<affiliation>`, a `<library>`, every
-title the gate builds). An element without the field stands as a block, or as a section on the outline ladder.
+as pipe content. Three more values say where an element that is not content may stand: `top`, only at the top of a
+file or in a tag that names it (`<meta>`, `<config>`, `<data>`, `<abstract>`, `<nav>`); `named`, only in a tag that
+names it (a `<caption>`, a `<dt>`, an `<affiliation>`, a `<library>`, a `<title>`, every title the gate builds); and
+`none`, in no place, since Enscribe makes it (the documents and their regions: `<article>`, `<book>`,
+`<article-body>`, …). Beside `none`, `written_as` gives what the author writes instead (`<meta article>`). And
+`counts_as` names the element another counts as where it is allowed once (`occurs`): a `<book-part-title>` counts as a
+`<title>`. An element without the field stands as a block, or as a section on the outline ladder.
 `notes/specs/shape-tokens.md` defines it beside the `contains` tokens, which record what an element *holds*, and the
 elements a holder names, which are those an author writes in it. `test/data.test.js` holds every `inline-formatting`
-element to declaring `inline`, the field to its three values, and every element placed `named` to a holder that names it.
+element to declaring `inline`, the field to its four values, `none` and `written_as` to their entries, `counts_as` to
+`<book-part-title>`, and every element placed `named` to a holder that names it.
 
 ### Tags a tag may never hold (`content.excludes`)
 

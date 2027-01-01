@@ -70,12 +70,12 @@ import {
   writeKeepingTree,
 } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
-import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
+import { pageAddressOf, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readSettingBool, settingAt, readThemeVariant } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { buildDocumentPipeline, fromTheProjectTop } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
-import { filesOfReading, fileOfTheSite } from './lib/output-files.js';
+import { filesOfReading, fileOfTheSite, notThere } from './lib/output-files.js';
 import { landsOutside } from './lib/folder-names.js';
 import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
@@ -351,15 +351,20 @@ function markOf(html, names, baseDir, siteDir) {
  * @param {string} label - the page, as a warning names it
  * @param {string} by - the file that names them, from the site's folder
  * @param {Map<string, string>} pageOfSource - each page's source file → the place its page is built at
+ * @param {(sentence: string) => void} sayMissing - where a file shown that is not there is said: the run of the page
+ *   that shows it, in the sentence every build says (notThere; reply 42-107, question 1)
  * @returns {import('./lib/output-files.js').OutputFile[]}
  */
-function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, say, label, by, pageOfSource) {
+function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, say, label, by, pageOfSource, sayMissing) {
   const out = [];
   for (const f of filesOfReading(names, { dir: baseDir, top: siteDir, folder: destPrefix, by, kinds: ['shown', 'linked'] })) {
     // A name a page links to that is no file of the site's folder is left as it is: it may be a page's address, which the
     // build writes (`exhibit.html`, a book's chapter page; `paper/`, a page). So is a link to a page by its address where
     // that is its source's name too (a page written in HTML, `about.html`): the link is the page, not a file to copy.
     if (f.kind === 'linked' && (f.there !== 'file' || pageOfSource.get(f.from) === f.to)) continue;
+    // #408: a file shown that is not there is said, never a silent 404: on the run of each page that shows it, as a page
+    // `render` makes says it, whatever another page showed (a picture in PDF by its PDF, the file the checks read).
+    if (f.there !== 'file') { sayMissing(notThere(by, f.pdf ?? f.name)); continue; }
     // Each name is a web address (#625): read in the page's folder (the site's, for a name from `/`), and placed where a
     // browser asks for it, the name read in the page's place in the site (lib/folder-names.js). Null: a place outside the
     // built site. Two different files at one place stay two entries, so that the command stops on them (checkPlaces).
@@ -369,13 +374,9 @@ function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, say, label, b
     const named = f.pdf ?? f.name;
     // A picture in PDF (#907, "A picture in PDF"): its SVG is made where the page is placed, of the PDF, and within the
     // site, as any file the page shows is placed.
-    // #408: a file shown that is not there is said, never a silent 404.
-    // One named from `/` is said with where it was looked for, and what the author can do (#625).
-    if (f.there !== 'file') {
-      say(`page "${label}": referenced asset "${named}" not found under ${fromTheTop(named) ? siteDir : baseDir}${lookedForFromTheTop(named)} — the emitted page will 404 ${f.pdf === undefined ? 'it' : 'its picture'}`, 'files:not-found');
     // A file whose place would stand outside the built site is said and not placed: a build writes only into its own
     // output (delivery-modes.md, "The files a static page shows travel beside it"; #910).
-    } else if (f.to === null) {
+    if (f.to === null) {
       say(`page "${label}" names ${named}, which would stand outside the built site: ${f.pdf === undefined ? 'it is not copied' : 'its picture is not made'}`, 'files:outside-folder');
     } else out.push(f);
   }
@@ -672,7 +673,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       return icon;
     }
     // #405: a missing icon is said; the top bar renders without it.
-    say(`<meta icon="${icon}"> not found under ${masterDir} — the top bar renders without it`, 'files:not-found');
+    say(`${masterName} names the icon ${icon}: ${FILE_NOT_FOUND}; the top bar shows none`, 'files:not-found');
     return null;
   })();
   // The site's footer (master-document.md, the footer's line; #1052), made by the one maker every surface asks
@@ -712,9 +713,14 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         }),
         say: sayNotShown,
         ran: (file, made) => {
+          // Its files, checked before its run is said: one it shows that is not there is said on its run, once, with its
+          // first run (notThere); a later run, at another depth, places the same files.
+          const said = first;
+          const files = made ? filesToCopy(file.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, say, 'the footer',
+            fromTheProjectTop(masterDir, footerPath), pageOfSource, (sentence) => { if (said) file.message(sentence, undefined, 'files:not-found'); }) : [];
           if (first) { onRun?.(file); diagnostics?.report(file); }
           first = false;
-          if (made) assets.push(...filesToCopy(file.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, say, 'the footer', fromTheProjectTop(masterDir, footerPath), pageOfSource));
+          assets.push(...files);
         },
       });
       // The disk answers at once (readFileAt, and readPage with the disk's reader): the command's loop reads the whole site
@@ -847,6 +853,11 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         const addresses = new Map();
         const bookBodies = publishBookPageBodies({ numbered, file, proc, addresses, cover: pageFile,
           onUnowned: (anchor, owner) => file.message(`anchor "${anchor}" has no owning chapter — routed to ${owner}`, undefined, 'routing:unowned-anchor') });
+        // The files the book's pages show and link to (the run's list, every page's: publishBookPageBodies), checked once,
+        // before the book's run is said: one that is not there is said on the book's run (notThere), as `render` of the
+        // book says it, and every chapter page's record holds it.
+        assets.push(...filesToCopy(file.data[ENSCRIBE_PAGE_NAMES], resolved.pageDir, masterDir, filesAt, shippedAssetDests, say, slug, by,
+          pageOfSource, (sentence) => file.message(sentence, undefined, 'files:not-found')));
         // #405: the book's message stream reaches BOTH seam channels (it was dropped whole
         // before): the terminal per-document report, and the embedded recap on every chapter
         // page — any chapter is an entry point, mirroring the standalone separate-pages build.
@@ -876,7 +887,6 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             // page's name (pageTabName). Only the book's cover is the home page's page: each chapter has its own tab.
             rendered.push({ outPath, slug, at, title: pageTabName(entry.title, page), home: slug === homeSlug && fname === 'index.html',
               content: body + bookRecap, editor, themeCss: bookThemeCss, description: entry.description, diagrams: entry.diagrams });
-            assets.push(...filesToCopy(entry.names, resolved.pageDir, masterDir, filesAt, shippedAssetDests, say, slug, by, pageOfSource));
           }
         }
       } else {
@@ -889,10 +899,14 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         // "Page head metadata"), which it keeps (writeKeepingTree), as a book's page maker does.
         const written = writeKeepingTree(got.proc, got.tree, pageFile);
         pageFile.value = written.html;
+        // The files the page shows and links to (#625), checked before its run is said: one it shows that is not there is
+        // said on its run (notThere), which the page's record holds, as a page `render` makes says it.
+        const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];
+        const pageFiles = filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, say, slug, by, pageOfSource,
+          (sentence) => pageFile.message(sentence, undefined, 'files:not-found'));
         sayRun(pageFile);
         const content = String(pageFile);
         // A page written in the website's main file has no source of its own to show (#719).
-        const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
         // The tab's title: the page's name (pageTabName), from the title the page's run read (ENSCRIBE_TITLE).
@@ -900,7 +914,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
           content: content + diagnosticsScript(pageFile.messages), editor,
           description: pageDescription(written.tree), diagrams: pageFile.data[ENSCRIBE_PAGE_DIAGRAMS] ?? [],
           themeCss: documentTokensCss(pageFile) });   // the page's look in its head
-        assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, say, slug, by, pageOfSource));
+        assets.push(...pageFiles);
       }
     } catch (err) {
       // #405: a page that fails to parse/render degrades the same way — error page at its address, said at its item.

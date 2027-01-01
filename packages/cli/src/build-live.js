@@ -28,7 +28,7 @@ import { CliError } from './lib/cli-error.js';
 import { writeFileGuarded, copyFileGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { resolvePageSource, pageReading, menuItems } from './static-website.js';
-import { filesOfReading, fileOfTheSite, checkPlaces, ENSCRIBE_FILE_WORDS } from './lib/output-files.js';
+import { filesOfReading, fileOfTheSite, checkPlaces, ENSCRIBE_FILE_WORDS, notThere } from './lib/output-files.js';
 import { renderArticleFile, fromTheProjectTop } from './render-document.js';
 import { landsOutside, placeOf } from './lib/folder-names.js';
 import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
@@ -188,8 +188,7 @@ const isFileOn = (path) => { try { return statSync(path).isFile(); } catch { ret
 
 // The words a build says of a document's files, in one place (plain words; no issue numbers).
 const listFiles = (names) => (names.length === 1 ? `the file it names: ${names[0]}` : `the ${names.length} files it names: ${names.join(', ')}`);
-// A file that is not there is said in the one wording, `file not found` (principles.md; #919).
-export const notThere = (master, name) => `${master} names ${name}: ${FILE_NOT_FOUND}; the page shows it missing`;
+// A file that is not there is said in the one wording, `file not found` (principles.md; #919): notThere (lib/output-files.js).
 const linkNotThere = (master, name) => `${master} links to ${name}: ${FILE_NOT_FOUND}`;
 
 /**

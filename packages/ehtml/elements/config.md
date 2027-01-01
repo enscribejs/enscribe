@@ -179,7 +179,7 @@ Configuration declared anywhere — front, back, or in the middle of the body �
 
 ## Multiple `<config>` blocks
 
-A document can have multiple `<config>` blocks. They are merged. Later declarations override earlier ones for the same setting. This allows:
+A document can have multiple `<config>` blocks. They are merged. The first setting of a name stands: a later one is not used, and the run says so (`notes/specs/master-document.md`, §`<config>`). This allows:
 
 - Configuration spread across the document for organizational reasons.
 - Modular configuration when content is composed from multiple sources: a file brought in with `<include>` in the main file adds its settings, as if typed there.
@@ -224,7 +224,7 @@ Body content with citations.
 <config citation-style=vancouver />
 ```
 
-A document has one map of settings: a later `<config>` overrides an earlier one for the same setting, for the whole document (`notes/specs/interpreter.md`, "Later `<config>` blocks override earlier ones for the same key"). Here every citation is in `vancouver`, those before the second `<config>` too. Most documents have one `<config>`.
+A document has one map of settings: the first `<config>` that sets a setting holds, for the whole document (`notes/specs/interpreter.md`, §3.2), and a later one that sets it again is not used, with a run warning. Here every citation is in `harvard1`, those after the second `<config>` too, and the run says the second is not used. Most documents have one `<config>`.
 
 ## Design context
 

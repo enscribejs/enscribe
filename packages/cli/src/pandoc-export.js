@@ -21,7 +21,7 @@ import { isMetaBearing, bookLayout, referencesPartTag } from '@enscribejs/enscri
 import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { BACK_MATTER_TAGS, isReferencesPart, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
 import { PART_DIVISION_TYPE } from '@enscribejs/enscribe/interpreter/lib/book-regions';
-import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
+import { readSettingBool, settingAt } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
@@ -712,11 +712,11 @@ const BLOCK_TYPES = new Set(['paragraph', 'blockquote', 'table', 'thematicBreak'
  * the list's heading, followed by the list and what follows it. What stands before the first part of a book with no
  * cover leads the part the layout names, right after its heading (COVER_OFF_LEAD_REGIONS, #439, #946).
  */
-function inBookOrder(children, config) {
+function inBookOrder(children, file) {
   const tagOf = (node) => (node?.type === 'enscribeTag' ? node.tagname : null);
   const metaNode = (children ?? []).find((node) => tagOf(node) === 'meta');
   const apart = (node) => node === metaNode || tagOf(node) === 'config' || tagOf(node) === 'data';
-  const layout = bookLayout((children ?? []).filter((node) => tagOf(node) !== 'config'), metaNode, { cover: readConfigBool(config, 'cover', true) });
+  const layout = bookLayout((children ?? []).filter((node) => tagOf(node) !== 'config'), metaNode, { cover: readSettingBool(file, 'cover', null, true) });
   // A part's chapters (#684) follow its own text, each with what it holds, as the export writes a book flat.
   const written = (group) => {
     // A titled list gives the part its title, and shows none of its own there (titleTheList).
@@ -828,7 +828,7 @@ function writeChoices(tree, table, doc) {
       // The render's value: the document's, where the render accepts it (it says a value it does not,
       // and takes its default), else its default.
       const setting = RENDER_SETTINGS[choice.follows];
-      const given = setting.of ? setting.of(doc) : doc.config?.get(choice.follows);
+      const given = setting.of ? setting.of(doc) : settingAt(doc.file, choice.follows);
       const value = given !== undefined && given !== null && setting.accepts.has(String(given)) ? String(given) : setting.default;
       option = Object.entries(choice.options).find(([, o]) => o.for.includes(value))?.[0];
       if (!option) {
@@ -849,7 +849,7 @@ const RENDER_SETTINGS = {
   // made: its setting is read as written.
   'citation-style': {
     accepts: { has: (value) => isCitationStyle(value) || CITATION_FORMATS.includes(value) }, default: DEFAULT_CITATION_STYLE,
-    of: (doc) => doc.citationStyleForm ?? doc.citationStyle ?? doc.config?.get('citation-style'),
+    of: (doc) => doc.citationStyleForm ?? doc.citationStyle ?? settingAt(doc.file, 'citation-style'),
   },
   // A boolean, false unless the document sets it (numbering.js, resolveNumberSections).
   'number-sections': { accepts: new Set(['true', 'false']), default: 'false' },
@@ -1024,7 +1024,7 @@ function quartoDisplay(n, at) {
 
 /** Whether the document numbers its sections: the render's value of `number-sections`, read as the render reads it. */
 function numbersSections(doc) {
-  return readConfigBool(doc.config, 'number-sections', RENDER_SETTINGS['number-sections'].default === 'true');
+  return readSettingBool(doc.file, 'number-sections', null, RENDER_SETTINGS['number-sections'].default === 'true');
 }
 
 /**
@@ -1561,7 +1561,9 @@ function keepAddress(link, at) {
 function tableCells(n, rendered, at) {
   if (n._parsedCells) return { carried: n._parsedCells };
   const copy = structuredClone({ ...rendered, _parsedCells: undefined, _htmlTable: undefined });
-  enscribeTableCellParse({ assetsDir: at.doc.folder })({ type: 'root', children: [copy] }, { data: { [ENSCRIBE_CONFIG]: at.doc.config, [ENSCRIBE_ASSETS]: at.doc.assets, [ENSCRIBE_STRICT_MODE]: at.doc.strictMode } });
+  // The run's settings, which the table's reader asks through the one reader (settingAt, `parse-data-tables`): today the
+  // document's map. A place built later for the command line's options (command-line-wins) is carried here too.
+  enscribeTableCellParse({ assetsDir: at.doc.folder })({ type: 'root', children: [copy] }, { data: { [ENSCRIBE_CONFIG]: at.doc.file.data[ENSCRIBE_CONFIG], [ENSCRIBE_ASSETS]: at.doc.assets, [ENSCRIBE_STRICT_MODE]: at.doc.strictMode } });
   return { carried: copy._parsedCells ?? null, grid: copy._htmlTable ?? null };
 }
 
@@ -1958,7 +1960,6 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   // `given`: the files a fetch gave the command, by name (a web address too; #944, the command line's readFetching).
   const { tree: rendered, file } = runArticleFile({ value: source, path, ...(given ? { data: { [ENSCRIBE_LOADED_SOURCES]: given } } : {}) }, { assetsDir: folder });
   const registry = ensureRegistry(file);
-  const config = file.data[ENSCRIBE_CONFIG];
   // The render's node at each place in the source (both trees are parsed from it, and a node at any depth
   // stands where the file has it, #524): the one node each tree holds there. An error node the run made in
   // place of a node keeps its span and its arguments.
@@ -2034,7 +2035,7 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   // The libraries the render's loader read, in the document's order (library-load.js: sources).
   const sources = file.data[ENSCRIBE_CITATIONS]?.sources ?? [];
   const doc = {
-    meta: {}, summarized: new Set(), onDropped, onTaken, rows, folder, inData, lists, config, assets: file.data[ENSCRIBE_ASSETS] ?? null,
+    meta: {}, summarized: new Set(), onDropped, onTaken, rows, folder, inData, lists, file, assets: file.data[ENSCRIBE_ASSETS] ?? null,
     strictMode: file.data[ENSCRIBE_STRICT_MODE],
     // The style the render chose (library-load.js), and a style file's form, which the choice of style follows.
     citationStyle: file.data[ENSCRIBE_CITATIONS]?.style,
@@ -2080,9 +2081,9 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     labelled: new Map(),
     // The statements given a label, which Quarto needs to know their kind (prepareLabels).
     freshLabels: new WeakSet(),
-    xrefWords: (n) => referenceText(n, registry, config),
+    xrefWords: (n) => referenceText(n, registry, file),
     // The words of a reference round its number, for a form that prints the number itself (LaTeX's \\ref).
-    xrefParts: (n) => referenceAroundNumber(n, registry, config),
+    xrefParts: (n) => referenceAroundNumber(n, registry, file),
     // The node of the document that carries an id: a reference's target.
     targetOf(id) {
       if (!this.ids) {
@@ -2126,7 +2127,7 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   doc.labelOf = (id) => renamed?.get(id) ?? id;
   // The document's content in the order the page sets it (inPageOrder): the list of references and the
   // appendices stand where the page puts them.
-  const ordered = { ...canonical, children: type === 'book' ? inBookOrder(canonical.children, config) : inPageOrder(canonical.children) };
+  const ordered = { ...canonical, children: type === 'book' ? inBookOrder(canonical.children, file) : inPageOrder(canonical.children) };
   // The lists of references that stand before an appendix, which LaTeX prints after it.
   const flat = ordered.children.flatMap((x) => (BOOK_REGION_TAGS.has(x?.tagname) ? x.content : [x]));
   doc.listsBeforeAppendix = new Set(flat.filter((x, i) => x?.type === 'enscribeTag' && x.tagname === 'bibliography' && flat.slice(i + 1).some(isAppendix)));

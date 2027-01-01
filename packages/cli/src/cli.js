@@ -44,7 +44,7 @@ import { picturesFolder, heldPictureNames } from './picture-files.js';
 import { detectFormat, tableFor, runPandoc, convertPandoc, pandocNodes, pandocSaid, writePandoc, requirePandocMinimum, PANDOC_WRITERS, PANDOC_LIMITS, LONGEST_TIME_LIMIT, isTimeLimit, isMemoryLimit } from './pandoc-import.js';
 import { readInFiles } from './latex-source.js';
 import { exportPandocTree, exportTableFor, writerOptions, LIBRARY_MARK } from './pandoc-export.js';
-import { settingAt } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
+import { readThemeVariant, settingAt } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -515,12 +515,6 @@ function standaloneDslMode(opts, embedResources) {
 //                     <title>; fallback: the input filename)
 // default.css is ~40 KB — small enough to inline under both embed modes (--no-embed
 // governs the ~260 KB font/KaTeX payload, not the stylesheet).
-// #398: the document-tier variant default, read off the rendered file's config map
-// (config-discovery validated the value at the gate; anything but light/dark → auto).
-function configThemeVariant(file) {
-  const v = settingAt(file, 'theme-variant');
-  return v === 'light' || v === 'dark' ? v : undefined;
-}
 
 function wrapStandalone(html, opts, deriveTitle, messages = [], themeVariant = undefined) {
   if (opts.fragment) return html;
@@ -581,7 +575,7 @@ function doRender(opts, diag) {
   // The wrap and its option surface are shared with import / import-jats (#414) —
   // see wrapStandalone below for the full rationale.
   // The tab repeats the title the run read (ENSCRIBE_TITLE): no second reading of the file.
-  const wrap = (html, messages, file) => wrapStandalone(html, opts, () => file.data[ENSCRIBE_TITLE], messages, configThemeVariant(file));
+  const wrap = (html, messages, file) => wrapStandalone(html, opts, () => file.data[ENSCRIBE_TITLE], messages, readThemeVariant(file));
 
   // #133 / #413 L5 / #626: a file named by a URL (a library, a table's data) cannot be read in the
   // synchronous render; a file on disk is read inside it (assetsDir). So render once, and when the
@@ -890,7 +884,7 @@ function doImportJats(opts, diag) {
   // file before the page is written (filesBeside).
   const beside = filesBeside(file.data[ENSCRIBE_PAGE_NAMES], opts, pageFolder(opts), file);
   diag?.report(file);
-  return { text: wrapStandalone(html, opts, () => derivedTitle, file.messages, configThemeVariant(file)), beside };
+  return { text: wrapStandalone(html, opts, () => derivedTitle, file.messages, readThemeVariant(file)), beside };
 }
 
 /**
@@ -1065,7 +1059,7 @@ export function importAst(ast, opts, file, diag, table = tableFor(opts.input, op
     // file before the page is written (filesBeside); the import's own account says each picture that is not there.
     beside = filesBeside(file.data[ENSCRIBE_PAGE_NAMES], opts, pageFolder(opts), file, { saysMissing: false });
     diag?.report(file);
-    text = wrapStandalone(html, opts, () => derivedTitle, file.messages, configThemeVariant(file));
+    text = wrapStandalone(html, opts, () => derivedTitle, file.messages, readThemeVariant(file));
   }
   // Only the pictures the output names are written (one inside a link, a figure's later panels, are not), each once.
   const files = new Map((held).map((m) => [media?.names[m.path], m.bytes]).filter(([name]) => media?.used.has(name)));
@@ -1391,7 +1385,7 @@ function doBuild(opts, diag) {
     const beside = filesBeside(file.data[ENSCRIBE_PAGE_NAMES], opts, pageFolder(opts), file);
     return {
       mode: 'single',
-      html: wrapStandalone(fragment, opts, () => (html ? html.title : file.data[ENSCRIBE_TITLE]), file.messages, configThemeVariant(file)),
+      html: wrapStandalone(fragment, opts, () => (html ? html.title : file.data[ENSCRIBE_TITLE]), file.messages, readThemeVariant(file)),
       beside,
     };
     };

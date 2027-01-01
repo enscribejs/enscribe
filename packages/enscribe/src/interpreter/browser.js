@@ -67,7 +67,7 @@ import { makeFooter, siteFooterSource, footerFolderOf, FOOTER_NOT_SHOWN } from '
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
-import { readSettingBool, settingAt } from './lib/config-helpers.js';
+import { readSettingBool, readThemeVariant, settingAt } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
 import { isPlainClick } from './assets/plain-click.js';
 import { injectBookNavStyles, bindBackToTop } from './assets/book-nav-asset.js';
@@ -408,8 +408,7 @@ function wireDocumentTier({ proc, getSource, setSource, siteVariant = null, show
   onToggle();
   // A source that does not hold the word sets nothing, and is not read for it.
   if (showOwnVariant && getSource().includes('theme-variant')) {
-    const pin = settingAt(readMasterRun(proc, getSource()), 'theme-variant');
-    showVariant(pin === 'light' || pin === 'dark' ? pin : siteVariant);
+    showVariant(readThemeVariant(readMasterRun(proc, getSource())) ?? siteVariant);
   }
   return () => { gear.removeEventListener('toggle', onToggle); takeOut(); };
 }
@@ -423,7 +422,8 @@ function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
   // discovery leaves it out of the map, and a pinned value OUTSIDE the offered set (e.g. toc-depth=9) gets a one-off option rather than the
   // select silently showing "Default" over a real pin — see-what-you-set holds in both directions. Writes:
   // the '' Default sentinel removes the kwarg; any other pick writes the value (editConfigKwarg,
-  // last-carrier semantics). theme-variant keeps its #443 extra: the root re-stamp the preview needs.
+  // into the <config> whose setting stands, the first; Default takes it out of every one). theme-variant keeps its #443
+  // extra: the root re-stamp the preview needs.
   for (const spec of gearControlSpecs()) {
     const sel = panel.querySelector(`select[data-doc="${spec.key}"]`);
     if (!sel) continue;

@@ -91,8 +91,10 @@ export function buildStrictOffProcessor(mode) {
 
 /**
  * Resolve the strict mode for a document: the render option wins over an
- * in-document `<config strict-mode=…>` (scanned anywhere in the tree, last wins),
- * defaulting to 'off'. Mirrors note-position's option ?? config ?? default.
+ * in-document `<config strict-mode=…>` (scanned anywhere in the tree, in reading order), defaulting to 'off'.
+ * Mirrors note-position's option ?? config ?? default. It chooses how the source is read, so it is read here, from the
+ * parse tree, before config discovery; it follows the rule config discovery follows (master-document.md, §<config>: a
+ * setting written twice, the first stands; a word that is no setting sets nothing).
  *
  * @param {import('mdast').Root} tree - the (default, registers-on) parsed tree
  * @param {string|undefined} option - the `strictMode` render option, if any
@@ -100,20 +102,20 @@ export function buildStrictOffProcessor(mode) {
  */
 export function detectStrictMode(tree, option) {
   if (VALID_MODES.has(option)) return option;
-  let mode = 'off';
+  let mode = null;
   (function scan(nodes) {
     for (const node of nodes ?? []) {
       if (isEnscribeTag(node, 'config') && node.kwargs?.['strict-mode'] != null) {
-        // Document order: a later <config> wins. A word that is not a mode is no setting (#529), as
-        // config discovery warns ("the default applies"): like a later entry, it puts the mode back to off.
+        // Reading order: the first mode stands, as config discovery keeps it. A word that is not a mode is no setting
+        // (#529), as config discovery warns: it sets nothing, and puts nothing back.
         const written = node.kwargs['strict-mode'];
-        mode = VALID_MODES.has(written) ? written : 'off';
+        if (mode === null && VALID_MODES.has(written)) mode = written;
       }
       if (Array.isArray(node.children)) scan(node.children);
       if (isEnscribeTag(node) && Array.isArray(node.content) && !node.isOpaqueContent) scan(node.content);
     }
   })(tree.children ?? []);
-  return mode;
+  return mode ?? 'off';
 }
 
 /**

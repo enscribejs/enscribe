@@ -61,7 +61,8 @@ export async function run() {
   {
     const bad = read({ 'main.emd': `<meta type=article title="T" />\n\n<config toc=yes />\n\n<config +toc />\n\n${BODY}` });
     assert.equal(bad.settings.get('toc'), true, 'the first setting is the later, good one');
-    assert.equal(twice(bad.messages).length, 0, 'a bad value is said as bad, not as set twice');
+    assert.equal(twice(bad.messages).length, 0, 'a bad value is not said as set twice');
+    assert.equal(bad.messages.filter((m) => `${m.source}:${m.ruleId}` === 'config:invalid-value').length, 1, 'it is said as bad');
     const kept = read({ 'main.emd': `<meta type=article title="T" />\n\n<config +toc />\n\n<config toc=yes />\n\n${BODY}` });
     assert.equal(kept.settings.get('toc'), true, 'a later bad value does not unset the first');
     console.log('PASS: a value that is no setting sets nothing, and unsets nothing');
@@ -76,6 +77,27 @@ export async function run() {
     passed++;
   }
 
-  console.log(`setting-twice: ${passed}/5 passed`);
-  assert.equal(passed, 5, 'every case ran');
+  // 6. strict-mode, which chooses how the source is read (read from the parse tree before the run): the first mode
+  // stands too, and a word that is no mode sets nothing.
+  {
+    const sigilThenCanonical = read({ 'main.emd': `<meta type=article title="T" />\n\n<config strict-mode=sigil />\n\n<config strict-mode=canonical />\n\n${BODY}` });
+    assert.ok(/<h2>Reeds<\/h2>/.test(sigilThenCanonical.html), 'read in sigil: the sign heading is a heading (canonical would show it as typed)');
+    assert.equal(sigilThenCanonical.settings.get('strict-mode'), 'sigil', 'and the map agrees');
+    const thenBad = read({ 'main.emd': `<meta type=article title="T" />\n\n<config strict-mode=sigil />\n\n<config strict-mode=Sigil />\n\nSome *stars*.\n` });
+    assert.ok(!/<i>stars<\/i>/.test(thenBad.html), 'a later word that is no mode leaves sigil standing: the stars are not read');
+    console.log('PASS: strict-mode set twice: the first mode stands, in the reading and in the settings');
+    passed++;
+  }
+
+  // 7. A <config> inside <meta> comes first in reading order, before one after the <meta>.
+  {
+    const { settings, messages } = read({ 'main.emd': `<meta type=article>\n<title | T>\n<config +number-sections />\n</meta>\n\n<config -number-sections />\n\n${BODY}` });
+    assert.equal(settings.get('number-sections'), true, "the <meta>'s stands");
+    assert.equal(twice(messages).length, 1);
+    console.log('PASS: a <config> inside <meta> is first in reading order');
+    passed++;
+  }
+
+  console.log(`setting-twice: ${passed}/7 passed`);
+  assert.equal(passed, 7, 'every case ran');
 }

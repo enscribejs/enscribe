@@ -31,7 +31,7 @@ import { chapterListDepth, readTocConfig } from '../interpreter/lib/toc.js';
 import { slugifyPage, titleName, tooLongForAName, uniqueId } from '../interpreter/lib/slugs.js';
 import { addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../interpreter/lib/section-kinds.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
-import { readSettingBool, settingAt } from '../interpreter/lib/config-helpers.js';
+import { readSettingBool } from '../interpreter/lib/config-helpers.js';
 import { bookPartType } from '../interpreter/plugins/book-structuring.js';
 import { BOOK_REGIONS, bookPartsInOrder } from '../interpreter/lib/book-regions.js';
 import { isReferencesPart } from '../interpreter/lib/back-matter.js';
@@ -318,20 +318,3 @@ export function resolveBookContentsConfig(file) {
   return cfg;
 }
 
-/**
- * Resolve the book's document-tier light/dark DEFAULT — the `<config theme-variant=…>` on the book
- * master (#398/#431). A book has ONE config scope (unlike a website's per-page documents), so the
- * authored variant is the single default for every chapter page. Sibling of resolveBookNavConfig /
- * resolveBookContentsConfig: the book's config reads live together here. Returns the validated pin
- * ('light'/'dark') the separate-pages pageShell stamps on <html>, or undefined for auto/absent/invalid
- * (the OS follows via prefers-color-scheme) — the same light/dark-only gate the render path's
- * configThemeVariant applies. config-discovery already warned on an invalid value at the gate; this
- * just does not stamp it. The reader-tier switch overrides locally on top, unchanged.
- *
- * @param {object} file - the run's file, whose settings settingAt reads
- * @returns {'light'|'dark'|undefined}
- */
-export function resolveBookThemeVariant(file) {
-  const v = settingAt(file, 'theme-variant');
-  return v === 'light' || v === 'dark' ? v : undefined;
-}

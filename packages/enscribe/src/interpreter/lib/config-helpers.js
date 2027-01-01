@@ -22,6 +22,19 @@ export function settingAt(file, key, at) {
 }
 
 /**
+ * The light or dark a document pins (`theme-variant`), through the one reader: `light` or `dark`, else undefined, which
+ * leaves the reader's system in charge (auto). The one rule for every page that stamps it (a page, a book's pages, the
+ * live editor's preview).
+ *
+ * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file
+ * @returns {'light'|'dark'|undefined}
+ */
+export function readThemeVariant(file) {
+  const variant = settingAt(file, 'theme-variant');
+  return variant === 'light' || variant === 'dark' ? variant : undefined;
+}
+
+/**
  * An on/off setting (a switch) where it governs (settingAt): `true` or `false` as the document gives it (the gate gives a
  * switch in that one form), else `defaultValue`.
  *

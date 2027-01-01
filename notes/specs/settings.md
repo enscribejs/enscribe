@@ -95,7 +95,9 @@ There are exactly two places a person changes display settings, and they are dif
 - **How it applies:** the control **rewrites the edited document's `<config>` tag** — the change is
   visible in the source pane (see-what-you-set), and the edit preview reflects it. Picking a
   control's **Default** removes the kwarg (the document falls back to its documented default); any
-  other pick writes the explicit value. A switch may be written with its sign (`+toc`, `-toc`) as well as `toc=true`, and
+  other pick writes the explicit value. Where two `<config>` tags carry the setting, the one that stands is the first
+  whose value is a setting (`master-document.md`, §`<config>`), so a pick is written there, and **Default** takes the
+  setting out of every `<config>` that carries it, so that no later one comes to stand. A switch may be written with its sign (`+toc`, `-toc`) as well as `toc=true`, and
   the sign wins over `=` (`shorthand-syntax.md`, "Boolean argument naming"), so the rewrite takes out every form of the
   setting the `<config>` holds, a bare `toc` included, and writes the one value, with its sign (#977).
   The rewrite finds each form where the parse found it, and keeps no pattern of its own for where a value ends

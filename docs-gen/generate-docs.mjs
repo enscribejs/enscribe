@@ -61,7 +61,7 @@ import { linkIssues } from './issue-links.mjs';
 import { upgradePage } from './upgrade-page.mjs';
 import { rewriteSource } from '../packages/cli/src/cli.js';
 import { buildDocumentPipeline } from '../packages/cli/src/render-document.js';
-import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
+import { settingAt } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { rootNames } from '../packages/enscribe/src/elements/read-elements.js';
 import { VFile } from 'vfile';
 import { readFileSync } from 'node:fs';
@@ -563,7 +563,7 @@ function siteRepository() {
   const proc = buildDocumentPipeline({ assetsDir: DOCS });
   const file = new VFile({ path: 'index.emd', value: source });
   proc.runSync(proc.parse(source), file);
-  const repo = file.data?.[ENSCRIBE_CONFIG]?.get?.('repo');
+  const repo = settingAt(file, 'repo');
   if (!repo) throw new Error('[docs-gen] What translates: the website master (docs-source/index.emd) holds no <config repo=…>, so the issue numbers the page prints cannot link to their issues');
   return String(repo).replace(/\/+$/, '');
 }

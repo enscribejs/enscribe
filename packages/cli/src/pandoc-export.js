@@ -1561,6 +1561,8 @@ function keepAddress(link, at) {
 function tableCells(n, rendered, at) {
   if (n._parsedCells) return { carried: n._parsedCells };
   const copy = structuredClone({ ...rendered, _parsedCells: undefined, _htmlTable: undefined });
+  // The run's settings, which the table's reader asks through the one reader (settingAt, `parse-data-tables`): today the
+  // document's map. A place built later for the command line's options (command-line-wins) is carried here too.
   enscribeTableCellParse({ assetsDir: at.doc.folder })({ type: 'root', children: [copy] }, { data: { [ENSCRIBE_CONFIG]: at.doc.file.data[ENSCRIBE_CONFIG], [ENSCRIBE_ASSETS]: at.doc.assets, [ENSCRIBE_STRICT_MODE]: at.doc.strictMode } });
   return { carried: copy._parsedCells ?? null, grid: copy._htmlTable ?? null };
 }

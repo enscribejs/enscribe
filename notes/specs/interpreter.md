@@ -522,13 +522,13 @@ unusable value (`strict-mode=tue`, `toc-depth=three`, `number-sections=yes`)
 emits one `config:invalid-value` warning through the #402 diagnostics seam —
 naming the key, the offending value, and the accepted values, anchored at the
 authored position — and **does not enter the map** (#529, ruled 2026-12-18): like a
-retired word, it is no setting, and like any later entry of the same key it replaces an
-earlier one, so the key is unset. Every reader then applies its own default, which is
+retired word, it is no setting: it sets nothing and unsets nothing, so an earlier setting of
+the key stands, and where there is none every reader applies its own default, which is
 what the warning says ("the default applies"): a reader of a key this gate checks is only
 ever given a value its key accepts. (`strict-mode` is the one setting read before the map
 exists, from the `<config>` tag itself, since it chooses how the source is read. Its reader
-follows the same rule: a word that is not a mode is no setting, so, like a later entry, it
-puts the mode back to its default, `off`.) No page warning is shown,
+follows the same rule: a word that is not a mode is no setting, so it sets nothing and puts nothing
+back, and of two modes the first stands.) No page warning is shown,
 as for every bad setting (`principles.md`, "Always both channels"), and the build never
 stops. (Before #529, the warned value stayed in the map, and the shared reader of a switch
 took any word but `false` as `true`, against the warning.)

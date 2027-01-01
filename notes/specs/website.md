@@ -68,9 +68,10 @@ accepted in reply 70 to session 42). A read:
    messages are its page's, said once (#1082, #1104). The run writes the main file's name into its places,
    so a message about it names the main file at its line (#974; `master-document.md`, "Each place says its
    file");
-4. runs the page once, with the data it is given before the run: none in Phase 1; in Phase 2 the
+4. runs the page once, with the data it is given before the run: in Phase 2 the
    read-through seed, the page-link resolver, the site's places and the places the site's links name
-   on the page (#915), its look, the page's place, and the files the command fetched;
+   on the page (#915), the page's place, and the files the command fetched; in both, the website's main file's
+   settings (`master-document.md`, "A website's settings reach its pages");
 5. tells its reader what the run asked for and did not have. A Phase 1 read, given no file the command
    fetched, tells it nothing: the page's Phase 2 read asks for the file, reads it and notes it.
 
@@ -163,8 +164,9 @@ one fixed word.
 (§The composition model). The fixed name and the title are those the run's title-block step records
 (`file.data.enscribeSlug`, `file.data.enscribeTitle`; `pipeline-contract.md`, row 1.6), read by where they stand: a
 `<meta slug=…>` shown in a code block or a code span is the page's words, not its name, and a figure's or a box's
-title is not the page's (#1117, #1118). A run follows an include at the top and reads on past a tag left open, so a
-page's name follows the title the page shows, as its tab does. Then one function, `settlePageNames`
+title is not the page's (#1117, #1118). A run reads on past a tag left open, so a page's name follows the title the
+page shows, as its tab does; a `<title>` an include brings to the page's top stands outside its `<meta>`, and is no title
+(`title.md`, "A title is written in one place"). Then one function, `settlePageNames`
 (`master-document/live-website.js`), names every page in the menu's order, for the built site and the live site
 alike, and asks `nameWhereNeeded` for each name; the first phase then keeps what each run holds under those names. A
 page written in the menu, and a page that cannot be read, is named by its label: it has no run that gives a name. No

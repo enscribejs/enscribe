@@ -6,8 +6,9 @@
 // written inside the main file, and one that is not there.
 //
 // And pages that are read in a way of their own: in strict mode (one file, several files, a book), one that sets its own
-// light or dark, one with a file missing, a book written wholly in its main file. The main file sets `wide`, which each
-// page takes from the site (page-columns.md, "The text's width"), so the page an editor draws keeps the site's look.
+// light or dark, one with a file missing, a book written wholly in its main file. The main file sets `wide` and
+// `number-sections`, which each page takes from the site (master-document.md, "A website's settings reach its pages"),
+// so the page an editor draws keeps the site's settings, its look among them.
 //
 //   (1) `<config +editable />` decides: with it, each page that has a source of its own has the control, and the
 //       source beside it; without it, nothing of an editor is in the site (#726).
@@ -120,7 +121,7 @@ const told = (html) => { const m = /<script data-enscribe-page-editor>[\s\S]*?\)
 export async function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-editable-'));
   try {
-    const site = writeSite(join(dir, 'src'), '+editable +wide');
+    const site = writeSite(join(dir, 'src'), '+editable +wide +number-sections');
     const built = build(site);
 
     // ── (1) which pages have the control, and what is published for them ───────────────────────────────
@@ -234,18 +235,20 @@ export async function run_tests() {
     // ── The words of a file that could not be read, without the author's folders (#574) ─────────────────
     assert.deepEqual(JSON.parse(built.files.get(`lacks.${SOURCE}`)).files['gone.bib'], { error: 'file not found' });
 
-    // ── The author picks light or dark in the gear, and sees it ────────────────────────────────────────
+    // ── The gear of a page of a website: light or dark is the website's, so it has no control for it ────
+    // (settings.md, "While editing"); the page's own theme has one, and a choice there is shown at once.
     await inPage(built.pages.get('own.html'), 'own.html', async (document) => {
       let text;
       await editBuiltPage({ page: told(built.pages.get('own.html')), source: JSON.parse(built.files.get('own.enscribe-source.json')), references, mode: 'edit',
         editorFactory: async () => ({ mount(el, { value, onChange }) { text = value; return { setValue(next) { text = next; onChange(next); } }; } }) });
       const gear = document.querySelector('details.enscribe-shell-settings');
       gear.open = true; await new Promise((r) => setTimeout(r, 5));
-      const pick = gear.querySelector('select[data-doc="theme-variant"]');
-      assert.equal(pick.value, 'dark', 'the gear shows what the source says');
-      pick.value = 'light'; pick.dispatchEvent(new document.defaultView.Event('change'));
-      assert.ok(text.includes('theme-variant=light'));
-      assert.equal(document.documentElement.getAttribute('data-theme-variant'), 'light', 'a choice is shown at once');
+      assert.equal(gear.querySelector('select[data-doc="theme-variant"]'), null, 'a page of a website has no light-or-dark control');
+      assert.equal(document.documentElement.getAttribute('data-theme-variant'), null, 'the page keeps the site\'s light or dark, not its own');
+      const pick = gear.querySelector('select[data-doc="theme"]');
+      assert.equal(pick.value, 'tufte', 'the gear shows what the source says');
+      pick.value = 'modern'; pick.dispatchEvent(new document.defaultView.Event('change'));
+      assert.ok(text.includes('theme=modern'), 'a choice is written in the source');
     });
 
     // ── A book's chapter keeps its address when its title changes ──────────────────────────────────────

@@ -60,7 +60,8 @@ function popTo(dom, search) {
   dom.window.dispatchEvent(new dom.window.Event('popstate'));
 }
 
-// What a site's build gives a copy of its page `paper` (references.json's shape): its pages and targets, its look.
+// What a site's build gives a copy of its page `paper` (references.json's shape): its pages and targets, and the settings
+// of its main file (none here).
 const SITE = {
   slug: 'paper', base: 'https://example.org/site/', folder: '',
   references: {
@@ -69,7 +70,7 @@ const SITE = {
     places: { paper: {}, about: { 'fig:heron': { owner: 'about', kind: 'id' } } },
     linked: {},
   },
-  look: { theme: null, variant: null },
+  settings: {},
 };
 
 export async function run() {

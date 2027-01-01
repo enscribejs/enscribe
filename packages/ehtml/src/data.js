@@ -606,7 +606,7 @@ const _article = Object.freeze({
         },
       ],
     },
-    "title_extraction": true,
+    "title_extraction": false,
     "jats_counterpart": {
       "element": "article",
       "notes": "JATS <article> wraps <front>, <body>, and <back>. Enscribe uses\n<article-front>, <article-body>, <article-back> as parallel custom\nelements. The mapping is direct. JATS's article-type attribute (with\nvalues like research-article, review-article, editorial, etc.) is\nnot currently set by enscribe — sub-classification within the\narticle category is deferred until a JATS-export slice needs it.\n",
@@ -616,11 +616,6 @@ const _article = Object.freeze({
         "source": "<meta type=article>\n  <title | The Effect of Elephants on Climate>\n  <author | Jane Goodall>\n  <date | 2024-03-15>\n</meta>\n\n<section | Introduction>\nThe paper begins here.\n\n<section | Conclusion>\nThe paper concludes here.\n",
         "ehtml": "<article>\n  <article-front>\n    <title-block data-document-type=\"article\">\n      <article-title><h1>The Effect of Elephants on Climate</h1></article-title>\n      <author><name>Jane Goodall</name></author>\n      <date>2024-03-15</date>\n    </title-block>\n  </article-front>\n  <article-body>\n    <section>\n      <section-title><h2>Introduction</h2></section-title>\n      <p>The paper begins here.</p>\n    </section>\n    <section>\n      <section-title><h2>Conclusion</h2></section-title>\n      <p>The paper concludes here.</p>\n    </section>\n  </article-body>\n</article>\n",
         "notes": "Typical authoring path: <meta type=article> at the top with no\n<article> wrapper. The structural plugin generates the <article>\ncontainer and the three region wrappers. <title> in <meta> is\npromoted to <article-title>; <meta> itself survives inside\n<article-front>.\n",
-      },
-      {
-        "source": "<article | The Effect of Elephants on Climate>\n<meta>\n  <author | Jane Goodall>\n</meta>\n\n<section | Introduction>\nThe paper begins here.\n",
-        "ehtml": "<article>\n  <article-front>\n    <title-block>\n      <article-title><h1>The Effect of Elephants on Climate</h1></article-title>\n      <author><name>Jane Goodall</name></author>\n    </title-block>\n  </article-front>\n  <article-body>\n    <section>\n      <section-title><h2>Introduction</h2></section-title>\n      <p>The paper begins here.</p>\n    </section>\n  </article-body>\n</article>\n",
-        "notes": "Explicit-form escape hatch: <article | Title>. The structural plugin\nrespects the explicit wrapper. Pipe content from <article> becomes\n<article-title>, placed as the first child of <meta> (creating\n<meta> if absent, or appending if present).\n",
       },
       {
         "source": "<section | Introduction>\nThe introduction.\n\n<section | Conclusion>\nThe conclusion.\n",
@@ -633,7 +628,7 @@ const _article = Object.freeze({
       {
         "name": "enscribeArticleStructuring",
         "runs_before": "enscribeInterpreter",
-        "purpose": "Reads <meta type=article> (or <meta> with no type, defaulting to\narticle) and generates the <article> wrapper plus\n<article-front>/<article-body>/<article-back> regions. Promotes\n<title>/<subtitle> in <meta> to <article-title>/<article-subtitle>.\nHonors explicit <article> if the author wrote it. See\nnotes/specs/pipeline.md for the full pipeline.\n",
+        "purpose": "Reads <meta type=article> (or <meta> with no type, defaulting to\narticle) and generates the <article> wrapper plus\n<article-front>/<article-body>/<article-back> regions. Promotes\n<title>/<subtitle> in <meta> to <article-title>/<article-subtitle>.\nAn <article> the author writes is shown as typed before it runs\n(title-block.js). See notes/specs/pipeline.md for the full pipeline.\n",
       },
     ],
     "_sourceFile": "article.md",
@@ -1512,6 +1507,10 @@ const _book_part = Object.freeze({
         },
       },
       "kwargs": {
+        "src": {
+          "summary": "The file that holds the part's words, read into the document where the tag stands (master-document.md).",
+          "notes": "A part kept in its own file: `<chapter src=chapter_1.emd />` or `<section src=section_1.emd | Title>`.\nThe assembler reads the file and splices its words in before the engine runs, so no page carries the\nsetting; `enscribe lift` and `lower`, which read a file alone, keep it as written. The elements that\ncan name a file are exactly the structural ones (master-document.md, \"Structure\").\n",
+        },
         "type": {
           "summary": "The kind of part, such as a chapter or an appendix; writing `<chapter>`, `<appendix>` and the like sets it.",
           "maps_to": {
@@ -1930,7 +1929,7 @@ const _book = Object.freeze({
         },
       ],
     },
-    "title_extraction": true,
+    "title_extraction": false,
     "jats_counterpart": {
       "element": "book",
       "notes": "JATS <book> wraps <book-front>, <book-body>, and <book-back>. Enscribe's\nstructural elements map directly. JATS uses <book-part> recursively for\nall major divisions discriminated by the book-part-type attribute.\nJATS's book-type attribute (with values like monograph, edited-volume,\ntextbook, etc.) is not currently set by enscribe — sub-classification\nwithin the book category is deferred until a JATS-export slice needs it.\n",
@@ -1951,7 +1950,7 @@ const _book = Object.freeze({
       {
         "name": "enscribeBookStructuring",
         "runs_before": "enscribeInterpreter",
-        "purpose": "Reads <meta type=book> and generates the <book> wrapper plus\n<book-front>/<book-body>/<book-back> regions. Promotes\n<title>/<subtitle> in <meta> to <book-title>/<book-subtitle>.\nExpands book-part shorthands (<chapter>, <part>, <appendix>, etc.)\nto <book-part book-part-type=\"...\">. Honors explicit <book> if\nthe author wrote it. See notes/specs/pipeline.md for the full pipeline.\n",
+        "purpose": "Reads <meta type=book> and generates the <book> wrapper plus\n<book-front>/<book-body>/<book-back> regions. Promotes\n<title>/<subtitle> in <meta> to <book-title>/<book-subtitle>.\nExpands book-part shorthands (<chapter>, <part>, <appendix>, etc.)\nto <book-part book-part-type=\"...\">. A <book> the author writes is\nshown as typed before it runs (title-block.js). See\nnotes/specs/pipeline.md for the full pipeline.\n",
       },
     ],
     "_sourceFile": "book.md",
@@ -5076,7 +5075,7 @@ const _meta = Object.freeze({
           "summary": "The document's title; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "title",
-          "notes": "The document's title; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). `title=\"On the $L^2$ norm\"` is read\nas the same words in a <title> child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"), and the structuring makes the\nchild the document's own title (<article-title>, <book-title>). Its plain\nwords name the browser's tab.\n",
+          "notes": "The document's title; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). `title=\"On the $L^2$ norm\"` is read\nas the same words in a <title> child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"), and the structuring makes the\nchild the document's own title (<article-title>, <book-title>). Its plain\nwords name the browser's tab. It goes (Ariel, 31 December 2026: \"Yes\" to\nwriting a title always as a <title> tag): it is accepted until the\nvocabulary's field for retired spellings takes it.\n",
         },
         "subtitle": {
           "summary": "The document's subtitle; like the text, it can hold mathematics, links and citations.",
@@ -5096,7 +5095,7 @@ const _meta = Object.freeze({
             "website",
           ],
           "default": "article",
-          "notes": "Declares the document class. Resolved ONCE before structuring by\nenscribeDocTypeResolve: the value is validated against this set, stored on\nfile.data, and an explicitly-set unknown type (a typo, an unbuilt class) is\nreported with a non-fatal diagnostic and falls back to \"article\"\n(always-renders). The structural plugins (enscribeArticleStructuring /\nenscribeBookStructuring) read the resolved class to decide which eHTML\nwrapper to generate around the document:\ntype=article → <article> with <article-front>/<article-body>/<article-back>;\ntype=book → <book> with <book-front>/<book-body>/<book-back>;\ntype=book-part → <book-part> containing <meta> and body content directly\n(no nested front/body/back wrappers).\ntype=website → no eHTML wrapper; enscribeWebsiteStructuring builds a nav\nmodel on file.data from the master's <nav> (#246). HTML render only — no\nJATS/BITS (a site is not a scholarly document).\nDefault is \"article\" — the most common case. An absent type kwarg is the\nnormal article case: silent default, no diagnostic.\n",
+          "notes": "Declares the document class. Resolved ONCE before structuring by\nenscribeDocTypeResolve: the value is validated against this set, stored on\nfile.data, and an explicitly-set unknown type (a typo, an unbuilt class) is\nreported with a non-fatal diagnostic and falls back to \"article\"\n(always-renders). The structural plugins (enscribeArticleStructuring /\nenscribeBookStructuring) read the resolved class to decide which eHTML\nwrapper to generate around the document:\ntype=article → <article> with <article-front>/<article-body>/<article-back>;\ntype=book → <book> with <book-front>/<book-body>/<book-back>;\ntype=book-part → <book-part> containing <meta> and body content directly\n(no nested front/body/back wrappers).\ntype=website → no eHTML wrapper; enscribeWebsiteStructuring builds a nav\nmodel on file.data from the master's <nav> (#246). HTML render only — no\nJATS/BITS (a site is not a scholarly document).\nDefault is \"article\" — the most common case. An absent type kwarg is the\nnormal article case: silent default, no diagnostic.\nThe kind may be written as the first word of <meta>, as <table csv> is\nwritten (Ariel, 31 December 2026): <meta book> is <meta type=book>, and\n<meta article>, <meta book-part> and <meta website> are the others. Both\nstand. A first word that is no kind is said as an unknown type=\nis. The gate reads the word as type=, so every step after it reads\ntype=, and `enscribe lift` writes type=.\n",
         },
         "book-part-type": {
           "summary": "The kind of book part a file written with `type=book-part` is, such as a preface or an appendix; other documents leave it out.",
@@ -6425,6 +6424,10 @@ const _section = Object.freeze({
         },
       },
       "kwargs": {
+        "src": {
+          "summary": "The file that holds the part's words, read into the document where the tag stands (master-document.md).",
+          "notes": "A part kept in its own file: `<chapter src=chapter_1.emd />` or `<section src=section_1.emd | Title>`.\nThe assembler reads the file and splices its words in before the engine runs, so no page carries the\nsetting; `enscribe lift` and `lower`, which read a file alone, keep it as written. The elements that\ncan name a file are exactly the structural ones (master-document.md, \"Structure\").\n",
+        },
         "sec-type": {
           "summary": "The section's role in the paper, which the JATS export writes as the section's type.",
           "maps_to": {
@@ -6707,6 +6710,10 @@ const _sub_section = Object.freeze({
         },
       },
       "kwargs": {
+        "src": {
+          "summary": "The file that holds the part's words, read into the document where the tag stands (master-document.md).",
+          "notes": "A part kept in its own file: `<chapter src=chapter_1.emd />` or `<section src=section_1.emd | Title>`.\nThe assembler reads the file and splices its words in before the engine runs, so no page carries the\nsetting; `enscribe lift` and `lower`, which read a file alone, keep it as written. The elements that\ncan name a file are exactly the structural ones (master-document.md, \"Structure\").\n",
+        },
         "sec-type": {
           "summary": "The section's role in the paper, which the JATS export writes as the section's type.",
           "maps_to": {
@@ -6928,6 +6935,10 @@ const _sub_sub_section = Object.freeze({
         },
       },
       "kwargs": {
+        "src": {
+          "summary": "The file that holds the part's words, read into the document where the tag stands (master-document.md).",
+          "notes": "A part kept in its own file: `<chapter src=chapter_1.emd />` or `<section src=section_1.emd | Title>`.\nThe assembler reads the file and splices its words in before the engine runs, so no page carries the\nsetting; `enscribe lift` and `lower`, which read a file alone, keep it as written. The elements that\ncan name a file are exactly the structural ones (master-document.md, \"Structure\").\n",
+        },
         "sec-type": {
           "summary": "The section's role in the paper, which the JATS export writes as the section's type.",
           "maps_to": {
@@ -7745,8 +7756,8 @@ const _title = Object.freeze({
         "notes": "Inside <article>, <title> in <meta> becomes <article-title>.\n",
       },
       {
-        "source": "<book>\n  <meta>\n    <title | A Comprehensive Guide>\n  </meta>\n</book>\n",
-        "ehtml": "<book><title-block><title>A Comprehensive Guide</title></title-block></book>",
+        "source": "<meta type=book>\n  <title | A Comprehensive Guide>\n</meta>\n",
+        "ehtml": "<book><book-front><title-block data-document-type=\"book\"><book-title><h1>A Comprehensive Guide</h1></book-title></title-block></book-front></book>",
         "notes": "Inside <book>, <title> in <meta> becomes <book-title>.\n",
       },
       {

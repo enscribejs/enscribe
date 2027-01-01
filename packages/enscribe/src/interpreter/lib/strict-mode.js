@@ -33,7 +33,7 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import { languageParser } from './content-model.js';
 import { isEnscribeTag } from '../../core/tag.js';
-import { ENSCRIBE_STRICT_MODE, ENSCRIBE_STRICT_ASSEMBLED } from '../../core/file-data-keys.js';
+import { ENSCRIBE_STRICT_MODE, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_SITE_SETTINGS } from '../../core/file-data-keys.js';
 import { hasMasterSrcEntries } from '../../master-document/assemble.js';
 import { markdownFormsIn, tipOfMark } from './markdown-finder.js';
 
@@ -91,16 +91,18 @@ export function buildStrictOffProcessor(mode) {
 
 /**
  * Resolve the strict mode for a document: the render option wins over an
- * in-document `<config strict-mode=…>` (scanned anywhere in the tree, in reading order), defaulting to 'off'.
- * Mirrors note-position's option ?? config ?? default. It chooses how the source is read, so it is read here, from the
- * parse tree, before config discovery; it follows the rule config discovery follows (master-document.md, §<config>: a
- * setting written twice, the first stands; a word that is no setting sets nothing).
+ * in-document `<config strict-mode=…>` (scanned anywhere in the tree, in reading order), then, on a page of a website,
+ * its website's mode (`outer`), defaulting to 'off'. It chooses how the source is read, so it is read here, from the
+ * parse tree, before config discovery; it follows the rules config discovery and the one reader of settings follow
+ * (master-document.md, §<config>: a setting written twice, the first stands; a word that is no setting sets nothing; a
+ * page's own setting, else its website's).
  *
  * @param {import('mdast').Root} tree - the (default, registers-on) parsed tree
  * @param {string|undefined} option - the `strictMode` render option, if any
+ * @param {Map<string, *>|null|undefined} [outer] - on a page of a website, its website's settings (ENSCRIBE_SITE_SETTINGS)
  * @returns {'off'|'sigil'|'canonical'}
  */
-export function detectStrictMode(tree, option) {
+export function detectStrictMode(tree, option, outer) {
   if (VALID_MODES.has(option)) return option;
   let mode = null;
   (function scan(nodes) {
@@ -115,7 +117,8 @@ export function detectStrictMode(tree, option) {
       if (isEnscribeTag(node) && Array.isArray(node.content) && !node.isOpaqueContent) scan(node.content);
     }
   })(tree.children ?? []);
-  return mode ?? 'off';
+  const website = outer?.get?.('strict-mode');
+  return mode ?? (VALID_MODES.has(website) ? website : 'off');
 }
 
 /**
@@ -128,9 +131,12 @@ export function detectStrictMode(tree, option) {
  * flagged by the assembler (never a silent override) — the master governs.
  *
  * `dataBag` (a VFile's `.data`, or a website page's data seed) is stamped with the resolved mode when
- * strict, so resolveStrictMode records it without reparsing. Omit it to just get `{ mode, parse }` and seed the
+ * strict, so resolveStrictMode records it without reparsing. `outer`: on a page of a website, its website's settings,
+ * whose mode holds where the page has none (master-document.md, "A website's settings reach its pages"); by default the
+ * ones the data bag holds (a page's run data), as readPage gives it. Omit it to just get `{ mode, parse }` and seed the
  * render's data bag yourself. Every multi-file document is put together through it, by the command and in the
- * browser, and every page of a built website is read through it (readPage). Its `parse` recovers each file it reads
+ * browser, and every page of a website that has a file of its own is read through it (readPage; a page written in the menu is
+ * read in the main file's mode, which resolveStrictMode records). Its `parse` recovers each file it reads
  * with that file's own text (#1100).
  *
  * Its `parse` takes, beside the text, the tags whose words the text is (`holders`, outermost first; none for a file): the
@@ -139,8 +145,8 @@ export function detectStrictMode(tree, option) {
  *
  * @returns {{ mode: string, parse: (source: string, holders?: string[]) => import('mdast').Root }}
  */
-export function resolveAssemblyStrict(proc, masterTree, option, dataBag) {
-  const mode = detectStrictMode(masterTree, option);
+export function resolveAssemblyStrict(proc, masterTree, option, dataBag, outer = dataBag?.[ENSCRIBE_SITE_SETTINGS]) {
+  const mode = detectStrictMode(masterTree, option, outer);
   // Each file is recovered with its own text as it is read, before it is put together with the others
   // (shorthand-syntax.md, "A tag that a blank line ends"; the pipeline keeps the one recovery, `enscribeRecoverText`).
   // A pipeline keeps it once its plugins have run: a book's pipeline may not have read anything yet.
@@ -169,11 +175,12 @@ export function resolveAssemblyStrict(proc, masterTree, option, dataBag) {
  * `enscribe lift` path (liftToCanonicalMdast) uses the returned tree and builds its own
  * inner processor.
  *
+ * @param {Map<string, *>|null|undefined} [outer] - on a page of a website, its website's settings (detectStrictMode)
  * @returns {{ mode: string, reparsedTree: (import('mdast').Root|null) }} reparsedTree is
  *   null for mode 'off' (no reparse — the default single parse stands).
  */
-export function applyStrictModeReparse(tree, source, option, sigilProcessor, canonicalProcessor) {
-  const mode = detectStrictMode(tree, option);
+export function applyStrictModeReparse(tree, source, option, sigilProcessor, canonicalProcessor, outer) {
+  const mode = detectStrictMode(tree, option, outer);
   if (mode === 'off') return { mode, reparsedTree: null };
   const offProcessor = mode === 'canonical' ? canonicalProcessor : sigilProcessor;
   return { mode, reparsedTree: offProcessor.parse(source) };
@@ -206,7 +213,9 @@ export function resolveStrictMode({ sigilProcessor, canonicalProcessor, option }
       return;
     }
     const source = typeof file?.value === 'string' ? file.value : String(file?.value ?? '');
-    const { mode, reparsedTree } = applyStrictModeReparse(tree, source, option, sigilProcessor, canonicalProcessor);
+    // On a page of a website, its website's mode where the page has none: a page written in the website's menu, whose
+    // words the main file's reading read in that mode, is recorded in it.
+    const { mode, reparsedTree } = applyStrictModeReparse(tree, source, option, sigilProcessor, canonicalProcessor, file?.data?.[ENSCRIBE_SITE_SETTINGS]);
     // A SINGLE-SOURCE document (a plain render, or a single-file book/website whose chapters/pages are
     // authored inline) reparses faithfully — `file.value` is the whole document — and the swap proceeds.
     // A multi-file document never reaches here with a strict mode (it set STRICT_ASSEMBLED above); the

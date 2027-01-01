@@ -40,6 +40,7 @@
 // (createParserErrorHandlers; shorthand-syntax.md, "Error nodes"; #512): the page and the stream say the same mistake.
 
 import { counterpartTip } from '../../core/markdown-forms.js';
+import { isShownAsTyped } from '../../core/as-typed.js';
 
 /**
  * The words of a parse error, as its flag and its warning say them: one wording for both channels (#512).
@@ -91,6 +92,13 @@ function flag(tagName, text, node) {
   return el;
 }
 
+/** An opener left open, as typed: its characters, at its place. @param {object} node @returns {object} */
+function typedOpener(node) {
+  const text = { type: 'text', value: node.opener, data: { verbatim: true } };
+  if (node.position) text.position = node.position;
+  return text;
+}
+
 /**
  * The handlers of the parser's error nodes for one run (shorthand-syntax.md, "Error nodes"). Each draws the node's
  * flag. With the run's file, each also puts one warning on it, at the node's place and in the flag's words
@@ -113,6 +121,9 @@ export function createParserErrorHandlers({ file } = {}) {
       return flag('parse-error', `??parse: ${words}??`, node);
     },
     enscribeTagError(_state, node) {
+      // An opener left open that is shown as typed where it has no meaning (core/as-typed.js; an `<article #x>` written
+      // alone, title-block.js): its characters, as the author typed them; the step that marked it said why.
+      if (isShownAsTyped(node)) return typedOpener(node);
       const words = tagErrorWords(node);
       say(words, node, 'tag-error');
       return flag('tag-error', `??tag: ${words}??`, node);

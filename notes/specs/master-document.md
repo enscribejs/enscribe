@@ -62,14 +62,21 @@ The same `src` / pipe-title forms apply to every structural element the document
 
 The elements that can name a file are exactly the structural ones: the sections at every depth (`<section>`, `<sub-section>`, `<sub-sub-section>`) and every book part, in its short spelling (`<chapter>`, `<preface>`, `<appendix>`, …) and in its full one (`<book-part type=chapter src=…>`). The set is the union of the two lists the rest of the system already keeps, the section tags and the book-part shorthands, plus `book-part` itself; there is no third list. They name a file the same way in the master and in any file the master names, at any depth (§Transclusion).
 
-Title precedence: an inline pipe title wins over the child file's title. The child file's title is its `<meta>`'s, in
-either spelling: `title="…"`, or a `<title>` written inside it, as `enscribe lift` writes it
+Title precedence: an inline pipe title wins over the child file's title. The child file's title is its `<meta>`'s: a
+`<title>` written inside it, as `enscribe lift` writes it, or its `title="…"` while that spelling is accepted
 (`recursive-content-spec.md`, "Attributes that are content"; the attribute first, as there). The `<meta>`'s tags are read
 as a part's own metadata is (`interpreter.md`, "The title rule"): on lines of their own or several to a line, and a
-`<book-part-title>` there names the title as a `<title>` does. With no title in its `<meta>`, the file's title is the first
-`<title>` written at its top level, before its first part, as a document's is (`title.md`, "Semantic intent"); the
-assembler takes it out of the file's body with the `<meta>`. Either is read as the pipe's
-words are, so `title="On *Loxodonta*"` keeps its emphasis. If neither is present, the part has no title: it is an
+`<book-part-title>` there names the title as a `<title>` does. It is read as the pipe's words are, so `title="On
+*Loxodonta*"` keeps its emphasis. A title is written in one place (`title.md`, "A title is written in one place"; Ariel,
+31 December 2026):
+- where the entry titles the part and the file's `<meta>` titles it too, the entry's stands, and the file's title is shown
+  as typed at the top of the part; the run says so, at the file's `<meta>` (kind `assembly:second-title`). Before, the
+  file's title went with no word;
+- a `<title>` at the file's top level, outside its `<meta>`, is no title: it is shown as typed where it stands, and the run
+  says that a title goes in `<meta>` (kind `meta:title-outside`). Before, the file's first such `<title>` was its title
+  when its `<meta>` gave none.
+
+If neither the entry nor the file's `<meta>` gives a title, the part has no title: it is an
 untitled section or book part, as one written in the main file with no title is (`interpreter.md`, "The title rule"). Its
 number, where the document numbers it, stands alone; nothing stands in for its title, and nothing is said, since it is
 not a mistake (#587; Ariel, 11 December 2026: "Treat like any other"; 30 December 2026: "Allowed. It's what the author
@@ -880,21 +887,38 @@ Whitespace-separated keyword arguments; never renders. Holds the document's sett
 - The nearer place still wins across places: a tag's own setting over its document's (a note's `position`,
   `numbered`); a page of a website over the website's main file; the command line over the files.
 
+**A website's settings reach its pages** (reply 39-114: "Each page of a website is its own document, and the
+website's main file reaches its pages."). A page of a website has its own settings, and, for every setting it does not
+set, the website's main file's. `<config +number-sections />` in the main file numbers the sections of every page
+that does not say `-number-sections`. This holds for every setting, `strict-mode` and `quiet` included, in both passes
+of the site's build, on the built site and the live one, in the editor on a built page and in a one-file copy of a
+page. Every reading of a page is given the main file's settings (`ENSCRIBE_SITE_SETTINGS`): its runs (through
+`siteLinks` in `master-document/cross-page-links.js`, and in the first pass through the page's reading), a book's
+rebuild in the live editor, the editor's colours, and the list of files the live folder and a one-file copy hold
+(`build-live.js` `documentFiles`). *Not yet:* a file that a setting of the main file names (`citation-style=house.csl`)
+is looked for in each page's own folder, not in the main file's.
+
+Four settings hold for the whole website and for no smaller part: `sidebar`, `repo`, `editable` and `theme-variant`
+(their entries in the list of settings say so, `sitewide`). A page of a website that sets one is told, by the run
+warning `config:website-setting` at its tag, that the website's main file sets it; the page's value is not used.
+(Off a website, a document's own `theme-variant` holds, as before.)
+
 **Before the ruling** (31 December 2026, 16:26 to 16:35): the question was whether a `<config>` under a chapter's
 heading should hold for that chapter alone, as one in the chapter's own file might. Ariel: "Do we want/need to support
 differently-configured book chapters at this time? I can see a use case--where a book is a compilation. But at this
 time?" It is not needed now; the fault the design review found was the silence, which the run warning ends.
 
 One function answers every reader of a setting: `settingAt` (`packages/enscribe/src/interpreter/lib/config-helpers.js`),
-asked with the node the setting governs, and `readSettingBool` for a switch. The document is the one place it reads
-today; the nearer places (a tag's own setting, a website's main file for its pages, the command line) are asked there as
-they are built, so that no reader changes with them. No reader inside a run decides on its own where a setting comes
-from. *Not yet:* two readers still do: the website's look (`siteLook`, `pageLook` and `readWide`,
-`document-tokens.js` and `page-layout.js`) combines a website's settings with a page's, and the compiler's options
-win over the document by `resolveOption` (`interpreter/index.js`); each becomes a place `settingAt` asks. One reader
-reads the parse tree itself, by necessity: `strict-mode` chooses how the source is read, so `detectStrictMode`
-(`lib/strict-mode.js`) reads it before the run, by the same rule (the first mode stands). The settings gear writes
-into the `<config>` whose setting stands (`settings.md`, "How it applies").
+asked with the node the setting governs, and `readSettingBool` for a switch. It asks the document's own settings,
+then, on a page of a website, the website's main file's. The nearer places still to come (a tag's own setting, the
+command line) are asked there as they are built, so that no reader changes with them. No reader inside a run decides on
+its own where a setting comes from: a page's look (its theme and text width, in its head: `documentTokensCss`,
+`lib/document-tokens.js`) and its `wide` are read through it too. *Not yet:* the compiler's options win over the
+document by `resolveOption` (`interpreter/index.js`), which becomes a place `settingAt` asks. One reader reads the
+parse tree itself, by necessity: `strict-mode` chooses how the source is read, so `detectStrictMode`
+(`lib/strict-mode.js`) reads it before the run, by the same rule (the first mode stands), and on a page of a website
+takes the main file's mode where the page has none (`resolveAssemblyStrict`, the page's one reading). The settings
+gear writes into the `<config>` whose setting stands (`settings.md`, "How it applies").
 
 ## Outputs
 

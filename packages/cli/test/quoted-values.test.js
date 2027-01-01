@@ -148,13 +148,16 @@ export function run_tests() {
     'The line break in the setting `title` of `<a>` becomes a space.'];
   const gated = new VFile({ path: 'x.emd' });
   expect('the gate, a line break', '(a line break)', values(canonicalizeTree(imported(), gated)), ['line one line two', 'item one item two', 'line one line two']);
-  expect('the gate, said once for each value', '(a line break)', gated.messages.map((m) => [m.reason, m.ruleId]), LINES.map((l) => [l, 'line-break-in-value']));
+  // The messages of the rule under test: `k` is a setting made up for the test, which the gate also says it does not
+  // know (<aside> received unknown kwarg 'k'), as it says of any tag's.
+  const ofTheRule = (messages) => messages.filter((m) => m.ruleId === 'line-break-in-value');
+  expect('the gate, said once for each value', '(a line break)', ofTheRule(gated.messages).map((m) => [m.reason, m.ruleId]), LINES.map((l) => [l, 'line-break-in-value']));
   const tree = imported();
   const path = join(dirname(fileURLToPath(import.meta.url)), 'x.emd');
   const saved = new VFile({ path });
   let source = '';
   try { source = writeImported(structuredClone(tree), saved, null); } catch (e) { wrong.push(`the run, a line break: threw ${e.message}`); }
-  expect('the run, a line break', '(a line break)', saved.messages.map((m) => m.reason), LINES);
+  expect('the run, a line break', '(a line break)', ofTheRule(saved.messages).map((m) => m.reason), LINES);
   const page = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: dirname(path) }));
   expect('the read-back law, a line break in a value', '(a line break)', brokenLaws(tree, path, undefined, page, source), []);
   for (const line of wrong) console.error(`  QUOTED VALUE: ${line}`);

@@ -7,9 +7,6 @@
 // sidenotes.js; ensurePageLayout for a plain document). A book's page composer (composeBookBody in
 // assets/book-nav-asset.js) writes the same markup as text, with the same class names.
 
-import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_LOOK } from '../../core/file-data-keys.js';
-import { pageLook } from './document-tokens.js';
-
 /** The wrapper's classes: `enscribe-layout` names a layout, `enscribe-layout--columns` the page's columns. */
 export const PAGE_LAYOUT_CLASSES = ['enscribe-layout', 'enscribe-layout--columns'];
 
@@ -19,14 +16,6 @@ export const MARGIN_BOX_CLASS = 'enscribe-margin-box';
 /** The class of a page whose text also takes each margin nothing stands in (`<config wide>`; page-columns.md, "The
  *  text's width"). */
 export const WIDE_LAYOUT_CLASS = 'enscribe-layout--wide';
-
-/**
- * Whether the run's document has `wide` (page-columns.md, "The text's width"): its own `<config wide>` or `wide=false`
- * (an article's, or a book's main file's), else the look of the website it is a page of, else off; the page's look
- * decides it (document-tokens.js pageLook). The compiler and a book's page composer both read it here.
- * @param {object} file - the run's VFile
- */
-export const readWide = (file) => pageLook(file?.data?.[ENSCRIBE_SITE_LOOK], file?.data?.[ENSCRIBE_CONFIG]).wide === true;
 
 const el = (tagName, properties, children) => ({ type: 'element', tagName, properties, children });
 const hasClass = (node, cls) => {

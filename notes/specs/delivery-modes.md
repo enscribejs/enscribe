@@ -88,8 +88,9 @@ With it:
   fetched and run at once, after the page is shown; it then goes into the reader's state in one step. Files that cannot be had leave the page as it is, in View, and the status says so; the
   next press tries again. A page opened from a folder on the disk cannot fetch them, and the status says that.
 - **It is the one control and the one editor.** The page's own content moves beside the source, as it stands. A
-  changed page is rendered as a live website renders it, with the look the site's main file sets (its `wide`,
-  `page-columns.md`, "The text's width"), and its links are written as the built site's addresses.
+  changed page is rendered as a live website renders it, with the settings the site's main file sets (its `wide`,
+  `page-columns.md`, "The text's width"; `master-document.md`, "A website's settings reach its pages"), and its links
+  are written as the built site's addresses.
   So a change that is undone gives back the page as it was built, the words about a file that was not there
   included: both say the reason in plain words, with no folder of the author's computer (principles.md).
 - **A change stays in the browser tab (#469).** The tab's own storage holds one entry for each changed page, under the
@@ -594,9 +595,9 @@ instead of fetch) and forecloses the server.
   says where the site is published (`--site-url`: the folder its home page stands in), and every address the build
   writes uses it, the shared picture of the pages' link previews too; without it a copy cannot be made, and the
   pages name no shared picture (`website.md`, "Page head metadata": no default address, #727). The copy carries what the site holds of the page: the site's references (each page's place and each
-  target's, as the editor on a built page reads them) and its look (its theme, its light or dark, its text width and
-  `wide`), which the copy shows as the page does: the site's light or dark, and the page's own theme, text width and
-  `wide`, else the site's. It carries the menu's text after the page's item, and the site's footer with the files the
+  target's, as the editor on a built page reads them) and the settings of the site's main file, which the copy reads
+  the page with, as the site does: the site's light or dark, and every other setting the page's own, else the site's
+  (its theme, text width and `wide` among them). It carries the menu's text after the page's item, and the site's footer with the files the
   footer reads and shows (each under its name from the site's top), and shows both as the built page does: the
   menu's text at the page's end, the footer under the page, with the site's styles for it; the footer's pictures and
   links are written from its own folder on the published site, as the built page writes them. The run says it holds

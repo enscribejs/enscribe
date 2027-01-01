@@ -55,6 +55,7 @@
 // (the historical job), then the lift-direction cipher (group A), then mdast
 // lift rules (groups B/C).
 
+import { kindWritten } from '../lib/classify-doc-type.js';
 import { pictureWidth } from '../lib/picture-width.js';
 import { getContentHandler } from '../../core/dsl-registry.js';
 import { makeTag, makeOpaqueTag, isEnscribeTag } from '../../core/tag.js';
@@ -256,6 +257,20 @@ shorthandRegistry.register('abc', { tagname: 'diagram', positional: ['abc'] });
 // no longer core-vocabulary names and the reservation policy admits them.
 shorthandRegistry.register('csv', { tagname: 'table', positional: ['csv'] });
 shorthandRegistry.register('tsv', { tagname: 'table', positional: ['tsv'] });
+
+/**
+ * Every tag name the gate reads as another tag, with what it reads it as: its aliases (`<figure>`, `<math>`) and its
+ * shorthands (`<chapter>`, `<csv>`, `<align>`, …). The list of spellings (packages/ehtml/spellings.yaml) is checked
+ * against it, so a short name added here without a row there fails that check (test/spellings.test.js).
+ *
+ * @returns {{ written: string, tagname: string, positional?: string[], kwargs?: object }[]}
+ */
+export function tagSpellings() {
+  return [
+    ...[...TAGNAME_ALIASES].map(([written, tagname]) => ({ written, tagname })),
+    ...[...shorthandRegistry.map].map(([written, { tagname, positional, kwargs }]) => ({ written, tagname, positional, kwargs })),
+  ];
+}
 
 /**
  * The attributes that are content for a tag, as `[attribute, child]` pairs (CONTENT_ATTRIBUTES, from the vocabulary): a
@@ -1013,12 +1028,7 @@ function liftStructuredKwargs(node, file) {
       // Dropped.
     } else {
       // Unknown.
-      file?.message?.(
-        `<${tagname}> received unknown kwarg '${key}'. Accepted <${tagname}> kwargs: ` +
-        `${[...spec.acceptedKwargs].join(', ')}.`,
-        node,
-        `normalize-to-canonical:unknown-${tagname}-kwarg`,
-      );
+      sayUnknownSetting(file, node, tagname, key, [...spec.acceptedKwargs]);
       // Dropped.
     }
   }
@@ -1244,13 +1254,7 @@ function liftConfigKwargs(node, file) {
       );
       // Dropped.
     } else {
-      const liveKeys = [...CONFIG_KWARGS.keys()];
-      file?.message?.(
-        `<config> received unknown kwarg '${key}'. Accepted <config> kwargs: ` +
-        `${liveKeys.join(', ')}, or any starting with xref-prefix-.`,
-        node,
-        'normalize-to-canonical:unknown-config-kwarg',
-      );
+      sayUnknownSetting(file, node, 'config', key, [...CONFIG_KWARGS.keys()], ', or any starting with xref-prefix-');
       // Dropped.
     }
   }
@@ -1681,6 +1685,49 @@ function normalizeNode(node, file, run) {
   return current;
 }
 
+// ─── A setting a tag does not know ─────────────────────────────────────────
+//
+// Every tag says a setting it does not know, as <config> does (principles.md, "A bad setting is warned about only";
+// reply 40-117): one warning at the tag, naming the setting and the ones the tag takes, in the same words on every tag.
+// <config> and the structured tags (<meta>, <author>, <editor>) say it where their settings are read (liftConfigKwargs,
+// liftStructuredKwargs), and drop it; any other tag says it after the walk, from its vocabulary entry, and the setting
+// stays where it is.
+
+/** The one wording of a setting a tag does not know, and its kind. */
+function sayUnknownSetting(file, node, tagname, key, accepted, more = '') {
+  file?.message?.(
+    `<${tagname}> received unknown kwarg '${key}'. Accepted <${tagname}> kwargs: ${accepted.join(', ')}${more}.`,
+    node,
+    `normalize-to-canonical:unknown-${tagname}-kwarg`,
+  );
+}
+
+/**
+ * The settings a tag takes, by its vocabulary entry: its settings (`kwargs`), its switches (`booleans`) and the names
+ * of its words (`positional[].name`, a word's named spelling). Null for a tag with no entry, and for <config> and the
+ * structured tags, which say an unknown setting where they read theirs.
+ */
+const settingsOf = (tagname) => {
+  if (CONFIGURATION_TAGS.has(tagname) || isStructuredElement(tagname)) return null;
+  const attributes = VOCABULARY[tagname]?.enscribe_attributes;
+  if (!attributes) return null;
+  return new Set([
+    ...Object.keys(attributes.kwargs ?? {}),
+    ...Object.keys(attributes.booleans ?? {}),
+    ...(Array.isArray(attributes.positional) ? attributes.positional.map((word) => word?.name).filter(Boolean) : []),
+  ]);
+};
+const SETTINGS = new Map(Object.keys(VOCABULARY).map((tagname) => [tagname, settingsOf(tagname)]).filter(([, set]) => set));
+
+/** Say each setting and each switch of a tag that its entry does not list (after the walk, so the tag is canonical). */
+function validateSettings(node, file) {
+  const known = SETTINGS.get(node.tagname);
+  if (!known) return;
+  for (const key of [...Object.keys(node.kwargs ?? {}), ...Object.keys(node.booleans ?? {})]) {
+    if (!known.has(key)) sayUnknownSetting(file, node, node.tagname, key, [...known]);
+  }
+}
+
 // ─── Host accept-set validation (issue #85) ─────────────────────────────────
 //
 // After canonicalization, every host element carries its format word as the
@@ -1913,6 +1960,24 @@ export function languageOf(node) {
 }
 
 /**
+ * The kind of a document written as its `<meta>`'s first word (meta.md, "Where `<meta>` appears"; Ariel, 31 December
+ * 2026): `<meta book>` is `<meta type=book>`, the word winning as a word written does (classifyDocType, which reads the
+ * kind before the gate, reads it so). The gate writes it as `type=`, so each step after it reads `type=`, and `enscribe
+ * lift` writes it.
+ * LIFESPAN: if `lift` is to write the word, as it writes `<table csv>` (a question for Ariel, reply 42-105's hand-over),
+ * meta.md takes a `positional` item named `type`, readPositionalNames writes `type=` as the word, and this goes.
+ * @param {object} node - an enscribeTag as written
+ */
+function kindWordAsType(node) {
+  if (node.tagname !== 'meta' || !Array.isArray(node.positional)) return;
+  const kind = kindWritten(node);   // the one reading of the kind a <meta> writes (classify-doc-type.js)
+  const at = node.positional.indexOf(kind);
+  if (at < 0) return;
+  node.kwargs = { ...(node.kwargs ?? {}), type: kind };
+  node.positional = node.positional.filter((_, i) => i !== at);
+}
+
+/**
  * The format word of a tag as written, as the gate reads it: after the bare names of its flags are set aside and its
  * words' named spellings read as words (promoteNodeBareBooleans, readPositionalNames), the first of its words that is
  * left (hostFormatWord). For a reader of the tag before the gate (the walk of the source's parts): `<table numbered md>`'s
@@ -1999,6 +2064,7 @@ function promoteNodeBareBooleans(node, file) {
     delete node[home][name];
   }
   readPositionalNames(node);
+  kindWordAsType(node);
   const positional = node.positional;
   if (!Array.isArray(positional) || positional.length === 0) return;
   const remaining = [];
@@ -2175,6 +2241,11 @@ export function enscribeNormalizeToCanonical(options = {}) {
         // A list's word is its kind; any other word is said.
         ['list', (node) => validateListKind(node, file)],
       ]);
+      // A setting a tag does not know, on every tag, in the same walk.
+      for (const tagname of SETTINGS.keys()) {
+        const before = hostValidators.get(tagname);
+        hostValidators.set(tagname, (node) => { before?.(node); validateSettings(node, file); });
+      }
       // #817: a label typed inside the mathematics is not a label; the tip says so, in the same walk.
       for (const math of ['display-math', 'inline-math']) {
         const before = hostValidators.get(math);

@@ -20,6 +20,7 @@ import {
   createIncrementalRebuilder,
   renderLiveChapterContent,
 } from '../src/interpreter/index.js';
+import { ENSCRIBE_SITE_SETTINGS, ENSCRIBE_STRICT_MODE } from '../src/core/file-data-keys.js';
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const BOOK_DIR = join(FIXTURES_DIR, 'master-book');
@@ -97,6 +98,23 @@ export async function run() {
     assert.strictEqual(parseCount, 0,
       'a rebuild after no source change parses nothing — the cache holds every current source');
     console.log('PASS: edit-loop — a no-change rebuild re-parses nothing (parse cache holds)');
+  }
+
+  // ── A book that is a page of a website is rebuilt in its website's strict mode where it has none of its own, as its
+  //    first reading read it (master-document.md, "A website's settings reach its pages") ──
+  {
+    const book = '<meta type=book>\n<title | A book>\n</meta>\n\n<chapter src=one.emd />\n';
+    const rebuilt = (site, own = '') => createIncrementalRebuilder({ masterSource: own ? book.replace('</meta>\n', `</meta>\n\n${own}\n`) : book,
+      sources: new Map([['one.emd', 'A *plain* word.\n']]), proc: buildEnscribePipeline(),
+      fileData: () => (site ? { [ENSCRIBE_SITE_SETTINGS]: new Map([['strict-mode', site]]) } : {}) }).rebuild();
+    const starred = (r) => JSON.stringify(r.numbered).includes('*plain*');
+    const sigil = rebuilt('sigil');
+    assert.ok(sigil.file.data[ENSCRIBE_STRICT_MODE] === 'sigil' && starred(sigil), 'in a website in sigil mode, the chapter is read with no Markdown');
+    const off = rebuilt(null);
+    assert.ok(off.file.data[ENSCRIBE_STRICT_MODE] === 'off' && !starred(off), 'off a website, Markdown is read');
+    const own = rebuilt('sigil', '<config strict-mode=off />');
+    assert.ok(own.file.data[ENSCRIBE_STRICT_MODE] === 'off' && !starred(own), 'a book that sets its own mode is read in it');
+    console.log('PASS: edit-loop — a book of a website is rebuilt in its website\'s strict mode where it has none');
   }
 
   console.log('All live book edit-loop (#203) incremental-rebuild checks passed.');

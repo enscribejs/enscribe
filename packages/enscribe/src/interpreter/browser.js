@@ -69,7 +69,7 @@ import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
 import { makeFooter, siteFooterSource, footerFolderOf, FOOTER_NOT_SHOWN } from '../master-document/site-footer.js';   // a website's footer (#1052)
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_PAGE_PLACE, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { readSettingBool, readThemeVariant, settingAt } from './lib/config-helpers.js';
@@ -83,7 +83,7 @@ import {
 } from './assets/website-nav-asset.js';
 import { bindSettingsPanel, buildDocumentTier, gearControlSpecs, readerVariant } from './assets/settings-panel.js';
 import { readersState, readersChange, sayStatus } from './assets/page-editor-asset.js';
-import { siteLook, pageLook, lookTokensCss } from './lib/document-tokens.js';
+import { documentTokensCss } from './lib/document-tokens.js';
 import { editConfigKwarg } from './lib/config-source-edit.js';
 import { isEnscribeTag } from '../core/tag.js';
 
@@ -324,10 +324,11 @@ function standaloneControl({ editor = null, editorFactory, edit = !!editor }) {
 // during the transform (it needs the NORMALIZED tree — a raw parse has not yet turned `<config …>` into a
 // node with kwargs), so this runs the pipeline transform on a throwaway file, whose settings the one reader
 // then answers from (settingAt). One extra transform at mount (not per-render) — tolerant: any failure
-// yields null (OS stays in charge).
-function readMasterRun(proc, source) {
+// yields null (OS stays in charge). `data`: what the run is given before it (a page of a website: its website's
+// settings, which the one reader asks after the page's own).
+function readMasterRun(proc, source, data = {}) {
   try {
-    const file = new VFile({ data: {} });   // a run file of its own (delivery-modes.md, "Live surfaces"; #973)
+    const file = new VFile({ data: { ...data } });   // a run file of its own (delivery-modes.md, "Live surfaces"; #973)
     const tree = proc.parse(source);
     proc.data('enscribeRecoverText')(tree, source);   // recovered with its own text as it is read
     proc.runSync(tree, file);
@@ -359,17 +360,17 @@ const showVariant = (documentDefault) => stampRootVariant(readerVariant() ?? doc
 // the visitor's local override on top, either way.
 function applyDocumentThemeVariant(file) {
   if (typeof document === 'undefined' || !file) return;
-  stampRootVariant(settingAt(file, 'theme-variant'));
+  stampRootVariant(readThemeVariant(file));
 }
 
 /**
- * A page of a website shows its look in the head (pageLook; page-columns.md, "Where it is built"), from the run that drew
- * it: the page's own settings and the site's look its run was given. Each draw calls it, so a theme the author changes
- * in the editor shows at once.
+ * A page of a website shows its look in the head (documentTokensCss; page-columns.md, "Where it is built"), from the run
+ * that drew it: the page's own theme and width, else its website's. Each draw calls it, so a theme the author changes in
+ * the editor shows at once.
  */
-const showRunLook = (run) => showTokens(lookTokensCss(pageLook(run.data[ENSCRIBE_SITE_LOOK], run.data[ENSCRIBE_CONFIG])));
+const showRunLook = (run) => showTokens(documentTokensCss(run));
 
-/** The head's one `#enscribe-doc-theme` style, holding `css` (a look's tokens: lookTokensCss), or none when it is ''. */
+/** The head's one `#enscribe-doc-theme` style, holding `css` (a look's tokens: documentTokensCss), or none when it is ''. */
 function showTokens(css) {
   if (typeof document === 'undefined') return;
   const existing = document.getElementById('enscribe-doc-theme');
@@ -417,12 +418,11 @@ function injectFloatingShellActions({ modes = false } = {}) {
  * @param {object} o
  * @param {() => string} o.getSource
  * @param {(source: string) => void} o.setSource
- * @param {string|null} [o.siteVariant] - on a website, the site's own `theme-variant`: what the choice `auto` falls back
- *   to (#443). With none, `auto` leaves it to the reader's computer.
- * @param {boolean} [o.showOwnVariant] - show the article in the `theme-variant` its source has, from now on (#443)
+ * @param {boolean} [o.onWebsite] - the article is a page of a website: a setting of the whole website (`sitewide`, light
+ *   or dark among them) has no control here, since the page's is not used (settings.md, "While editing")
  * @returns {() => void} takes the tier out again
  */
-function wireDocumentTier({ proc, getSource, setSource, siteVariant = null, showOwnVariant = false }) {
+function wireDocumentTier({ proc, getSource, setSource, onWebsite = false }) {
   const gear = typeof document !== 'undefined' ? document.querySelector('details.enscribe-shell-settings') : null;
   const panel = gear?.querySelector('.enscribe-settings-panel');
   if (!panel) return () => {};
@@ -430,19 +430,15 @@ function wireDocumentTier({ proc, getSource, setSource, siteVariant = null, show
   const onToggle = () => {
     if (!gear.open) return;
     takeOut();
-    panel.insertAdjacentHTML('beforeend', buildDocumentTier());
-    fillDocumentTier(panel, { proc, getSource, setSource, siteVariant });
+    panel.insertAdjacentHTML('beforeend', buildDocumentTier({ onWebsite }));
+    fillDocumentTier(panel, { proc, getSource, setSource, onWebsite });
   };
   gear.addEventListener('toggle', onToggle);
   onToggle();
-  // A source that does not hold the word sets nothing, and is not read for it.
-  if (showOwnVariant && getSource().includes('theme-variant')) {
-    showVariant(readThemeVariant(readMasterRun(proc, getSource())) ?? siteVariant);
-  }
   return () => { gear.removeEventListener('toggle', onToggle); takeOut(); };
 }
 
-function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
+function fillDocumentTier(panel, { proc, getSource, setSource, onWebsite }) {
   const run = readMasterRun(proc, getSource());
   // #445: one generic wire per gear control, from the SAME spec list the markup generated from. Read-back
   // reflects the source truthfully: a flag, written with its sign or `=`, is in the map as the gate gave it, true or false,
@@ -453,7 +449,7 @@ function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
   // the '' Default sentinel removes the kwarg; any other pick writes the value (editConfigKwarg,
   // into the <config> whose setting stands, the first; Default takes it out of every one). theme-variant keeps its #443
   // extra: the root re-stamp the preview needs.
-  for (const spec of gearControlSpecs()) {
+  for (const spec of gearControlSpecs({ onWebsite })) {
     const sel = panel.querySelector(`select[data-doc="${spec.key}"]`);
     if (!sel) continue;
     const setting = settingAt(run, spec.key);
@@ -474,9 +470,9 @@ function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
       sel.addEventListener('change', () => {
         const v = sel.value;
         setSource(editConfigKwarg(proc, getSource(), 'theme-variant', v));
-        // Reflect the new document default immediately (the reader switch still overrides). On a website,
-        // 'auto' falls back to the site-wide default rather than the OS, so the preview stays leak-free.
-        showVariant(v === 'light' || v === 'dark' ? v : siteVariant);
+        // Reflect the new document default immediately (the reader switch still overrides). Only a document that is no
+        // page of a website has this control, so 'auto' leaves it to the reader's computer.
+        showVariant(v === 'light' || v === 'dark' ? v : null);
       });
     } else {
       sel.addEventListener('change', () => {
@@ -1088,12 +1084,15 @@ const htmlOf = (render, source) => { try { return render(source); } catch (err) 
  *   still the latest draw of an editor still open, and only then may it show what it drew
  * @param {number} o.debounceMs
  * @param {string} [o.strictMode] - the strict mode the page reads this file in, where the page decides it (its
- *   `strictMode` option, or a book's main file); otherwise the file's own
+ *   `strictMode` option, or the mode a book's run read it in); otherwise the file's own, else on a page of a website its
+ *   website's (`siteSettings`)
  * @param {string} [o.documentType] - the kind of document the page reads this file in, where it is not the file's own:
  *   `book` for a book's chapter (#875)
+ * @param {Map<string, *>|null} [o.siteSettings] - on a page of a website, its website's settings, which every reading of
+ *   the page is given (master-document.md, "A website's settings reach its pages")
  * @returns {{ frame: Element, handle: object|undefined, settle: () => void, teardown: () => void }}
  */
-function editInPlace({ region, source, undrawn = false, editor, onChange, draw, debounceMs, strictMode, documentType }) {
+function editInPlace({ region, source, undrawn = false, editor, onChange, draw, debounceMs, strictMode, documentType, siteSettings = null }) {
   const page = [...region.childNodes];
   region.insertAdjacentHTML('beforeend', buildEditFrame());
   const frame = region.lastElementChild;
@@ -1121,7 +1120,7 @@ function editInPlace({ region, source, undrawn = false, editor, onChange, draw, 
   // editor that cannot show them (no setPlaces, no text) is given none.
   const reading = buildReadingPipeline({ strictMode });
   const colour = () => {
-    if (typeof handle?.setPlaces === 'function' && typeof handle.text === 'function') handle.setPlaces(readSourceConstructs(handle.text(), { documentType }, reading));
+    if (typeof handle?.setPlaces === 'function' && typeof handle.text === 'function') handle.setPlaces(readSourceConstructs(handle.text(), { documentType, siteSettings }, reading));
   };
   const colourLater = debounce(colour, debounceMs);
   const later = debounce(() => { if (frame.getAttribute('data-enscribe-mode') !== 'edit') settle(); }, debounceMs);
@@ -1162,14 +1161,15 @@ function editInPlace({ region, source, undrawn = false, editor, onChange, draw, 
  * @param {object} o.control - the one control
  * @param {string|null} [o.pristineHtml] - a one-file page's own file, which gives it Save
  * @param {object} o.documentTier - what wireDocumentTier needs besides the source
+ * @param {Map<string, *>|null} [o.siteSettings] - on a page of a website, its website's settings (editInPlace)
  * @returns {object} editInPlace's
  */
-function editArticle({ region, file, changes, undrawn, render, reading = null, editor, debounceMs, control, pristineHtml = null, documentTier, strictMode }) {
+function editArticle({ region, file, changes, undrawn, render, reading = null, editor, debounceMs, control, pristineHtml = null, documentTier, strictMode, siteSettings = null }) {
   const getSource = () => changes.textOf(file);
   const say = pristineHtml == null ? control.say : wireSave(control.corner, { getSource, pristineHtml });
   say();
   const open = editInPlace({
-    region, source: getSource(), undrawn, editor, debounceMs, strictMode,
+    region, source: getSource(), undrawn, editor, debounceMs, strictMode, siteSettings,
     onChange: (next) => { changes.set(file, next); say(); },
     draw: (pane, current) => {
       const show = (html) => { swapLiveContent(pane, html); changes.drawn(file, html); };
@@ -1309,9 +1309,10 @@ function liveBook({
     text.append(own);
     return editInPlace({
       region: text, source: textIn(src), undrawn, editor, debounceMs,
-      // A chapter is read in the strict mode of the book's main file, as assembly reads it (resolveAssemblyStrict), and
-      // as part of a book (#875).
-      strictMode: detectStrictMode(proc.parse(source)),
+      // A chapter is read in the strict mode of the book's main file, as assembly reads it (resolveAssemblyStrict): the
+      // book's own, else on a website its website's, from the settings the book's runs are given; and as part of a book
+      // (#875). Read from the main file here, since a built page's book is not read again when its editor opens.
+      strictMode: detectStrictMode(proc.parse(source), undefined, fileData()[ENSCRIBE_SITE_SETTINGS]),
       documentType: 'book',
       onChange: (next) => { changes.set(src, next); stale = true; control.say(); },
       // The chapter's reading view again, around the editor: its text into the page's pane, and the lists beside
@@ -1464,7 +1465,8 @@ export async function mountLiveArticle(target, source, options = {}) {
     region: root, changes,
     begin: (adapter) => editArticle({
       region: root, file: masterName, changes, render, reading: { loaded, load }, editor: adapter, debounceMs: editDebounceMs ?? EDIT_DEBOUNCE_MS,
-      control, pristineHtml, documentTier: { proc }, strictMode: pipelineOptions.strictMode,
+      control, pristineHtml, documentTier: { proc, onWebsite: site != null }, strictMode: pipelineOptions.strictMode,   // a copy of a website's page is one
+      siteSettings: links.settings,
     }),
   });
   // At once, as the routers do, not when the editor has come: the reader may be reading by then.
@@ -1534,18 +1536,15 @@ function masterType(proc, source) {
 // and how an address looks (`?page=…`; or the built site's, which builtSiteLinks writes).
 
 /**
- * Show an article page of a website to the control. `render` is its reading render (#718). `siteVariant` is the site's
- * light or dark, which the page goes back to when the reader leaves it.
+ * Show an article page of a website to the control. `render` is its reading render (#718). Its gear has no control for
+ * a setting of the whole website, light or dark among them (settings.md, "While editing").
  */
-function showSiteArticle({ control, region, proc, file, changes, undrawn, render, reading = null, siteVariant, showOwnVariant, debounceMs, strictMode }) {
+function showSiteArticle({ control, region, proc, file, changes, undrawn, render, reading = null, debounceMs, strictMode, siteSettings }) {
   return control.show({
     region, changes, undrawn,
-    begin: (editor) => {
-      const open = editArticle({
-        region, file, changes, undrawn, render, reading, editor, debounceMs, control, documentTier: { proc, siteVariant, showOwnVariant }, strictMode,
-      });
-      return { ...open, teardown() { open.teardown(); showVariant(siteVariant); } };
-    },
+    begin: (editor) => editArticle({
+      region, file, changes, undrawn, render, reading, editor, debounceMs, control, documentTier: { proc, onWebsite: true }, strictMode, siteSettings,
+    }),
   });
 }
 
@@ -1555,9 +1554,9 @@ function showSiteArticle({ control, region, proc, file, changes, undrawn, render
  * site's references, and calls this at the first press, or at once for a reader who is editing. The build (the command's static-website.js) writes all three.
  *
  * @param {object} o
- * @param {{slug: string, chapter: string|null, mark: string, up: string, look: object}} o.page - which page this
- *   is: its slug; in a book the chapter's stem; the mark of what it shows; the way up to the site's root; the site's
- *   look (`siteLook`, lib/document-tokens.js), whose `variant` is the site's own `theme-variant`
+ * @param {{slug: string, chapter: string|null, mark: string, up: string, settings: object}} o.page - which page this
+ *   is: its slug; in a book the chapter's stem; the mark of what it shows; the way up to the site's root; the settings
+ *   of the website's main file, by name, which the page's runs take after its own
  * @param {{main: string, files: Record<string, string>, trailing?: object[], chapters?: Array}} o.source - the page's
  *   main file's name and every file it reads, by its one name; what the site's main file adds to the page; a book's
  *   chapters' addresses (assignSlugStems)
@@ -1575,7 +1574,7 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
     const to = references.pages[slug];
     if (slug === page.slug && page.chapter != null) return stem ? `${stem}.html` : coverFileOf(to);   // within this book
     return to ? `${page.up}${builtAddress(to, stem)}` || './' : null;
-  }, page.look, { top: page.up, ...(page.here ? { here: page.here } : {}) });   // a home page kept in a folder writes its names from the top to it
+  }, page.settings, { top: page.up, ...(page.here ? { here: page.here } : {}) });   // a home page kept in a folder writes its names from the top to it
   const loaded = Object.fromEntries(Object.entries(source.files).map(([name, file]) => [name, typeof file === 'string' ? { content: file } : file]));
   const region = document.querySelector('.enscribe-site .content');
   const control = createModeControl({ corner: document.querySelector('.enscribe-shell-actions'), editorFactory, up: page.up, mode });
@@ -1592,11 +1591,10 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   // article and for a view of a book alike.
   const finish = (html) => html + buildWebsiteDslHead(collectDslNames(html));
   if (page.chapter == null) {
-    // Opening the editor changes nothing of the page, so its own light or dark is not shown until the reader picks one.
     // Each draw reads the page by the one reading (readPage; website.md, "One reading of a page"), from the files the page
     // was published with and the menu's text after its item, and writes its links by its run's own places (#920).
     await showSiteArticle({
-      ...shown, file, proc, siteVariant: page.look.variant, showOwnVariant: false,
+      ...shown, file, proc, siteSettings: links.settings,
       render: (edited) => {
         const run = readPage(edited, {
           name: book.masterName, here: book.here, reader: filesInHand(loaded), pipelineFor: () => proc,
@@ -1699,23 +1697,24 @@ function coverFileOf(to) {
  * What a page of a built site refers to in the others, from the site's references (`enscribe-references.json`: each
  * page's place and each target's): the run file's start (`data`), and `write`, which writes where a link to another
  * page leads as the address `pageAddress` gives. The editor on a built page (#719) and a one-file copy of a
- * page (#824) both read the site so, and both give the site's look, which the page's run takes as it did when the site
- * was built. `place`: where the page stands, which its page writer writes each name's address from (#625).
+ * page (#824) both read the site so, and both give the website's settings (by name, as they carry them), which the
+ * page's run takes after its own as it did when the site was built. `place`: where the page stands, which its page writer writes each name's address from (#625).
  */
-function builtSiteLinks(references, pageAddress, look, place = {}) {
+function builtSiteLinks(references, pageAddress, settings, place = {}) {
   const targets = new Map(Object.entries(references.targets));
   // Each page's places; a site built before they were written has none, and its links to places stay as they were.
   const places = new Map(Object.entries(references.places ?? {}).map(([slug, held]) => [slug, new Map(Object.entries(held))]));
   // The places the site's links name on each page (#915); a site built before they were written has none.
   const linkedPlaces = new Map(Object.entries(references.linked ?? {}).map(([slug, spellings]) => [slug, new Set(spellings)]));
+  const siteSettings = new Map(Object.entries(settings));   // carried by name, in the page's JSON
   const site = siteLinks({
-    seedRegistry: seedOf(targets), idToOwner: new Map([...targets].map(([id, t]) => [id, t.owner])), places, linkedPlaces, pageOf: (slug) => references.pages[slug], look,
-    placeOf: () => place,
+    seedRegistry: seedOf(targets), idToOwner: new Map([...targets].map(([id, t]) => [id, t.owner])), places, linkedPlaces, pageOf: (slug) => references.pages[slug],
+    settings: siteSettings, placeOf: () => place,
   });
   // Each link to another page, and to a place on one, is written as the address `pageAddress` gives, where it is made: a
   // run's on its tree (siteLinks, `write`), a live book's lists as it draws them (buildLiveBook, `write`).
   const write = addressWriter(pageAddress);
-  return { data: (slug) => site.data(slug, write), write };
+  return { data: (slug) => site.data(slug, write), write, settings: siteSettings };
 }
 
 /**
@@ -1726,18 +1725,19 @@ function builtSiteLinks(references, pageAddress, look, place = {}) {
  * routes stay its own. A live folder's page carries nothing, and stands at the live folder's top.
  * @param {object|null} site - the site a copy of one of its pages carries
  * @param {object|null} [files] - the files the page carries, by name
- * @returns {{data: () => object}} `data`: a fresh start for each run (a read-through registry is not shared between runs,
- *   compose-site.js), whose links the run writes on its tree by its own places (#920)
+ * @returns {{data: () => object, settings: Map|null}} `data`: a fresh start for each run (a read-through registry is not
+ *   shared between runs, compose-site.js), whose links the run writes on its tree by its own places (#920); `settings`:
+ *   the website's settings a copy carries, which every reading of the page is given (none off a site)
  */
 function linksOfCopy(site, files = null) {
   const carried = files ? { carried: files } : {};
-  if (!site) return { data: () => ({ [ENSCRIBE_PAGE_PLACE]: carried }) };
+  if (!site) return { data: () => ({ [ENSCRIBE_PAGE_PLACE]: carried }), settings: null };
   // The copy's names are written from the folder its page's files stand in on the published site: the page's own, or for a
   // home page kept in a folder of its own, that folder (`here`; spec-internal-links.md, "Output URLs").
   const at = site.references.pages[site.slug];
   const place = { ...carried, here: new URL(addressOfPath(at.here ?? at.folder), site.base).href, top: site.base };
-  const links = builtSiteLinks(site.references, (slug, stem) => (slug === site.slug ? null : publishedAt(site, slug, stem)), site.look, place);
-  return { data: () => links.data(site.slug) };
+  const links = builtSiteLinks(site.references, (slug, stem) => (slug === site.slug ? null : publishedAt(site, slug, stem)), site.settings, place);
+  return { data: () => links.data(site.slug), settings: links.settings };
 }
 
 // #626: the reader of a one-file page — a carried file by its one name, as text; a URL from the web;
@@ -1887,18 +1887,17 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // config (config-discovery populated it during the pass-1 runSync above), like the book's nav config.
   const showSidebar = readSettingBool(navFile, 'sidebar', null, false);
   // #443: the master's `<config theme-variant>` is the site-wide READ-MODE default — stamp it on the root
-  // at mount, exactly as the STATIC website does server-side (static-website.js), so live≡static. Captured
-  // for reuse: leaving an edited page restores this default (leak-free), so its own pin never shows on the
-  // next. Reading never changes it per page — the master governs (the reader-tier
-  // switch is the visitor's local override on top).
-  const masterConfigMap = navFile.data[ENSCRIBE_CONFIG];
-  // The site's look is its main file's, on every page, as on the built site (settings.md, "Read mode"; #993): light or
-  // dark on the root, the theme and the width in the head, and `wide` in each page's run (siteLinks, below). A page that
-  // sets its own has its own look in the head instead, from its draw (showRunLook). Here the theme's <style> stands before
-  // the chrome's, where a built page has it after; no chrome stylesheet sets what a theme sets (theming, "The chrome is
-  // the shell's, not the theme's"), so the order changes nothing.
-  const look = siteLook(masterConfigMap);
-  const siteTokens = lookTokensCss(look);
+  // at mount, exactly as the STATIC website does server-side (static-website.js), so live≡static. Reading never changes
+  // it per page — the master governs, and a page's own is said and not used (the reader-tier switch is the visitor's
+  // local override on top).
+  // The website's settings reach every page (master-document.md, "A website's settings reach its pages"): each read of
+  // a page is given them, in both passes, and the one reader asks them after the page's own. The site's look is its main
+  // file's, on every page, as on the built site (settings.md, "Read mode"; #993): light or dark on the root, the theme and
+  // the width in the head. A page that sets its own has its own look in the head instead, from its draw (showRunLook).
+  // Here the theme's <style> stands before the chrome's, where a built page has it after; no chrome stylesheet sets what
+  // a theme sets (theming, "The chrome is the shell's, not the theme's"), so the order changes nothing.
+  const siteSettings = navFile.data[ENSCRIBE_CONFIG];
+  const siteTokens = documentTokensCss(navFile);
   applyDocumentThemeVariant(navFile);
   showTokens(siteTokens);
   const allPages = flattenNavPages(navModel.entries);
@@ -1968,6 +1967,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
         read: (reader) => readPage(src, {
           name: pageMasterName(p.src), here: pageFolder(p.src),   // #630, #1060
           reader: { ...reader, ran: () => {} }, pipelineFor: () => proc, warn: () => {},
+          data: { [ENSCRIBE_SITE_SETTINGS]: siteSettings },   // read as every read of a page is: in its website's mode too
         }),
         done: () => loaded,
       });
@@ -2027,7 +2027,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const loaded = loadedBySrc.get(pd.resolved.sourcePath) ?? {};
     try {
       runs.set(pd, readOnePage(pd, {
-        reader: filesInHand(loaded), path: pd.resolved.sourcePath, data: { [ENSCRIBE_LOADED_SOURCES]: loaded },
+        reader: filesInHand(loaded), path: pd.resolved.sourcePath, data: { [ENSCRIBE_SITE_SETTINGS]: siteSettings, [ENSCRIBE_LOADED_SOURCES]: loaded },
         pipe: getPipeline({ ...pipelineOptions, assetsDir: pd.resolved.pageDir }),
       }));
     } catch (err) { readFailed.set(pd, err); }
@@ -2066,7 +2066,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // Each page is drawn at the live folder's top, and its files stand at their own paths there, its own beside its file
   // (build-live.js, #1069): its page writer writes a name behind the page's folder, and a name from `/` from the top
   // (#352, #625). A page written in the main file names its files from the site's top.
-  const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), look,
+  const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), settings: siteSettings,
     placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pageFolder(pd.resolved.sourcePath) : '' }; } });
   // Resolve `?page=` → a page (empty → the home page; unknown → not-found).
   const resolvePage = (search) => {
@@ -2189,7 +2189,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       const run = readOnePage(pd, { source, reader: withEdits(reader, pageFolder(src)), path, data: { ...links.data(pd.slug), [ENSCRIBE_LOADED_SOURCES]: loaded } });
       const html = String(run.proc.stringify(run.tree, run.file));   // its links written by its run's own places (#920; siteLinks)
       if (!reader.lacks?.()) pd.reads = partsRead(run.file);   // what it put together, which its status asks of (#1095)
-      const tokens = lookTokensCss(pageLook(run.file.data[ENSCRIBE_SITE_LOOK], run.file.data[ENSCRIBE_CONFIG]));
+      const tokens = documentTokensCss(run.file);
       showTokens(tokens);
       return { html, tokens, run: run.file };
     };
@@ -2234,9 +2234,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
       if (!control) return undefined;
       // A page written inside the main file has no source of its own to show (#718).
       if (pd.inline) return control.show({});
-      const siteVariant = settingAt(navFile, 'theme-variant');
       return showSiteArticle({
-        control, region: contentRegion, proc, file, changes, render, reading, siteVariant, showOwnVariant: siteVariant !== undefined,
+        control, region: contentRegion, proc, file, changes, render, reading, siteSettings,
         debounceMs,
         strictMode: pipelineOptions.strictMode,
       });
@@ -2263,7 +2262,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       read: (reader) => readOnePage(pd, { reader: withEdits(reader, pageFolder(src)), path: pagePath(src), data: { ...fileData(), [ENSCRIBE_LOADED_SOURCES]: loaded } }),   // #973; an edit made on any page first (#1095)
       done: ({ tree: numbered, file }) => {
         pd.reads = partsRead(file);   // its chapters and parts, which its status asks of (#1095)
-        showRunLook(file);   // the book's look in the head (pageLook), as on the built site
+        showRunLook(file);   // the book's look in the head, as on the built site
         const firstShown = !told.has(pd.slug);
         tell(pd.slug, file);   // the book's reading of its whole text, the first time the page is shown (#995)
         currentBook = liveBook({
@@ -2430,15 +2429,13 @@ export async function mountLiveDocument(target, source, options = {}) {
   if (type !== 'website') {
     // A live standalone book's views, as an article's render, carry their theme themselves (chapterPage; book-navigation.md,
     // "What a chapter's page carries").
-    // #824: a one-file copy of a website's page looks as the page does on the site: the site's light or dark, and in the
-    // head the page's look (pageLook): its own theme and width, else the site's (reply 77); its `wide` through the run
-    // (linksOfCopy). An edit of an article's copy shows its look again at each draw (showRunLook).
-    if (site) {
-      stampRootVariant(site.look.variant);
-      showTokens(lookTokensCss(pageLook(site.look, readMasterRun(proc, source)?.data?.[ENSCRIBE_CONFIG])));
-    } else {
-      applyDocumentThemeVariant(readMasterRun(proc, source));
-    }
+    // #824: a one-file copy of a website's page looks as the page does on the site: it is read with the website's
+    // settings after its own, as every run of the copy is (linksOfCopy), so its root has the site's light or dark, and its
+    // head the page's look, its own theme and width, else the site's (reply 77). An edit of an article's copy shows its
+    // look again at each draw (showRunLook).
+    const run = readMasterRun(proc, source, linksOfCopy(site).data());
+    applyDocumentThemeVariant(run);
+    if (site) showRunLook(run);
     // An article that can be edited gets its corner from its own mount, with the control (standaloneControl), and
     // so does a book; a page that cannot has the gear alone. The gear's document tier is an article's: a BOOK is
     // deliberately excluded on BOTH surfaces, and this narrowing is kept on purpose: a book's live loop edits its

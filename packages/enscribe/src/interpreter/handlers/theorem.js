@@ -71,13 +71,17 @@ function buildBodyHast(state, node) {
 /** The statement's name: its `<name>` child (`name=` is read as one, first). */
 const isNameChild = (c) => c?.type === 'enscribeTag' && c.tagname === 'name';
 
+/** A statement's name, its first `<name>` child, or null: what its head shows in parentheses, and what a reference to it
+ *  with no words and no number says (numbering.js; xref.md, "Labeled element that is not numbered"). */
+export const statementNameOf = (node) => (Array.isArray(node.content) ? node.content : []).find(isNameChild) ?? null;
+
 /**
  * The statement's head: its word, its number when it has one, and its name in parentheses when it has one, as
  * `<{kind}-label>Theorem 1 (<{kind}-name>…</{kind}-name>).</{kind}-label>`. A per-kind derived-display element, as
  * a figure's `<figure-label>` is (ehtml-naming.md); the name's element is named for the statement it stands in.
  */
 function statementLabel(state, node, prefix, number) {
-  const nameChild = (Array.isArray(node.content) ? node.content : []).find(isNameChild) ?? null;
+  const nameChild = statementNameOf(node);
   const nameHast = nameChild ? convertChildren(state, nameChild, Array.isArray(nameChild.content) ? nameChild.content : []) : [];
   const head = number == null ? prefix : `${prefix} ${number}`;
   const children = nameHast.length

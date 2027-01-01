@@ -506,7 +506,7 @@ a new warning, or after which a script that calls the package must change.
 | **Citations and references** | | |
 | `<ref @fig:cup>` | `<xref @fig:cup>`. `<ref>` gets the warning for a tag Enscribe does not know. | Search for `<ref` and write `<xref`. |
 | `<config ref-prefix-fig="Fig." />` | `<config xref-prefix-fig="Fig." />`. The old name gets the warning for a setting Enscribe does not know. | Search for `ref-prefix-` and rename it. |
-| `<ref @fig:off>` to a figure with no number showed "off", the end of its label | `<xref @fig:off>` shows a short blank with a line under it. | Give the link its words: `<xref @fig:off \| the cup>`. |
+| `<ref @fig:off>` to a figure with no number showed "off", the end of its label | `<xref @fig:off>` shows the figure's title, where it has one (`title=`), and a short blank with a line under it where it has none. | Give the link its words: `<xref @fig:off \| the cup>`, or the figure a title. |
 | The list of references held every work in the bibliography file | It holds only the works the document cites. | To list every work, write `<bibliography references-from=library />`. |
 | A document that cited works and wrote no list got one at its end | It shows no list, and the run warns and says where to write one. | Write `<bibliography />` where the list should stand. |
 | Every list had the heading "References"; `<config bibliography-heading=… />` set it | A list has a heading only when you give it a title. `bibliography-heading` is gone, and the run says what to write. | Write `<bibliography -listed \| References>` (without `-listed`, the contents list it). |
@@ -858,6 +858,7 @@ a new warning, or after which a script that calls the package must change.
 - A DOI or a web address in the list of references is a link.
 - In APA, a section locator is spelled out: `<cite @smith2023, sec. 3.4.1>` shows "Section 3.4.1".
 - A `<library>` whose text is a DOI or a Wikidata id is not read from the web, and the run says it could not be read. In 0.5.1, the entry was fetched.
+- A reference with no words, to a target with no number, shows what the target is called where it has a name: a figure's, a table's or a box's title (`title=`), a statement's name, as it shows a heading's title. A caption is no name. Before, it was a blank link on the target's page, and on another page it showed the figure's words, its caption among them; the two read the same now. So does a reference on another page to a formula, a code listing or a glossary entry with no number: before, it showed the formula's TeX, the listing's code, or the term with its definition; now a blank link, a blank link, and the term.
 
 ### Settings
 

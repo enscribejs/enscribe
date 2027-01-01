@@ -1536,13 +1536,12 @@ function editAttrOn(el) {
  * Read a master's document class from its `<meta type>` — the cheap pre-structuring read the shell
  * dispatch needs. Delegates the rule to the shared classifier (1-C from #316); the book/website/
  * article DISPATCH (mountLiveShell, below) stays local — that is a routing concern, not classification.
- * Absent/unknown falls to `article` (the classifier's validated fallback) and a `book-part` master
- * routes via the dispatch's `else` (the article path), both as before — only an explicit `type=book`
- * / `type=website` routes to the book / website mount. Parses the source only (no pipeline run).
+ * Absent/unknown falls to `article` (the classifier's validated fallback), as before — only an explicit
+ * `type=book` / `type=website` routes to the book / website mount. Parses the source only (no pipeline run).
  *
  * @param {import('unified').Processor} proc - a configured pipeline (its `.parse`)
  * @param {string} source - the master document's enscribe source
- * @returns {string} the document class: 'article' | 'book' | 'book-part' | 'website'
+ * @returns {string} the document class: 'article' | 'book' | 'website'
  */
 function masterType(proc, source) {
   return classifyDocType(proc.parse(source)).type;

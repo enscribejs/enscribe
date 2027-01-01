@@ -27,6 +27,7 @@ import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugin';
 import { isShownAsTyped } from '@enscribejs/enscribe/core/as-typed';
+import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { citationForm } from '@enscribejs/enscribe/interpreter/plugins/cite-resolution';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
@@ -1924,7 +1925,6 @@ const placeOf = (n) => `${n.tagname}:${n.position?.start?.offset}:${n.position?.
 /** A node's span and its arguments as typed: where the render's run turned it into an error node in place (keeping them). */
 const spanAt = (n) => `${n.position?.start?.offset}:${n.position?.end?.offset}:${n.rawArgs ?? ''}`;
 
-const CLASS_WORDS = { book: 'a book', 'book-part': 'a chapter kept as its own file', website: 'a website' };
 
 /**
  * An Enscribe document as Pandoc's tree: the first two steps of `enscribe export` (interchange.md,
@@ -1963,10 +1963,11 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   // The tree the page reads: an unclosed tag split by the render's own recovery (interchange.md, "What
   // Enscribe could not read").
   const canonical = liftToCanonicalMdast(source, { recover: true });
-  const meta = canonical.children.find((c) => c.type === 'enscribeTag' && c.tagname === 'meta');
-  const type = meta?.kwargs?.type;
-  if (type && type !== 'article' && type !== 'book') {
-    throw new ExportRefusal(`export: ${CLASS_WORDS[type] ?? `a document of type ${type}`} (<meta type=${type}>) is not exported yet.`);
+  // The document's kind by the one classifier the page's run asks (classify-doc-type.js): an unknown kind, a part's
+  // file's old `book-part` among them (meta.md), is an article there, and so here; a website is no document to export.
+  const type = classifyDocType(canonical).type;
+  if (type === 'website') {
+    throw new ExportRefusal('export: a website (<meta type=website>) is not exported yet.');
   }
   const folder = dirname(resolve(path));
   // `given`: the files a fetch gave the command, by name (a web address too; #944, the command line's readFetching).
@@ -2087,7 +2088,7 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     // Whether an article's appendix has begun: what follows is in it (sectionLevel).
     partOpen: null,
     // The document's class (`<meta type>`): an article or a book, which a choice of the format's table follows.
-    documentType: type ?? 'article',
+    documentType: type,
     // The elements given a label of a kind Quarto counts (prepareLabels), each with the label's prefix.
     labelled: new Map(),
     // The statements given a label, which Quarto needs to know their kind (prepareLabels).

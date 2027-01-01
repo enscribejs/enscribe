@@ -250,8 +250,10 @@ export function buildAssetIndex(tree, file, options = {}) {
           }
           assets.set(id, { format, file: child.kwargs.src, ...placesOfName(child) });
         } else {
-          // The file its words stand in, where a name in its rows is read from (table-cell-parse.js, dataOf; #1087).
-          assets.set(id, { format, content: datasetPayload(child.content), standsIn: fileOf(child) });
+          // The file its words stand in, where it is not the main file's own text, as `places` is kept where it has
+          // one: a name in its rows is read from that file's folder (table-cell-parse.js, dataOf; #1087).
+          const standsIn = fileOf(child);
+          assets.set(id, { format, content: datasetPayload(child.content), ...(standsIn ? { standsIn } : {}) });
         }
       } else {
         // External (<fig #id src="path" />) vs embedded (<fig #id fmt>base64</fig>):

@@ -27,11 +27,26 @@ import { isConfigKwarg, isBooleanConfigKwarg, isRetiredConfigValue, validateConf
  * @returns {*} the setting's value (`true`/`false` for a switch), or undefined
  */
 export function settingAt(file, key, at) {
+  return settingFrom(file, key, at).value;
+}
+
+/**
+ * The value of a setting where it governs, as settingAt gives it, and the place it came from: the key of the run's file
+ * that holds it (ENSCRIBE_RUN_SETTINGS, ENSCRIBE_CONFIG, ENSCRIBE_BOX_SETTINGS, ENSCRIBE_SITE_SETTINGS), or null where
+ * none sets it. A name a setting gives is looked for from the folder of the file the setting is written in (reply
+ * 39-119), so the reader of a named file asks where it came from (named-files.js, readNamedFile's `from`).
+ *
+ * @param {import('vfile').VFile|{data?: object}|null|undefined} file
+ * @param {string} key
+ * @param {object|null|undefined} [at]
+ * @returns {{ value: *, from: string|null }}
+ */
+export function settingFrom(file, key, at) {
   for (const place of [ENSCRIBE_RUN_SETTINGS, ENSCRIBE_CONFIG, ENSCRIBE_BOX_SETTINGS, ENSCRIBE_SITE_SETTINGS]) {
     const value = file?.data?.[place]?.get?.(key);
-    if (value !== undefined) return value;
+    if (value !== undefined) return { value, from: place };
   }
-  return undefined;
+  return { value: undefined, from: null };
 }
 
 /**

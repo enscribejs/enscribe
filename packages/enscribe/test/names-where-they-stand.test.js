@@ -13,9 +13,12 @@
 //   - a table's data named in a chapter is read from the chapter's folder; its message quotes the name as written
 //   - #1086: a link to a file, in a chapter in a folder, is read from that folder; a page's name, a place, a web address
 //     and a file from `/` are not files there, and a link with no words shows its address as typed
+//   - #1087: a cell of a data table carries the file its words stand in, with no line: the table's own file, the data
+//     file it reads, the file that holds a dataset; a name in it is read from that file's folder, and a message about
+//     it names that file, with no line
 //   - what stays apart: a name in the main file's own text, a name from `/`, a web address, an `@id` placed in the
-//     main file, a cell of a data table (no place: the main file's folder); a name written in the main file's own
-//     folder keeps its spelling (`./own.png`), in the main file and in a part beside it, where a chapter's is joined
+//     main file; a name written in the main file's own folder keeps its spelling (`./own.png`), in the main file and in
+//     a part beside it, where a chapter's is joined
 //
 // Every input is written for this test. The files are held in a map, read by their one name, as the command line
 // reads them from the main file's folder.
@@ -25,6 +28,7 @@ import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { ENSCRIBE_LOADED_SOURCES } from '../src/core/file-data-keys.js';
+import { messageName } from '../src/core/message-file.js';
 
 const MAIN = '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src="ch/one.emd" | One>\n';
 
@@ -42,7 +46,7 @@ function runBook(files, { given = {} } = {}) {
   const file = new VFile({ path: 'main.emd', data: { [ENSCRIBE_LOADED_SOURCES]: given } });
   const ran = proc.runSync(tree, file);
   const html = String(proc.stringify(ran, file));
-  return { html, tree: ran, messages: file.messages.map((m) => String(m.reason)) };
+  return { html, tree: ran, messages: file.messages.map((m) => String(m.reason)), said: file.messages };
 }
 
 const pictures = (html) => [...html.matchAll(/<img src="([^"]*)"/g)].map((m) => m[1]);
@@ -205,11 +209,6 @@ export function run() {
       '',
       'On the web: <fig src="https://example.com/w.png" />.',
       '',
-      '<table csv +parse-text |',
-      'a,b',
-      '1,<fig src=cell.png />',
-      '>',
-      '',
     ].join('\n');
     const { html } = runBook({ 'main.emd': main, 'ch/one.emd': chapter, 'two.emd': beside });
     const shown = pictures(html);
@@ -219,9 +218,48 @@ export function run() {
     assert.ok(shown.includes('ch/joined.png'), `a name in a chapter in a folder is joined to it, in the one spelling (got ${shown.join(', ')})`);
     assert.ok(shown.includes('top.png'), `a name from / is read from the project's top (got ${shown.join(', ')})`);
     assert.ok(shown.includes('https://example.com/w.png'), `a web address stays as written (got ${shown.join(', ')})`);
-    // A cell of a data table has no place (recursive-content-spec.md, "What is not placed"): its name is read from the
-    // main file's folder, as before.
-    assert.ok(shown.includes('cell.png'), `a name in a cell of a data table, which has no place, is read from the main file's folder (got ${shown.join(', ')})`);
-    console.log('PASS: a name in the main file, beside it, from /, on the web, and in a data table\'s cell stays where it was read, as written');
+    console.log('PASS: a name in the main file, beside it, from /, on the web stays where it was read, as written');
+  }
+
+  // ── #1087: a cell of a data table carries the file its words stand in ───────
+  // A data table's cell has no place (recursive-content-spec.md, "What is not placed"; #1098): it carries the file its
+  // words stand in, with no line. A name in it is read from that file's folder; a message about it names that file.
+  {
+    // The main file's own data table, and the tables that read the chapter's datasets: the rows' file decides where a
+    // name in them is read, not the table's.
+    const main = `${MAIN}\nThe main file's own:\n\n<table csv +parse-text |\nm,n\n5,<fig src=own.png />\n>\n\n<table +parse-text src="@kept" />\n\n<table +parse-text src="@written" />\n`;
+    const chapter = [
+      '<table csv +parse-text |',
+      'a,b',
+      '1,<fig src=cell.png /> <xref @in-the-tag>',
+      '>',
+      '',
+      '<table csv +parse-text src=data.csv />',
+      '',
+      '<data>',
+      '<dataset #kept src=rows.csv />',
+      '<dataset #written csv>',
+      'p,q',
+      '4,<fig src=written.png />',
+      '</dataset>',
+      '</data>',
+      '',
+    ].join('\n');
+    const { html, said } = runBook({ 'main.emd': main, 'ch/one.emd': chapter }, {
+      given: { 'ch/data.csv': { content: 'x,y\n2,<fig src=file.png /> <xref @in-the-file>\n' }, 'ch/rows.csv': { content: 'r,s\n3,<fig src=kept.png />\n' } },
+    });
+    const shown = pictures(html);
+    for (const [name, where] of [['ch/cell.png', 'a row written in the table, in ch/one.emd'], ['ch/file.png', 'a row of ch/data.csv'],
+      ['ch/kept.png', 'a row of ch/rows.csv, the file a dataset keeps'], ['ch/written.png', 'a row of a dataset written in ch/one.emd'], ['own.png', 'a row written in a table of the main file']]) {
+      assert.ok(shown.includes(name), `#1087: a name in ${where} is read from that file's folder: ${name} (got ${shown.join(', ')})`);
+    }
+    // A message about such a cell names the file its words stand in, with no line.
+    const about = (id) => said.find((m) => String(m.reason).includes(id));
+    for (const [id, file] of [['in-the-tag', 'ch/one.emd'], ['in-the-file', 'ch/data.csv']]) {
+      const m = about(id);
+      assert.ok(m, `a message about the reference ${id} (got ${said.map((x) => x.reason).join(' | ')})`);
+      assert.deepEqual([messageName(m), m.line ?? null], [file, null], `#1087: a message about a cell names the file its words stand in, with no line: ${file}`);
+    }
+    console.log('PASS: #1087 — a cell of a data table carries the file its words stand in: a name in it is read from that file\'s folder, and a message about it names that file, with no line');
   }
 }

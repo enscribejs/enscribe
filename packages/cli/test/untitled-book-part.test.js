@@ -325,7 +325,10 @@ export function run_tests() {
     // Since `book-lists-by-settings` (1 January 2027, replies 39-120 to 39-123), a book written as one file shows its lists
     // with no option: each book's document and tocDocument surfaces were stored again with its chapter list, foot links
     // and arrows, and each article's tocDocument with the sidebar `--toc=true --toc-location=left` gives; in the
-    // glossary file too, and the titled file was written again by its switch.
+    // glossary file too, and the titled file was written again by its switch. Since its hand-over 2 (reply 39-127),
+    // `--fragment` writes a document for another program's page, where a book is one scroll (book-navigation.md, "A
+    // book in another page"), and a book set to one scroll writes no arrows: each book surface was stored again with its
+    // arrows, the paging script and the arrows' stylesheet taken off, and nothing else moved.
     block('A title or author written in a long form is gathered as on main', () => {
       const INPUTS = {
         "gl-title": "<meta type=book>\n<title | Written Titles>\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:one | One>\n\nText about <xref @gl:terms>.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",

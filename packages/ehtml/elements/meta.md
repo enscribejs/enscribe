@@ -374,7 +374,8 @@ A `<meta>` block is required for a title. What happens to a title written anothe
 
 - **A `<title>` outside `<meta>`**, at the top of the file, is shown as typed where it stands, and the run says that a
   title goes in `<meta>` (`meta:title-outside`).
-- **`<article | My Title>`** gives no title: it is shown as typed, and the run says so (`meta:title-outside`).
+- **`<article | My Title>`** gives no title: like every `<article>` and `<book>` an author writes, it is shown as
+  typed, and the run says that the kind is the `<meta>`'s (`meta:kind-outside`; `article.md`).
 - **A part's file that titles itself in its `<meta>`, named by an entry that titles it too**
   (`<chapter src=one.emd | One>`): the entry's title stands; the file's is shown as typed at the top of the part, and the
   run says so (`assembly:second-title`).

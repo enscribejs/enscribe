@@ -158,7 +158,7 @@ export async function run_tests() {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  await block('A title in one place: a part titled by its entry and its own file; <article | …> and <book | …> (reply 42-105)', () => {
+  await block('A title in one place: a part titled by its entry and by its own file (reply 42-105)', () => {
     const dir = folderOf({
       'titled-twice.emd': '<meta type=book>\n<title | A Book>\n</meta>\n\n<chapter src=one.emd | One>\n\n<chapter src=two.emd />\n\n<chapter src=three.emd | Three>\n\n<chapter src=four.emd />\n',
       // A chapter's file that titles itself with title= (which goes, accepted till then), and one whose include brings a
@@ -166,13 +166,8 @@ export async function run_tests() {
       'three.emd': '<meta title="Tres" />\n\nWords of the third chapter.\n',
       'four.emd': '<include src=head.emd />\n\nWords of the fourth chapter.\n',
       'head.emd': '<title | Cuatro>\n',
-      // An <article> written around words inside a box (the review's M2): the words stay.
-      'box.emd': '<meta>\n<title | Boxes>\n</meta>\n\n<minipage #mp:one -numbered>\n<article>\nWords inside the box.\n</article>\n</minipage>\n',
       'one.emd': '<meta>\n<title | Uno>\n</meta>\n\nWords of the first chapter.\n',
       'two.emd': '<meta>\n<title | Dos>\n</meta>\n\nWords of the second chapter.\n',
-      'article-bar.emd': '<article | Tea>\n\nWords about tea.\n',
-      'book-bar.emd': '<meta type=book>\n</meta>\n\n<book | Leaves>\n\n<chapter | One>\n\nWords.\n',
-      'article-wrap.emd': '<meta>\n<title | Tea>\n</meta>\n\n<article>\nWords inside the article.\n</article>\n\nWords after.\n',
     });
     try {
       const twice = enscribe('render', join(dir, 'titled-twice.emd'), '--fragment', '--no-embed');
@@ -187,22 +182,63 @@ export async function run_tests() {
       assert.match(twice.err, /this part's title is "Three"/, 'and it is said');
       assert.ok(twice.out.includes('&#x3C;title | Cuatro>') && /a <title> outside <meta> is no title/.test(twice.err),
         'a <title> an include brings to the top of a chapter\'s file is no title: shown as typed, and said');
-      const box = enscribe('render', join(dir, 'box.emd'), '--fragment', '--no-embed');
-      assert.ok(box.out.includes('Words inside the box.') && box.out.includes('&#x3C;article>'), `an <article> with words in a box keeps them, shown as typed: ${box.out.slice(0, 300)}`);
+      console.log('PASS: a part titled in two places keeps its entry\'s title, its file\'s shown as typed and said');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  // Every <article> and <book> an author writes is shown as typed, with one sentence that the kind is the <meta>'s
+  // (reply 42-106, from Ariel's ruling of 31 December, 18:47: there are no <article> or <book> blocks).
+  await block('Every <article> and <book> an author writes is shown as typed, and the kind is said to be the <meta>\'s (reply 42-106)', () => {
+    const dir = folderOf({
+      'article-bar.emd': '<article | Tea>\n\nWords about tea.\n',
+      'book-bar.emd': '<meta type=book>\n</meta>\n\n<book | Leaves>\n\n<chapter | One>\n\nWords.\n',
+      'article-wrap.emd': '<meta>\n<title | Tea>\n</meta>\n\n<article>\nWords inside the article.\n</article>\n\nWords after.\n',
+      // An opener alone, with an id and a setting: the reader leaves it open, as it leaves every opener whose closer
+      // never comes; its closer was never to come.
+      'opener.emd': '<article #my-paper numbering-style=roman>\n<meta>\n<title | Tea>\n</meta>\n\nWords about tea.\n',
+      'book-alone.emd': '<meta>\n<title | Tea>\n</meta>\n\n<book>\n\nWords about tea.\n',
+      // A <book /> in an article kept the article from being structured.
+      'book-slash.emd': '<meta>\n<title | Tea>\n</meta>\n\n<book />\n\nWords about tea.\n',
+      // An <article> written around words inside a box (the review's M2): the words stay.
+      'box.emd': '<meta>\n<title | Boxes>\n</meta>\n\n<minipage #mp:one -numbered>\n<article>\nWords inside the box.\n</article>\n</minipage>\n',
+    });
+    const KIND = (tag) => new RegExp(`<${tag}> is no tag to write: a document's kind is its <meta>'s, as <meta ${tag}>, so the tag is shown as typed\\.`);
+    const saidOnce = (r, tag, what) => {
+      assert.equal((r.err.match(new RegExp(KIND(tag).source, 'g')) ?? []).length, 1, `${what}: the run says the kind once: ${r.err}`);
+      assert.match(r.err, /1 × meta:kind-outside/, `${what}: of kind meta:kind-outside: ${r.err}`);
+      assert.doesNotMatch(r.err, /no closing tag|title-outside|not the document's title/, `${what}: and says nothing else of the tag: ${r.err}`);
+    };
+    try {
       const article = enscribe('render', join(dir, 'article-bar.emd'), '-o', join(dir, 'article-bar.html'));
       const html = readFileSync(join(dir, 'article-bar.html'), 'utf8');
       assert.ok(!/<h1>/.test(html), '<article | Tea> gives no title');
       assert.ok(html.includes('&#x3C;article | Tea>'), 'it is shown as typed');
       assert.equal(tabOf(html), 'article-bar', 'the tab is the file\'s name');
-      assert.match(article.err, /the words after the bar of <article> are not the document's title, so the tag is shown as typed/, `and said: ${article.err}`);
+      saidOnce(article, 'article', '<article | Tea>');
       const book = enscribe('render', join(dir, 'book-bar.emd'), '-o', join(dir, 'book-bar.html'));
       assert.ok(readFileSync(join(dir, 'book-bar.html'), 'utf8').includes('&#x3C;book | Leaves>'), '<book | Leaves> is shown as typed');
-      assert.match(book.err, /the words after the bar of <book> are not the document's title, so the tag is shown as typed/, `and said: ${book.err}`);
+      saidOnce(book, 'book', '<book | Leaves>');
       // Written around words, <article> kept them as its title, lost where the <meta> gave one: they stay, shown as typed.
       const wrap = enscribe('render', join(dir, 'article-wrap.emd'), '--fragment', '--no-embed');
       assert.ok(wrap.out.includes('Words inside the article.') && wrap.out.includes('Words after.'), `the words inside <article> stay: ${wrap.out}`);
-      assert.match(wrap.err, /the words inside <article> and <\/article> are not the document's title, so the tag is shown as typed around them/, `and said: ${wrap.err}`);
-      console.log('PASS: a part titled in two places keeps its entry\'s title, its file\'s shown as typed and said; <article | …> and <book | …> give no title, shown as typed and said');
+      assert.ok(wrap.out.includes('&#x3C;article>') && wrap.out.includes('&#x3C;/article>'), `the tag and its closer are shown: ${wrap.out}`);
+      saidOnce(wrap, 'article', '<article> around words');
+      const opener = enscribe('render', join(dir, 'opener.emd'), '--fragment', '--no-embed');
+      assert.ok(opener.out.includes('&#x3C;article #my-paper numbering-style=roman>'), `an opener alone is shown as typed: ${opener.out}`);
+      assert.match(opener.out, /<h1>Tea<\/h1>/, 'the <meta> after it titles the document');
+      assert.ok(opener.out.includes('Words about tea.') && !/id="my-paper"/.test(opener.out), 'its words follow; its id is not read');
+      assert.match(opener.err, /1:1-1:\d+ +warning +<article> is no tag to write/, `said at the tag's line: ${opener.err}`);
+      saidOnce(opener, 'article', 'an opener alone');
+      for (const [name, typed] of [['book-alone', '&#x3C;book>'], ['book-slash', '&#x3C;book />']]) {
+        const r = enscribe('render', join(dir, `${name}.emd`), '--fragment', '--no-embed');
+        assert.ok(r.out.includes(typed), `${name}: shown as typed (${typed}): ${r.out}`);
+        assert.match(r.out, /<article-body>/, `${name}: the article is structured, with its body: ${r.out}`);
+        saidOnce(r, 'book', name);
+      }
+      const box = enscribe('render', join(dir, 'box.emd'), '--fragment', '--no-embed');
+      assert.ok(box.out.includes('Words inside the box.') && box.out.includes('&#x3C;article>'), `an <article> with words in a box keeps them, shown as typed: ${box.out.slice(0, 300)}`);
+      saidOnce(box, 'article', 'in a box');
+      console.log('PASS: every <article> and <book> an author writes is shown as typed, and the run says once that the kind is the <meta>\'s');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -488,17 +524,20 @@ export async function run_tests() {
       } finally { rmSync(dir, { recursive: true, force: true }); }
     });
     // The export writes a tag shown as typed as the page shows it (pandoc-export.js, typedEcho): a <title> outside <meta>
-    // and <article | Tea> are written as typed, where before they went as a box's title and a paragraph of words.
+    // and <article | Tea> are written as typed, where before they went as a box's title and a paragraph of words; so is an
+    // <article> opener alone (reply 42-106).
     await block('An export writes a tag shown as typed as the page shows it (reply 42-105)', () => {
-      const dir = folderOf({ 'top.emd': '<title | Field Notes>\n\nWords of the notes.\n', 'bar.emd': '<article | Tea>\n\nWords about tea.\n' });
+      const dir = folderOf({ 'top.emd': '<title | Field Notes>\n\nWords of the notes.\n', 'bar.emd': '<article | Tea>\n\nWords about tea.\n',
+        'opener.emd': '<article #my-paper numbering-style=roman>\n<meta>\n<title | Tea>\n</meta>\n\nWords about tea.\n' });
       try {
-        for (const [name, typed] of [['top', '\\<title \\| Field Notes\\>'], ['bar', '\\<article \\| Tea\\>']]) {
+        for (const [name, typed] of [['top', '\\<title \\| Field Notes\\>'], ['bar', '\\<article \\| Tea\\>'],
+          ['opener', '\\<article #my-paper numbering-style=roman\\>']]) {
           const r = enscribe('export', join(dir, `${name}.emd`), '--to', 'quarto', '-o', join(dir, `${name}.qmd`));
           assert.equal(r.code, 0, `export exits 0: ${r.err}`);
           const qmd = readFileSync(join(dir, `${name}.qmd`), 'utf8');
           assert.ok(qmd.includes(typed), `${name}: written as typed (${typed}):\n${qmd}`);
         }
-        console.log('PASS: the export writes a <title> outside <meta> and <article | Tea> as typed, as the page shows them');
+        console.log('PASS: the export writes a <title> outside <meta>, <article | Tea> and an <article> opener alone as typed, as the page shows them');
       } finally { rmSync(dir, { recursive: true, force: true }); }
     });
   }

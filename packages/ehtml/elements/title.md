@@ -116,14 +116,14 @@ then the rendering program must display a title. Period."). Where a title is wri
 
 What the run says, at the tag:
 - a `<title>` outside `<meta>`: `a <title> outside <meta> is no title, so it is shown as typed. Write the title inside
-  <meta>.`;
-- `<article | Tea>` or `<book | Tea>`: `the words after the bar of <article> are not the document's title, so the tag is
-  shown as typed. Write the title inside <meta>.`; `<article>` written around words, `<article>…</article>`: `the words
-  inside <article> and </article> are not the document's title, so the tag is shown as typed around them. Write the
-  title inside <meta>.` (before, those words were taken as its title, and lost where the `<meta>` gave one);
-- both of kind `meta:title-outside`; a part titled in two places, of kind `assembly:second-title`, at its file's
-  `<meta>`: `this part's title is "One", from its entry, so the title its own file gives is shown as typed. Write the
-  title in one of the two places.`
+  <meta>.` (kind `meta:title-outside`);
+- an `<article>` or a `<book>`, however it is written (`<article | Tea>`, `<article>…</article>`, `<book #b>` alone):
+  `<article> is no tag to write: a document's kind is its <meta>'s, as <meta article>, so the tag is shown as typed.`
+  (kind `meta:kind-outside`); before, words after its bar or inside it were taken as the title, and lost where the
+  `<meta>` gave one. One in a line of text is not read there: the reader shows it as typed and says so, in its own words
+  (`enscribe:not-read`; `shorthand-syntax.md`, "What each place reads");
+- a part titled in two places, at its file's `<meta>`: `this part's title is "One", from its entry, so the title its own
+  file gives is shown as typed. Write the title in one of the two places.` (kind `assembly:second-title`).
 
 *Not yet*, what the reading does today:
 - A title block holds one title: the first title tag is the title; each further one is shown under it, as a second

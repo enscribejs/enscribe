@@ -168,12 +168,13 @@ Unlike `<article>`, which has a default-on inference (no `<meta>` → still assu
 
 ## A `<book>` the author writes
 
-The structuring makes the `<book>` around a document whose `<meta>` says `book`, and an author does not write one. Its id and
-its settings are not read, and a bare `<book>` at the top of an article keeps the article from being structured, as it
-did before (whether the tag stays in the vocabulary is a question for Ariel, reply 42-105's hand-over). Write `<meta
-book>` or `<meta type=book>`.
-
-A `<book>` gives no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"; Ariel, 31 December 2026). A `<book>` written with words, after its bar (`<book | A Natural History>`) or around them, is shown as typed where it stands, its words with it, and the run says that a title goes in `<meta>` (kind `meta:title-outside`).
+The structuring makes the `<book>` around a document whose `<meta>` says `book`, and an author does not write one.
+Every `<book>` an author writes is shown as typed where it stands, and the run says that a document's kind is its
+`<meta>`'s (kind `meta:kind-outside`), as for an `<article>` (`article.md`, "An `<article>` the author writes"): `<book
+#b>` alone, `<book | A Natural History>`, or `<book>` around words. Its id and its settings are not read, and its words
+give no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"). Write
+`<meta book>` or `<meta type=book>`. Before, a `<book>` with words became its title, and a bare `<book>` in an article
+kept the article from being structured.
 
 ## Required structure
 

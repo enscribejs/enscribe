@@ -129,20 +129,14 @@ What does **not** go in `<config>`:
 
 The split between `<meta>`, `<data>`, and `<config>` keeps responsibilities clear.
 
-## Configuration vs. kwargs
+## Settings go in `<config>`
 
-Many configuration settings can also be expressed as kwargs on `<article>` or `<book>` (e.g., `note-position`, `numbering-style`). Both work. The choice is about authoring ergonomics:
+A document's settings are written in its `<config>`, as settings of the tag. They once had a second place, as settings
+of an `<article>` or a `<book>` (`<article note-position=margin | My Paper>`). The structuring never read them there,
+and an author no longer writes those tags: each is shown as typed, and the run says that the kind is the `<meta>`'s
+(`article.md`, "An `<article>` the author writes").
 
-- **Kwargs** are convenient for one or two settings, especially when they're conceptually tied to the container ("this article uses arabic numbering").
-- **`<config>` block** is cleaner when there are many settings or when the configuration applies to the document as a whole rather than to a specific container.
-
-For the common case of a paper with simple settings, kwargs on `<article>` are sufficient:
-
-```
-<article note-position=margin numbering-style=arabic | My Paper>
-```
-
-For documents with richer configuration, a `<config>` element gathers the settings as kwargs:
+A `<config>` element gathers the settings:
 
 ```
 <config citation-style=vancouver number-sections=true number-figures=true number-tables=true show-source=true />

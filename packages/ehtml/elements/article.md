@@ -163,16 +163,26 @@ Authors don't typically write `<article>` directly. The meta-driven path is pref
 
 ## An `<article>` the author writes
 
-The structuring makes the `<article>` around a document from its `<meta>`, and an author does not write one. What
-happens to one written anyway, as a run on 31 December 2026 shows it (whether the tag stays in the vocabulary is a
-question for Ariel, reply 42-105's hand-over):
+The structuring makes the `<article>` around a document from its `<meta>`, and an author does not write one: there are
+no `<article>` or `<book>` blocks (Ariel, 31 December 2026, 18:47: "If document type is set in meta, then there is no
+need for an `<article>` tag."). Every `<article>` an author writes is shown as typed where it stands, and the run says
+that a document's kind is its `<meta>`'s (kind `meta:kind-outside`; the project manager's call from that ruling, reply
+42-106). So it is however the tag is written:
 
-- `<article #my-paper numbering-style=roman>` on a line of its own, before the `<meta>`: it is left out of the page,
-  and its id and its settings are not read; the run says that the tag has no closing tag (`enscribe:tag-error`).
-- `<article | The Title>`, or `<article>` written around words: shown as typed where it stands, its words with it, and
-  said (`meta:title-outside`).
+- `<article #my-paper numbering-style=roman>` on a line of its own, with no closing tag: its characters are shown, and
+  its id and settings are not read. Before, the run said only that the tag had no closing tag.
+- `<article | The Title>`: shown as typed, its words with it. Before, the words became the document's `<article-title>`,
+  and its tab showed the file's name (#1136).
+- `<article>` written around words, `<article>…</article>`: the tag and its closer are shown as typed, with the words
+  between them read as they would be without it. Before, the words were taken as the title, and lost where the `<meta>`
+  gave one.
+- `<article>` in a line of text: the reader does not read it there; it shows it as typed and says so in its own words
+  (`enscribe:not-read`; `shorthand-syntax.md`, "What each place reads").
 
-An `<article>` gives the document no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"; Ariel, 31 December 2026). An `<article>` written with words after its bar, `<article | The Title>`, or around them, `<article>…</article>`, is shown as typed where it stands, its words with it, and the run says that a title goes in `<meta>` (kind `meta:title-outside`). Before, those words became the document's `<article-title>`, and its tab showed the file's name (#1136).
+An `<article>` gives the document no title: a title is written in its `<meta>` and only there (`title.md`, "A title is
+written in one place"). Its kind is `<meta>`'s first word or its `type=`: `<meta article>`, `<meta type=article>`, or
+no `<meta>` at all, which is an article. In a document written in HTML, the root tag `<emd-article>` says the kind
+(`ehtml-spelling.md`, "A document"): it is the document, and no tag inside it.
 
 ## Required structure
 
@@ -237,7 +247,7 @@ The preferred authoring path. `<meta type=article>` declares the document type; 
 
 (Two explicit forms stood here, `<article #my-paper numbering-style=roman>` and a fully explicit
 `<article>` with its front, body and back written out. Neither did what it said: the structuring never read the
-written tag's id or settings, and the long form is now shown as typed. See "An `<article>` the author writes".)
+written tag's id or settings. Both are now shown as typed. See "An `<article>` the author writes".)
 
 ## Render-mode lowering
 

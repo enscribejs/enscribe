@@ -35,8 +35,9 @@ import { textWidth, TEXT_WIDTH_UNITS } from './text-width.js';
 // ── <config> kwarg allowlist (F11: one typed Map) ─────────────────────────────
 //
 // Each entry carries TWO facts in one place: its implementation `status` ('live' = a
-// plugin consumes it today; 'reserved' = settled future surface, accepted silently, no
-// behavior) and its value `type` ('boolean' = a flag, so a BARE `<config X>` resolves to
+// plugin consumes it today; 'reserved' = settled future surface, accepted, no behavior, and
+// said where it is written: "… is accepted, and not built yet: it changes nothing", the gate,
+// interpreter.md "A setting not built yet") and its value `type` ('boolean' = a flag, so a BARE `<config X>` resolves to
 // `X=true` per #219; 'valued' = requires a value, e.g. toc-depth / theme). Co-locating
 // type with the key removes the F11 hazard the parallel CONFIG_BOOLEAN_KWARGS Set had:
 // add a boolean key here and forget the Set and it was accepted but never bare-promoted
@@ -183,7 +184,7 @@ export const CONFIG_KWARGS = new Map([
   // (see the inline comments). The two still marked 'reserved' —
   // `display-style` and `bibliography-position` — have no consumer yet; the
   // allowlist accepts them so author input is not rejected before that
-  // consumer lands.
+  // consumer lands, and the gate says that they change nothing.
   // `default` injects nothing and is a theme like the others (#978); the rest are the shipped themes, one list.
   ['theme',                   valued('live', { enum: ['default', ...KNOWN_THEMES] })],
   // #398 slice 2: the document-tier DEFAULT for the light/dark variant (the two-tier

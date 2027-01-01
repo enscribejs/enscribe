@@ -293,6 +293,14 @@ one it does not list gets a run warning at the tag, in the words `<config>` uses
 `normalize-to-canonical:unknown-<tag>-kwarg`), and stays where it is (`principles.md`,
 "A bad setting is warned about only"; reply 40-117).
 
+**A setting not built yet:** the same check says a setting the tag takes and no step reads yet. Its vocabulary
+entry says so, `status: reserved` (`packages/ehtml/SPEC.md`, "A setting not built yet"), and so does the list of
+`<config>`'s settings (`lib/apparatus-allowlists.js`, `valued('reserved')`: `display-style`,
+`bibliography-position`). Each one written gets a run warning at its tag, in one wording for every tag and for
+`<config>`: "`<section numbering-style=roman>`: `numbering-style` is accepted, and not built yet: it changes
+nothing." (kind `normalize-to-canonical:not-built-yet`). The setting stays where it is, so `lift` and `lower` write
+it back, and no page shows a warning (reply 39-121).
+
 **Delegated-parser mapping:**
 
 | input node type | from | replacement |
@@ -1457,8 +1465,10 @@ marker splicing and note-list injection are done by `enscribeNotePlacement` (ste
 **Placement modes:** Each note's place is its `position` kwarg. `placement` is another name for it, and `side`
 another word for `margin`: the gate, and the reader of a document written in HTML, write each in the one form
 (`lib/note-place.js`; cause 6 of review 4), so this step reads `position` alone. Where both names are given with two
-places, `placement` is followed, and the gate says so (`note:two-places`); a word that names no place is said by the name
-written (`note:invalid-placement`), and the note stands at the end. The place is read here and stored in
+places, `placement` is followed, and the gate says so (`note:two-places`); a word that names no place sets nothing, and
+the note goes where the document's notes go (`note-position`: at the end, or in the margin); the gate says so, by the
+name written: "`<note position=top>`: `top` is not a place of a note (end, foot, margin), so it sets nothing: the note
+goes where the document's notes go." (`note:invalid-placement`; reply 39-121). The place is read here and stored in
 `entry.data.placement` for use by `enscribeNotePlacement`.
 
 A note's place is spelled `position`, and the margin is spelled `margin` (Ariel, 31 December: `position`, not

@@ -15,9 +15,10 @@
 //   - the title block's `slug` is the page's name, and a quoted one with a space is read whole
 //   - a title is written in the `<meta>` and only there (Ariel, 31 December 2026; reply 42-105): a `<title>` outside
 //     it, at the top of the file, lower down at the top level, at the top of a book, or brought there by an include, is
-//     shown as typed and said, and the tab does not repeat it; `<article | …>` and `<book | …>` give no title; a part
-//     titled by its entry and by its own file's `<meta>` keeps the entry's, and its file's is shown as typed and said;
-//     two titles in the `<meta>` are both shown, and the second is said
+//     shown as typed and said, and the tab does not repeat it; `<article | …>` and `<book | …>` give no title, and every
+//     `<article>` and `<book>` an author writes is shown as typed, said once (reply 42-106); a part titled by its entry
+//     and by its own file's `<meta>` keeps the entry's, and its file's is shown as typed and said; a second `<title>` in
+//     the `<meta>` is shown as typed and said (session 41's `once`)
 //   - with no title the tab says the file's name without its ending, rendered alone, built live and on a built site; with
 //     no file, `Enscribe Document`; a website with no title shows no title in its bar, built and live
 //

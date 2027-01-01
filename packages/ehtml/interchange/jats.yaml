@@ -808,22 +808,6 @@ export:
     to: article
     back: article
     round-trip: maps
-  - id: article-tag-form
-    from: article
-    variant: written as `<article | Title>`
-    frame: whole
-    example: |
-      <article | Probe>
-      <meta>
-      <author | Jane Goodall>
-      </meta>
-
-      Alpha bravo.
-    disposition: maps
-    to: article
-    back: article
-    round-trip: degrades
-    note: It comes back in the `<meta type=article>` form.
   - id: article-untitled
     from: article
     variant: with no `<title>`

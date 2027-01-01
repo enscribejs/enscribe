@@ -94,13 +94,13 @@ test('a citation in a footnote counts where the note is marked, in its chapter\'
   assert.deepEqual(listOf(parts[0]), [['Birch', 'Ash']]);
 });
 
-test('a note the page collects at the book\'s end is cited there: its citation is the book\'s, not its chapter\'s (review 1)', () => {
+test('a note the page collects at the book\'s end counts in the chapter where its mark stands (reply 29-169; review 1 counted it in the book\'s)', () => {
   const { parts, back } = renderBook(
     { 'c1.emd': '<meta type=book-part>\n<title | One>\n</meta>\n\nText<note | see <cite @never1>> then <cite @a2001>.\n\n<bibliography references-from=@ch:c1 />\n' },
     { before: '<bibliography | Works>\n\n', config: 'note-scope=document ' });
-  assert.deepEqual(citesOf(parts[0]), ['(1)'], 'Ash is the first work of its chapter\'s list');
-  assert.deepEqual(listOf(parts[0]), [['Ash']]);
-  assert.deepEqual(citesOf(back).slice(0, 1), ['(1)'], 'Birch is the first work of the book\'s list');
+  assert.deepEqual(listOf(parts[0]), [['Birch', 'Ash']], 'the chapter\'s list holds the note\'s work, first, where the note is marked');
+  assert.deepEqual(citesOf(parts[0]), ['(2)'], 'Ash is the second work of its chapter\'s list');
+  assert.deepEqual(citesOf(back).slice(0, 1), ['(1)'], 'the note\'s citation, at the book\'s end, is numbered by its chapter\'s list');
   assert.deepEqual(listOf(back), [['Birch', 'Ash']]);
 });
 
@@ -117,15 +117,18 @@ test('beside a chapter\'s own list, a chapter that cites and holds no list gets 
 });
 
 test('a citation outside every named place takes its number from the book\'s list (reply 39-100)', () => {
-  // The note the page collects at the book's end leaves chapter one, so its citation is the book's: Birch, the book's
-  // second work in citing order.
-  const { parts, back } = renderBook(
-    { 'c1.emd': '<meta type=book-part>\n<title | One>\n</meta>\n\nCites <cite @a2001> then text<note | see <cite @never1>>.\n\n<bibliography references-from=@ch:c1 />\n' },
-    { before: '<bibliography | Works>\n\n', config: 'note-scope=document ' });
-  assert.deepEqual(citesOf(parts[0]), ['(1)'], 'Ash, by its chapter\'s list');
-  assert.deepEqual(listOf(parts[0]), [['Ash']]);
-  assert.deepEqual(listOf(back), [['Ash', 'Birch']], 'the book\'s list holds every work');
-  assert.deepEqual(citesOf(back), ['(2)'], 'and the note\'s citation is numbered by it');
+  // Both notes stand at the book's end, each counted where its mark stands (reply 29-169). Chapter one names no place:
+  // its note's citation is outside every named place, so the book's list numbers it. Chapter two's list numbers its
+  // own note's citation.
+  const { parts, back } = renderBook({
+    'c1.emd': '<meta type=book-part>\n<title | One>\n</meta>\n\nCites text<note | see <cite @c2003>>.\n',
+    'c2.emd': '<meta type=book-part>\n<title | Two>\n</meta>\n\nCites <cite @a2001> then text<note | see <cite @never1>>.\n\n<bibliography references-from=@ch:c2 />\n',
+  }, { before: '<bibliography | Works>\n\n', config: 'note-scope=document ' });
+  assert.deepEqual(listOf(parts[0]), [], 'chapter one has no list');
+  assert.deepEqual(citesOf(parts[1]), ['(1)'], 'Ash, by chapter two\'s list');
+  assert.deepEqual(listOf(parts[1]), [['Ash', 'Birch']], 'chapter two\'s list holds its note\'s work');
+  assert.deepEqual(listOf(back), [['Cedar', 'Ash', 'Birch']], 'the book\'s list holds every work, in the book\'s citing order');
+  assert.deepEqual(citesOf(back), ['(1)', '(2)'], 'chapter one\'s note by the book\'s list (Cedar 1); chapter two\'s by its chapter\'s (Birch 2, the book\'s 3)');
 });
 
 test('a citation in a box\'s note counts where the note is marked (review 4)', () => {

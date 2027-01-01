@@ -5,8 +5,8 @@
 // reads the tree it makes. This suite measures one book of the shape of #684's (an introduction, then parts holding
 // chapters) on each surface: the tree, the numbers, the one page with its contents, the separate pages with their
 // chapter list and their "previous" and "next" links, the live book, and a website's book pages
-// (publishBookPageBodies, which the website build hosts). Then the same book written across files, a part's file
-// built alone, a part marked -listed, and the depth settings.
+// (publishBookPageBodies, which the website build hosts). Then the same book written across files, a part marked
+// -listed, and the depth settings. (A part's file built alone held its chapters before X9; it is an article now.)
 //
 // Every input below was written for this test.
 
@@ -158,9 +158,9 @@ export async function run() {
 
   check('a book across files: a part\'s file holds its chapters, and so does a chapter the master names after it', () => {
     const files = {
-      'opening.emd': '<meta type=book-part book-part-type=introduction>\n<title | Opening>\n</meta>\n\nText before any part.\n',
-      'rivers.emd': '<meta type=book-part book-part-type=part>\n<title | Rivers>\n</meta>\n\nWords the part holds.\n\n<chapter | Sources>\n\nText one.\n\n<chapter | Deltas>\n\nText two.\n',
-      'ridges.emd': '<meta type=book-part>\n<title | Ridges>\n</meta>\n\nText three.\n',
+      'opening.emd': '<meta>\n<title | Opening>\n</meta>\n\nText before any part.\n',
+      'rivers.emd': '<meta>\n<title | Rivers>\n</meta>\n\nWords the part holds.\n\n<chapter | Sources>\n\nText one.\n\n<chapter | Deltas>\n\nText two.\n',
+      'ridges.emd': '<meta>\n<title | Ridges>\n</meta>\n\nText three.\n',
     };
     const master = '<meta type=book>\n<title | Waters and Heights>\n</meta>\n\n<config +number-sections />\n\n'
       + '<introduction src=opening.emd />\n\n<part src=rivers.emd />\n\n<chapter src=ridges.emd />\n';
@@ -170,15 +170,6 @@ export async function run() {
     const numbered = proc.runSync(tree, file);
     assert.deepEqual(outline(partsIn(regionOf(numbered, 'book-body'))), ['Opening', 'Rivers [Sources, Deltas, Ridges]']);
     assert.deepEqual(headingsOf(String(proc.stringify(numbered, file))), ['1 Opening', 'Part I Rivers', '2 Sources', '3 Deltas', '4 Ridges']);
-  });
-
-  check('a part\'s file built alone: each chapter holds the text after it', () => {
-    const { numbered } = run1('<meta type=book-part book-part-type=part>\n<title | Rivers>\n</meta>\n\nWords the part holds.\n\n'
-      + '<chapter | Sources>\n\nText one.\n\n<chapter | Deltas>\n\nText two.\n', 'rivers.emd');
-    const part = numbered.children.find((c) => isEnscribeTag(c, 'book-part'));
-    const text = (node) => (node.content ?? []).filter((c) => c.type === 'paragraph').map((c) => c.children.map((t) => t.value).join(''));
-    assert.deepEqual(text(part), ['Words the part holds.'], 'the part\'s own text');
-    assert.deepEqual(partsIn(part).map((c) => [titleTextOf(c), ...text(c)]), [['Sources', 'Text one.'], ['Deltas', 'Text two.']]);
   });
 
   check('a part marked -listed leaves the contents with its chapters, the one rule of -listed', () => {
@@ -251,8 +242,8 @@ export async function run() {
       + '@book{cedar2003, author={Cedar, Cy}, title={Springs}, publisher={P}, year={2003}}\n'
       + '</library>\n</data>\n';
     const files = {
-      'c1.emd': '<meta type=book-part>\n<title | One>\n</meta>\n\nCites <cite @ash2001> and <cite @cedar2003>.\n\n<bibliography references-from=@ch:one />\n',
-      'c2.emd': '<meta type=book-part>\n<title | Two>\n</meta>\n\nCites <cite @birch2002>.\n\n<bibliography references-from=@ch:two />\n',
+      'c1.emd': '<meta>\n<title | One>\n</meta>\n\nCites <cite @ash2001> and <cite @cedar2003>.\n\n<bibliography references-from=@ch:one />\n',
+      'c2.emd': '<meta>\n<title | Two>\n</meta>\n\nCites <cite @birch2002>.\n\n<bibliography references-from=@ch:two />\n',
     };
     const master = `<meta type=book>\n<title | Waters>\n</meta>\n\n<config citation-style=vancouver />\n\n<part | Rivers>\n\n<chapter #ch:one src=c1.emd />\n<chapter #ch:two src=c2.emd />\n\n${library}`;
     const proc = buildEnscribePipeline({});
@@ -318,16 +309,6 @@ export async function run() {
     const one = html.slice(html.lastIndexOf('<book-part '));
     assert.deepEqual(worksIn(one), [['Ash', 'Birch']], 'the list, in chapter One, holds every work');
     assert.ok(!/<book-back>[\s\S]*<bibliography/.test(html), 'nothing moves it to the back');
-  });
-
-  check('in a part\'s file built alone, a chapter keeps the list written in it, and the text after the list', () => {
-    const { numbered } = run1('<meta type=book-part book-part-type=part>\n<title | Rivers>\n</meta>\n\nWords the part holds.\n\n'
-      + '<chapter | Sources>\n\nText one.\n\n<bibliography />\n\nText after the list.\n\n<chapter | Deltas>\n\nText two.\n\n' + LIBRARY, 'rivers.emd');
-    const part = numbered.children.find((c) => isEnscribeTag(c, 'book-part'));
-    const [sources] = partsIn(part);
-    const text = (node) => (node.content ?? []).filter((c) => c.type === 'paragraph').map((c) => c.children.map((t) => t.value).join(''));
-    assert.deepEqual(text(sources), ['Text one.', 'Text after the list.'], 'the chapter goes on after its list');
-    assert.ok((sources.content ?? []).some((c) => isEnscribeTag(c, '__bibliography')), 'the list stands in the chapter');
   });
 
   if (failed) throw new Error(`parts-hold-chapters: ${failed} check(s) failed`);

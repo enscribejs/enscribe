@@ -887,14 +887,15 @@ export function run() {
     assert.equal(tagErrorMatches.length, 0,
       `doc17: no tag-error markers (self-closing <table /> should parse cleanly); got ${tagErrorMatches.length}`);
 
-    // Visible parse-error: \z is an unknown escape sequence; the grammar
-    // produces an enscribeParseError; the new handler renders it as a
-    // visible <parse-error>??parse: unknown-escape-sequence …??</parse-error>.
+    // Visible parse-error: ^{} is an empty shortcut; the reader produces an
+    // enscribeParseError; the handler renders it as a visible
+    // <parse-error>??parse: empty-shortcut …??</parse-error>. (Until one-reading (B) the
+    // fixture's error was an unknown escape, `\z`, which is now a backslash, as everywhere.)
     assert.ok(html.includes('<parse-error>'),
       'doc17: parse-error element present in rendered output');
     assert.ok(html.includes('??parse:'),
       'doc17: house-style ??parse: …?? marker present in rendered output');
-    assert.ok(html.includes('unknown-escape-sequence'),
+    assert.ok(html.includes('empty-shortcut'),
       'doc17: error subtype identifies the cause');
 
     // Surrounding content continues to render normally — bounded error.
@@ -2071,11 +2072,11 @@ export function run() {
   // --- doc54: ToC sidebar + scroll-spy (#20) ---
   {
     const src = readFileSync(join(FIXTURES_DIR, 'document-54-toc-scrollspy.emd'), 'utf8');
-    // Rendered WITH the ToC sidebar on (the documented trigger for scroll-spy).
-    const { html, hast } = runPipeline(src, { toc: true });
+    // The document asks for the ToC sidebar itself (<config +toc toc-location=left>), the documented trigger for scroll-spy.
+    const { html, hast } = runPipeline(src);
 
     // The ToC sidebar is emitted, with nested entries linking to section ids.
-    assert.ok(html.includes('class="enscribe-toc"'), 'doc54: the ToC sidebar is rendered');
+    assert.ok(html.includes('class="enscribe-toc enscribe-toc--collapsible"'), 'doc54: the ToC sidebar is rendered');
     assert.ok(html.includes('href="#sec:methods"') && html.includes('href="#sec:regression"'),
       'doc54: nested ToC entries link to the section ids (incl. the deepest level)');
 
@@ -2094,7 +2095,8 @@ export function run() {
     // The active hook is RUNTIME only — no aria-current / active class enters the
     // static markup (scroll-spy adds no new content or meaning; it only sets the
     // hook at runtime). The script string mentions them, the rendered ToC must not.
-    const tocFragment = html.slice(html.indexOf('class="enscribe-toc"'), html.indexOf('</nav>'));
+    const tocStart = html.indexOf('class="enscribe-toc enscribe-toc--collapsible"');
+    const tocFragment = html.slice(tocStart, html.indexOf('</nav>', tocStart));
     assert.ok(!/aria-current|enscribe-toc-active/.test(tocFragment),
       'doc54: no active hook in the static ToC markup — it is set at runtime');
 

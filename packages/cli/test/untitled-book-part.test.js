@@ -31,9 +31,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(__dirname, 'fixtures');
 // The three stored files hold those surfaces with four approved changes applied. #578: a settings block
 // renders nothing, so its `<config></config>` line, and a back region it alone filled (on the page and
-// in BITS), are gone. #496: the JATS of a book part kept as its own file (the `chapterfile-*` inputs and
-// `glossary-file`), which main stored as the empty <article> it wrote, is the <book-part-wrapper> it
-// exports now. #496 GAP-J2: every JATS root declares xmlns:xlink. A fourth since: #643, on the pages alone, each
+// in BITS), are gone. #496: the JATS of a book part kept as its own file was stored as the wrapper it exported (the
+// `chapterfile-*` inputs and `glossary-file`; their cases went when such a file came to say no kind, X9). #496 GAP-J2: every JATS root declares xmlns:xlink. A fourth since: #643, on the pages alone, each
 // heading's address and its sign. A fifth: #878, on the pages alone, the title block is <title-block> where it was
 // <meta>, and an empty one, which main wrote as HTML's <meta> with no closing tag, gains </title-block>. A sixth: #960,
 // on the pages alone, a book's cover carries the "next" link and arrow to its first part, and the first part a
@@ -87,12 +86,17 @@ export function run_tests() {
     const pages = r.code === 0 ? Object.fromEntries(readdirSync(out).sort().map((f) => [f, readFileSync(join(out, f), 'utf8')])) : {};
     return { ...r, pages };
   };
+  // The command words that give a document with its lists (what `--toc` gave before book-lists-by-settings): a book
+  // shows them with no option, as one scroll with `--one-chapter-at-a-time=false`; an article, the sidebar beside it.
+  const listsOf = (src) => (/<meta type=book[\s>]/.test(src) ? ['--one-chapter-at-a-time=false'] : ['--toc=true', '--toc-location=left']);
   // Every surface of one input, with assets stripped — the extraction both stored "before" files were captured with.
   const surfacesOf = (name, src) => {
     const p = write(`${name}.emd`, src);
     const s = {
       document: stripAssets(invoke(['render', p, '--fragment', '--no-embed']).out),
-      tocDocument: stripAssets(invoke(['render', p, '--fragment', '--no-embed', '--toc']).out),
+      // The document with its lists: a book as one scroll (its lists show with no option; `--toc` asked for them before
+      // book-lists-by-settings), an article with the sidebar beside it.
+      tocDocument: stripAssets(invoke(['render', p, '--fragment', '--no-embed', ...listsOf(src)]).out),
       jats: invoke(['export-jats', p]).out,
       lift: invoke(['lift', p]).out,
       lower: invoke(['lower', p]).out,
@@ -121,7 +125,7 @@ export function run_tests() {
       for (const [name, src] of Object.entries(TITLED)) {
         const p = write(`titled-${name}.emd`, src);
         const frag = render(p);
-        const toc = render(p, '--toc');
+        const toc = render(p, ...listsOf(src));
         const site = build(p, `titled-${name}`);
         surfaces[name] = {
           book: frag.out.match(/<book>[\s\S]*<\/book>/)?.[0] ?? '',
@@ -170,22 +174,6 @@ export function run_tests() {
     // And an untitled glossary: since `bare-reference` (#843) a reference with no words to a target with no title and no
     // number is a blank link, so `<xref @gl:terms>` to it is a blank named by its id (its JATS an empty <xref>); in each
     // surface that one reference was stored again.
-    // #684: a chapter's file built alone is gathered as a book is, so a glossary in it holds the entries written after its
-    // tag, as the same glossary in a book does on main ('book-phrase'); and BITS writes it as a <book-part> of its own inside
-    // the chapter's <body>, where main wrote its entries as one <p>. Those surfaces are held to that rule instead of main's.
-    const GATHERED_IN_CHAPTER_FILE = { 'chapterfile-long': ['jats'], 'chapterfile-phrase': ['document', 'tocDocument', 'jats'],
-      'chapterfile-gl-title': ['document', 'tocDocument', 'jats'] };
-    const holdsItsEntries = (name, got) => {
-      const keys = GATHERED_IN_CHAPTER_FILE[name];
-      if (keys.includes('document')) {
-        for (const key of ['document', 'tocDocument']) {
-          assert.ok(/<book-part id="gl:terms" book-part-type="glossary">.*?<glossary-entry id="term:alpha">.*?<\/glossary-entry>(?:(?!<\/book-part>).)*<\/book-part><\/book-part>/.test(squash(got[key])),
-            `${name}: in the ${key} surface the glossary holds its entries, and the chapter holds the glossary`);
-        }
-      }
-      assert.ok(/<book-part book-part-type="glossary" id="gl:terms">[\s\S]*?<body>[\s\S]*?Alpha[\s\S]*?<\/body>\s*<\/book-part>\s*<\/body>/.test(got.jats),
-        `${name}: BITS writes the glossary as a <book-part> of its own, at the end of the chapter's <body>`);
-    };
     block('A glossary holds its entries: unchanged from main', () => {
       const BOOK = "<meta type=book>\n<title | Glossed Book>\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:one | One>\n\nText about <xref @term:alpha> and <xref @gl:terms>.\n\n";
       const ENTRIES = "<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n<glossary-entry #term:beta>\n<dt | Beta>\n<dd | The second letter.>\n</glossary-entry>\n";
@@ -196,17 +184,14 @@ export function run_tests() {
         'book-long': BOOK + '<glossary #gl:terms>\n' + ENTRIES + '</glossary>\n',
         'book-long-titletag': BOOK + '<glossary #gl:terms>\n<title | Terms Used>\n' + ENTRIES + '</glossary>\n',
         'book-pipe': BOOK + '<glossary #gl:terms | Glossary of Terms>\n\n' + ENTRIES,
-        'chapterfile-long': '<meta type=book-part>\n<title | A Chapter File>\n</meta>\n\n<config +number-sections />\n\nText about <xref @term:alpha>.\n\n<glossary #gl:terms>\n' + ENTRIES + '</glossary>\n',
         // A glossary has a title element only when one is written — in every form (the review's finding 5).
         'book-slash': BOOK + '<glossary #gl:terms />\n\n' + ENTRIES,
         'book-emptypipe': BOOK + '<glossary #gl:terms | >\n\n' + ENTRIES,
         'book-emptylong': BOOK + '<glossary #gl:terms></glossary>\n\nAfter the empty glossary.\n',
-        'glossary-file': '<meta type=book-part book-part-type=glossary />\n\n' + ENTRIES,
         // A long form that holds only a phrase is the glossary's title, as on main (Ariel's ruling 19-7, the
-        // second review's findings 1 and 2): in a book, in its canonical spelling, and in a single-file chapter.
+        // second review's findings 1 and 2): in a book, and in its canonical spelling.
         'book-phrase': BOOK + '<glossary #gl:terms>Glossary</glossary>\n\n' + ENTRIES,
         'book-canonical-phrase': BOOK + '<book-part #gl:terms type=glossary>Glossary</book-part>\n\n' + ENTRIES,
-        'chapterfile-phrase': '<meta type=book-part>\n<title | A Chapter File>\n</meta>\n\n<config +number-sections />\n\nText about <xref @term:alpha>.\n\n<glossary #gl:terms>Glossary</glossary>\n\n' + ENTRIES,
         // A long form that holds anything but a phrase — blocks, and none of them an entry — is the glossary's
         // body, as on main (Ariel's ruling 19-8, the third review's finding 3): a definition list, a figure,
         // two paragraphs, a code block, a note list, a comment alone.
@@ -224,10 +209,8 @@ export function run_tests() {
       for (const [name, src] of Object.entries(INPUTS)) {
         const got = surfacesOf(name, src);
         for (const key of Object.keys(golden[name])) {
-          if (GATHERED_IN_CHAPTER_FILE[name]?.includes(key)) continue;
           assert.deepStrictEqual(got[key], golden[name][key], `glossary ${name}: the ${key} surface differs from main`);
         }
-        if (GATHERED_IN_CHAPTER_FILE[name]) holdsItsEntries(name, got);
         if (UNTITLED_IN_BOOK.has(name)) {
           // main: e.g. `alphathe-first-letter-betathe-second-letter.html` and the rail label "AlphaThe first
           // letter.BetaThe second letter." — names invented from the body (#506). Now: its id, and "Untitled".
@@ -317,6 +300,13 @@ export function run_tests() {
     // number and its title apart, `<toc-num>1</toc-num><toc-title>Body</toc-title>`, as every contents list does. And a
     // glossary with no title: since `bare-reference` (#843) a reference to it with no words is a blank link named by its id
     // (its JATS an empty <xref>); in each surface that one reference was stored again.
+    // Since `book-lists-by-settings` (1 January 2027, replies 39-120 to 39-123), a book written as one file shows its lists
+    // with no option: each book's document and tocDocument surfaces were stored again with its chapter list, foot links
+    // and arrows, and each article's tocDocument with the sidebar `--toc=true --toc-location=left` gives; in the
+    // glossary file too, and the titled file was written again by its switch. Since its hand-over 2 (reply 39-127),
+    // `--fragment` writes a document for another program's page, where a book is one scroll (book-navigation.md, "A
+    // book in another page"), and a book set to one scroll writes no arrows: each book surface was stored again with its
+    // arrows, the paging script and the arrows' stylesheet taken off, and nothing else moved.
     block('A title or author written in a long form is gathered as on main', () => {
       const INPUTS = {
         "gl-title": "<meta type=book>\n<title | Written Titles>\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:one | One>\n\nText about <xref @gl:terms>.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
@@ -327,7 +317,6 @@ export function run_tests() {
         "ch-title": "<meta type=book>\n<title | Written Titles>\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:a>\n<title | Origins>\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
         "ch-meta": "<meta type=book>\n<title | Written Titles>\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:a>\n<meta>\n<title | Origins>\n<author | Ann Author>\n</meta>\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
         "article-appendix-title": "<config +number-sections />\n\n# Body\n\nText.\n\n<appendix #app:a>\n<title | Notation>\n</appendix>\n\nAppendix words.\n",
-        "chapterfile-gl-title": "<meta type=book-part>\n<title | A Chapter File>\n</meta>\n\nText.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
         // The fourth review's findings 1 and 4: metadata on one line with the title, or beside a plain title; a comment.
         "ch-title-author-one-line": "<meta type=book>\n<title | Written Titles>\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:a>\n<title | Origins> <author | Ann Author>\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
         "ch-title-subtitle-one-line": "<meta type=book>\n<title | Written Titles>\n</meta>\n\n<config +number-sections />\n\n<chapter #ch:a>\n<title | Origins> <subtitle | A Beginning>\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
@@ -365,10 +354,8 @@ export function run_tests() {
           if ((key === 'lift' || key === 'lower') && WRITTEN_SINCE_624.has(name)) continue;
           const want = named(key, key === 'jats' && STRAY_IN_MAIN.has(name) ? golden[name].jats.replace(MAIN_STRAY_JATS_PARAGRAPH, '') : golden[name][key]);
           if (key === 'jats' && STRAY_IN_MAIN.has(name)) assert.ok(MAIN_STRAY_JATS_PARAGRAPH.test(golden[name].jats), `${name}: the stored main JATS holds the stray paragraph`);
-          if (GATHERED_IN_CHAPTER_FILE[name]?.includes(key)) continue;
           assert.deepStrictEqual(got[key], want, `written title ${name}: the ${key} surface differs from main`);
         }
-        if (GATHERED_IN_CHAPTER_FILE[name]) holdsItsEntries(name, got);
         if (name === 'gl-author' || name === 'gl-subtitle' || name === 'gl-author-subtitle-one-line') {
           // No title written: main named the page and rail entry from the whole text (#506); now its id, and "Untitled".
           assert.deepEqual(Object.keys(got.pages), ['gl-terms.html', 'index.html', 'one.html'], `${name}: the glossary page is named from its id`);
@@ -483,7 +470,7 @@ export function run_tests() {
         writeFileSync(inline, `${c.head}${c.inline}\n\n${c.file}${c.rest}`, 'utf8');
         writeFileSync(kept, `${c.head}${c.kept}${c.rest}`, 'utf8');
         const surfaces = (p, site) => {
-          const out = { document: invoke(['render', p, '--fragment', '--no-embed']), toc: invoke(['render', p, '--fragment', '--no-embed', '--toc']), jats: invoke(['export-jats', p]) };
+          const out = { document: invoke(['render', p, '--fragment', '--no-embed']), toc: invoke(['render', p, '--fragment', '--no-embed', ...listsOf(readFileSync(p, 'utf8'))]), jats: invoke(['export-jats', p]) };
           const at = join(sub, site);
           const built = invoke(['build', p, '-o', at]);
           // A book is built as a folder of pages, an article as one page.
@@ -541,22 +528,23 @@ export function run_tests() {
       console.log('PASS: #587 — a chapter file\'s <title> inside its <meta> is its title (short and long form, on a line with an <author>, a <book-part-title>), title= first, as title= is');
     });
 
-    // ── A chapter file's <title> is read as the pipe's words are, a flagged escape too: the chapter is headed as one with
-    //    that title written on its tag, flag and all, and the run says it (the review of chapter-without-title-2) ──
-    block('A chapter file\'s <title> holding a flagged escape is its title, as on its tag (#587)', () => {
+    // ── A chapter file's <title> is read as the pipe's words are, a flagged mistake too (an empty shortcut; a backslash
+    //    before a letter is none since one-reading (B)): the chapter is headed as one with that title written on its tag,
+    //    flag and all, and the run says it (the review of chapter-without-title-2) ──
+    block('A chapter file\'s <title> holding a flagged mistake is its title, as on its tag (#587)', () => {
       const sub = join(dir, 'meta-title-escape');
       mkdirSync(sub, { recursive: true });
-      writeFileSync(join(sub, 'cost.emd'), '<meta>\n<title | Cost in \\€>\n</meta>\n\nWords of a.\n', 'utf8');
+      writeFileSync(join(sub, 'cost.emd'), '<meta>\n<title | Cost in ^{}>\n</meta>\n\nWords of a.\n', 'utf8');
       writeFileSync(join(sub, 'kept.emd'), '<meta type=book>\n<title | Costs>\n</meta>\n\n<chapter src=cost.emd />\n', 'utf8');
-      writeFileSync(join(sub, 'written.emd'), '<meta type=book>\n<title | Costs>\n</meta>\n\n<chapter | Cost in \\€>\n\nWords of a.\n', 'utf8');
+      writeFileSync(join(sub, 'written.emd'), '<meta type=book>\n<title | Costs>\n</meta>\n\n<chapter | Cost in ^{}>\n\nWords of a.\n', 'utf8');
       const kept = invoke(['render', join(sub, 'kept.emd'), '--fragment', '--no-embed']);
       const written = invoke(['render', join(sub, 'written.emd'), '--fragment', '--no-embed']);
       const heading = (r) => squash(r.out).match(/<h2>.*?<\/h2>/g);
-      assert.ok(heading(written)[0].includes('Cost in') && heading(written)[0].includes('unknown-escape-sequence'),
+      assert.ok(heading(written)[0].includes('Cost in') && heading(written)[0].includes('empty-shortcut'),
         `written on its tag, the title shows with its flag — got:\n${heading(written)}`);
       assert.deepEqual(heading(kept), heading(written), 'kept in its file\'s <meta>, the chapter is headed the same');
-      assert.match(kept.err, /unknown-escape-sequence/, `the run says the escape, as for the title on the tag: ${kept.err}`);
-      console.log('PASS: #587 — a chapter file\'s <title> holding a flagged escape is its title, flag and all, as on its tag, and the run says it');
+      assert.match(kept.err, /empty-shortcut/, `the run says the mistake, as for the title on the tag: ${kept.err}`);
+      console.log('PASS: #587 — a chapter file\'s <title> holding a flagged mistake is its title, flag and all, as on its tag, and the run says it');
     });
 
     // ── Every surface, for a numbered chapter with no title ──
@@ -565,8 +553,8 @@ export function run_tests() {
       const body = render(src);
       assert.ok(squash(body.out).includes('See <a href="#ch:a" class="xref">1</a> for the start.'), 'a <xref> to it reads its number');
 
-      const toc = render(src, '--toc');
-      assert.equal(toc.code, 0, 'render --toc exits 0');
+      const toc = render(src, ...listsOf(readFileSync(src, 'utf8')));
+      assert.equal(toc.code, 0, 'render with its lists exits 0');
       const scroll = squash(navs(toc.out).join('\n'));
       assert.ok(scroll.includes('<a href="#ch:a"><toc-num>1</toc-num></a>'), `single-scroll chapter rail: the number alone — got:\n${scroll}`);
       assert.ok(scroll.includes('<a class="enscribe-chapter-prev" href="#ch:a" rel="prev"><chapter-arrow>←</chapter-arrow><toc-num>1</toc-num></a>'),
@@ -608,7 +596,7 @@ export function run_tests() {
       assert.equal(body.code, 0, 'render exits 0');
       assert.ok(squash(body.out).includes(`<book-part book-part-type="chapter" id="sec:chapter"><${BLOCK}><book-part-title><h2></h2></book-part-title></${BLOCK}><p>First words.</p>`),
         'an untitled, unnumbered chapter has an empty title element, as an untitled section does');
-      const toc = render(src, '--toc');
+      const toc = render(src, ...listsOf(readFileSync(src, 'utf8')));
       const rail = squash(navs(toc.out).find((n) => n.includes('enscribe-chapter-rail')) ?? '');
       assert.equal((rail.match(/>Untitled<\/a>/g) ?? []).length, 4, `the rail lists each of the four untitled parts as "Untitled" — got:\n${rail}`);
       const site = build(src, 'unnumbered');
@@ -673,15 +661,15 @@ export function run_tests() {
       const site = build(src, 'anchor');
       assert.ok(site.pages['two.html'].includes('<section id="sec:section"'), 'separate pages: the titled section keeps sec:section, as on main');
       assert.ok(/<book-part [^>]*id="sec:glossary"/.test(site.pages['glossary.html']), 'separate pages: the untitled glossary is anchored from its type');
-      const scroll = render(src, '--toc').out;
+      const scroll = render(src, ...listsOf(readFileSync(src, 'utf8'))).out;
       assert.ok(scroll.includes('<section id="sec:section"') && /<book-part [^>]*id="sec:glossary"/.test(scroll), 'single scroll: the same anchors as the separate pages');
       console.log('PASS: #506 — names and anchors: a titled entry keeps main\'s; an id names an untitled chapter before its type does; an untitled part is anchored from its type, last');
     });
 
     // ── An article's lists follow the same rule ──
     block('An article\'s lists follow the same rule', () => {
-      const side = render(write('article-side.emd', '<section | Named>\n\nText.\n\n<section />\n\nMore.\n'), '--toc');
-      assert.equal(side.code, 0, 'render --toc exits 0');
+      const side = render(write('article-side.emd', '<section | Named>\n\nText.\n\n<section />\n\nMore.\n'), '--toc=true', '--toc-location=left');
+      assert.equal(side.code, 0, 'render --toc=true --toc-location=left exits 0');
       assert.ok(/<a href="#sec:section">Untitled<\/a>/.test(squash(navs(side.out).join('\n'))),
         'the article sidebar names an untitled, unnumbered section "Untitled" (never an empty link)');
       const listed = render(write('article-listed.emd', '<config +toc +number-sections />\n\n<section | Named>\n\nText.\n\n<section />\n\nMore.\n'));

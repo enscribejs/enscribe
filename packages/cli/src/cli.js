@@ -33,9 +33,9 @@ import { dirOf } from '@enscribejs/enscribe/core/paths';
 import { writeFileGuarded, copyFileGuarded, copyFolderGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { placeOf } from './lib/folder-names.js';
 import { fileAt, requireFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
-import { buildLiveFolder, buildSingleFile, readLiveDocument, withPictures, copyShellAssets, singleFileWords, liveFolderWords, notThere } from './build-live.js';
+import { buildLiveFolder, buildSingleFile, readLiveDocument, withPictures, copyShellAssets, singleFileWords, liveFolderWords } from './build-live.js';
 import { buildStaticWebsite, EDITOR_FILES } from './static-website.js';
-import { checkPlaces, filesOfTheAssetsFolder, ENSCRIBE_FILE_WORDS } from './lib/output-files.js';
+import { checkPlaces, filesOfTheAssetsFolder, ENSCRIBE_FILE_WORDS, notThere } from './lib/output-files.js';
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
@@ -244,15 +244,12 @@ Options:
   --dsl-mode <mode>    Diagram (Mermaid/ABC) rendering: live-inline (default
                        when embedding), live-link (default with --no-embed),
                        static, skip
-  --toc                Add a table-of-contents sidebar (--toc=auto to show it
-                       only past three sections)
   --<setting>=<value>  Any setting of <config>, for this build, over the file's
-                       own: --theme=tufte, --number-sections=true,
+                       own: --theme=tufte, --number-sections=true, --toc=true,
                        --note-position=margin (the names and values of <config>;
-                       --toc, --chapter-nav and --quiet keep the meaning above)
-  --chapter-nav        For a book with --toc, opt into the single-chapter PAGING
-                       view (default off — the book renders as one scrolling
-                       document with chapter-navigation chrome)
+                       --quiet keeps the meaning below). A book shows one
+                       chapter at a time; --one-chapter-at-a-time=false, one
+                       scroll
   --quiet              Suppress warnings
   -h, --help           Show this help
 `;
@@ -321,8 +318,7 @@ Options:
   --dsl-mode <mode>    DSL rendering mode: skip, live-link, live-inline, static
   --<setting>=<value>  Any setting of <config>, for this build, over every file:
                        --theme=tufte, --number-sections=true (the names and values
-                       of <config>; --toc, --chapter-nav and --quiet keep their
-                       own meaning)
+                       of <config>; --quiet keeps its own meaning)
   --quiet              Suppress warnings
   -h, --help           Show this help
 
@@ -384,7 +380,7 @@ function parseCommandArgs(args) {
   const opts = {
     input: null, output: null, help: false,
     embed: undefined, dslMode: undefined, quiet: false, markdown: false, emd: false,
-    toc: undefined, chapterNav: undefined, from: undefined, to: undefined,
+    from: undefined, to: undefined,
     pages: undefined, package: false, assetDelivery: undefined,
     fragment: false, css: undefined, emitCss: false,
     given: {},   // the document's settings the command line gives, `--name=value`, before they are read
@@ -408,16 +404,17 @@ function parseCommandArgs(args) {
       }
     } else if (a === '--quiet') opts.quiet = true;
     else if (a === '--package') opts.package = true;
-    else if (a === '--toc') opts.toc = true;
-    else if (a.startsWith('--toc=')) {
-      const v = a.slice('--toc='.length);
-      if (v !== 'auto' && v !== 'true' && v !== 'false') {
-        throw new CliError(`--toc takes 'auto' (or use a bare --toc for always-on); got ${v}`);
-      }
-      opts.toc = v === 'auto' ? 'auto' : v === 'true';
-    } else if (a === '--chapter-nav') opts.chapterNav = true;
-    else if (a === '--no-chapter-nav') opts.chapterNav = false;
-    else if (a === '--fragment') opts.fragment = true;
+    else if (a === '--chapter-nav' || a === '--no-chapter-nav') {
+      // What these two asked for, one chapter at a time or one scroll, is the setting `one-chapter-at-a-time`, on by
+      // default; the setting `chapter-nav` is the chapter list (book-navigation.md, "A book built as one file"; reply
+      // 39-122). A word after it that a switch takes is taken with it, as after any setting's name, not read as the input.
+      const spaced = args[i + 1] === 'true' || args[i + 1] === 'false' ? ` ${args[++i]}` : '';
+      opts.said.push(a === '--chapter-nav'
+        ? `\`${a}${spaced}\` no longer asks for one chapter at a time: a book built as one file shows one chapter at a time by itself, `
+          + 'and `--one-chapter-at-a-time=false` shows it as one scroll (`--chapter-nav=false` hides the chapter list)'
+        : `\`${a}${spaced}\` is gone: a book built as one file shows one chapter at a time, and \`--one-chapter-at-a-time=false\` `
+          + 'shows it as one scroll');
+    } else if (a === '--fragment') opts.fragment = true;
     else if (a === '--css') {
       opts.css = args[++i];
       if (opts.css == null) throw new CliError('--css needs a stylesheet path or URL');
@@ -491,10 +488,9 @@ function parseCommandArgs(args) {
   return opts;
 }
 
-// LIFESPAN: `--toc`, `--chapter-nav` and `--quiet` share a setting's name and mean something else (a list beside the
-// text or a book's lists, a book's paging, a quiet terminal). They keep their meaning until `book-lists-by-settings`
-// (the first two) and a ruling (the third); master-document.md, "The command line's settings", "Not yet".
-const OPTIONS_WITH_A_SETTING_NAME = new Set(['toc', 'chapter-nav', 'quiet']);
+// LIFESPAN: `--quiet` shares a setting's name and means something else (a quiet terminal), until a ruling;
+// master-document.md, "The command line's settings", "Not yet".
+const OPTIONS_WITH_A_SETTING_NAME = new Set(['quiet']);
 
 /** Whether `--name=value` gives the document's setting `name` for this build (master-document.md). */
 const isCommandSetting = (name) => isConfigKwarg(name) && !OPTIONS_WITH_A_SETTING_NAME.has(name);
@@ -570,17 +566,17 @@ function checkStandaloneFlags(opts) {
   }
 }
 
-// Thread the shared presentation flags (`--toc`, `--chapter-nav`) and the document's settings the command line gives
-// (`--name=value`, as the run's settings: master-document.md, "The command line's settings") onto a pipeOpts
-// object, mutating and returning it. ONE place, so `render` and `build` cannot drift apart:
+// Thread the document's settings the command line gives (`--name=value`, as the run's settings: master-document.md,
+// "The command line's settings") onto a pipeOpts object, mutating and returning it. ONE place, so `render` and `build` cannot drift apart:
 // `build` silently dropped them because it hand-built its pipeOpts and never copied render's
 // lines (#453 — a book built with the theme option came out unthemed). A new presentation
 // flag joins here and both commands get it. (Delivery flags — --embed/--dsl-mode/--assetsDir —
 // stay per-command: their defaults differ by command, unlike these presentation flags.)
 function applyPresentationFlags(pipeOpts, opts) {
-  if (opts.toc !== undefined) pipeOpts.toc = opts.toc;
   if (opts.settings?.size) pipeOpts.settings = opts.settings;
-  if (opts.chapterNav !== undefined) pipeOpts.chapterNav = opts.chapterNav;
+  // A fragment is written into another page: a book there is one scroll with its lists, as the library's render gives it
+  // (the pipeline's option `intoAnotherPage`; book-navigation.md, "A book in another page").
+  if (opts.fragment) pipeOpts.intoAnotherPage = true;
   return pipeOpts;
 }
 
@@ -1235,7 +1231,7 @@ function doBuild(opts, diag) {
     // #402: assembler diagnostics join the document's message stream (the warn sink defaults to
     // file.message inside assembleAndNumber) instead of a bare console.warn — they reach all
     // three channels with the master's filename as provenance.
-    // #453: thread the presentation flags (--toc/--chapter-nav) and the command line's settings the same way `render`
+    // #453: thread the command line's settings the same way `render`
     // does — `build` dropped them silently before. (Each page of a separate-pages book carries the theme its compile is
     // given, `--theme` among them: book-navigation.md, "What a chapter's page carries"; the website path threads its own
     // theme, #452/#456.)
@@ -1264,7 +1260,7 @@ function doBuild(opts, diag) {
     if (isWebsite) {
       // #402: the website builder reports each page's diagnostics through the seam as it
       // renders (channel 1 per page) and injects each page's own recap script (channel 3);
-      // its warnings[] account (assembler/nav-level, site-scoped) keeps its console print.
+      // what it says of the whole site is on the site's record, which the command prints once the site is written.
       // #761: the site's read step is its whole build. It writes nothing: the builder's reports are held, and said
       // through the command's seam once the last read is done, which is the second when a page names a file on the
       // web (readFetching: fetched once for every page).
@@ -1289,15 +1285,13 @@ function doBuild(opts, diag) {
         return { ...built, held, given };
       };
       return thenOrNow(readFetching(readSite, { filesOf: (r) => r.held.files }), (built) => {
-        const { pages, files, editable, assets, own, siteAssets, warnings, site, held, given, record } = built;
+        const { pages, files, editable, assets, own, siteAssets, site, held, given, record } = built;
         // The builder gives each page's run the page's path on the computer (joined to masterDir), so a file a page
         // reads from `/` is named from the site's folder spelled the same way (#1061; delivery-modes.md, "A message
         // names its own file"): one file a page reads from `/` and another from its folder has one name.
         held.replay(diag, masterDir);
-        // The builder says on the site's record itself the footer not shown (makeFooter) and what it says of a page's name
-        // (settlePageNames), and hands its other sentences over as `warnings` (static-website.js); each is one message of
-        // the site's build, on the same record.
-        for (const w of warnings) record.message(w, undefined, 'website:build');
+        // The builder says on the site's record itself what it says of the whole site, each fact with its kind, as the live
+        // site says it (website.md, "What a site says of itself").
         const result = (copies) => ({ mode: 'website', pages, files, editable, assets, own, siteAssets, copies, record });
         // A copy carries each picture it shows by a web address (#1050): fetched once for every copy; each copy's shell
         // is written again with its own (withPictures), and no copy is made again. Each address is noted once, on the
@@ -1394,7 +1388,7 @@ function doBuild(opts, diag) {
     // stylesheet, which the build writes beside it. A book written in HTML is not built so yet (STATUS.md).
     if (html && !isBook && !opts.fragment) {
       // The built file is the author's file: the flags that shape today's page do not reach it, and are refused (#414).
-      const shaping = [['--css', opts.css], ['--title', opts.title], ...[...opts.settings.keys()].map((key) => [`--${key}`, true]), ['--toc', opts.toc],
+      const shaping = [['--css', opts.css], ['--title', opts.title], ...[...opts.settings.keys()].map((key) => [`--${key}`, true]),
         ['--embed or --no-embed', opts.embed], ['--dsl-mode', opts.dslMode]].filter(([, set]) => set !== undefined).map(([flag]) => flag);
       if (shaping.length) {
         throw new CliError(`${shaping.join(', ')} ${shaping.length === 1 ? 'does' : 'do'} not apply to the built file of an article written in HTML, which is the file as written: give --fragment for the page`);
@@ -1428,11 +1422,13 @@ function doBuild(opts, diag) {
 // run on one file; #576), to the post-pipeline tree (enscribeToJats consumes the tree, not HTML).
 // Returns the tree, the run's file (its messages go to the seam after the export; delivery-modes.md
 // §Diagnostics, "The JATS export") and the input dir (external asset srcs resolve against it,
-// exactly as the pipeline's assetsDir does).
+// exactly as the pipeline's assetsDir does). The one step the page has and the archive has not is left out: in a note
+// style the page makes each citation a note, and JATS keeps it in the text, where the author wrote it (#1079;
+// pipeline.md, "The JATS branch").
 function readForExport(opts, given = null) {
   const src = readInput(opts.input);
   const inputDir = dirname(resolve(opts.input));
-  const { tree, file } = runArticleFile({ value: src, path: opts.input, ...(given ? { data: givenData(given) } : {}) }, { assetsDir: inputDir });
+  const { tree, file } = runArticleFile({ value: src, path: opts.input, ...(given ? { data: givenData(given) } : {}) }, { assetsDir: inputDir, citationNotes: false });
   // What the exporter cannot export (a website, #246; a root that is none of article, book, book part,
   // #496) is refused in one line, by the exporter's own statement of it, before anything is written;
   // the run's messages are not reported (pipeline.md, Stage 4′, "the root").

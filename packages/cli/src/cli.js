@@ -44,7 +44,7 @@ import { picturesFolder, heldPictureNames } from './picture-files.js';
 import { detectFormat, tableFor, runPandoc, convertPandoc, pandocNodes, pandocSaid, writePandoc, requirePandocMinimum, PANDOC_WRITERS, PANDOC_LIMITS, LONGEST_TIME_LIMIT, isTimeLimit, isMemoryLimit } from './pandoc-import.js';
 import { readInFiles } from './latex-source.js';
 import { exportPandocTree, exportTableFor, writerOptions, LIBRARY_MARK } from './pandoc-export.js';
-import { readThemeVariant, settingAt, readRunSettings, isConfigKwarg, isBooleanConfigKwarg } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
+import { readThemeVariant, settingAt, readRunSettings, isConfigKwarg, isBooleanConfigKwarg, validateConfigValue, isConfigFreeValued } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -248,7 +248,8 @@ Options:
                        only past three sections)
   --<setting>=<value>  Any setting of <config>, for this build, over the file's
                        own: --theme=tufte, --number-sections=true,
-                       --note-position=margin (the names and values of <config>)
+                       --note-position=margin (the names and values of <config>;
+                       --toc, --chapter-nav and --quiet keep the meaning above)
   --chapter-nav        For a book with --toc, opt into the single-chapter PAGING
                        view (default off — the book renders as one scrolling
                        document with chapter-navigation chrome)
@@ -318,6 +319,10 @@ Options:
   --embed              Math and font styles inlined into the page (default)
   --no-embed           Link assets externally (fonts / KaTeX CSS from CDNs)
   --dsl-mode <mode>    DSL rendering mode: skip, live-link, live-inline, static
+  --<setting>=<value>  Any setting of <config>, for this build, over every file:
+                       --theme=tufte, --number-sections=true (the names and values
+                       of <config>; --toc, --chapter-nav and --quiet keep their
+                       own meaning)
   --quiet              Suppress warnings
   -h, --help           Show this help
 
@@ -410,11 +415,6 @@ function parseCommandArgs(args) {
         throw new CliError(`--toc takes 'auto' (or use a bare --toc for always-on); got ${v}`);
       }
       opts.toc = v === 'auto' ? 'auto' : v === 'true';
-    } else if (a === '--theme') {
-      // A setting is written with `=` (master-document.md, "The command line's settings"): `--theme tufte`, with a space,
-      // is said and applies no theme. Its word is its value, not the input.
-      const word = args[i + 1] != null && !args[i + 1].startsWith('-') ? args[++i] : null;
-      opts.said.push(`\`--theme${word ? ` ${word}` : ''}\` applies no theme: a setting is written with its value, \`--theme=${word ?? 'tufte'}\``);
     } else if (a === '--chapter-nav') opts.chapterNav = true;
     else if (a === '--no-chapter-nav') opts.chapterNav = false;
     else if (a === '--fragment') opts.fragment = true;
@@ -470,12 +470,19 @@ function parseCommandArgs(args) {
       opts.pandocMemory = v;
     } else if (/^--[a-z][a-z0-9-]*=/.test(a) && isCommandSetting(a.slice(2, a.indexOf('=')))) {
       // A document setting for this build (master-document.md, "The command line's settings"): `--name=value`, with the
-      // name and the values of <config>; read with the others below.
-      opts.given[a.slice(2, a.indexOf('='))] = a.slice(a.indexOf('=') + 1);
+      // name and the values of <config>; read with the others below. Given twice, the first stands, as in a file.
+      const [key, value] = [a.slice(2, a.indexOf('=')), a.slice(a.indexOf('=') + 1)];
+      if (key in opts.given) opts.said.push(`\`--${key}\` is already given, as \`${opts.given[key]}\`: the first stands, so \`${a}\` is not used`);
+      else opts.given[key] = value;
     } else if (/^--[a-z][a-z0-9-]*$/.test(a) && isCommandSetting(a.slice(2))) {
-      // A setting's name with no value is no setting, as a bare name in a <config> is not.
-      const example = isBooleanConfigKwarg(a.slice(2)) ? 'true' : 'a value';
-      opts.said.push(`\`${a}\` sets nothing: a setting is written with its value, \`${a}=${example}\``);
+      // A setting's name with no `=` is no setting, as a bare name in a <config> is not. Written with a space before a
+      // word the setting takes (`--theme tufte`), that word is its value, not the input, and is said with it.
+      const key = a.slice(2);
+      const word = args[i + 1];
+      const spaced = word != null && (isBooleanConfigKwarg(key) ? word === 'true' || word === 'false' : validateConfigValue(key, word) == null && !isConfigFreeValued(key));
+      if (spaced) i++;
+      const example = spaced ? word : isBooleanConfigKwarg(key) ? 'true' : 'a value';
+      opts.said.push(`\`${a}${spaced ? ` ${word}` : ''}\` sets nothing: a setting is written with its value, \`${a}=${example}\``);
     } else if (a.startsWith('-')) throw new CliError(`unknown option: ${a}`);
     else if (opts.input == null) opts.input = a;
     else throw new CliError(`unexpected argument: ${a}`);
@@ -1228,7 +1235,7 @@ function doBuild(opts, diag) {
     // #402: assembler diagnostics join the document's message stream (the warn sink defaults to
     // file.message inside assembleAndNumber) instead of a bare console.warn — they reach all
     // three channels with the master's filename as provenance.
-    // #453: thread the presentation flags (--theme/--toc/--chapter-nav) the same way `render`
+    // #453: thread the presentation flags (--toc/--chapter-nav) and the command line's settings the same way `render`
     // does — `build` dropped them silently before. (Each page of a separate-pages book carries the theme its compile is
     // given, `--theme` among them: book-navigation.md, "What a chapter's page carries"; the website path threads its own
     // theme, #452/#456.)

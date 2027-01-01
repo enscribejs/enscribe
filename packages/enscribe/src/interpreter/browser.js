@@ -72,7 +72,8 @@ import { makeFooter, siteFooterSource, footerFolderOf, FOOTER_NOT_SHOWN } from '
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_PAGE_PLACE, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
-import { readSettingBool, readThemeVariant, settingAt, runSettingOf } from './lib/config-helpers.js';
+import { readSettingBool, readThemeVariant, settingAt } from './lib/config-helpers.js';
+import { runStrictMode } from './lib/strict-mode.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
 import { isPlainClick } from './assets/plain-click.js';
 import { injectBookNavStyles, bindBackToTop } from './assets/book-nav-asset.js';
@@ -1084,8 +1085,8 @@ const htmlOf = (render, source) => { try { return render(source); } catch (err) 
  *   the source kept. A draw may wait for a file the source names (readFetching, #629): `current()` says whether it is
  *   still the latest draw of an editor still open, and only then may it show what it drew
  * @param {number} o.debounceMs
- * @param {string} [o.strictMode] - the strict mode the page reads this file in, where the page decides it (its
- *   `strictMode` option, or the mode a book's run read it in); otherwise the file's own, else on a page of a website its
+ * @param {string} [o.strictMode] - the strict mode the page reads this file in, where the page decides it (the
+ *   run's `strict-mode` setting, or the mode a book's run read it in); otherwise the file's own, else on a page of a website its
  *   website's (`siteSettings`)
  * @param {string} [o.documentType] - the kind of document the page reads this file in, where it is not the file's own:
  *   `book` for a book's chapter (#875)
@@ -1311,9 +1312,10 @@ function liveBook({
     return editInPlace({
       region: text, source: textIn(src), undrawn, editor, debounceMs,
       // A chapter is read in the strict mode of the book's main file, as assembly reads it (resolveAssemblyStrict): the
-      // book's own, else on a website its website's, from the settings the book's runs are given; and as part of a book
-      // (#875). Read from the main file here, since a built page's book is not read again when its editor opens.
-      strictMode: detectStrictMode(proc.parse(source), undefined, fileData()[ENSCRIBE_SITE_SETTINGS]),
+      // run's (runStrictMode), else the book's own, else on a website its website's, from the settings the book's runs
+      // are given; and as part of a book (#875). Read from the main file here, since a built page's book is not read
+      // again when its editor opens.
+      strictMode: detectStrictMode(proc.parse(source), runStrictMode(proc), fileData()[ENSCRIBE_SITE_SETTINGS]),
       documentType: 'book',
       onChange: (next) => { changes.set(src, next); stale = true; control.say(); },
       // The chapter's reading view again, around the editor: its text into the page's pane, and the lists beside
@@ -1466,7 +1468,7 @@ export async function mountLiveArticle(target, source, options = {}) {
     region: root, changes,
     begin: (adapter) => editArticle({
       region: root, file: masterName, changes, render, reading: { loaded, load }, editor: adapter, debounceMs: editDebounceMs ?? EDIT_DEBOUNCE_MS,
-      control, pristineHtml, documentTier: { proc, onWebsite: site != null }, strictMode: runSettingOf(pipelineOptions, 'strict-mode'),   // a copy of a website's page is one
+      control, pristineHtml, documentTier: { proc, onWebsite: site != null }, strictMode: runStrictMode(proc),   // a copy of a website's page is one
       siteSettings: links.settings,
     }),
   });
@@ -2239,7 +2241,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       return showSiteArticle({
         control, region: contentRegion, proc, file, changes, render, reading, siteSettings,
         debounceMs,
-        strictMode: runSettingOf(pipelineOptions, 'strict-mode'),
+        strictMode: runStrictMode(proc),
       });
     }
   };

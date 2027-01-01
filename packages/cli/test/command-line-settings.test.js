@@ -5,10 +5,12 @@
 //   (1) On a page: `--number-sections=true` numbers the sections, over the document's own `-number-sections`.
 //   (2) Its value is checked as a file's is: a word the setting does not take is said, and not used.
 //   (3) A setting's name with no `=`, and `--theme tufte` written with a space, are said, and not used; the word after a
-//       spaced `--theme` is not read as the input.
+//       spaced setting is taken with it only when the setting takes that word (`tufte`, `true`), so it is not read as the
+//       input, and a file after a bare switch is still the input.
 //   (4) `--theme=tufte`, `--note-position=margin` and `--strict-mode=sigil` reach the page as the file's would.
 //   (5) A book built as pages and a website: the setting reaches every page, over each page's own and its website's.
 //   (6) A live folder does not carry them: the build says so.
+//   (7) A setting given twice: the first stands, and the second is said and not used.
 //
 // Every input below was written for this test.
 
@@ -56,6 +58,13 @@ export async function run_tests() {
     assert.equal(spaced.code, 0, `the word after a spaced --theme is not read as the input: ${spaced.said}`);
     assert.ok(!spaced.out.includes('Tufte'), 'the theme is not applied');
     assert.match(spaced.said, /--theme=tufte/, `the run names the form to write: ${spaced.said}`);
+    const spacedSwitch = invoke(['render', join(dir, 'a.emd'), '--number-sections', 'true']);
+    assert.equal(spacedSwitch.code, 0, `the word after a spaced switch is not read as the input: ${spacedSwitch.said}`);
+    assert.deepEqual(numbers(spacedSwitch.out), [], 'a spaced switch sets nothing');
+    assert.match(spacedSwitch.said, /--number-sections=true/, `the run names the form to write: ${spacedSwitch.said}`);
+    const bareBefore = invoke(['render', '--number-sections', join(dir, 'a.emd')]);
+    assert.equal(bareBefore.code, 0, `a file after a bare switch is still the input: ${bareBefore.said}`);
+    assert.ok(bareBefore.out.includes('Where they grow'), 'the file after the bare switch is rendered');
     console.log('PASS: command-line-settings — a bare or spaced setting is said, and not used');
   }
 
@@ -111,5 +120,15 @@ export async function run_tests() {
     assert.equal(live.code, 0, live.said);
     assert.match(live.said, /live folder/, `the build says the setting does not reach the live folder: ${live.said}`);
     console.log('PASS: command-line-settings — a live folder does not carry the command line\'s settings, and the build says so');
+  }
+
+  // (7)
+  {
+    const dir = write({ 'a.emd': ARTICLE() });
+    const twice = invoke(['render', join(dir, 'a.emd'), '--theme=tufte', '--theme=modern']);
+    assert.equal(twice.code, 0, twice.said);
+    assert.ok(twice.out.includes('Tufte') && !twice.out.includes('Modern theme'), 'the first theme stands');
+    assert.match(twice.said, /--theme.*first stands.*modern/, `the second is said: ${twice.said}`);
+    console.log('PASS: command-line-settings — a setting given twice: the first stands, and the second is said');
   }
 }

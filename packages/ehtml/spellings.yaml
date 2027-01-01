@@ -282,9 +282,9 @@
   where: 'packages/cli/src/cli.js'
 
 - thing: an option's value
-  spellings: ['--theme X', '--theme=X']
+  spellings: ['--assets DIR', '--assets=DIR']
   kind: option
   status: open
   lean: 'both, for every option alike'
-  ruling: 'design-single-spellings-1, section 1b, row 19.'
+  ruling: 'design-single-spellings-1, section 1b, row 19. A setting of the document is not such an option: it is written `--name=value` only, and `--theme tufte` is said and not used (reply 39-119, design-command-line-wins-1, step 1).'
   where: 'packages/cli/src/cli.js'

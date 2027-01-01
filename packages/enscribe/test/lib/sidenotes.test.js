@@ -1,6 +1,6 @@
 // #33 (part 1) — sidenote render mode (numbered notes in the margin).
 //
-// A display-only HTML projection: notePosition='margin' (or <config
+// A display-only HTML projection: the run's note-position=margin (or <config
 // note-position=margin>) copies each numbered note's content into a margin
 // <span> beside its marker. Markers, numbering, the note tree, and JATS are
 // unchanged; the bottom <note-list> stays as the below-breakpoint fallback.
@@ -78,10 +78,10 @@ export async function run() {
     buildEnscribePipeline({}).processSync('<config note-position=margin />\n\n' + SRC),
   );
   assert.ok(viaConfig.includes('<sidenote>'), '<config note-position=margin> selects margin mode');
-  // …and the explicit option wins over config.
+  // …and the run's setting wins over the document's.
   const optionWins = String(
     buildEnscribePipeline({ settings: { 'note-position': 'bottom' } }).processSync('<config note-position=margin />\n\n' + SRC),
   );
-  assert.ok(!optionWins.includes('<sidenote>'), 'the notePosition option overrides the <config> setting');
-  console.log('PASS: <config note-position=margin> selects the mode; the option overrides it');
+  assert.ok(!optionWins.includes('<sidenote>'), "the run's note-position overrides the <config> setting");
+  console.log("PASS: <config note-position=margin> selects the mode; the run's setting overrides it");
 }

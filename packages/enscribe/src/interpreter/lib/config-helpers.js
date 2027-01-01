@@ -53,12 +53,11 @@ export function readRunSettings(given, say = () => {}) {
   return settings;
 }
 
-// Whether a word is the name of a document setting, and whether that setting is a switch: what the command line's reader
-// asks of `--name=value` and of a bare `--name` (cli.js), by the one list of settings.
-export { isConfigKwarg, isBooleanConfigKwarg } from './apparatus-allowlists.js';
+// Whether a word is the name of a document setting, whether that setting is a switch or takes any word, and whether a
+// word is a value it takes: what the command line's reader asks of `--name=value`, a bare `--name` and the word after it
+// (cli.js), by the one list of settings.
+export { isConfigKwarg, isBooleanConfigKwarg, isConfigFreeValued, validateConfigValue } from './apparatus-allowlists.js';
 
-/** One setting of the run a pipeline's options give (readRunSettings), such as its `strict-mode`, or undefined. */
-export const runSettingOf = (options, key) => readRunSettings(options?.settings).get(key);
 
 /**
  * The light or dark a document pins (`theme-variant`), through the one reader: `light` or `dark`, else undefined, which

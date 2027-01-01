@@ -180,7 +180,6 @@ import {
 } from './assets/hover-preview-assets.js';
 // KNOWN_THEMES + getThemeCss live in a swappable module pair (Node fs-read / browser build-inlined via
 // tsup `define`) so a live `<config theme=…>` render never fs-reads in the bundle (the C4 crash, #430).
-import { KNOWN_THEMES } from './assets/theme-css.js';
 import { documentTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
 // #452: re-exported for the CLI, a first-class consumer of the theme tokens, like composeWebsiteShellPage. The
 // static-website build writes each page's look in its head with it, from the page's run (its own theme and width, else
@@ -223,7 +222,7 @@ import { applyToc, readTocConfig, applyConfigToc, dropUnlistedAddresses } from '
 // on-this-page identically (it silently ignored the first three before). Lives in interpreter/lib
 // (not master-document) so importing it here is no cycle.
 import { resolveBookNavConfig } from './lib/book-nav-config.js';
-import { readSettingBool, settingAt, readRunSettings, runSettingOf } from './lib/config-helpers.js';
+import { readSettingBool, settingAt, readRunSettings } from './lib/config-helpers.js';
 // #33 / #333: the margin column. applySidenotes relocates margin-note content into
 // the margin — every numbered note when note-position=margin, or just the per-note
 // `<note position=margin>` otherwise; markMarginLayout establishes the shared margin
@@ -628,10 +627,11 @@ function refuseOwnParser(processor) {
 function enscribeRunSettings(options = {}) {
   if (options.settings == null) return undefined;
   const said = [];
-  const settings = readRunSettings(options.settings, (words) => said.push(words));
+  // Read once for the pipeline: the rendering's step takes what the reading's read.
+  const settings = this.data(ENSCRIBE_RUN_SETTINGS) ?? readRunSettings(options.settings, (words) => said.push(words));
   // Kept with the pipeline too, for a step that reads before the run: a page's reading takes the run's strict mode
-  // from it (lib/strict-mode.js resolveAssemblyStrict).
-  this.data('enscribeRunSettings', settings);
+  // from it (lib/strict-mode.js resolveAssemblyStrict, runStrictMode).
+  this.data(ENSCRIBE_RUN_SETTINGS, settings);
   return (tree, file) => {
     if (!file || file.data?.[ENSCRIBE_RUN_SETTINGS]) return;
     file.data ??= {};
@@ -705,7 +705,7 @@ export function enscribeReading(options = {}) {
   // same mode. A strict no-op for 'off' → the default parse is used unchanged
   // (byte-identical).
   this.use(enscribeRunSettings, options);
-  this.use(resolveStrictMode, { sigilProcessor, canonicalProcessor, option: runSettingOf(options, 'strict-mode') });
+  this.use(resolveStrictMode, { sigilProcessor, canonicalProcessor });   // the run's mode, from the run's file
 
   // 0.5 (always-render). Recover an unclosed tag: the finder consumes everything after an unclosed
   // `<tag>`, `<tag | …` or `<$$ …` to EOF and from-markdown flags it as ONE error whose handler

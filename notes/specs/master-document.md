@@ -907,7 +907,10 @@ values and meaning as in `<config>`: `enscribe render paper.emd --number-section
 - It wins over every file: a page's own setting, a book's main file's, a website's main file's.
 - Its value is checked as a file's is; a word the setting does not take is said, and not used.
 - A setting's name with no `=` (`--number-sections`) is said, and not used, as a bare name in a `<config>` is; so is
-  `--theme tufte`, written with a space.
+  `--theme tufte`, written with a space. The word after the name is taken with it, and not read as a file, only when it
+  is a word the setting takes (`tufte` for `--theme`; `true` or `false` for a switch).
+- A setting given twice (`--theme=tufte --theme=modern`): the first stands, and the second is said and not used, as in a
+  `<config>`.
 - A program gives the same settings as the pipeline's option `settings`, by the same names
   (`buildEnscribePipeline({ settings: { theme: 'tufte' } })`); the options `theme`, `notePosition` and `strictMode` are
   gone.
@@ -915,7 +918,9 @@ values and meaning as in `<config>`: `enscribe render paper.emd --number-section
   contents beside an article's text; a one-page book's lists), `--chapter-nav` (a one-page book's paging) and
   `--quiet` (the terminal hushed). They keep their meaning until `book-lists-by-settings` (the first two) and a ruling
   (the third). And the command's settings do not reach a live folder, a page built as one file or a one-file copy of a
-  website's page, whose pages are read again in the browser without them: the build says so.
+  website's page, whose pages are read again in the browser without them: the build says so. Nor do they reach the
+  editor of a built page, which draws the page again from its source without them (`editBuiltPage`, `browser.js`), nor
+  any command but `render` and `build` (`lift`, `lower`, `export`, `import`), which says it does not use them.
 
 One function answers every reader of a setting: `settingAt` (`packages/enscribe/src/interpreter/lib/config-helpers.js`),
 asked with the node the setting governs, and `readSettingBool` for a switch. It asks, nearest first, the run's settings

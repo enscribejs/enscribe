@@ -1,6 +1,6 @@
 // #36 strict mode — the strictness register switch.
 //
-// `<config strict-mode=…>` (or the `strictMode` render option) has three states,
+// `<config strict-mode=…>` (or the run's `strict-mode` setting) has three states,
 // each naming the LOOSEST register still interpreted:
 //   - 'off'       (default) — all three registers interpret. Today's behavior.
 //   - 'sigil'     — canonical tags + sigils interpret; the MARKDOWN register is
@@ -33,7 +33,7 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import { languageParser } from './content-model.js';
 import { isEnscribeTag } from '../../core/tag.js';
-import { ENSCRIBE_STRICT_MODE, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_SITE_SETTINGS } from '../../core/file-data-keys.js';
+import { ENSCRIBE_STRICT_MODE, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS } from '../../core/file-data-keys.js';
 import { hasMasterSrcEntries } from '../../master-document/assemble.js';
 import { markdownFormsIn, tipOfMark } from './markdown-finder.js';
 
@@ -98,7 +98,7 @@ export function buildStrictOffProcessor(mode) {
  * page's own setting, else its website's).
  *
  * @param {import('mdast').Root} tree - the (default, registers-on) parsed tree
- * @param {string|undefined} option - the `strictMode` render option, if any
+ * @param {string|undefined} option - the run's `strict-mode` setting (runStrictMode), if any
  * @param {Map<string, *>|null|undefined} [outer] - on a page of a website, its website's settings (ENSCRIBE_SITE_SETTINGS)
  * @returns {'off'|'sigil'|'canonical'}
  */
@@ -122,7 +122,7 @@ export function detectStrictMode(tree, option, outer) {
 }
 
 /** The run's strict mode, which the pipeline keeps with its run's settings (index.js, enscribeRunSettings), or none. */
-const runStrictMode = (proc) => proc.freeze().data('enscribeRunSettings')?.get?.('strict-mode');
+export const runStrictMode = (proc) => proc.freeze().data(ENSCRIBE_RUN_SETTINGS)?.get?.('strict-mode');
 
 /**
  * #460: strict-mode is DOCUMENT-WIDE. Resolve the master's `<config strict-mode>` (option ?? config ??
@@ -218,7 +218,9 @@ export function resolveStrictMode({ sigilProcessor, canonicalProcessor, option }
     const source = typeof file?.value === 'string' ? file.value : String(file?.value ?? '');
     // On a page of a website, its website's mode where the page has none: a page written in the website's menu, whose
     // words the main file's reading read in that mode, is recorded in it.
-    const { mode, reparsedTree } = applyStrictModeReparse(tree, source, option, sigilProcessor, canonicalProcessor, file?.data?.[ENSCRIBE_SITE_SETTINGS]);
+    // The run's mode (the command line's or a program's, set on the file by the step before this one) wins.
+    const runMode = option ?? file?.data?.[ENSCRIBE_RUN_SETTINGS]?.get?.('strict-mode');
+    const { mode, reparsedTree } = applyStrictModeReparse(tree, source, runMode, sigilProcessor, canonicalProcessor, file?.data?.[ENSCRIBE_SITE_SETTINGS]);
     // A SINGLE-SOURCE document (a plain render, or a single-file book/website whose chapters/pages are
     // authored inline) reparses faithfully — `file.value` is the whole document — and the swap proceeds.
     // A multi-file document never reaches here with a strict mode (it set STRICT_ASSEMBLED above); the

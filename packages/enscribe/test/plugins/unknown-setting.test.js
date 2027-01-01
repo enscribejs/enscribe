@@ -3,7 +3,7 @@
 // takes. The setting stays where it is, and the page shows no warning.
 
 import assert from 'node:assert/strict';
-import { buildEnscribePipeline } from '../../src/interpreter/index.js';
+import { buildEnscribePipeline, liftToCanonicalMdast } from '../../src/interpreter/index.js';
 
 const HEAD = '<meta>\n<title | T>\n</meta>\n\n';
 const render = (body) => {
@@ -60,7 +60,11 @@ export function run() {
       '`<xref +title>`: `title` is accepted, and not built yet: it changes nothing.',
     ], `each setting not built yet is said once, and the built ones (src, width) are not: ${JSON.stringify(r.said.map((m) => String(m.reason)))}`);
     assert.equal(r.said.filter((m) => /received unknown kwarg/.test(String(m.reason))).length, 0, 'none is said as unknown');
-    assert.ok(/data-table-type="results"/.test(r.html), 'the setting stays where it is: the table still carries it');
+    const tags = [];
+    const walk = (nodes) => { for (const node of nodes ?? []) { if (node.type === 'enscribeTag') tags.push(node); walk(node.children); } };
+    walk(liftToCanonicalMdast(HEAD + '<# numbering-style=roman | Ferns #>\n\n<table #tab:a type=results csv>\na,b\n1,2\n</table>\n').children);
+    assert.deepEqual(tags.filter((t) => t.tagname === 'section' || t.tagname === 'table').map((t) => [t.tagname, t.kwargs]),
+      [['section', { 'numbering-style': 'roman' }], ['table', { type: 'results' }]], 'each setting stays where it is, so lift writes it back');
     assert.ok(!/not built yet/.test(r.html.replace(/<script[\s\S]*?<\/script>/g, '')), 'the page shows no warning');
     console.log('PASS: unknown setting — a setting not built yet is said in one wording on every tag and on <config>, and stays');
   }

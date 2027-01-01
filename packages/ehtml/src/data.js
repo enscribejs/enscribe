@@ -566,6 +566,7 @@ const _article = Object.freeze({
       "kwargs": {
         "numbering-style": {
           "summary": "Not used yet: the page's numbers do not change with it.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -578,6 +579,7 @@ const _article = Object.freeze({
         },
         "note-position": {
           "summary": "Not read on this tag: `<config note-position=margin />` puts the notes in the margin.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-note-position",
           },
@@ -1096,6 +1098,7 @@ const _bibliography = Object.freeze({
       "kwargs": {
         "style": {
           "summary": "Not used yet: a citation style for this list alone.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-bibliography-style",
           },
@@ -1109,6 +1112,7 @@ const _bibliography = Object.freeze({
         },
         "sort": {
           "summary": "Not used yet: the order of the list's works.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-bibliography-sort",
           },
@@ -1555,6 +1559,7 @@ const _book_part = Object.freeze({
         },
         "numbering-style": {
           "summary": "Not used yet: the part's numbers do not change with it.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -1567,6 +1572,7 @@ const _book_part = Object.freeze({
         },
         "note-position": {
           "summary": "Not read on this tag: `<config note-position=margin />` puts the notes in the margin.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-note-position",
           },
@@ -1894,6 +1900,7 @@ const _book = Object.freeze({
       "kwargs": {
         "numbering-style": {
           "summary": "Not used yet: the page's numbers do not change with it.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -1906,6 +1913,7 @@ const _book = Object.freeze({
         },
         "note-position": {
           "summary": "Not read on this tag: `<config note-position=margin />` puts the notes in the margin.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-note-position",
           },
@@ -6458,6 +6466,7 @@ const _section = Object.freeze({
         },
         "numbering-style": {
           "summary": "Not used yet: the section's numbers do not change with it.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -6744,6 +6753,7 @@ const _sub_section = Object.freeze({
         },
         "numbering-style": {
           "summary": "Not used yet: the section's numbers do not change with it.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -6968,6 +6978,7 @@ const _sub_sub_section = Object.freeze({
         },
         "numbering-style": {
           "summary": "Not used yet: the section's numbers do not change with it.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-numbering-style",
           },
@@ -7526,6 +7537,7 @@ const _table = Object.freeze({
         },
         "type": {
           "summary": "Not used yet: the table's kind, meant for styling and for the JATS export.",
+          "status": "reserved",
           "maps_to": {
             "html": "data-table-type",
           },
@@ -8028,6 +8040,7 @@ const _xref = Object.freeze({
         },
         "title": {
           "summary": "Not used yet: writing it changes nothing.",
+          "status": "reserved",
           "handled_by": "handler",
           "default": true,
           "notes": "Reserved / unimplemented. The original intent has not been\nrecovered; deliberately set aside until that intent is\narticulated. Future work, not a current feature.\n",

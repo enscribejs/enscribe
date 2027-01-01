@@ -255,6 +255,9 @@ export function isBooleanConfigKwarg(key) {
 // presentation config, not content).
 
 /** Whether a setting takes any word (`citation-style`, `toc-title`): the check of a value accepts each. */
+/** Whether a <config> setting is accepted and read by no step yet (`valued('reserved')`): the gate says it where it is
+ *  written (interpreter.md, "A setting not built yet"). */
+export const isReservedConfigKwarg = (key) => CONFIG_KWARGS.get(key)?.status === 'reserved';
 export const isConfigFreeValued = (key) => { const entry = CONFIG_KWARGS.get(key); return entry?.type === 'valued' && !entry.accepts; };
 
 /** The words a setting takes, as the run says them (readRunSettings, config-helpers.js). */

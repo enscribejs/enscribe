@@ -72,7 +72,7 @@ import {
   isFrameable,
 } from '../../core/frameable-elements.js';
 import {
-  CONFIG_KWARGS, GONE_CONFIG_KEYS, isConfigKwarg, isBooleanConfigKwarg,
+  CONFIG_KWARGS, GONE_CONFIG_KEYS, isConfigKwarg, isBooleanConfigKwarg, isReservedConfigKwarg,
 } from '../lib/apparatus-allowlists.js';
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
 import { CONTENT_ATTRIBUTES } from '../lib/content-model.js';
@@ -1236,6 +1236,8 @@ function liftConfigKwargs(node, file) {
   for (const [key, value] of Object.entries(kwargs)) {
     if (isConfigKwarg(key)) {
       newKwargs[key] = value;
+      // Accepted, and read by no step yet: said, and kept (interpreter.md, "A setting not built yet").
+      if (isReservedConfigKwarg(key)) sayNotBuiltYet(file, node, 'config', key, `${key}=${value}`);
     } else if (GONE_CONFIG_KEYS.has(key)) {
       // A setting that is gone says what became of it, and what to write instead (interpreter.md, "A setting that is
       // gone").
@@ -1701,6 +1703,13 @@ function sayUnknownSetting(file, node, tagname, key, accepted, more = '') {
   );
 }
 
+/** The one wording of a setting a tag takes and no step reads yet: its entry's `status: reserved`, or <config>'s
+ *  `valued('reserved')` (interpreter.md, "A setting not built yet"; reply 39-121). `written` is the setting as written. */
+function sayNotBuiltYet(file, node, tagname, key, written) {
+  file?.message?.(`\`<${tagname} ${written}>\`: \`${key}\` is accepted, and not built yet: it changes nothing.`, node,
+    'normalize-to-canonical:not-built-yet');
+}
+
 /**
  * The settings a tag takes, by its vocabulary entry: its settings (`kwargs`), its switches (`booleans`) and the names
  * of its words (`positional[].name`, a word's named spelling). Null for a tag with no entry, and for <config> and the
@@ -1718,12 +1727,25 @@ const settingsOf = (tagname) => {
 };
 const SETTINGS = new Map(Object.keys(VOCABULARY).map((tagname) => [tagname, settingsOf(tagname)]).filter(([, set]) => set));
 
-/** Say each setting and each switch of a tag that its entry does not list (after the walk, so the tag is canonical). */
+/** The settings and switches of a tag that its entry marks `status: reserved`: taken, and read by no step yet. */
+const NOT_BUILT = new Map([...SETTINGS.keys()].map((tagname) => {
+  const attributes = VOCABULARY[tagname].enscribe_attributes;
+  const entries = [...Object.entries(attributes.kwargs ?? {}), ...Object.entries(attributes.booleans ?? {})];
+  return [tagname, new Set(entries.filter(([, entry]) => entry?.status === 'reserved').map(([key]) => key))];
+}));
+
+/** Say each setting and each switch of a tag that its entry does not list, and each one it lists as not built yet
+ *  (after the walk, so the tag is canonical). */
 function validateSettings(node, file) {
   const known = SETTINGS.get(node.tagname);
   if (!known) return;
-  for (const key of [...Object.keys(node.kwargs ?? {}), ...Object.keys(node.booleans ?? {})]) {
+  const kwargs = node.kwargs ?? {};
+  const booleans = node.booleans ?? {};
+  for (const key of [...Object.keys(kwargs), ...Object.keys(booleans)]) {
     if (!known.has(key)) sayUnknownSetting(file, node, node.tagname, key, [...known]);
+    else if (NOT_BUILT.get(node.tagname).has(key)) {
+      sayNotBuiltYet(file, node, node.tagname, key, Object.hasOwn(kwargs, key) ? `${key}=${kwargs[key]}` : `${booleans[key] ? '+' : '-'}${key}`);
+    }
   }
 }
 

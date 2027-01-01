@@ -65,13 +65,17 @@ export function titleBlockOf(tree) {
 }
 
 /**
- * The kind a document's `<meta>` writes (meta.md, "Where `<meta>` appears"; Ariel, 31 December 2026): its first word,
- * `<meta book>`, which wins as a word written does for `<table csv>`, else its `type=`; null when it writes neither. The
- * gate writes the word as `type=` (normalize-to-canonical.js, kindWordAsType), so a step after it finds `type=`.
+ * The kind a document's `<meta>` writes (meta.md, "Where `<meta>` appears"; Ariel, 31 December 2026): a word of it that
+ * is a kind, `<meta book>`, which wins as a word written does for `<table csv>`; else its `type=`; else its first word,
+ * which is then no kind, and is said as an unknown `type=` is; null when it writes none. The gate writes the word as
+ * `type=` (normalize-to-canonical.js, kindWordAsType), so a step after it finds `type=`.
  * @param {object|null} meta - the document's `<meta>`
  * @returns {string|null}
  */
-export const kindWritten = (meta) => meta?.positional?.[0] ?? meta?.kwargs?.type ?? null;
+export function kindWritten(meta) {
+  const words = meta?.positional ?? [];
+  return words.find((word) => DOC_TYPES.has(word)) ?? meta?.kwargs?.type ?? words[0] ?? null;
+}
 
 /**
  * Classify a parsed document tree by its `<meta type>`. The ONE rule: find the first `<meta>`

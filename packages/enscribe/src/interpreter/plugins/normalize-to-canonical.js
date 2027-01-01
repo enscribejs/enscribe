@@ -55,6 +55,7 @@
 // (the historical job), then the lift-direction cipher (group A), then mdast
 // lift rules (groups B/C).
 
+import { kindWritten } from '../lib/classify-doc-type.js';
 import { pictureWidth } from '../lib/picture-width.js';
 import { getContentHandler } from '../../core/dsl-registry.js';
 import { makeTag, makeOpaqueTag, isEnscribeTag } from '../../core/tag.js';
@@ -1921,10 +1922,12 @@ export function languageOf(node) {
  * @param {object} node - an enscribeTag as written
  */
 function kindWordAsType(node) {
-  if (node.tagname !== 'meta' || !Array.isArray(node.positional) || node.positional.length === 0) return;
-  const [word, ...rest] = node.positional;
-  node.kwargs = { ...(node.kwargs ?? {}), type: word };
-  node.positional = rest;
+  if (node.tagname !== 'meta' || !Array.isArray(node.positional)) return;
+  const kind = kindWritten(node);   // the one reading of the kind a <meta> writes (classify-doc-type.js)
+  const at = node.positional.indexOf(kind);
+  if (at < 0) return;
+  node.kwargs = { ...(node.kwargs ?? {}), type: kind };
+  node.positional = node.positional.filter((_, i) => i !== at);
 }
 
 /**

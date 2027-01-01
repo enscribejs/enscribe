@@ -95,21 +95,21 @@ choose."). A `<meta>` block is required for a title:
   its top.
 - A part kept in its own file and titled by the main file's entry (`<chapter src=one.emd | One>`) has the entry's title.
   A title its own file's `<meta>` gives too is shown as typed at the top of the part, and the run says so (kind
-  `assembly:second-title`; Ariel: "The second title would appear as plain text and there would be a warning."). A part
+  `assembly:second-title`, at the file's `<meta>`; Ariel: "The second title would appear as plain text and there would be
+  a warning."). A part
   whose entry gives no title takes its file's `<meta>` title (`notes/specs/master-document.md`, "Title precedence").
-- `<article | Tea>` gives no title: the kind of a document is its `<meta>`'s, and `<article>` is no tag an author writes
-  (`article.md`).
+- `<article | Tea>` gives no title, nor does `<article>` written around words: the title is the `<meta>`'s (`article.md`).
 
 What the run says, at the tag:
-- a `<title>` outside `<meta>`: `a <title> outside <meta> is not the document's title, so it is shown as typed. Write the
-  title inside <meta>.`;
+- a `<title>` outside `<meta>`: `a <title> outside <meta> is no title, so it is shown as typed. Write the title inside
+  <meta>.`;
 - `<article | Tea>` or `<book | Tea>`: `the words after the bar of <article> are not the document's title, so the tag is
   shown as typed. Write the title inside <meta>.`; `<article>` written around words, `<article>…</article>`: `the words
   inside <article> and </article> are not the document's title, so the tag is shown as typed around them. Write the
   title inside <meta>.` (before, those words were taken as its title, and lost where the `<meta>` gave one);
-- both of kind `meta:title-outside`; a part titled in two places, of kind `assembly:second-title`, at its file's title:
-  `this part's title is "One", from its entry in the main file, so the title its own file gives is shown as typed. Write
-  the title in one of the two places.`
+- both of kind `meta:title-outside`; a part titled in two places, of kind `assembly:second-title`, at its file's
+  `<meta>`: `this part's title is "One", from its entry, so the title its own file gives is shown as typed. Write the
+  title in one of the two places.`
 
 A title block holds one title. The first title tag is the title; each further one is shown under it, and the run says
 so.

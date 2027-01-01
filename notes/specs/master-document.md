@@ -70,7 +70,7 @@ as a part's own metadata is (`interpreter.md`, "The title rule"): on lines of th
 *Loxodonta*"` keeps its emphasis. A title is written in one place (`title.md`, "A title is written in one place"; Ariel,
 31 December 2026):
 - where the entry titles the part and the file's `<meta>` titles it too, the entry's stands, and the file's title is shown
-  as typed at the top of the part; the run says so, at the file's title (kind `assembly:second-title`). Before, the
+  as typed at the top of the part; the run says so, at the file's `<meta>` (kind `assembly:second-title`). Before, the
   file's title went with no word;
 - a `<title>` at the file's top level, outside its `<meta>`, is no title: it is shown as typed where it stands, and the run
   says that a title goes in `<meta>` (kind `meta:title-outside`). Before, the file's first such `<title>` was its title

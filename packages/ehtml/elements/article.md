@@ -38,7 +38,7 @@ content:
       required: false
     - element: article-back
       required: false
-title_extraction: true
+title_extraction: false
 jats_counterpart:
   element: article
   notes: |
@@ -160,19 +160,16 @@ When in doubt, use `<article>`. It's the default for most academic and editorial
 
 Authors don't typically write `<article>` directly. The meta-driven path is preferred because changing document type is a single kwarg edit.
 
-## Explicit-form escape hatch
+## An `<article>` the author writes
 
-Authors can write `<article>` explicitly when they need fine control — for example to set attributes (id, classes, numbering-style) on the container:
+The structuring makes the `<article>` around a document from its `<meta>`, and an author does not write one. What
+happens to one written anyway, as a run on 31 December 2026 shows it (whether the tag stays in the vocabulary is a
+question for Ariel, reply 42-105's hand-over):
 
-```
-<article #my-paper numbering-style=roman>
-<meta>
-  <author | Author Name>
-</meta>
-
-<section | Introduction>
-Body content.
-```
+- `<article #my-paper numbering-style=roman>` on a line of its own, before the `<meta>`: it is left out of the page,
+  and its id and its settings are not read; the run says that the tag has no closing tag (`enscribe:tag-error`).
+- `<article | The Title>`, or `<article>` written around words: shown as typed where it stands, its words with it, and
+  said (`meta:title-outside`).
 
 An `<article>` gives the document no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"; Ariel, 31 December 2026). An `<article>` written with words after its bar, `<article | The Title>`, or around them, `<article>…</article>`, is shown as typed where it stands, its words with it, and the run says that a title goes in `<meta>` (kind `meta:title-outside`). Before, those words became the document's `<article-title>`, and its tab showed the file's name (#1136).
 
@@ -237,44 +234,9 @@ The introduction.
 
 The preferred authoring path. `<meta type=article>` declares the document type; the structural plugin generates `<article>`/`<article-front>`/`<article-body>`/`<article-back>` around the content. `<title>` is promoted to `<article-title>`.
 
-**Article with explicit `<article>` and custom attributes.**
-
-```
-<article #my-paper numbering-style=roman>
-<meta>
-  <title | Custom Numbering Paper>
-  <author | Author Name>
-</meta>
-<abstract | A brief summary of the paper.>
-
-<section | Introduction>
-Body content.
-```
-
-Use the explicit form when you need a custom id or numbering style on the `<article>` element itself.
-
-**Fully explicit structure (escape hatch).**
-
-```
-<article #my-paper>
-  <article-front>
-    <meta>
-      <article-title | The Effect of Elephants on Climate>
-      <author | Jane Goodall>
-      <abstract | A brief summary.>
-    </meta>
-  </article-front>
-  <article-body>
-    <section | Introduction>
-    Body content.
-  </article-body>
-  <article-back>
-    <bibliography></bibliography>
-  </article-back>
-</article>
-```
-
-Use the fully explicit form when you need precise control over what goes in front, body, or back. The structural plugin doesn't override anything an author wrote explicitly.
+(Two explicit forms stood here, `<article #my-paper numbering-style=roman>` and a fully explicit
+`<article>` with its front, body and back written out. Neither did what it said: the structuring never read the
+written tag's id or settings, and the long form is now shown as typed. See "An `<article>` the author writes".)
 
 ## Render-mode lowering
 

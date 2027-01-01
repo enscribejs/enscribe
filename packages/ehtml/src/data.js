@@ -605,7 +605,7 @@ const _article = Object.freeze({
         },
       ],
     },
-    "title_extraction": true,
+    "title_extraction": false,
     "jats_counterpart": {
       "element": "article",
       "notes": "JATS <article> wraps <front>, <body>, and <back>. Enscribe uses\n<article-front>, <article-body>, <article-back> as parallel custom\nelements. The mapping is direct. JATS's article-type attribute (with\nvalues like research-article, review-article, editorial, etc.) is\nnot currently set by enscribe — sub-classification within the\narticle category is deferred until a JATS-export slice needs it.\n",
@@ -1923,7 +1923,7 @@ const _book = Object.freeze({
         },
       ],
     },
-    "title_extraction": true,
+    "title_extraction": false,
     "jats_counterpart": {
       "element": "book",
       "notes": "JATS <book> wraps <book-front>, <book-body>, and <book-back>. Enscribe's\nstructural elements map directly. JATS uses <book-part> recursively for\nall major divisions discriminated by the book-part-type attribute.\nJATS's book-type attribute (with values like monograph, edited-volume,\ntextbook, etc.) is not currently set by enscribe — sub-classification\nwithin the book category is deferred until a JATS-export slice needs it.\n",

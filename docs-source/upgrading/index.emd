@@ -143,8 +143,10 @@ A version of Enscribe can change what a document written for the version before 
 | In 0.5.1 you wrote, or saw | In 0.6 | What to do |
 |---|---|---|
 | A stylesheet that names `meta[data-document-type]` | The title block is `<title-block>`. | Write `title-block`. |
-| A `<title>` written at the top of the file, outside the `<meta>`, was on no page, and only the tab showed it | It is shown as typed where it stands, the run says that a title goes in `<meta>`, and the tab shows the file's name. | Move it into the `<meta>`. |
+| A `<title>` written at the top of the file, outside the `<meta>`, was on no page, and only the tab showed it | It is shown as typed where it stands, the run says that a title goes in `<meta>`, and the tab does not show it. | Move it into the `<meta>`. |
 | `<article \| Tea>` gave the document its title, and its tab the file's name | It gives no title: it is shown as typed, and the run says that a title goes in `<meta>`. | Write the title in the `<meta>`: `<title \| Tea>`. |
+| `<article>` written around the text, `<article> … </article>`: its words were taken as the title, and where the `<meta>` gave one they were lost | The words stay, with the tag shown as typed around them, and the run says so. | Take out the `<article>` and `</article>`. |
+| `<meta book>` made an article, with no word | It makes a book, as `<meta type=book>` does; `<meta website>` a website. | Nothing, unless the word was not meant as the kind. |
 | A chapter kept in its own file, titled by its entry and by its file's `<meta>`, showed the entry's title, with no word of the other | It shows the entry's title; its file's is shown as typed at the top of the chapter, and the run says so. | Give the title in one of the two places. |
 | `<author \| Jane Goodall>` gave bare text inside `<author>` | `<author><name>Jane Goodall</name></author>`. `lift` and `enscribe import --emd` write `<name \| Jane Goodall>` inside the author. | Change a stylesheet or script that reads the author's text. |
 | `<license href=… \| CC BY 4.0>` in `<meta>` showed in the title block as bare words | It stands at the end of the page, under "Reuse", as a link. In the HTML it is the last child of `<article-back>` or `<book-back>`. | Change a stylesheet that styled it in the title block. |

@@ -294,8 +294,9 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  * @param {string}   src   - the file's master-relative path
  * @param {{name: string, file: string}[]} chain - the include chain that led here (for cycle detection)
  * @param {object}   ctx   - { readFile, resolve, parse, warn }
- * @returns {{ body: object[], metaTitle: string, typedTitle: object|null }} the file's body; its title, '' when it gives
- *   none; and its title as the page shows it typed, for a part whose entry titles it too (spliceSource)
+ * @returns {{ body: object[], metaTitle: string, typedTitle: (() => object)|null }} the file's body; its title, '' when
+ *   it gives none; and what makes its title as the page shows it typed, for a part whose entry titles it too
+ *   (spliceSource)
  */
 function loadFileBody(src, chain, ctx, structural, inPart) {
   const text = ctx.readFile(ctx.resolve(src));
@@ -307,16 +308,6 @@ function loadFileBody(src, chain, ctx, structural, inPart) {
   const kids = placesInFile(blocksAtTheTop(tree), src);
   const meta = titleBlockOf({ children: kids });
   const own = fileTitle(meta, ctx);
-  // A part's file titles it in its <meta> and only there (title.md, "A title is written in one place"; master-document.md,
-  // "Title precedence"): a <title> at its top level, outside the <meta>, is shown as typed where it stands, and the run
-  // says so. An include's file is read as if typed where it stands, so its <title> is the including file's
-  // (title-block.js).
-  if (structural) {
-    for (const title of titlesOutsideMeta(kids, isBookPartEntry)) {
-      markAsTyped(title);
-      ctx.warn(TITLE_OUTSIDE, title.position, TITLE_OUTSIDE_RULE);
-    }
-  }
 
   const body = [];
   for (const c of kids) {
@@ -355,7 +346,17 @@ function loadFileBody(src, chain, ctx, structural, inPart) {
     if (isBookPartEntry(node)) node = { ...node, _srcFile: src };
     body.push(node);
   }
-  return { body, metaTitle: own?.words ?? '', typedTitle: own ? own.typed(text) : null };
+  // A part's file titles it in its <meta> and only there (title.md, "A title is written in one place"; master-document.md,
+  // "Title precedence"): a <title> at its top level, outside the <meta>, one an include of it brings there among them
+  // (an include is read as if typed where it stands), is shown as typed where it stands, and the run says so. A file
+  // that is no part's (an include's) is its including file's: the titles it brings are found there.
+  if (structural) {
+    for (const title of titlesOutsideMeta(body, isBookPartEntry)) {
+      markAsTyped(title);
+      ctx.warn(TITLE_OUTSIDE, title.position, TITLE_OUTSIDE_RULE);
+    }
+  }
+  return { body, metaTitle: own?.words ?? '', typedTitle: own ? () => own.typed(text) : null };
 }
 
 /**
@@ -368,11 +369,12 @@ function loadFileBody(src, chain, ctx, structural, inPart) {
  * `<title>` later. The words as written (ASCII spacing at
  * the ends of a title tag's aside, as a pipe title's, titleWords), which the part's own content then reads as a pipe's
  * words are; words holding a flagged escape are a list, text and the flag, as a pipe's are, and are given as they are.
- * '' when the file gives none. The `<meta>`'s content is still its text here: the pipeline reads it later, and the
- * assembler takes the `<meta>` out of the file (§"Transclusion"), so it reads the title itself.
+ * The `<meta>`'s content is still its text here: the pipeline reads it later, and the assembler takes the `<meta>` out of
+ * the file (§"Transclusion"), so it reads the title itself. Beside the words, what makes the title as the page shows it
+ * typed (`typed(text)`, the file's text), for a part its entry titles too (spliceSource).
  * @param {object|null} meta - the file's title block, its `<meta>` as parsed
  * @param {{ parse: (text: string) => object }} ctx
- * @returns {string|Array}
+ * @returns {{ words: string|Array, typed: (text: string) => object }|null} null when the file gives no title
  */
 function fileTitle(meta, ctx) {
   // `title="…"`: the <meta> that holds it, as typed, is the title as the page shows it typed.
@@ -463,8 +465,9 @@ function spliceSource(node, baseSrc, chain, ctx, inPart) {
   const element = entryElement(node, metaTitle, composed);
   const entryWords = entryTitleWords(node);
   if (entryWords && typedTitle) {
-    body = [typedTitle, ...body];
-    ctx.warn(secondTitleOfAPart(entryWords), typedTitle.position, SECOND_TITLE_OF_A_PART_RULE);
+    const typed = typedTitle();
+    body = [typed, ...body];
+    ctx.warn(secondTitleOfAPart(entryWords), typed.position, SECOND_TITLE_OF_A_PART_RULE);
   }
   if (!isBookPartEntry(node)) return [element, ...body];
   // A part says the file it is written in (`_srcFile`, entryElement), and so does each list of references its file
@@ -483,16 +486,22 @@ function spliceSource(node, baseSrc, chain, ctx, inPart) {
 // needed and it has no number and no title (title.md, "Names where they are needed"). Assembly sees the title the entry
 // writes as its text; a run, which has read it, as its nodes. Shared by the splice and by the marking of an entry not
 // followed (markIncludesNotFollowed), so the two cannot differ.
+/** The title an entry writes after its bar, as written (#506: its ASCII spacing at the ends aside, never a no-break or
+ *  ideographic space, titleWords), and whether it writes one. */
+function writtenTitleOf(node) {
+  const written = typeof node.content === 'string' ? titleWords(node.content) : node.content;
+  return { written, hasTitle: Array.isArray(written) ? written.length > 0 : Boolean(written) };
+}
+
 /** The words of the title an entry writes after its bar, on one line, or '' when it writes none. */
 function entryTitleWords(node) {
-  const written = typeof node.content === 'string' ? titleWords(node.content) : node.content;
-  return Array.isArray(written) ? plainWords(written) : (written ?? '');
+  const { written, hasTitle } = writtenTitleOf(node);
+  if (!hasTitle) return '';
+  return Array.isArray(written) ? plainWords(written) : written;
 }
 
 function entryElement(node, untitled, composed) {
-  // #506: trim ASCII spacing only, never a no-break or ideographic space in a pipe title (titleWords).
-  const written = typeof node.content === 'string' ? titleWords(node.content) : node.content;
-  const hasTitle = Array.isArray(written) ? written.length > 0 : Boolean(written);
+  const { written, hasTitle } = writtenTitleOf(node);
   const element = { ...node, kwargs: stripSrc(node.kwargs), content: hasTitle ? written : untitled, _ownFile: composed };
   return isBookPartEntry(node) ? { ...element, _srcFile: composed } : element;
 }

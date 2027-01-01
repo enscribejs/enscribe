@@ -16,7 +16,7 @@
 // are no document; nor is a table's cell, whose reading runs the gate alone (parse-inline.js, cellReaderOf).
 
 import { isEnscribeTag } from '../../core/tag.js';
-import { markAsTyped } from '../../core/as-typed.js';
+import { markAsTyped, isShownAsTyped } from '../../core/as-typed.js';
 import { ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../../core/file-data-keys.js';
 import { titleBlockOf } from '../lib/classify-doc-type.js';
 import { isTitleTag, titlesOutsideMeta, titleLinesAsTags, titleOfMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, barIsNoTitle, wrapIsNoTitle } from '../lib/section-kinds.js';
@@ -25,21 +25,23 @@ import { plainWords } from '../lib/plain-words.js';
 const SECOND_TITLE_RULE = 'meta:second-title';
 const isPart = (node) => isEnscribeTag(node, 'book-part');
 /** An `<article>` or a `<book>` written with words, after its bar (`<article | Tea>`) or around them
- *  (`<article>…</article>`): words that were once its title. */
+ *  (`<article>…</article>`): words that were once its title. Not one already shown as typed. */
 const isTitledByWords = (node) => (isEnscribeTag(node, 'article') || isEnscribeTag(node, 'book'))
-  && (typeof node.content === 'string' ? /\S/.test(node.content) : (node.content ?? []).length > 0);
+  && Array.isArray(node.content) && node.content.length > 0 && !isShownAsTyped(node);
 
 /** @returns {(tree: import('mdast').Root, file: import('vfile').VFile) => void} */
 export function enscribeTitleBlock() {
   return (tree, file) => {
+    // An <article> or a <book> with words keeps them, shown as typed, in a box's words too, so that the structuring of
+    // the box's run leaves none out (article-structuring.js).
+    for (const tag of (tree.children ?? []).filter(isTitledByWords)) {
+      markAsTyped(tag);
+      file?.message?.(tag.form === 'long' ? wrapIsNoTitle(tag.tagname) : barIsNoTitle(tag.tagname), tag, TITLE_OUTSIDE_RULE);
+    }
     if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) return;
     for (const title of titlesOutsideMeta(tree.children ?? [], isPart)) {
       markAsTyped(title);
       file?.message?.(TITLE_OUTSIDE, title, TITLE_OUTSIDE_RULE);
-    }
-    for (const tag of (tree.children ?? []).filter(isTitledByWords)) {
-      markAsTyped(tag);
-      file?.message?.(tag.form === 'long' ? wrapIsNoTitle(tag.tagname) : barIsNoTitle(tag.tagname), tag, TITLE_OUTSIDE_RULE);
     }
     const block = titleBlockOf(tree);
     file.data[ENSCRIBE_SLUG] = block?.kwargs.slug ?? null;

@@ -70,9 +70,11 @@ export function run() {
       assert.equal(messages.length, 0, `<meta ${t}> does not warn`);
     }
     assert.equal(word(['book'], { type: 'article' }).docType, 'book', 'a word written wins over type=');
+    assert.equal(word(['draft'], { type: 'book' }).docType, 'book', 'a word that is no kind does not win over type=');
     const slides = word(['slides']);
     assert.equal(slides.docType, 'article', '<meta slides> falls back to article');
     assert.equal(slides.messages.length, 1, 'and is said once, as an unknown type= is');
+    assert.match(slides.messages[0].reason, /^<meta slides>: unknown document type/, `quoted as written: ${slides.messages[0].reason}`);
   }
   console.log('PASS: doc-type — the kind as <meta>\'s first word: <meta book> is <meta type=book>; a word wins; an unknown word is said');
 }

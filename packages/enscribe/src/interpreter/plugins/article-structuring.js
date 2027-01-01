@@ -13,10 +13,9 @@
 //                  <subtitle> inside <meta> becomes <article-subtitle>.
 //   Both elements stay inside <meta> after promotion.
 //
-// Title-after-pipe: if root.children contains a bare <article | Title> tag
-//   (short-form, with pipe content), that content becomes <article-title>
-//   inside <meta>. If <meta> already has a <title>, <meta> wins and a warning
-//   is emitted. This path is uncommon; the usual authoring path is <meta>.
+// No title from an <article>: a title is written in <meta> and only there (title.md, "A title is written in one place").
+//   An <article> with words, after its bar or around them, is shown as typed (title-block.js); one with none is left
+//   out of the body.
 //
 // Region classification for slice 1:
 //   front  → <meta> (if present)
@@ -210,14 +209,13 @@ export function enscribeArticleStructuring() {
 
     // An <article> the author wrote is left out of the body; it gives no title.
     const explicitArticleTag = explicitArticleOf(children);
-    const effectiveMeta = metaNode;
 
     // #578: a settings block is in no region — taken out before the partition (so it is never back
     // matter and ends nothing), and set at root after <article>.
     const { configuration, rest: content } = takeOutConfiguration(children);
 
     // Partition children into front, body, back, and root siblings.
-    const frontContent = effectiveMeta ? [effectiveMeta] : [];
+    const frontContent = metaNode ? [metaNode] : [];
     const bodyContent = [];
     const backContent = [];
     const dataSiblings = []; // <data> nodes: stay at root, outside <article>

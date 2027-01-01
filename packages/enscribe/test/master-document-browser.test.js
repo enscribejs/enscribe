@@ -162,11 +162,18 @@ export async function run() {
     'ch/ch1.emd': '<meta title="One" />\n\n<section src=sub.emd | Override>\n',
     // The section is titled by its entry only: a title is written in one place (title.md, "A title is written in one place").
     'ch/sub.emd': 'Sub section words.\n',
+    'ch/ch2.emd': '<meta>\n<title | Own Title>\n</meta>\n\nWords of the second chapter.\n',
   });
   try {
     const book = await renderMasterAsync('<meta type=book title="Two" />\n\n<chapter src=ch/ch1.emd />\n');
     assert.match(book, /<h3>Override<\/h3>[\s\S]*?Sub section words\./);
     console.log('PASS: #620 — the live loader fetches a chapter’s own section source');
+    // A chapter titled by its entry and by its own file, read live: the entry's title stands, and the file's is shown
+    // as typed (title.md, "A title is written in one place").
+    const twice = await renderMasterAsync('<meta type=book title="Two" />\n\n<chapter src=ch/ch2.emd | Entry Title>\n');
+    assert.match(twice, /<h2>Entry Title<\/h2>/, 'the entry\'s title stands');
+    assert.ok(twice.includes('&#x3C;title | Own Title>'), `the file's title is shown as typed: ${twice.slice(0, 400)}`);
+    console.log('PASS: a chapter titled in two places, read live: the entry\'s title stands, the file\'s shown as typed');
   } finally {
     restoreStubs(nested);
   }

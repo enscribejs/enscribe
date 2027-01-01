@@ -414,7 +414,7 @@ function typedEcho(n) {
 
 function contentOf(n, at) {
   // What Enscribe could not read, as the page shows it: as typed, round what the parser did read of it.
-  if (n.type === 'enscribeTag' && (!VOCABULARY[n.tagname] || isShownAsTyped(n))) return typedEcho(n);
+  if (n.type === 'enscribeTag' && !VOCABULARY[n.tagname]) return typedEcho(n);
   if (n.type === 'enscribeParseError') return [typed(String(n.source ?? ''))];
   // A loss mark's words are shown as typed on the page (handlers/lost.js).
   if (n.type === 'enscribeTag' && n.tagname === 'lost') return children(n).map((c) => (c.type === 'text' ? typed(c.value) : c));

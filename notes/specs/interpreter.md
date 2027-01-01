@@ -2932,7 +2932,8 @@ it draws its page warning and says nothing, as every handler does.
 |-------|------|------|
 | `unknown tag <x>` | `enscribe:unknown-tag` | A tag is not in the vocabulary (at the tag) |
 | `handler error [<x>]: …` | `enscribe:handler-error` | A handler threw an exception (at the tag) |
-| `[<article>] both meta <title> and pipe-supplied title found; meta wins` | `article-structuring:title-precedence` | Both a `<meta>` title and a title after `<article \|` (at the `<article>` tag) |
+| `a <title> outside <meta> is no title, so it is shown as typed. Write the title inside <meta>.`; `the words after the bar of <article> are not the document's title, so the tag is shown as typed. …` (and `the words inside <article> and </article> …`) | `meta:title-outside` | A `<title>` at a file's top level outside its `<meta>`, or an `<article>` or `<book>` with words (at the tag; `title.md`, "A title is written in one place") |
+| `this part's title is "One", from its entry, so the title its own file gives is shown as typed. …` | `assembly:second-title` | A part titled by its entry and by its own file's `<meta>` (at the file's `<meta>`) |
 | `document type "…" is not handled by enscribeArticleStructuring; skipping structural wrapping` | `article-structuring:doc-type-skipped` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3; at the `<meta>`) |
 
 ### 11.2 Page warnings currently emitted

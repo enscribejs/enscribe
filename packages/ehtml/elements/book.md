@@ -37,7 +37,7 @@ content:
       required: false
     - element: book-back
       required: false
-title_extraction: true
+title_extraction: false
 jats_counterpart:
   element: book
   notes: |
@@ -165,22 +165,14 @@ Use `<book>` even for short multi-part works. The structural division is the det
 
 Unlike `<article>`, which has a default-on inference (no `<meta>` → still assume article-shaped), `<book>` requires `<meta type=book>` to be declared. Without it the document defaults to article-shaped.
 
-## Explicit-form escape hatch
+## A `<book>` the author writes
 
-Authors can write `<book>` explicitly when they need attributes (id, classes, numbering-style) on the container, or full control over region placement:
+The structuring makes the `<book>` around a document whose `<meta>` says `book`, and an author does not write one. Its id and
+its settings are not read, and a bare `<book>` at the top of an article keeps the article from being structured, as it
+did before (whether the tag stays in the vocabulary is a question for Ariel, reply 42-105's hand-over). Write `<meta
+book>` or `<meta type=book>`.
 
-```
-<book #my-book numbering-style=arabic>
-<meta>
-  <title | A Natural History of Elephants>
-  <author | Jane Goodall>
-</meta>
-
-<chapter | Origins>
-Content.
-```
-
-A `<book>` gives no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"; Ariel, 31 December 2026). A `<book>` written with words after its bar, `<book | A Natural History>`, is shown as typed where it stands, and the run says that a title goes in `<meta>` (kind `meta:title-outside`).
+A `<book>` gives no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"; Ariel, 31 December 2026). A `<book>` written with words, after its bar (`<book | A Natural History>`) or around them, is shown as typed where it stands, its words with it, and the run says that a title goes in `<meta>` (kind `meta:title-outside`).
 
 ## Required structure
 

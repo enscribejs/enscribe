@@ -128,7 +128,7 @@ export async function run_tests() {
       };
       const headings = (html) => [...html.matchAll(/<h1>([^<]*)<\/h1>/g)].map((m) => m[1]);
       const secondSaid = (said) => said.match(/second <title>/g)?.length ?? 0;
-      const outsideSaid = (said) => said.match(/a <title> outside <meta> is not the document's title, so it is shown as typed/g)?.length ?? 0;
+      const outsideSaid = (said) => said.match(/a <title> outside <meta> is no title, so it is shown as typed/g)?.length ?? 0;
       const typed = (html, words) => html.includes(`&#x3C;title | ${words}>`);
       const top = page('top');
       assert.deepEqual(headings(top.html), [], 'a <title> at the top of the file, outside any <meta>: no title');
@@ -160,7 +160,14 @@ export async function run_tests() {
 
   await block('A title in one place: a part titled by its entry and its own file; <article | …> and <book | …> (reply 42-105)', () => {
     const dir = folderOf({
-      'titled-twice.emd': '<meta type=book>\n<title | A Book>\n</meta>\n\n<chapter src=one.emd | One>\n\n<chapter src=two.emd />\n',
+      'titled-twice.emd': '<meta type=book>\n<title | A Book>\n</meta>\n\n<chapter src=one.emd | One>\n\n<chapter src=two.emd />\n\n<chapter src=three.emd | Three>\n\n<chapter src=four.emd />\n',
+      // A chapter's file that titles itself with title= (which goes, accepted till then), and one whose include brings a
+      // <title> to its top (the review's M1).
+      'three.emd': '<meta title="Tres" />\n\nWords of the third chapter.\n',
+      'four.emd': '<include src=head.emd />\n\nWords of the fourth chapter.\n',
+      'head.emd': '<title | Cuatro>\n',
+      // An <article> written around words inside a box (the review's M2): the words stay.
+      'box.emd': '<meta>\n<title | Boxes>\n</meta>\n\n<minipage #mp:one -numbered>\n<article>\nWords inside the box.\n</article>\n</minipage>\n',
       'one.emd': '<meta>\n<title | Uno>\n</meta>\n\nWords of the first chapter.\n',
       'two.emd': '<meta>\n<title | Dos>\n</meta>\n\nWords of the second chapter.\n',
       'article-bar.emd': '<article | Tea>\n\nWords about tea.\n',
@@ -171,10 +178,17 @@ export async function run_tests() {
       const twice = enscribe('render', join(dir, 'titled-twice.emd'), '--fragment', '--no-embed');
       assert.equal(twice.code, 0, `render exits 0: ${twice.err}`);
       const heads = [...twice.out.replace(/\n\s*/g, '').matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => m[1]);
-      assert.deepEqual(heads, ['One', 'Dos'], 'the entry\'s title stands; a part whose entry gives none takes its file\'s');
+      assert.deepEqual(heads, ['One', 'Dos', 'Three', ''], 'the entry\'s title stands; a part whose entry gives none takes its file\'s; one whose include brings a <title> has none');
       assert.ok(twice.out.includes('&#x3C;title | Uno>'), 'the title its own file gives too is shown as typed');
-      assert.equal((twice.err.match(/this part's title is "One", from its entry in the main file, so the title its own file gives is shown as typed/g) ?? []).length, 1,
+      assert.equal((twice.err.match(/this part's title is "One", from its entry, so the title its own file gives is shown as typed/g) ?? []).length, 1,
         `and the run says so once: ${twice.err}`);
+      assert.match(twice.err, /one\.emd\n\s*1:1[^\n]*this part's title is "One"/, `at the file's <meta>, its first line: ${twice.err}`);
+      assert.ok(twice.out.includes('&#x3C;meta title="Tres" />'), 'a file that titles itself with title= shows its <meta> as typed');
+      assert.match(twice.err, /this part's title is "Three"/, 'and it is said');
+      assert.ok(twice.out.includes('&#x3C;title | Cuatro>') && /a <title> outside <meta> is no title/.test(twice.err),
+        'a <title> an include brings to the top of a chapter\'s file is no title: shown as typed, and said');
+      const box = enscribe('render', join(dir, 'box.emd'), '--fragment', '--no-embed');
+      assert.ok(box.out.includes('Words inside the box.') && box.out.includes('&#x3C;article>'), `an <article> with words in a box keeps them, shown as typed: ${box.out.slice(0, 300)}`);
       const article = enscribe('render', join(dir, 'article-bar.emd'), '-o', join(dir, 'article-bar.html'));
       const html = readFileSync(join(dir, 'article-bar.html'), 'utf8');
       assert.ok(!/<h1>/.test(html), '<article | Tea> gives no title');
@@ -228,7 +242,7 @@ export async function run_tests() {
       assert.deepEqual(heads, ['h1 Main Title', 'h2 ', 'h2 Pipe Title'],
         'a <title> at the top of a section\'s file is no title of the section: the section is untitled, as one with no title is, and the pipe title heads the other');
       assert.ok(main.out.includes('&#x3C;title | Introduction>'), 'it is shown as typed in the section');
-      assert.match(main.err, /a <title> outside <meta> is not the document's title, so it is shown as typed/, `and said: ${main.err}`);
+      assert.match(main.err, /a <title> outside <meta> is no title, so it is shown as typed/, `and said: ${main.err}`);
       const cell = enscribe('render', join(dir, 'cell.emd'), '--fragment', '--no-embed');
       assert.ok(!/<td>[^]*<title-block/.test(cell.out.replace(/\n\s*/g, '')), 'a <title> in a table\'s cell is no document\'s title block');
       assert.ok(!/second <title>/.test(cell.err), `nothing is said of a second title: ${cell.err}`);
@@ -237,7 +251,7 @@ export async function run_tests() {
       const part = enscribe('render', join(dir, 'part-title.emd'), '-o', join(dir, 'part-title.html'));
       const html = readFileSync(join(dir, 'part-title.html'), 'utf8');
       assert.equal(tabOf(html), 'Own Part Title', 'a <book-part-title> in the <meta> stays the first title');
-      assert.match(part.err, /a <title> outside <meta> is not the document's title/, `a <title> after it, outside the <meta>, is shown as typed and said: ${part.err}`);
+      assert.match(part.err, /a <title> outside <meta> is no title/, `a <title> after it, outside the <meta>, is shown as typed and said: ${part.err}`);
       console.log('PASS: a section\'s file titles it in its <meta> only; a cell is no document; lower keeps a line with no title; a <book-part-title> counts as the title');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
@@ -471,6 +485,20 @@ export async function run_tests() {
         assert.equal(tab, 'shore', 'the tab is the file\'s name');
         assert.equal(tabOf(readFileSync(join(dir, 'plain', 'shore.html'), 'utf8')), 'shore', 'as for the same file whose callout has no title');
         console.log(`PASS: #1117 — an imported Quarto file with no title is named by its file (${tab}), not by a callout's title`);
+      } finally { rmSync(dir, { recursive: true, force: true }); }
+    });
+    // The export writes a tag shown as typed as the page shows it (pandoc-export.js, typedEcho): a <title> outside <meta>
+    // and <article | Tea> are written as typed, where before they went as a box's title and a paragraph of words.
+    await block('An export writes a tag shown as typed as the page shows it (reply 42-105)', () => {
+      const dir = folderOf({ 'top.emd': '<title | Field Notes>\n\nWords of the notes.\n', 'bar.emd': '<article | Tea>\n\nWords about tea.\n' });
+      try {
+        for (const [name, typed] of [['top', '\\<title \\| Field Notes\\>'], ['bar', '\\<article \\| Tea\\>']]) {
+          const r = enscribe('export', join(dir, `${name}.emd`), '--to', 'quarto', '-o', join(dir, `${name}.qmd`));
+          assert.equal(r.code, 0, `export exits 0: ${r.err}`);
+          const qmd = readFileSync(join(dir, `${name}.qmd`), 'utf8');
+          assert.ok(qmd.includes(typed), `${name}: written as typed (${typed}):\n${qmd}`);
+        }
+        console.log('PASS: the export writes a <title> outside <meta> and <article | Tea> as typed, as the page shows them');
       } finally { rmSync(dir, { recursive: true, force: true }); }
     });
   }

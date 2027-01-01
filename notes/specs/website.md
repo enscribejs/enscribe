@@ -170,10 +170,12 @@ alike, and asks `nameWhereNeeded` for each name; the first phase then keeps what
 page written in the menu, and a page that cannot be read, is named by its menu entry's words: it has no run that gives a name. No
 page is read a second time for its name (before, each site lifted each page's file once more to name it).
 
-**The name `not-found` is the site's.** The site's "page not found" page has the name `not-found` on both sites, so
-a page that would take it, from its title or its menu entry's words, is named `not-found-2`, and the site says so. A live reader
-who types `?page=not-found` sees the site's "page not found" view, as on the built site (before, the live site gave the
-name to the page, and `<a not-found>` led to it live and nowhere on the built site; #1124).
+**The name `not-found` is the site's.** The name `not-found` is kept for the site's "page not found" view on both
+sites, so a page that would take it, from its title or its menu entry's words, is named `not-found-2`, and the site says
+so. A live reader who types `?page=not-found` sees that view (before, the live site gave the name to the page, and
+`<a not-found>` led to it live and nowhere on the built site; #1124). The built site writes no page at that name: it
+wrote one only for a link to a place whose page was not the site's, a rule taken out on 31 December ("One link layer,
+every surface", below).
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
 do"): the words in lower case, the letters and digits of every script kept (a vowel sign or an accent belongs to its
@@ -478,12 +480,11 @@ place), are each made by one function, for the built site, the live site, a buil
 Each writes the live site's route, `?page=<name>[&chapter=<stem>][#place]`; then each surface writes its own address
 from a route, the one difference between them (row 9 of that design): the built site the address of the page's file
 from the page's depth (`staticize`), a one-file copy and a built page's editor the address on the published site, the
-live site the route itself. A place whose page is not a page of the site leads to `?page=not-found`, the site's "page
-not found" page, which the built site then writes, and the site says so once on its record (before, the built site
-did so and the live site led to the route of a page it did not have; design row 8). Its words: `a link to "#fig:x"
-leads to a page that was not built: it leads to the site's "page not found" page instead`, kind `link:not-built`. An
-author's input does not reach it: a page that cannot be read has no places, so a reference into it names no target
-(`xref:target-not-found`), and a page that fails later keeps its address.
+live site the route itself. A place's page is always a page of the site: the site's places are those its pages' runs
+hold, so a page that cannot be read has none, and a reference into it names no target (`xref:target-not-found`); a page
+that fails later keeps its address, its failed page. So the layer has no rule for a place whose page is not the site's
+(before, such a place led to `?page=not-found`, which the built site then wrote, with the sentence kind `link:not-built`;
+no author's input reached it, and Ariel ruled it out on 31 December).
 
 **What a link by name says** is the page's own: its run says it at the link's line (the built site's terminal lists it
 under the page's file, and the page's record holds it; the live site and a one-file copy print it to the console, a
@@ -547,12 +548,7 @@ navigation-safe:
    URLs are computable before any page is written, and the reference layer cannot disagree with the
    page layer about where a target lives.
 
-3. **A link whose target page is not yet written routes to a graceful not-found view** — the same
-   view the `?page=` router already has for unknown pages — never a bare dead in-page anchor, never
-   a silent cover fallback, never silence. This is the navigation-layer analogue of the D1
-   page warnings of what does not resolve: every failure a reader can click has a visible, explicable landing.
-
-4. **A page a link opens starts at its top, or at the place its address names,** as a page of its own
+3. **A page a link opens starts at its top, or at the place its address names,** as a page of its own
    does in the static build: the live router scrolls there when it shows another page or chapter (an
    address whose `#` names nothing on that page opens it at its top). Back and Forward come back to where
    the reader was: the router draws the page, and the browser, which keeps each entry's place, restores it
@@ -564,9 +560,14 @@ navigation-safe:
    place; #963); for a page out of sight, the editor showing, it keeps the place, where View opens. This point is held by
    `packages/cli/test/live-chapter-top.test.js`, in a real browser, not by the routing gate.
 
+An address no page has, which a reader can type (`?page=`, `?chapter=`), shows the live router's "page not found" view,
+with a link to the home page; the built site is a folder of files, and the web server answers such an address itself.
+(A third point said that a link to a page not written leads to that view. It was taken out on 31 December: no link an
+author writes reaches it, "One link layer, every surface".)
+
 > **The machine-checkable gate.** The implementation slice ships a check with this exact shape:
-> *every id in the assembled document appears on exactly one emitted page; every emitted href either
-> resolves to an existing anchor or routes to the not-found view.* Green means the invariant holds
+> *every id in the assembled document appears on exactly one emitted page; every emitted href resolves to an
+> existing anchor.* Green means the invariant holds
 > by construction; the check is the projection layer's analogue of the boundary and freshness
 > guards.
 

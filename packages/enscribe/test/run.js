@@ -137,6 +137,7 @@ import { run as runMasterDocumentBrowser } from './master-document-browser.test.
 import { run as runInclude } from './include.test.js';
 import { run as runIncludeLoops } from './include-loops.test.js';
 import { run as runNamesWhereTheyStand } from './names-where-they-stand.test.js';
+import { run as runPartSettings } from './part-settings.test.js';
 import { run as runAssemblyReads } from './assembly-reads.test.js';
 import { run as runReadPage } from './read-page.test.js';
 import { run as runReadAgainPerText } from './read-again-per-text.test.js';
@@ -365,6 +366,7 @@ const suites = [
   ['include',                  runInclude],
   ['include-loops',            runIncludeLoops],
   ['names-where-they-stand',   runNamesWhereTheyStand],   // #968, #979, #972: a name is read from the folder of its file
+  ['part-settings',            runPartSettings],          // a part's own file keeps its settings (master-document.md, §`<config>`)
   ['assembly-reads',           runAssemblyReads],
   ['read-page',                runReadPage],      // one reading of a page, one loop (website.md, "One reading of a page")
   ['read-again-per-text',      runReadAgainPerText],   // each text read again where it is read (shorthand-syntax.md)

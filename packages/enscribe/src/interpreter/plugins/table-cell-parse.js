@@ -41,7 +41,7 @@ import { readTableText, formatOfFile, DATA_TABLE_FORMATS, isMarkdownTableFormat,
 import { makeCellReader } from '../lib/parse-inline.js';
 import { rowLengthFlags } from '../lib/table-rows.js';
 import { stampHtmlTable } from './html-table-cells.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_ASSETS } from '../../core/file-data-keys.js';
+import { ENSCRIBE_ASSETS } from '../../core/file-data-keys.js';
 import { resolveAssetReference, assetError } from './asset-load.js';
 import { readNamedFile } from '../lib/named-files.js';
 import { fileRole } from '../../core/web-address.js';
@@ -69,7 +69,6 @@ export function enscribeTableCellParse(options = {}) {
   const { assetsDir = null, projectDir, readCell = makeCellReader() } = options;
   return function tableCellParse(tree, file) {
     const run = {
-      config: file?.data?.[ENSCRIBE_CONFIG] ?? null,
       assets: file?.data?.[ENSCRIBE_ASSETS] ?? null,
       assetsDir,
       projectDir,
@@ -105,7 +104,7 @@ function reportTableProblem(node, file, flags, words, kind, place = null) {
 }
 
 /** Read one data table and carry its cells; anything else is left as it is. */
-function readDataTable(node, { config, assets, assetsDir, projectDir, file, readCell }) {
+function readDataTable(node, { assets, assetsDir, projectDir, file, readCell }) {
   if (node._parsedCells || node._htmlTable) return;   // a Markdown table's cells (the gate's); an importer's grid
   const word = node.positional?.[0] ?? null;
   // Markdown rows are read at the gate; a word the host does not take is its own warning (host-accept-sets).
@@ -156,8 +155,8 @@ function readDataTable(node, { config, assets, assetsDir, projectDir, file, read
   const lengths = [...(read.headers ? [read.headers] : []), ...read.rows].map((row, index) => (notCounted.has(index) ? null : row.length));
   for (const { words } of rowLengthFlags(lengths, { hasHeaders: Boolean(read.headers) })) say(`Table: ${words}.`, 'table:row-length');
 
-  // The opt-in: parse-text (per-table > config > literal) and parse-columns (named columns, on top).
-  const parseAll = readBoolKwarg(node, 'parse-text', config, GLOBAL_CONFIG_KEY, false);
+  // The opt-in: parse-text (per-table > the nearest file's setting > literal) and parse-columns (named columns, on top).
+  const parseAll = readBoolKwarg(node, 'parse-text', file, GLOBAL_CONFIG_KEY, false);
   const parseColsRaw = node.kwargs?.['parse-columns'];
   const parseCols = typeof parseColsRaw === 'string'
     ? parseColsRaw.split(',').map((s) => s.trim()).filter(Boolean)

@@ -99,6 +99,12 @@ child file's own title; drop the pipe and the child's <`<title>`> is used instea
 When neither gives a title, the chapter has none, like a chapter written in the book
 with no title: where the book numbers its chapters, its number stands alone.
 
+A book's settings go in its main file, as an article's do. A <`<config>`> written in a
+chapter's or a section's own file has no meaning there: Enscribe shows it on the page as
+you typed it, and warns that settings go in the main file. None of its settings is used.
+A file brought in with <`<include>`> counts as typed where it stands, so a <`<config>`>
+in a file the main file brings in sets the whole book.
+
 A website's menu can name one file twice, to list its page under two groups. Both
 entries lead to the one page. The page takes what you type after the first entry.
 What you type after the second is not shown, and the build says so.

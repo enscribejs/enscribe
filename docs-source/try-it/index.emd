@@ -79,10 +79,14 @@ A heading can be written three ways, and all three compile to the <i | same> thi
 an eHTML <`<section>`> wrapping a <`<section-title>`>:
 
 <``` enscribe |
-<# Methods #>           — sigil form: the fewest keystrokes
-<section | Methods>     — canonical form: explicit; what the others become
-# Methods               — Markdown form: familiar, and it works
+<# Methods #>
+<section | Methods>
+# Methods
 ```>
+
+The first is the sign: the fewest keystrokes. The second is the tag: explicit, and
+what the others become. The third is Markdown's: familiar, and it works. Each stands on
+a line of its own: a heading written inside a sentence is not a heading.
 
 Try it: change one of this guide's <`<# ... #>`>
 headings to <`# ...`> and back. The rendered heading does not move — because all

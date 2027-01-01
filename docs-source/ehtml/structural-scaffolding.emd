@@ -240,6 +240,7 @@ In HTML: an author does not write it. Enscribe makes it.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
+| `src` | kwarg |  | The file that holds the part's words, read into the document where the tag stands (master-document.md). |
 | `type` | kwarg | `chapter` `part` `appendix` `preface` `foreword` `introduction` `conclusion` `glossary` `dedication` `afterword` `colophon` `bibliography` `other` | The kind of part, such as a chapter or an appendix; writing `<chapter>`, `<appendix>` and the like sets it. |
 | `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the part's numbers do not change with it. |
 | `note-position` | kwarg | `bottom` `margin` | Not read on this tag: `<config note-position=margin />` puts the notes in the margin. |
@@ -412,6 +413,7 @@ In HTML: <`<emd-nav-group>`>. Its settings are attributes of the same names.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
+| `src` | kwarg |  | The file that holds the part's words, read into the document where the tag stands (master-document.md). |
 | `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` | The section's role in the paper, which the JATS export writes as the section's type. |
 | `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the section's numbers do not change with it. |
 | `+listed` / `-listed` | flag | default on | Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown. |
@@ -477,6 +479,7 @@ Sub-section content.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
+| `src` | kwarg |  | The file that holds the part's words, read into the document where the tag stands (master-document.md). |
 | `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` | The section's role in the paper, which the JATS export writes as the section's type. |
 | `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the section's numbers do not change with it. |
 | `+listed` / `-listed` | flag | default on | Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown. |
@@ -532,6 +535,7 @@ Sub-section content.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
+| `src` | kwarg |  | The file that holds the part's words, read into the document where the tag stands (master-document.md). |
 | `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` | The section's role in the paper, which the JATS export writes as the section's type. |
 | `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the section's numbers do not change with it. |
 | `+listed` / `-listed` | flag | default on | Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown. |

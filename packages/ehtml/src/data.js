@@ -5461,7 +5461,7 @@ const _nav_group = Object.freeze({
           "maps_to": {
             "html": "data-title",
           },
-          "notes": "The group's display label — its heading in the top bar (a dropdown) and the\nsidebar (an expandable node). Supplied as a kwarg, NOT a pipe: a `<nav-group>`\nis a long-form container (neither `|` nor `/`), so the label cannot ride the\npipe slot the way a page's title does.\n",
+          "notes": "The group's display label — its name in the top bar (a dropdown's name at the top\nof the menu; inside another group, a heading in that group's list) and in the\nsidebar (an expandable node). Supplied as a kwarg, NOT a pipe: a `<nav-group>`\nis a long-form container (neither `|` nor `/`), so the label cannot ride the\npipe slot the way a page's title does.\n",
         },
       },
     },

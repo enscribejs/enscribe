@@ -337,6 +337,9 @@ function checkExportAttributes(table) {
   for (const [name, entry] of Object.entries(VOCABULARY)) {
     if (seen.has(entry)) continue;
     seen.add(entry);
+    // An element whose own name is retired is read as the element it became, and takes its rows (check 5 of the tables;
+    // packages/ehtml/SPEC.md, "A spelling that is retired").
+    if ((entry.retired_spellings ?? []).some((r) => r?.written === `<${name}>`)) continue;
     const a = entry.enscribe_attributes ?? {};
     const rows = (table.export ?? []).filter((r) => key(r.selectors.from.name) === name);
     // A `to` test reads the node's attribute of its name only where it is a presence test (`[target]`);

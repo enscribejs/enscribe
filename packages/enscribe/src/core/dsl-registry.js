@@ -81,6 +81,7 @@
 import { deriveDslLanguageEntries } from './dsl-registrations.js';
 import { deriveMathShorthandLanguageEntries } from './math-environments.js';
 import { SIGIL_TO_TAGNAME } from './tagname-sigil-map.js';
+import { todaysValue } from '../interpreter/lib/retired-spellings.js';
 
 const RAW_TEXT_SIGILS = [
   ['$',   'math'],
@@ -180,16 +181,16 @@ export const HANDLER_WORDS = new Map([
 }
 
 /**
- * The language words that name Enscribe's own source on a code box or a one-line code (#17; source-constructs.md,
- * "Enscribe's source on a page"): `enscribe`, and `emd`, the file's extension, which means the same (Ariel's rule:
- * accept standard spellings). The page writes one class for both, from ENSCRIBE_LANGUAGE.
+ * The language word that names Enscribe's own source on a code box or a one-line code (#17; source-constructs.md,
+ * "Enscribe's source on a page"): `enscribe` (Ariel, 1 January 2027, "X8: Agree"). Its older word, `emd`, is retired:
+ * the field of retired spellings lists it on `<code-block>` and `<inline-code>`, and this asks the field, so a code read
+ * before the gate writes the word in its one form is read the same, until the release that no longer reads it.
  */
 export const ENSCRIBE_LANGUAGE = 'enscribe';
-const ENSCRIBE_SPELLINGS = new Set([ENSCRIBE_LANGUAGE, 'emd']);
 
 /** Whether a language word names Enscribe's own source. */
 export function isEnscribeLanguage(language) {
-  return ENSCRIBE_SPELLINGS.has(language);
+  return language === ENSCRIBE_LANGUAGE || todaysValue('code-block', 'language', language) === ENSCRIBE_LANGUAGE;
 }
 
 /**

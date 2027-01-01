@@ -299,7 +299,11 @@ retired_spellings:
     until: 0.7.0
 ```
 
-`written` is a setting: `name=` stands for the setting with any value, and `name=value` for that one value. `now` is
+`written` is a setting: `name=` stands for the setting with any value, and `name=value` for that one value. The name
+may be a tag's named word as well: a code box's language is a word with a name, so `language=emd` is read in `<``` emd
+| …```>` and in `<code-block language=emd>` alike. `written` may also be the entry's own name, `<publication-date>`, with
+the entry it is now as `now`, `<date>`: the node takes that name, and its settings and words are read by that entry's
+field. `now` is
 `name=`, which keeps the value the author gave; `name=value`; `@`, which makes the value the reference's sign, the
 `@id`; or `<name>`, a tag inside the tag, which holds the value (`<meta doi="10.1/x">` is `<doi | 10.1/x>` inside the
 `<meta>`). Entries compose: `<note placement=side>` is read as `position=margin`, and the run says it once.
@@ -309,7 +313,9 @@ gate's structured lift for a plain field (`core/structured-elements.js`), and th
 content, such as `title=` (`parser/recursive-content.js`), which marks the child it makes with the setting it came from
 (`fromSetting`), since the setting has left the tag when the gate meets it. When the entry's release comes, the entry
 goes with the setting that step reads. The one sentence is `retiredWords` (`lib/retired-spellings.js`), which a reader
-of a tag's own words (a citation's) says too.
+of a tag's own words (a citation's) says too. A reader that reads a value before the gate writes it in its one form asks
+the field too (`todaysValue`), and keeps no list of old spellings of its own: `isEnscribeLanguage`
+(`core/dsl-registry.js`) reads `emd` as `enscribe` so, until the entry's release.
 
 The gate alone reads the field, in the step where it writes each tag's settings in their one form, before any step after
 it reads them (`retiredSpellingsInOneForm`, `normalize-to-canonical.js`). Its one sentence is the same for every retired

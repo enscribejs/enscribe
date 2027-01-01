@@ -72,7 +72,7 @@
   status: ruled-one
   keep: 'ymd'
   ruling: 'Ariel, 31 December: "ymd. It''s explicit." (reply 36-9).'
-  found: ['retired:date.format=iso', 'retired:publication-date.format=iso']
+  found: ['retired:date.format=iso']
 
 - thing: what a cross-reference points to
   spellings: ['<xref @sec:a>', '<xref target=sec:a>']
@@ -201,7 +201,7 @@
   status: ruled-one
   keep: '<date>'
   ruling: 'design-single-spellings-1, section 1b, row 4. Ariel, 1 January: "X4: … <date> is enough. A publication date is truly something determined by when a document is actually published, not when an author wrote it." (reply 40-121).'
-  where: 'packages/ehtml/elements/date.md and publication-date.md'
+  found: ['retired:publication-date.<publication-date>']
 
 - thing: a citation's key
   spellings: ['<cite @lark2020>', '<cite lark2020>']
@@ -232,7 +232,7 @@
   status: ruled-one
   keep: 'enscribe'
   ruling: 'design-single-spellings-1, section 1b, row 11. Ariel, 1 January: "X8: Agree." (reply 40-121).'
-  where: 'packages/enscribe/src/core/dsl-registry.js'
+  found: ['retired:code-block.language=emd', 'retired:code.language=emd', 'retired:inline-code.language=emd']
 
 - thing: a default written out
   spellings: ['<list unordered>', '<list>', '<math equation>', '<math>', '<date type=publication>', '<date>']

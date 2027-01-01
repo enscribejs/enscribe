@@ -23,6 +23,11 @@ const RETIRED = new Map(Object.entries(VOCABULARY)
   .filter(([key, entry]) => entry._sourceFile === `${key}.md` && entry.retired_spellings?.length)
   .map(([key, entry]) => [key, entry.retired_spellings.map((r) => ({ from: spelling(r.written), to: spelling(r.now), until: r.until }))]));
 
+/** Whether a tag's own name is retired (`<publication-date>`): the gate visits such a tag whatever it holds. */
+export function hasRetiredName(tag) {
+  return (RETIRED.get(tag) ?? []).some((r) => r.from.tag === tag);
+}
+
 /** The earlier of two releases (`0.7.0`), by their numbers. */
 function earlier(a, b) {
   if (a === null) return b;
@@ -62,7 +67,23 @@ const shown = (s) => (s.tag ? `<${s.tag} | ${s.value}>` : s.sign ? `${s.sign}${s
  * @param {string} until - the first release that does not read it
  */
 export function retiredWords(written, tag, now, until) {
-  return `\`${written}\` on \`<${tag}>\` is an old spelling, read as \`${now}\`; write \`${now}\`, since Enscribe ${until} will not read it.`;
+  const on = tag ? ` on \`<${tag}>\`` : '';
+  return `\`${written}\`${on} is an old spelling, read as \`${now}\`; write \`${now}\`, since Enscribe ${until} will not read it.`;
+}
+
+/**
+ * A value as it is written today: `todaysValue('code-block', 'language', 'emd')` is `enscribe` while the field lists
+ * `language=emd` as retired, and any other value is itself. For a reader that reads a tag's word before the gate writes
+ * it in its one form (core/dsl-registry.js, `isEnscribeLanguage`), so that it keeps no list of old spellings of its own.
+ * @param {string} tag - the entry, by its one name
+ * @param {string} name - the setting, or the name of the word
+ * @param {string} value
+ */
+export function todaysValue(tag, name, value) {
+  const retired = RETIRED.get(tag);
+  if (!retired) return value;
+  const now = todaysSpelling(retired, name, String(value));
+  return now.name === name ? now.value : value;
 }
 
 const RETIRED_RULE = 'normalize-to-canonical:retired-spelling';
@@ -79,9 +100,29 @@ const RETIRED_RULE = 'normalize-to-canonical:retired-spelling';
  * @param {(words: string, node: object, origin: string) => void} say - where a message goes: the run's file
  */
 export function retiredSpellingsInOneForm(node, tag, say) {
+  // A tag's own name retired (`<publication-date>` is `<date>`): the node takes the name of today, and its settings and
+  // words are read by that entry's field.
+  const renamed = RETIRED.get(tag)?.find((r) => r.from.tag === tag);
+  if (renamed) {
+    say(retiredWords(`<${node.tagname}>`, null, `<${renamed.to.tag}>`, renamed.until), node, RETIRED_RULE);
+    node.tagname = renamed.to.tag;
+    tag = renamed.to.tag;
+  }
   const retired = RETIRED.get(tag);
   const written = node.tagname;
-  if (!retired || !node.kwargs) return;
+  if (!retired) return;
+  // A tag's word that has a name (the language of a code box, `emd`) is read as its `name=value` is.
+  const named = new Set((VOCABULARY[tag]?.enscribe_attributes?.positional ?? []).map((item) => item?.name).filter(Boolean));
+  if (Array.isArray(node.positional) && named.size) {
+    node.positional = node.positional.map((word) => {
+      if (typeof word !== 'string') return word;
+      const match = retired.find((r) => named.has(r.from.name) && r.from.value === word && r.to.name === r.from.name);
+      if (!match) return word;
+      say(retiredWords(word, written, match.to.value, match.until), node, RETIRED_RULE);
+      return match.to.value;
+    });
+  }
+  if (!node.kwargs) return;
   const kwargs = {};
   const first = new Map();   // today's name, or the sign → { as: how the author wrote it, value: today's value }
   if (node.atRefs?.length) first.set('@', { as: `@${node.atRefs[0]}`, value: String(node.atRefs[0]) });

@@ -107,6 +107,25 @@ export function getDsl(name) {
  * in compileToHtml iterates this once per compile.
  * @returns {object[]}
  */
+// #413 L6: the onerror handler a DSL's CDN <script src> carries in live-link mode, on a single document's page and on a
+// website's (#731; master-document/website-shell.js, buildWebsiteDslHead): one function for both. If the pinned CDN
+// fails to load (offline, blocked, CDN down, wrong pin), the library global never appears and the
+// diagrams cannot render. Always-renders → BOTH channels, from static bytes: (1) console.error names
+// the missing CDN library; (2) a visible family-style hint (⚠ role=alert enscribe-dsl-error, matched
+// by the name-agnostic family selector at default.css:469 — no new CSS) is inserted before each
+// [data-enscribe-dsl=<name>] source container, so an offline reader sees "this failed" above the
+// still-visible source. Unquoted attribute selector (the name is a safe identifier — mermaid/abc), so
+// the whole thing is single-quote-only and needs no nested double quotes.
+export function dslCdnOnerror(name, cdnUrl) {
+  return `(function(n,u){console.error('enscribe: failed to load '+n+' from CDN '+u+'; diagrams will not render');`
+    + `var els=document.querySelectorAll('[data-enscribe-dsl='+n+']');`
+    + `for(var i=0;i<els.length;i++){var el=els[i];if(el.getAttribute('data-enscribe-dsl-error'))continue;`
+    + `el.setAttribute('data-enscribe-dsl-error','1');var h=document.createElement('div');`
+    + `h.className='enscribe-dsl-error';h.setAttribute('role','alert');`
+    + `h.textContent='⚠ '+n+' failed to load from its CDN — showing the source below';`
+    + `el.parentNode.insertBefore(h,el);}})('${name}','${cdnUrl}')`;
+}
+
 export function getRegisteredDsls() {
   return [...DSL_REGISTRY.values()];
 }

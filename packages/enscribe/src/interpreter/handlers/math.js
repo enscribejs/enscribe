@@ -16,8 +16,8 @@
 // KaTeX's output is an HTML string; we parse it into hast with
 // hast-util-from-html (fragment mode).
 //
-// Error handling: throwOnError: false makes KaTeX render a visible error
-// span rather than throwing. Documents always render to something.
+// Error handling: a formula KaTeX cannot read is drawn as KaTeX's visible error (throwOnError: false), and said once on
+// the run's file, with KaTeX's own words (principles.md, "Always both channels"; #548). Documents always render.
 
 import katex from 'katex';
 import { fromHtml } from 'hast-util-from-html';
@@ -47,15 +47,23 @@ function extractLatex(node) {
  * @param {boolean} isDisplay - whether to use KaTeX display mode
  * @returns {import('hast').Element[]} hast children
  */
-function renderToHast(latex, isDisplay) {
-  const html = katex.renderToString(latex, {
+function renderToHast(latex, isDisplay, say = () => {}) {
+  const options = {
     displayMode: isDisplay,
-    throwOnError: false,
     // What KaTeX cannot read is drawn in the theme's error colour: KaTeX writes this string as it is into the error's
     // style, so the page's stylesheet gives the colour in each theme and mode (render-quality.md, RQ-MATH-M4; #1113).
     errorColor: 'var(--enscribe-error)',
     output: 'html',
-  });
+  };
+  let html;
+  try {
+    html = katex.renderToString(latex, { ...options, throwOnError: true });
+  } catch (error) {
+    // KaTeX's own words say what it could not read; the page then shows the formula as KaTeX draws an error.
+    if (!(error instanceof katex.ParseError)) throw error;
+    say(error.message);
+    html = katex.renderToString(latex, { ...options, throwOnError: false });
+  }
 
   // Parse KaTeX's HTML string into a hast fragment. fromHtml wraps in a
   // root node; we take .children to get the bare element list.
@@ -117,13 +125,15 @@ const MATH_TAG_SPEC = new Map([
  *                           tagnames in MATH_TAG_SPEC
  * @returns {import('hast').Element} hast element
  */
-export function mathHandler(_state, node) {
+export function mathHandler(_state, node, _vocab, opts = {}) {
   const spec = MATH_TAG_SPEC.get(node.tagname);
   if (!spec) {
     // Defensive — should be unreachable given the vocab/registry wiring.
     // Fall through to display-mode-no-wrap as a sensible default.
-    return mathHandler(_state, { ...node, tagname: 'display-math' });
+    return mathHandler(_state, { ...node, tagname: 'display-math' }, _vocab, opts);
   }
+  // A formula KaTeX cannot read is said on the run's file, as every handler says what it draws as a mark (#548).
+  const say = (words) => opts.file?.message?.(`formula — ${words}; the page shows what KaTeX could not read in the error colour.`, node, 'math:formula-error');
 
   const rawLatex = extractLatex(node);
 
@@ -135,7 +145,7 @@ export function mathHandler(_state, node) {
   if (word !== null && !isMathEnvironment(word)) {
     return mathElement(node, [unknownEnvironmentBlock(word, rawLatex)], rawLatex);
   }
-  return mathElement(node, renderToHast(displayMathTex(word, rawLatex, 'katex'), spec.displayMode), rawLatex);
+  return mathElement(node, renderToHast(displayMathTex(word, rawLatex, 'katex'), spec.displayMode, say), rawLatex);
 }
 
 /**

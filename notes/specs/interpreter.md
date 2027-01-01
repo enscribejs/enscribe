@@ -620,9 +620,11 @@ stage 1.4). A `<meta type=…>` whose value is not one of the recognized classes
 (`article` / `book` / `book-part` / `website`) is not a hard error: the resolver
 emits one `doc-type-resolve:unknown-type` warning through the #402 seam — naming
 the value and the accepted set — and **falls to `article`**, so an unrecognized
-type always renders as an article rather than failing. It gets no page
-warning. A document's type is not a setting: a mistyped one is a mistake in the
-content (`principles.md`, "Always both channels"), so the page owes a page warning: #586.
+type always renders as an article rather than failing. A document's type is not a
+setting: a mistyped one is a mistake in the content (`principles.md`, "Always both
+channels"), so the page shows a page warning too, first in its text, after the
+`<meta>`: `??tag: <meta type="bok"> — unknown document type — rendered as an article;
+a document's type is one of article, book, book-part, website??` (#586).
 
 **Title promotion:** `<title>` and `<subtitle>` nodes found inside `<meta>`
 content are renamed to `<article-title>` and `<article-subtitle>` in place
@@ -2158,7 +2160,9 @@ when the libraries are: it needs no citation in the text.
   message (below).
 - **A list written in a table's cell** (#1090) is not filled either: a cell begins no block (#990), and a list is one.
   The run says so once for each such list (`bibliography:in-a-cell`): "A list of references cannot stand in a table's
-  cell, so the cell shows none.", with the same second sentence where no list stands elsewhere. The step's walk for
+  cell, so the cell shows none.", with the same second sentence where no list stands elsewhere. The cell shows a page
+  warning where the list was written: `??tag: <bibliography /> — a list of references cannot stand in a table's cell;
+  write it outside the table??` (both channels; comment 19 of #958). The step's walk for
   lists goes into a table's read cells (`_parsedCells`) by the one descent every walk shares (`descendCarried`,
   `core/walkers/cell-descent.js`), so a list in a cell is counted as written there, and the warning for a document with
   no list is not given for it. This is the
@@ -2581,8 +2585,10 @@ gate has rewritten the sigils `$` / `$$` and the `<math>` alias);
    renders, in place of KaTeX's output, the `enscribe-math-error` block
    (`format-words.md`, "The math environments"); the display keeps its id and
    number.
-2. Call `katex.renderToString(latex, { displayMode, throwOnError: false, errorColor: 'var(--enscribe-error)', output: 'html' })`.
-   `throwOnError: false` makes KaTeX produce a visible error span rather than
+2. Call `katex.renderToString(latex, { displayMode, throwOnError: true, errorColor: 'var(--enscribe-error)', output: 'html' })`.
+   A formula KaTeX cannot read throws its `ParseError`: the run says KaTeX's words once, at the formula
+   ("formula — KaTeX parse error: …; the page shows what KaTeX could not read in the error colour.", `math:formula-error`; #548), and the
+   formula is rendered again with `throwOnError: false`, which makes KaTeX produce a visible error span rather than
    throwing — documents always render to something. KaTeX writes `errorColor` as it is
    into the `style` of what it could not read, so the error takes the theme's error
    colour, in light and in dark mode (#1113).

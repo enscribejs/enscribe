@@ -161,7 +161,8 @@ export function run() {
     assert.equal(said('bibliography:no-list').length, 0, 'the warning for a document with no list is not given');
     const body = h.slice(h.indexOf('<article-body'));
     const table = body.slice(body.indexOf('<table'), body.indexOf('</table>'));
-    assert.ok(table.includes('<bibliography') && !/csl-entry/.test(table), `the cell shows no entry: ${table.slice(0, 400)}`);
+    // The cell shows a page warning where the list was written, and no entry (both channels; comment 19 of #958).
+    assert.ok(table.includes('??tag: &#x3C;bibliography /> — a list of references cannot stand in a table\'s cell') && !/csl-entry/.test(table), `the cell shows the mark and no entry: ${table.slice(0, 400)}`);
     console.log('PASS: #1090 — a list in a table cell is named once, and the no-list warning is not given');
   }
   {

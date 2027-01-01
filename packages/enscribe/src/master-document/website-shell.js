@@ -24,7 +24,8 @@ import { BACK_TO_TOP_JS, COMBINED_NAV_JS } from '../interpreter/assets/book-nav-
 import { pagePart } from '../interpreter/assets/page-parts.js';
 import { createLazyAsset } from '../interpreter/lib/lazy-asset.js';
 import { HEAD_ASSET_LINKS } from '../interpreter/assets/font-loader.js';
-import { getRegisteredDsls } from '../interpreter/dsl/registry.js';
+import { getRegisteredDsls, dslCdnOnerror } from '../interpreter/dsl/registry.js';
+import { escapeHtmlAttr } from '../core/escape-html.js';
 import { escapeHtml } from './book-scaffold.js';
 
 // The static shell's own CSS, page-parts/website-shell.css — the content region below the sticky top nav. The body
@@ -125,8 +126,10 @@ export function buildWebsiteDslHead(dslNames) {
   for (const dsl of getRegisteredDsls()) {
     if (!present.has(dsl.name)) continue;
     const { cdnUrl, initScript } = dsl.liveAssets;
+    // The tag a single document's page writes (index.js): if the library does not come, the console names it and each
+    // diagram shows a hint above its source (#731).
     blocks.push(
-      `<script src="${escapeHtml(cdnUrl)}"></script>\n<script>${initScript}</script>`,
+      `<script src="${escapeHtml(cdnUrl)}" onerror="${escapeHtmlAttr(dslCdnOnerror(dsl.name, cdnUrl))}"></script>\n<script>${initScript}</script>`,
     );
   }
   return blocks.join('\n');

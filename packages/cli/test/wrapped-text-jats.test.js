@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { run } from '../src/cli.js';
 
-const BOOK = '<meta type=book title="Ponds" />\n\n';
+const BOOK = '<meta type=book>\n<title | Ponds>\n</meta>\n\n';
 const INPUTS = {
   b: BOOK + '<chapter>\nFrogs sing at dusk.\n\nHerons wait at dawn.\n</chapter>\n',
   c: BOOK + '<chapter>\n<title | Frogs>\n\nFrogs sing at dusk.\n</chapter>\n',

@@ -57,7 +57,7 @@ export function run_tests() {
   //        Section 2 peer-closes it." (the deciding worked example)
   {
     const html = assembleRender(
-      '<meta type=article title=A />\n\n<section src=s1.emd | Section 1>\n\nRandom text INTER.\n\n<section src=s2.emd | Section 2>\n',
+      '<meta type=article>\n<title | A>\n</meta>\n\n<section src=s1.emd | Section 1>\n\nRandom text INTER.\n\n<section src=s2.emd | Section 2>\n',
       { 's1.emd': 'Body ALPHA.', 's2.emd': 'Body GAMMA.' },
     );
     assert.ok(html.includes('ALPHA') && html.includes('INTER') && html.includes('GAMMA'), 'marker1: all content present');
@@ -72,7 +72,7 @@ export function run_tests() {
   // Spec: a child ending in an OPEN <sub-section> absorbs following master text into that sub-section.
   {
     const html = assembleRender(
-      '<meta type=book title=B />\n\n<chapter src=c1.emd | One>\n\nMore master MOREMASTER.\n\n<chapter src=c2.emd | Two>\n',
+      '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=c1.emd | One>\n\nMore master MOREMASTER.\n\n<chapter src=c2.emd | Two>\n',
       { 'c1.emd': 'Intro.\n\n<sub-section | Fine print>\n\nSome fine print.', 'c2.emd': 'Chapter two.' },
     );
     const subs = html.match(/<sub-section\b[\s\S]*?<\/sub-section>/g) || [];
@@ -84,7 +84,7 @@ export function run_tests() {
   // ── Marker 2 (other direction): a peer tag inside the child closes a caller-opened element ──
   {
     const html = assembleRender(
-      '<meta type=article title=A />\n\n<section | Caller section>\n\nCaller body CALLERBODY.\n\n<section src=s.emd | From child>\n',
+      '<meta type=article>\n<title | A>\n</meta>\n\n<section | Caller section>\n\nCaller body CALLERBODY.\n\n<section src=s.emd | From child>\n',
       { 's.emd': 'Child section body CHILDBODY.' },
     );
     // The child's <section> peer-closes the caller's section: CALLERBODY is in section 1, CHILDBODY in section 2.
@@ -97,7 +97,7 @@ export function run_tests() {
   // Spec: "a figure in an interlude between chapters 3 and 4 is chapter 3's figure (figure 3.N)".
   {
     const html = assembleRender(
-      '<meta type=book title=B />\n<config number-figures=true counter-reset-scope=chapter />\n\n' +
+      '<meta type=book>\n<title | B>\n</meta>\n<config number-figures=true counter-reset-scope=chapter />\n\n' +
       '<chapter src=c1.emd | One>\n\n<figure #fig:i src=x.png | Interlude figure.>\n\n<chapter src=c2.emd | Two>\n',
       { 'c1.emd': 'Chapter one.', 'c2.emd': 'Chapter two.' },
     );
@@ -111,7 +111,7 @@ export function run_tests() {
   // means it renders on the front region's page (the cover) in a separate-pages build — not dropped.
   {
     const pages = assembleBookPages(
-      '<meta type=book title=B />\n\nFront matter PREFIRST before any chapter.\n\n<chapter src=c1.emd | One>\n\n<chapter src=c2.emd | Two>\n',
+      '<meta type=book>\n<title | B>\n</meta>\n\nFront matter PREFIRST before any chapter.\n\n<chapter src=c1.emd | One>\n\n<chapter src=c2.emd | Two>\n',
       { 'c1.emd': 'Chapter one.', 'c2.emd': 'Chapter two.' },
     );
     const cover = pages.get('index.html');
@@ -124,7 +124,7 @@ export function run_tests() {
   //    PRECEDING chapter's page, WITH its anchor present (content-dropped → content-placed) ──
   {
     const pages = assembleBookPages(
-      '<meta type=book title=B />\n\n<chapter src=c1.emd | One>\n\nInterlude INTERLUDEMARK.\n\n' +
+      '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=c1.emd | One>\n\nInterlude INTERLUDEMARK.\n\n' +
       '<figure #fig:il src=x.png | An interlude figure.>\n\n<chapter src=c2.emd | Two>\n',
       { 'c1.emd': 'Chapter one.', 'c2.emd': 'Chapter two.' },
     );
@@ -160,7 +160,7 @@ export function run_tests() {
   // ── #417: an inline website `<item | Title>` builds (no TypeError) and its body is the page ──
   {
     const master =
-      '<meta type=website title="My Site" />\n\n<nav>\n<item | Home>\n\nWelcome text WELCOMEBODY.\n\n<item src=about.emd | About>\n</nav>\n';
+      '<meta type=website>\n<title | My Site>\n</meta>\n\n<nav>\n<item | Home>\n\nWelcome text WELCOMEBODY.\n\n<item src=about.emd | About>\n</nav>\n';
     // masterDir must exist for the resolver; the inline page reads no child (zero-length splice).
     const { pages, warnings } = buildStaticWebsite({
       masterSource: master, masterDir: join(__dirname, 'fixtures'), defaultCss: '/* css */',
@@ -179,7 +179,7 @@ export function run_tests() {
   // library-error boxes + 19 anonymous `(input)` messages + a phantom refs.bib #408 warning. The
   // structural gate keeps the page on the fresh-parse source path: clean, examples untouched.
   {
-    const master = '<meta type=website title="Docs" />\n\n<nav>\n<item src=home | Home>\n<item src=design | Design>\n</nav>\n';
+    const master = '<meta type=website>\n<title | Docs>\n</meta>\n\n<nav>\n<item src=home | Home>\n<item src=design | Design>\n</nav>\n';
     const { pages, warnings } = buildStaticWebsite({
       masterSource: master, masterDir: DOCS_SOURCE, defaultCss: '/* css */',
     });

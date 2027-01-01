@@ -3307,11 +3307,6 @@ const _doi = Object.freeze({
         "ehtml": "<title-block>\n  <doi>10.1234/example.2024</doi>\n</title-block>\n",
         "notes": "Bare DOI as the typical authoring form.\n",
       },
-      {
-        "source": "<meta doi=\"10.5555/test\" />",
-        "ehtml": "<title-block>\n  <doi>10.5555/test</doi>\n</title-block>\n",
-        "notes": "Kwarg-form authoring lifts to the child-tag form at the\nnormalize-to-canonical gate (per the apparatus-tag reconciliation,\nDESIGN.md §\"Apparatus-tag positioning\").\n",
-      },
     ],
     "interpreter_strategy": "schema",
     "_sourceFile": "doi.md",
@@ -4108,7 +4103,7 @@ const _glossary = Object.freeze({
         "notes": "A glossary with two entries. Each <glossary-entry> uses <dt>/<dd>\nfor its term and definition (the same shapes <dl> uses), wrapped\nin the entry's own envelope for cross-reference / styling.\n",
       },
       {
-        "source": "<meta type=book title=\"A Book\" />\n\n<chapter | Origins>\n\nText.\n\n<glossary #gl:terms>\n<title | Glossary of Terms>\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n</glossary>\n",
+        "source": "<meta type=book>\n<title | A Book>\n</meta>\n\n<chapter | Origins>\n\nText.\n\n<glossary #gl:terms>\n<title | Glossary of Terms>\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n</glossary>\n",
         "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\">\n      <book-title><h1>A Book</h1></book-title>\n    </title-block>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title><h2>Origins</h2></book-part-title>\n      </title-block>\n      <p>Text.</p>\n    </book-part>\n  </book-body>\n  <book-back>\n    <book-part id=\"gl:terms\" book-part-type=\"glossary\">\n      <title-block>\n        <book-part-title><h2>Glossary of Terms</h2></book-part-title>\n      </title-block>\n      <glossary-entry id=\"term:alpha\">\n        <dt>Alpha</dt>\n        <dd><p>The first letter.</p></dd>\n      </glossary-entry>\n    </book-part>\n  </book-back>\n</book>\n",
         "notes": "In a book a glossary is a book part, placed in the back matter, and it\nstill holds its entries: what its long form encloses is its body, as in\nan article, except a phrase alone, which is its title. A <title> among\nthe entries is its title too, and so is `<glossary | Glossary of Terms>`\nfollowed by its entries. With none of these it has no title.\n",
       },
@@ -4534,11 +4529,6 @@ const _keywords = Object.freeze({
         "ehtml": "<title-block>\n  <keywords>elephants, conservation, climate, carbon storage</keywords>\n</title-block>\n",
         "notes": "Comma-separated keyword list — the simpler and more common\nauthoring form. The exporter splits on commas when emitting JATS.\n",
       },
-      {
-        "source": "<meta keywords=\"elephants, conservation, climate\" />",
-        "ehtml": "<title-block>\n  <keywords>elephants, conservation, climate</keywords>\n</title-block>\n",
-        "notes": "Kwarg-form authoring lifts to the child-tag form at the gate.\n",
-      },
     ],
     "interpreter_strategy": "schema",
     "_sourceFile": "keywords.md",
@@ -4585,11 +4575,6 @@ const _lang = Object.freeze({
         "source": "<meta>\n  <lang | en-US>\n</meta>\n",
         "ehtml": "<title-block>\n  <lang>en-US</lang>\n</title-block>\n",
         "notes": "BCP 47 language tag. The eHTML form preserves the value as a\nchild element of <meta>; downstream consumers (the JATS exporter,\nthe render-mode lowering) project it where each format expects.\n",
-      },
-      {
-        "source": "<meta lang=\"fr\" />",
-        "ehtml": "<title-block>\n  <lang>fr</lang>\n</title-block>\n",
-        "notes": "Kwarg-form authoring lifts to the child-tag form at the gate.\n",
       },
     ],
     "interpreter_strategy": "schema",
@@ -4870,11 +4855,6 @@ const _license = Object.freeze({
         "ehtml": "<article>\n  <article-front><title-block></title-block></article-front>\n  <article-back>\n    <license href=\"https://creativecommons.org/licenses/by/4.0/\"><a rel=\"license\" href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a></license>\n  </article-back>\n</article>\n",
         "notes": "License name with canonical URL. On the page the licence ends the\nback matter, under \"Reuse\", its name a link marked rel=\"license\";\nthe title block does not show it.\n",
       },
-      {
-        "source": "<meta license=\"MIT License\" />",
-        "ehtml": "<article>\n  <article-front><title-block></title-block></article-front>\n  <article-back>\n    <license>MIT License</license>\n  </article-back>\n</article>\n",
-        "notes": "Kwarg-form authoring (license name only) lifts to the child-tag\nform at the normalize-to-canonical gate. With no href, the page\nshows the name alone, at the end of the back matter.\n",
-      },
     ],
     "interpreter_strategy": "handler",
     "handler_module": "./handlers/license.js",
@@ -5093,7 +5073,7 @@ const _meta = Object.freeze({
           "summary": "The document's title; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "title",
-          "notes": "The document's title; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). `title=\"On the $L^2$ norm\"` is read\nas the same words in a <title> child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"), and the structuring makes the\nchild the document's own title (<article-title>, <book-title>). Its plain\nwords name the browser's tab. It goes (Ariel, 31 December 2026: \"Yes\" to\nwriting a title always as a <title> tag): it is accepted until the\nvocabulary's field for retired spellings takes it.\n",
+          "notes": "The document's title; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). `title=\"On the $L^2$ norm\"` is read\nas the same words in a <title> child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"), and the structuring makes the\nchild the document's own title (<article-title>, <book-title>). Its plain\nwords name the browser's tab. It is retired (Ariel, 31 December 2026:\n\"Yes\" to writing a title always as a <title> tag; retired_spellings,\nbelow): read as the <title> tag with a run warning until 0.7.0.\n",
         },
         "subtitle": {
           "summary": "The document's subtitle; like the text, it can hold mathematics, links and citations.",
@@ -5154,6 +5134,48 @@ const _meta = Object.freeze({
         },
       },
     },
+    "retired_spellings": [
+      {
+        "written": "title=",
+        "now": "<title>",
+        "until": "0.7.0",
+      },
+      {
+        "written": "author=",
+        "now": "<author>",
+        "until": "0.7.0",
+      },
+      {
+        "written": "date=",
+        "now": "<date>",
+        "until": "0.7.0",
+      },
+      {
+        "written": "doi=",
+        "now": "<doi>",
+        "until": "0.7.0",
+      },
+      {
+        "written": "license=",
+        "now": "<license>",
+        "until": "0.7.0",
+      },
+      {
+        "written": "lang=",
+        "now": "<lang>",
+        "until": "0.7.0",
+      },
+      {
+        "written": "version=",
+        "now": "<version>",
+        "until": "0.7.0",
+      },
+      {
+        "written": "keywords=",
+        "now": "<keywords>",
+        "until": "0.7.0",
+      },
+    ],
     "content": {
       "shape": [
         {
@@ -5259,7 +5281,7 @@ const _meta = Object.freeze({
           "notes": "A document may have several subject classifications, each its own <subject> (subject.md).\n",
         },
       ],
-      "notes": "The structured-child content above is one of two equivalent authoring\nforms for <meta>. The other is the kwarg form: <meta title=\"...\"\nauthor=\"...\" doi=\"...\">. The normalize-to-canonical gate lifts the\nkwarg form to the canonical child-tag form per this element's lifted\nset (title / subtitle / author / date / doi / license / lang /\nversion / keywords). Unknown kwargs are dropped with a diagnostic;\n<config>-shaped kwargs (e.g. citation-style) on <meta> get a\n\"did you mean <config>?\" misuse hint.\n\nNOTE on <abstract>: an <abstract> is an element of its own, with\nits own entry (abstract.md). It stands at the top of a file, or in\nthe <meta>, which names it among the tags an author writes there\n(shape-tokens.md, \"What a holder names\"). The setting `abstract=`\non <meta> is NOT in the allowlist and is dropped with a diagnostic:\nwrite the abstract as an <abstract> tag.\n",
+      "notes": "The structured-child content above is how <meta> is written. The\nfields written as settings on the <meta> tag itself, <meta title=\"...\"\nauthor=\"...\" doi=\"...\">, are retired spellings (retired_spellings,\nabove; Ariel, 1 January 2027, reply 40-122): they are still read as the\ntags, with a run warning, until 0.7.0. The reading lifts title= and\nsubtitle= (settings that are content); the normalize-to-canonical gate\nlifts the others. subtitle= is not retired: it has no ruling yet.\nUnknown kwargs are dropped with a diagnostic;\n<config>-shaped kwargs (e.g. citation-style) on <meta> get a\n\"did you mean <config>?\" misuse hint.\n\nNOTE on <abstract>: an <abstract> is an element of its own, with\nits own entry (abstract.md). It stands at the top of a file, or in\nthe <meta>, which names it among the tags an author writes there\n(shape-tokens.md, \"What a holder names\"). The setting `abstract=`\non <meta> is NOT in the allowlist and is dropped with a diagnostic:\nwrite the abstract as an <abstract> tag.\n",
     },
     "jats_counterpart": {
       "element": "article-meta, book-meta, or book-part-meta",
@@ -7961,11 +7983,6 @@ const _version = Object.freeze({
         "source": "<meta>\n  <version | 1.0.0>\n</meta>\n",
         "ehtml": "<title-block>\n  <version>1.0.0</version>\n</title-block>\n",
         "notes": "Semantic version. Other formats are equally valid as a free-form\nstring.\n",
-      },
-      {
-        "source": "<meta version=\"draft-2\" />",
-        "ehtml": "<title-block>\n  <version>draft-2</version>\n</title-block>\n",
-        "notes": "Kwarg-form authoring lifts to the child-tag form at the gate.\n",
       },
     ],
     "interpreter_strategy": "schema",

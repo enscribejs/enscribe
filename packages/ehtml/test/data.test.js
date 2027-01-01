@@ -346,8 +346,9 @@ const SEMANTIC_FAMILIES = new Set([
 }
 
 // A spelling that is retired (SPEC.md, "A spelling that is retired"): `written` is a setting as an author wrote it
-// (`name=` or `name=value`), `now` what to write (`name=`, `name=value`, or `@`, the reference's sign), each a setting the
-// entry takes with one of its values where it lists them, and `until` the first release that does not read it, later than
+// (`name=` or `name=value`), `now` what to write (`name=`, `name=value`, `@`, the reference's sign, or `<name>`, a tag
+// inside that holds the value, which must be an entry), each a setting the entry takes with one of its values where it
+// lists them, and `until` the first release that does not read it, later than
 // this package's version: an entry whose release has come fails here, so it is taken out when its release comes.
 {
   const SETTING = /^([a-z][a-z0-9-]*)=(.*)$/;
@@ -370,7 +371,10 @@ const SEMANTIC_FAMILIES = new Set([
       if (!old) { bad.push(`${name}: written is not name= or name=value`); continue; }
       if (written.has(r.written)) bad.push(`${name} is listed twice`);
       written.add(r.written);
-      if (r.now !== '@') {
+      const inside = /^<([a-z][a-z0-9-]*)>$/.exec(String(r.now));
+      if (inside) {
+        if (!VOCABULARY[inside[1]]) bad.push(`${name}: now names <${inside[1]}>, which is no entry`);
+      } else if (r.now !== '@') {
         const now = SETTING.exec(String(r.now));
         if (!now) bad.push(`${name}: now ${JSON.stringify(r.now)} is not name=, name=value or @`);
         else if (!kwargs[now[1]]) bad.push(`${name}: now names ${now[1]}, which <${key}> does not take`);

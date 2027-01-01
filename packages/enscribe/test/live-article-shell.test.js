@@ -70,7 +70,7 @@ const ARTICLE_MULTI = [
   'As shown in <xref @eqn:child>, the identity holds.',
 ].join('\n');
 const PART = [
-  '<meta title="Child Part" />',
+  '<meta>\n<title | Child Part>\n</meta>',
   '',
   '<section | Foundations>',
   '',
@@ -84,7 +84,7 @@ const SERVED = {
   'article.emd': ARTICLE,
   'article-multi.emd': ARTICLE_MULTI,
   'part.emd': PART,
-  'tide-tables.emd': '<meta type=article title="Tide Tables" />\n\nWords about the tide tables.\n',
+  'tide-tables.emd': '<meta type=article>\n<title | Tide Tables>\n</meta>\n\nWords about the tide tables.\n',
   'neap-tides.emd': 'Words about neap tides, from a file of their own.\n',
   'gauges.csv': 'Station,Height\nPier head,2.4\n',
   ...Object.fromEntries(

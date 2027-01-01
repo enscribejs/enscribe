@@ -391,18 +391,6 @@ Registers:
 
 <i | Bare DOI as the typical authoring form.>
 
-<code #code:sh-doi-2 language=enscribe>
-<meta doi="10.5555/test" />
-</code>
-
-<minipage #mp:sh-doi-2 -numbered>
-<meta doi="10.5555/test" />
-</minipage>
-
-<i | Kwarg-form authoring lifts to the child-tag form at the
-normalize-to-canonical gate (per the apparatus-tag reconciliation,
-DESIGN.md §"Apparatus-tag positioning").>
-
 <# #sec:sh-q | <`<q>`> #>
 
 <## General Usage ##>

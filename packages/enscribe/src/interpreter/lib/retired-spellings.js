@@ -8,9 +8,12 @@
 
 import { VOCABULARY } from '@enscribejs/ehtml';
 
-/** One spelling as the field writes it: `name=` (any value), `name=value`, or `@`, the reference's sign. */
+/** One spelling as the field writes it: `name=` (any value), `name=value`, `@`, the reference's sign, or `<name>`, a tag
+ *  inside the tag, which holds the value. */
 function spelling(written) {
   if (written === '@') return { sign: '@' };
+  const tag = /^<([a-z][a-z0-9-]*)>$/.exec(written);
+  if (tag) return { tag: tag[1] };
   const at = written.indexOf('=');
   return { name: written.slice(0, at), value: at === written.length - 1 ? null : written.slice(at + 1) };
 }
@@ -40,15 +43,29 @@ function todaysSpelling(retired, name, value) {
       ?? retired.find((r) => r.from.name === now.name && r.from.value === null);
     if (!match) break;
     const until = earlier(now.until, match.until);
-    now = match.to.sign
-      ? { sign: match.to.sign, value: now.value, until }
-      : { name: match.to.name, value: match.to.value ?? now.value, until };
+    if (match.to.sign || match.to.tag) return { sign: match.to.sign, tag: match.to.tag, value: now.value, until };
+    now = { name: match.to.name, value: match.to.value ?? now.value, until };
   }
   return now;
 }
 
-/** A spelling as an author writes it: `position=margin`, or the sign and its value, `@sec:a`. */
-const shown = (s) => (s.sign ? `${s.sign}${s.value}` : `${s.name}=${s.value}`);
+/** A spelling as an author writes it: `position=margin`, the sign and its value, `@sec:a`, or the tag, `<doi | 10.1/x>`. */
+const shown = (s) => (s.tag ? `<${s.tag} | ${s.value}>` : s.sign ? `${s.sign}${s.value}` : `${s.name}=${s.value}`);
+
+/**
+ * The one sentence for every retired spelling (packages/ehtml/SPEC.md, "A spelling that is retired"): what the author
+ * wrote, on which tag, what it is read as, and what to write. A reader that parses a tag's own words (a citation's)
+ * says its old forms in these words too, with the field's `until`.
+ * @param {string} written - as the author wrote it, `placement=foot`
+ * @param {string} tag - the tag it stands on, as written
+ * @param {string} now - the spelling of today, as an author writes it
+ * @param {string} until - the first release that does not read it
+ */
+export function retiredWords(written, tag, now, until) {
+  return `\`${written}\` on \`<${tag}>\` is an old spelling, read as \`${now}\`; write \`${now}\`, since Enscribe ${until} will not read it.`;
+}
+
+const RETIRED_RULE = 'normalize-to-canonical:retired-spelling';
 
 /**
  * Write a tag's retired spellings as today's, and say each in the run, in one sentence for every retired spelling.
@@ -71,10 +88,10 @@ export function retiredSpellingsInOneForm(node, tag, say) {
   for (const [name, raw] of Object.entries(node.kwargs)) {
     const now = todaysSpelling(retired, name, String(raw));
     const as = `${name}=${raw}`;
-    if (now.until !== null) {
-      say(`\`${as}\` on \`<${written}>\` is an old spelling, read as \`${shown(now)}\`; write \`${shown(now)}\`, `
-        + `since Enscribe ${now.until} will not read it.`, node, 'normalize-to-canonical:retired-spelling');
-    }
+    if (now.until !== null) say(retiredWords(as, written, shown(now), now.until), node, RETIRED_RULE);
+    // A setting whose spelling of today is a tag inside stays for the step that makes that tag (the structured lift of
+    // core/structured-elements.js): the reader says it, and the move stays where it is.
+    if (now.tag) { kwargs[name] = raw; continue; }
     const key = now.sign ?? now.name;
     const before = first.get(key);
     if (before) {
@@ -89,4 +106,12 @@ export function retiredSpellingsInOneForm(node, tag, say) {
     else kwargs[now.name] = now.until === null ? raw : now.value;
   }
   node.kwargs = kwargs;
+  // A setting that is content was read before the gate, as the child of its name, which the reading marks with the
+  // setting it came from (parser/recursive-content.js, `fromSetting`): the reader says it here, as for any setting.
+  for (const child of Array.isArray(node.content) ? node.content : []) {
+    const from = child?.type === 'enscribeTag' ? child.fromSetting : undefined;
+    if (!from) continue;
+    const now = todaysSpelling(retired, from.name, String(from.value));
+    if (now.tag === child.tagname && now.until !== null) say(retiredWords(`${from.name}=${from.value}`, written, shown(now), now.until), node, RETIRED_RULE);
+  }
 }

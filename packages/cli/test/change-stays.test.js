@@ -27,9 +27,9 @@ const FILES = {
   'tune/index.emd': '<meta type=article slug=tune>\n<title | Tune>\n</meta>\n\nWords before a tune.\n\n<diagram abc | X:1\nK:C\nCDEF|>\n',
   'plain/index.emd': '<meta type=article slug=plain>\n<title | Plain>\n</meta>\n\nNothing else.\n',
   'bk/index.emd': '<meta type=book slug=bk>\n<title | Book>\n</meta>\n\n<chapter src=a.emd />\n\n<chapter src=b.emd />\n\n<chapter src=c.emd />\n',
-  'bk/a.emd': '<meta title="First" />\n\n<section #sec:a | Alpha>\n\nText of a.\n',
-  'bk/b.emd': '<meta title="Second" />\n\n<section #sec:b | Beta>\n\nText of b.\n\n<fig #fig:b src=b.png | Drawn.>\n', 'bk/b.png': PNG(0),
-  'bk/c.emd': '<meta title="Third" />\n\nText of c, with <xref @fig:b>.\n\n<diagram abc | X:1\nK:C\nCDEF|>\n',
+  'bk/a.emd': '<meta>\n<title | First>\n</meta>\n\n<section #sec:a | Alpha>\n\nText of a.\n',
+  'bk/b.emd': '<meta>\n<title | Second>\n</meta>\n\n<section #sec:b | Beta>\n\nText of b.\n\n<fig #fig:b src=b.png | Drawn.>\n', 'bk/b.png': PNG(0),
+  'bk/c.emd': '<meta>\n<title | Third>\n</meta>\n\nText of c, with <xref @fig:b>.\n\n<diagram abc | X:1\nK:C\nCDEF|>\n',
 };
 const write = (dir, files) => { for (const [name, text] of Object.entries(files)) { mkdirSync(dirname(join(dir, name)), { recursive: true }); writeFileSync(join(dir, name), text); } };
 

@@ -1,4 +1,5 @@
-<meta type=article title="Mixed footnote placement — article-back fallback for residual notes">
+<meta type=article>
+<title | Mixed footnote placement — article-back fallback for residual notes>
 </meta>
 
 Some prose before the first section. This carries a footnote.<note position=foot | Pre-section footnote — authored before any section starts. The outermost-section collection rule doesn't apply (no containing top-level section), so this collects into the article-back residual list.> The pre-section footnote falls into the residual set and appears in the article-back list.

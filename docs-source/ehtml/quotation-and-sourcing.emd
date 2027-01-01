@@ -377,18 +377,6 @@ In HTML: <`<emd-doi>`>.
 
 <i | Bare DOI as the typical authoring form.>
 
-<code #code:eh-doi-2 language=enscribe>
-<meta doi="10.5555/test" />
-</code>
-
-<minipage #mp:eh-doi-2 -numbered>
-<meta doi="10.5555/test" />
-</minipage>
-
-<i | Kwarg-form authoring lifts to the child-tag form at the
-normalize-to-canonical gate (per the apparatus-tag reconciliation,
-DESIGN.md §"Apparatus-tag positioning").>
-
 <# #eh-q | <`<q>`> #>
 
 <## Specification ##>

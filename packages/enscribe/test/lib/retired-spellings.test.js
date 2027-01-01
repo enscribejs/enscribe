@@ -74,6 +74,26 @@ export function run() {
     console.log('PASS: retired spellings — a reference\'s `target=`, a list\'s `type=` and a date\'s `iso`, each read as today\'s and said');
   }
 
+  // The fields of a <meta> written as its settings: each is read as the tag inside it, and said once, in the same
+  // sentence. `title=` is read before the gate, as the child of its name, which carries the setting it came from.
+  {
+    const page = (doc) => { const file = buildEnscribePipeline().processSync(doc); return { html: String(file), said: file.messages }; };
+    const retired = (r) => r.said.filter((m) => m.ruleId === 'retired-spelling').map((m) => String(m.reason));
+    const old = page('<meta type=article title="On fields" author="Ida Lark" doi="10.1234/x" lang=en />\n\nWords.\n');
+    const now = page('<meta type=article>\n<title | On fields>\n<author | Ida Lark>\n<doi | 10.1234/x>\n<lang | en>\n</meta>\n\nWords.\n');
+    assert.equal(old.html, now.html, 'the title block is the one the tags give');
+    assert.deepEqual(retired(old).sort(), [
+      '`author=Ida Lark` on `<meta>` is an old spelling, read as `<author | Ida Lark>`; write `<author | Ida Lark>`, since Enscribe 0.7.0 will not read it.',
+      '`doi=10.1234/x` on `<meta>` is an old spelling, read as `<doi | 10.1234/x>`; write `<doi | 10.1234/x>`, since Enscribe 0.7.0 will not read it.',
+      '`lang=en` on `<meta>` is an old spelling, read as `<lang | en>`; write `<lang | en>`, since Enscribe 0.7.0 will not read it.',
+      '`title=On fields` on `<meta>` is an old spelling, read as `<title | On fields>`; write `<title | On fields>`, since Enscribe 0.7.0 will not read it.',
+    ], 'each field is said once, in the one sentence');
+    assert.deepEqual(retired(now), [], 'the tags say nothing');
+    const kept = page('<meta type=article slug=fields subtitle="A note">\n<title | On fields>\n</meta>\n\nWords.\n');
+    assert.deepEqual(retired(kept), [], 'the kind, the slug and the subtitle are no retired spellings');
+    console.log('PASS: retired spellings — the fields of a <meta> written as its settings are read as its tags, each said once');
+  }
+
   // What the field does not reach: today's spellings say nothing, and a setting of the same name on another tag, whose
   // entry retires nothing of that name, is not rewritten (the field is each entry's own).
   {

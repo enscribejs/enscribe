@@ -170,6 +170,7 @@ A version of Enscribe can change what a document written for the version before 
 | A heading inside an abstract was listed in the contents and had an address | It is not listed, and has no `#` link and no id unless you write one. | Give it an id if a link points to it. |
 | A DOI, a language, a version or another field of `<meta>` that names one thing, given twice: both were shown | The first is shown, and a run warning says the later is not used. | Remove the one you do not want. |
 | `<date format=iso \| 2024-03-15>` | The page writes `data-date-format="ymd"`, and a run warning says to write `format=ymd`. Enscribe 0.7.0 will not read `iso`. | Write `format=ymd`, or leave the setting out: it is the default. |
+| `<meta title="On fields" author="Ida Lark" doi="…">`: the fields written as settings of the `<meta>` | The same title block, and a run warning for each field says to write it as a tag inside the `<meta>`: `<title \| On fields>`, `<author \| Ida Lark>`. Enscribe 0.7.0 will not read them. | Write each field as a tag inside the `<meta>`. |
 </table>
 
 <## Import and export ##>

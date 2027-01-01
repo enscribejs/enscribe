@@ -23,7 +23,7 @@ import { buildEnscribePipeline, harvestXrefRegistry } from '../src/interpreter/i
 
 const PICTURE = 'data:image/png;base64,iVBORw0KGgo=';
 const render = (body) => {
-  const file = buildEnscribePipeline({ embedResources: false }).processSync(`<meta type=article title=A />\n\n${body}\n`);
+  const file = buildEnscribePipeline({ embedResources: false }).processSync(`<meta type=article>\n<title | A>\n</meta>\n\n${body}\n`);
   return { html: String(file), messages: file.messages };
 };
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

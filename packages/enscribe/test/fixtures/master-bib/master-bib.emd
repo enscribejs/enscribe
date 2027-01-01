@@ -1,4 +1,7 @@
-<meta type=article title="Master With Bibliography" author="Test Author" />
+<meta type=article>
+<title | Master With Bibliography>
+<author | Test Author>
+</meta>
 
 <section #sec:intro src="intro-bib.emd" />
 

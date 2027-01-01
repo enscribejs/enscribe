@@ -120,7 +120,7 @@ export async function run() {
 
     // ── error path: a missing child renders a visible inline error, clean render ──
     {
-      const MASTER_MISSING = `<meta type=article title="Err Demo" />\n\n<section src="nope.emd" />`;
+      const MASTER_MISSING = `<meta type=article>\n<title | Err Demo>\n</meta>\n\n<section src="nope.emd" />`;
       const out = await renderMasterAsync(MASTER_MISSING);
       // #620: the one wording for an unreadable named file (the tag and path as written, then the reason)
       assert.ok(out.includes('could not load &#x3C;section src=nope.emd>: file not found'),
@@ -136,7 +136,7 @@ export async function run() {
 
     // ── a source with no <section src> is not a master → falls back to a normal render
     {
-      const PLAIN = `<meta type=article title="Plain" />\n\nJust an ordinary paragraph.`;
+      const PLAIN = `<meta type=article>\n<title | Plain>\n</meta>\n\nJust an ordinary paragraph.`;
       const out = await renderMasterAsync(PLAIN);
       assert.ok(out.includes('Just an ordinary paragraph') && out.includes('<article>'),
         'no <section src> → renderMasterAsync renders the source as an ordinary document');
@@ -159,18 +159,18 @@ export async function run() {
   // The chapter sits in a folder of its own and names its section file relative to itself; served
   // by full path, the section is found only if `ch/sub.emd` is composed from the chapter's folder.
   const nested = installStubs({
-    'ch/ch1.emd': '<meta title="One" />\n\n<section src=sub.emd | Override>\n',
+    'ch/ch1.emd': '<meta>\n<title | One>\n</meta>\n\n<section src=sub.emd | Override>\n',
     // The section is titled by its entry only: a title is written in one place (title.md, "A title is written in one place").
     'ch/sub.emd': 'Sub section words.\n',
     'ch/ch2.emd': '<meta>\n<title | Own Title>\n</meta>\n\nWords of the second chapter.\n',
   });
   try {
-    const book = await renderMasterAsync('<meta type=book title="Two" />\n\n<chapter src=ch/ch1.emd />\n');
+    const book = await renderMasterAsync('<meta type=book>\n<title | Two>\n</meta>\n\n<chapter src=ch/ch1.emd />\n');
     assert.match(book, /<h3>Override<\/h3>[\s\S]*?Sub section words\./);
     console.log('PASS: #620 — the live loader fetches a chapter’s own section source');
     // A chapter titled by its entry and by its own file, read live: the entry's title stands, and the file's is shown
     // as typed (title.md, "A title is written in one place").
-    const twice = await renderMasterAsync('<meta type=book title="Two" />\n\n<chapter src=ch/ch2.emd | Entry Title>\n');
+    const twice = await renderMasterAsync('<meta type=book>\n<title | Two>\n</meta>\n\n<chapter src=ch/ch2.emd | Entry Title>\n');
     assert.match(twice, /<h2>Entry Title<\/h2>/, 'the entry\'s title stands');
     assert.ok(twice.includes('&#x3C;title | Own Title>'), `the file's title is shown as typed: ${twice.slice(0, 400)}`);
     console.log('PASS: a chapter titled in two places, read live: the entry\'s title stands, the file\'s shown as typed');

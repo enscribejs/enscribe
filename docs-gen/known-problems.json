@@ -107,7 +107,7 @@
   },
   {
    "issue": 1057,
-   "line": "Exported to JATS, a reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number is an empty `<xref>`, where the page shows a short blank link. Meanwhile, write the words of the link into the `<xref>` in the exported file by hand.",
+   "line": "Exported to JATS, a reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number and no name is an empty `<xref>`, where the page shows a short blank link. Meanwhile, write the words of the link into the `<xref>` in the exported file by hand.",
    "group": "rare",
    "upstream": "enscribe"
   }
@@ -274,7 +274,7 @@
   },
   {
    "issue": 1057,
-   "line": "Exported to Quarto, a reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number shows the target's id, such as \"#fig:off\", where the page shows a short blank link. Meanwhile, write the words of the link in the exported file by hand.",
+   "line": "Exported to Quarto, a reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number and no name shows the target's id, such as \"#fig:off\", where the page shows a short blank link. Meanwhile, write the words of the link in the exported file by hand.",
    "group": "rare",
    "upstream": "enscribe"
   }
@@ -478,7 +478,7 @@
   },
   {
    "issue": 1057,
-   "line": "Exported to LaTeX, a reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number is a link with nothing in it, which the PDF does not show, where the page shows a short blank link. Meanwhile, write the words of the link in the exported file by hand.",
+   "line": "Exported to LaTeX, a reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number and no name is a link with nothing in it, which the PDF does not show, where the page shows a short blank link. Meanwhile, write the words of the link in the exported file by hand.",
    "group": "rare",
    "upstream": "enscribe"
   }

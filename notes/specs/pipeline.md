@@ -783,7 +783,8 @@ in the label index.
 **Reference text:** Computed from the id prefix and the entry number. Known
 prefixes (`eqn`, `fig`, `note`, `tab`, `sec`, etc.) produce labeled text
 ("equation 3", "figure 1"). Unknown prefixes produce just the number. Unnumbered
-targets produce their title (a section or book part), else no words: a blank link
+targets produce what they are called, where they have a name (a heading's or an exhibit's title, a statement's
+name, a glossary entry's term; #1123), else no words: a blank link
 (xref.md, "Labeled element that is not numbered"; #843). Config
 key `xref-prefix-{prefix}` overrides. `format=number` produces the number alone
 (interpreter.md §3.9).

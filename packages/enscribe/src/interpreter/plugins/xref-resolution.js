@@ -26,8 +26,8 @@
 // reads "Equation 1"). processXref checks the value against xref.md's declared
 // values and warns on any other (xref:invalid-format, the default text).
 //
-// When the entry.number is null (target registered but unnumbered), the
-// title (a section or book part) is the link text; with no title the reference
+// When the entry.number is null (target registered but unnumbered), what the
+// target is called is the link text (its title or name, #1123); with none the reference
 // has no words, a blank link whose spoken name is the kind's word (#843; xref.md,
 // "Labeled element that is not numbered"). `format` does not change that;
 // format=number on such a target warns (xref:no-number).
@@ -86,12 +86,11 @@ const DEFAULT_FORMAT = FORMAT_KWARG.default;
  */
 function computeXrefText(id, entry, config, format, numberText = formatScopedNumber) {
   if (entry.number === null) {
-    // Target exists but is unnumbered. A titled structural target — a section or book-part whose
-    // heading numbering is off (#246/core: numbering is opt-in) — shows its TITLE ("see Methods");
-    // the title is stored on the registry entry by numbering.js's section/book-part visitors. Anything
-    // else (a float written -numbered or of a kind the document does not number, a code listing) has no
-    // name, and the reference no words: a blank link (#843; Ariel, 2026-12-25: "the object doesn't have
-    // a name, but can have a link"), named for a listener by spokenName.
+    // Target exists but is unnumbered. A target with a name shows what it is called ("see Methods", "see The cup"):
+    // a heading's title, an exhibit's title, a statement's name, a glossary entry's term, which numbering.js keeps on
+    // the entry (targetNameOf; #1123, Ariel, 2026-12-31: "Yes"). A target with none (a formula, a code listing, a
+    // float with only a caption) gives the reference no words: a blank link (#843; Ariel, 2026-12-25: "the object
+    // doesn't have a name, but can have a link"), named for a listener by spokenName.
     return entry.data?.title || '';
   }
 

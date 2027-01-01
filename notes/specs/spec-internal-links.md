@@ -222,13 +222,14 @@ The builder, which already loads each page to render it:
    unresolved with a warning), never a build failure.
 2. **Places** each page where its file stands (`pageAddress`, above).
 3. **Resolves** every `<a {slug}>` to the target's path, made relative to the current page's
-   depth (`../…`).
+   depth (`../…`), and every link to a place on another page to that page's path and the place.
 4. **Writes** each page at its place.
 
 Because every URL is a real file at its path, a plain static host serves it directly — **no
 router**. This resolution now runs on **both** surfaces (#318): each harvests the `<meta>` slug
-map and resolves every `<a {slug}>` in-tree at render time (`resolvePageSlugLinksInTree`), the
-live router keying on the same `<meta>` slug as the static build. Static and live share the
+map and resolves every `<a {slug}>` in-tree at render time (`resolvePageSlugLinksInTree`), and
+every link to a place on another page beside it (`writePlaceLinksInTree`; `website.md`, "One link
+layer, every surface"), the live router keying on the same `<meta>` slug as the static build. Static and live share the
 authoring form and the slug map, differing only in how the URL is produced — the static
 dir-per-page path vs the live `?page=slug` route.
 

@@ -59,7 +59,7 @@ import {
   pageFileStem,
   siteLinks,
   footerFolderOf,
-  routesToAddresses,
+  siteRoute,
   fileOfChapter,
   notFoundViewHtml,
   pageErrorViewHtml,
@@ -637,15 +637,14 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const isPage = (slug) => site.placeOfPage.has(slug);
 
   // Links are path URLs RELATIVE to the current page's depth: a folder's page by its folder (`guide/`), a page's file by
-  // its name (`notes/intro.html`). Every link to another page is first written as the live site's route, `?page=…`:
-  // the chrome's, an authored `<a {slug}>` and a place on another page (siteLinks, the one link layer of every surface,
-  // PHASE 2; website.md, "One link layer, every surface"). Then each page's routes are written as the addresses of the
-  // built site's files from the page's depth (staticize, the framing pass).
+  // its name (`notes/intro.html`). Every link to another page is written where it is made, as the address of the built
+  // site's file from the page's depth (writeFrom): the bar's and the sidebar's, an authored `<a {slug}>` and a place on
+  // another page (siteLinks, the one link layer of every surface, PHASE 2; website.md, "One link layer, every surface").
 
   // The way up from a page at `outPath` to the dist root (`''` at the top, `../` one folder down).
   const upFrom = (outPath) => '../'.repeat((outPath.match(/\//g) || []).length);
   // The depth-relative path from a page at `outPath` to a target slug's address, or to one of its book's chapter pages
-  // (`stem`), which stand in its folder: how the built site writes a route as an address (staticize), and the address of
+  // (`stem`), which stand in its folder: how the built site writes a link's address (addressFrom), and the address of
   // the home page from the not-found and failed pages, so the dist-root walk has one home.
   const relToFor = (outPath) => {
     const up = upFrom(outPath);
@@ -656,31 +655,37 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     };
   };
 
-  // A page's `?page=` routes → depth-relative pretty URLs (the framing pass, on the composed page): the chrome's, its
-  // links to pages by their names and its places on other pages (siteLinks). The route of the site's "page not found"
-  // page is its folder, `not-found/`, which the build writes when a link led there (below). Only a link that begins with
-  // the route is one (routesToAddresses).
-  // A book's chapter route leads to that book's chapter page by its owner (`slug::<stem>.html`, chapterPage): where two
-  // pages share a pinned name, the name leads to the later page, and the chapter to its own book.
-  const staticize = (html, outPath) => {
+  // Where a link of the site leads (siteLinks: a page, a book's chapter, a place), written as the built site's address
+  // from a page at the depth of `outPath`: a depth-relative pretty URL. The site's "page not found" page is its folder,
+  // `not-found/`, which the build writes when a link led there (below). A book's chapter leads to that book's chapter page
+  // by its owner (`slug::<stem>.html`, chapterPage): where two pages share a pinned name, the name leads to the later
+  // page, and the chapter to its own book. null: no address (the link is written as the route, siteRoute).
+  const addressFrom = (outPath) => {
     const relTo = relToFor(outPath);
-    return routesToAddresses(html, (slug, stem) => {
+    return (slug, stem = null) => {
       const chapter = stem ? chapterPage.get(`${slug}::${stem}.html`) : undefined;
       if (chapter != null) return `${upFrom(outPath)}${addressOfPath(chapter)}`;
       if (isPage(slug)) return relTo(slug, stem || null);
       return slug === NOT_FOUND_SLUG && links.ledToNotFound() ? `${upFrom(outPath)}${NOT_FOUND_SLUG}/` : null;
-    });
+    };
+  };
+  // What a page of the site at `outPath` is given to write each link to another page with (siteLinks, `write`;
+  // design-page-from-its-own-tree-1.md, step 4): its run and the footer's, on their trees, and its bar and sidebar: the
+  // address, and a place after it.
+  const writeFrom = (outPath) => {
+    const address = addressFrom(outPath);
+    return (to) => { const at = address(to.slug, to.stem ?? null); return at == null ? siteRoute(to) : `${at}${to.place != null ? `#${to.place}` : ''}`; };
   };
 
   // 4. The top bar (cross-site nav) is built once; its `?page=` links are relativized PER PAGE below.
   //    #456: the opt-in left site sidebar (`<config sidebar>` on the master, default OFF) is now built on
   //    the STATIC site too — parity with the LIVE website (browser.js mountLiveWebsite), which read the
-  //    same key. Built once here (its `?page=` links are relativized per page by `staticize` on the whole
-  //    framed page, like the top bar) and threaded into composeWebsiteShellPage. The BOOK pages keep their
+  //    same key. Built for each page (its links written from the page's depth, writeFrom, like the top
+  //    bar's) and threaded into composeWebsiteShellPage. The BOOK pages keep their
   //    own chapter rail inside the book body fragment (untouched); the site sidebar is the cross-page nav
   //    tree, the top bar's opt-in second surface.
   const siteConfig = navFile.data?.[ENSCRIBE_CONFIG] ?? null;
-  const siteSidebar = readConfigBool(siteConfig, 'sidebar', false) ? buildWebsiteSidebar(entries) : '';
+  const hasSidebar = readConfigBool(siteConfig, 'sidebar', false);
   // #719: the author asks for an editor on the pages.
   const editable = readConfigBool(siteConfig, 'editable', false);
   const pageMap = new Map();
@@ -691,8 +696,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
 
   // #405 (surface parity): the live top bar renders `<meta icon>`; the static build discarded
   //   it. Read it from the parsed nav master, ship the file, and render it PER PAGE with the
-  //   same depth-relative `up` treatment the favicon links get (the topBar's `?page=` hrefs are
-  //   already relativized per page by staticize — the icon src needs the same, so the once-built
+  //   same depth-relative `up` treatment the favicon links get (the topBar's links are written
+  //   for the page's depth too, writeFrom — the icon src needs the same, so the once-built
   //   bar becomes a per-page build; buildWebsiteTopBar is a cheap string join).
   const masterChildren = navProc.parse(masterSource).children ?? [];
   const masterMeta = masterChildren.find((n) => n?.type === 'enscribeTag' && n.tagname === 'meta');
@@ -750,10 +755,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
           pipelineFor: () => buildDocumentPipeline({ assetsDir: footerDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' }),
           // What a page's run has of the site (siteLinks, below), as the footer's own: it is no page. What its links say,
           // its run says, once (`ran`).
-          data: { ...links.data(null), ...givenFiles, [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` } },
+          data: { ...links.data(null, writeFrom(outPath)), ...givenFiles, [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` } },
         }),
         // A cross-reference to a place on a page leads to that page, as a page's does.
-        finish: (written, file) => links.finish(written, null, file.data[ENSCRIBE_PLACES]),
         say: sayNotShown,
         ran: (file, made) => {
           if (first) { onRun?.(file); diagnostics?.report(file); }
@@ -793,10 +797,10 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // #430: the settings gear joins the corner (reader tier — always available on a static website page;
   // the SETTINGS_PANEL_JS inline script wires it). The document tier is the editor's to put in. With the gear always
   // present, the corner renders even on a repo-less site (the empty-corner case retires).
-  const topBarFor = (up, hasEditor) => buildWebsiteTopBar(
+  const topBarFor = (up, hasEditor, outPath) => buildWebsiteTopBar(
     // The icon's address from the page's place: the main file names it at the site's top (core/paths.js
     // pageAddressOf, #625).
-    { title: siteTitle, icon: brandIconRel ? pageAddressOf(brandIconRel, { here: up, top: up }) : null, homeSlug, classes: brandClasses }, entries, buildShellActions({ repoUrl, settings: true, modes: hasEditor }));
+    { title: siteTitle, icon: brandIconRel ? pageAddressOf(brandIconRel, { here: up, top: up }) : null, homeSlug, classes: brandClasses }, entries, buildShellActions({ repoUrl, settings: true, modes: hasEditor }), writeFrom(outPath));
 
 
   // ── #300 slice 2: COMPOSITION model. Number each page in its OWN native scope, harvest its cross-reference
@@ -832,19 +836,19 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   site.runs.clear();
 
   // The one link layer of every surface (siteLinks; website.md, "One link layer, every surface"): the data each page's
-  // run starts from, its link to a page by its name and the address of a place on another page, written as routes
-  // (staticize writes them as addresses). #404 routing invariant: a place whose page is not a page of the site leads to
+  // run starts from, its link to a page by its name and the address of a place on another page, written as the built
+  // site's addresses (writeFrom). #404 routing invariant: a place whose page is not a page of the site leads to
   // the site's "page not found" page, which the build then writes (below), said once on the site's record. What a link
   // by name says, the page's run says.
-  // Each book's chapter page by its owner, for its route's address (staticize).
+  // Each book's chapter page by its owner, for a chapter's address (addressFrom).
   const chapterPage = new Map([...bookFnameOwner].map(([outPath, owner]) => [owner, outPath]));
   const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, look,
     pageOf: (slug) => pageInfo.get(slug) ?? failedPageInfo.get(slug),
     say: (sentence, kind) => record.message(sentence, undefined, kind) });
 
-  // PHASE 2 — render each page NATIVELY (book/article scope intact) with the read-through pre-seeded, then write
-  // OUTBOUND cross-page cross-reference hrefs as routes to the owning page (siteLinks), and the routes as the addresses
-  // of the built site's files (staticize). (Per-page render options stay at the
+  // PHASE 2 — render each page NATIVELY (book/article scope intact) with the read-through pre-seeded; its run writes
+  // OUTBOUND cross-page cross-reference hrefs as the addresses of the built site's files, on its tree (siteLinks,
+  // writeFrom). (Per-page render options stay at the
   // library default dslMode 'skip'; the page shell delivers the diagram runtime — #298.)
   const rendered = [];                 // [{ outPath, slug, title, content, editor } | { outPath, slug, page }]
   const files = new Map();             // #719: what is written beside the pages for their editors
@@ -872,7 +876,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       // the page's head links each once); a book's chapters are written by publishBookPageBodies.
       const outPath = `${destPrefix}${pageFile}`;
       const got = readOf(data, {
-        site: { ...links.data(slug), ...givenFiles, [ENSCRIBE_PAGE_PLACE]: { top: upFrom(outPath), ...(here ? { here } : {}) } },
+        site: { ...links.data(slug, writeFrom(outPath)), ...givenFiles, [ENSCRIBE_PAGE_PLACE]: { top: upFrom(outPath), ...(here ? { here } : {}) } },
         // #402: each page's run file is named by its source file (a page written in the menu has none, #417).
         path: page.src != null ? resolved.sourcePath : undefined,
         pipeOpts: (isBook) => (isBook
@@ -907,12 +911,10 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
           if (entry.page != null) {
             rendered.push({ outPath, slug, at, page: entry.page });   // cover-OFF redirect — hosted as-is
           } else {
-            // WITHIN-book cross-chapter hrefs are already `chapter.html#id` (publishBookPageBodies), so only
-            // OUTBOUND cross-page cross-references (still bare `#anchor`) are written, as routes (siteLinks); this
-            // chapter-page's own owner key keeps its OWN anchors in the page. Its routes, those and its links by name
-            // (resolved in-tree during the stringify above, #318), are written as addresses here (staticize), so the
+            // Its links to places in the book's other chapters, then to places on other pages of the site and to pages by
+            // their names, were written on its tree as addresses (the book's step, then the site's: writeFrom), so the
             // editor's mark is taken of the page as it is published.
-            const body = staticize(links.finish(entry.body, slug, file.data[ENSCRIBE_PLACES], bookFnameOwner.get(outPath)), outPath);
+            const body = entry.body;
             // A book chapter's static file is `<stem>.html` (its cover is `index.html`).
             const chapterStem = fname === 'index.html' ? null : fname.replace(/\.html$/, '');
             const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, entry.names, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
@@ -926,14 +928,13 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       } else {
         // #402: each page renders on its own vfile, reported through the seam as it completes — channel 1's
         // per-document granularity. #415: the page's own diagnostics ride the page as its recap script ('' when clean),
-        // what its links by name say among them. Its bare-`#anchor` cross-page cross-references are written as routes
-        // after the render (siteLinks), and its routes as addresses (staticize), so the editor's mark is taken of the
-        // page as it is published.
+        // what its links by name say among them. Its bare-`#anchor` cross-page cross-references were written as addresses
+        // on its tree by its run (siteLinks, writeFrom), so the editor's mark is taken of the page as it is published.
         const pageFile = got.file;
         pageFile.value = String(got.proc.stringify(got.tree, pageFile));
         onRun?.(pageFile);
         diagnostics?.report(pageFile);
-        const content = staticize(links.finish(String(pageFile), slug, pageFile.data[ENSCRIBE_PLACES], slug), outPath);
+        const content = String(pageFile);
         // A page written in the website's main file has no source of its own to show (#719).
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
@@ -1010,11 +1011,11 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   for (const path of files.keys()) claim(path, path === REFERENCES_FILE ? "the site's references, for its pages' editors" : "the source published for a page's editor");
 
   // FRAMING PASS — frame each rendered fragment in the universal shell, with the runtime of the diagrams
-  // the page itself holds (#298, #717), then staticize its `?page=` chrome links for the page's depth. (The
-  // fragment's own routes were written as addresses in PHASE 2; written again, they stay as they are.)
+  // the page itself holds (#298, #717), and the bar and the sidebar with their links written for the page's depth
+  // (writeFrom), as the fragment's own were on its tree in PHASE 2.
   for (const { outPath, slug, at, title, home, content, page, editor, themeCss = siteThemeCss } of rendered) {
     // A redirect stub (cover-OFF book root) is hosted as-is — no shell, no head, no CTA.
-    if (page != null) { pageMap.set(outPath, staticize(page, outPath)); continue; }
+    if (page != null) { pageMap.set(outPath, page); continue; }
     // #393/W12 — the per-page head: the `<title>` suffixed with the site name (the home page stays the
     // bare site name, not "Home — Enscribe"), a meta description from the page's first paragraph, favicon
     // links to the icons the site has (depth-relative to site/assets/), and OpenGraph/Twitter cards (#727).
@@ -1024,17 +1025,17 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       up, description: firstParagraphText(content), ogTitle: pageTitle, siteName: siteTitle, icons, picture,
     });
     const html = composeWebsiteShellPage({
-      defaultCss, title: pageTitle, topBar: topBarFor(up, !!editor), content, headMeta,
+      defaultCss, title: pageTitle, topBar: topBarFor(up, !!editor, outPath), content, headMeta,
       dslHead: buildWebsiteDslHead(collectDslNames(content)),
       pageEditor: editor && {
         ...editor, up, look,
         files: { engine: `${up}${EDITOR_FILES.engine}`, editor: `${up}${EDITOR_FILES.editor}`, styles: `${up}${EDITOR_FILES.styles}`, source: sourceNameAt(at), references: `${up}${REFERENCES_FILE}` },
       },
-      themeVariant, sidebar: siteSidebar,
+      themeVariant, sidebar: hasSidebar ? buildWebsiteSidebar(entries, writeFrom(outPath)) : '',
       themeCss,   // the page's look (above); the site's for a view with no settings of its own
       footer: footerFor(outPath),
     });
-    pageMap.set(outPath, staticize(html, outPath));
+    pageMap.set(outPath, html);
   }
 
   // A broken `<a {slug}>` does NOT fail the build (always-renders, #289 → the always-render decision):

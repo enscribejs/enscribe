@@ -34,7 +34,7 @@ import {
   entryLabel,
 } from '../interpreter/lib/toc.js';
 import { harvestXrefRegistry } from '../interpreter/lib/xref-registry.js';
-import { rewriteCrossPageHrefs, bookChapterOf } from './cross-page-links.js';
+import { bookChapterOf } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
 import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS, ENSCRIBE_PAGE_NAMES } from '../core/file-data-keys.js';
 import { noNames, joinNames } from '../interpreter/lib/page-addresses.js';
@@ -76,43 +76,37 @@ function computeSlugs(parts, addresses, cover = INDEX_PAGE) {
   for (const p of parts) p.slug = `${p.stem}.html`;
 }
 
-/** Rewrite cross-CHAPTER hrefs in a rendered chapter fragment to cross-PAGE links — the
- *  separate-pages book case of the ONE shared cross-page resolver (cross-page-links.js). A `<xref>`'s target and an
- *  authored `<a href=#place>`'s place (spec-internal-links.md, "A link to a place") go to the chapter that holds them:
- *  the cross-reference registry's owning chapter, else the chapter that holds the place (the book's places, which the
- *  address pass learned, `places`), mapped to its `<stem>.html` (null when it has no page URL → left in-page). A
- *  note's link stays in-page, for every page lists the notes it marks; its way back goes to the chapter that marks
- *  the note (`marks`, #793), so on a page of notes another chapter marks it lands where it does on the book's one page.
- *  The website composition + the live SPA call the SAME resolver with their own owner/href injection — no second
- *  rewriter. */
-function rewriteCrossPageXrefs(html, currentChapterId, registry, idToUrl, onUnowned, file, marks, cover = INDEX_PAGE) {
+/** The book's step for a link to a place on another of its pages, which the compile writes on the chapter's tree
+ *  (render-chapter.js, pageTree; design-page-from-its-own-tree-1.md, step 4): a `<xref>`'s target and an authored
+ *  `<a href=#place>`'s place (spec-internal-links.md, "A link to a place") go to the chapter that holds them: the
+ *  cross-reference registry's owning chapter, else the chapter that holds the place (the book's places, which the
+ *  address pass learned), as its `<stem>.html` (none when it has no page URL: left on its page). A note's link stays on its
+ *  page, for every page lists the notes it marks; its way back goes to the chapter that marks the note (`marks`, #793),
+ *  so on a page of notes another chapter marks it lands where it does on the book's one page. A place the book does not
+ *  hold is its website's (`outer`: siteLinks), where the book is one page of a website. The live book asks the same rule
+ *  (bookChapterOf) with its own addresses (live-book.js).
+ * @param {string|null} current - the part the page shows (its id), or INDEX_PAGE for the cover: its own places stay
+ * @returns {(outer: ((place: string) => string|null)|null) => (place: string) => string|null}
+ */
+function bookLinks(current, registry, idToUrl, onUnowned, file, marks, cover = INDEX_PAGE) {
   const book = { registry, marks, places: placesOfRun(file), site: file?.data?.[ENSCRIBE_SITE_PLACES] };
-  return rewriteCrossPageHrefs(html, currentChapterId, {
-    // #404 total ownership. A registered cross-reference target's owning page is a TOTAL function of assembled
-    // tree position: the nearest <book-part> (its chapter page), else the COVER (index.html) — which
-    // is where the assembly slice renders front-region loose content, so the anchor is really there.
-    // `chapter: null` no longer means "give up" (the old bare-#anchor dead link at cross-page-links.js
-    // line 69); it means "owned by the cover." A NON-registered anchor (a footnote/section local id,
-    // absent from the cross-reference registry) is a cross-page target only when it is a place of a chapter (a place outside
-    // every chapter is the cover's); otherwise null → left in-page, correctly.
-    // The one rule for a book's links (bookChapterOf), which a website's book follows as one page of its website.
-    ownerOf: (anchor) => {
-      const chapter = bookChapterOf(book, anchor);
-      return chapter === undefined ? null : chapter ?? INDEX_PAGE;
-    },
-    // The URL is a pure function of (owner page, anchor) — never consults emitted output. Every
-    // collected book-part is in idToUrl and front-region content maps to the cover, so this is total
-    // for a well-formed book. The residual (a book-part id the projection did not emit as a page — a
-    // structural anomaly, effectively unreachable) records a diagnostic via onUnowned rather than
-    // going silent, then degrades in-page per always-renders (the machine gate is the real backstop).
-    hrefFor: (owner, anchor) => {
-      if (owner === INDEX_PAGE) return `${cover}#${anchor}`;   // the cover, by the file it is written at
-      const url = idToUrl.get(owner);
-      if (url) return `${url}#${anchor}`;
-      onUnowned?.(anchor, owner);
-      return null;
-    },
-  });
+  return (outer) => (anchor) => {
+    // #404 total ownership. A registered cross-reference target's owning page is a TOTAL function of assembled tree
+    // position: the nearest <book-part> (its chapter page), else the COVER, where the assembly renders the words before
+    // the first part, so the place is really there. A place no chapter holds and the book does not hold is not the
+    // book's (undefined): its website's step, if any, writes it.
+    const chapter = bookChapterOf(book, anchor);
+    if (chapter === undefined) return outer ? outer(anchor) : null;
+    const owner = chapter ?? INDEX_PAGE;
+    if (owner === current) return null;
+    // The address is a pure function of (owner page, place). The residual (a book-part id the projection did not emit
+    // as a page — a structural anomaly) says so through onUnowned, then stays on its page (always-renders).
+    if (owner === INDEX_PAGE) return `${cover}#${anchor}`;   // the cover, by the file it is written at
+    const url = idToUrl.get(owner);
+    if (url) return `${url}#${anchor}`;
+    onUnowned?.(anchor, owner);
+    return null;
+  };
 }
 
 /** Wrap a body in a standalone HTML document: default.css and the book's frame styles inlined, and the LINKED document
@@ -194,11 +188,13 @@ function renderPageBody(part, parts, registry, idToUrl, opts) {
   const { proc, file, numbered, bookTitle, bookName, bookNav, homeHref } = opts;
   const chapterHref = (p) => p.slug;
 
-  // The chapter, and the files its words need (chapterPage), which the page carries around it (withItsFiles).
-  const chapter = chapterPage(part.node, registry, { proc, file, numbered, within: part.within?.node ?? null });
+  // The chapter, and the files its words need (chapterPage), which the page carries around it (withItsFiles); its links
+  // to places on other pages written on its tree (bookLinks).
+  const links = bookLinks(part.id, registry, idToUrl, opts.onUnowned, file, opts.marks, opts.cover);
+  const chapter = chapterPage(part.node, registry, { proc, file, numbered, within: part.within?.node ?? null, links });
   const names = file.data[ENSCRIBE_PAGE_NAMES] ?? noNames();   // the files this page shows and links to (#625)
   // The entries the chapter cites stand hidden after it (chapterPage, citedEntries), for its citations' previews.
-  const content = rewriteCrossPageXrefs(chapter.html, part.id, registry, idToUrl, opts.onUnowned, file, opts.marks, opts.cover) + chapter.cited;
+  const content = chapter.html + chapter.cited;
 
   const home = { href: homeHref, title: bookName };   // the link back to the cover, named where a name is needed
   // separate-pages section links are cross-page (`page#id`); only built at depth >= 2.
@@ -257,13 +253,11 @@ export function collectFrontLoose(bookEl) {
 // byte-identical to the in-context full render): the words ('' for a book with no pre-first-part content, so its cover
 // stays byte-identical), and the files the page's words need, which a book with no such words has too (its theme).
 function renderFrontLoose(nodes, { proc, file, registry, idToUrl, onUnowned, marks, cover, numbered }) {
-  const front = frontPage(nodes ?? [], { proc, file, numbered });
-  // #404: the cover's own front-region content can carry cross-page cross-references (front → a chapter). Rewrite
-  // them with the COVER as the current owner, so front→chapter resolves to the chapter page while
-  // front→front stays in-page — total ownership leaves no bare dead #anchor on the cover either. When
-  // registry/idToUrl aren't threaded (older callers), the fragment is returned unrewritten (unchanged).
-  const html = front.html && registry && idToUrl ? rewriteCrossPageXrefs(front.html, INDEX_PAGE, registry, idToUrl, onUnowned, file, marks, cover) : front.html;
-  return { html, files: front.files, cited: front.cited };
+  // #404: the cover's own words can refer to a place in a chapter (front → a chapter): the cover is the current page, so
+  // such a link leads to the chapter's page while a place of the cover stays on it (bookLinks), written on the tree.
+  const links = bookLinks(INDEX_PAGE, registry, idToUrl, onUnowned, file, marks, cover);
+  const front = frontPage(nodes ?? [], { proc, file, numbered, links });
+  return { html: front.html, files: front.files, cited: front.cited };
 }
 
 /** The landing/index page: the book title + the chapter rail linking to every chapter

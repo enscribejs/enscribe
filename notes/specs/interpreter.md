@@ -2806,7 +2806,8 @@ does not use its feature, so a default document stays byte-identical.
    scripts gate on.
 2. **`injectMarginLayout`** — the #33 / #333 margin column: its stylesheet (`page-parts/margin.css`) + margin
    layout when a note is relocated into the margin — the document `note-position=margin`
-   relocating every numbered note, or a per-note `<note position=margin>`.
+   relocating every numbered note but one that says its own place (`position=end` or `position=foot`, which wins:
+   `note.md`), or a per-note `<note position=margin>`.
 3. **`injectStrictFlag`** — the CSS of strict mode's page warnings (#36), only on a non-`off` rung
    (`sigil`/`canonical`).
 4. **`injectBookScripts`** — the book reading-interface scripts in their

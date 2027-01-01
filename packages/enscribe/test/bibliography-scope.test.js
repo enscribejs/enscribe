@@ -48,6 +48,23 @@ export function run() {
     console.log('PASS: references-from=@sec:… holds the works cited in that section');
   }
   {
+    // A note's citation counts where the note's mark stands, wherever the page collects the note (interpreter.md, "The
+    // groups"; reply 29-169): an end note's in its section, a subsection's foot note's in the subsection, though its
+    // section's foot notes stand at the section's end.
+    const end = render('<# #sec:field | Field work #>\n\nOtters fish <cite @otter2020>. Herons too.<note position=end | As <cite @heron2021> says.>\n\n<# Reading #>\n\nOwls fish <cite @owl2019>.\n\n<bibliography references-from=@sec:field />');
+    assert.deepEqual(lists(end.h), [['otter2020', 'heron2021']], `an end note's citation counts in the section of its mark: ${JSON.stringify(lists(end.h))}`);
+    const foot = render('<# #sec:field | Field work #>\n\n<## #sec:otters | Otters ##>\n\nOtters fish.<note | See <cite @otter2020>.>\n\n<## Herons ##>\n\nHerons fish <cite @heron2021>.\n\n<bibliography references-from=@sec:otters />');
+    assert.deepEqual(lists(foot.h), [['otter2020']], `a subsection's foot note counts in the subsection: ${JSON.stringify(lists(foot.h))}`);
+    // A book whose notes stand at its end: a note's citation counts in the chapter of its mark.
+    const book = render(`<meta type=book>\n<title | B>\n</meta>\n\n<config citation-style=vancouver note-scope=document />\n\n<chapter #ch:one | One>\n\nOtters fish.<note | See <cite @otter2020>.>\n\n<bibliography references-from=@ch:one />\n\n<chapter | Two>\n\nHerons fish <cite @heron2021>.`);
+    assert.deepEqual(lists(book.h), [['otter2020']], `a note at the book's end counts in the chapter of its mark: ${JSON.stringify(lists(book.h))}`);
+    // And not where the note stands: notes gathered where a section writes <endnotes> count in the sections of their marks.
+    const apart = render('<# #sec:a | A #>\n\nOtters fish <cite @otter2020>.\n\n<endnotes />\n\n<# #sec:b | B #>\n\nHerons fish.<note position=end | See <cite @heron2021>.>\n\n<bibliography references-from=@sec:a />\n\n<bibliography references-from=@sec:b />');
+    assert.match(apart.h, /id="sec:a"[\s\S]*class="[^"]*endnotes[\s\S]*id="sec:b"/, 'the end notes stand in section A, where it writes <endnotes>');
+    assert.deepEqual(lists(apart.h), [['otter2020'], ['heron2021']], `a note counts in the section of its mark, not of the list that holds it: ${JSON.stringify(lists(apart.h))}`);
+    console.log('PASS: a note\'s citation counts where the note\'s mark stands: an end note, a subsection\'s foot note, a note at a book\'s end, and not where <endnotes> gathers it');
+  }
+  {
     // library: every work of every library; type=full, its retired spelling, is read as it: the same list.
     const full = render('Otters fish <cite @otter2020>.\n\n<bibliography references-from=library />');
     const old = render('Otters fish <cite @otter2020>.\n\n<bibliography type=full />');

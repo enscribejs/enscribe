@@ -139,14 +139,17 @@ export async function run_tests() {
       assert.equal(secondSaid(second.said), 1, `the run says the second title once: ${second.said}`);
       assert.match(second.said, /First Title/, 'naming the document\'s title');
       const twice = page('twice');
-      assert.deepEqual(headings(twice.html), ['First Title', 'Second Title'], 'two titles in the <meta> are both shown, as before');
-      assert.equal(secondSaid(twice.said), 1, `and the second is said, as one written outside it: ${twice.said}`);
+      // A <meta> holds one <title> (the vocabulary's `occurs: once`; Ariel, 31 December 2026, 21:15, "YEs"; reply 93 to
+      // session 41): the second in it is shown as typed, its words on the page, and the run says so at its line.
+      assert.deepEqual(headings(twice.html), ['First Title'], 'two titles in the <meta>: the first is the title');
+      assert.ok(twice.html.includes('&#x3C;title | Second Title>'), 'the second is shown as typed: its words are on the page');
+      assert.match(twice.said, /title — a second <title> inside <meta>; shown as typed\. A <meta> holds one <title>\./, `and the run says so: ${twice.said}`);
       const book = page('book');
       assert.deepEqual(headings(book.html), ['A Book Title'], 'a <title> at the top of a book, before its first chapter: the page shows it');
       assert.equal(tabOf(book.html), 'A Book Title', 'and the tab repeats it');
       const kept = enscribe('render', join(dir, 'kept.emd'), '--fragment', '--no-embed');
       assert.match(kept.out, /<h2>Origins<\/h2>/, `a chapter whose file writes its <title> on a line with a <date> is headed by it: ${kept.out.match(/<h2>[^<]*<\/h2>/g)}`);
-      console.log('PASS: a <title> at the top, lower down at the top level, at the top of a book, and a chapter file\'s on a line with a <date> are shown; a second title is shown and said; the tab repeats the first');
+      console.log('PASS: a <title> at the top, lower down at the top level, at the top of a book, and a chapter file\'s on a line with a <date> are shown; a second title is shown and said, as typed when it stands in the same <meta>; the tab repeats the first');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 

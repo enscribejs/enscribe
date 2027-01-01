@@ -246,15 +246,18 @@ table data).
 
 For a named tag with pipe content whose handler is the **default** (prose tags
 like `<aside>` / `<note>`), `contentHandler` is `'default'` and `isOpaqueContent`
-is `false` — the content is a raw string to be re-parsed. A named tag with a
+is `false`, and its words are read in this stage, the one reading of the file:
+`content` is the children that reading made, and `contentRead` says so
+(`recursive-content-spec.md`, "A tag's words are read once"). A named tag with a
 **DSL / table handler** (`<math | …>`, `<csv | …>`, `<table … | …>`) instead
 carries that handler (`'math'` / `'csv'` / `'table'`) with `isOpaqueContent: true`:
 its pipe body is opaque source / data owned by the handler, not generic prose. (A
 table's cells are still text-bearing and can carry parsed inline markup — see
 `recursive-content-spec.md`.)
 
-**What Stage 1 does not do:** Named-tag content is left as a raw string in
-this stage. Stage 2 re-parses it into a structured mdast subtree.
+**What Stage 1 does not do:** a setting that is content (`caption="…"`) is a
+setting's value here, a string; Stage 2 reads it. So is a tag's words that a
+program built as a string (an importer).
 
 ---
 
@@ -263,16 +266,19 @@ this stage. Stage 2 re-parses it into a structured mdast subtree.
 **Plugin:** `remarkRecursiveContent`
 **Source:** `packages/enscribe/src/parser/recursive-content.js`
 
-**Input:** mdast tree with `enscribeTag` nodes having string `content` fields.
+**Input:** mdast tree whose prose `enscribeTag` nodes hold the children the
+one reading made of their words (`contentRead`), and a few strings: a setting
+that is content, the leading child of a body kept as written, a program's string.
 
 **Output:** mdast tree with `enscribeTag` nodes having `content: Node[]`
 (parsed mdast arrays). Opaque-content nodes are unchanged.
 
-**What it does:** For each `enscribeTag` node with `contentHandler === 'default'`,
-the raw `content` string is fed through an inner processor (`remarkParse +
-enscribeParser()`) and the resulting mdast is stored back onto the node. After
-this step, `node.content` is a proper array of mdast nodes (possibly containing
-nested `enscribeTag` nodes).
+**What it does:** For each tag whose words were read, it applies the paragraph
+rule below and reads in turn the tags inside whose words are still a string. A
+string is fed through an inner processor (`remarkParse + enscribeParser()`) and
+the resulting mdast is stored back onto the node. After this step,
+`node.content` is a proper array of mdast nodes (possibly containing nested
+`enscribeTag` nodes).
 
 **Inner processor:** Created by `enscribeInterpreter` and passed as the
 `{ processor }` option. It runs the same parser plugins as the outer

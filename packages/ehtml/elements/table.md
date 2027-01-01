@@ -386,9 +386,9 @@ the second is still a row of data.
   of data. A caption comes first." The words name its row, as the read's other
   words do, so that the page does not change when the source's lines do; the message in the run
   stands at the caption's line and column. The row-length rule does not count that row.
-- In a Markdown table it is content beside the rows, which is not rendered and is flagged, as any
-  such content is: "content beside the rows is not rendered — a <table md> holds one Markdown table
-  (a caption comes first)".
+- In a Markdown table it stands beside the rows, and is shown as typed after the table, as anything
+  beside the rows is (reply 36-30), with a run warning: "words — not read inside `<table>`; shown as
+  typed. A `<table md>` holds one Markdown table, and a caption comes first."
 - In JSON and YAML it is read as JSON or YAML. Mostly that makes the data unreadable: the reader's
   message is the one message ("Table: Enscribe cannot read the JSON: …"), and no row is shown. Inside a
   YAML block of text (`|`) it is a cell's words, as any words there are.

@@ -88,6 +88,7 @@ import { sayMarkdownTips } from '../lib/markdown-finder.js';
 import { sayWarnings } from './recover-unclosed-tags.js';
 import { wholeWithoutCloser } from '../../core/opener-shows.js';
 import { NO_CLOSING_TAG } from '../../parser/from-markdown.js';
+import { typedWords, wordsNotReadSentence, WORDS_NOT_READ_RULE } from '../../core/words-not-read.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
 import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts, isMetadataLine, enclosesItsBody } from '../lib/section-kinds.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
@@ -662,6 +663,8 @@ function readMarkdownRows(rows, run, places, file) {
     );
   }
   const tree = run.processor.parse(rows);
+  // Each block as typed, taken while its places are still the words' own: what stands beside the table is shown so.
+  const typed = new Map((tree.children ?? []).map((block) => [block, rows.slice(block.position?.start?.offset ?? 0, block.position?.end?.offset ?? 0)]));
   // The rows stand where the tag's words stand in the file (#524), before the tags in them are read.
   if (places) placeIn(tree.children, places);
   // Each cell's words are read by the one cell reader, as the reading reads a bare table's (#1077, #898).
@@ -670,7 +673,7 @@ function readMarkdownRows(rows, run, places, file) {
   // these rows, before it carries a cell that holds only words as its text (the document's own are said where the gate
   // starts).
   sayWarnings(tree, file);
-  return tree.children ?? [];
+  return { blocks: tree.children ?? [], typed };
 }
 
 // The in-document flags of a tagged table whose rows could not be read as one table. Plain
@@ -678,8 +681,8 @@ function readMarkdownRows(rows, run, places, file) {
 // quotes into something the author cannot type.
 const NO_MARKDOWN_TABLE =
   'no Markdown table found — a Markdown table needs a header row and, under it, a delimiter row of dashes';
-const CONTENT_BESIDE_ROWS =
-  'content beside the rows is not rendered — a <table md> holds one Markdown table (a caption comes first)';
+// What a <table md> reads instead of the words beside its rows (core/words-not-read.js).
+const TABLE_MD_READS_ONE_TABLE = 'A <table md> holds one Markdown table, and a caption comes first.';
 
 /**
  * The tagged spelling: `<table md>…</table>` (or the one-tag form). The node already holds
@@ -710,17 +713,19 @@ function taggedMarkdownTableCells(node, file, run) {
   // document; they are not loaded from a file or a store.
   if (node.kwargs?.src != null) return unread(MARKDOWN_TABLE_SRC, 'table:markdown-src');
 
-  const blocks = typeof node.content === 'string' ? readMarkdownRows(node.content, run, node.contentPlaces, file) : [];
+  const { blocks, typed } = typeof node.content === 'string' ? readMarkdownRows(node.content, run, node.contentPlaces, file) : { blocks: [] };
   const table = blocks.find((block) => block.type === 'table');
   if (!table) return unread(NO_MARKDOWN_TABLE, 'table:no-markdown-table');
 
   const hasHeaders = readBoolKwarg(node, 'headers', null, null, true);
   const cells = markdownTableCells(table, file, run, { hasHeaders });
   if (blocks.length === 1) return cells;
-  // The tag holds one Markdown table. Anything beside it (a prose paragraph, a second table,
-  // a <caption> child) is not rendered — and never silently: flagged and warned about.
-  file?.message?.(`<table ${MARKDOWN_TABLE_FORMAT}>: ${CONTENT_BESIDE_ROWS}.`, node, 'table:content-beside-rows');
-  return { ...cells, flags: [...(cells.flags ?? []), CONTENT_BESIDE_ROWS] };
+  // The tag holds one Markdown table. What stands beside it (a prose paragraph, a second table, a <caption> below the
+  // rows) is not read as the table's: it is shown as typed after the table, and the run says so, in the one sentence of
+  // words a tag does not read (principles.md, "Words a tag does not read are shown as typed"; reply 36-30).
+  node._wordsNotRead = typedWords(blocks.filter((block) => block !== table).map((block) => typed.get(block)).join('\n\n'));
+  file?.message?.(wordsNotReadSentence('table', TABLE_MD_READS_ONE_TABLE), node, `table:${WORDS_NOT_READ_RULE}`);
+  return cells;
 }
 
 // ─── Per-construct mapping ────────────────────────────────────────────────────

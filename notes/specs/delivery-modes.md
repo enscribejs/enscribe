@@ -629,8 +629,7 @@ instead of fetch) and forecloses the server.
   (inlined stays inlined, CDN stays CDN) and it self-renders when reopened; no re-build, no re-render. It
   writes via the **File System Access API** (Chromium/Edge — the reader picks the file, the one they opened
   or another; its handle is kept for the session, so later saves go to it without asking, until a save to it
-  fails) with a **download
-  fallback** everywhere else (Firefox/Safari — a fresh copy of the page); feature-detected, never
+  fails) with a **download fallback** everywhere else (Firefox/Safari — a fresh copy of the page); feature-detected, never
   hard-failing. Save is offered ONLY for the single-file vessel — a served/live document stays preview-only
   (there is no file to write back into) — and only when the page is editable. Save suggests the page's own
   file name (the last part of its address), so the reader replaces the file they opened; the document's

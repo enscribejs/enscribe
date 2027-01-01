@@ -4,6 +4,7 @@
 // self-executing files invoked directly by the package `test` script.)
 
 import { run as runConfigDiscovery } from './plugins/config-discovery.test.js';
+import { run as runSettingTwice } from './setting-twice.test.js';
 import { run as runDocType } from './plugins/doc-type.test.js';
 import { run as runArticleStructuring } from './plugins/article-structuring.test.js';
 import { run as runWebsiteStructuring } from './plugins/website-structuring.test.js';
@@ -11,6 +12,9 @@ import { run as runSectionNesting } from './plugins/section-nesting.test.js';
 import { run as runHeadingLevels } from './plugins/heading-levels.test.js';
 import { run as runContentModel } from './plugins/content-model.test.js';
 import { run as runVocabularyPlaces } from './vocabulary-places.test.js';
+import { run as runReaderStatesLine } from './reader-states-line.test.js';
+import { run as runReaderStatesLines } from './reader-states-lines.test.js';
+import { run as runReaderStatesPairs } from './reader-states-pairs.test.js';
 import { run as runListOneShape } from './list-one-shape.test.js';
 import { run as runNumbering } from './plugins/numbering.test.js';
 import { run as runXrefResolution } from './plugins/xref-resolution.test.js';
@@ -30,6 +34,7 @@ import { run as runKatexCss } from './katex-css.test.js';
 import { run as runCaseTransformGuard } from './case-transform-guard.test.js';
 import { run as runInterpretPlugin } from './interpret-plugin.test.js';
 import { run as runRegistry } from './lib/registry.test.js';
+import { run as runFirstStands } from './lib/first-stands.test.js';
 import { run as runWalkNormalize } from './lib/walk-normalize.test.js';
 import { run as runAstHelpers } from './lib/ast-helpers.test.js';
 import { run as runConfigSourceEdit } from './lib/config-source-edit.test.js';
@@ -82,6 +87,7 @@ import { run as runMinipageConfig } from './plugins/minipage-config.test.js';
 import { run as runBibliography } from './plugins/bibliography.test.js';
 import { run as runCiteHandler } from './handlers/cite.test.js';
 import { run as runNormalizeToCanonical } from './plugins/normalize-to-canonical.test.js';
+import { run as runUnknownSetting } from './plugins/unknown-setting.test.js';
 import { run as runRegistryDsl } from './dsl/registry.test.js';
 import { run as runCdnVersions } from './cdn-versions.test.js';
 import { run as runBundleLoad } from './bundle-load.test.js';
@@ -130,13 +136,16 @@ import { run as runMathEnvironments } from './math-environments.test.js';
 import { run as runIdPrefix } from './id-prefix.test.js';
 import { run as runHtmlNames } from './html-names.test.js';
 import { run as runShorthandExpansions } from './lib/shorthand-expansions.test.js';
+import { run as runSpellings } from './spellings.test.js';
 import { run as runHtmlTableCells } from './plugins/html-table-cells.test.js';
 import { run as runSmartTypography } from './smart-typography.test.js';
 import { run as runBrowserMemo } from './browser-memo.test.js';
 import { run as runMasterDocumentBrowser } from './master-document-browser.test.js';
 import { run as runInclude } from './include.test.js';
+import { run as runAuthoringDirectives } from './authoring-directives.test.js';
 import { run as runIncludeLoops } from './include-loops.test.js';
 import { run as runNamesWhereTheyStand } from './names-where-they-stand.test.js';
+import { run as runPartSettings } from './part-settings.test.js';
 import { run as runAssemblyReads } from './assembly-reads.test.js';
 import { run as runReadPage } from './read-page.test.js';
 import { run as runReadAgainPerText } from './read-again-per-text.test.js';
@@ -152,6 +161,7 @@ import { run as runRenderChapterParity } from './render-chapter-parity.test.js';
 import { run as runPageFromTree } from './page-from-tree.test.js';
 import { run as runPageFilesOnce } from './page-files-once.test.js';
 import { run as runPreviewsAcrossPages } from './previews-across-pages.test.js';
+import { run as runLinksOnTree } from './links-on-tree.test.js';
 import { run_tests as runMarginBookParity } from './margin-book-parity.test.js';
 import { run_tests as runMarginBookConsumption } from './margin-book-consumption.test.js';
 import { run as runSeparatePagesParity } from './separate-pages-parity.test.js';
@@ -221,6 +231,7 @@ import { run as runXrefName } from './xref-name.test.js';
 const suites = [
   ['plugins/doc-type',             runDocType],
   ['plugins/config-discovery',     runConfigDiscovery],
+  ['setting-twice',                runSettingTwice],   // a setting written twice: the first stands (master-document.md, §<config>)
   ['plugins/article-structuring',  runArticleStructuring],
   ['plugins/website-structuring',  runWebsiteStructuring],
   ['routing-invariant',            runRoutingInvariant],
@@ -231,6 +242,9 @@ const suites = [
   ['plugins/heading-levels',       runHeadingLevels],
   ['plugins/content-model',        runContentModel],
   ['vocabulary-places',            runVocabularyPlaces],
+  ['reader-states-line',           runReaderStatesLine],
+  ['reader-states-lines',          runReaderStatesLines],
+  ['reader-states-pairs',          runReaderStatesPairs],
   ['list-one-shape',               runListOneShape],
   ['plugins/numbering',            runNumbering],
   ['plugins/xref-resolution',       runXrefResolution],
@@ -258,7 +272,9 @@ const suites = [
   ['id-prefix',                    runIdPrefix],
   ['html-names',                   runHtmlNames],
   ['lib/shorthand-expansions',     runShorthandExpansions],
+  ['spellings',                    runSpellings],      // a row for every second spelling the vocabulary and the gate hold
   ['lib/registry',                 runRegistry],
+  ['lib/first-stands',             runFirstStands],
   ['lib/walk-normalize',           runWalkNormalize],
   ['lib/ast-helpers',              runAstHelpers],
   ['lib/config-source-edit',       runConfigSourceEdit],
@@ -313,6 +329,7 @@ const suites = [
   ['handlers/diagram-error',       runDiagramError],
   ['diagram-figure',               runDiagramFigure],   // #894: a diagram with a caption stands in a figure
   ['plugins/normalize-to-canonical', runNormalizeToCanonical],
+  ['plugins/unknown-setting',      runUnknownSetting],
   ['dsl/registry',                 runRegistryDsl],
   ['cdn-versions',                 runCdnVersions],
   ['bundle-load',                  runBundleLoad],
@@ -363,8 +380,10 @@ const suites = [
   ['browser-memo',                 runBrowserMemo],
   ['master-document-browser',      runMasterDocumentBrowser],
   ['include',                  runInclude],
+  ['authoring-directives',     runAuthoringDirectives],   // the table of directives: include and a website's footer (#1119)
   ['include-loops',            runIncludeLoops],
   ['names-where-they-stand',   runNamesWhereTheyStand],   // #968, #979, #972: a name is read from the folder of its file
+  ['part-settings',            runPartSettings],          // a part's own file keeps its settings (master-document.md, §`<config>`)
   ['assembly-reads',           runAssemblyReads],
   ['read-page',                runReadPage],      // one reading of a page, one loop (website.md, "One reading of a page")
   ['read-again-per-text',      runReadAgainPerText],   // each text read again where it is read (shorthand-syntax.md)
@@ -380,6 +399,7 @@ const suites = [
   ['page-from-tree',               runPageFromTree],
   ['page-files-once',              runPageFilesOnce],
   ['previews-across-pages',        runPreviewsAcrossPages],
+  ['links-on-tree',                runLinksOnTree],
   ['margin-book-parity',           runMarginBookParity],
   ['margin-book-consumption',      runMarginBookConsumption],
   ['separate-pages-parity',        runSeparatePagesParity],

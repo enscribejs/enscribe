@@ -6,7 +6,8 @@
 // surface must agree on, read from what each surface shows (its page) and says (its record, or a live page's console).
 // An aspect checks the sites that hold its subject. Step 1 (`site-footer-once`) adds the footer. Step 2
 // (`site-names-once`) adds each page's name, a book's chapter pages and what is said of a name, and the sites of the
-// design's rows 1 to 4 and 7 (#1124, #1125); steps 3 and 4 add theirs.
+// design's rows 1 to 4 and 7 (#1124, #1125); steps 3 and 4 add theirs. `site-settings-reach-pages` adds the website's
+// settings on a page: the main file's setting holds on a page that sets none, on every surface, its strict mode too.
 //
 // The surfaces, each made as an author makes it:
 //   - built: `enscribe build site.emd -o built --site-url … --one-file home`, its pages read as HTML;
@@ -71,17 +72,21 @@ const SITES = [
     shows: 'marker',
   },
   // Step 2: each page's name. `nav`: the menu's items after the site's own pages, each its file and label; `names`: the
-  // name each page's file must have on every surface; `nowhere`: names no page has; `named`: each sentence the built
-  // site and the live site say once, with its kind, about the page in `file`; `home`: words the home page adds;
-  // `xrefs`: a cross-reference from the home page, and the chapter page its target stands on.
+  // name each page's file must have on every surface; `nowhere`: names no page has; `shows`: words the live site shows at
+  // a name's route, where a page has it; `named`: each sentence the built site and the live site say once, with its kind,
+  // about the page in `file`; `home`: words the home page adds; `xrefs`: a cross-reference from the home page, and the
+  // chapter page its target stands on.
   {
+    // No name is kept from the pages (Ariel, 31 December, 20:08: "No need for not-found"; #1124 named it one way on both
+    // sites, `not-found-2`): a page titled "Not Found" has the name, and a name no page has shows the "page not found" view.
     name: 'a page titled "Not Found" (#1124)',
     files: { 'nf.emd': page('Not Found', 'A page of my own, about the birds we did not find.') },
     nav: [['nf.emd', 'Lost birds']],
-    names: { 'home.emd': 'home', 'nf.emd': 'not-found-2' },
-    nowhere: ['not-found'],
-    named: [{ file: 'nf.emd', kind: 'page-name:taken',
-      sentence: 'the site\'s "page not found" page has the name "not-found" already: this page is named "not-found-2". To choose another name, give it a <meta slug> or another title.' }],
+    names: { 'home.emd': 'home', 'nf.emd': 'not-found' },
+    nowhere: ['not-found-2'],
+    named: [],
+    // `shows`: the words the live site shows at a name's route, with no "page not found" view.
+    shows: { 'not-found': 'A page of my own, about the birds we did not find.' },
   },
   {
     name: 'a <meta slug> written another way',
@@ -136,14 +141,16 @@ const SITES = [
   },
   {
     // Its menu item has no label: the menu shows the page's name where a name is needed, its title (`shown`).
-    name: 'a page whose title an included file writes',
+    // A <title> an included file brings to the page's top stands outside its <meta>: it is no title (title.md, "A title
+    // is written in one place"), so the page is named, on both sites, as one with no title is.
+    name: 'a page whose included file writes a <title>, which is no title',
     files: {
       'inc.emd': '<include src="head.emd" />\n\nWords of a page whose title stands in another file.\n',
       'head.emd': '<title | Brought In>\n',
     },
     nav: [['inc.emd', null]],
-    names: { 'home.emd': 'home', 'inc.emd': 'brought-in' },
-    shown: { 'inc.emd': 'Brought In' },
+    names: { 'home.emd': 'home', 'inc.emd': 'inc' },
+    shown: { 'inc.emd': 'inc' },
     nowhere: [],
     named: [],
   },
@@ -229,11 +236,39 @@ const SITES = [
     // A one-file copy of the book's page names its chapters as the site does.
     copies: [{ name: 'a-thesis', file: 'thesis.emd', chapters: ['thesis-2'] }],
   },
+  // A website's main file's settings reach its pages (master-document.md, "A website's settings reach its pages"): the
+  // home page's section is numbered by the main file's `+number-sections` on every surface (`numbers`), and a reference
+  // to a section on another page, which the site's first pass numbers, says its number (`xrefWords`).
+  {
+    name: "a website's main file that numbers its pages' sections",
+    config: '+number-sections',
+    files: { 'far.emd': page('Far', '<section #sec:far | A far part>\n\nWords of the far part.') },
+    nav: [['far.emd', 'Far']],
+    names: { 'home.emd': 'home', 'far.emd': 'far' },
+    nowhere: [],
+    named: [],
+    home: '<section #sec:home | A part>\n\nSee <xref @sec:far>.',
+    numbers: ['1'],
+    xrefWords: { 'sec:far': 'section 1' },
+  },
+  // Its strict mode too: each surface reads the home page in the main file's `sigil` mode, so `*plain*` shows as written
+  // (`starred`).
+  {
+    name: "a website's main file in sigil mode",
+    config: 'strict-mode=sigil',
+    files: {},
+    nav: [],
+    names: { 'home.emd': 'home' },
+    nowhere: [],
+    named: [],
+    home: 'A *plain* word.',
+    starred: true,
+  },
 ];
 
 /** Write a site in a folder of its own (`site/`, so a name with `../` has a place outside it); its main file's path. The
- *  home page holds a link to each name of the row, and the row's own words; the menu lists the site's own pages, then the
- *  row's; the footer is written where the row has one. */
+ *  home page holds a link to each name of the row, and the row's own words; the main file holds the row's settings, and
+ *  its menu lists the site's own pages, then the row's; the footer is written where the row has one. */
 function writeSite(site) {
   const top = mkdtempSync(join(tmpdir(), 'enscribe-one-site-'));
   const dir = join(top, 'site');
@@ -250,6 +285,7 @@ function writeSite(site) {
   mkdirSync(join(dir, 'deep'));
   writeFileSync(join(dir, 'deep', 'index.emd'), page('Deep', 'A page in a folder.'));
   writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n'
+    + (site.config ? `<config ${site.config} />\n\n` : '')
     + '<nav>\n<item src="home.emd" +homepage | Home>\n<item src="second.emd" | Second>\n<item src="deep" | Deep>\n'
     + (site.nav ?? []).map(([src, label]) => (label == null ? `<item src="${src}" />\n` : `<item src="${src}" | ${label}>\n`)).join('')
     + (site.navText ?? '') + '</nav>\n'
@@ -307,6 +343,10 @@ const nameLinks = (doc, names, leadsTo) => Object.fromEntries(names.map((name) =
   return [name, !a ? 'missing' : !a.getAttribute('href') || a.classList.contains('xref-error') ? null : leadsTo(a.getAttribute('href'))];
 }));
 /** The words of each cross-reference of a page, by its target, as written (a blank link's are no-break spaces). */
+/** The numbers of the sections a page shows, in order. */
+const sectionNumbersOf = (doc) => [...doc.querySelectorAll('section-number')].map((n) => n.textContent);
+/** Whether a page shows `*plain*` as written, with no italics: read with no Markdown. */
+const starredOf = (doc) => doc.body.textContent.includes('*plain*') && ![...doc.querySelectorAll('i, em')].some((n) => n.textContent === 'plain');
 const xrefWordsOf = (doc, targets) => Object.fromEntries(targets.map((t) => [t, doc.querySelector(`a[href$="#${t}"]`)?.textContent ?? null]));
 /** Where each cross-reference of a page leads, read by `leadsTo`. */
 const xrefLinks = (doc, targets, leadsTo) => Object.fromEntries(targets.map((t) => {
@@ -424,6 +464,7 @@ async function surfaces(site) {
   Object.assign(out['built index.html'], {
     // The home page's record, the messages it carries (delivery-modes.md, channel 3), its `<` as the payload writes it.
     recap: (builtHome.querySelector('script[data-enscribe-diagnostics]')?.textContent ?? '').replace(/\\u003c/g, '<'),
+    numbers: sectionNumbersOf(builtHome), starred: starredOf(builtHome),
     words: xrefWordsOf(builtHome, worded),
     names: nameLinks(builtHome, names, (href) => builtFileOf(href).file),
     // The file each menu entry leads to, by its words.
@@ -444,7 +485,8 @@ async function surfaces(site) {
       await mountLiveDocument('#root', source, { masterName: 'home.emd', files: json('enscribe-files'), site: json('enscribe-site') });
       const doc = dom.window.document;
       out.copy = { shows: footerShown(doc, copyPageOf, (src) => /^data:/.test(src)), said: said.join('\n'),
-        names: nameLinks(doc, names, (href) => publishedFileOf(href).file), xrefs: xrefLinks(doc, targets, publishedFileOf), words: xrefWordsOf(doc, worded) };
+        names: nameLinks(doc, names, (href) => publishedFileOf(href).file), xrefs: xrefLinks(doc, targets, publishedFileOf), words: xrefWordsOf(doc, worded),
+        numbers: sectionNumbersOf(doc), starred: starredOf(doc) };
     } finally { restore(); }
   }
 
@@ -485,13 +527,25 @@ async function surfaces(site) {
       names: nameLinks(doc, names, (href) => routeOf(href).get('page')),
       xrefs: xrefLinks(doc, targets, liveLeadsTo),
       words: xrefWordsOf(doc, worded),
+      numbers: sectionNumbersOf(doc), starred: starredOf(doc),
       // The route of each menu entry, by its label.
       menu: Object.fromEntries([...doc.querySelectorAll('a[href^="?page="]')].map((a) => [a.textContent.trim(), a.getAttribute('href')])),
     }));
     out.live = { ...got, said, visits: {} };
-    // A name no page has shows the site's "page not found" view at its route; a cross-reference's route shows its target.
+    // A name no page has shows the site's "page not found" view at its route, in its words; a cross-reference's route
+    // shows its target.
+    // The view's words, then its tab (every site here is titled "A site").
+    const viewWords = (doc) => {
+      const view = doc.querySelector('.enscribe-website-notfound');
+      if (!view) return null;
+      return `${[...view.querySelectorAll('p')].map((p) => p.textContent.replace(/\s+/g, ' ').trim()).join(' ')} | tab: ${doc.title}`;
+    };
     for (const name of site.nowhere ?? []) {
-      out.live.visits[`?page=${name}`] = (await mountAt(`?page=${encodeURIComponent(name)}`, (doc) => doc.querySelector('.enscribe-website-notfound') != null)).got;
+      out.live.visits[`?page=${name}`] = (await mountAt(`?page=${encodeURIComponent(name)}`, viewWords)).got;
+    }
+    for (const name of Object.keys(site.shows ?? {})) {
+      out.live.visits[`?page=${name}`] = (await mountAt(`?page=${encodeURIComponent(name)}`, (doc) => ({
+        view: viewWords(doc), words: doc.body.textContent.replace(/\s+/g, ' ') }))).got;
     }
     for (const [t, x] of Object.entries(out.live.xrefs)) {
       if (!x) continue;
@@ -561,7 +615,16 @@ const ASPECTS = [
         for (const [surface, to] of Object.entries({ ...leads, live: got.live.names })) {
           if (to[name] !== null) faults.push(`${surface}: <a ${name}> leads to ${JSON.stringify(to[name])}, where no page has that name`);
         }
-        if (got.live.visits[`?page=${name}`] !== true) faults.push(`live: ?page=${name} does not show the site's "page not found" view`);
+        const view = `Page not found: ${name}. Go to the home page | tab: Page not found — A site`;
+        if (got.live.visits[`?page=${name}`] !== view) {
+          faults.push(`live: ?page=${name} shows ${JSON.stringify(got.live.visits[`?page=${name}`])}, not the site's "page not found" view, ${JSON.stringify(view)}`);
+        }
+      }
+      for (const [name, words] of Object.entries(site.shows ?? {})) {
+        const at = got.live.visits[`?page=${name}`];
+        if (at?.view != null || !at?.words.includes(words)) {
+          faults.push(`live: ?page=${name} does not show its page (${JSON.stringify(words)}): ${JSON.stringify(at)?.slice(0, 200)}`);
+        }
       }
       return faults;
     },
@@ -663,6 +726,17 @@ const ASPECTS = [
       if (navs && !rails(built.bookNavs)) faults.push('the built page shows no rail');
       for (const [surface, seen] of [['built', built.bookTab], ['live', got.live.bookTab]]) if (seen !== tab) faults.push(`${surface}'s tab says ${JSON.stringify(seen)}, not ${JSON.stringify(tab)}`);
       if (got.live.missingTab !== 'Page not found — A site') faults.push(`live, at a chapter the book does not have, the tab says ${JSON.stringify(got.live.missingTab)}, not "Page not found — A site"`);
+      return faults;
+    },
+  },
+  {
+    name: "the website's settings on a page",
+    check(site, got) {
+      const faults = [];
+      for (const [surface, seen] of [['built', got['built index.html']], ['copy', got.copy], ['live', got.live]]) {
+        if (site.numbers && JSON.stringify(seen.numbers) !== JSON.stringify(site.numbers)) faults.push(`${surface}: the home page's sections are numbered ${JSON.stringify(seen.numbers)}, not ${JSON.stringify(site.numbers)}`);
+        if (site.starred && !seen.starred) faults.push(`${surface}: the home page is not read in the website's strict mode: *plain* is not shown as written`);
+      }
       return faults;
     },
   },

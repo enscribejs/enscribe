@@ -75,7 +75,7 @@ export async function run() {
     console.log('PASS: #133 — inline <library> + <library src> merge into one registry');
   }
 
-  // ── key collision → deterministic last-wins, said in the run, no block on the page (reply 40-113, Q6) ──
+  // ── a key defined again → the first stands, said in the run, no block on the page (reply 40-117) ──
   {
     const dupA2 = '@article{KeyA, title={Title A SECOND}, author={Zed}, year={2099}, journal={J}}';
     const src =
@@ -84,9 +84,9 @@ export async function run() {
     const file = buildEnscribePipeline().processSync({ value: src, data: { [ENSCRIBE_LOADED_SOURCES]: { 'https://x/dup.bib': { content: dupA2 } } } });
     const out = String(file);
     assert.ok(!out.includes('enscribe-library-error'), 'the collision shows no block on the page');
-    assert.equal(file.messages.filter((m) => /duplicate citation key "KeyA" across <library> sources/.test(m.reason)).length, 1, 'the run says it once');
-    assert.ok(out.includes('Title A SECOND'), 'collision is deterministic last-wins');
-    console.log('PASS: #133 — duplicate key across sources → last-wins, said in the run, no block on the page');
+    assert.equal(file.messages.filter((m) => /^duplicate citation key "KeyA" in another <library> — first declared at /.test(m.reason)).length, 1, 'the run says it once');
+    assert.ok(out.includes('Title A') && !out.includes('Title A SECOND'), 'the first definition stands');
+    console.log('PASS: #133 — a key defined again in another source → the first stands, said in the run, no block on the page');
   }
 
   // ── unreachable / load error → visible inline error; document still renders ──
@@ -99,12 +99,15 @@ export async function run() {
     console.log('PASS: #133 — unreachable source → visible inline error; document still renders');
   }
 
-  // ── <library> inside <config> → visible flag ────────────────────────────────
+  // ── <library> inside <config> → not read; the warning says where a library stands ─────────────
+  // A <config> does not hold a <library>, so the reader does not read it as one (shorthand-syntax.md, "What each place
+  // reads"); a <config> shows none of its words, so the warning says it.
   {
-    const out = html(`<config>\n<library | ${BIB_A}>\n</config>\n\nBody.`);
-    assert.ok(out.includes('enscribe-library-error') && out.includes('not allowed inside'), '<library> inside <config> is flagged visibly');
-    assert.ok(out.includes('inside a &#x3C;data> block'), 'the flag says where a library belongs');
-    console.log('PASS: #133 — <library> inside <config> → visible flag');
+    const file = buildEnscribePipeline({ embedResources: false }).processSync(`<config>\n<library | ${BIB_A}>\n</config>\n\nBody.`);
+    assert.ok(!String(file).includes('enscribe-library-error'), 'no library is loaded or flagged as one');
+    assert.deepEqual(file.messages.filter((m) => m.ruleId === 'not-read').map((m) => m.reason),
+      ['library — not read inside <config>; shown as typed. A <library> stands only in a <data>.'], 'the warning says where a library stands');
+    console.log('PASS: #133 — <library> inside <config> → not read, and the warning says where it stands');
   }
 
   // ── #410: a bare body <library> is NOT loaded → visible flag + cite-count hint ──

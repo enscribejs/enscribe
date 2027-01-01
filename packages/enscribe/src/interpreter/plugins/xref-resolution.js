@@ -38,7 +38,7 @@ import { ensureRegistry } from '../../core/registry.js';
 import { walkReplace } from '../../core/walkers/walk-replace.js';
 import { parseColonId } from '../../core/colon-id.js';
 import { DEFAULT_PREFIXES } from '../../core/xref-prefixes.js';
-import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
+import { settingAt } from '../lib/config-helpers.js';
 import { formatScopedNumber } from '../lib/scoped-number.js';
 
 /**
@@ -84,7 +84,7 @@ const DEFAULT_FORMAT = FORMAT_KWARG.default;
  * @param {Function} numberText - how the number is written (the render's: formatScopedNumber); a
  *   writer that prints the number itself passes a placeholder (referenceAroundNumber)
  */
-function computeXrefText(id, entry, config, format, numberText = formatScopedNumber) {
+function computeXrefText(id, entry, file, format, numberText = formatScopedNumber) {
   if (entry.number === null) {
     // Target exists but is unnumbered. A target with a name shows what it is called ("see Methods", "see The cup"):
     // a heading's title, an exhibit's title, a statement's name, a glossary entry's term, which numbering.js keeps on
@@ -94,7 +94,7 @@ function computeXrefText(id, entry, config, format, numberText = formatScopedNum
     return entry.data?.title || '';
   }
 
-  const prefixWord = kindWord(id, config);
+  const prefixWord = kindWord(id, file);
 
   // Phase 4 slice 4a (2026-05-29): chapter-prefix path rendering. When
   // the target entry's data.scope is present (set by the numbering
@@ -115,14 +115,14 @@ function computeXrefText(id, entry, config, format, numberText = formatScopedNum
 
 /** The word a reference prints for its target's kind, from the id's prefix: the document's (`xref-prefix-{prefix}`),
  *  else the dictionary's (DEFAULT_PREFIXES); null for a prefix with none. */
-function kindWord(id, config) {
+function kindWord(id, file) {
   const prefix = parseColonId(id)?.prefix ?? null;
-  return (prefix && config?.get(`xref-prefix-${prefix}`)) || (prefix && DEFAULT_PREFIXES[prefix]) || null;
+  return (prefix && settingAt(file, `xref-prefix-${prefix}`)) || (prefix && DEFAULT_PREFIXES[prefix]) || null;
 }
 
 /** What a listener hears for a reference with no words (#843): the word of its target's kind, as a numbered reference
  *  to that kind prints it ("equation"), else the id. */
-const spokenName = (id, config) => kindWord(id, config) ?? id;
+const spokenName = (id, file) => kindWord(id, file) ?? id;
 
 /** The `format` a <xref> asks for when it is an accepted value, else null (the default text applies). */
 function acceptedFormat(node) {
@@ -132,15 +132,15 @@ function acceptedFormat(node) {
 
 /**
  * The words a <xref> prints, as the render prints them: its target found in `registry` (the render
- * run's), the word from `config` (its <config>), and its `format` when that is accepted. Null when it
+ * run's), the word the run's file sets for its kind (`xref-prefix-…`, settingAt), and its `format` when that is accepted. Null when it
  * names no id, or an id the registry does not hold. The Pandoc export (#536) writes a reference as a
  * link holding these words (notes/specs/interchange.md, "Export through Pandoc's tree"); the render
  * makes them below, from the same computeXrefText.
  */
-export function referenceText(node, registry, config) {
+export function referenceText(node, registry, file) {
   const targetId = node.atRefs?.[0] ?? null;
   const entry = targetId ? registry.findByLabel(targetId) : null;
-  return entry ? computeXrefText(targetId, entry, config, acceptedFormat(node)) : null;
+  return entry ? computeXrefText(targetId, entry, file, acceptedFormat(node)) : null;
 }
 
 /**
@@ -149,12 +149,12 @@ export function referenceText(node, registry, config) {
  * number, then `after`, composed by the one composer (computeXrefText). Null where the target is not
  * found, or the render prints no number for it (its words are referenceText's).
  */
-export function referenceAroundNumber(node, registry, config) {
+export function referenceAroundNumber(node, registry, file) {
   const targetId = node.atRefs?.[0] ?? null;
   const entry = targetId ? registry.findByLabel(targetId) : null;
   if (!entry || entry.number === null) return null;
   const place = '\u0000';
-  const [before, after = ''] = computeXrefText(targetId, entry, config, acceptedFormat(node), () => place).split(place);
+  const [before, after = ''] = computeXrefText(targetId, entry, file, acceptedFormat(node), () => place).split(place);
   return { before, after };
 }
 
@@ -166,8 +166,8 @@ function ownWords(node) {
   return Array.isArray(node?.content) && node.content.length > 0 ? node.content : null;
 }
 
-function makeXrefMarker(targetId, entry, config, srcNode, format) {
-  const text = computeXrefText(targetId, entry, config, format);
+function makeXrefMarker(targetId, entry, file, srcNode, format) {
+  const text = computeXrefText(targetId, entry, file, format);
   const own = ownWords(srcNode);
   return makeInternalMarker('__xref-marker', {
     // The words the reference prints, decided here and nowhere else: the words the author gave it, kept as they were
@@ -177,7 +177,7 @@ function makeXrefMarker(targetId, entry, config, srcNode, format) {
     kwargs: {
       targetId,
       // A reference with no words names its link for a listener (#843): the page writes it as `aria-label`.
-      ...(own || text ? {} : { spokenName: spokenName(targetId, config) }),
+      ...(own || text ? {} : { spokenName: spokenName(targetId, file) }),
       // The made text, for the readers that do not read the words yet (the JATS and Pandoc exports, #961).
       text,
       // Author kwargs flow through to data-attributes on the rendered anchor
@@ -216,7 +216,6 @@ function makeXrefError(targetId) {
 export function enscribeXrefResolution() {
   return (tree, file) => {
     const registry = ensureRegistry(file);
-    const config = file?.data?.[ENSCRIBE_CONFIG];
 
     // #540 / #401 warned default: an accepted `format` value is returned as is; any other
     // value (a typo, a reserved name) gets one warning that names the kwarg, the value and the
@@ -255,7 +254,7 @@ export function enscribeXrefResolution() {
         return [makeXrefError(targetId)];
       }
 
-      const marker = makeXrefMarker(targetId, entry, config, node, format);
+      const marker = makeXrefMarker(targetId, entry, file, node, format);
       if (format === 'number' && entry.number === null && !ownWords(node)) {
         // The author asked for a number and the target has none: it prints what <xref> prints
         // without a format (its title, else nothing: a blank link, #843). A working link, so no flag

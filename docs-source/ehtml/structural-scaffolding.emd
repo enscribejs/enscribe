@@ -4,7 +4,7 @@ The document’s skeleton — containers, regions, sections, the website page-se
 
 <## Specification ##>
 
-<`category`> <`document-containers`> · eHTML <`<article>`> · JATS <`article`> (maps) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`document-containers`> · eHTML <`<article>`> · JATS <`article`> (maps) · <`content`> <`empty`> → <`<document>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -54,31 +54,6 @@ promoted to \<article-title\>; \<meta\> itself survives inside
 \<article-front\>.>
 
 <``` #code:eh-article-2 enscribe |
-<article | The Effect of Elephants on Climate>
-<meta>
-  <author | Jane Goodall>
-</meta>
-
-<section | Introduction>
-The paper begins here.
-```>
-
-<minipage #mp:eh-article-2 -numbered>
-<article | The Effect of Elephants on Climate>
-<meta>
-  <author | Jane Goodall>
-</meta>
-
-<section | Introduction>
-The paper begins here.
-</minipage>
-
-<i | Explicit-form escape hatch: \<article | Title\>. The structural plugin
-respects the explicit wrapper. Pipe content from \<article\> becomes
-\<article-title\>, placed as the first child of \<meta\> (creating
-\<meta\> if absent, or appending if present).>
-
-<``` #code:eh-article-3 enscribe |
 <section | Introduction>
 The introduction.
 
@@ -86,7 +61,7 @@ The introduction.
 The conclusion.
 ```>
 
-<minipage #mp:eh-article-3 -numbered>
+<minipage #mp:eh-article-2 -numbered>
 <section | Introduction>
 The introduction.
 
@@ -138,7 +113,7 @@ In HTML: an author does not write it. Enscribe makes it.
 
 <## Specification ##>
 
-<`category`> <`document-containers`> · eHTML <`<book>`> · JATS <`book`> (maps) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`document-containers`> · eHTML <`<book>`> · JATS <`book`> (maps) · <`content`> <`empty`> → <`<document>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -240,6 +215,7 @@ In HTML: an author does not write it. Enscribe makes it.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
+| `src` | kwarg |  | The file that holds the part's words, read into the document where the tag stands (master-document.md). |
 | `type` | kwarg | `chapter` `part` `appendix` `preface` `foreword` `introduction` `conclusion` `glossary` `dedication` `afterword` `colophon` `bibliography` `other` | The kind of part, such as a chapter or an appendix; writing `<chapter>`, `<appendix>` and the like sets it. |
 | `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the part's numbers do not change with it. |
 | `note-position` | kwarg | `bottom` `margin` | Not read on this tag: `<config note-position=margin />` puts the notes in the margin. |
@@ -379,7 +355,7 @@ In HTML: <`<emd-item>`>. Its flags and settings are attributes of the same names
 
 <## Specification ##>
 
-<`category`> <`navigation`> · eHTML <`<nav>`> · JATS <i | (does not translate)> · <`content`> <`empty`> → <`<children>`>
+<`category`> <`navigation`> · eHTML <`<nav>`> · JATS <i | (does not translate)> · <`content`> <`empty`> → <`<pages>`>
 
 <i | No kwargs or boolean flags.>
 
@@ -391,7 +367,7 @@ In HTML: <`<emd-nav>`>.
 
 <## Specification ##>
 
-<`category`> <`navigation`> · eHTML <`<nav-group>`> · JATS <i | (does not translate)> · <`content`> <`empty`> → <`<children>`>
+<`category`> <`navigation`> · eHTML <`<nav-group>`> · JATS <i | (does not translate)> · <`content`> <`empty`> → <`<pages>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -412,6 +388,7 @@ In HTML: <`<emd-nav-group>`>. Its settings are attributes of the same names.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
+| `src` | kwarg |  | The file that holds the part's words, read into the document where the tag stands (master-document.md). |
 | `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` | The section's role in the paper, which the JATS export writes as the section's type. |
 | `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the section's numbers do not change with it. |
 | `+listed` / `-listed` | flag | default on | Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown. |
@@ -477,6 +454,7 @@ Sub-section content.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
+| `src` | kwarg |  | The file that holds the part's words, read into the document where the tag stands (master-document.md). |
 | `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` | The section's role in the paper, which the JATS export writes as the section's type. |
 | `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the section's numbers do not change with it. |
 | `+listed` / `-listed` | flag | default on | Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown. |
@@ -532,6 +510,7 @@ Sub-section content.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
+| `src` | kwarg |  | The file that holds the part's words, read into the document where the tag stands (master-document.md). |
 | `sec-type` | kwarg | `intro` `methods` `results` `discussion` `conclusion` `supplementary` `materials` `references` `other` | The section's role in the paper, which the JATS export writes as the section's type. |
 | `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` | Not used yet: the section's numbers do not change with it. |
 | `+listed` / `-listed` | flag | default on | Whether this section appears in the contents; `-listed` leaves it out whatever the `toc-depth`, and the section is still shown. |

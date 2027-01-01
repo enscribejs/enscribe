@@ -6,7 +6,7 @@
 // (live-book.js), AND the compiler's single-scroll interface (index.js injectToc → lib/toc.js
 // applyBookToc). It used to live in master-document/book-scaffold.js, but book-scaffold imports from
 // interpreter/lib/toc.js — so the compiler importing it from there would be a cycle. It lives at the
-// interpreter/lib layer (its deps — readConfigBool, ENSCRIBE_CONFIG, readWide — live here too), and
+// interpreter/lib layer (its dep — the one reader of settings, settingAt — lives here too), and
 // book-scaffold RE-EXPORTS it so publish-pages/live-book keep their existing imports unchanged.
 //
 // One reader, three surfaces: a book-nav key added here (or its default) reaches every book shape at
@@ -15,17 +15,15 @@
 //
 // Authority: notes/specs/book-navigation.md.
 
-import { readConfigBool } from './config-helpers.js';
-import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
-import { readWide } from './page-layout.js';
+import { readSettingBool, settingAt } from './config-helpers.js';
 
 const SPLIT_BY_VALUES = new Set(['chapter', 'section', 'none']);
 // #459 part 1: the two nav-placement enums. A bad value never reaches here: config discovery warns
 // and leaves it out of the map (#529), so the default side applies; the default sides
 // (rail left, on-this-page right) reproduce today's layout, so a book that sets neither is byte-stable.
 const NAV_SIDE_VALUES = new Set(['left', 'right']);
-const readNavSide = (configMap, key, dflt) => {
-  const v = configMap?.get(key) ?? dflt;
+const readNavSide = (file, key, dflt) => {
+  const v = settingAt(file, key) ?? dflt;
   return NAV_SIDE_VALUES.has(v) ? v : dflt;
 };
 
@@ -34,7 +32,7 @@ const readNavSide = (configMap, key, dflt) => {
  * config-discovery in the shared pipeline). Returns the plain object both the static and live book
  * renderers gate their chrome on. Only split-by=chapter is built; section is accepted but deferred.
  *
- * @param {object} file - the VFile carrying file.data[ENSCRIBE_CONFIG]
+ * @param {object} file - the run's file, whose settings the one reader reads (settingAt)
  * @param {object} [o]
  * @param {boolean} [o.paginated=true] - whether the CONSUMING surface paginates the book into pages/
  *   routes. The separate-pages and live surfaces do (default), so a deferred split-by=section|none
@@ -46,12 +44,10 @@ const readNavSide = (configMap, key, dflt) => {
  *           onThisPageSide:string, combined:boolean, wide:boolean, splitBy:string}}
  */
 export function resolveBookNavConfig(file, { paginated = true } = {}) {
-  const configMap = file?.data?.[ENSCRIBE_CONFIG] ?? null;
-
-  const depthRaw = parseInt(configMap?.get('chapter-nav-depth'), 10);
+  const depthRaw = parseInt(settingAt(file, 'chapter-nav-depth'), 10);
   const chapterNavDepth = Number.isFinite(depthRaw) && depthRaw >= 1 ? depthRaw : 1;
 
-  let splitBy = configMap?.get('split-by') ?? 'chapter';
+  let splitBy = settingAt(file, 'split-by') ?? 'chapter';
   if (!SPLIT_BY_VALUES.has(splitBy)) splitBy = 'chapter';
   if (paginated && splitBy !== 'chapter' && typeof file?.message === 'function') {
     // #454: split-by=none IS built — it is exactly what `build --single-page` renders (the whole book
@@ -68,19 +64,19 @@ export function resolveBookNavConfig(file, { paginated = true } = {}) {
   }
 
   return {
-    chapterNav:     readConfigBool(configMap, 'chapter-nav', true),
+    chapterNav:     readSettingBool(file, 'chapter-nav', null, true),
     chapterNavDepth,
-    chapterNavSide: readNavSide(configMap, 'chapter-nav-side', 'left'),   // #459 part 1
-    pageNavigation: readConfigBool(configMap, 'page-navigation', true),
-    cover:          readConfigBool(configMap, 'cover', true),
-    backToTop:      readConfigBool(configMap, 'back-to-top', false),
-    onThisPage:     readConfigBool(configMap, 'on-this-page', true),
-    onThisPageSide: readNavSide(configMap, 'on-this-page-side', 'right'),   // #459 part 1
-    combined:       readConfigBool(configMap, 'combined-nav', false),   // #459 part 2
+    chapterNavSide: readNavSide(file, 'chapter-nav-side', 'left'),   // #459 part 1
+    pageNavigation: readSettingBool(file, 'page-navigation', null, true),
+    cover:          readSettingBool(file, 'cover', null, true),
+    backToTop:      readSettingBool(file, 'back-to-top', null, false),
+    onThisPage:     readSettingBool(file, 'on-this-page', null, true),
+    onThisPageSide: readNavSide(file, 'on-this-page-side', 'right'),   // #459 part 1
+    combined:       readSettingBool(file, 'combined-nav', null, false),   // #459 part 2
     // The book's text also takes each margin no list and no note uses, on every page (page-columns.md, "The text's
     // width"). Not navigation, but the book's page composer reads its settings here, as it reads the lists' sides. The
     // book's main file says it, else the website the book is a page of.
-    wide:           readWide(file),
+    wide:           readSettingBool(file, 'wide', null, false),   // on a page of a website, its website's too
     splitBy,
   };
 }

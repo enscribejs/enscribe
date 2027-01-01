@@ -68,9 +68,10 @@ accepted in reply 70 to session 42). A read:
    messages are its page's, said once (#1082, #1104). The run writes the main file's name into its places,
    so a message about it names the main file at its line (#974; `master-document.md`, "Each place says its
    file");
-4. runs the page once, with the data it is given before the run: none in Phase 1; in Phase 2 the
+4. runs the page once, with the data it is given before the run: in Phase 2 the
    read-through seed, the page-link resolver, the site's places and the places the site's links name
-   on the page (#915), its look, the page's place, and the files the command fetched;
+   on the page (#915), the page's place, and the files the command fetched; in both, the website's main file's
+   settings (`master-document.md`, "A website's settings reach its pages");
 5. tells its reader what the run asked for and did not have. A Phase 1 read, given no file the command
    fetched, tells it nothing: the page's Phase 2 read asks for the file, reads it and notes it.
 
@@ -156,26 +157,27 @@ page supplies *what* it is. The slug is the first of these that yields a non-emp
 
 with two last resorts when none of the above applies: the `src` filename stem, then the literal
 `page`. This is the order of every name where a name is needed (`title.md`, "Names where they are needed"): the
-`<meta slug>` is the author's words for this place, then the page's title, its menu entry's words, its file's name and
+`<meta slug>` is the author's words for this place, then the page's title, its label in the menu, its file's name and
 one fixed word.
 
 **A page is named from its run.** Both sites read every page once, in the first phase, before they name any page
 (§The composition model). The fixed name and the title are those the run's title-block step records
 (`file.data.enscribeSlug`, `file.data.enscribeTitle`; `pipeline-contract.md`, row 1.6), read by where they stand: a
 `<meta slug=…>` shown in a code block or a code span is the page's words, not its name, and a figure's or a box's
-title is not the page's (#1117, #1118). A run follows an include at the top and reads on past a tag left open, so a
-page's name follows the title the page shows, as its tab does. Then one function, `settlePageNames`
+title is not the page's (#1117, #1118). A run reads on past a tag left open, so a page's name follows the title the
+page shows, as its tab does; a `<title>` an include brings to the page's top stands outside its `<meta>`, and is no title
+(`title.md`, "A title is written in one place"). Then one function, `settlePageNames`
 (`master-document/live-website.js`), names every page in the menu's order, for the built site and the live site
 alike, and asks `nameWhereNeeded` for each name; the first phase then keeps what each run holds under those names. A
-page written in the menu, and a page that cannot be read, is named by its menu entry's words: it has no run that gives a name. No
+page written in the menu, and a page that cannot be read, is named by its label: it has no run that gives a name. No
 page is read a second time for its name (before, each site lifted each page's file once more to name it).
 
-**The name `not-found` is the site's.** No page takes the name `not-found`, on either site: a page that would take it,
-from its title or its menu entry's words, is named `not-found-2`, and the site says so. So a live reader who types
-`?page=not-found` sees the live router's "page not found" view, as for any name no page has (before, the live site gave
-the name to the page, and `<a not-found>` led to it live and nowhere on the built site; #1124). The name was kept because
-the built site wrote its "page not found" page at it. It writes none now: it wrote one only for a link to a place whose
-page was not the site's, a rule taken out on 31 December ("One link layer, every surface", below).
+**A page may have the name `not-found`.** No name is kept from the pages (Ariel, 31 December 2026, 20:08: "No need for
+not-found"). A page titled "Not Found", or labelled so in the menu, is named `not-found`, as any page is named from its
+title or its label, on both sites. The live router shows its "page not found" view for an address no page has, whatever
+the name, and the built site writes no page for it. Before, the name was kept for that view, and such a page was named
+`not-found-2` on both sites (#1124). The name was kept first because the built site wrote its "page not found" page at
+it; it writes none now ("One link layer, every surface", below).
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
 do"): the words in lower case, the letters and digits of every script kept (a vowel sign or an accent belongs to its
@@ -204,7 +206,7 @@ book's chapter page, a website's page named from its `<meta>` title or its menu 
 the reader sees the name, in the save picker or on the downloaded file, and can rename it.
 Two pages' names alike once cut take `-2`, `-3`, as two pages of one title do. The run says each name it cut, once, with the name it wrote (a live view, in
 the browser's console), and how to choose another: a shorter title, a `<meta slug>` for a page's own file, or a
-shorter menu entry's words for a page written in the menu. A name the author gives, a `<meta slug>`, an id or a file's own name, is not cut:
+shorter label for a page written in the menu. A name the author gives, a `<meta slug>`, an id or a file's own name, is not cut:
 if it is too long for a file, the run says so and stops. A heading's address stays whole, as Pandoc's and Quarto's do,
 since an address is no file (`toc-and-numbering.md`, "A heading's address"). lwarp, the one tool measured that names a
 page after its title, cuts at 80 characters; Pandoc's chunked HTML and tex4ht stop.
@@ -233,10 +235,10 @@ the menu, one that cannot be read) by its item's line in the main file, and says
 
 | The fact | The sentence | Its kind |
 |---|---|---|
-| a name another page has already | `the page "a.emd" has the name "same-title" already: this page is named "same-title-2". To choose another name, give it a <meta slug> or another title.` (a page named by its menu entry's words: `give it another label in the menu`; the name `not-found`: `the site's "page not found" page has …`) | `page-name:taken` |
+| a name another page has already | `the page "a.emd" has the name "same-title" already: this page is named "same-title-2". To choose another name, give it a <meta slug> or another title.` (a page named by its label: `give it another label in the menu`) | `page-name:taken` |
 | a `<meta slug>` another page has already | `the page "a.emd" has the name "same" already: a <meta slug> is never changed, so a link to "same" leads to this page alone. To choose another name, change its <meta slug>.` | `page-name:taken` |
 | a `<meta slug>` written another way | `its <meta slug="Foo_Bar"> gives the name "foo-bar": a name keeps lower-case letters and digits, with a hyphen between words. Link to the page as <a foo-bar>.` | `page-name:written` |
-| a title too long for a name | `"<its first 40 letters>…" is too long for a name: its page is named "<the name>". To choose another name, give the page a <meta slug>.` (a page named by its menu entry's words: `shorten its label in the menu`), as a book's chapter says it | `page-name:cut` |
+| a title too long for a name | `"<its first 40 letters>…" is too long for a name: its page is named "<the name>". To choose another name, give the page a <meta slug>.` (a page named by its label: `shorten its label in the menu`), as a book's chapter says it | `page-name:cut` |
 
 Before, the built site and the live site each said these in their own words, the live site naming no page (#1124's
 neighbours in `design-one-site-maker-1.md`, rows 2 to 4). The live folder's build names no page, as it runs none, so
@@ -388,14 +390,14 @@ of per-page discovery/social metadata so a shared link unfurls richly rather tha
 - a **`<title>` suffixed with the site name** — `"<page> — <site>"`, except the home page, which is
   the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`. `<page>` is the
   page's name where a name is needed (`title.md`, "Names where they are needed"): its title as the page's run read it
-  (`file.data.enscribeTitle`), an include's title among them, else its menu entry's words, else its own file's name. A site
+  (`file.data.enscribeTitle`), an include's title among them, else its menu label, else its own file's name. A site
   whose main file has no title has no name: its bar shows no title and no empty link, built and live (Ariel, 31
   December 2026); a page's tab is then the page's name alone, and the home page's too. Only a book's cover is its home
   page's page: the book's chapters, at the home page's place too, each have their own tab.
 - **a menu entry's words** are the item's name where a name is needed (`title.md`, "Names where they are needed"): the
-  words the menu writes for it, else the page's own title as the reading that names the page found it (`ownTitle`,
-  beside the menu entry's words in the menu's model), else its file's name. A menu entry is never an empty link, and a group's
-  dropdown, opened by its words, says "Untitled" when the group has no `title=`; a group's words in the sidebar, which
+  label the menu writes for it, else the page's own title as the reading that names the page found it (`ownTitle`,
+  beside the label in the menu's model), else its file's name. A menu entry is never an empty link, and a group's
+  dropdown, opened by its words, says "Untitled" when the group has no `title=`; a group's label in the sidebar, which
   no one clicks, shows only the title it was given. The built site and the live site ask the one function
   (`nameWhereNeeded`). The reading that names a page follows no include, so a page whose title an include brings in is
   named by its file in the menu while its tab says that title, until a page is named from its run (session 29's
@@ -478,14 +480,18 @@ The `<a {slug}>` form, the slug-source tiers, and the page warning of a degraded
 **One link layer, every surface** (`siteLinks`, `master-document/cross-page-links.js`; design-one-site-maker-1.md,
 step 3). The link to a page by its name, and the address of a place on another page (a cross-reference, a link to a
 place), are each made by one function, for the built site, the live site, a built page's editor and a one-file copy.
-Each writes the live site's route, `?page=<name>[&chapter=<stem>][#place]`; then each surface writes its own address
-from a route, the one difference between them (row 9 of that design): the built site the address of the page's file
-from the page's depth (`staticize`), a one-file copy and a built page's editor the address on the published site, the
-live site the route itself. A place's page is always a page of the site: the site's places are those its pages' runs
-hold, so a page that cannot be read has none, and a reference into it names no target (`xref:target-not-found`); a page
-that fails later keeps its address, its failed page. So the layer has no rule for a place whose page is not the site's
-(before, such a place led to `?page=not-found`, which the built site then wrote, with the sentence kind `link:not-built`;
-no author's input reached it, and Ariel ruled it out on 31 December).
+Each is written where it is made, on the page's tree, as its surface writes where a link leads, the one difference
+between them (row 9 of that design; design-page-from-its-own-tree-1.md, step 4): the live site as its route,
+`?page=<name>[&chapter=<stem>][#place]` (`siteRoute`), the built site as the address of the page's file from the page's
+depth, a one-file copy and a built page's editor as the address on the published site. The site's bar and its sidebar,
+and a book's lists on a built page's editor, are written by the same writer. No surface rewrites the links of a page it
+has written (before, a pass over the written page found each link to a place on another page, and a pattern wrote each
+route as an address: a place whose name holds `&` was written with its `&` escaped, and a route an author showed in code
+was changed). A place's page is always a page of the site: the site's places are those its pages' runs hold, so a page
+that cannot be read has none, and a reference into it names no target (`xref:target-not-found`); a page that fails
+later keeps its address, its failed page. So the layer has no rule for a place whose page is not the site's (before,
+such a place led to `?page=not-found`, which the built site then wrote, with the sentence kind `link:not-built`; no
+author's input reached it, and Ariel ruled it out on 31 December).
 
 **What a link by name says** is the page's own: its run says it at the link's line (the built site's terminal lists it
 under the page's file, and the page's record holds it; the live site and a one-file copy print it to the console, a
@@ -506,9 +512,9 @@ the page has learned (compose-site.js reads them; a book's are each on the chapt
 before the first chapter). The site keeps them by page, each place → the page (or chapter page) it renders on
 (`sitePlacesOf`). Phase 2 gives them to every page it renders, beside the read-through registry. A link
 `<a page#place>` resolves its page as above and keeps `#place`, on the chapter page of a book that holds it. A link
-`<a href=#place>` to a place another page holds is rewritten to that page by the one cross-page resolver
-(`rewriteCrossPageHrefs`), which asks `siteOwnerOf`, in the order `spec-internal-links.md` gives ("Where it
-lands"): an id this page's author wrote, an id another page's author wrote (the cross-reference registry's owner
+`<a href=#place>` to a place another page holds leads to that page: the page's run writes it on its tree, beside a link
+to a page by its name (`writePlaceLinksInTree`, given the site's way by `ENSCRIBE_PLACE_LINKS`), and asks `siteOwnerOf`,
+in the order `spec-internal-links.md` gives ("Where it lands"): an id this page's author wrote, an id another page's author wrote (the cross-reference registry's owner
 first), an address this page made from a heading's words, an address another page made. Both surfaces ask it; the live one, and a built page's editor,
 which reads the places from the site's references file (`enscribe-references.json`, its `places`). A link to a place
 that its page does not hold, or that no page holds, warns once for each link, and still goes to the page (or stays).
@@ -577,7 +583,7 @@ author writes reaches it, "One link layer, every surface".)
 
 Every page **always renders**; no website-specific condition halts the build. In particular:
 
-- a **nav diagnostic** raised by the structurer (a group with words after the bar, a malformed entry) surfaces as
+- a **nav diagnostic** raised by the structurer (a pipe-labelled group, a malformed entry) surfaces as
   a build warning, not a failure;
 - a nav `<item src>` that **does not resolve** to a page body ships a visible **failed-page view at
   its own address**, with a warning (#405) — the nav link lands on a real, explicable page, never a
@@ -652,10 +658,11 @@ is met (`delivery-modes.md`, "Live surfaces").
   `data-page-slug` marker, but resolution moved UPSTREAM of serialization: a render-time hast tree-pass
   (`resolvePageSlugLinksInTree`) the compiler runs over the in-memory tree just before stringify, when the
   website builder injects a resolver on `file.data` (`ENSCRIBE_PAGE_LINK_RESOLVER`). So ONE mechanism serves
-  static and live; both write a `?page=` route, which each surface writes as its own address (§The internal link
+  static and live; each writes the address its surface gives (§The internal link
   layer, "One link layer, every surface"). This removed the HTML re-parser the old string-pass
-  needed (parse5 was a browser-bundle hazard, #25) from the slug-link path entirely; cross-page `<xref>`s — a
-  *different*, string-only resolver (`rewriteCrossPageHrefs`) — already resolve live, in every direction.
+  needed (parse5 was a browser-bundle hazard, #25) from the slug-link path entirely. Cross-page `<xref>`s, which a
+  string pass over the written page resolved, are written on the tree the same way since
+  design-page-from-its-own-tree-1.md, step 4 (`writePlaceLinksInTree`), in every direction.
 - **The live edit surface is uniform across page types.** A page is rendered while editing as it is for reading:
   with the site's numbers, references and links, and its included files (#718). An article page is edited as one
   source, a book page per chapter. A book is one thing on both its surfaces (`liveBook`, `browser.js`): one router

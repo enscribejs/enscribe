@@ -105,7 +105,9 @@ export async function run() {
     ['#796: <# C\\#> and more #>', '<# C\\#> and more #>', ['<#', '#>']],
     ['#796: <# Bound 2^{n > 3} #>', '<# Bound 2^{n > 3} #>', ['<#', '^{', '}', '#>']],
     ['#796: <# The x^{2 term #>', '<# The x^{2 term #>', ['<#', '^{', '#>']],
-    ['#796: <# x^{a #> b} #>', '<# x^{a #> b} #>', ['<#', '^{', '#>']],
+    // The closer ends the title inside the open `^{` (#796), and words follow it on its line: the line is a paragraph's,
+    // where a heading sign is in a line of text, shown as typed (shorthand-syntax.md, "What each place reads"): no marks.
+    ['#796: <# x^{a #> b} #>', '<# x^{a #> b} #>', []],
     ['#796: <# Why a<b holds #>', '<# Why a<b holds #>', ['<#', '<b holds #>']],
     ['#796: <# Why a\\<b holds #>', '<# Why a\\<b holds #>', ['<#', '#>']],
   ]) {
@@ -127,7 +129,8 @@ export async function run() {
     ['a quoted value that is not content, its marks with it', '<fig src="a | b.png" | x>', ['bracket:<', 'tag-name:fig', 'setting-name:src', 'setting-value:="a | b.png"', 'bar:|', 'bracket:>']],
     ['a quoted value that is content: its = and quotes', '<fig caption="A | b" | x>', ['bracket:<', 'tag-name:fig', 'setting-name:caption', 'setting-value:="', 'setting-value:"', 'bar:|', 'bracket:>']],
     ['a self-closing tag', '<fig src=a.png />', ['bracket:<', 'tag-name:fig', 'setting-name:src', 'setting-value:=a.png', 'bracket:/>']],
-    ['signs', '<# Title #> and <$ x $> and <^ note> and x^{2}', ['sign:<#', 'sign:#>', 'sign:<$', 'sign:$>', 'sign:<^', 'bracket:>', 'sign:^{', 'sign:}']],
+    // The heading sign on a line of its own: in a line of text it is words (shorthand-syntax.md, "What each place reads").
+    ['signs', '<# Title #>\n\nAnd <$ x $> and <^ note> and x^{2}', ['sign:<#', 'sign:#>', 'sign:<$', 'sign:$>', 'sign:<^', 'bracket:>', 'sign:^{', 'sign:}']],
     ['in a table\'s cell the bar is written \\|', '| a |\n|---|\n| <b \\| x> |', ['bracket:<', 'tag-name:b', 'bar:\\|', 'bracket:>']],
   ]) assert.deepEqual(parts(text, OPENING), want, what);
 
@@ -325,6 +328,17 @@ export async function run() {
       assert.ok(!got.includes('md-emphasis:here'), `strict ${strictMode}: the document's own Markdown is not read in its strict mode`);
     }
     console.log('PASS: source-constructs — an example is read as the page reads it, as a document of its own, in a strict document too');
+  }
+
+  // ── On a page of a website, a file is coloured in its website's strict mode where it has none of its own, as the page
+  //    reads it (master-document.md, "A website's settings reach its pages") ──
+  {
+    const sigil = new Map([['strict-mode', 'sigil']]);
+    const stressed = (text, options) => readSourceConstructs(text, options).filter((c) => c.kind === 'md-emphasis').map((c) => text.slice(c.from, c.to));
+    assert.deepEqual(stressed('A *plain* word.\n', {}), ['plain'], 'off a website, Markdown is read');
+    assert.deepEqual(stressed('A *plain* word.\n', { siteSettings: sigil }), [], 'in a website in sigil mode, it is not');
+    assert.deepEqual(stressed('<config strict-mode=off />\n\nA *plain* word.\n', { siteSettings: sigil }), ['plain'], 'a file that sets its own mode is read in it');
+    console.log('PASS: source-constructs — a page of a website is coloured in its website\'s strict mode where it has none');
   }
 
   // ── A tag a step reads before the vocabulary is asked is known, and so is list, by its entry (#873) ──

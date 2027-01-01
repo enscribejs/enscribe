@@ -34,7 +34,7 @@ import { cellLineOptions, optionName } from './cell-options.js';
 import { VOCABULARY, idPrefixOf } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, isMainRow, meetsSelector, namedRows, labelRules } from '@enscribejs/ehtml/interchange';
 import { NAV_ITEM_TAGNAMES, isSectionTagname } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
-import { INLINE_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/content-model';
+import { INLINE_TAGNAMES, READER_PLACES } from '@enscribejs/enscribe/interpreter/lib/content-model';
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { STATEMENTS } from '@enscribejs/enscribe/interpreter/handlers/theorem';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
@@ -4019,6 +4019,49 @@ function mapOutside(log, source) {
   return settings;
 }
 
+/**
+ * A display inside a tag that holds only words (an emphasis, a bold, a link): the tag is written in pieces around it, so
+ * the display stands in the line between them, where Enscribe's form can hold it. In that form a place that holds only
+ * words does not read a display, in any spelling (shorthand-syntax.md, "A sign"; reply 91 to session 41, (A)), so the
+ * tree an import gives and the `.emd` it writes read alike. A formula is not set in italics or in bold, so the page is
+ * the one Pandoc's writers give. Each piece is a copy of the tag, the id on the first only; a tag inside a tag is cut
+ * first, so the outer one meets its display. What holds only words, and what shows as a block, the vocabulary says.
+ * @param {{ children?: object[], content?: unknown }} node
+ */
+function cutAroundDisplays(node) {
+  for (const key of ['children', 'content']) {
+    if (!Array.isArray(node[key])) continue;
+    const out = [];
+    for (const child of node[key]) {
+      cutAroundDisplays(child);
+      const shows = (c) => c?.type === 'enscribeTag' && READER_PLACES.place(READER_PLACES.entry(c.tagname) ?? c.tagname) === 'block';
+      const words = child?.type === 'enscribeTag' && Array.isArray(child.content) && READER_PLACES.holdsWordsOnly(READER_PLACES.entry(child.tagname) ?? child.tagname);
+      if (!words || !child.content.some(shows)) { out.push(child); continue; }
+      let run = [];
+      let first = true;
+      // The spaces at a piece's edges stand outside it, between the piece and the display, as an author writes them.
+      const flush = () => {
+        if (run.length === 0) return;
+        const head = run[0]?.type === 'text' ? /^\s*/.exec(run[0].value)[0] : '';
+        const tail = run[run.length - 1]?.type === 'text' ? /\s*$/.exec(run[run.length - 1].value)[0] : '';
+        if (head) run[0] = { ...run[0], value: run[0].value.slice(head.length) };
+        if (tail) run[run.length - 1] = { ...run[run.length - 1], value: run[run.length - 1].value.slice(0, -tail.length) };
+        run = run.filter((c) => !(c.type === 'text' && c.value === ''));
+        if (head) out.push({ type: 'text', value: head });
+        if (run.length) out.push({ ...child, id: first ? child.id : null, content: run });
+        if (tail) out.push({ type: 'text', value: tail });
+        first = false;
+        run = [];
+      };
+      for (const c of child.content) {
+        if (shows(c)) { flush(); out.push(c); } else run.push(c);
+      }
+      flush();
+    }
+    node[key] = out;
+  }
+}
+
 export function convertPandoc(ast, opts = {}) {
   _dropped.clear();
   _summarized = new Set();
@@ -4092,6 +4135,7 @@ export function convertPandoc(ast, opts = {}) {
     const front = head.filter((el) => !isConfig(el) && el !== everyWork);
     const at = front[0]?.tagname === 'meta' ? 1 : 0;
     const root = { type: 'root', children: [...front.slice(0, at), ...config, ...front.slice(at), ...body, ...tail.filter((el) => !isConfig(el))] };
+    cutAroundDisplays(root);
     // The list Pandoc places itself, where it places it, once the whole tree is mapped ("The list of references").
     placeTheList(root, ast, fieldHeading);
     titleTheLists(root);

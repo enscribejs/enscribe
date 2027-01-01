@@ -2039,35 +2039,6 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "article-tag-form",
-          "from": "article",
-          "variant": "written as `<article | Title>`",
-          "frame": "whole",
-          "example": "<article | Probe>\n<meta>\n<author | Jane Goodall>\n</meta>\n\nAlpha bravo.\n",
-          "disposition": "maps",
-          "to": "article",
-          "back": "article",
-          "round-trip": "degrades",
-          "note": "It comes back in the `<meta type=article>` form.",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "article-untitled",
           "from": "article",
           "variant": "with no `<title>`",
@@ -11540,76 +11511,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "article-numbering",
-          "from": "article[numbering-style]",
-          "frame": "whole",
-          "example": "<article numbering-style=roman | Probe>\n\nAlpha bravo.",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's numbering style is not written.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "numbering-style",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "article-note-position",
-          "from": "article[note-position]",
-          "frame": "whole",
-          "example": "<article note-position=end | Probe>\n\nAlpha bravo.<note | A note.>",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's place for its notes is not written: each format places them itself.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "note-position",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "title",
           "from": "title",
           "example": "Alpha bravo.",
@@ -20679,7 +20580,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The equation stays inside the wrapper, in the line, as display math.",
+          "note": "The wrapper is written in pieces around the equation, which stands in the line between them, as display math. A tag that holds only words reads no display in Enscribe's form, in any spelling (`shorthand-syntax.md`, \"A sign\"), so the tree an import gives and the `.emd` it writes read alike. A formula is not set in italics or bold, so the page is the one Pandoc's writers give.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -24629,74 +24530,6 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "meta",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "article-numbering",
-          "from": "article[numbering-style]",
-          "frame": "whole",
-          "example": "<article numbering-style=roman | Probe>\n\nAlpha bravo.",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's numbering style is not written.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "numbering-style",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "article-note-position",
-          "from": "article[note-position]",
-          "frame": "whole",
-          "example": "<article note-position=end | Probe>\n\nAlpha bravo.<note | A note.>",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's place for its notes is not written: each format places them itself.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "note-position",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
               "classes": [],
               "attrs": [],
             },
@@ -33117,7 +32950,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The equation stays inside the wrapper, in the line, as display math.",
+          "note": "The wrapper is written in pieces around the equation, which stands in the line between them, as display math. A tag that holds only words reads no display in Enscribe's form, in any spelling (`shorthand-syntax.md`, \"A sign\"), so the tree an import gives and the `.emd` it writes read alike. A formula is not set in italics or bold, so the page is the one Pandoc's writers give.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -35202,76 +35035,6 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "meta",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "article-numbering",
-          "from": "article[numbering-style]",
-          "frame": "whole",
-          "example": "<article numbering-style=roman | Probe>\n\nAlpha bravo.",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's numbering style is not written.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "numbering-style",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "article-note-position",
-          "from": "article[note-position]",
-          "frame": "whole",
-          "example": "<article note-position=end | Probe>\n\nAlpha bravo.<note | A note.>",
-          "disposition": "degrades",
-          "to": "Pandoc",
-          "message": "An article's place for its notes is not written: each format places them itself.",
-          "limit": "format",
-          "back": "article",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "article",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "note-position",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Pandoc",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "article",
               "classes": [],
               "attrs": [],
             },
@@ -44774,7 +44537,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The equation stays inside the wrapper, in the line, as display math.",
+          "note": "The wrapper is written in pieces around the equation, which stands in the line between them, as display math. A tag that holds only words reads no display in Enscribe's form, in any spelling (`shorthand-syntax.md`, \"A sign\"), so the tree an import gives and the `.emd` it writes read alike. A formula is not set in italics or bold, so the page is the one Pandoc's writers give.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -50059,7 +49822,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The equation stays inside the wrapper, in the line, as display math.",
+          "note": "The wrapper is written in pieces around the equation, which stands in the line between them, as display math. A tag that holds only words reads no display in Enscribe's form, in any spelling (`shorthand-syntax.md`, \"A sign\"), so the tree an import gives and the `.emd` it writes read alike. A formula is not set in italics or bold, so the page is the one Pandoc's writers give.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -55893,7 +55656,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The equation stays inside the wrapper, in the line, as display math.",
+          "note": "The wrapper is written in pieces around the equation, which stands in the line between them, as display math. A tag that holds only words reads no display in Enscribe's form, in any spelling (`shorthand-syntax.md`, \"A sign\"), so the tree an import gives and the `.emd` it writes read alike. A formula is not set in italics or bold, so the page is the one Pandoc's writers give.",
           "frame": "body",
           "selectors": {
             "from": {

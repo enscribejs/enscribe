@@ -62,14 +62,21 @@ The same `src` / pipe-title forms apply to every structural element the document
 
 The elements that can name a file are exactly the structural ones: the sections at every depth (`<section>`, `<sub-section>`, `<sub-sub-section>`) and every book part, in its short spelling (`<chapter>`, `<preface>`, `<appendix>`, …) and in its full one (`<book-part type=chapter src=…>`). The set is the union of the two lists the rest of the system already keeps, the section tags and the book-part shorthands, plus `book-part` itself; there is no third list. They name a file the same way in the master and in any file the master names, at any depth (§Transclusion).
 
-Title precedence: an inline pipe title wins over the child file's title. The child file's title is its `<meta>`'s, in
-either spelling: `title="…"`, or a `<title>` written inside it, as `enscribe lift` writes it
+Title precedence: an inline pipe title wins over the child file's title. The child file's title is its `<meta>`'s: a
+`<title>` written inside it, as `enscribe lift` writes it, or its `title="…"` while that spelling is accepted
 (`recursive-content-spec.md`, "Attributes that are content"; the attribute first, as there). The `<meta>`'s tags are read
 as a part's own metadata is (`interpreter.md`, "The title rule"): on lines of their own or several to a line, and a
-`<book-part-title>` there names the title as a `<title>` does. With no title in its `<meta>`, the file's title is the first
-`<title>` written at its top level, before its first part, as a document's is (`title.md`, "Semantic intent"); the
-assembler takes it out of the file's body with the `<meta>`. Either is read as the pipe's
-words are, so `title="On *Loxodonta*"` keeps its emphasis. If neither is present, the part has no title: it is an
+`<book-part-title>` there names the title as a `<title>` does. It is read as the pipe's words are, so `title="On
+*Loxodonta*"` keeps its emphasis. A title is written in one place (`title.md`, "A title is written in one place"; Ariel,
+31 December 2026):
+- where the entry titles the part and the file's `<meta>` titles it too, the entry's stands, and the file's title is shown
+  as typed at the top of the part; the run says so, at the file's `<meta>` (kind `assembly:second-title`). Before, the
+  file's title went with no word;
+- a `<title>` at the file's top level, outside its `<meta>`, is no title: it is shown as typed where it stands, and the run
+  says that a title goes in `<meta>` (kind `meta:title-outside`). Before, the file's first such `<title>` was its title
+  when its `<meta>` gave none.
+
+If neither the entry nor the file's `<meta>` gives a title, the part has no title: it is an
 untitled section or book part, as one written in the main file with no title is (`interpreter.md`, "The title rule"). Its
 number, where the document numbers it, stands alone; nothing stands in for its title, and nothing is said, since it is
 not a mistake (#587; Ariel, 11 December 2026: "Treat like any other"; 30 December 2026: "Allowed. It's what the author
@@ -151,6 +158,12 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    (#424): the assembler splices it on every surface (CLI render + builds, the live paths — each
    takes the files to read, fetch or copy from assembly itself, §The files assembly reads). It is
    followed only at the top of its file (§"Where an include is followed").
+
+   **Settings are the main file's.** A document's settings are its main file's (§`<config>`), and
+   a file an `<include>` brings in is read as if typed where it stands, its `<config>` too. So a
+   `<config>` in a file an `<include>` of the main file brings in is the main file's, while one in
+   a part's own file, or in a file an `<include>` of it brings in, has no meaning: assembly shows
+   it as typed where it stands, with a run warning at its line.
 
 ### Path resolution
 
@@ -474,12 +487,22 @@ Anywhere else, the include is not followed, and its file is not read:
 - in a line of text, a table's cell included. Splicing into the middle of a sentence is out of
   scope: a deliberate restriction, not an oversight.
 
-There, the page shows the include's page warning (`__include-error`) where it stands, and the run says
-once, at the entry, the same sentence, wherever it stands:
+An include is an authoring directive, whose place is the top of a file (`shorthand-syntax.md`,
+"Authoring directives"). Where the reader's place does not read it (a tag's words, a Markdown
+quotation or list item, a line of text, a table's cell included; `shorthand-syntax.md`, "What each
+place reads"), it is shown as typed, with the run warning every such tag gets (reply 88 to session
+41):
+
+> `4:1 include — not read inside <aside>; shown as typed. An <include> stands at the top of a file.`
+
+Where the reader reads it and it still does not stand at the top of its file (in a minipage's words
+and in a page written in a website's menu, each a document of its own to the reader), the page shows
+the include's page warning (`__include-error`) where it stands, and the run says once, at the entry,
+one sentence:
 
 > `<include src=part.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.`
 
-A structural entry there keeps its element, with its heading as written. With none written, it has
+A structural entry the reader reads there keeps its element, with its heading as written. With none written, it has
 no title, as when its file gives none ("Title precedence", above; #587). Its own kind of page warning
 follows it (`__master-src-error`), as when its file cannot be read: the splice and the step that gives page warnings make
 both with the same functions (`entryElement`, `entryBox`). The page warning
@@ -489,7 +512,7 @@ line does (`lib/split-block-paragraphs.js`).
 Three places do not say the sentence yet. A minipage's own run keeps no messages (#958), so an
 include in a minipage is shown and not said. A `<table md>`'s words are read by the gate, after the
 step that gives page warnings: an include on a line of its own there is words beside the rows, which the table's own page warning
-says; one in a cell is shown as typed, with the warning that the tag is unknown. A reading that puts
+says; one in a cell is shown as typed, with the reader's run warning, as in any line of text. A reading that puts
 no file together, the library's `render()`, which reads no file, leaves an include at the top as it
 is, shown as typed with the same warning: there no sentence about its place would be true.
 
@@ -598,7 +621,7 @@ page.
 The two structural tags are `<item>` (a page) and `<nav-group>` (a grouping):
 
 - **An external page** — `<item src="about.emd" | About>`. `src` names the page's child `.emd`; the pipe
-  gives the menu entry's words and overrides the child's own title, exactly as `<section src | Title>` does in an
+  gives the menu label and overrides the child's own title, exactly as `<section src | Title>` does in an
   article. A page is a part of the website, so a `src` that is a web address is not read (§Path
   resolution, "A part is a file of the project"): the website's step that reads the menu
   (`website-structuring.js`) marks the page with the rule's sentence, and every build shows the
@@ -609,7 +632,7 @@ The two structural tags are `<item>` (a page) and `<nav-group>` (a grouping):
 - **A group** — `<nav-group title="Resources"> … </nav-group>` containing `<item>`s (and, later, nested
   `<nav-group>`s), with no `src` or body of its own. A group is a **long-form container** — no pipe: by the
   three-form grammar (DESIGN.md §"Tag forms"), a tag with neither `|` nor `/` is a long-form opener that
-  pairs with its close tag. Its `title` gives the words the group shows — the same attribute a page's title is sourced
+  pairs with its close tag. Its `title` is the display label — the same attribute a page's title is sourced
   into when no pipe override is given. A group is a dropdown in the top bar and an expandable node in the
   sidebar. Keeping the group its own tag — rather than an `<item>` with children — means `<item>` is
   unambiguously a page and `<nav-group>` unambiguously a grouping.
@@ -660,7 +683,8 @@ Site chrome is minimal and mostly metadata:
   drawn light on a dark page, with the same marking as a picture on a page (`render-quality.md`,
   `RQ-FRM-S8`; #829). One way to say "this is a one-colour mark".
 - `<footer src="footer.emd" />` is the **site-wide** footer, declared once in the master (like the nav, it is not
-  per-page). Every page of the built site and of the live copy shows it, below the page and in the page's room
+  per-page). It is an authoring directive (`shorthand-syntax.md`, "Authoring directives"), so written without its
+  slash, `<footer src="footer.emd">`, it is the same footer. Every page of the built site and of the live copy shows it, below the page and in the page's room
   (#1052): beside a sidebar it stands in the room the sidebar leaves, as the page does, at most 84rem wide in its
   middle (`.enscribe-site-footer`); where the sidebar stands above the page, in a narrower window, and on a site
   with no sidebar, the room is the window. So the frame holds the footer with the content: in the sidebar's frame it
@@ -826,19 +850,75 @@ Bibliography *display* names its works, not its place (interpreter.md §3.12, "W
 
 A reference cited in more than one chapter appears in **each** list that names one of those chapters, numbered in each from 1, as each list numbers its place's works — listed wherever it is cited, from the one registry (not duplicated as a registry entry). Where a list stands decides where it shows, never what it lists: a `<bibliography>` in any file the master names, by any route (a chapter or section tag, an `<include>`) and at any depth, stands where that file is spliced, exactly as if typed there, and a list the main file writes after a chapter file stands at the end of that chapter, as the main file's other words there do (interpreter.md, "Book placement"). So a list typed after the last chapter and the same list included there are one list. A titled list at the book's own level is a part of its own. The JATS/BITS export carries one document-wide `<ref-list>`: the first list of every work cited, or, where none is written, the works the run keeps for it (`worksInNoList`); a list narrowed to a chapter is an HTML *display* concern, not in it (per-chapter export is a later refinement).
 
-When the same `@key` is defined in more than one merged source, the last definition wins and a run warning says so, with no page warning — the same policy as a within-file duplicate, now spanning files. The citation style is the master's: a child's `<config>` is document-wide apparatus that only the master declares, so one `citation-style` governs the whole registry. A per-chapter `<library src>` is resolved relative to the chapter file that declares it (not the master), so a chapter in a subdirectory loads its own `.bib` correctly.
+When the same `@key` is defined in more than one merged source, the first definition stands and a run warning says so, with no page warning — the same policy as a within-file duplicate, now spanning files. The citation style is the master's: a child's `<config>` is document-wide apparatus that only the master declares, so one `citation-style` governs the whole registry. A per-chapter `<library src>` is resolved relative to the chapter file that declares it (not the master), so a chapter in a subdirectory loads its own `.bib` correctly.
 
 ## Cross-references and links
 
 Two deliberately distinct mechanisms:
 
-- **Cross-references are page-implicit.** `<xref @fig:elephant>` resolves to wherever the target lives across the project, with project numbering ("Figure 3.2") — matching enscribe's existing colon-id resolution and Quarto's `@`-reference behavior. The author never names the page, so references survive a page being renamed or moved. This requires ids to be unique project-wide. *(Realized by the static separate-pages book build (publishing, P1): the cross-reference registry records which chapter owns each anchor, and a cross-chapter cross-reference is emitted as `owner-chapter-page#anchor` at publish time — the author still names only the target, never the page. The live app-shell book render (the editing-surface track's read-only foundation, L2) realizes the same resolution at **navigate** time rather than publish time: under one mount a bare `#anchor` routes to its owning chapter via the same registry, so no per-file href rewrite is needed — the static and live paths share one ownership model, projected to a page URL or a hash route respectively.)*
+- **Cross-references are page-implicit.** `<xref @fig:elephant>` resolves to wherever the target lives across the project, with project numbering ("Figure 3.2") — matching enscribe's existing colon-id resolution and Quarto's `@`-reference behavior. The author never names the page, so references survive a page being renamed or moved. This requires ids to be unique project-wide. *(Realized by both book surfaces from one ownership model: the cross-reference registry records which chapter owns each anchor, and a cross-chapter cross-reference is written on the chapter's tree as its owner's address and the anchor — `owner-chapter-page#anchor` on a built page, the route `?chapter=<stem>#anchor` in the live book (`bookChapterOf`; design-page-from-its-own-tree-1.md, step 4). The author still names only the target, never the page. The live book's router also takes a bare `#anchor` to its owning chapter through the same registry.)*
 - **A link to a place is page-implicit too** (`spec-internal-links.md`, "A link to a place"; reply 16 to session 41). In a book cut into pages, `<a href=#place>` to a place in another chapter goes to that chapter's page, as a cross-reference does: the book's harvest learns every chapter's places (ids, heading addresses, and the entries of its lists), not only the targets a cross-reference can name. Built as one page, every place is on the page. A place no chapter holds warns once.
 - **Raw links are page-explicit.** The `#/page-title/anchor` form is the escape hatch for arbitrary links, parallel to Quarto's `[text](page#anchor)`. *(Not yet implemented.)*
 
 ## `<config>`
 
 Whitespace-separated keyword arguments; never renders. Holds the document's settings, such as `theme`, `toc-location`, `number-sections` and `note-position`. Each setting, its values and its default are listed once, in the generated `<config>` options reference (`config-options-doc.js`, shown in the Authoring Guide).
+
+**Whose settings they are** (Ariel, 31 December 2026, 16:26 to 16:35). A document's settings are its main file's:
+- A book is one document, and an article is one. A `<config>` holds for the whole document, wherever it stands
+  between the main file's parts (under a chapter's heading too, and at the file's end), and so does one in a file an
+  `<include>` of the main file brings in, as if typed there. Inside a tag (`<meta>`, an aside, a quotation, a
+  `<section>` written as a tag) a `<config>` has no meaning: the vocabulary places it at the top of a file, and the
+  reading shows it as typed, with a run warning, and reads none of its settings (session 41's reader states; the
+  project manager's ruling of reply 39-116: "a `<config>` inside `<meta>` is not a place for settings").
+- A part's own file (a file `<chapter src>`, `<appendix src>`, `<section src>` or another part names) holds no
+  settings. A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
+  Ariel's words: "if this tag is nonsensical here, then we just read it as plain text", and "Tags are printed in
+  plain text possibly with a warning." Assembly shows it as typed where it stands (a paragraph of its characters:
+  `__shown-as-typed`, `assemble.js`), and the run warning `assembly:config-in-a-part` says at its line that settings
+  go in the main file. None of its settings is read. The same holds for a file an `<include>` of a part's own file
+  brings in.
+- A setting written twice: the first stands (Ariel, 31 December 2026, 16:35: "Where only one is allowed, the first
+  one stands. A later one is not used, and the author is told." — "Yes. That's the new rule."). Across the `<config>`
+  tags of the main file and the files it brings in, in reading order, the first setting of a name holds; a later one
+  is not used, and the run warning `config:set-twice` says so at its tag, naming the setting and the value that stands.
+  A value that is no setting (a word the setting does not take, a retired word) sets nothing, and unsets nothing.
+  *Not yet:* inside one tag, the parse keeps the last of a setting written twice (`<config +toc -toc />`).
+- The nearer place still wins across places: a tag's own setting over its document's (a note's `position`,
+  `numbered`); a page of a website over the website's main file; the command line over the files.
+
+**A website's settings reach its pages** (reply 39-114: "Each page of a website is its own document, and the
+website's main file reaches its pages."). A page of a website has its own settings, and, for every setting it does not
+set, the website's main file's. `<config +number-sections />` in the main file numbers the sections of every page
+that does not say `-number-sections`. This holds for every setting, `strict-mode` and `quiet` included, in both passes
+of the site's build, on the built site and the live one, in the editor on a built page and in a one-file copy of a
+page. Every reading of a page is given the main file's settings (`ENSCRIBE_SITE_SETTINGS`): its runs (through
+`siteLinks` in `master-document/cross-page-links.js`, and in the first pass through the page's reading), a book's
+rebuild in the live editor, the editor's colours, and the list of files the live folder and a one-file copy hold
+(`build-live.js` `documentFiles`). *Not yet:* a file that a setting of the main file names (`citation-style=house.csl`)
+is looked for in each page's own folder, not in the main file's.
+
+Four settings hold for the whole website and for no smaller part: `sidebar`, `repo`, `editable` and `theme-variant`
+(their entries in the list of settings say so, `sitewide`). A page of a website that sets one is told, by the run
+warning `config:website-setting` at its tag, that the website's main file sets it; the page's value is not used.
+(Off a website, a document's own `theme-variant` holds, as before.)
+
+**Before the ruling** (31 December 2026, 16:26 to 16:35): the question was whether a `<config>` under a chapter's
+heading should hold for that chapter alone, as one in the chapter's own file might. Ariel: "Do we want/need to support
+differently-configured book chapters at this time? I can see a use case--where a book is a compilation. But at this
+time?" It is not needed now; the fault the design review found was the silence, which the run warning ends.
+
+One function answers every reader of a setting: `settingAt` (`packages/enscribe/src/interpreter/lib/config-helpers.js`),
+asked with the node the setting governs, and `readSettingBool` for a switch. It asks the document's own settings,
+then, on a page of a website, the website's main file's. The nearer places still to come (a tag's own setting, the
+command line) are asked there as they are built, so that no reader changes with them. No reader inside a run decides on
+its own where a setting comes from: a page's look (its theme and text width, in its head: `documentTokensCss`,
+`lib/document-tokens.js`) and its `wide` are read through it too. *Not yet:* the compiler's options win over the
+document by `resolveOption` (`interpreter/index.js`), which becomes a place `settingAt` asks. One reader reads the
+parse tree itself, by necessity: `strict-mode` chooses how the source is read, so `detectStrictMode`
+(`lib/strict-mode.js`) reads it before the run, by the same rule (the first mode stands), and on a page of a website
+takes the main file's mode where the page has none (`resolveAssemblyStrict`, the page's one reading). The settings
+gear writes into the `<config>` whose setting stands (`settings.md`, "How it applies").
 
 ## Outputs
 

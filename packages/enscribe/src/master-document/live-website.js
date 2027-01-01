@@ -156,10 +156,10 @@ export const pageFailed = (reason) => `${reason}; its page says so`;
  * its label in the menu; else its file's name; else `page`, each as a name keeps it (slugifyPage; a title or a label
  * cut to a name's length, titleName). Its `<meta slug>` and its title are those its run records (ENSCRIBE_SLUG,
  * ENSCRIBE_TITLE), so no page is read again for its name; a page with no run, one written in the menu or one that was
- * not read, is named by its label. The site's "page not found" page has the name `not-found` first. A name another
- * page has already is changed, `-2`, `-3`, unless a `<meta slug>` gives it: that is never changed. Each item that names
- * a page's file again (`again`, pagesNamedAgain) takes its page's name. Each page's menu entry is given its name
- * (`slug`) and its own title (`ownTitle`, which an entry with no label shows).
+ * not read, is named by its label. No name is kept from the pages (website.md, "A page may have the name `not-found`").
+ * A name another page has already is changed, `-2`, `-3`, unless a `<meta slug>` gives it: that is never changed. Each
+ * item that names a page's file again (`again`, pagesNamedAgain) takes its page's name. Each page's menu entry is given
+ * its name (`slug`) and its own title (`ownTitle`, which an entry with no label shows).
  *
  * Each fact it finds is said once, in one sentence, on the site's `record` (sayOnSite; delivery-modes.md, "Diagnostics"): a message
  * of its kind about the page's file (a name is a fact of the whole page, so it names no line), or at the item's place in
@@ -175,8 +175,8 @@ export const pageFailed = (reason) => `${reason}; its page says so`;
  */
 export function settlePageNames(pages, { again = new Map(), record = null, told = () => {} } = {}) {
   const saying = sayOnSite({ record, told });
-  const used = new Set([NOT_FOUND_SLUG]);
-  const holders = new Map([[NOT_FOUND_SLUG, NOT_FOUND_PAGE]]);
+  const used = new Set();
+  const holders = new Map();
   const named = pages.map(({ entry, run = null, file = null }) => {
     const fixed = run?.data?.[ENSCRIBE_SLUG] ?? null;
     const ownTitle = run?.data?.[ENSCRIBE_TITLE] ?? '';
@@ -212,9 +212,6 @@ export function settlePageNames(pages, { again = new Map(), record = null, told 
   for (const [entry, { first }] of again) Object.assign(entry, { slug: first.slug, ownTitle: first.ownTitle });
   return named;
 }
-
-/** Who has the name `not-found` before any page: the site's "page not found" page (NOT_FOUND_SLUG). */
-const NOT_FOUND_PAGE = 'the site\'s "page not found" page';
 
 /** The one sentence of a `<meta slug>` written another way than a name keeps it (settlePageNames). */
 const nameWritten = (fixed, name) => `its <meta slug="${fixed}"> gives the name "${name}": a name keeps lower-case letters and `
@@ -253,10 +250,6 @@ export const NOT_FOUND_TAB = 'Page not found';
  * @returns {string}
  */
 export const pageFileStem = (main, home) => (home ? 'index' : fileStem(main));
-
-// The name of the site's "page not found" view, which no page takes, on both sites (website.md, "The name `not-found` is
-// the site's"; #1124): the live router shows the view for an address no page has (`?page=`, `?chapter=`).
-export const NOT_FOUND_SLUG = 'not-found';
 
 /** The not-found VIEW BODY — the graceful landing the live routers show for an address no page or chapter has (website.md,
  *  "The routing invariant"). `label` names what was not found (a page slug, a chapter stem); `homeHref` links back to a

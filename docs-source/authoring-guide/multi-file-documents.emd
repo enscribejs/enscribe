@@ -94,10 +94,19 @@ cannot do.)>
 
 All three behave identically. The entry opens the element, splices the child as its
 initial content, and <b | stays open> — so anything you type after it, up to the next
-peer, belongs to it, by the pasted-in-place rule above. The pipe title overrides the
-child file's own title; drop the pipe and the child's <`<title>`> is used instead.
+peer, belongs to it, by the pasted-in-place rule above. Give a chapter its title in
+one place: after the entry's bar, or in a <`<title>`> inside the child file's
+<`<meta>`>. With both, the entry's title stands, and the child's is shown as typed at
+the top of the chapter, so that you see it, and the run says so. A <`<title>`> at the
+top of the child file, outside its <`<meta>`>, is no title: it is shown as typed too.
 When neither gives a title, the chapter has none, like a chapter written in the book
 with no title: where the book numbers its chapters, its number stands alone.
+
+A book's settings go in its main file, as an article's do. A <`<config>`> written in a
+chapter's or a section's own file has no meaning there: Enscribe shows it on the page as
+you typed it, and warns that settings go in the main file. None of its settings is used.
+A file brought in with <`<include>`> counts as typed where it stands, so a <`<config>`>
+in a file the main file brings in sets the whole book.
 
 A website's menu can name one file twice, to list its page under two groups. Both
 entries lead to the one page. The page takes what you type after the first entry.
@@ -114,7 +123,7 @@ does. A <`<config>`> written in the menu, after a page's entry, sets that page a
 Tufte's look.
 
 A footer written once, <`<footer src="footer.emd" />`> in the main file, shows the file's
-words under every page, built and live. Its links, pictures and cross-references work
+words under every page, built and live. The slash may be left out, as for an include. Its links, pictures and cross-references work
 from every page. A heading, a note or a numbered figure in the footer gets a warning:
 each belongs to one page.
 
@@ -138,19 +147,25 @@ Closing prose.
 ```>
 
 Each file drops in at its spot and the whole reads as one continuous document. An
-included file may itself include others, to any depth.
+included file may itself include others, to any depth. An include holds nothing, so the
+slash may be left out: <`<include src=methods.emd>`> is the same include.
 
 An include is followed only at the top of its file: on a line of its own, outside any
 tag, quotation or list item. An include under a chapter's or a section's heading is at
 the top too, because the heading divides the file and holds nothing. Inside a box, a
-quotation, a list item or a line of text, Enscribe does not follow the include. It does
-not read the file, and the page shows a box where the include stands:
+quotation, a list item or a line of text, Enscribe does not read the include as a tag.
+It does not read the file, the page shows the include as you typed it, and the command
+line says where it stands, with the line of the include:
+
+<blockquote | <`include — not read inside <aside>; shown as typed. An <include> stands at the top of a file.`>>
+
+In a minipage, Enscribe does not follow the include either. It does not read the file,
+and the page shows a box where the include stands:
 
 <blockquote | <`??<include src=methods.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.??`>>
 
-The command line says the same sentence once, with the line of the include. To keep a
-box's words in a file of their own, put the whole box in that file, and include the
-file on a line of its own.
+To keep a box's words in a file of their own, put the whole box in that file, and
+include the file on a line of its own.
 
 The one topology enscribe will not follow is a <b | cycle> — a file that includes
 itself, directly or through a chain that leads back to it. Rather than loop forever,

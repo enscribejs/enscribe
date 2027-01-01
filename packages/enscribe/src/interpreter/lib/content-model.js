@@ -28,7 +28,8 @@
 
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { enscribeParser } from '../../parser/index.js';
-import { NAV_ITEM_TAGNAMES } from './section-kinds.js';
+import { NAV_ITEM_TAGNAMES, BODY_ENCLOSING_BOOK_PARTS } from './section-kinds.js';
+import { DIRECTIVES, isDirective } from '../../core/directives.js';
 
 /**
  * Tagnames whose content model is flow (a <p> is valid inside, a bare inline
@@ -134,8 +135,112 @@ export const CONTENT_ATTRIBUTES = new Map(
  * @returns {import('unified').Preset}
  */
 export function languageParser(options = {}) {
-  return enscribeParser({ ...options, inlineTags: INLINE_TAGNAMES });
+  return enscribeParser({ ...options, inlineTags: INLINE_TAGNAMES, places: READER_PLACES });
 }
+
+// ─── What each place reads (the reader's states) ─────────────────────────────────────────────
+//
+// shorthand-syntax.md, "What each place reads"; shape-tokens.md, "Where an element sits", "What a holder names", "Words
+// that are not read", "Tags a tag may never hold". The parser is handed these facts, as it is handed the tags that sit in
+// a line, and the rule that reads them is the parser's (parser/reader-states.js). Each is derived from the entries; none
+// is a list kept here.
+
+const SHAPE_KINDS = new Set(['inline', 'block', 'section', 'opaque']);
+
+/** Each name the vocabulary holds, with the entry it spells: its own, an alias's, each of its shorthands'. */
+const ENTRY_OF = (() => {
+  const byName = new Map();
+  for (const [name, spec] of Object.entries(VOCABULARY)) {
+    const own = spec._sourceFile.replace(/\.md$/, '');
+    byName.set(name, own);
+    for (const { shorthand } of spec.shorthand_expansions ?? []) if (!byName.has(shorthand)) byName.set(shorthand, own);
+  }
+  return byName;
+})();
+
+/**
+ * The tags an entry names: its child elements, the names its `contains` gives beside the kinds, its attributes' children;
+ * and, for a book's part, what each of its kinds that holds its body as an element of its own names
+ * (BODY_ENCLOSING_BOOK_PARTS: a `<book-part type=glossary>`, as `lift` writes a book's glossary, holds a glossary's
+ * entries). Another tag's `type` names no element it is (a `<table type=data>` is no `<data>`).
+ */
+function partsNamedBy(spec) {
+  const out = ownPartsNamedBy(spec);
+  for (const kind of spec?.enscribe_attributes?.kwargs?.type?.values ?? []) {
+    if (BODY_ENCLOSING_BOOK_PARTS.has(kind)) for (const part of ownPartsNamedBy(VOCABULARY[kind])) out.add(part);
+  }
+  return out;
+}
+
+/** The tags an entry names itself: its child elements, its `contains` names, its attributes' children. */
+function ownPartsNamedBy(spec) {
+  const out = new Set();
+  const shape = spec?.content?.shape;
+  for (const part of Array.isArray(shape) ? shape : [shape ?? {}]) {
+    if (part?.element) out.add(part.element);
+    for (const c of part?.contains ?? []) if (!SHAPE_KINDS.has(c)) out.add(c);
+  }
+  for (const def of Object.values(spec?.enscribe_attributes?.kwargs ?? {})) if (def?.lifts_to_child) out.add(def.lifts_to_child);
+  return out;
+}
+
+/**
+ * Where a tag may stand, by what its entry records: its own `source_position` (and `shows_as`), else a section on the
+ * outline ladder; else null. The vocabulary records no kind yet for a tag with neither (a box, a figure, `<code>`, a
+ * list, #597; `<code>` also renders a listing from `src=`, so it is not placed in a line, #483): no state refuses it by
+ * its kind, and it is read in any tag's words, as `tagKind` gives the content-model check no kind for it.
+ */
+function placeOf(tag) {
+  const spec = VOCABULARY[tag];
+  if (spec?.source_position === 'top' || spec?.source_position === 'named') return spec.source_position;
+  if (spec?.source_position === 'inline') return spec.shows_as === 'block' ? 'block' : 'inline';
+  return OUTLINE_LADDER.has(tag) ? 'section' : null;
+}
+
+/**
+ * The regions a document is built of, the markers of its outline (a section, a book's part, and each kind of a book's
+ * part that is an element of its own, a glossary: their words follow the marker at the top of the file) and its stores,
+ * whose parts the top of a file recognizes (a `<meta>`'s fields, a section's subtitle, a glossary's entries, a
+ * `<data>`'s library).
+ */
+const REGIONS = [
+  ...Object.entries(VOCABULARY).filter(([name, spec]) => spec._sourceFile === `${name}.md` && ['structural-regions', 'document-containers', 'sections', 'storage-hosts'].includes(spec.category)).map(([name]) => name),
+  ...(VOCABULARY['book-part']?.enscribe_attributes?.kwargs?.type?.values ?? []).filter((kind) => VOCABULARY[kind]?._sourceFile === `${kind}.md`),
+];
+
+/** What a tag's words become, where they become a document of their own: a minipage's sealed sub-document, a website's
+ *  menu's pages, the document an `<article>` or a `<book>` written as a tag holds (`shape-tokens.md`, "Words that are a
+ *  document of their own"). */
+const WORDS_A_DOCUMENT = new Set(['sealed-subdocument', 'pages', 'document']);
+
+/** For each tag placed `named`, the entries that name it (what a holder names). */
+const HELD_BY = (() => {
+  const by = new Map();
+  for (const [name, spec] of Object.entries(VOCABULARY)) {
+    if (spec._sourceFile !== `${name}.md`) continue;
+    for (const part of partsNamedBy(spec)) {
+      const own = ENTRY_OF.get(part);
+      if (own && own !== name) by.set(own, [...new Set([...(by.get(own) ?? []), name])]);
+    }
+  }
+  return by;
+})();
+
+/** The vocabulary's facts the reader's states read (parser/reader-states.js, ReaderPlaces), and each authoring
+ *  directive's place from its table (core/directives.js; shorthand-syntax.md, "Authoring directives"): a directive is
+ *  no vocabulary entry, and holds nothing, names nothing and excludes nothing. */
+export const READER_PLACES = Object.freeze({
+  entry: (name) => ENTRY_OF.get(name) ?? (isDirective(name) ? name : null),
+  place: (tag) => (isDirective(tag) ? DIRECTIVES[tag].place : placeOf(tag)),
+  names: (holder) => partsNamedBy(VOCABULARY[holder]),
+  holds: (holder) => allowedKinds(holder),
+  excludes: (holder) => new Set(VOCABULARY[holder]?.content?.excludes ?? []),
+  heldBy: (tag) => HELD_BY.get(tag) ?? [],
+  ownDocument: (holder) => WORDS_A_DOCUMENT.has(VOCABULARY[holder]?.content?.becomes),
+  namedAtTop: new Set([...REGIONS, ...REGIONS.flatMap((region) => [...partsNamedBy(VOCABULARY[region])])]),
+  holdsWordsOnly: (holder) => { const kinds = allowedKinds(holder); return kinds !== null && !kinds.has('block'); },
+  takesLabel: (tag) => Boolean(VOCABULARY[tag]?.id_prefix),
+});
 
 // ─── The content-model check (#571, #590) ────────────────────────────────────────────────────
 //

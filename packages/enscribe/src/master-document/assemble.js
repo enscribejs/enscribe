@@ -30,14 +30,19 @@
 // <toc> placement marker, which leaves a placeholder (DEFERRED_MARKERS, below).
 
 import { isEnscribeTag } from '../core/tag.js';
+import { DIRECTIVES } from '../core/directives.js';
 import { composeRel, lookedForFromTheTop, partNotRead, pathFromTheTop } from '../core/paths.js';
 import { placesInFile } from '../core/content-places.js';
 import { walkNormalize } from '../core/walkers/walk-normalize.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { endsABookPart } from '../interpreter/lib/back-matter.js';
-import { SECTION_TAGNAMES, titleOfMeta, takeOwnTitles } from '../interpreter/lib/section-kinds.js';
+import {
+  SECTION_TAGNAMES, titleOfMeta, titlesOutsideMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, secondTitleOfAPart, SECOND_TITLE_OF_A_PART_RULE,
+} from '../interpreter/lib/section-kinds.js';
+import { markAsTyped } from '../core/as-typed.js';
 import { titleBlockOf } from '../interpreter/lib/classify-doc-type.js';
+import { plainWords } from '../interpreter/lib/plain-words.js';
 
 // The tagnames that, carrying a `src`, name a file (master-document.md §Structure entries): exactly the
 // structural elements — the sections at every depth (SECTION_TAGNAMES, the vocab's `sections`
@@ -57,10 +62,12 @@ export function isMasterSrcEntry(node) {
 }
 
 /**
- * The tag assembly reads as an include (#424): it puts the named file's text in its place, before the vocabulary is
- * asked, so the vocabulary has no entry for it (#873). Named here once; whatever asks which tags are known asks this.
+ * The directive assembly reads as an include (#424), by its row in the table of directives (core/directives.js;
+ * shorthand-syntax.md, "Authoring directives"): it puts the named file's text in its place, before the vocabulary is
+ * asked, so the vocabulary has no entry for it (#873).
  */
-export const INCLUDE_TAGNAME = 'include';
+const INCLUDE_TAGNAME = 'include';
+const INCLUDE = DIRECTIVES[INCLUDE_TAGNAME];
 
 /**
  * True iff `node` is an `<include src=…>` — the transclusion primitive (#424;
@@ -69,7 +76,7 @@ export const INCLUDE_TAGNAME = 'include';
  * structural `src=` forms are sugar over it.
  */
 export function isIncludeEntry(node) {
-  return isEnscribeTag(node, INCLUDE_TAGNAME) && node.kwargs?.src != null;
+  return isEnscribeTag(node, INCLUDE_TAGNAME) && node.kwargs?.[INCLUDE.file] != null;
 }
 
 function isSourceEntry(node) {
@@ -209,11 +216,14 @@ export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc 
 // master's own alike, and is placed after the chapters are formed, as `enscribe render` places
 // it (note-placement.js; master-document.md, "Notes and endnotes").
 const DEFERRED_MARKERS = new Set(['toc']);
-// A child's <meta>/<config> are document-wide apparatus only the MASTER may declare
-// (the master's <meta type> picks the document class; its <config> is the doc config),
-// so they are stripped from a child. A child's <data> is NOT stripped — it is HOISTED
+// A child's <meta> is the master's to declare (its <meta type> picks the document class), so it is taken out of a
+// child, which gives only its title. A child's <config> is shown as typed in a part's own file (loadFileBody), and is
+// the main file's in a file an <include> of the main file brings in. A child's <data> is NOT stripped — it is HOISTED
 // so its <library> sources join the project-wide citation registry (#190).
-const CHILD_STRIP_APPARATUS = new Set(['meta', 'config']);
+const CHILD_STRIP_APPARATUS = new Set(['meta']);
+
+// What the run says of a <config> in a part's own file (master-document.md, §<config>): a run warning at its line.
+const CONFIG_IN_A_PART = "A part's own file holds no settings: a document's settings go in its main file. This <config> is not used, and the page shows it as typed.";
 
 /**
  * Assemble a master document into a single flat mdast tree (the document-class
@@ -224,7 +234,8 @@ const CHILD_STRIP_APPARATUS = new Set(['meta', 'config']);
  * @param {(path: string) => string} opts.readFile - read a child file's source by resolved path
  * @param {(rel: string) => string}  opts.resolve  - resolve a child `src` (relative to the master file) to a path for readFile
  * @param {(source: string) => object} opts.parse  - parse .emd source -> mdast root (the same parser the renderer uses)
- * @param {(msg: string) => void}    [opts.warn]   - diagnostic sink (always-renders: notes, never silent loss)
+ * @param {(msg: string, place?: object, origin?: string) => void} [opts.warn] - diagnostic sink (always-renders: notes,
+ *   never silent loss); a warning about a node gives its place and its origin
  * @param {(name: string, includedBy: string, structural: boolean) => void} [opts.onRead] - told, before
  *   each read, the file's one name, the one name of the file that names it ('' for the master's own
  *   entries), and whether the entry is structural (not an `<include>`) — the recording reader of #633
@@ -250,7 +261,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
 
   for (const node of blocksAtTheTop(master)) {
     if (isSourceEntry(node)) {
-      out.push(...spliceSource(node, '', rootChain, ctx));
+      out.push(...spliceSource(node, '', rootChain, ctx, false));
       continue;
     }
 
@@ -276,8 +287,8 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
 /**
  * Load a file and prepare its top-level body for splicing (#190 structural children,
  * #424 includes — one loader, so the sugar and the primitive cannot diverge):
- * strip the file's own <meta>/<config> (document-wide apparatus only the master
- * declares), hoist its <data>, and resolve its own source entries
+ * take out the file's own <meta> (the master's to declare; its title is kept), keep its <config>, whose settings are
+ * the file's (master-document.md, §<config>), hoist its <data>, and resolve its own source entries
  * recursively (paths composed file-relative — §Path resolution). Every place of
  * what was read says the file's one name (#619; §The files assembly reads), so a
  * message about any of it names the file, and a reader of a name it writes reads it
@@ -286,40 +297,48 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  * @param {string}   src   - the file's master-relative path
  * @param {{name: string, file: string}[]} chain - the include chain that led here (for cycle detection)
  * @param {object}   ctx   - { readFile, resolve, parse, warn }
- * @returns {{ body: object[], metaTitle: string }}
+ * @returns {{ body: object[], metaTitle: string, typedTitle: (() => object)|null }} the file's body; its title, '' when
+ *   it gives none; and what makes its title as the page shows it typed, for a part whose entry titles it too
+ *   (spliceSource)
  */
-function loadFileBody(src, chain, ctx, structural) {
-  const tree = ctx.parse(ctx.readFile(ctx.resolve(src)));
+function loadFileBody(src, chain, ctx, structural, inPart) {
+  const text = ctx.readFile(ctx.resolve(src));
+  const tree = ctx.parse(text);
+  // Whether this file is a part's own, or stands in one (a file an <include> of a part's file brings in, as if typed
+  // there): a document's settings are its main file's (master-document.md, §<config>), so a <config> here means nothing.
+  const inAPart = structural || inPart;
   // #619: each place says the file it stands in, written once, as the file is read.
-  let kids = placesInFile(blocksAtTheTop(tree), src);
-  let metaTitle = fileTitle(titleBlockOf({ children: kids }), ctx);
-  // The rule is the file's (title.md, "Semantic intent"; master-document.md, "Title precedence"): a part's file with no
-  // title in its <meta> takes the first <title> at its top as its title, which leaves the body as the <meta> does. An
-  // include's file is read as if typed where it stands, so its <title> is the including file's (title-block.js).
-  if (structural && !metaTitle) {
-    const { titles: [own], rest } = takeOwnTitles(kids, isBookPartEntry, { limit: 1 });
-    if (own) {
-      metaTitle = wordsOfTitle(own.content);
-      kids = rest;
-    }
-  }
+  const kids = placesInFile(blocksAtTheTop(tree), src);
+  const meta = titleBlockOf({ children: kids });
+  const own = fileTitle(meta, ctx);
 
   const body = [];
   for (const c of kids) {
+    // A <config> in a part's own file (Ariel, 31 December 2026): a book is one document, whose settings are its main
+    // file's. It has no meaning here, so it is shown as typed where it stands, and the run says so at its line; none of
+    // its settings is read (master-document.md, §<config>).
+    if (isEnscribeTag(c, 'config') && inAPart) {
+      ctx.warn(CONFIG_IN_A_PART, c.position, 'assembly:config-in-a-part');
+      body.push(shownAsTypedNode(c, text));
+      continue;
+    }
     // #460: a child's own <config strict-mode> cannot override the master's DOCUMENT-WIDE setting.
     // Doctrine, not silent strip: a visible flag where the declaration stood + a paired warn on the
-    // CLI/console, so both channels say the master governs. Only strict-mode is flagged; other config
-    // keys are document-wide apparatus stripped as before. The <config> is still stripped below (it
-    // does not set the register — the register was applied at assembly, in render-document.js).
+    // CLI/console, so both channels say the master governs. It does not set the register (the register was
+    // applied at assembly, in readPage), so it leaves the child's <config>. Such a child is a file an <include> of the
+    // main file brings in (a part's own file's <config> is shown as typed, above): its other settings are the main
+    // file's, as if typed there (master-document.md, §<config>), and stay.
     if (isEnscribeTag(c, 'config') && c.kwargs && c.kwargs['strict-mode'] != null) {
       const childMode = String(c.kwargs['strict-mode']);
       ctx.warn(`strict-mode is document-wide: child "${src}" declares strict-mode="${childMode}", which is ignored — the master's <config strict-mode> governs (a child cannot override)`);
       body.push(strictChildOverrideNode(src, childMode));
+      const { 'strict-mode': _mode, ...others } = c.kwargs;
+      if (Object.keys(others).length || Object.keys(c.booleans ?? {}).length) body.push({ ...c, kwargs: others });
       continue;
     }
     if (isEnscribeTag(c) && CHILD_STRIP_APPARATUS.has(c.tagname)) continue;
     if (isSourceEntry(c)) {
-      body.push(...spliceSource(c, src, chain, ctx));
+      body.push(...spliceSource(c, src, chain, ctx, inAPart));
       continue;
     }
     let node = c;
@@ -330,7 +349,17 @@ function loadFileBody(src, chain, ctx, structural) {
     if (isBookPartEntry(node)) node = { ...node, _srcFile: src };
     body.push(node);
   }
-  return { body, metaTitle };
+  // A part's file titles it in its <meta> and only there (title.md, "A title is written in one place"; master-document.md,
+  // "Title precedence"): a <title> at its top level, outside the <meta>, one an include of it brings there among them
+  // (an include is read as if typed where it stands), is shown as typed where it stands, and the run says so. A file
+  // that is no part's (an include's) is its including file's: the titles it brings are found there.
+  if (structural) {
+    for (const title of titlesOutsideMeta(body, isBookPartEntry)) {
+      markAsTyped(title);
+      ctx.warn(TITLE_OUTSIDE, title.position, TITLE_OUTSIDE_RULE);
+    }
+  }
+  return { body, metaTitle: own?.words ?? '', typedTitle: own ? () => own.typed(text) : null };
 }
 
 /**
@@ -343,16 +372,23 @@ function loadFileBody(src, chain, ctx, structural) {
  * `<title>` later. The words as written (ASCII spacing at
  * the ends of a title tag's aside, as a pipe title's, titleWords), which the part's own content then reads as a pipe's
  * words are; words holding a flagged escape are a list, text and the flag, as a pipe's are, and are given as they are.
- * '' when the file gives none. The `<meta>`'s content is still its text here: the pipeline reads it later, and the
- * assembler takes the `<meta>` out of the file (§"Transclusion"), so it reads the title itself.
+ * The `<meta>`'s content is still its text here: the pipeline reads it later, and the assembler takes the `<meta>` out of
+ * the file (§"Transclusion"), so it reads the title itself. Beside the words, what makes the title as the page shows it
+ * typed (`typed(text)`, the file's text), for a part its entry titles too (spliceSource).
  * @param {object|null} meta - the file's title block, its `<meta>` as parsed
- * @param {{ parse: (text: string) => object }} ctx
- * @returns {string|Array}
+ * @param {{ parse: (text: string, holders?: string[]) => object }} ctx
+ * @returns {{ words: string|Array, typed: (text: string) => object }|null} null when the file gives no title
  */
 function fileTitle(meta, ctx) {
-  if (meta?.kwargs.title != null) return meta.kwargs.title;
-  if (typeof meta?.content !== 'string') return '';
-  return wordsOfTitle(titleOfMeta({ content: ctx.parse(meta.content).children })?.content);
+  // `title="…"`: the <meta> that holds it, as typed, is the title as the page shows it typed.
+  if (meta?.kwargs.title != null) return { words: meta.kwargs.title, typed: (text) => shownAsTypedNode(meta, text) };
+  if (typeof meta?.content !== 'string') return null;
+  // The words are the <meta>'s, read as its words are: it names the tags written there (a <date> beside the title).
+  const title = titleOfMeta({ content: ctx.parse(meta.content, ['meta']).children });
+  if (!title) return null;
+  // A <title> in the <meta>: the tag itself, marked to be shown as typed (its words are still as typed here), at the
+  // <meta>'s place in the file, on a line of its own.
+  return { words: wordsOfTitle(title.content), typed: () => ({ type: 'paragraph', children: [markAsTyped({ ...title, position: meta.position })], position: meta.position }) };
 }
 
 // A title tag's words, as the pipe's are read: text with its ASCII ends trimmed (titleWords), or the list of text and the
@@ -375,12 +411,13 @@ const chainLink = (name, ctx) => ({ name, file: ctx.here == null ? name : pathFr
 // kinds occur in any loaded file and share one ancestor chain. Only the splice can fail: on a cycle or
 // an unreadable file it becomes the flagged box, and a structural entry's element still opens with
 // its title and number (master-document.md §Recursion and cycles).
-function spliceSource(node, baseSrc, chain, ctx) {
+function spliceSource(node, baseSrc, chain, ctx, inPart) {
   const composed = composeRel(baseSrc, node.kwargs.src);
   const structural = isMasterSrcEntry(node);
 
   let body;
   let metaTitle = '';
+  let typedTitle = null;
   // Two names are one file when they give one path from the project's top (#1060): `/main.emd` in `main.emd`
   // re-enters it. The marker names each file as the document writes it.
   const link = chainLink(composed, ctx);
@@ -407,7 +444,7 @@ function spliceSource(node, baseSrc, chain, ctx) {
   } else {
     if (ctx.onRead) ctx.onRead(composed, baseSrc, structural);
     try {
-      ({ body, metaTitle } = loadFileBody(composed, [...chain, link], ctx, structural));
+      ({ body, metaTitle, typedTitle } = loadFileBody(composed, [...chain, link], ctx, structural, inPart));
     } catch (err) {
       // One wording for both kinds of entry, the same on the page and in the message (#620): the tag
       // and path as the author wrote them, the path they resolved to inside the document when that
@@ -425,8 +462,17 @@ function spliceSource(node, baseSrc, chain, ctx) {
   if (!structural) return body;
 
   // Title precedence (spec): inline pipe override > the file's own title (fileTitle). With neither, the part has no title,
-  // as one written in the main file with no title (#587; Ariel: "Treat like any other"): no word stands in for it.
+  // as one written in the main file with no title (#587; Ariel: "Treat like any other"): no word stands in for it. A title
+  // is written in one place (title.md, "A title is written in one place"; Ariel: "The second title would appear as plain
+  // text and there would be a warning."): where the entry titles the part and its file's <meta> titles it too, the
+  // entry's stands, and the file's is shown as typed at the top of the part, where its <meta> stood, and said there.
   const element = entryElement(node, metaTitle, composed);
+  const entryWords = entryTitleWords(node);
+  if (entryWords && typedTitle) {
+    const typed = typedTitle();
+    body = [typed, ...body];
+    ctx.warn(secondTitleOfAPart(entryWords), typed.position, SECOND_TITLE_OF_A_PART_RULE);
+  }
   if (!isBookPartEntry(node)) return [element, ...body];
   // A part says the file it is written in (`_srcFile`, entryElement), and so does each list of references its file
   // writes, by any route (an <include> in it too): such a list stands in its part's own text, so a titled one is a section
@@ -444,10 +490,22 @@ function spliceSource(node, baseSrc, chain, ctx) {
 // needed and it has no number and no title (title.md, "Names where they are needed"). Assembly sees the title the entry
 // writes as its text; a run, which has read it, as its nodes. Shared by the splice and by the marking of an entry not
 // followed (markIncludesNotFollowed), so the two cannot differ.
-function entryElement(node, untitled, composed) {
-  // #506: trim ASCII spacing only, never a no-break or ideographic space in a pipe title (titleWords).
+/** The title an entry writes after its bar, as written (#506: its ASCII spacing at the ends aside, never a no-break or
+ *  ideographic space, titleWords), and whether it writes one. */
+function writtenTitleOf(node) {
   const written = typeof node.content === 'string' ? titleWords(node.content) : node.content;
-  const hasTitle = Array.isArray(written) ? written.length > 0 : Boolean(written);
+  return { written, hasTitle: Array.isArray(written) ? written.length > 0 : Boolean(written) };
+}
+
+/** The words of the title an entry writes after its bar, on one line, or '' when it writes none. */
+function entryTitleWords(node) {
+  const { written, hasTitle } = writtenTitleOf(node);
+  if (!hasTitle) return '';
+  return Array.isArray(written) ? plainWords(written) : written;
+}
+
+function entryElement(node, untitled, composed) {
+  const { written, hasTitle } = writtenTitleOf(node);
   const element = { ...node, kwargs: stripSrc(node.kwargs), content: hasTitle ? written : untitled, _ownFile: composed };
   return isBookPartEntry(node) ? { ...element, _srcFile: composed } : element;
 }
@@ -499,6 +557,14 @@ function placementPlaceholderNode(message) {
 // (rendered by strictChildOverrideHandler in the error family's voice — no new CSS) left where the
 // declaration stood, paired with the assembler's warn() so both the page and the CLI/console say the
 // same thing. The master's setting still governs; the child's declaration has no effect on the register.
+// A tag that has no meaning where it stands, shown as its characters (Ariel, 31 December 2026: "Tags are printed in plain
+// text possibly with a warning."): the text of the file it was read from, from its first character to its last, and its
+// place. The page shows it as a paragraph, as typed (shownAsTypedHandler); an export writes its words.
+function shownAsTypedNode(node, text) {
+  const typed = text.slice(node.position?.start?.offset ?? 0, node.position?.end?.offset ?? 0);
+  return { type: 'enscribeTag', tagname: '__shown-as-typed', kwargs: {}, content: [{ type: 'text', value: typed }], position: node.position };
+}
+
 function strictChildOverrideNode(src, mode) {
   const message = `child "${src}" declares strict-mode="${mode}", but strict-mode is document-wide — the master's <config strict-mode> governs (a child cannot override)`;
   return { type: 'enscribeTag', tagname: '__strict-child-override', kwargs: { src: src ?? '', mode: mode ?? '', message }, content: null };

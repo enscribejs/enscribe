@@ -550,17 +550,13 @@ export async function run() {
         'the rewrite is idempotent — one <config>, no stacked duplicate kwargs');
       console.log('PASS: document tier — the <config> rewrite is in-place idempotent (no duplicate kwargs)');
 
-      // #443: a website variant pick rewrites the page <config> AND reflects it in the edit preview by
-      // stamping the shared root (see-what-you-set). It is leak-free by construction: every page switch
-      // resets the root to the site-wide default (below), and so does loading the page again. Read mode itself
-      // still honors the MASTER variant site-wide.
-      const variantSel = root.querySelector('.enscribe-settings-panel [data-doc="theme-variant"]');
-      variantSel.value = 'dark';
-      variantSel.dispatchEvent(new dom.window.Event('change'));
-      assert.ok(/theme-variant=dark/.test(stub.last.value), 'a variant pick rewrites <config theme-variant=dark> in the source');
-      assert.equal(dom.window.document.documentElement.getAttribute('data-theme-variant'), 'dark',
-        'the website variant pick STAMPS the root during edit so the preview reflects it (#443 see-what-you-set)');
-      console.log('PASS: document tier — a website variant pick reflects in the edit preview (stamps the root, #443)');
+      // Light or dark is the website's alone (settings.md, "Read mode"; master-document.md, "A website's settings reach
+      // its pages"): a page's own is said and not used, so the gear of a page of a website offers no control for it
+      // (settings.md, "While editing"), and the root keeps the site's.
+      assert.ok(!root.querySelector('.enscribe-settings-panel [data-doc="theme-variant"]'),
+        'a page of a website has no light-or-dark control: that is the website\'s setting');
+      assert.ok(!dom.window.document.documentElement.getAttribute('data-theme-variant'), 'the root keeps the site\'s light or dark (none)');
+      console.log('PASS: document tier — a page of a website offers no light-or-dark control; the root stays the site\'s');
 
       // ── #445: the EXPANDED document tier — family sections generated from the gear metadata ──
       // The tier renders one collapsible section per gear-carrying family (the single source's family
@@ -568,7 +564,7 @@ export async function run() {
       // text / non-display / book-only / website-only). Lockstep by construction: the assertions here
       // derive from gearControlSpecs(), the same list the markup generated from.
       {
-        const specs = gearControlSpecs();
+        const specs = gearControlSpecs({ onWebsite: true });   // a page of a website: none for a setting of the whole website
         const docTierEl = root.querySelector('.enscribe-settings-tier--doc');
         const famNames = [...docTierEl.querySelectorAll('.enscribe-settings-family > summary')].map((s) => s.textContent);
         const expectedFams = [...new Set(specs.map((e) => e.family))];
@@ -581,7 +577,7 @@ export async function run() {
         assert.equal(docTierEl.querySelectorAll('select[data-doc]').length, specs.length,
           'exactly the gear-carrying keys get controls — no stray control');
         for (const key of ['strict-mode', 'quiet', 'parse-data-tables', 'heading-tags', 'toc-title',
-          'bibliography-heading', 'bibliography-position', 'display-style', 'chapter-nav', 'sidebar', 'repo']) {
+          'bibliography-heading', 'bibliography-position', 'display-style', 'chapter-nav', 'sidebar', 'repo', 'theme-variant']) {
           assert.ok(!docTierEl.querySelector(`select[data-doc="${key}"]`),
             `excluded key '${key}' gets NO control (reserved / free-text / non-display / unseen-master scope)`);
         }
@@ -595,8 +591,7 @@ export async function run() {
         console.log('PASS: #445 — family sections + controls + exclusions generate from the gear metadata (lockstep)');
       }
       {
-        // WRITE round-trip for the new controls, on the page the earlier picks left theme=modern +
-        // theme-variant=dark in: a numbering toggle and an enum picker land IN THE SAME <config>,
+        // WRITE round-trip for the new controls, on the page the earlier picks left theme=modern in: a numbering toggle and an enum picker land IN THE SAME <config>,
         // leaving the non-selected kwargs untouched; the Default sentinel REMOVES its kwarg only.
         const figSel = root.querySelector('.enscribe-settings-panel select[data-doc="number-figures"]');
         figSel.value = 'false';
@@ -607,8 +602,7 @@ export async function run() {
         locSel.value = 'left';
         locSel.dispatchEvent(new dom.window.Event('change'));
         assert.ok(/\btoc-location=left\b/.test(stub.last.value), 'an enum picker writes toc-location=left');
-        assert.ok(/\btheme=modern\b/.test(stub.last.value) && /\btheme-variant=dark\b/.test(stub.last.value),
-          'the earlier theme/variant kwargs are untouched by the new writes (non-selected keys unchanged)');
+        assert.ok(/\btheme=modern\b/.test(stub.last.value), 'the earlier theme kwarg is untouched by the new writes (non-selected keys unchanged)');
         assert.equal((stub.last.value.match(/<config/g) || []).length, 1,
           'all document-tier writes share ONE <config> (no stacking)');
 
@@ -629,14 +623,13 @@ export async function run() {
       }
 
       // Navigating to a NON-article edit surface (a not-found page) takes the document tier out — reader tier
-      // only — AND resets the root variant to the site-wide default, so the prior page's dark pick does not
-      // leak (#443). The MASTER carries no variant, so the default clears the attribute.
+      // only — and the root keeps the site's light or dark, which no page changes. The MASTER carries no variant.
       popTo(dom, '?page=__nope__');
       await openGear();
       assert.ok(!root.querySelector('.enscribe-settings-tier--doc'), 'a not-found (non-article) page has no document tier, also when the gear is opened');
       assert.ok(!dom.window.document.documentElement.getAttribute('data-theme-variant'),
-        'switching pages resets the root variant to the site default — the prior page pick does not leak (#443)');
-      console.log('PASS: document tier — gone on a non-article edit surface; the prior page variant does not leak (#443)');
+        'the root keeps the site\'s light or dark from page to page');
+      console.log('PASS: document tier — gone on a non-article edit surface; the root keeps the site\'s light or dark');
     } finally { restoreDom(orig); }
   }
   // ── S2c regression: a pending preview re-render must NOT leak into the next page (debounce cancelled on nav) ──
@@ -729,16 +722,13 @@ export async function run() {
       const deadLink = [...art.querySelectorAll('a.xref-error')].find((a) => /a dead link/.test(a.textContent));
       assert.ok(deadLink && !ownerOfHref(deadLink.getAttribute('href')),
         'a broken <a no-such-page> degrades to an inert xref-error marker (label kept, no live ?page= link)');
-      // (d) NESTED-label slug link `<a bookp | go to <a atlasp | the atlas> here>`: BOTH the outer (?page=bookp)
-      //     and the inner (?page=atlasp) resolve — the case the old serialized-HTML regex could NOT (it stopped at
-      //     the inner </a>, leaving one link unresolved). The render-time tree-pass walks each <a> node, so both
-      //     resolve. (HTML5 forbids a nested <a>, so jsdom HOISTS the inner anchor to a SIBLING on innerHTML — the
-      //     two are siblings in the DOM, both resolved. The strict tree-level nesting PRESERVATION is asserted in
-      //     cross-page-links.test.js, where the hast serializes <a …>see <a …>the atlas</a> here</a> intact.)
-      assert.ok(pageLinks.some((l) => l.owner === 'atlasp' && l.text === 'the atlas'),
-        'the nested INNER <a atlasp | the atlas> resolved (?page=atlasp) — the link the old regex left dead');
-      assert.ok(pageLinks.some((l) => l.owner === 'bookp' && /go to/.test(l.text)),
-        'the nested OUTER <a bookp | …> resolved (?page=bookp) too — both nested links resolve');
+      // (d) A link inside a link, `<a bookp | go to <a atlasp | the atlas> here>`: a link may not hold a link (Ariel,
+      //     2026-12-31, "Yes to the link & xref bar"), so the inner one is not read, and stands as typed in the outer
+      //     link's words; the outer link resolves (?page=bookp).
+      assert.ok(!pageLinks.some((l) => l.owner === 'atlasp' && l.text === 'the atlas'),
+        'the inner <a atlasp | the atlas> is not a link: it is shown as typed');
+      assert.ok(pageLinks.some((l) => l.owner === 'bookp' && /go to <a atlasp \| the atlas> here/.test(l.text)),
+        'the outer <a bookp | …> resolved (?page=bookp), its words holding the inner link as typed');
       console.log('PASS: #318 — <a {slug}> links resolve live: ?page= + auto-label + broken-degrade + nested-label (render-time, one registry, no re-parse)');
 
       // (2) the book PAGE renders AS a native book — chapter ROUTES (?page=bookp&chapter=one/two), not one

@@ -48,12 +48,10 @@ shorthand_examples:
     notes: |
       Inside <article>, <title> in <meta> becomes <article-title>.
   - source: |
-      <book>
-        <meta>
-          <title | A Comprehensive Guide>
-        </meta>
-      </book>
-    ehtml: '<book><title-block><title>A Comprehensive Guide</title></title-block></book>'
+      <meta type=book>
+        <title | A Comprehensive Guide>
+      </meta>
+    ehtml: '<book><book-front><title-block data-document-type="book"><book-title><h1>A Comprehensive Guide</h1></book-title></title-block></book-front></book>'
     notes: |
       Inside <book>, <title> in <meta> becomes <book-title>.
   - source: |
@@ -77,18 +75,63 @@ The document title, when authored inside `<meta>`. Promoted to `<article-title>`
 
 A file's own title is the `<title>` of its title block: the first `<meta>` at the top of the file, not one inside
 another tag (`titleBlockOf`, `packages/enscribe/src/interpreter/lib/classify-doc-type.js`, the rule that also reads the
-document's `type`). It is written there as `<title | …>`, or as the `<meta>`'s `title="…"`, which the reading writes as
-that `<title>` (`notes/specs/recursive-content-spec.md`, "Attributes that are content"). A part's own
+document's `type`). It is written there as `<title | …>`. The `<meta>`'s `title="…"` goes (Ariel, 31 December: "Yes";
+*not yet:* the reading still writes it as that `<title>`, `notes/specs/recursive-content-spec.md`, "Attributes that
+are content"). A part's own
 `<book-part-title>` there names it too. The `<meta>`'s lines are read tag by tag: a `<title>` on a line with other
 tags, `<title | Origins> <date | 2024>`, is its title, as on a line of its own.
 
 If the author writes a `<title>`, the page shows a title (Ariel, 31 December 2026: "If the author writes a title tag,
-then the rendering program must display a title. Period."). A `<title>` written at the top level of the file, outside
-its `<meta>` and before its first part (a chapter, an appendix), is the file's own, as a part's own `<title>` is the
-part's: a step after the gate gathers it into the title block, which it makes when there is none, and the page shows it
-there. The rule is the file's: a section or a chapter kept in its own file takes the first `<title>` at the top of its
-file as its title, when that file's `<meta>` gives none (`notes/specs/master-document.md`, "Title precedence"). A title
-block holds one title. The first title tag is the title; each further one is shown under it, and the run says so.
+then the rendering program must display a title. Period."). Where a title is written was ruled that evening (Ariel,
+31 December, 18:44 to 18:47):
+
+- A file's title is the `<title>` tag in its title block, and a part's title is its heading's words ("H1: Yes").
+- A title needs a `<meta>` block ("I'm leaning "no". Require a meta block."): a `<title>` outside it is printed as
+  typed, with a warning.
+- The kind of a document is the first word of its `<meta>`, `<meta book>`, and `<meta type=book>` means the same.
+  There are no `<article>` or `<book>` blocks, so `<article | …>` goes ("If document type is set in meta, then there
+  is no need for an `<article>` tag.").
+- Where two places give a title, the second is printed as plain text, with a warning ("The second title would appear
+  as plain text and there would be a warning."). "I think what we are converging on is giving the author a choice
+  between where to specify the title, but they can only choose one. So, when they choose both, they immediately see
+  it, so can choose." (`notes/specs/principles.md`, principle 1).
+- A `#` heading on the first line of a chapter's own file is not its title ("Agree. Don't do what quarto done.").
+
+**A title is written in one place, its title block**, as the reading does it (`plugins/title-block.js`,
+`master-document/assemble.js`):
+- A `<title>` written at the top level of a file, outside its `<meta>` and before its first part (a chapter, an
+  appendix), with a `<meta>` or with none, is not the file's title. It is shown as typed where it stands, and the run
+  says that a title goes in `<meta>` (kind `meta:title-outside`). The author still sees the words (Ariel, 31 December
+  2026: "If the author writes a title tag, then the rendering program must display a title. Period."), as plain text.
+  So it is in a file that a part is kept in: a chapter's own file titles it in its `<meta>`, never with a `<title>` at
+  its top.
+- A part kept in its own file and titled by the main file's entry (`<chapter src=one.emd | One>`) has the entry's title.
+  A title its own file's `<meta>` gives too is shown as typed at the top of the part, and the run says so (kind
+  `assembly:second-title`, at the file's `<meta>`; Ariel: "The second title would appear as plain text and there would be
+  a warning."). A part
+  whose entry gives no title takes its file's `<meta>` title (`notes/specs/master-document.md`, "Title precedence").
+- Every `<article>` and `<book>` an author writes is shown as typed, and the run says that the kind is the `<meta>`'s
+  (`article.md`; the project manager's call from that ruling, reply 42-106). Written with words, after its bar
+  (`<article | Tea>`) or around them, it gives no title: its words stay, shown with the tag.
+
+What the run says, at the tag:
+- a `<title>` outside `<meta>`: `a <title> outside <meta> is no title, so it is shown as typed. Write the title inside
+  <meta>.` (kind `meta:title-outside`);
+- an `<article>` or a `<book>`, however it is written (`<article | Tea>`, `<article>…</article>`, `<book #b>` alone):
+  `<article> is no tag to write: a document's kind is its <meta>'s, as <meta article>, so the tag is shown as typed.`
+  (kind `meta:kind-outside`); before, words after its bar or inside it were taken as the title, and lost where the
+  `<meta>` gave one. One anywhere but at the top of a file (in a tag's words, a quotation, a list item, a line of text)
+  is not read there: the reader shows it as typed and says so, in its own words (`enscribe:not-read`;
+  `shorthand-syntax.md`, "What each place reads"). One in a box is shown as typed and not said: a box's words are read
+  in a run of their own, whose warnings are lost (#958);
+- a part titled in two places, at its file's `<meta>`: `this part's title is "One", from its entry, so the title its own
+  file gives is shown as typed. Write the title in one of the two places.` (kind `assembly:second-title`).
+
+*Not yet*, what the reading does today:
+- A title block holds one title: the first title tag is the title; each further one is shown under it, as a second
+  heading, and the run says so (`meta:second-title`). Whether the ruling's "the second is printed as plain text"
+  covers two titles in one `<meta>`, beside "If an author types 20 <title> tags, that is what they wrote"
+  (`core/first-stands.js`), is Ariel's to say.
 A `<title>` anywhere else belongs to the tag it stands in: a figure's, a box's or a part's title is never the file's
 (#1117). The page's tab, a website page's name, a website's name and the assembler of a part's file ask this one title
 (`titleOfMeta`, `packages/enscribe/src/interpreter/lib/section-kinds.js`).
@@ -143,15 +186,10 @@ This element is distinct from HTML's `<title>`, despite sharing a name. HTML's `
 
 The pipe content is the title text, parsed as prose. Inline elements work normally.
 
-## Two paths to a title
+## One path to a title
 
-The document title can also be supplied via the container shorthand:
-
-```
-<article | The Document Title>
-```
-
-Both paths produce identical eHTML output (`<article-title>` in `<article-front>`). See the `<meta>` entry for precedence rules and warning behavior when both are present.
+A document's title is written in its `<meta>`, and only there (Ariel, 31 December 2026). `<article | The Document
+Title>` was a second path; it is gone, and such a tag is shown as typed (`article.md`).
 
 ## Promotion to eHTML
 

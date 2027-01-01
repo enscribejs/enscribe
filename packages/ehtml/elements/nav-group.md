@@ -23,6 +23,7 @@ enscribe_attributes:
         is a long-form container (neither `|` nor `/`), so the label cannot ride the
         pipe slot the way a page's title does.
 content:
+  becomes: pages
   shape:
     - element: item
       required: false

@@ -1,16 +1,14 @@
 // Phase 1 — Configuration discovery plugin.
 //
 // Walks the entire mdast tree (recursively through both mdast `children` and
-// enscribeTag `content` arrays) finding every <config> block — at root,
-// inside <meta>, inside sections, anywhere. Extracts their kwargs and
-// populates a settings Map on the unified VFile (file.data.enscribeConfig).
-// The AST is not modified.
+// enscribeTag `content` arrays) finding every <config> block the reading left
+// as one, and extracts their kwargs into a settings Map on the unified VFile
+// (file.data.enscribeConfig). The AST is not modified.
 //
-// Recursive walk: closes formerly-PG-9 ("deeply-nested <config> not read");
-// before that fix, a <config> nested inside <meta> or a section was silently
-// ignored. The walk visits the entire tree because <config> blocks should be
-// findable in any authoring position — the spec says configuration declared
-// anywhere is available everywhere.
+// The reading leaves a <config> only where the vocabulary places it, between a
+// file's parts (after a heading, at the file's end); inside a tag (<meta>, an
+// aside) it shows one as typed, so no setting of it reaches here
+// (master-document.md, §<config>).
 //
 // Kwarg validation (AUD-13): performed at the normalize-to-canonical gate
 // (plugins/normalize-to-canonical.js) per the apparatus-tag reconciliation
@@ -20,13 +18,21 @@
 // value against its key (#401): what its key takes goes into the settings Map;
 // a retired word and a warned value are no setting (#836, #529).
 //
-// Multiple <config> blocks merge; later entries override earlier ones for
-// the same key. Document-order traversal is preserved.
+// Multiple <config> blocks merge. The first setting of a key stands (Ariel, 31 December 2026: "Where only one is
+// allowed, the first one stands. A later one is not used, and the author is told."; master-document.md, §<config>): a
+// later one is not used, and the run warning `config:set-twice` says so at its tag. Document-order traversal is
+// preserved, so "first" is first in reading order.
+//
+// On a page of a website (a run given its website's settings, ENSCRIBE_SITE_SETTINGS), a setting that holds for the
+// whole website only (`sitewide`, config-options-doc.js) is not the page's: the run warning `config:website-setting`
+// says at its tag that the website's main file sets it, and it is left out of the map, so the one reader of settings
+// gives the website's (master-document.md, "A website's settings reach its pages").
 
 import { isEnscribeTag } from '../../core/tag.js';
-import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS } from '../../core/file-data-keys.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { validateConfigValue, isRetiredConfigValue, isBooleanConfigKwarg } from '../lib/apparatus-allowlists.js';
+import { isSitewideSetting } from '../lib/config-options-doc.js';
 
 // #251: "is this a <config>?" derives from the vocab `configuration` category —
 // the single source the #232 capstone established (normalize-to-canonical.js's
@@ -61,6 +67,7 @@ function visitConfigs(nodes, visit) {
 export function enscribeConfigDiscovery() {
   return (tree, file) => {
     const config = new Map();
+    const onWebsite = file?.data?.[ENSCRIBE_SITE_SETTINGS] != null;   // a page of a website
 
     visitConfigs(tree.children ?? [], (node) => {
       // A flag is kept with the tag's flags (shorthand-syntax.md, "Boolean argument naming"), whichever way it was written
@@ -71,19 +78,21 @@ export function enscribeConfigDiscovery() {
       const kwargs = { ...(node.kwargs ?? {}), ...Object.fromEntries(flags) };
       for (const [key, value] of Object.entries(kwargs)) {
         // #836: a word the key once took and no longer means anything by (the numbering keys'
-        // `labeled` and its spelling `labelled`) is accepted, says nothing, and is no setting:
-        // like any later entry it replaces an earlier one, leaving the key unset. The tree is not
-        // touched, so lift / lower write it back.
-        if (isRetiredConfigValue(key, value)) { config.delete(key); continue; }
+        // `labeled` and its spelling `labelled`) is accepted, says nothing, and is no setting: it sets
+        // nothing and unsets nothing. The tree is not touched, so lift / lower write it back.
+        if (isRetiredConfigValue(key, value)) continue;
         // #401: value validation, at the one place config enters the system. A recognized
         // key with an unusable value is a WARNED default — the message rides the #402
         // seam with the authored position. #529: and it is no setting, as a retired word is,
-        // so every reader applies its own default, as the warning says, and no reader is
-        // ever given a value its key does not accept. Key validation stays at the normalize
-        // gate; xref-prefix-* wildcards and free-valued keys pass untouched.
+        // so it sets nothing and unsets nothing, and no reader is ever given a value its key does
+        // not accept. Key validation stays at the normalize gate; xref-prefix-* wildcards and
+        // free-valued keys pass untouched.
         const problem = validateConfigValue(key, value);
-        if (problem) { file?.message?.(problem, node, 'config:invalid-value'); config.delete(key); continue; }
-        // Later entries override earlier entries for the same key.
+        if (problem) { file?.message?.(problem, node, 'config:invalid-value'); continue; }
+        // A setting of the whole website, on one of its pages: said where it stands, and not the page's.
+        if (onWebsite && isSitewideSetting(key)) { file?.message?.(websiteSettingWords(key), node, 'config:website-setting'); continue; }
+        // The first setting of a key stands; a later one is said where it stands, and not used.
+        if (config.has(key)) { file?.message?.(setTwiceWords(key, config.get(key)), node, 'config:set-twice'); continue; }
         config.set(key, value);
       }
     });
@@ -93,4 +102,15 @@ export function enscribeConfigDiscovery() {
       file.data[ENSCRIBE_CONFIG] = config;
     }
   };
+}
+
+/** What the run says of a setting of the whole website written in one of its pages, or in its footer (master-document.md,
+ *  "A website's settings reach its pages"). */
+function websiteSettingWords(key) {
+  return `\`${key}\` holds for the whole website, and is set in the website's main file. This one is not used.`;
+}
+
+/** What the run says of a setting written again (master-document.md, §<config>): the setting and the value that stands. */
+function setTwiceWords(key, standing) {
+  return `\`${key}\` is already set, to \`${standing}\`, by an earlier <config>. The first setting stands: this one is not used.`;
 }

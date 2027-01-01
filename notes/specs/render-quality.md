@@ -120,7 +120,10 @@ chapters) are not read by it.
 **A link inside a link (#502; Ariel, 2026-12-24: "Try to follow the author's
 instructions").** HTML's parser also ends a link where another link starts, so a
 link's words that hold a link (a plain link, a cross-reference, a note's mark, an
-email address) would come apart in a browser. (A citation is no link on the page: a
+email address) would come apart in a browser. In Enscribe's own form only a note's mark
+stands there: a link or a cross-reference inside a link is not read as one (`content.excludes`;
+`shorthand-syntax.md`, "What each place reads"), and an address typed in a link's words stays words.
+A document written in HTML may hold any of them. (A citation is no link on the page: a
 link may hold one as it is. It stays so while a link of its own would mean writing citeproc's output rules again
 inside Enscribe: `interpreter.md`, "A citation is not yet a link to its entry".) Enscribe writes what the author
 asked for instead: the outer link is written in pieces around each link inside it.
@@ -780,7 +783,7 @@ styling), and the external DSLs (§9, which share the figure counter).
   stylesheet draws it light (`:is(figure.logo, .enscribe-site-brand.logo) img { filter:
   invert(1) }`: those two and no other; a `.logo` elsewhere, on a box of pictures say,
   turns nothing), keyed to the same
-  dark-mode setting as the dark palette: the root's `data-theme-variant="dark"`, or the
+  switch as the dark palette: the root's `data-theme-variant="dark"`, or the
   reader's dark setting (`prefers-color-scheme: dark`) when the root does not say
   `data-theme-variant="light"`. Those are the two scopes of the generated dark
   blocks; a filter is not a colour token, so the dark generator does not carry it,

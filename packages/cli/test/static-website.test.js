@@ -76,8 +76,9 @@ export async function run_tests() {
     // pages on purpose), which each page's run says; a render failure or any other warning is a real problem. What the
     // build says of the whole site, its record, holds nothing.
     assert.deepEqual(sayings(built), [], 'the build says nothing of its own');
-    // (about.emd writes `<meta slug=about>` in a sentence, which its run says is a tag left open: the fixture's own.)
-    const others = reported.filter((m) => !(m.source === 'link' && m.ruleId === 'derived-name') && !/^meta — long-form tag has no closing tag$/.test(m.reason));
+    // (about.emd writes `<meta slug=about>` in a sentence, which a line of text does not read: its run says it is shown as
+    // typed, the fixture's own.)
+    const others = reported.filter((m) => !(m.source === 'link' && m.ruleId === 'derived-name') && !/^meta — not read in a line of text; shown as typed\. A <meta> stands at the top of a file\.$/.test(m.reason));
     assert.deepEqual(others.map((m) => m.reason), [], 'only derived-name link sentences, no render failures');
     assert.ok(reported.filter((m) => m.source === 'link').every((m) => m.line != null), 'each link sentence names its line');
     console.log('PASS: static-website — a page stands where its file stands (home→root, a grouped page at its file, book nested)');
@@ -145,7 +146,7 @@ export async function run_tests() {
     assert.ok(!/class="enscribe-site-sidebar"/.test(home), 'an article page has NO left site sidebar element');
     assert.ok(home.includes('<div class="content">'), 'the article fragment is hosted in the shell content region');
     assert.ok(home.includes('Welcome'), 'the home article body is rendered into the content region');
-    // The CHROME nav links carry no ?page= (a static site has no router — they staticize to pretty URLs).
+    // The CHROME nav links carry no ?page= (a static site has no router — they are written as pretty URLs for the page's depth).
     assert.ok(!/href="\?page=/.test(home), 'no ?page= chrome router links (a static site has no router)');
     assert.ok(!/href="[^"]*\/index\.html"/.test(home), 'no <navPath>/index.html link targets — pretty trailing-slash URLs');
     assert.ok(!/href="\/(?!\/)/.test(home), 'no absolute-path chrome links (href="/…")');

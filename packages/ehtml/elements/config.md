@@ -103,7 +103,7 @@ Build-time and render-time configuration for the document. Holds settings that a
 
 This is parallel to how RMarkdown and Quarto put YAML frontmatter at the top of a document containing both descriptive metadata (`title:`, `author:`) and operational configuration (`output:`, `bibliography:`). Enscribe splits these into separate elements (`<meta>` for descriptive, `<config>` for operational) to keep responsibilities clear.
 
-The element is processed during a discovery pass before body rendering. This means configuration declared anywhere in the document is available everywhere, except across the edge of a `<minipage>` (see [`<minipage>`](minipage.md)).
+The element is processed during a discovery pass before body rendering. This means configuration declared anywhere in the document is available everywhere, except across the edge of a `<minipage>` (see [`<minipage>`](minipage.md)). A document's settings are its main file's: a `<config>` in a chapter's or a section's own file holds no setting, and is shown as typed where it stands, with a warning (`notes/specs/master-document.md`, §`<config>`).
 
 ## What goes in `<config>`
 
@@ -129,20 +129,14 @@ What does **not** go in `<config>`:
 
 The split between `<meta>`, `<data>`, and `<config>` keeps responsibilities clear.
 
-## Configuration vs. kwargs
+## Settings go in `<config>`
 
-Many configuration settings can also be expressed as kwargs on `<article>` or `<book>` (e.g., `note-position`, `numbering-style`). Both work. The choice is about authoring ergonomics:
+A document's settings are written in its `<config>`, as settings of the tag. They once had a second place, as settings
+of an `<article>` or a `<book>` (`<article note-position=margin | My Paper>`). The structuring never read them there,
+and an author no longer writes those tags: each is shown as typed, and the run says that the kind is the `<meta>`'s
+(`article.md`, "An `<article>` the author writes").
 
-- **Kwargs** are convenient for one or two settings, especially when they're conceptually tied to the container ("this article uses arabic numbering").
-- **`<config>` block** is cleaner when there are many settings or when the configuration applies to the document as a whole rather than to a specific container.
-
-For the common case of a paper with simple settings, kwargs on `<article>` are sufficient:
-
-```
-<article note-position=margin numbering-style=arabic | My Paper>
-```
-
-For documents with richer configuration, a `<config>` element gathers the settings as kwargs:
+A `<config>` element gathers the settings:
 
 ```
 <config citation-style=vancouver number-sections=true number-figures=true number-tables=true show-source=true />
@@ -179,11 +173,10 @@ Configuration declared anywhere — front, back, or in the middle of the body �
 
 ## Multiple `<config>` blocks
 
-A document can have multiple `<config>` blocks. They are merged. Later declarations override earlier ones for the same setting. This allows:
+A document can have multiple `<config>` blocks. They are merged. The first setting of a name stands: a later one is not used, and the run says so (`notes/specs/master-document.md`, §`<config>`). This allows:
 
-- Default configuration at the document level, with overrides for specific sections.
 - Configuration spread across the document for organizational reasons.
-- Modular configuration when content is composed from multiple sources.
+- Modular configuration when content is composed from multiple sources: a file brought in with `<include>` in the main file adds its settings, as if typed there.
 
 For most documents, a single `<config>` block at the back is the cleanest pattern.
 
@@ -225,7 +218,7 @@ Body content with citations.
 <config citation-style=vancouver />
 ```
 
-A document has one map of settings: a later `<config>` overrides an earlier one for the same setting, for the whole document (`notes/specs/interpreter.md`, "Later `<config>` blocks override earlier ones for the same key"). Here every citation is in `vancouver`, those before the second `<config>` too. Most documents have one `<config>`.
+A document has one map of settings: the first `<config>` that sets a setting holds, for the whole document (`notes/specs/interpreter.md`, §3.2), and a later one that sets it again is not used, with a run warning. Here every citation is in `harvard1`, those after the second `<config>` too, and the run says the second is not used. Most documents have one `<config>`.
 
 ## Design context
 

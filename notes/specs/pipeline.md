@@ -128,8 +128,9 @@ projection, `master-document.md` §Outputs), a tree whose root is none of the
 three, and a tree whose text is not all inside its one document element. Beside
 that element the run sets only an article's `<data>`, a `<config>` (#578) and a
 chapter file's end notes (#406); anything else at the root (the paragraphs of an
-article in which a `<book>` or a `<book-part>` was written, which structuring then
-leaves unwrapped) would not be exported, so it is refused. The command prints the refusal in one line, exits 1, writes nothing and
+article in which a `<book-part>` was written, which structuring then leaves
+unwrapped; a `<book>` written there is shown as typed, `book.md`) would not be
+exported, so it is refused. The command prints the refusal in one line, exits 1, writes nothing and
 reports nothing of the run; the library throws it.
 
 **Stage 4′ (JATS): a block inside an element that admits only some (#591).** Four
@@ -907,8 +908,8 @@ document → byte-identical). In call order:
    option) + the contents-listing CSS when a config listing rendered; yields the
    `tocType` / `configTocShape` the book scripts gate on.
 2. **Margin layout** — `page-parts/margin.css` + margin column (#33 / #333) when a note is
-   relocated into the margin: `note-position=margin` (every note) or a per-note
-   `<note position=margin>`.
+   relocated into the margin: `note-position=margin` (every note that does not say its own place, `position=end` or
+   `position=foot`) or a per-note `<note position=margin>`.
 3. **Strict mode's page warnings** — the CSS of #36's page warnings, only on a non-`off` rung
    (`sigil`/`canonical`).
 4. **Book scripts** — chapter-nav (opt-in, book ToC) → on-this-page (book right
@@ -1062,7 +1063,7 @@ These are processed by `enscribeConfigDiscovery` and stored in
 | *(other `xref-prefix-*` keys)* | string | `enscribeXrefResolution` | Override any prefix word |
 
 Config values are strings, except a switch (`<config +toc />`, `<config toc=true />`): the gate keeps it in the tag's
-`booleans`, and it is stored as the gate gave it, `true` or `false`, so every reader reads one form (`readConfigBool`;
+`booleans`, and it is stored as the gate gave it, `true` or `false`, so every reader reads one form (`readSettingBool`;
 cause 6 of review 4). A bare `<config toc />` sets nothing. How the `number-*` values are read is specified in `interpreter.md` §3.7.
 
 ---

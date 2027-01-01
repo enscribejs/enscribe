@@ -236,13 +236,16 @@ block — rather than anywhere a search of the body might have to cover. It serv
 author the same way, by enforcing the organization it promises: sources live with the
 document's other stored data, not interleaved with prose.
 
-A `<library>` anywhere else is **not loaded**, and both the rendered page and the
-build warnings say so: a misplaced `<library>` — at body level, or inside
-`<config>`/`<meta>` — renders a visible misplacement flag naming where a library
-belongs, and the same sentence is a build warning. The body-level flag also
-counts the document's citations that cannot resolve against the unloaded library, so
-an author whose every `<cite>` shows a `??cite: …??` marker finds the true cause
-(placement, not keys) from the rendered page alone.
+A `<library>` anywhere else is **not loaded**, and the build warnings say so. One at
+body level renders a visible misplacement flag naming where a library belongs, and the
+same sentence is a build warning. That flag also counts the document's citations that
+cannot resolve against the unloaded library, so an author whose every `<cite>` shows a
+`??cite: …??` marker finds the true cause (placement, not keys) from the rendered page
+alone. One inside a tag that does not hold it (a `<config>`, a `<meta>`, a box) is not
+read as a tag at all: the reader shows it as typed, and its run warning says that a
+`<library>` stands only in a `<data>` (`notes/specs/shorthand-syntax.md`, "What each
+place reads"). A `<config>` and a `<meta>` show none of their words, so there the
+run warning alone says it.
 
 A `<library>` inside a **`<minipage>`** is likewise prohibited — in `<data>` or bare
 (#411, following LaTeX, which has one global cite-key namespace and no box-local
@@ -255,8 +258,8 @@ document's References like any other citation.
 The canonical shape:
 
 ```
-<article | My Paper>
 <meta>
+  <title | My Paper>
   <author | The Author>
 </meta>
 
@@ -285,7 +288,7 @@ This means:
 - Library blocks can use different formats (one in BibTeX, another in CSL-JSON).
 - Late additions are easy: add a new library block; the entries are immediately available for citations.
 
-If two entries register under the same id (e.g., both have key `goodall2024`), the later one wins. A warning in the run names the key and says where the two definitions are, and the page shows no mark: `duplicate citation key "goodall2024" within "refs.bib"` for one source, or `… across <library> sources` for two.
+If two entries register under the same id (e.g., both have key `goodall2024`), the first one stands and the later one is not used. A run warning names the key and says where the first is, and the page shows no warning: `duplicate citation key "goodall2024" within "refs.bib" — the first stands, and this one is not used` for one source, or `… in another <library> — first declared at …` for two. One library file given twice is read once, and the run says so once. One label given to two libraries stays with the first, and the later is read without it, with a page warning and a run warning.
 
 ## Supported formats
 

@@ -1,23 +1,19 @@
-// #292 — nested <nav-group> depth-counts in the long-form boundary finder.
+// #292 — nested <nav-group> pairs in order.
 //
 // A <nav-group> nested inside another <nav-group> must BALANCE: the inner </nav-group> binds to
 // the inner open, not the outer, so the inner group + every page inside it survive in the nav
-// model. Before the fix the first </nav-group> closed the OUTER group and the inner group (with
+// model. Before #292 the first </nav-group> closed the OUTER group and the inner group (with
 // its pages) was orphaned into a tag-error and dropped — so the two-level nav path
 // spec-internal-links.md specifies (`references/eHTML/export/`) was not expressible.
 //
-// The fix has two parts in src/parser/syntax.js, both extending the EXISTING same-name-nestable
-// mechanism (no parallel path):
-//   1. <nav-group> joins <list> in SELF_NESTABLE_CONTAINERS (the one gate that turns on depth-counting).
-//   2. afterOpenGt depth-counts from the FIRST content line, so a nested opener that immediately
-//      follows the outer opener (group-in-group, no item between — the spec's case) is counted.
-// Every other long-form tag keeps first-close-closes-outer (`<b>a<b>b</b>c</b>` → first </b> closes).
+// #292 counted same-name openers for <list> and <nav-group> only. Since #895 every long form over lines
+// is a container of lines that pairs its closing line in order (shorthand-syntax.md, "A long form whose
+// closer starts a later line"; src/parser/long-form-container.js), every tag alike, with no count.
 
 import assert from 'node:assert/strict';
 import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { ENSCRIBE_NAV_MODEL } from '../src/core/file-data-keys.js';
-import { SELF_NESTABLE_CONTAINERS } from '../src/parser/syntax.js';
 
 const META = '<meta type=website>\n</meta>\n';
 function navEntries(navBody) {
@@ -43,7 +39,7 @@ export function run() {
     assert.equal(layer1.title, 'eHTML', 'the inner group survives — group-in-group with no item between');
     assert.deepEqual(layer1.children.map((c) => ({ t: c.title, s: c.slug })), [{ t: 'Export', s: 'export' }],
       'the deepest group keeps its page — the `references/eHTML/export/` path is now expressible');
-    console.log('PASS: nested <nav-group> (group-in-group) depth-counts — references > eHTML > export (#292)');
+    console.log('PASS: nested <nav-group> (group-in-group) pairs in order — references > eHTML > export (#292)');
   }
 
   // ── a nested group with an item BEFORE it, plus a sibling AFTER the nested groups ──
@@ -76,25 +72,20 @@ export function run() {
     console.log('PASS: three-level <nav-group> nests sanely (L1 > L2 > L3 > Deep)');
   }
 
-  // ── a NON-nestable tag still first-closes (the general rule is unchanged) ──
+  // ── every tag pairs in order: the inner closing line is the inner tag's ──
   {
-    // <aside> is long-form but NOT self-nestable: the first </aside> closes the OUTER, so the inner
-    // opener (now content) becomes an unclosed tag-error and TRAIL renders OUTSIDE the closed aside.
-    // (If <aside> wrongly depth-counted, the outer would scan to EOF and swallow TRAIL.)
+    // The first </aside> closes the INNER aside; the outer has no closer of its own, so it runs to the end of the file
+    // and is flagged as left open, holding TRAIL.
     const html = render('<aside>\nOUTER\n<aside>\nINNER\n</aside>\nTRAIL\n');
-    assert.match(html, /<\/aside>[\s\S]*<p>TRAIL<\/p>/,
-      'a non-nestable <aside> first-closes: TRAIL is a sibling AFTER the closed aside, not swallowed');
-    assert.ok(!SELF_NESTABLE_CONTAINERS.has('aside'), '<aside> is not a self-nestable container');
-    console.log('PASS: a non-nestable tag (<aside>) still first-closes — the general rule is unchanged');
+    assert.match(html, /long-form tag has no closing tag/, 'the outer aside, with no closer of its own, is flagged as left open');
+    assert.match(html, /<p>INNER<\/p>[\s\S]*<\/aside>[\s\S]*<p>TRAIL<\/p>/, 'the inner aside closes at the first </aside>; TRAIL follows it');
+    console.log('PASS: every tag pairs in order — the first </aside> is the inner aside\'s');
   }
 
-  // ── the self-nestable set is the single source of truth, exactly {list, nav-group} ──
+  // ── a nested <list> (item between) balances ──
   {
-    assert.deepEqual([...SELF_NESTABLE_CONTAINERS].sort(), ['list', 'nav-group'],
-      'SELF_NESTABLE_CONTAINERS is the one gate for which long-form tags depth-count same-name nesting');
-    // regression guard for the original member: normal nested <list> (item between) still balances.
     assert.equal((render('<list>\n<li> a\n<list>\n<li> b\n</list>\n<li> c\n</list>').match(/<ul>/g) || []).length, 2,
-      'a normal nested <list> still depth-counts → two <ul> (outer + inner)');
-    console.log('PASS: SELF_NESTABLE_CONTAINERS = {list, nav-group}; nested <list> still depth-counts');
+      'a nested <list> pairs in order → two <ul> (outer + inner)');
+    console.log('PASS: a nested <list> pairs in order');
   }
 }

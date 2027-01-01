@@ -52,6 +52,7 @@ import { run_tests as runBuildLiveTests } from './build-live.test.js';
 import { run_tests as runDeliveryModesTests } from './delivery-modes.test.js';
 import { run_tests as runStaticWebsiteTests } from './static-website.test.js';
 import { run_tests as runPageAddressTests } from './page-address.test.js';
+import { run_tests as runSiteSettingsTests } from './site-settings.test.js';
 import { run_tests as runFileTitleTests } from './file-title.test.js';
 import { run_tests as runPlaceLinkTests } from './place-links.test.js';
 import { run_tests as runHeadingAddressWebsiteTests } from './heading-address-website.test.js';
@@ -105,6 +106,7 @@ import { run_tests as runPhoneBarTests } from './phone-bar.test.js';
 import { run_tests as runVisitedLinksTests } from './visited-links.test.js';
 import { run_tests as runSiteFooterTests } from './site-footer.test.js';
 import { run_tests as runOneSiteBothWaysTests } from './one-site-both-ways.test.js';
+import { run_tests as runLinksOnTreeTests } from './links-on-tree.test.js';
 import { run_tests as runSiteHeadTests } from './site-head.test.js';
 import { run_tests as runPictureWidthTests } from './picture-width.test.js';
 import { run_tests as runPictureWidthImportTests } from './picture-width-import.test.js';
@@ -164,6 +166,7 @@ try {
   await runDeliveryModesTests(); // #369: delivery-modes regression matrix + offline render/editor (async: Tier 2 browser)
   await runStaticWebsiteTests(); // #246/#278: enscribe build (static website — dir-per-page)
   await runPageAddressTests(); // #939, #1089: a built page stands where its file stands in the site's folder
+  await runSiteSettingsTests(); // a website's main file's settings reach its pages; the website's own four are said on a page
   await runFileTitleTests(); // #1117, #1118: a file's title and a page's fixed name are its title block's, never a box's or a code example's
   await runPlaceLinkTests(); // a link to a place on a website and in a book cut into pages (reply 16)
   await runHeadingAddressWebsiteTests(); // #915: with the signs off, a link from another page of a website keeps the heading's address
@@ -206,6 +209,7 @@ try {
   await runVisitedLinksTests(); // #769: what a reader has opened changes no colour of the bar, its menu, the sidebar or a book's arrows (Tier 2)
   await runSiteFooterTests(); // #1052: a website's footer, its file's blocks, on every page of the built site and the live copy (Tier 2)
   await runOneSiteBothWaysTests(); // design-one-site-maker-1: one site made both ways (the built site, the live site, a copy, the live folder's build) shows and says the same
+  await runLinksOnTreeTests(); // cause 3 step 4: a built site's links written where they are made; an author's `?page=` words stay
   await runSiteHeadTests(); // #727: a built page names only the icons the site has, and a shared picture only at the address it was told
   await runPictureWidthTests(); // #832: a picture's width is a share of the column, and align places it (Tier 2)
   await runPictureWidthImportTests(); // #748: an imported width written as LaTeX's share of the line is read as that share

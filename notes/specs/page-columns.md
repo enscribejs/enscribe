@@ -195,19 +195,18 @@ Every such wrapper carries `enscribe-layout--columns`. It also carries classes t
 the notes' margin; `enscribe-layout--wide`, for a document with `wide`; and `enscribe-layout--toc`, `--toc-left` and
 `--toc-right`, markers that no layout rule reads. The compiler adds `--wide` to the page's layout where it makes sure
 one is there, after the lists and the notes; a book's page composer adds it from the book's settings
-(`resolveBookNavConfig`), as it adds `--margin`. Both read the setting with one function, `readWide` in
-`lib/page-layout.js`: the document's own `wide`, else the look of the website it is a page of, which a website's build
-gives each page's run (`ENSCRIBE_SITE_LOOK`; the editor on a built page and a one-file copy of a page carry the same
-look, and the live website reads it from its main file; each, the built site too, gives it to the run through `siteLinks` in `master-document/cross-page-links.js`).
-One function reads the look a page's run is given from a website's main file, `siteLook` in `lib/document-tokens.js`,
-for the built site and the live one; the theme and the width in the head are `documentTokensCss` of the same
-settings. **One function decides the look of a page of a website,** `pageLook` in the same file: the document's own
-theme, `text-width` and `wide` (an article's in its own file, a book's in its main file), else the site's, with the
-site's light or dark; `theme=default` is a page's own choice too. `readWide` asks it, and every surface writes it in
-the page's head (`lookTokensCss`), so a page with a theme of its own shows that theme alone, not laid over the site's:
-the built site for each page (`static-website.js`), and the live site, the editor on a built page and a one-file copy
-at each draw, from the run that drew the page (`showRunLook`, `browser.js`), so a theme the author changes shows at
-once. An article's own theme also stands in its content, where the compiler writes it for any article. Which sides of a book get a box comes from one function,
+(`resolveBookNavConfig`), as it adds `--margin`. Both read the setting through the one reader of settings
+(`readSettingBool`, `lib/config-helpers.js`): the document's own `wide`, else that of the website it is a page of,
+whose main file's settings a website's build gives each page's run (`master-document.md`, "A website's settings reach
+its pages": the editor on a built page and a one-file copy of a page carry the same settings, and the live website
+reads them from its main file; each, the built site too, gives them to the run through `siteLinks` in
+`master-document/cross-page-links.js`). **One function writes the look of a page in its head,** `documentTokensCss`
+in `lib/document-tokens.js`: the theme and the text width the one reader gives for the page's run, the document's own
+(an article's in its own file, a book's in its main file), else the site's; `theme=default` is a page's own choice
+too. Light or dark is the site's alone (`settings.md`, "Read mode"). Every surface writes it, so a page with a theme of
+its own shows that theme alone, not laid over the site's: the built site for each page (`static-website.js`), and the
+live site, the editor on a built page and a one-file copy at each draw, from the run that drew the page
+(`showRunLook`, `browser.js`), so a theme the author changes shows at once. An article's theme also stands in its content, where the compiler writes it for any article: its own, or on a website its website's, read through the same reader. Which sides of a book get a box comes from one function,
 `bookListSides` in `assets/book-nav-asset.js`, which both composers call. Nothing places the chapter arrows from the
 page's width or the window's: they stand in a box at the end of the text (`book-navigation.md`, "The columns"; #970).
 

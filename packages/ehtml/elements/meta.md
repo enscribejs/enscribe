@@ -34,7 +34,9 @@ enscribe_attributes:
         The document's title; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). `title="On the $L^2$ norm"` is read
         as the same words in a <title> child are (notes/specs/recursive-content-spec.md, "Attributes that are content"), and the structuring makes the
         child the document's own title (<article-title>, <book-title>). Its plain
-        words name the browser's tab.
+        words name the browser's tab. It goes (Ariel, 31 December 2026: "Yes" to
+        writing a title always as a <title> tag): it is accepted until the
+        vocabulary's field for retired spellings takes it.
     subtitle:
       summary: "The document's subtitle; like the text, it can hold mathematics, links and citations."
       role: content
@@ -63,6 +65,12 @@ enscribe_attributes:
         JATS/BITS (a site is not a scholarly document).
         Default is "article" — the most common case. An absent type kwarg is the
         normal article case: silent default, no diagnostic.
+        The kind may be written as the first word of <meta>, as <table csv> is
+        written (Ariel, 31 December 2026): <meta book> is <meta type=book>, and
+        <meta article>, <meta book-part> and <meta website> are the others. Both
+        stand. A first word that is no kind is said as an unknown type=
+        is. The gate reads the word as type=, so every step after it reads
+        type=, and `enscribe lift` writes type=.
     book-part-type:
       summary: "The kind of book part a file written with `type=book-part` is, such as a preface or an appendix; other documents leave it out."
       maps_to: book-part-type
@@ -156,6 +164,10 @@ content:
       required: false
     - element: license
       required: false
+      multiple: true
+      notes: |
+        A document may carry more than one licence, such as one for its words and one for its
+        code; each stands at the end of the page, and JATS's <permissions> holds each (#921).
     - element: lang
       required: false
     - element: version
@@ -164,6 +176,9 @@ content:
       required: false
     - element: subject
       required: false
+      multiple: true
+      notes: |
+        A document may have several subject classifications, each its own <subject> (subject.md).
   notes: |
     The structured-child content above is one of two equivalent authoring
     forms for <meta>. The other is the kwarg form: <meta title="..."
@@ -174,13 +189,12 @@ content:
     <config>-shaped kwargs (e.g. citation-style) on <meta> get a
     "did you mean <config>?" misuse hint.
 
-    NOTE on <abstract>: an <abstract> tag is the *its own element*, not
-    a child of <meta> — descriptive but distinct from descriptive
-    metadata. The vocabulary entry for <abstract> is not yet written
-    (filed as a finding in GitHub Issues). Until that entry exists,
-    documents that include an abstract should author it as <abstract>
-    outside <meta>; in <meta>, the key 'abstract' is NOT in the
-    allowlist and would be dropped with a diagnostic.
+    NOTE on <abstract>: an <abstract> is an element of its own, with
+    its own entry (abstract.md). It stands at the top of a file, or in
+    the <meta>, which names it among the tags an author writes there
+    (shape-tokens.md, "What a holder names"). The setting `abstract=`
+    on <meta> is NOT in the allowlist and is dropped with a diagnostic:
+    write the abstract as an <abstract> tag.
 jats_counterpart:
   element: 'article-meta, book-meta, or book-part-meta'
   notes: |
@@ -296,7 +310,7 @@ Splitting these concerns into distinct elements keeps `<meta>` reading-friendly 
 
 ## Where `<meta>` appears
 
-`<meta>` is placed at the top of the document. Its `type` kwarg declares the document type; the structural plugin reads this and generates the appropriate eHTML wrapper structure around the content.
+`<meta>` is placed at the top of the document. Its `type` declares the document type, written `type=book` or as its first word, `<meta book>` (Ariel, 31 December 2026: "If document type is set in meta, then there is no need for an <article> tag"; the word as for `<table csv>`, `notes/specs/shorthand-syntax.md`, "A positional word's named spelling"); the structural plugin reads this and generates the appropriate eHTML wrapper structure around the content. The first step that reads the kind (`classifyDocType`, `lib/classify-doc-type.js`) reads the word, and the gate writes it as `type=`, so the steps after it read `type=` as before.
 
 The typical authoring path:
 
@@ -341,18 +355,12 @@ Same mapping for `<subtitle>` → `<article-subtitle>` / `<book-subtitle>` / `<b
 
 When `type=book-part`, the **`book-part-type`** kwarg sets the kind of book-part on the generated `<book-part>` wrapper — `<meta type=book-part book-part-type=appendix>` authors a standalone appendix file, for instance. Values are the BITS set (`chapter` — the default — `part`, `introduction`, `conclusion`, `other`, `preface`, `foreword`, `dedication`, `appendix`, `glossary`, `colophon`, `afterword`); an unrecognized value is diagnosed but still renders (#176). This applies only to the single-file book-part case; inside a `<meta type=book>` document, book-parts take their type from the `<chapter>` / `<appendix>` / … shorthand instead (see `book-part.md`).
 
-If an author writes the wrapper explicitly (e.g. `<article | Title>` with content inside), the structural plugin does not override it — explicit authoring is an escape hatch.
+An `<article>` an author writes gives no title (`article.md`); the title is the `<meta>`'s.
 
-## Title authoring: two paths
+## Title authoring: one path
 
-The document title can be supplied via either an explicit container shorthand or `<meta>`'s `<title>` child:
-
-```
-<article | My Title>
-<section | Body>
-```
-
-or:
+A document's title is written as a `<title>` in its `<meta>`, and only there (Ariel, 31 December 2026; `title.md`, "A
+title is written in one place"):
 
 ```
 <meta type=article>
@@ -362,17 +370,18 @@ or:
 <section | Body>
 ```
 
-Both paths produce identical eHTML output (the second is preferred in the meta-driven model). Precedence: `<meta>` wins if both are present. See the "Title precedence" section below for warning behavior.
+A `<meta>` block is required for a title. What happens to a title written another way:
 
-## Title precedence and warnings
-
-When both the container shorthand and `<meta>`'s `<title>` are present, the structural plugin handles the conflict:
-
-- **Both present, both have title content:** `<meta>`'s title wins. The container-pipe title is discarded. A warning is emitted noting the override.
-- **`<meta>` present without `<title>`, container has shorthand title:** the shorthand title is used. A warning suggests moving it into `<meta>` for consistency.
-- **`<meta>` present with `<title>`, container has no shorthand title:** `<meta>`'s title is used. No warning.
-- **Container has shorthand title, no `<meta>`:** the shorthand title is used. No warning.
-- **Neither present:** the document is untitled. No warning. (This supports drafting workflows.)
+- **A `<title>` outside `<meta>`**, at the top of the file, is shown as typed where it stands, and the run says that a
+  title goes in `<meta>` (`meta:title-outside`).
+- **`<article | My Title>`** gives no title: like every `<article>` and `<book>` an author writes, it is shown as
+  typed, and the run says that the kind is the `<meta>`'s (`meta:kind-outside`; `article.md`).
+- **A part's file that titles itself in its `<meta>`, named by an entry that titles it too**
+  (`<chapter src=one.emd | One>`): the entry's title stands; the file's is shown as typed at the top of the part, and the
+  run says so (`assembly:second-title`).
+- **Two `<title>`s in one `<meta>`:** the first is the title; each further one is shown under it, and the run says so
+  (`meta:second-title`).
+- **No title:** the document is untitled. Nothing is said: an untitled draft is no mistake.
 
 ## Content
 
@@ -385,7 +394,7 @@ When both the container shorthand and `<meta>`'s `<title>` are present, the stru
 - `<date>` — date (multiple allowed; type kwarg distinguishes publication, submission, etc.).
 - `<doi>`, `<license>`, `<lang>`, `<version>`, `<keywords>` — additional document-descriptive metadata. The kwarg forms (`doi=`, `license=`, etc.) lift to these child tags at the gate; the child-tag forms are authored directly. (Vocabulary entries for the names without existing `.md` files in `packages/ehtml/elements/` are filed as findings in GitHub Issues.)
 
-**Not in `<meta>`:** `<abstract>` is its own tag, distinct from descriptive metadata; an `<abstract>` vocabulary entry is filed as a separate finding. Operational content (configuration, references) does not go in `<meta>`; it goes in `<config>` or `<data>` respectively.
+**`<abstract>`** is its own tag, with its own entry (`abstract.md`): an author writes it at the top of the file or in the `<meta>`, which names it; a setting `abstract=` is not read. **Not in `<meta>`:** operational content (configuration, references) does not go in `<meta>`; it goes in `<config>` or `<data>` respectively.
 
 ## What does NOT go in `<meta>`
 

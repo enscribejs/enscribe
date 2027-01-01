@@ -127,10 +127,18 @@ export const ENSCRIBE_MINIPAGE_DEPTH     = 'enscribeMinipageDepth';
 // injects a `(slug, { empty, place }) => { href, label, said?, kind? } | { broken, label, said?, kind? }` function here
 // BEFORE a page renders (siteLinks, the one link layer); the compiler runs it over the in-memory hast
 // `<a data-page-slug>` markers just before serialization (resolvePageSlugLinksInTree), and says what it says at the link,
-// so the SAME mechanism serves every surface and no HTML is re-parsed. Its `href` is a `?page=` route, which each surface
-// writes as its own address (website.md, "One link layer, every surface"). Absent → the marker is left for a
-// (non-website) caller, byte-identical to a document with no website resolver.
+// so the SAME mechanism serves every surface and no HTML is re-parsed. Its `href` is the address the surface writes, a
+// `?page=` route on the live site, a built site's address on a built page (website.md, "One link layer, every
+// surface"). Absent → the marker is left for a (non-website) caller, byte-identical to a document with no website
+// resolver.
 export const ENSCRIBE_PAGE_LINK_RESOLVER = 'enscribePageLinkResolver';
+// A link to a place on another page, written on the page's tree beside a link to a page by its name
+// (design-page-from-its-own-tree-1.md, step 4; spec-internal-links.md, "A link to a place"): `(file) => (place) => href |
+// null`, asked with the run's file, whose places are the page's own (#920), and giving the address of each `#place`
+// another page holds, or null for one that stays. A book's pages give the book's (publish-pages.js, live-book.js), which
+// asks its website's for a place the book does not hold; a website's pages give the site's (siteLinks). Absent → every
+// `#place` stays as written.
+export const ENSCRIBE_PLACE_LINKS = 'enscribePlaceLinks';
 // A link to a place (spec-internal-links.md, "A link to a place"). ENSCRIBE_PLACES: the run's places, what a link `#place`
 // can land on: each chapter's, by the chapter's address (null outside every chapter, and for a page that has none), as
 // a Map of Maps, each place → its kind ('id' the author wrote, or 'address' made from a heading's words). The address
@@ -145,12 +153,14 @@ export const ENSCRIBE_PLACES             = 'enscribePlaces';
 // address; a website's site pass reads them all, for the page each lands on (compose-site.js; #915).
 export const ENSCRIBE_LINKED_PLACES      = 'enscribeLinkedPlaces';
 export const ENSCRIBE_SITE_PLACES        = 'enscribeSitePlaces';
-// The look a website's main file sets, given to each of its pages' runs: `{ theme, variant, textWidth, wide }` (the
-// theme, the width and light or dark reach a page through its head; `wide` through its layout, page-columns.md, "The
-// text's width"). A website's build, built or live, gives it each page it renders (lib/document-tokens.js siteLook), and
-// a one-file copy of a page the same look it carries. Absent off a website: a document's own settings alone decide
-// (lib/page-layout.js readWide).
-export const ENSCRIBE_SITE_LOOK          = 'enscribeSiteLook';
+// The settings of a website's main file, given to each of its pages' runs (master-document.md, "A website's settings
+// reach its pages"): a Map as config discovery keeps a document's (ENSCRIBE_CONFIG). The one reader of settings asks it
+// after the page's own (lib/config-helpers.js settingAt); config discovery says a setting of the website's own the page
+// sets; the strict mode is read from it where the page has none (lib/strict-mode.js detectStrictMode, in the page's
+// reading and in the run). Every reading of a page is given it: a website's build, built or live, in both passes; a
+// book's rebuild in the live editor; the editor's colours; the live folder's and a one-file copy's list of files; and
+// the editor on a built page and a one-file copy of a page, from the settings they carry (siteLinks). Absent off a website.
+export const ENSCRIBE_SITE_SETTINGS      = 'enscribeSiteSettings';
 
 // #817: the tips the run has said in each file (core/markdown-forms.js, sayTipOnce): a Map from the file a tip's place
 // stands in ('' for the file the run was given; #619) to each kind's first message and its count, and the forms already

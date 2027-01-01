@@ -61,7 +61,7 @@ import { linkIssues } from './issue-links.mjs';
 import { upgradePage } from './upgrade-page.mjs';
 import { rewriteSource } from '../packages/cli/src/cli.js';
 import { buildDocumentPipeline } from '../packages/cli/src/render-document.js';
-import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
+import { settingAt } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { rootNames } from '../packages/enscribe/src/elements/read-elements.js';
 import { VFile } from 'vfile';
 import { readFileSync } from 'node:fs';
@@ -563,7 +563,7 @@ function siteRepository() {
   const proc = buildDocumentPipeline({ assetsDir: DOCS });
   const file = new VFile({ path: 'index.emd', value: source });
   proc.runSync(proc.parse(source), file);
-  const repo = file.data?.[ENSCRIBE_CONFIG]?.get?.('repo');
+  const repo = settingAt(file, 'repo');
   if (!repo) throw new Error('[docs-gen] What translates: the website master (docs-source/index.emd) holds no <config repo=…>, so the issue numbers the page prints cannot link to their issues');
   return String(repo).replace(/\/+$/, '');
 }
@@ -898,7 +898,7 @@ function buildConfigOptionsEmd() {
   const reserved = CONFIG_OPTIONS_DOC.filter((e) => e.reserved);
 
   let out = '<section #sec:config-options | All document `<config>` options>\n\n';
-  out += 'The complete set of document-level `<config>` settings, grouped by concern — the reference behind the common keys the Declarations & metadata chapter teaches. It is generated from the config source, so it cannot drift. `book-only` keys apply to a `<meta type=book>` document, `website-only` keys to a `<meta type=website>` master; the rest apply to any document.\n\n';
+  out += 'The complete set of document-level `<config>` settings, grouped by concern — the reference behind the common keys the Declarations & metadata chapter teaches. It is generated from the config source, so it cannot drift. `book-only` keys apply to a `<meta type=book>` document, `website-only` keys to a `<meta type=website>` master; the rest apply to any document. A website\'s main file sets each setting for every page of the site that does not set its own. `sidebar`, `repo`, `editable` and `theme-variant` only the main file sets: a page that sets one is told so, and its setting is not used.\n\n';
   for (const fam of CONFIG_FAMILIES) {
     const rows = live.filter((e) => e.family === fam).map((e) => rowOf(e));
     if (CONFIG_WILDCARD_DOC.family === fam) rows.push(rowOf(CONFIG_WILDCARD_DOC, CONFIG_WILDCARD_DOC.pattern));

@@ -48,7 +48,7 @@ either directly (`<article>`, `<book>`) or implicitly via
 | `<article>` | · | — | ✓ | Pipe form valid as `<article | Title>` (title-after-pipe). Usually implicit via `<meta type=article>`. |
 | `<book>` | · | — | ✓ | Pipe form valid as `<book | Title>` (title-after-pipe). Usually implicit via `<meta type=book>`. |
 | `<book-part>` | · | · | · | Pipe form via shorthand expansion (`<chapter | Title>`, `<part | Title>`, etc.): the pipe content is the title. Slash form is the untitled book part (`<chapter />`). Long form encloses the title when it holds a phrase, as the pipe does (`<chapter>Title</chapter>`); the chapter's text follows the tag, it is not enclosed by it: text written between the tags is the chapter's text, its closing tag is ignored, and the run warns (#572) — except a glossary's long form holding its entries, which encloses them (a phrase alone is its title). See `interpreter.md` §3.4. |
-| `<frame>` | ✓ | — | ✓ | Frameable; pipe form for short body, long form for multi-paragraph. |
+| `<frame>` | ✓ | — | ✓ | An exhibit; pipe form for short body, long form for multi-paragraph. |
 
 ### Structural regions (generated wrappers)
 
@@ -99,7 +99,7 @@ typed there. The structural `src=` forms (`<section src>`, `<chapter src>`,
 
 | Tag | Pipe | Slash | Long | Notes |
 |---|---|---|---|---|
-| `<include>` | — | ✓ | — | Slash form only: `<include src=part.emd />` — a kwarg-only entry that splices and vanishes (it opens nothing, closes nothing, adds no structure). Paths resolve relative to the including file, recursively; a cycle renders the visible `??include cycle: …??` marker and assembly continues. Followed only at the top of its file, on a line of its own, outside any tag, quotation or list item; anywhere else, a `<minipage>` included, its file is not read and the page shows the include's box (`master-document.md`, "Where an include is followed"). |
+| `<include>` | — | ✓ | — | Slash form only: `<include src=part.emd />` — a kwarg-only entry that splices and vanishes (it opens nothing, closes nothing, adds no structure). Paths resolve relative to the including file, recursively; a cycle renders the page warning `??include cycle: …??` and assembly continues. Followed only at the top of its file, on a line of its own, outside any tag, quotation or list item; anywhere else, a `<minipage>` included, its file is not read and the page shows the include's page warning (`master-document.md`, "Where an include is followed"). |
 
 ### Block prose
 
@@ -123,7 +123,7 @@ typed there. The structural `src=` forms (`<section src>`, `<chapter src>`,
 
 ### Frameables (figures, tables, diagrams)
 
-The frameable class shares an authoring shape (id, title, caption,
+The exhibits share an authoring shape (id, title, caption,
 border, numbered). Each member has its own body shape — image source,
 parsed table data, DSL diagram source, or inline SVG.
 
@@ -131,7 +131,7 @@ parsed table data, DSL diagram source, or inline SVG.
 |---|---|---|---|---|
 | `<fig>` | ✓ | ✓ | ✓ | Pipe form `<fig src=x.jpg | caption>` is most common for images. Slash form `<fig src=x.jpg />` for images without inline caption. Long form for non-image figures wrapping body content. `<figure>` is an authoring alias rewriting to `<fig>` at the gate. |
 | `<svg>` | ✓ | — | ✓ | Opaque content (raw SVG source); pipe and long forms both work. |
-| `<frame>` | ✓ | — | ✓ | Generic frameable container. Both forms work; border and numbered both default on (#272), switchable with `-border` / `-numbered`. |
+| `<frame>` | ✓ | — | ✓ | Generic exhibit container. Both forms work; border and numbered both default on (#272), switchable with `-border` / `-numbered`. |
 | `<table>` | ✓ | — | ✓ | Pipe form `<table csv \| data>` is the qualifying-tag pattern for parsed data. Long form `<table>...HTML...</table>` is the raw-HTML escape hatch. |
 | `<csv>` | ✓ | — | ✓ | Pipe form `<csv \| a,b,c>` for inline CSV. Long form for multi-line. Opaque content. |
 | `<tsv>` | ✓ | — | ✓ | Same as `<csv>` with tab-separated content. |
@@ -143,7 +143,7 @@ parsed table data, DSL diagram source, or inline SVG.
 
 | Tag | Pipe | Slash | Long | Notes |
 |---|---|---|---|---|
-| `<inline-math>` | ✓ | — | ✓ | Authored as sigil `<$ ... $>` (canonical name `inline-math`). Opaque LaTeX content. The sign takes no settings: its whole body is the formula, a bar included (#482). Long form for mathematics the sigil does not hold, and for a label or a class. |
+| `<inline-math>` | ✓ | — | ✓ | Authored as sigil `<$ ... $>` (canonical name `inline-math`). Opaque LaTeX content. The sign takes no settings: its whole body is the formula, a bar included (#482). Long form for mathematics the sigil does not hold, and for an id or a class. |
 | `<display-math>` | ✓ | — | ✓ | Authored as sigil `<$$ ... $$>`. Opaque LaTeX content. Long form as `<math>`, which is its alias. A leading word on the named tag names its LaTeX environment: `<math align>` (`format-words.md`, "The math environments"). The sign takes no settings: its whole body is the formula, a bar included (#482). |
 | `<math>` | — | — | ✓ | Long-form `<math>...</math>` for multi-line display math. Opaque LaTeX content. Takes the environment word too: `<math align>…</math>`. No pipe form: a `>` in it would end the tag. |
 | `<matrix>` | — | — | ✓ | Shorthand for `<math matrix>` (`format-words.md`, "The math environments"); long form only. |
@@ -184,7 +184,7 @@ parsed table data, DSL diagram source, or inline SVG.
 
 | Tag | Pipe | Slash | Long | Notes |
 |---|---|---|---|---|
-| `<cite>` | — | ✓ | — | Slash form `<cite @key />` is the attribute-only authoring shape. The arguments region is the #409 citation item grammar (Pandoc's): `<cite see @key, pp. 33-35; @key2, ch. 1>` — see cite.md. `style=` selects the per-citation FORM of the one document style (#418): `parenthetical` (default) / `narrative` / `suppress-author`; unknown values are a warned default. The custom-text pipe form is RETIRED (#409): pipe/long-form content renders a visible unsupported-form marker; prefix/suffix carry the intent. |
+| `<cite>` | — | ✓ | — | Slash form `<cite @key />` is the attribute-only authoring shape. The arguments region is the #409 citation item grammar (Pandoc's): `<cite see @key, pp. 33-35; @key2, ch. 1>` — see cite.md. `style=` selects the per-citation FORM of the one document style (#418): `parenthetical` (default) / `narrative` / `suppress-author`; unknown values are a warned default. The custom-text pipe form is RETIRED (#409): pipe/long-form content renders a page warning for the unsupported form; prefix/suffix carry the intent. |
 | `<xref>` | · | ✓ | — | Slash form `<xref @id />` is the typical attribute-only shape. Pipe form for custom link text. |
 | `<bibliography>` | ✓ | ✓ | · | Written by the author where the list stands: `<bibliography />` is a list with no title; `<bibliography \| Cited Works>` a titled list, whose own content is its title (`<bibliography-title>`), as a section's is; the long form `<bibliography>Cited Works</bibliography>` is the same titled list. Enscribe adds no list where none is written (interpreter.md §3.12). |
 | `<bibliography-title>` | — | — | — | Generated from a titled list's own content by the title rule sections share, as `<section-title>` is. |

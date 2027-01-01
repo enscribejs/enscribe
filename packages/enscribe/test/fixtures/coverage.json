@@ -1,18 +1,18 @@
 {
   "generatedFrom": "test/coverage/build-coverage.mjs (live VOCABULARY + sigil map + spec-data.mjs)",
   "totals": {
-    "cells": 407,
+    "cells": 405,
     "fixtures": 113,
     "annexed": 22
   },
   "byStatus": {
-    "gap": 316,
+    "gap": 314,
     "pass": 77,
     "deferred": 12,
     "needs-review": 2
   },
   "byDisposition": {
-    "specified": 364,
+    "specified": 362,
     "generic-implicit": 19,
     "deferred-presentation": 12,
     "no-output": 8,
@@ -1125,22 +1125,6 @@
       "key": "bibliography/kwarg:references-from",
       "element": "bibliography",
       "behavior": "kwarg:references-from",
-      "area": "RQ-BIB",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-BIB-M1",
-        "RQ-BIB-M2",
-        "RQ-BIB-M3",
-        "RQ-BIB-M4",
-        "RQ-BIB-S1"
-      ],
-      "coveredBy": [],
-      "status": "gap"
-    },
-    {
-      "key": "bibliography/kwarg:type",
-      "element": "bibliography",
-      "behavior": "kwarg:type",
       "area": "RQ-BIB",
       "disposition": "specified",
       "predicates": [
@@ -5794,22 +5778,6 @@
         "context/ctx-article-complete.emd"
       ],
       "status": "pass"
-    },
-    {
-      "key": "note/kwarg:placement",
-      "element": "note",
-      "behavior": "kwarg:placement",
-      "area": "RQ-NOTE",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-NOTE-M1",
-        "RQ-NOTE-M2",
-        "RQ-NOTE-M3",
-        "RQ-NOTE-S1",
-        "RQ-NOTE-S2"
-      ],
-      "coveredBy": [],
-      "status": "gap"
     },
     {
       "key": "note/kwarg:type",

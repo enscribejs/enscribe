@@ -46,11 +46,11 @@ export async function run() {
   }
   console.log('PASS: code-box-colours — a box (<code-block>, a fence, the code sign) and a one-line <code> marked enscribe are written in the parts\' spans, the text unchanged');
 
-  // ── emd says the same ──
+  // ── emd, its retired spelling, is read as enscribe until 0.7.0 (lib/retired-spellings.js) ──
   {
     const a = render(`<code-block enscribe>\n${example}\n</code-block>\n`);
     const b = render(`<code-block emd>\n${example}\n</code-block>\n`);
-    assert.equal(b, a, 'a box marked emd is the same page as one marked enscribe');
+    assert.equal(b, a, 'a box marked emd, the retired spelling, is the same page as one marked enscribe');
     console.log('PASS: code-box-colours — emd is enscribe, one class');
   }
 

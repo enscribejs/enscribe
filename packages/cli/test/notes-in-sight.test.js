@@ -46,8 +46,8 @@ export async function run_tests() {
     }
     for (const [name, config] of Object.entries(BOOKS)) {
       write(`src/${name}/index.emd`, `<meta type=book slug=${name}>\n<title | Book>\n</meta>\n\n<config ${config} />\n\n${name === 'box' ? '' : 'Before <note position=margin | MARGIN note.> the <note | END note.> chapters.\n\n'}<chapter src=one.emd />\n\n<chapter src=two.emd />\n`);
-      write(`src/${name}/one.emd`, `<meta title="One" />\n\n<section #sec:${name} | Part>\n\n${name === 'box' ? '<minipage>\nIn a box <note position=margin | MARGIN note.>.\n</minipage>\n' : MIXED.replaceAll('note:own', `note:${name}`)}`);
-      write(`src/${name}/two.emd`, '<meta title="Two" />\n\nPlain <note | END note.> words.\n');
+      write(`src/${name}/one.emd`, `<meta>\n<title | One>\n</meta>\n\n<section #sec:${name} | Part>\n\n${name === 'box' ? '<minipage>\nIn a box <note position=margin | MARGIN note.>.\n</minipage>\n' : MIXED.replaceAll('note:own', `note:${name}`)}`);
+      write(`src/${name}/two.emd`, '<meta>\n<title | Two>\n</meta>\n\nPlain <note | END note.> words.\n');
       build(`src/${name}/index.emd`, '-o', `out/${name}`);
       build(`src/${name}/index.emd`, '--single-page', '-o', `out/${name}-single.html`);
     }

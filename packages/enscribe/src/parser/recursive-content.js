@@ -142,6 +142,24 @@ function processNodes(subtree, processor, depth, flowTagnames, inlineTags, given
       if (read.length) node.content = read
       return SKIP
     }
+    // A long form over lines was read once, in the one reading of the file: its children are its words (recursive-
+    // content-spec.md, "A long form over lines is read once"). The paragraph rule applies to them as to words read here,
+    // and the tags inside them whose words are a string are read in turn, with this tag among their holders.
+    if (node.contentRead) {
+      delete node.contentRead
+      const { content, paragraphUnwrapped } = applyContentModel(node.content, flowTagnames ? flowTagnames.has(node.tagname) : false)
+      node.content = content
+      if (paragraphUnwrapped) node.paragraphUnwrapped = true
+      const holders = given.reading?.holders
+      holders?.push(node.tagname)
+      try {
+        processNodes({ type: 'root', children: toChildren(node.content) }, processor, depth + 1, flowTagnames, inlineTags, given)
+      } finally {
+        holders?.pop()
+      }
+      if (read.length) node.content = [...read, ...node.content]
+      return SKIP
+    }
 
     if (depth >= MAX_DEPTH) {
       // Reduce the offending tag to the canonical sparse `enscribeParseError`
@@ -220,7 +238,11 @@ function readContentAttributes(node, processor, depth, flowTagnames, inlineTags,
     const value = node.kwargs[attribute]
     if (child === undefined || typeof value !== 'string') continue
     delete node.kwargs[attribute]
-    read.push(readAsChild(child, value, processor, depth, flowTagnames, inlineTags, given, node.valuePlaces?.[attribute]))
+    const tag = readAsChild(child, value, processor, depth, flowTagnames, inlineTags, given, node.valuePlaces?.[attribute])
+    // The setting it came from, for the gate's reader of retired spellings, which says a retired one (`title=` on a
+    // <meta>) where the gate meets the tag (interpreter/lib/retired-spellings.js): the setting has left the tag by then.
+    tag.fromSetting = { name: attribute, value }
+    read.push(tag)
     // The record goes with the value it describes.
     if (node.valuePlaces) {
       delete node.valuePlaces[attribute]

@@ -430,7 +430,7 @@ export async function run_tests() {
       const d = mkdtempSync(join(tmpdir(), 'enscribe-tier2-'));
       writeFileSync(join(d, 'index.emd'), master('<item src="a" +homepage | Home>\n<item src="b" | Menu Label>'));
       writeFileSync(join(d, 'a.emd'), art('Home'));
-      writeFileSync(join(d, 'b.emd'), art('Doc Title')); // <meta title="Doc Title">; nav label "Menu Label"
+      writeFileSync(join(d, 'b.emd'), art('Doc Title')); // a <meta> holding <title | Doc Title>; nav label "Menu Label"
       const { site } = build(d);
       assert.ok('doc-title' in site.references.pages, 'tier 2: the slug is the <meta title> ("doc-title"), not the menu label');
       assert.ok(!('menu-label' in site.references.pages), 'the nav menu label is NOT the slug when a <meta title> exists');

@@ -41,7 +41,7 @@ const FILES = {
     '',
   ].join('\n'),
   'book/ch1.emd': [
-    '<meta title="One" />',
+    '<meta>\n<title | One>\n</meta>',
     '',
     'A missing reference <xref @fig:nowhere>.',
     '',
@@ -63,7 +63,7 @@ const FILES = {
     '',
   ].join('\n'),
   'book/parts/ch2.emd': [
-    '<meta title="Two" />',
+    '<meta>\n<title | Two>\n</meta>',
     '',
     'Words.',
     '',

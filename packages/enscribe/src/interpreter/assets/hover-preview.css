@@ -1,4 +1,4 @@
-/* Sidenote fallback: collected-to-end items authored as placement=side.
+/* Sidenote fallback: collected-to-end items authored as position=margin.
  * Future margin-positioning themes can detect this class and reposition.
  */
 .sidenote-fallback {

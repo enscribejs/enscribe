@@ -197,7 +197,7 @@ export function markMarginLayout(hast) {
  *
  * `all` selects the scope (#333): when true (document note-position=margin) every
  * numbered note is relocated but one that says its own place (position=end or foot); when false only the margin notes
- * (placement=margin, flagged sidenote-fallback) are — so a per-note `<note position=margin>` lands in
+ * (position=margin, flagged sidenote-fallback) are — so a per-note `<note position=margin>` lands in
  * the margin even on a default (bottom) document.
  *
  * Does NOT mark the layout — the caller calls markMarginLayout when this returns

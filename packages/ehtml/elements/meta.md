@@ -35,9 +35,9 @@ enscribe_attributes:
         The document's title; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515). `title="On the $L^2$ norm"` is read
         as the same words in a <title> child are (notes/specs/recursive-content-spec.md, "Attributes that are content"), and the structuring makes the
         child the document's own title (<article-title>, <book-title>). Its plain
-        words name the browser's tab. It goes (Ariel, 31 December 2026: "Yes" to
-        writing a title always as a <title> tag): it is accepted until the
-        vocabulary's field for retired spellings takes it.
+        words name the browser's tab. It is retired (Ariel, 31 December 2026:
+        "Yes" to writing a title always as a <title> tag; retired_spellings,
+        below): read as the <title> tag with a run warning until 0.7.0.
     subtitle:
       summary: "The document's subtitle; like the text, it can hold mathematics, links and citations."
       role: content
@@ -118,6 +118,31 @@ enscribe_attributes:
         pinned page identity — the tier-1 slug the builder reads first, ahead of the
         title-derived fallback. Descriptive metadata, like icon; ignored by
         article/book documents read on their own.
+retired_spellings:
+  - written: title=
+    now: '<title>'
+    until: 0.7.0
+  - written: author=
+    now: '<author>'
+    until: 0.7.0
+  - written: date=
+    now: '<date>'
+    until: 0.7.0
+  - written: doi=
+    now: '<doi>'
+    until: 0.7.0
+  - written: license=
+    now: '<license>'
+    until: 0.7.0
+  - written: lang=
+    now: '<lang>'
+    until: 0.7.0
+  - written: version=
+    now: '<version>'
+    until: 0.7.0
+  - written: keywords=
+    now: '<keywords>'
+    until: 0.7.0
 content:
   shape:
     - element: title
@@ -181,12 +206,14 @@ content:
       notes: |
         A document may have several subject classifications, each its own <subject> (subject.md).
   notes: |
-    The structured-child content above is one of two equivalent authoring
-    forms for <meta>. The other is the kwarg form: <meta title="..."
-    author="..." doi="...">. The normalize-to-canonical gate lifts the
-    kwarg form to the canonical child-tag form per this element's lifted
-    set (title / subtitle / author / date / doi / license / lang /
-    version / keywords). Unknown kwargs are dropped with a diagnostic;
+    The structured-child content above is how <meta> is written. The
+    fields written as settings on the <meta> tag itself, <meta title="..."
+    author="..." doi="...">, are retired spellings (retired_spellings,
+    above; Ariel, 1 January 2027, reply 40-122): they are still read as the
+    tags, with a run warning, until 0.7.0. The reading lifts title= and
+    subtitle= (settings that are content); the normalize-to-canonical gate
+    lifts the others. subtitle= is not retired: it has no ruling yet.
+    Unknown kwargs are dropped with a diagnostic;
     <config>-shaped kwargs (e.g. citation-style) on <meta> get a
     "did you mean <config>?" misuse hint.
 

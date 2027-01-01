@@ -17,10 +17,14 @@ enscribe_attributes:
     format:
       summary: "A hint for how the date is read and shown, with the same choices as `format` on `<date>`."
       maps_to: data-date-format
-      values: [iso, ymd, ymd-time, mdy, dmy, custom]
+      values: [ymd, ymd-time, mdy, dmy, custom]
       notes: |
         Optional hint about how the date should be parsed and formatted.
-        Default is iso (YYYY-MM-DD). Same set as <date>'s format kwarg.
+        Default is ymd (YYYY-MM-DD). Same set as <date>'s format kwarg.
+retired_spellings:
+  - written: '<publication-date>'
+    now: '<date>'
+    until: 0.7.0
 content:
   shape:
     contains: [inline]
@@ -36,32 +40,12 @@ jats_counterpart:
     date. The exporter parses ISO-format dates into structured
     <year>/<month>/<day> children; free-form dates pass through as
     text content.
-shorthand_examples:
-  - source: |
-      <meta>
-        <publication-date | 2024-03-15>
-      </meta>
-    ehtml: |
-      <title-block>
-        <publication-date>2024-03-15</publication-date>
-      </title-block>
-    notes: |
-      ISO 8601 publication date — the preferred form.
-  - source: |
-      <meta>
-        <publication-date | March 15, 2024>
-      </meta>
-    ehtml: |
-      <title-block>
-        <publication-date>March 15, 2024</publication-date>
-      </title-block>
-    notes: |
-      Free-form publication date. Acceptable but ISO 8601 is preferred
-      for predictable JATS export and machine readability.
 interpreter_strategy: schema
 ---
 
 # `<publication-date>`
+
+`<publication-date>` is a retired spelling of `<date>` (Ariel, 1 January 2027: "<date> is enough. A publication date is truly something determined by when a document is actually published, not when an author wrote it."; reply 40-126). Enscribe 0.6 reads it as `<date>`, whose type is `publication` by default, with a run warning, and 0.7.0 will not read it. What follows describes the element as 0.5.1 wrote it.
 
 The document's publication date. A focused element for the most common case (when *only* the publication date matters); the more general `<date>` element with `type=publication` produces equivalent output and is preferred when the document records multiple date types (submission, acceptance, revision, publication).
 

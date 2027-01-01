@@ -732,7 +732,7 @@ export function run() {
     assert.equal(authorChild.content[0].content[0].value, 'Ariel', 'author content carried through, in its <name>');
     assert.equal(metaNode.kwargs.author, undefined, 'author kwarg removed after lift');
 
-    const meta = liftToCanonicalMdast('<meta title="The *Document*" author="Ariel" />\n').children.find((n) => n.tagname === 'meta');
+    const meta = liftToCanonicalMdast('<meta>\n<title | The *Document*>\n<author | Ariel>\n</meta>\n').children.find((n) => n.tagname === 'meta');
     assert.deepEqual(meta.content.map((n) => n.tagname), ['title', 'author'], 'the title stands first, then the field the gate lifts');
     assert.ok(meta.content[0].content.some((n) => n.tagname === 'i'), 'the title is read as content: its emphasis kept');
     assert.equal(meta.kwargs.title, undefined, 'title kwarg removed after it is read');
@@ -1017,42 +1017,8 @@ export function run() {
     console.log('PASS: normalize-to-canonical: HTML comments exempt from raw-html-passthrough; stray tags still warn');
   }
 
-  // ── A setting in one form below the gate (cause 6 of review 4) ──────────────────────────────────────────────────────
-  // A note's place is `position`, with `end`, `foot` or `margin` (lib/note-place.js); a cross-reference's target is its
-  // `@id`. The other name, the old word and the old form are read as them. Two that name two places are said, and the one
-  // followed is the one the steps after the gate always followed.
-  {
-    const gate = (source) => {
-      const said = [];
-      const file = { data: {}, message: (reason, _node, origin) => said.push({ reason: String(reason), origin }) };
-      const found = [];
-      (function walk(n) {
-        if (!n || typeof n !== 'object') return;
-        if (n.type === 'enscribeTag' && (n.tagname === 'note' || n.tagname === 'xref')) found.push(n);
-        for (const k of ['children', 'content']) if (Array.isArray(n[k])) n[k].forEach(walk);
-      })(liftToCanonicalMdast(source, { file }));
-      return { node: found[0], said: said.map((m) => m.reason) };
-    };
-    const placeOf = (source) => { const { node, said } = gate(source); return [node.kwargs, said]; };
-    assert.deepEqual(placeOf('A claim<note placement=foot | A footnote.>.'), [{ position: 'foot' }, []], '`placement` is read as `position`');
-    assert.deepEqual(placeOf('A claim<note position=side | A margin note.>.'), [{ position: 'margin' }, []], '`side` is read as `margin`');
-    assert.deepEqual(placeOf('A claim<note placement=side | A margin note.>.'), [{ position: 'margin' }, []], 'the other name and the old word at once');
-    assert.deepEqual(placeOf('A claim<note placement=foot position=foot | Two names, one place.>.'), [{ position: 'foot' }, []],
-      'two names for one place: nothing is said');
-    assert.deepEqual(placeOf('A claim<note placement=foot position=margin | Two places.>.'), [{ position: 'foot' }, [
-      '`<note placement=foot position=margin>`: two places are given; the note is placed by `placement=foot`, and `position=margin` is not used.',
-    ]], 'two places: `placement` is followed, as it always was, and the run says which');
-    assert.deepEqual(placeOf('A claim<note placement=margn | A typo.>.'), [{ position: 'margn' }, [
-      '`<note placement=margn>`: `margn` is not a place of a note (end, foot, margin), so it sets nothing: the note goes where the document\'s notes go.',
-    ]], 'a word that names no place is said by the name written, and kept, so lower writes it back');
-    const target = gate('See <xref target=sec:a>.');
-    assert.deepEqual([target.node.atRefs, target.node.kwargs.target, target.said], [['sec:a'], undefined, []], '`target=` is read as `@`');
-    const both = gate('See <xref @sec:a target=sec:b>.');
-    assert.deepEqual([both.node.atRefs, both.node.kwargs.target, both.said], [['sec:a'], undefined, [
-      '`<xref @sec:a target=sec:b>`: two places are given; the reference goes to `@sec:a`, and `target=sec:b` is not used.',
-    ]], 'both: the `@` is followed, as it always was, and the run says so');
-    console.log('PASS: normalize-to-canonical (cause 6): a note\'s place and a reference\'s target in one form; two places are said');
-  }
+  // A setting in one form below the gate (cause 6 of review 4): every retired spelling is read by one reader, whose
+  // cases are in lib/retired-spellings.test.js.
 
   // A statement named in a one-line body (comment 3 of #958; reply 36-24, group C): its leading `<name>` is its name, as
   // the long form's child is; the words after it are its body. Rendered, since the gate runs in the rendering stage,

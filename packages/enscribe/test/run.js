@@ -16,6 +16,7 @@ import { run as runContentModel } from './plugins/content-model.test.js';
 import { run as runVocabularyPlaces } from './vocabulary-places.test.js';
 import { run as runReaderStatesLine } from './reader-states-line.test.js';
 import { run as runReaderStatesLines } from './reader-states-lines.test.js';
+import { run as runOneReading } from './one-reading.test.js';
 import { run as runReaderStatesPairs } from './reader-states-pairs.test.js';
 import { run as runListOneShape } from './list-one-shape.test.js';
 import { run as runNumbering } from './plugins/numbering.test.js';
@@ -140,6 +141,7 @@ import { run as runIdPrefix } from './id-prefix.test.js';
 import { run as runHtmlNames } from './html-names.test.js';
 import { run as runShorthandExpansions } from './lib/shorthand-expansions.test.js';
 import { run as runSpellings } from './spellings.test.js';
+import { run as runRetiredSpellings } from './lib/retired-spellings.test.js';
 import { run as runHtmlTableCells } from './plugins/html-table-cells.test.js';
 import { run as runSmartTypography } from './smart-typography.test.js';
 import { run as runBrowserMemo } from './browser-memo.test.js';
@@ -249,6 +251,7 @@ const suites = [
   ['vocabulary-places',            runVocabularyPlaces],
   ['reader-states-line',           runReaderStatesLine],
   ['reader-states-lines',          runReaderStatesLines],
+  ['one-reading',                  runOneReading],   // a box keeps its children: its words are read once (design-one-reading-1.md, (A))
   ['reader-states-pairs',          runReaderStatesPairs],
   ['list-one-shape',               runListOneShape],
   ['plugins/numbering',            runNumbering],
@@ -278,6 +281,7 @@ const suites = [
   ['html-names',                   runHtmlNames],
   ['lib/shorthand-expansions',     runShorthandExpansions],
   ['spellings',                    runSpellings],      // a row for every second spelling the vocabulary and the gate hold
+  ['lib/retired-spellings',        runRetiredSpellings], // each retired spelling read as today's, and said (SPEC.md)
   ['lib/registry',                 runRegistry],
   ['lib/first-stands',             runFirstStands],
   ['lib/walk-normalize',           runWalkNormalize],

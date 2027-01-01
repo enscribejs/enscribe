@@ -1,4 +1,7 @@
-<meta type=book title="Endnotes Book" author="The Enscribe Project" />
+<meta type=book>
+<title | Endnotes Book>
+<author | The Enscribe Project>
+</meta>
 
 <chapter src=ch1.emd />
 <chapter src=ch2.emd />

@@ -80,8 +80,15 @@ export function run() {
     assert.deepEqual(numbers(figFirst.html), ['Figure 1. One.', 'Figure 2. Two.'], `each figure keeps its number when the author's figure-2 comes first: ${JSON.stringify(numbers(figFirst.html))}`);
     const figLater = render(`${HEAD}<fig +numbered src=a.png | One.>\n\n<fig #figure-1 src=b.png | Two.>\n`);
     assert.deepEqual(numbers(figLater.html), ['Figure 1. One.', 'Figure 2. Two.'], `each figure keeps its number when the author's figure-1 comes later: ${JSON.stringify(numbers(figLater.html))}`);
-    for (const r of [before, after, figFirst, figLater]) assert.deepEqual(r.said.filter((m) => /\bid\b/.test(String(m.reason))).map(String), [], 'nothing is said of the ids');
-    console.log('PASS: first stands — an id Enscribe makes never takes an author\'s: notes and figures, the author\'s id before the made one and after it; nothing said');
+    // In a box, which a run of its own reads with a registry of its own: an id on any tag of the box, and in either order.
+    const inBox = (html) => ids(html).filter((id) => id.startsWith('mp-a-'));
+    const boxTag = render(`${HEAD}<minipage #mp:a |\n<p #note-1 | x>\n\nB.<note | two>\n>\n`);
+    assert.deepEqual(twice(boxTag.html), [], `no id twice when a paragraph in a box is note-1: ${JSON.stringify(inBox(boxTag.html))}`);
+    const boxLater = render(`${HEAD}<minipage #mp:a |\nA.<note | one>\n\nB.<note #note-1 | two>\n>\n`);
+    assert.deepEqual(twice(boxLater.html), [], `no id twice when a box's later note is note-1: ${JSON.stringify(inBox(boxLater.html))}`);
+    assert.ok(!inBox(boxLater.html).some((id) => /undefined/.test(id)), `every mark in the box has its address: ${JSON.stringify(inBox(boxLater.html))}`);
+    for (const r of [before, after, figFirst, figLater, boxTag, boxLater]) assert.deepEqual(r.said.filter((m) => /\bid\b/.test(String(m.reason))).map(String), [], 'nothing is said of the ids');
+    console.log('PASS: first stands — an id Enscribe makes never takes an author\'s: notes and figures, the author\'s id before the made one and after it, and in a box; nothing said');
   }
 
   // An empty <affiliation #aff1 /> points to an affiliation given before, by its id (affiliation.md, "Shared

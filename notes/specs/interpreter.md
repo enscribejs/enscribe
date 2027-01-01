@@ -2795,12 +2795,12 @@ Auto-generated ids take the form `${type}-${sequence}` (e.g., `note-1`,
 (`heading-addresses.js`), whose walk meets every id of the document, hands the registry the ids the page holds: every id
 the author wrote, on any tag, and each heading's address (`holdIds`). Where `${type}-${sequence}` is one of them, or an
 id made before it, the made id takes the next free name by the rule a heading's address follows, `-2`, `-3`
-(`uniqueId`, `lib/slugs.js`): after an author's `<note #note-2 | …>`, the second note with no id of its own is
-`note-2-2`. The author's id stands, in either order, and nothing is said: the author made no mistake. Before, the
+(`uniqueId`, `lib/slugs.js`): in `A.<note #note-2 | …> B.<note | …>`, the second note's made id would be `note-2`, so it
+is `note-2-2`. The author's id stands, in either order, and nothing is said: the author made no mistake. Before, the
 entry made later took the other's place in the registry, which keeps a type's entries by id: two notes shared one id
-and one note's mark linked nowhere, or a figure lost its number. A box's run (a minipage) has its own registry and no
-heading step, so its made ids are checked against none: an author would have to write `#note-1` on one note of a box
-and none on another.
+and one note's mark linked nowhere, or a figure lost its number. A box's run (a minipage) has a registry of its own,
+and its heading step, which makes no address there, hands that registry the box's own ids, so the rule holds in a box
+too. An id made outside the registry (a note's mark, `noteref-N`) is not covered: #1148.
 
 ### 8.3 Methods
 

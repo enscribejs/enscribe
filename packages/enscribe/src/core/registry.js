@@ -39,7 +39,7 @@ import { uniqueId } from '../interpreter/lib/slugs.js';
  * An id the author gives twice never reaches it: the walk of the heading addresses, before numbering, keeps the
  * first element's id and takes it off a later one (heading-addresses.js, markLaterIds; core/first-stands.js).
  *
- * @returns {object} registry with assign, lookup, entries, findByLabel, reset
+ * @returns {object} registry with assign, holdIds, lookup, entries, findByLabel, numberRegistry, reset
  */
 export function createRegistry() {
   // type → { sequence: number, entries: Map<id, entry> }
@@ -91,8 +91,8 @@ export function createRegistry() {
 
     /**
      * The ids the page holds, which a made id never takes (#1146; interpreter.md §8.2): every id the author wrote, on any
-     * tag, and each heading's address. The heading step gives them before numbering (heading-addresses.js), so a made
-     * id steps aside for an author's id written later in the document too.
+     * tag, and each heading's address; in a box's run, the box's ids. The heading step gives them before numbering
+     * (heading-addresses.js), so a made id steps aside for an author's id written later in the document too.
      *
      * @param {Iterable<string>} ids
      */

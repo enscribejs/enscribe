@@ -68,14 +68,13 @@ export function run() {
     const made = r.assign('note', null);
     assert.equal(made.id, 'note-2-2', 'a made id the page holds takes the next free name');
     assert.equal(r.assign('note', 'note-3').id, 'note-3', 'an id the author wrote stands');
-    assert.equal(r.assign('note', null).id, 'note-4', 'a made id steps aside for an id given before');
-    assert.equal(r.assign('figure', 'note-5').id, 'note-5', 'an author id of another kind is held too');
-    assert.equal(r.assign('note', null).id, 'note-5-2', 'so a made id of any kind steps aside for it');
+    assert.equal(r.assign('figure', 'note-4').id, 'note-4', 'an author id of another kind is held too');
+    assert.equal(r.assign('note', null).id, 'note-4-2', 'so a made id of any kind steps aside for it');
     r.reset();
-    assert.equal(r.assign('note', null).id, 'note-1', 'reset forgets the held ids');
-    r.holdIds(['note-2']);
     r.assign('note', null);
-    assert.equal(r.lookup('note', 'note-2'), null, 'the held id names no entry of its own');
+    assert.equal(r.assign('note', null).id, 'note-2', 'reset forgets the held ids: note-2 is free again');
+    r.assign('note', 'note-4');
+    assert.equal(r.assign('note', null).id, 'note-4-2', 'a made id steps aside for an id given to assign before, held or not');
     console.log('PASS: registry: a made id never takes an id the page holds; it takes the next free name');
   }
 

@@ -130,9 +130,11 @@ function placesOf(placed) {
  */
 export function enscribeHeadingAddresses() {
   return (tree, file) => {
-    if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) return;   // a minipage is a box, read in a run of its own
     globalThis.__enscribeWalkTally?.('headingAddresses');   // walk-budget guard hook (once per walk)
     const { ids, headings, placed, linked, later } = gather(tree);
+    // A minipage is a box, read in a run of its own, with a registry of its own: it makes no address and no places, and
+    // its registry holds the box's ids, as the page's holds the page's (#1146).
+    if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) { ensureRegistry(file).holdIds(ids); return; }
     markLaterIds(later, file);
     // In document order; a title without a letter or digit is named by its kind, after the others, so it takes no
     // address from a heading that has words.

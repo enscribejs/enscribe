@@ -12,6 +12,7 @@
 // including fixture parsing, so failures here may trace to any layer.
 
 import assert from 'node:assert/strict';
+import { VFile } from 'vfile';
 import process from 'node:process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -77,10 +78,13 @@ function runPipeline(source, opts = {}) {
   // mdast — the same tree the compiler's toHast consumes — then convert it with
   // the same handlers. This captures the pre-asset-injection hast (no font /
   // KaTeX / hover-preview nodes, no rehype-format), matching the prior snapshot.
-  const transformed = processor.runSync(processor.parse(source));
+  // The run's settings go with it, as the compiler gives the handlers its file: a handler asks a setting where its
+  // node stands (settingAt; `show-source`). The data alone, with no message channel, so the flags only, as before.
+  const run = new VFile({ value: source });
+  const transformed = processor.runSync(processor.parse(run), run);
   const hast = toHast(transformed, {
     handlers: {
-      enscribeTag: createEnscribeTagHandler(opts),
+      enscribeTag: createEnscribeTagHandler({ ...opts, file: { data: run.data } }),
       ...createParserErrorHandlers(),   // no run's file here: the flags only
       paragraph: paragraphHandler,   // the page's paragraph (#482): a display alone is shown as the display
     },
@@ -2035,10 +2039,9 @@ export function run() {
 
     // The `html` here goes through the real compiler, which reads `show-source`
     // from the document <config> (NOT from render opts) — so this `html` is
-    // config-driven. The render option of the same name is passed only so the
-    // harness's *separate* snapshot-hast toHast (which reads handler opts, not
-    // the document config) reflects the same disclosure the compile emits.
-    const { html, hast } = runPipeline(src, { showSource: true });
+    // config-driven. The harness's *separate* snapshot-hast toHast is given the
+    // run's settings, so it reflects the same disclosure the compile emits.
+    const { html, hast } = runPipeline(src);
 
     // One native <details> "See source" disclosure per DSL block (mermaid + abc).
     assert.equal((html.match(/<details class="enscribe-source">/g) || []).length, 2,
@@ -2056,11 +2059,10 @@ export function run() {
     assert.ok(html.includes('class="abc" data-enscribe-dsl="abc"'),
       'doc53: the rendered abc block is still emitted');
 
-    // The documented surface is the <config> switch: config alone (no render
-    // opt — compileToHtml never consults an opts.showSource) drives the disclosure.
-    const { html: htmlConfigOnly } = runPipeline(src);
-    assert.ok(htmlConfigOnly.includes('<details class="enscribe-source">'),
-      'doc53: <config show-source=true> alone turns the disclosure on');
+    // The documented surface is the <config> switch: a render option of that name is no setting.
+    const { html: htmlWithOption } = runPipeline(src.replace(/show-source=true/, 'show-source=false'), { showSource: true });
+    assert.ok(!htmlWithOption.includes('<details class="enscribe-source">'),
+      'doc53: only <config show-source> turns the disclosure on');
 
     snapshotHast('document-53', hast);
     console.log('PASS: integration doc53 (show-source disclosure — mermaid + abc)');

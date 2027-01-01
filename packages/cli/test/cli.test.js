@@ -739,11 +739,10 @@ export function run_tests() {
   }
 
   // ── #460 — a child cannot override the master's document-wide strict-mode ─────
-  // Strict-mode is a property of the whole document. A child that declares its OWN
-  // <config strict-mode> gets the doctrine treatment — a visible flag in its body PLUS a
-  // CLI/console warning, both saying the master governs — never a silent strip, and never
-  // an actual override (the child's markdown stays flagged because the MASTER's sigil mode
-  // still reaches it).
+  // Strict-mode is a property of the whole document. A chapter's own file holds no settings (Ariel, 31 December 2026;
+  // master-document.md, §<config>): its <config> is shown as typed in its body PLUS a run warning at its line, both
+  // channels — never a silent strip, and never an actual override (the child's markdown stays flagged because the
+  // MASTER's sigil mode still reaches it).
   {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-strict-override-'));
     try {
@@ -762,16 +761,16 @@ export function run_tests() {
       ].join('\n'), 'utf8');
       const r = invoke(['build', masterPath, '--single-page']);
       assert.equal(r.code, 0, '#460: an override-attempt build still exits 0 (always renders)');
-      // Channel 1 — the CLI/console warning names the child and the document-wide rule.
-      assert.ok(/strict-mode is document-wide/.test(r.err) && /ch2\.emd/.test(r.err) && /a child cannot override/.test(r.err),
+      // Channel 1 — the run warning names the child's file and says where settings go.
+      assert.ok(/ch2\.emd/.test(r.err) && /a document's settings go in its main file/.test(r.err),
         '#460: the override is announced on the CLI channel, naming the child and the rule');
-      // Channel 2 — a visible flag in the rendered body (the error-family block).
-      assert.ok(/enscribe-strict-override-error/.test(r.out),
-        '#460: the override leaves a visible flag in the child body (the error-family block)');
+      // Channel 2 — the child's <config> shown as typed in its body.
+      assert.ok(r.out.includes('&#x3C;config strict-mode=off />'),
+        '#460: the override is shown as typed in the child body');
       // The master STILL governs — ch2's *…* is literal + flagged despite the child's declaration.
       assert.ok(r.out.includes('*ch2-literal*') && !/<(em|i)>ch2-literal/.test(r.out),
         '#460: the child did NOT override — ch2 *…* is still literal (the master sigil mode governs)');
-      console.log('PASS: build — #460 a child cannot override the master strict-mode (flag + warning, both channels)');
+      console.log('PASS: build — #460 a child cannot override the master strict-mode (shown as typed + warning, both channels)');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

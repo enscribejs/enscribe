@@ -7,11 +7,11 @@
 // with `siteFooterSource`. The frame they put it in is `composeWebsiteShell`'s (website-nav-asset.js).
 
 import { partNotRead, pathFromTheTop } from '../core/paths.js';
-import { ENSCRIBE_WRITTEN_TREE, ENSCRIBE_PAGE_DIAGRAMS } from '../core/file-data-keys.js';
+import { ENSCRIBE_PAGE_DIAGRAMS } from '../core/file-data-keys.js';
 import { discover } from '../core/walkers/discover.js';
 import { NUMBERED_TAGNAMES } from '../interpreter/plugins/numbering.js';
 import { SECTION_TAGNAMES } from '../interpreter/lib/section-kinds.js';
-import { writePage } from '../interpreter/lib/page-writer.js';
+import { writePage, writeKeepingTree, firstElement } from '../interpreter/lib/page-writer.js';
 import { readFailureReason } from '../core/read-failure.js';
 
 /** What a footer that is not shown shows in its place, on every surface (website.md; #405): one the site does not
@@ -62,17 +62,6 @@ function pagePartsIn(tree, file) {
   discover(tree, visitors);
   if ((file.data[ENSCRIBE_PAGE_DIAGRAMS] ?? []).length > 0) found.add(PAGE_PARTS.find((part) => part.drawn));
   return PAGE_PARTS.filter((part) => found.has(part));
-}
-
-/** The outermost `<article>` of a written tree, or null. */
-function articleOf(node) {
-  for (const child of node?.children ?? []) {
-    if (child.type !== 'element') continue;
-    if (child.tagName === 'article') return child;
-    const found = articleOf(child);
-    if (found) return found;
-  }
-  return null;
 }
 
 /** Why a footer whose file stands outside the site's folder is not read (master-document.md, the footer's line). */
@@ -164,14 +153,7 @@ export function makeFooter({ src, readText, readWith, say, ran }) {
  * @returns {{ html: string, said: string|null }}
  */
 export function footerOf({ proc, tree, file }) {
-  const asked = {};
-  file.data[ENSCRIBE_WRITTEN_TREE] = asked;   // the compiler gives the tree it writes (render-chapter.js, pageTree)
-  try {
-    proc.stringify(tree, file);
-  } finally {
-    delete file.data[ENSCRIBE_WRITTEN_TREE];
-  }
-  const article = articleOf(asked.tree);
+  const article = firstElement(writeKeepingTree(proc, tree, file).tree, 'article');   // the outermost
   if (article === null) {
     return { html: '<footer class="enscribe-site-footer"></footer>', said: "the site's footer file renders no article (it is a book, say): the footer shows nothing" };
   }

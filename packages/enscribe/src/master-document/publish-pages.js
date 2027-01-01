@@ -35,7 +35,7 @@ import {
 import { harvestXrefRegistry } from '../interpreter/lib/xref-registry.js';
 import { bookPlaceLinks, withPlace } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
-import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS } from '../core/file-data-keys.js';
+import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS, ENSCRIBE_PAGE_NAMES } from '../core/file-data-keys.js';
 import { noNames, joinNames } from '../interpreter/lib/page-addresses.js';
 import { chapterPage, frontPage, withItsFiles, NO_FILES, isMarginBook, withItsNotes } from './render-chapter.js';
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
@@ -222,8 +222,8 @@ function pageLinks(parts, page, { bookNav, bookName, homeHref }) {
 /** Render one chapter page: its body fragment wrapped in the standalone page shell
  *  (the byte-stable separate-pages artifact). */
 function renderPage(part, parts, registry, idToUrl, opts) {
-  const { body, title, names, diagrams } = renderPageBody(part, parts, registry, idToUrl, opts);
-  return { html: pageShell(body, title, opts.defaultCss, opts.bookNav, opts.themeVariant), names, diagrams };
+  const { body, title, names } = renderPageBody(part, parts, registry, idToUrl, opts);
+  return { html: pageShell(body, title, opts.defaultCss, opts.bookNav, opts.themeVariant), names };
 }
 
 // #404/#406: content authored BEFORE the first book-part is front-region content (book-structuring
@@ -288,14 +288,11 @@ function renderIndexBody(parts, opts) {
   return { body, title: bookTitle, names: frontNames, diagrams: frontDiagrams };   // '' for a book with no title: each host names its tab
 }
 
-/** The kinds of diagram a book's pages draw, each once: the run's record of them once every page is written. */
-const diagramsOfAll = (pages) => [...new Set(pages.flatMap((page) => page.diagrams ?? []))];
-
 /** The landing/index page wrapped in the standalone page shell. */
 function renderIndex(parts, opts) {
-  const { body, title, names, diagrams } = renderIndexBody(parts, opts);
+  const { body, title, names } = renderIndexBody(parts, opts);
   // The cover's tab: the book's title, else its main file's name (tabTitle).
-  return { html: pageShell(body, tabTitle(title, opts.file?.path), opts.defaultCss, opts.bookNav, opts.themeVariant), names, diagrams };
+  return { html: pageShell(body, tabTitle(title, opts.file?.path), opts.defaultCss, opts.bookNav, opts.themeVariant), names };
 }
 
 /** The cover's words written in front of the first part, the files its page carries, the names of the files the
@@ -350,32 +347,30 @@ export function prepareBook(numbered, file, addresses, cover = INDEX_PAGE) {
 
 export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }) {
   const { parts, bookNav, bookTitle, bookName, registry, idToUrl, marks, homeHref, frontLoose } = prepareBook(numbered, file);
-  const { frontHtml, frontFiles, frontCited, frontNames, frontDiagrams } = frontOf(frontLoose, { proc, file, registry, idToUrl, onUnowned, marks, numbered });
+  const { frontHtml, frontFiles, frontCited, frontNames } = frontOf(frontLoose, { proc, file, registry, idToUrl, onUnowned, marks, numbered });
   // #431: the book's authored default variant (`<config theme-variant=…>`) pins the appearance of
   // every standalone chapter page. Read here (not in prepareBook) so publishBookPageBodies — the
   // website-embedded path, whose fragments carry NO <html> and take the SITE's variant instead — is
   // untouched. pageShell guards the value (light/dark only), so a book with no pin stays byte-identical.
   // (The book's theme and text width are each page's own files, from its compile: chapterPage, frontPage.)
   const themeVariant = resolveBookThemeVariant(file);
-  const opts = { proc, file, numbered, defaultCss, bookTitle, bookName, bookNav, homeHref, frontHtml, frontFiles, frontCited, frontNames, frontDiagrams, onUnowned, themeVariant, marks, frameScripts: frameScripts(bookNav) };
+  const opts = { proc, file, numbered, defaultCss, bookTitle, bookName, bookNav, homeHref, frontHtml, frontFiles, frontCited, frontNames, onUnowned, themeVariant, marks, frameScripts: frameScripts(bookNav) };
   const pages = new Map();
-  const written = [];
+  const names = [];
   parts.forEach((part) => {
     const page = renderPage(part, parts, registry, idToUrl, opts);
     pages.set(part.slug, page.html);
-    written.push(page);
+    names.push(page.names);
   });
   if (bookNav.cover) {
     const cover = renderIndex(parts, opts);
     pages.set(INDEX_PAGE, cover.html);
-    written.push(cover);
+    names.push(cover.names);
   } else {
     pages.set(INDEX_PAGE, redirectPage(parts[0].slug, tabTitle(bookTitle, file?.path)));
   }
-  // The run's lists are then the files every page of the book shows and links to (#625), and the kinds of diagram they
-  // draw.
-  file.data[ENSCRIBE_PAGE_NAMES] = joinNames(written.map((page) => page.names));
-  file.data[ENSCRIBE_PAGE_DIAGRAMS] = diagramsOfAll(written);
+  // The run's list is then the files every page of the book shows and links to (#625).
+  file.data[ENSCRIBE_PAGE_NAMES] = joinNames(names);
   return pages;
 }
 
@@ -410,10 +405,8 @@ export function publishBookPageBodies({ numbered, file, proc, onUnowned, address
   pages.set(INDEX_PAGE, bookNav.cover
     ? { ...renderIndexBody(parts, opts), description: firstWords }
     : { page: redirectPage(parts[0].slug, tabTitle(bookTitle, file?.path)) });
-  // The run's lists are then the files every page of the book shows and links to (#625), and the kinds of diagram they
-  // draw.
-  const entries = [...pages.values()].filter((entry) => entry.page == null);
-  file.data[ENSCRIBE_PAGE_NAMES] = joinNames(entries.map((entry) => entry.names));
-  file.data[ENSCRIBE_PAGE_DIAGRAMS] = diagramsOfAll(entries);
+  // The run's list is then the files every page of the book shows and links to (#625). Each page's entry holds the kinds
+  // of diagram it draws (`diagrams`), which the website's shell asks.
+  file.data[ENSCRIBE_PAGE_NAMES] = joinNames([...pages.values()].map((entry) => entry.names));
   return pages;
 }

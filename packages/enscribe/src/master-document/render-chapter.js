@@ -25,10 +25,10 @@
 
 import { makeTag, isEnscribeTag } from '../core/tag.js';
 import { discover } from '../core/walkers/discover.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_PLACE_LINKS, ENSCRIBE_PAGE_DIAGRAMS } from '../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_PLACE_LINKS, ENSCRIBE_PAGE_DIAGRAMS } from '../core/file-data-keys.js';
 import { pageDescription } from '../interpreter/lib/page-description.js';
 import { findPageLayout } from '../interpreter/lib/page-layout.js';
-import { writePage } from '../interpreter/lib/page-writer.js';
+import { writePage, writeKeepingTree } from '../interpreter/lib/page-writer.js';
 import { documentFiles } from '../interpreter/lib/page-files.js';
 import { listWorks } from '../interpreter/handlers/cite.js';
 import { citeMarkersWithin } from '../interpreter/plugins/bibliography.js';
@@ -172,17 +172,14 @@ function pageTree(book, proc, file, links = null) {
     throw new Error("render-chapter: a book's part needs opts.proc, a configured pipeline (buildEnscribePipeline(options))");
   }
   const run = file ?? new VFile();   // the compiler gives its tree through the run's file
-  const asked = {};
   const outer = run.data[ENSCRIBE_PLACE_LINKS];
-  run.data[ENSCRIBE_WRITTEN_TREE] = asked;
   if (links) run.data[ENSCRIBE_PLACE_LINKS] = (f) => links(outer ? outer(f) : null);
   try {
-    proc.stringify({ type: 'root', children: [book] }, run);
+    const { tree } = writeKeepingTree(proc, { type: 'root', children: [book] }, run);
+    return { tree, diagrams: run.data[ENSCRIBE_PAGE_DIAGRAMS] ?? [] };
   } finally {
-    delete run.data[ENSCRIBE_WRITTEN_TREE];
     if (links) { if (outer) run.data[ENSCRIBE_PLACE_LINKS] = outer; else delete run.data[ENSCRIBE_PLACE_LINKS]; }
   }
-  return { tree: asked.tree, diagrams: run.data[ENSCRIBE_PAGE_DIAGRAMS] ?? [] };
 }
 
 // The book's body, by its place in the tree a page was written from: the page's layout, its main, the book, its body. The

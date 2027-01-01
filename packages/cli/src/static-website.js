@@ -65,8 +65,9 @@ import {
   NOT_FOUND_SLUG,
   readPage,
   pageDescription,
+  writeKeepingTree,
 } from '@enscribejs/enscribe';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -896,14 +897,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         // on its tree by its run (siteLinks, writeFrom), so the editor's mark is taken of the page as it is published.
         const pageFile = got.file;
         // The page's description is asked of the tree the compiler writes the page from (pageDescription; website.md,
-        // "Page head metadata"), which it gives when asked (ENSCRIBE_WRITTEN_TREE), as a book's page maker asks it.
-        const asked = {};
-        pageFile.data[ENSCRIBE_WRITTEN_TREE] = asked;
-        try {
-          pageFile.value = String(got.proc.stringify(got.tree, pageFile));
-        } finally {
-          delete pageFile.data[ENSCRIBE_WRITTEN_TREE];
-        }
+        // "Page head metadata"), which it keeps (writeKeepingTree), as a book's page maker does.
+        const written = writeKeepingTree(got.proc, got.tree, pageFile);
+        pageFile.value = written.html;
         onRun?.(pageFile);
         diagnostics?.report(pageFile);
         const content = String(pageFile);
@@ -914,7 +910,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         // The tab's title: the page's name (pageTabName), from the title the page's run read (ENSCRIBE_TITLE).
         rendered.push({ outPath, slug, at, title: pageTabName(pageFile.data[ENSCRIBE_TITLE], page), home: slug === homeSlug,
           content: content + diagnosticsScript(pageFile.messages), editor,
-          description: pageDescription(asked.tree), diagrams: pageFile.data[ENSCRIBE_PAGE_DIAGRAMS] ?? [],
+          description: pageDescription(written.tree), diagrams: pageFile.data[ENSCRIBE_PAGE_DIAGRAMS] ?? [],
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
       }

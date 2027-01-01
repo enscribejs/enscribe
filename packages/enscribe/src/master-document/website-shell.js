@@ -141,7 +141,7 @@ export function buildWebsiteDslHead(dslNames) {
  * @param {string} o.title      - the page `<title>`.
  * @param {string} o.topBar     - the website top bar (buildWebsiteTopBar output).
  * @param {string} o.content    - the page's content fragment (article or book body).
- * @param {string} [o.footer]  - the site's footer, the same on every page (site-footer.js, siteFooter; #1052); '' for a
+ * @param {string} [o.footer]  - the site's footer, the same on every page (site-footer.js, makeFooter; #1052); '' for a
  *        site that has none.
  * @param {string} [o.dslHead] - the runtime of the page's own diagrams (buildWebsiteDslHead output),
  *        put last in the body, after the shell's scripts; '' (the default) for a page with none. #298, #717.

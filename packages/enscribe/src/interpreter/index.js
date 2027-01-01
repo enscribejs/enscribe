@@ -1799,6 +1799,8 @@ export { plainWords };
 // A page's description, asked of the tree the compiler wrote it from (lib/page-description.js; website.md, "Page head
 // metadata"): exported for the website build, which writes it in each page's head.
 export { pageDescription } from './lib/page-description.js';
+// Write a page and keep the tree it was written from, which the website build asks (lib/page-writer.js).
+export { writeKeepingTree } from './lib/page-writer.js';
 
 /**
  * #414: a file's own title, in plain words, from a tree already read (lifted, read from a document written in HTML, or

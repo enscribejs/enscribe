@@ -280,7 +280,7 @@ read as the caption, when it is a whole caption tag; what follows it on its line
 that begins with `<caption` is written with that cell in quotes (`"<caption is a word",2`); JSON and
 YAML write their rows as a list, which does not begin with `<`. A caption written anywhere else in a CSV or TSV
 body is a row of data, kept as it is, and Enscribe says so in a message that stands at its line: a
-caption comes first. In a Markdown table it is content beside the rows, which gets a page warning and a run warning as such content does; in JSON
+caption comes first. In a Markdown table it stands beside the rows, and is shown as typed after the table, with a run warning, as anything beside the rows is; in JSON
 and YAML it is read as JSON or YAML, which mostly makes the data unreadable, and the reader's message
 says so (`table.md`, "Captions"). A
 dataset holds rows only: a `<caption>` in one is a row of data, and the table that shows it says so

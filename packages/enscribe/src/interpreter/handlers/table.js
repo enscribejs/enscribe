@@ -643,7 +643,7 @@ export function tableHandler(state, node, _vocab) {
   // this way (one the gate could not read carries no rows and a flag that says why),
   // and so does every data table the one read took.
   if (node._parsedCells) {
-    return renderFrameable({
+    return withWordsNotRead(state, node, renderFrameable({
       node,
       kind: 'table',
       bodyHast: buildTableBodyFromParsedCells(state, node, node._parsedCells),
@@ -653,7 +653,7 @@ export function tableHandler(state, node, _vocab) {
       titleHast,
       computedNumber: node.computedNumber ?? null,
       scope: node._scope ?? null,
-    });
+    }));
   }
 
   // No format word and no rows (#892): no reader read its words as rows (isTableWithNoRows, html-table-cells.js). Its
@@ -676,13 +676,22 @@ export function tableHandler(state, node, _vocab) {
       computedNumber: node.computedNumber ?? null,
       scope: node._scope ?? null,
     });
-    return node._wordsNotRead ? [empty, shownAsTypedHandler(state, typedParagraphNode(node._wordsNotRead, node.position))] : empty;
+    return withWordsNotRead(state, node, empty);
   }
 
   // A data table always arrives carrying its cells, even one whose data could not be had (no rows, and its
   // flags). One that does not was never read (the table step did not run): said, not drawn empty.
   if (DATA_TABLE_FORMATS.includes(format)) return makeErrorTable('its rows were not read', id);
   return makeErrorTable(`unknown format "${format}"`, id);
+}
+
+/**
+ * A table, and after it the words of its body that no reader read as its rows, shown as typed (`_wordsNotRead`: what
+ * stands beside a Markdown table's rows, normalize-to-canonical.js; the body of a table with no format and no rows,
+ * html-table-cells.js). The reader that did not read them has said so.
+ */
+function withWordsNotRead(state, node, table) {
+  return node._wordsNotRead ? [table, shownAsTypedHandler(state, typedParagraphNode(node._wordsNotRead, node.position))] : table;
 }
 
 /**

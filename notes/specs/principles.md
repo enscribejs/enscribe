@@ -363,13 +363,10 @@ The rules that follow from it:
   So does every tag of the list above: a second one in its place is shown as typed, with a run warning
   (`allowed-once`; `shape-tokens.md`, "How many a place holds"; `shorthand-syntax.md`, "A tag allowed
   once"). So does a setting written twice in one tag: the first stands, with a run warning
-  (`written-twice`; `shorthand-syntax.md`). *Not yet*, the code still does the old way:
-  - A second `<caption>` in a `<table md>` is not shown: a page warning says that content beside the
-    rows is not rendered, and the run warning says that it is shown as typed.
-  - A `<config>` in a minipage is read, and sets the numbering of the box's contents alone
-    (`minipage.md`, by the ruling of 11 December).
-  - The `<config>` of a file brought in with `<include>` is read, as if written where the `<include>`
-    stands: its `+number-sections` numbers the document's sections.
+  (`written-twice`; `shorthand-syntax.md`). So, since `box-settings` and `include-config-not-read`, does a
+  `<config>` in a minipage or in a file brought in with `<include>`: it is shown as typed, and none of its settings is
+  used. So does what stands beside a `<table md>`'s rows, a second `<caption>` among it: it is shown as typed after the
+  table (reply 36-30). *Not yet*, the code still does the old way:
   - A part kept in its own file may say what it is, `<meta type=book-part book-part-type=appendix>`
     (`book-part.md`, `meta.md`). Brought in with `<chapter src>`, it is a chapter all the same, and
     the run says nothing of its `appendix`.

@@ -740,7 +740,8 @@ export function run_tests() {
       [A(), []]] };
     const tree = convertPandoc({ blocks: [simple, complex] });
     const tbls = tagged(tree, 'table');
-    assert.equal(tbls[0].content, 'A,"B, x"\n1,2', 'simple table → CSV (comma cell quoted)');
+    // The rows stand on lines of their own, as the reader gives rows read from a file (a line ending before and after).
+    assert.equal(tbls[0].content, '\nA,"B, x"\n1,2\n', 'simple table → CSV (comma cell quoted)');
     assert.deepEqual(tbls[0].positional, ['csv'], 'simple table is csv format');
     assert.equal(contentWords(tbls[0], 'caption'), 'Cap', 'table caption, carried beside its rows');
     assert.equal(tbls[1].positional.length, 0, 'complex table → no-format (raw HTML)');

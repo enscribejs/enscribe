@@ -348,7 +348,8 @@ Inline <$ E = mc^2 $> and a display:
     assert.equal(tab.id, 'tab:T1', 'table id prefixed tab:');
     assert.deepEqual(tab.positional, ['csv'], 'table positional csv');
     assert.ok(tab.isOpaqueContent && tab.contentHandler === 'table', 'table is opaque/table-handler');
-    assert.equal(tab.content, 'A,"B, comma"\n1,2\n3,4', 'CSV: header first, comma cell quoted');
+    // The rows stand on lines of their own, as the reader gives rows read from a file (a line ending before and after).
+    assert.equal(tab.content, '\nA,"B, comma"\n1,2\n3,4\n', 'CSV: header first, comma cell quoted');
     assert.equal(contentWords(tab, 'caption'), 'Summary data', 'table caption, carried beside its rows');
 
     // cross-references: prefixed targets matching the element ids

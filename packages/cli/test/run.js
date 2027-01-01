@@ -52,6 +52,7 @@ import { run_tests as runBuildLiveTests } from './build-live.test.js';
 import { run_tests as runDeliveryModesTests } from './delivery-modes.test.js';
 import { run_tests as runStaticWebsiteTests } from './static-website.test.js';
 import { run_tests as runPageAddressTests } from './page-address.test.js';
+import { run_tests as runSiteSettingsTests } from './site-settings.test.js';
 import { run_tests as runFileTitleTests } from './file-title.test.js';
 import { run_tests as runPlaceLinkTests } from './place-links.test.js';
 import { run_tests as runHeadingAddressWebsiteTests } from './heading-address-website.test.js';
@@ -165,6 +166,7 @@ try {
   await runDeliveryModesTests(); // #369: delivery-modes regression matrix + offline render/editor (async: Tier 2 browser)
   await runStaticWebsiteTests(); // #246/#278: enscribe build (static website — dir-per-page)
   await runPageAddressTests(); // #939, #1089: a built page stands where its file stands in the site's folder
+  await runSiteSettingsTests(); // a website's main file's settings reach its pages; the website's own four are said on a page
   await runFileTitleTests(); // #1117, #1118: a file's title and a page's fixed name are its title block's, never a box's or a code example's
   await runPlaceLinkTests(); // a link to a place on a website and in a book cut into pages (reply 16)
   await runHeadingAddressWebsiteTests(); // #915: with the signs off, a link from another page of a website keeps the heading's address

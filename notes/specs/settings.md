@@ -122,7 +122,8 @@ There are exactly two places a person changes display settings, and they are dif
   `master-document.md`, §`<config>`); a website's loop edits the current page, not the master. So the
   book document tier is not offered in the per-chapter loop, and the website document tier edits the
   *current page* (see precedence below). This is also why the **Book navigation family and the
-  website-scope master options (`sidebar`, `repo`, `editable`) have no gear controls**: the master
+  website-scope master options (`sidebar`, `repo`, `editable`; and, on a page of a website, `theme-variant`) have no
+  gear controls**: the master
   `<config>` they live in is in no editor buffer, so a control could not rewrite it visibly. The
   master-`<config>` editing affordance — one design covering both the book master and the website
   master, per Ariel's ruling — is **#468**; until it lands, the gear guard
@@ -137,22 +138,24 @@ Two questions: what governs **read mode**, and what the **editor preview** shows
 
 ### Read mode
 
-1. **The master `<config>` is the site-wide / document default.** A website's appearance is the
-   website master's `<config>` on every page that sets none of its own — the same site-wide read as `repo` /
-   `editable` / the site icon. A page that sets its own theme, `text-width` or `wide` keeps it, an article in its own
+1. **The master `<config>` is the site-wide / document default.** A website's main file's settings hold for every
+   page that does not set its own, every setting, the appearance among them (`master-document.md`, "A website's
+   settings reach its pages"). A page that sets its own theme, `text-width` or `wide` keeps it, an article in its own
    file and a book in its main file (reply 77, "the author's own setting holds"; `page-columns.md`, "Where it is
-   built"); light or dark stays the master's, uniform across every page (a per-page variant that flipped between
-   pages of one site would be jarring). A standalone document's appearance is its own master `<config>`. This is the static behavior
+   built"); light or dark is the master's alone, uniform across every page (a per-page variant that flipped between
+   pages of one site would be jarring), as `sidebar`, `repo` and `editable` are. A standalone document's appearance is
+   its own master `<config>`. This is the static behavior
    since #431; **the live site must match it** — the live-website mount stamps the master's
-   `theme-variant`, and each page shows its look (the master's theme, `text-width` and `wide`, or its own), exactly as
+   `theme-variant`, and each page shows its look (its own theme, `text-width` and `wide`, else the master's), exactly as
    the static build does server-side (#993; `page-columns.md`, "The text's width").
    (This parity is the render-parity invariant — see `render-parity.md`.)
 2. **The reader tier overrides on top**, locally and per visitor, by cascade. A reader who sets dark
    sees dark regardless of the document default.
 
-A page's *own* `<config theme-variant>` does **not** override the master in read mode on a website —
-the master governs site-wide. (A page's own `<config theme>` holds on that page, written in the page's head as its
-look, `pageLook`; the variant, being a root stamp, is the master's site-wide.)
+A page's *own* `<config theme-variant>` does **not** override the master on a website — the master governs
+site-wide. The page's value is not used, and the run warning `config:website-setting` says so at its tag (so are a
+page's `sidebar`, `repo` and `editable`). (A page's own `<config theme>` holds on that page, written in the page's head
+as its look, `documentTokensCss`; the variant, being a root stamp, is the master's site-wide.)
 
 ### While editing
 
@@ -162,11 +165,12 @@ without persisting after leaving the editor**:
 
 - On a **standalone document**, the root IS the document, so the pin is stamped directly; a variant
   change reflects at once.
-- On a **website**, the editor stamps the root during edit so the preview reflects the page's pin: on a live
-  website with a default of its own from the first press on, on a built page once the pin is picked in the gear
-  (opening its editor changes nothing of a built page). It keeps it leak-free by construction: **switching pages resets the root to the site default** (then
-  the newly-active page re-reflects its own pin), and so does loading the page again. The page pin the picker
-  writes is an editor-preview reflection; the *published* read-mode appearance is still the master's, site-wide.
+- On a **website**, a page holds no light or dark of its own (Read mode, above). So the gear's document tier on a
+  page of a website has no "Default appearance" control (`gearControlSpecs`, `settings-panel.js`: the `sitewide`
+  settings are left out there), and the editor leaves the root as the site stamps it. A `theme-variant` typed into
+  the page's `<config>` is said in the run and not used, in the preview as on the published page. (Before
+  `site-settings-reach-pages`, #443's picker wrote a page pin on a website and the preview showed it, while the
+  published page showed the master's: a control that wrote what the page then did not show.)
 
 ---
 

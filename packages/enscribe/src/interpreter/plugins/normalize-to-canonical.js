@@ -258,6 +258,20 @@ shorthandRegistry.register('csv', { tagname: 'table', positional: ['csv'] });
 shorthandRegistry.register('tsv', { tagname: 'table', positional: ['tsv'] });
 
 /**
+ * Every tag name the gate reads as another tag, with what it reads it as: its aliases (`<figure>`, `<math>`) and its
+ * shorthands (`<chapter>`, `<csv>`, `<align>`, …). The list of spellings (packages/ehtml/spellings.yaml) is checked
+ * against it, so a short name added here without a row there fails that check (test/spellings.test.js).
+ *
+ * @returns {{ written: string, tagname: string, positional?: string[], kwargs?: object }[]}
+ */
+export function tagSpellings() {
+  return [
+    ...[...TAGNAME_ALIASES].map(([written, tagname]) => ({ written, tagname })),
+    ...[...shorthandRegistry.map].map(([written, { tagname, positional, kwargs }]) => ({ written, tagname, positional, kwargs })),
+  ];
+}
+
+/**
  * The attributes that are content for a tag, as `[attribute, child]` pairs (CONTENT_ATTRIBUTES, from the vocabulary): a
  * tag written under a name this gate later rewrites (`<csv>`, `<mermaid>`, `<figure>`) is read by its host's entry, since
  * the attributes are read before the gate runs (parser/recursive-content.js, "Attributes that are content").
@@ -1013,12 +1027,7 @@ function liftStructuredKwargs(node, file) {
       // Dropped.
     } else {
       // Unknown.
-      file?.message?.(
-        `<${tagname}> received unknown kwarg '${key}'. Accepted <${tagname}> kwargs: ` +
-        `${[...spec.acceptedKwargs].join(', ')}.`,
-        node,
-        `normalize-to-canonical:unknown-${tagname}-kwarg`,
-      );
+      sayUnknownSetting(file, node, tagname, key, [...spec.acceptedKwargs]);
       // Dropped.
     }
   }
@@ -1244,13 +1253,7 @@ function liftConfigKwargs(node, file) {
       );
       // Dropped.
     } else {
-      const liveKeys = [...CONFIG_KWARGS.keys()];
-      file?.message?.(
-        `<config> received unknown kwarg '${key}'. Accepted <config> kwargs: ` +
-        `${liveKeys.join(', ')}, or any starting with xref-prefix-.`,
-        node,
-        'normalize-to-canonical:unknown-config-kwarg',
-      );
+      sayUnknownSetting(file, node, 'config', key, [...CONFIG_KWARGS.keys()], ', or any starting with xref-prefix-');
       // Dropped.
     }
   }
@@ -1679,6 +1682,49 @@ function normalizeNode(node, file, run) {
     // else: a tagname substitution — loop to re-dispatch on the new canonical name
   }
   return current;
+}
+
+// ─── A setting a tag does not know ─────────────────────────────────────────
+//
+// Every tag says a setting it does not know, as <config> does (principles.md, "A bad setting is warned about only";
+// reply 40-117): one warning at the tag, naming the setting and the ones the tag takes, in the same words on every tag.
+// <config> and the structured tags (<meta>, <author>, <editor>) say it where their settings are read (liftConfigKwargs,
+// liftStructuredKwargs), and drop it; any other tag says it after the walk, from its vocabulary entry, and the setting
+// stays where it is.
+
+/** The one wording of a setting a tag does not know, and its kind. */
+function sayUnknownSetting(file, node, tagname, key, accepted, more = '') {
+  file?.message?.(
+    `<${tagname}> received unknown kwarg '${key}'. Accepted <${tagname}> kwargs: ${accepted.join(', ')}${more}.`,
+    node,
+    `normalize-to-canonical:unknown-${tagname}-kwarg`,
+  );
+}
+
+/**
+ * The settings a tag takes, by its vocabulary entry: its settings (`kwargs`), its switches (`booleans`) and the names
+ * of its words (`positional[].name`, a word's named spelling). Null for a tag with no entry, and for <config> and the
+ * structured tags, which say an unknown setting where they read theirs.
+ */
+const settingsOf = (tagname) => {
+  if (CONFIGURATION_TAGS.has(tagname) || isStructuredElement(tagname)) return null;
+  const attributes = VOCABULARY[tagname]?.enscribe_attributes;
+  if (!attributes) return null;
+  return new Set([
+    ...Object.keys(attributes.kwargs ?? {}),
+    ...Object.keys(attributes.booleans ?? {}),
+    ...(Array.isArray(attributes.positional) ? attributes.positional.map((word) => word?.name).filter(Boolean) : []),
+  ]);
+};
+const SETTINGS = new Map(Object.keys(VOCABULARY).map((tagname) => [tagname, settingsOf(tagname)]).filter(([, set]) => set));
+
+/** Say each setting and each switch of a tag that its entry does not list (after the walk, so the tag is canonical). */
+function validateSettings(node, file) {
+  const known = SETTINGS.get(node.tagname);
+  if (!known) return;
+  for (const key of [...Object.keys(node.kwargs ?? {}), ...Object.keys(node.booleans ?? {})]) {
+    if (!known.has(key)) sayUnknownSetting(file, node, node.tagname, key, [...known]);
+  }
 }
 
 // ─── Host accept-set validation (issue #85) ─────────────────────────────────
@@ -2190,6 +2236,11 @@ export function enscribeNormalizeToCanonical(options = {}) {
         // A list's word is its kind; any other word is said.
         ['list', (node) => validateListKind(node, file)],
       ]);
+      // A setting a tag does not know, on every tag, in the same walk.
+      for (const tagname of SETTINGS.keys()) {
+        const before = hostValidators.get(tagname);
+        hostValidators.set(tagname, (node) => { before?.(node); validateSettings(node, file); });
+      }
       // #817: a label typed inside the mathematics is not a label; the tip says so, in the same walk.
       for (const math of ['display-math', 'inline-math']) {
         const before = hostValidators.get(math);

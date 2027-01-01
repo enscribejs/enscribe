@@ -7,7 +7,9 @@
 
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
+import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { isMarginBook } from '../src/master-document/render-chapter.js';
 
 const DEFAULT_CSS = readFileSync(new URL('../src/interpreter/assets/default.css', import.meta.url), 'utf8');
 
@@ -15,6 +17,29 @@ const html = (src, opts = {}) => String(buildEnscribePipeline(opts).processSync(
 const noteNums = (h) => (h.match(/<sup id="noteref-\d+"[^>]*><a[^>]*>(\d+)<\/a>/g) || []).length;
 
 export async function run() {
+  // ── A note that says its own place keeps it in a document whose notes go in the margin: a tag's own setting wins over
+  //    its document's (master-document.md, §<config>; note.md, "Document-level note-position"; reply 39-114) ──
+  {
+    const doc = (note) => `<config note-position=margin />\n\nA claim.${note} More.`;
+    const copies = (h) => (h.match(/<sidenote>/g) || []).length;
+    assert.equal(copies(html(doc('<note | It follows the document.>'))), 1, 'a note with no position of its own follows the document: the margin');
+    assert.equal(copies(html(doc('<note position=foot | A footnote.>'))), 0, 'position=foot keeps its place at the foot');
+    assert.equal(copies(html(doc('<note position=end | An endnote.>'))), 0, 'position=end keeps its place at the end');
+    assert.equal(copies(html(doc('<note placement=foot | A footnote.>'))), 0, 'so does placement=foot, the other name of position');
+    assert.equal(copies(html(doc('<note position=top | A note.>'))), 1, 'a word that names no place sets nothing: the note follows the document');
+    assert.equal(copies(html(doc('<note position=margin | In the margin.>'))), 1, 'position=margin stands in the margin');
+    const mixed = html(doc('<note position=foot | A footnote.> And.<note | A margin note.>'));
+    assert.equal(copies(mixed), 1, 'in one document, the footnote keeps its place and the other note goes to the margin');
+    assert.ok(mixed.includes('enscribe-layout--margin'), 'the page keeps its margin for the note that is there');
+    assert.equal(copies(html('<config note-position=margin />\n\nA claim.<note position=foot | A footnote.>')), 0, 'a page whose only note keeps its place moves nothing to the margin');
+    // A book's pages ask the same rule (isMarginBook): a book whose only note keeps its place has no margin for notes.
+    const book = (note) => `<meta type=book>\n<title | A book>\n</meta>\n\n<config note-position=margin />\n\n<chapter | One>\n\nA claim.${note}\n`;
+    const margin = (src) => { const proc = buildEnscribePipeline(); const file = new VFile({ value: src }); return isMarginBook(proc.runSync(proc.parse(src), file), file); };
+    assert.equal(margin(book('<note | A note.>')), true, 'a book whose note follows the document has its margin');
+    assert.equal(margin(book('<note position=foot | A footnote.>')), false, 'a book whose only note keeps its place at the foot has none');
+    console.log('PASS: a note that says its own place keeps it where the document puts notes in the margin, on a page and in a book');
+  }
+
   // ── renders like a note, projected into the margin; establishes the margin ──
   {
     const h = html('A claim.<note position=margin | A caveat in the margin.> More.');

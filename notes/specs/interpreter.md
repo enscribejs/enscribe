@@ -284,6 +284,15 @@ diagnostic and **still renders** — validation never mutates the tree or aborts
 See `notes/specs/format-words.md` §"The accept-set lives in the host" for the
 mechanism and why `<data>` is excluded.
 
+**A setting a tag does not know:** in the same observe-only walk, every tag of the
+vocabulary (but `<config>` and the structured tags, which say it where their settings
+are read, and drop it) is checked against its entry's settings, switches and the names
+of its words (`enscribe_attributes`: `kwargs`, `booleans`, `positional[].name`). Each
+one it does not list gets a run warning at the tag, in the words `<config>` uses
+(`<fig> received unknown kwarg 'widht'. Accepted <fig> kwargs: …`; kind
+`normalize-to-canonical:unknown-<tag>-kwarg`), and stays where it is (`principles.md`,
+"A bad setting is warned about only"; reply 40-117).
+
 **Delegated-parser mapping:**
 
 | input node type | from | replacement |
@@ -509,7 +518,12 @@ shows a second one in the same file as typed (`master-document.md`, §`<config>`
 so the `<config>` tags it finds are one for each file: the main file's and those of
 the files it brings in. The first setting of a key stands: a later `<config>` that
 sets it again is not used, and the run warning `config:set-twice` says so at its
-tag, naming the setting and the value that stands.
+tag, naming the setting and the value that stands. On a page of a website (a run given
+the website's main file's settings, `enscribeSiteSettings`), a setting that holds
+for the whole website only (`sitewide` in `config-options-doc.js`: `sidebar`,
+`repo`, `editable`, `theme-variant`) is not put in the map, and the run warning
+`config:website-setting` says at its tag that the website's main file sets it
+(`master-document.md`, "A website's settings reach its pages").
 
 **What it does not do:** It does not modify the tree. Config nodes remain in
 the tree (they will be collected into article-back by the structuring plugin,
@@ -2803,7 +2817,8 @@ does not use its feature, so a default document stays byte-identical.
    scripts gate on.
 2. **`injectMarginLayout`** — the #33 / #333 margin column: its stylesheet (`page-parts/margin.css`) + margin
    layout when a note is relocated into the margin — the document `note-position=margin`
-   relocating every numbered note, or a per-note `<note position=margin>`.
+   relocating every numbered note but one that says its own place (`position=end` or `position=foot`, which wins:
+   `note.md`), or a per-note `<note position=margin>`.
 3. **`injectStrictFlag`** — the CSS of strict mode's page warnings (#36), only on a non-`off` rung
    (`sigil`/`canonical`).
 4. **`injectBookScripts`** — the book reading-interface scripts in their

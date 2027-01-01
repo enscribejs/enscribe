@@ -88,6 +88,7 @@ import { run as runMinipageConfig } from './plugins/minipage-config.test.js';
 import { run as runBibliography } from './plugins/bibliography.test.js';
 import { run as runCiteHandler } from './handlers/cite.test.js';
 import { run as runNormalizeToCanonical } from './plugins/normalize-to-canonical.test.js';
+import { run as runUnknownSetting } from './plugins/unknown-setting.test.js';
 import { run as runRegistryDsl } from './dsl/registry.test.js';
 import { run as runCdnVersions } from './cdn-versions.test.js';
 import { run as runBundleLoad } from './bundle-load.test.js';
@@ -136,6 +137,7 @@ import { run as runMathEnvironments } from './math-environments.test.js';
 import { run as runIdPrefix } from './id-prefix.test.js';
 import { run as runHtmlNames } from './html-names.test.js';
 import { run as runShorthandExpansions } from './lib/shorthand-expansions.test.js';
+import { run as runSpellings } from './spellings.test.js';
 import { run as runHtmlTableCells } from './plugins/html-table-cells.test.js';
 import { run as runSmartTypography } from './smart-typography.test.js';
 import { run as runBrowserMemo } from './browser-memo.test.js';
@@ -272,6 +274,7 @@ const suites = [
   ['id-prefix',                    runIdPrefix],
   ['html-names',                   runHtmlNames],
   ['lib/shorthand-expansions',     runShorthandExpansions],
+  ['spellings',                    runSpellings],      // a row for every second spelling the vocabulary and the gate hold
   ['lib/registry',                 runRegistry],
   ['lib/first-stands',             runFirstStands],
   ['lib/walk-normalize',           runWalkNormalize],
@@ -328,6 +331,7 @@ const suites = [
   ['handlers/diagram-error',       runDiagramError],
   ['diagram-figure',               runDiagramFigure],   // #894: a diagram with a caption stands in a figure
   ['plugins/normalize-to-canonical', runNormalizeToCanonical],
+  ['plugins/unknown-setting',      runUnknownSetting],
   ['dsl/registry',                 runRegistryDsl],
   ['cdn-versions',                 runCdnVersions],
   ['bundle-load',                  runBundleLoad],

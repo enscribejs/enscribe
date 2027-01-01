@@ -775,7 +775,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "E = mc^2"
+                  }
                 },
                 {
                   "type": "element",
@@ -1495,7 +1498,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "F = ma"
+                  }
                 },
                 {
                   "type": "element",

@@ -247,6 +247,7 @@ Where localized recovery is genuinely hard to implement, the resulting shortfall
 
 - **A misspelt document type or book-part type** is warned about, but no page warning shows (#586).
 - **A misspelt field in `<meta>` or `<author>`** drops its value with a warning, and no page warning shows (#589).
+- **A warning raised inside a `<minipage>`** does not reach the document's warnings (#583). A mistake in the minipage's content keeps its page warning; a bad setting in the minipage reaches the author on neither channel.
 - **A tag written later on the line of an open formula tag whose words stay on that line** is hidden from the reading at each line's end, so a note opened there cannot hold its paragraph past the blank line that ends the formula (#1049). Such a formula tag holds no lines, so it gets no page warning (#958) and is not read again. (After an open `$$`, or a formula tag that held lines, the document is read again from the top-level block that holds the page warning, and such a note holds its paragraph.)
 
 **Closed gaps.** The previously-tracked gaps are closed:

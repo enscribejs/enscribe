@@ -944,7 +944,7 @@ export function enscribeRendering(options = {}) {
         // Fresh VFile per body, but seeded with a read-through view of the parent
         // registry (set BEFORE the sub-run so ensureRegistry reuses it). The
         // subrun flag turns on the no-external guard; the depth bounds nesting.
-        const childFile = new VFile({
+        const childFile = {
           data: {
             [ENSCRIBE_REGISTRY]: makeReadThroughRegistry(parentRegistry),
             // #411 (follow LaTeX): CITATIONS read through the seal. The box
@@ -980,12 +980,18 @@ export function enscribeRendering(options = {}) {
             // The box's run records its document's mode, as a part of a book put together does (resolveStrictMode).
             [ENSCRIBE_STRICT_ASSEMBLED]: mode,
           },
-        });
-        // The box's run says what it meets on a file of its own, and its messages are the document's: each is given to
-        // the run's file after the box's run, with its place, which is the document's, since the box's words stand where
-        // the file has them (#524). So a mistake in a box is said on both channels, as anywhere (principles.md, "Always
-        // both channels"; #568, #583). Its parser's error nodes are said when the host draws them
-        // (handlers/parser-errors.js, #512), which the box's run does not do, so none is said twice.
+        };
+        // The sub-run's diagnostics are DISCARDED by design — a sealed demo's messages belong to
+        // the demo, not the host build (childFile is a plain object; unified coerces it to a
+        // throwaway VFile whose .messages never reach the host stream). #427's optional debug-log
+        // of those dropped messages (so an unintentionally-broken demo isn't perfectly invisible)
+        // was DEFERRED: capturing them means turning this load-bearing minimal childFile into a
+        // real VFile and adding a cross-environment (node/browser) debug channel to the core
+        // interpreter — not the trivially-clean few-liner #427 gated it on. The box's error markers
+        // render as visible HTML regardless, so a broken demo still shows on the page. Its parser's
+        // error nodes are warned about when the host draws them (handlers/parser-errors.js, #512);
+        // a mark that one of the sub-run's own checks made, which warned on the sub-run's file, is
+        // drawn only (`warnedAs`), so its warning is lost with that file (#958, the minipage line).
         // The box's words, read as a document, stand where they stand in the file (#524). They are read as the box's
         // words: a document of its own, which also recognizes the tags the box names, its caption and its title
         // (shorthand-syntax.md, "What each place reads").
@@ -1000,9 +1006,6 @@ export function enscribeRendering(options = {}) {
           resolved = proc.runSync(body, childFile);
         } finally {
           reading?.holders.pop();
-        }
-        for (const message of childFile.messages) {
-          file?.message?.(message.reason, { place: message.place, ruleId: message.ruleId, source: message.source, ancestors: message.ancestors, cause: message.cause });
         }
         node.minipageResolved = projectMinipageBody(resolved);
         // The box's citations, in the box's citing order: the document takes them where the box stands (#763).

@@ -401,14 +401,14 @@ export async function run() {
     const notRead = notReadSaid(file);
     assert.deepEqual(notRead.map((m) => m.line), written.slice(0, 7), `the reader's run warning at each one's line: ${notRead.map(String).join(' | ')}`);
     assert.ok(notRead.every((m) => / stands at the top of a file\.$/.test(m.reason)), 'each says where an include stands');
-    // The last, which the reader reads: the include's box, with the one sentence. A minipage's run is its own, and its
-    // messages are the document's (#958, group D): this run says the sentence once, at the include's line.
+    // The last, which the reader reads: the include's box, with the one sentence. A minipage's own run is not this run
+    // (its messages are not kept, #958), so this run says nothing of it.
     assert.deepEqual(boxNodes(tree), [], "no box in this run's tree: the minipage's box is its own run's");
     const shown = boxes(html);
     assert.equal(shown.length, 1, `one box, in the minipage: ${JSON.stringify(shown)}`);
     assert.ok(shown[0].includes(NOT_FOLLOWED('include src=part.emd')), `the one sentence: ${shown[0]}`);
     assert.ok(!/not allowed inside a minipage/.test(html), "the minipage's own message is gone");
-    assert.deepEqual(notFollowedSaid(file).map((m) => m.line), [written.at(-1)], 'the run says the sentence once, at its line: the minipage\'s messages are the document\'s');
+    assert.deepEqual(notFollowedSaid(file).map(String), [], 'the run says no sentence: the minipage keeps its own');
     assert.deepEqual(file.messages.filter((m) => /unknown tag/.test(m.reason)).map(String), [], 'nothing calls it an unknown tag');
     console.log("PASS: an include not at the top of its file: shown as typed with the reader's run warning in seven places, the include's box in a minipage, no file read");
     passed++;

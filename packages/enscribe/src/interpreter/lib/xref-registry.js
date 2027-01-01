@@ -2,8 +2,8 @@
 //
 // A book's GLOBAL pass (proc.runSync) numbers every referenceable target and
 // resolves every <xref> against the numbering registry (core/registry.js, on
-// file.data.enscribeRegistry) — WITHOUT rendering. This harvests that registry,
-// plus titles read off the tree, into a self-contained Map:
+// file.data.enscribeRegistry) — WITHOUT rendering. This harvests that registry, with what each target is called as
+// the numbering keeps it (#1123), into a self-contained Map:
 //
 //   anchor (colon-id)  ->  { number, title, type }
 //
@@ -17,28 +17,16 @@ import { ENSCRIBE_REGISTRY, ENSCRIBE_XREF_REGISTRY, ENSCRIBE_NOTE_MARKS } from '
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { formatScopedNumber } from './scoped-number.js';
 import { isEnscribeTag } from './ast-helpers.js';
-import { TITLE_TAGNAME_MAP, addressOf, titleTextOf } from './section-kinds.js';   // #506: the title rule's reader
-import { plainWords } from './plain-words.js';
+import { addressOf } from './section-kinds.js';
 
-
-/**
- * The title/caption text of a referenceable node, number-free (the section-number
- * is a hast-render artifact added by schemaDispatch, never present in the mdast
- * title). Sections/book-parts: the text of their title element (the title rule, #506 —
- * every one has a title element, empty when untitled; never the body text). Floats
- * (fig/table/equation/…): the caption is the node's own pipe content.
- */
-function titleOf(node) {
-  if (TITLE_TAGNAME_MAP.has(node.tagname)) return titleTextOf(node);
-  return plainWords(node);
-}
 
 /**
  * Harvest the cross-reference registry from a numbered tree (proc.runSync output).
  *
  * Walks the tree for every colon-id anchor, looks each up in the numbering registry
- * (file.data.enscribeRegistry) for its number + scope + type, and reads its title
- * off the node. The anchor set is exactly the registry's label index (every
+ * (file.data.enscribeRegistry) for its number + scope + type, and what it is called, as the numbering keeps it (its
+ * title, its name or its term; none for a target with no name), so a reference on another page says what one on its own
+ * page says (#1123). The anchor set is exactly the registry's label index (every
  * referenceable target), since the registry was built from these same nodes.
  *
  * `chapter` records the id of the enclosing `<book-part>` (the chapter that OWNS the
@@ -81,7 +69,9 @@ export function harvestXrefRegistry(tree, file) {
           // formatScopedNumber is the single source of truth computeXrefText uses,
           // so the harvested number is exactly the cross-reference display number.
           number: formatScopedNumber(entry.number, entry.data?.scope),
-          title: titleOf(node),
+          // What the target is called, as its numbering keeps it, so a reference on another page says what one on the
+          // target's own page says (computeXrefText; #1123).
+          title: entry.data?.title ?? '',
           type: entry.type,
           chapter: owner,
         });

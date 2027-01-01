@@ -290,13 +290,19 @@ The rules that follow from it:
 
   - "First" is first in reading order.
   - A tag of which only one is allowed, found again, is printed as plain text, as typed, possibly with
-    a warning. A second `<meta>` is one.
+    a warning. Ariel answered "YEs" to the list of these tags (31 December, 21:15; reply 36-15):
+    - `<meta>`, `<config>` and `<abstract>`, once at the top of a file;
+    - `<title>` and `<subtitle>`, once in their `<meta>`;
+    - `<caption>`, once in its exhibit;
+    - `<summary>`, once in its `<details>`;
+    - `<name>`, once in its statement.
   - A tag that means nothing where it stands is printed as plain text the same way: a tag that may not
     hold its own kind, inside one (principle 3), and a `<chapter>` outside a book.
   - A `<config>` stands at a file's top level, between its parts. One written inside `<meta>` is not
     read: it is shown as typed, with a run warning (the project manager's call of 31 December, so that
     two branches agree, which Ariel can overrule; reply 36-14; `master-document.md`, §`<config>`).
-  - A setting repeated, in one tag or in a second `<config>`, draws a warning, and the first one stands.
+  - A setting repeated in one tag draws a warning, and the first one stands. A second `<config>` is
+    shown as typed (the list above), so none of its settings is read.
   - An id given to a second element: the second element is shown without the id, and the author is
     told.
   - A key repeated inside a library: the first entry stands, and the author is told.
@@ -306,10 +312,22 @@ The rules that follow from it:
   The three cases that kept the first before this rule follow it already: a `<fig>` with both `src=`
   and words of its own keeps `src`; the first page marked `+homepage` is the home page (`website.md`);
   a table's first caption is kept (`table.md`). So do a citation key, a library file and a library's
-  label given again, an asset id and an element's id given twice (`interpreter.md` §3.5 and §3.7), and a
-  setting given again in a second `<config>` (`config:set-twice`). *Not yet*, the code still does the old
-  way:
-  - A second `<meta>` is shown as a second title block, in the body.
+  label given again, and an asset id and an element's id given twice (`interpreter.md` §3.5 and §3.7).
+  *Not yet*, the code still does the old way:
+  - A second `<meta>` is shown as a second title block, in the body, with no warning.
+  - A second `<config>` is read. A setting that an earlier `<config>` gave is not used, with a run
+    warning (`config:set-twice`), and its other settings are used (`master-document.md`, §`<config>`;
+    `config.md`, "Two `<config>` tags").
+  - A second `<abstract>` is shown as a second abstract, with no warning.
+  - A second `<title>` in its `<meta>` is shown under the first, as a second heading, with a run
+    warning (`meta:second-title`; `interpreter.md`, "Where a title is written").
+  - A second `<subtitle>` is shown as a second subtitle, with no warning.
+  - A second `<caption>` in a `<fig>` is written into the figure as a second caption, with no warning.
+    In a `<table md>` it is not shown: a page warning and a run warning say that content beside the
+    rows is not rendered.
+  - A second `<summary>` in its `<details>` is written as a second summary, with no warning.
+  - A second `<name>` in a statement is shown as a page warning followed by its words, with a run
+    warning (`statement:named-twice`).
   - A setting written twice in one tag says nothing, and the last one is kept (`<config +toc -toc />`).
 
 - **Missing information → a page warning.** A reference to something that isn't there (a missing format on a

@@ -26,24 +26,29 @@ import { pageOfOwner, siteOwnerOf, sitePlacesOf } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
 
 /** The one sentence of a page the site could not number, by its name: its first read failed (each site's own reading,
- *  before the pages are named), or its records could not be kept (composeSiteRegistry). */
+ *  before the pages are named), or its records could not be kept (composeSiteRegistry). Its kind is NOT_NUMBERED
+ *  (website.md, "What a site says of itself"). */
 export const notNumbered = (slug, err) => `page "${slug}" failed to number for the site registry: ${err.message}`;
+export const NOT_NUMBERED = 'site-registry:not-numbered';
+/** The kind of what the site says of two pages that hold a place of one name. */
+const DUPLICATE_ANCHOR = 'site-registry:duplicate-anchor';
 
 /**
  * Number every page in its native scope, harvest, and merge into one site cross-reference registry; build the
  * read-through seed Phase 2 consumes. (website.md "Phase 1 — number natively, harvest, merge.")
  *
  * @param {object} o
- * @param {Array<{ resolved: { sourcePath: string }, slug: string, run: { tree: object, file: object, isBook: boolean }|null }>} o.pages
+ * @param {Array<{ slug: string, run: { tree: object, file: object, isBook: boolean }|null }>} o.pages
  *   the pages, in nav order, each as the caller keeps it, named, with its run: the page read once and numbered, with no
  *   site data (its run's tree and file, and whether it is a book), or null for a page whose read failed (the caller
- *   said so), which adds nothing. `resolved.sourcePath` names the page in a duplicate anchor's warning.
+ *   said so), which adds nothing.
  * @param {(page: object) => { folder: string, file: string }} o.pageAt  a page (of `pages`) → where it is
  *   written: its folder (`''` at the top) and its file there (`index.html`, `intro.html`; spec-internal-links.md,
  *   "Output URLs"). A book's chapter pages stand in its folder, its cover at its file, so its chapters are named with
  *   that name (pageFileStem; spec-internal-links.md, "Output URLs"), as each site's second phase names them (#1125). An
  *   owner's address is no business of this core: each surface writes it from the owner's route (siteLinks).
- * @param {(message: string) => void} o.warn  diagnostic sink (the static build collects these into `warnings`).
+ * @param {(sentence: string, kind: string) => void} o.say  what the site says of itself, on the site's record on both
+ *   sites (website.md, "What a site says of itself").
  * @returns {{ siteHarvest: Map, idToOwner: Map, bookFnameOwner: Map, places: object, linkedPlaces: Map, seedRegistry: () => object }}
  *   siteHarvest: anchor → { number(native), title, type } (backs the read-through, the cross-reference TEXT);
  *   idToOwner: anchor → ownerKey (the page/chapter-page that OWNS it, for the href);
@@ -53,7 +58,7 @@ export const notNumbered = (slug, err) => `page "${slug}" failed to number for t
  *   linkedPlaces: a page's slug → the places the site's links name on it (linkedOn; #915);
  *   seedRegistry: () => fresh VFile.data seeding a read-through over the merged registry (one per render).
  */
-export function composeSiteRegistry({ pages, pageAt, warn }) {
+export function composeSiteRegistry({ pages, pageAt, say }) {
   const siteHarvest = new Map();
   const idToOwner = new Map();
   const bookFnameOwner = new Map();
@@ -64,19 +69,19 @@ export function composeSiteRegistry({ pages, pageAt, warn }) {
   // every site anchor flows through — the merge itself (the one-sink policy's site-scale
   // analogue: detect at the choke point, one sink, zero per-branch wiring). Later page in nav
   // order still wins site-wide (last-wins so documents fully render — Ariel's #403 policy),
-  // but the eviction is now accounted for with per-page provenance on both surfaces (static:
-  // the build warnings; live: the console).
-  const mergeAnchor = (anchor, entry, owner, sourcePath) => {
+  // but the eviction is said, in one sentence, by both sites on the site's record (website.md, "What a site says of
+  // itself"), the pages by their names.
+  const mergeAnchor = (anchor, entry, owner) => {
     const prev = idToOwner.get(anchor);
     if (prev != null && prev !== owner) {
-      warn(`site-registry: duplicate anchor "${anchor}" — "${owner}" (${sourcePath}) overrides "${prev}"; cross-references between pages now resolve to the later page (site-registry:duplicate-anchor)`);
+      say(`duplicate anchor "${anchor}": "${owner}" overrides "${prev}"; cross-references between pages now resolve to the later page`, DUPLICATE_ANCHOR);
     }
     siteHarvest.set(anchor, entry);
     idToOwner.set(anchor, owner);
   };
 
   for (const page of pages) {
-    const { resolved, slug, run } = page;
+    const { slug, run } = page;
     if (!run) continue;
     // Where the page is written (its own place: two pages may share a pinned slug): a book's chapter pages stand in its
     // folder, by the names the book gives them, and its cover at its file.
@@ -94,7 +99,7 @@ export function composeSiteRegistry({ pages, pageAt, warn }) {
         for (const [anchor, e] of harvest) {
           const fname = e.chapter != null ? idToUrl.get(e.chapter) : null;
           const owner = `${slug}::${fname ?? 'index.html'}`;
-          mergeAnchor(anchor, { number: e.number, title: e.title, type: e.type }, owner, resolved.sourcePath);
+          mergeAnchor(anchor, { number: e.number, title: e.title, type: e.type }, owner);
           if (fname) bookFnameOwner.set(`${destPrefix}${fname}`, owner);
         }
         // Each place renders on its chapter's page; a place outside every chapter, on the cover.
@@ -108,13 +113,13 @@ export function composeSiteRegistry({ pages, pageAt, warn }) {
         pageLinks.set(slug, file.data?.[ENSCRIBE_LINKED_PLACES]);
       } else {
         for (const [anchor, e] of harvestXrefRegistry(numbered, file)) {
-          mergeAnchor(anchor, { number: e.number, title: e.title, type: e.type }, slug, resolved.sourcePath);
+          mergeAnchor(anchor, { number: e.number, title: e.title, type: e.type }, slug);
         }
         pagePlaces.set(slug, new Map([...(placesOfRun(file) ?? new Map()).values()].flatMap((places) => [...places]).map(([place, kind]) => [place, { owner: slug, kind }])));
         pageLinks.set(slug, file.data?.[ENSCRIBE_LINKED_PLACES]);
       }
     } catch (err) {
-      warn(notNumbered(slug, err));
+      say(notNumbered(slug, err), NOT_NUMBERED);
     }
   }
 

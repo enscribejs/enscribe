@@ -319,10 +319,11 @@ export async function run() {
       ].join('\n');
       const root = await mountLiveWebsite('#root', goneMaster);
       assert.ok(root.querySelector('[data-enscribe-content]').innerHTML.includes('Welcome to the site'), 'the rest of the site mounts');
-      const failed = warned.filter((w) => /absent/.test(w) && /failed to load/.test(w));
-      assert.equal(failed.length, 1, `the console says the page failed to load: ${JSON.stringify(warned)}`);
-      // #919: the reason is the one wording for a file that is not there, for the page and for the footer.
-      assert.ok(/failed to load: file not found/.test(failed[0]), `the page's reason: ${failed[0]}`);
+      const failed = warned.filter((w) => /absent/.test(w) && /; its page says so/.test(w));
+      assert.equal(failed.length, 1, `the console says the page could not be read: ${JSON.stringify(warned)}`);
+      // #919: the reason is the one wording for a file that is not there, for the page and for the footer; the sentence is
+      // the built site's, with its kind (website.md, "What a site says of itself").
+      assert.ok(/could not load "absent\.emd": file not found; its page says so \[page:not-read\]$/.test(failed[0]), `the page's reason: ${failed[0]}`);
       // The footer is said in the one sentence every surface says (footerNotShown), with that same reason.
       assert.ok(warned.some((w) => w.includes(footerNotShown('gone-footer.emd', FILE_NOT_FOUND))), `the footer's reason: ${JSON.stringify(warned)}`);
       const ISSUE = /(?:^|[\s(\[])#\d+/;

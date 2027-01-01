@@ -65,7 +65,7 @@ export async function run_tests() {
     {
       const r = enscribe(dir, ['build', 'site/index.emd', '-o', 'built']);
       assert.equal(r.code, 0, `the site builds (got ${r.code}: ${r.said})`);
-      assert.match(r.said, /could not load "absent\.emd": file not found — its address ships the failed-page view/, `the build's line:\n${r.said}`);
+      assert.match(r.said, /could not load "absent\.emd": file not found; its page says so/, `the build's line:\n${r.said}`);
       const pages = filesUnder(join(dir, 'built')).filter((f) => f.endsWith('.html'));
       // The page's HTML writes the quotation marks as `&quot;`.
       const failed = pages.filter((f) => readFileSync(join(dir, 'built', f), 'utf8').includes('could not load &quot;absent.emd&quot;: file not found'));

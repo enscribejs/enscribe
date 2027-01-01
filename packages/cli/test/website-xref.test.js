@@ -29,6 +29,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildStaticWebsite } from '../src/static-website.js';
+import { buildWebsiteSaying } from './website-says.mjs';
 // The live browser entry. browser.js is enscribe's tsup browser entry — the package export map exposes it
 // only as a BUILT bundle (`@enscribejs/enscribe/browser` → dist), so the test drives the SOURCE directly,
 // the same way enscribe's own master-website-live.test.js imports it. jsdom + the source are both reachable
@@ -110,7 +111,7 @@ export async function run_tests() {
   // #408: the pages reference these assets; the referenced-vs-shipped audit verifies they exist
   // (and ships them) — write the real files so the fixture is truthful and the audit stays quiet.
   for (const svg of ['a.svg', 'b.svg', 'w.svg']) writeFileSync(join(dir, svg), '<svg xmlns="http://www.w3.org/2000/svg"/>');
-  const { pages: S, warnings } = buildStaticWebsite({ masterSource: MASTER, masterDir: dir, defaultCss: '' });
+  const { pages: S, said: warnings } = buildWebsiteSaying({ masterSource: MASTER, masterDir: dir, defaultCss: '' });
   assert.ok(!warnings.some((m) => /not found|failed/i.test(m)), `static: no cross-page resolution failures (warnings: ${warnings.join(' | ')})`);
 
   // ── LIVE: mount the SPA in jsdom and capture each page's rendered HTML (article + book chapter views). ──

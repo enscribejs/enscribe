@@ -880,14 +880,14 @@ export async function run_tests() {
       }
 
       // A website whose menu names a page that is not there: what its build says of the whole site is on the site's
-      // record, said and counted under its main file.
+      // record, said and counted under its main file, each with its kind (website.md, "What a site says of itself").
       mkdirSync(join(dir, 'site'));
       writeFileSync(join(dir, 'site', 'site.emd'), '<meta type=website>\n<title | Otter notes>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="gone" | Gone>\n</nav>\n', 'utf8');
       writeFileSync(join(dir, 'site', 'home.emd'), '<meta title="Home" />\n\nThe otters came back in May.\n', 'utf8');
       const site = onTheRun(['build', join(dir, 'site', 'site.emd'), '-o', join(dir, 'site-out')]);
       assert.equal(site.code, 0, site.err);
-      assert.ok(site.err.includes('could not load "gone": file not found — its address ships the failed-page view')
-        && /site\.emd: 2/.test(site.err) && /2 × website:build/.test(site.err), `the site's record, counted:\n${site.err}`);
+      assert.ok(site.err.includes('could not load "gone": file not found; its page says so')
+        && /site\.emd: 2/.test(site.err) && /1 × page:not-read/.test(site.err) && /1 × page:failed/.test(site.err), `the site's record, counted:\n${site.err}`);
       assert.ok(!/enscribe build \(website\)/.test(site.err), 'no line of its own beside the record');
       console.log('PASS: diagnostics — a message is said in one way, to the run: a title given twice (its line), a picture that is not there (render, build, live, one file) and a website\'s build are counted, and a page\'s record holds them; nothing is printed beside the record');
     } finally {

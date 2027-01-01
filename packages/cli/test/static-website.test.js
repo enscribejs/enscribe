@@ -16,6 +16,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { JSDOM } from 'jsdom';
 import { buildStaticWebsite as buildSite, resolvePageSource, pageAddresses } from '../src/static-website.js';
+import { buildWebsiteSaying } from './website-says.mjs';
 import { KATEX_CDN_URL, MERMAID_CDN_URL, ABCJS_CDN_URL } from '@enscribejs/enscribe';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -25,13 +26,13 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // table compiler reads it (packages/ehtml/build/interchange.js).
 const ISSUE = /(?:^|[\s(\[])#\d+/;
 function buildStaticWebsite(opts) {
-  const result = buildSite(opts);
-  const naming = sayings(result).filter((w) => ISSUE.test(w));
+  const result = buildWebsiteSaying(opts);
+  const naming = result.said.filter((w) => ISSUE.test(w));
   assert.deepEqual(naming, [], `a warning of a website build names an issue: ${naming.join(' | ')}`);
   return result;
 }
-// What a build says: its warnings, and what it says on the site's record itself (a page's name, settlePageNames).
-const sayings = (result) => [...result.warnings, ...result.record.messages.map((m) => m.reason)];
+// What a build says of the whole site, on the site's record (website.md, "What a site says of itself").
+const sayings = (result) => result.record.messages.map((m) => m.reason);
 const FIX = resolve(__dirname, 'fixtures/website-mini');
 
 export async function run_tests() {
@@ -73,7 +74,7 @@ export async function run_tests() {
     assert.ok(guideChapters.length >= 2, `a book page emits its chapters nested under guide/ (got ${guideChapters.length})`);
     // The only expected sentences are #289's of a link to a name made from a title (the fixture links to un-pinned
     // pages on purpose), which each page's run says; a render failure or any other warning is a real problem. What the
-    // build says itself, its warnings and its record, holds nothing.
+    // build says of the whole site, its record, holds nothing.
     assert.deepEqual(sayings(built), [], 'the build says nothing of its own');
     // (about.emd writes `<meta slug=about>` in a sentence, which its run says is a tag left open: the fixture's own.)
     const others = reported.filter((m) => !(m.source === 'link' && m.ruleId === 'derived-name') && !/^meta — long-form tag has no closing tag$/.test(m.reason));
@@ -539,9 +540,9 @@ export async function run_tests() {
       '<meta type=website>\n<title|C>\n</meta>\n\n<nav>\n<item src="a" +homepage | Home>\n<nav-group | Bad Group>\n<item src="b" | B>\n</nav-group>\n</nav>\n');
     writeFileSync(join(dir, 'a.emd'), '<meta type=article>\n<title|Home>\n</meta>\n\nA');
     writeFileSync(join(dir, 'b.emd'), '<meta type=article>\n<title|B>\n</meta>\n\nB');
-    const { warnings } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '' });
-    assert.ok(warnings.some((w) => /nav-group-pipe-label/.test(w)),
-      `a pipe-form <nav-group> surfaces the website-structuring nav warning (got: ${warnings.join(' | ') || 'none'})`);
+    const { messages, said } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '' });
+    assert.ok(messages.some((m) => m.ruleId === 'nav-group-pipe-label'),
+      `a pipe-form <nav-group> surfaces the website-structuring nav warning, on the menu's run (got: ${said.join(' | ') || 'none'})`);
     console.log('PASS: static-website — nav diagnostics surfaced (a website-structuring warning reaches the build, not swallowed)');
   }
 
@@ -599,7 +600,7 @@ export async function run_tests() {
   writeFileSync(join(d, 'a', 'index.emd'),
     '<meta type=article>\n<title|Home>\n</meta>\n\n<figure #fig:sub src=img/sub.png | In a subdirectory>\n\n<figure #fig:gone src=missing.png | Renamed away>\n');
   writeFileSync(join(d, 'a', 'img', 'sub.png'), 'png-bytes');
-  const { warnings, assets } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
+  const { said: warnings, assets } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
   assert.ok(assets.some((x) => x.to === 'a/img/sub.png'), 'a referenced SUBDIRECTORY asset ships at its own place (the home page stands at the root, and its files in its folder: a/img/sub.png, which the page names from the root; #939)');
   assert.ok(warnings.some((w) => w.includes('missing.png')), 'a referenced-but-absent asset is a visible build warning');
   console.log('PASS: #408 — referenced-vs-shipped audit (subdir ships; missing warns)');
@@ -627,7 +628,7 @@ export async function run_tests() {
     'pics/gull.png': 'png-bytes',
   };
   for (const [name, text] of Object.entries(FILES)) { mkdirSync(dirname(join(root, name)), { recursive: true }); writeFileSync(join(root, name), text); }
-  const { warnings, assets } = buildStaticWebsite({ masterSource: FILES['site/index.emd'], masterDir: d, defaultCss: '' });
+  const { said: warnings, assets } = buildStaticWebsite({ masterSource: FILES['site/index.emd'], masterDir: d, defaultCss: '' });
   // Each place as the command writes it, joined to the output folder (a leading `/` is a separator there).
   const placed = (to) => posix.relative('/out', posix.join('/out', to));
   assert.deepStrictEqual(assets.map((a) => a.to).filter((to) => placed(to).startsWith('../')), [], 'no file is placed above the site\'s output');
@@ -652,7 +653,7 @@ export async function run_tests() {
   writeFileSync(join(d, 'index.emd'), '<meta type=website icon="gone.svg">\n<title|S>\n</meta>\n\n<nav>\n<item src="a" +homepage | Home>\n</nav>\n');
   mkdirSync(join(d, 'a'));
   writeFileSync(join(d, 'a', 'index.emd'), '<meta type=article>\n<title|Home>\n</meta>\n\nWords.\n');
-  const { pages, warnings } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
+  const { pages, said: warnings } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
   assert.ok(pages.size >= 1, 'the site builds');
   assert.ok(warnings.some((w) => w.includes('gone.svg')), `the missing icon is a build warning: ${warnings.join(' | ') || 'none'}`);
   console.log('PASS: a missing <meta icon> warns, naming the file and no issue');
@@ -666,14 +667,14 @@ export async function run_tests() {
   writeFileSync(join(d, 'index.emd'), '<meta type=website>\n<title|S>\n</meta>\n\n<nav>\n<item src="a" +homepage | Home>\n<item src="ghost" | Ghost>\n<item src="c" | Real>\n</nav>\n');
   writeFileSync(join(d, 'a.emd'), '<meta type=article>\n<title|Home>\n</meta>\n\nbody');
   writeFileSync(join(d, 'c.emd'), '<meta type=article>\n<title|Real>\n</meta>\n\nbody');
-  const { pages, warnings } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
+  const { pages, said: warnings } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
   assert.ok(pages.has('index.html') && pages.has('c.html'), 'the two healthy pages render');
   // A page whose file is not there stands where its name points (spec-internal-links.md, "Output URLs"): `ghost` names a
   // folder's page, ghost/.
   assert.ok(pages.has('ghost/index.html'), 'the failed page ships a page AT ITS OWN ADDRESS');
   assert.ok(pages.get('ghost/index.html').includes('enscribe-website-pageerror'), 'the stub is the shared failed-page view');
   assert.ok(pages.get('index.html').includes('href="ghost/"'), 'the chrome still links the page — and now lands on a real, explicable landing');
-  assert.ok(warnings.some((w) => w.includes('ghost') && /failed-page view/.test(w)), 'a warning names the failed page and why');
+  assert.ok(warnings.some((w) => w.includes('ghost') && /; its page says so$/.test(w)), 'a warning names the failed page and why');
   assert.ok(warnings.some((w) => w.includes('1 of 3 pages failed')), 'the loud summary counts the failures');
   console.log('PASS: #405 — a failed page ships the failed-page view at its address (chrome routes, build succeeds)');
 }
@@ -682,7 +683,7 @@ export async function run_tests() {
 {
   const d = mkdtempSync(join(tmpdir(), 'enscribe-405-all-'));
   writeFileSync(join(d, 'index.emd'), '<meta type=website>\n<title|S>\n</meta>\n\n<nav>\n<item src="x" +homepage | X>\n<item src="y" | Y>\n</nav>\n');
-  const { pages, warnings } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
+  const { pages, said: warnings } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
   assert.ok(pages.size >= 2, 'an all-failed site still emits a page per nav entry');
   assert.ok([...pages.values()].every((h) => h.includes('enscribe-website-pageerror')), 'each is the failed-page view');
   assert.ok(warnings.some((w) => w.includes('2 of 2 pages failed')), 'the summary is loud');
@@ -695,7 +696,7 @@ export async function run_tests() {
   writeFileSync(join(d, 'index.emd'), '<meta type=website>\n<title|S>\n</meta>\n\n<nav>\n<item src="a" +homepage | A>\n<item src="b" | B>\n</nav>\n');
   writeFileSync(join(d, 'a.emd'), '<meta type=article>\n<title|A>\n</meta>\n\n<section #sec:dup | First>\n\nbody');
   writeFileSync(join(d, 'b.emd'), '<meta type=article>\n<title|B>\n</meta>\n\n<section #sec:dup | Second>\n\nbody');
-  const { warnings } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
+  const { said: warnings } = buildStaticWebsite({ masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '' });
   assert.ok(warnings.some((w) => w.includes('duplicate anchor "sec:dup"') && w.includes('a.emd') === false ? w.includes('overrides') : w.includes('overrides')),
     'the site-registry merge warns on a cross-page duplicate anchor, naming the winner and the evicted owner');
   console.log('PASS: #403 — cross-page duplicate anchor warns at the merge (last-wins stays, silence dies)');

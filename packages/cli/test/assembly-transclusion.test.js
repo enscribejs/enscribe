@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { VFile } from 'vfile';
 import { buildEnscribePipeline, assembleMasterDocument, publishBookPages, composeSiteRegistry, readPage } from '@enscribejs/enscribe';
 import { readFileSync } from 'node:fs';
-import { buildStaticWebsite } from '../src/static-website.js';
+import { buildWebsiteSaying } from './website-says.mjs';
 import { renderArticleFile, buildDocumentPipeline } from '../src/render-document.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -143,7 +143,7 @@ export function run_tests() {
   {
     const dir = join(REPO_ROOT, 'test', 'routing-invariant', 'website-book-interstitial');
     const master = readFileSync(join(dir, 'index.emd'), 'utf8');
-    const { pages, warnings } = buildStaticWebsite({ masterSource: master, masterDir: dir, defaultCss: '' });
+    const { pages, said: warnings } = buildWebsiteSaying({ masterSource: master, masterDir: dir, defaultCss: '' });
     const owner = [...pages.entries()].find(([, v]) => v.includes('fig:websiteinter'));
     assert.ok(owner, '#433: the book-item interstitial renders on a chapter page (previously dropped)');
     // ch2's title is "Second" → its page is "second.html"; the interstitial lands on the LAST chapter.
@@ -162,7 +162,7 @@ export function run_tests() {
     const master =
       '<meta type=website title="My Site" />\n\n<nav>\n<item | Home>\n\nWelcome text WELCOMEBODY.\n\n<item src=about.emd | About>\n</nav>\n';
     // masterDir must exist for the resolver; the inline page reads no child (zero-length splice).
-    const { pages, warnings } = buildStaticWebsite({
+    const { pages, said: warnings } = buildWebsiteSaying({
       masterSource: master, masterDir: join(__dirname, 'fixtures'), defaultCss: '/* css */',
     });
     const home = pages.get('index.html');
@@ -180,7 +180,7 @@ export function run_tests() {
   // structural gate keeps the page on the fresh-parse source path: clean, examples untouched.
   {
     const master = '<meta type=website title="Docs" />\n\n<nav>\n<item src=home | Home>\n<item src=design | Design>\n</nav>\n';
-    const { pages, warnings } = buildStaticWebsite({
+    const { pages, said: warnings } = buildWebsiteSaying({
       masterSource: master, masterDir: DOCS_SOURCE, defaultCss: '/* css */',
     });
     const design = pages.get('design/index.html');
@@ -229,7 +229,7 @@ export function run_tests() {
     // PHASE 1 — the page read with no site data, before the site's records are kept from its run (website.md, "Page identity").
     const { seedRegistry, places } = composeSiteRegistry({
       pages: [{ resolved: { sourcePath: join(pageDir, 'index.emd'), pageDir }, slug: 'design', body, run: readOf(body, { assetsDir: pageDir }) }],
-      pageAt: () => ({ folder: '', file: 'index.html' }), warn: () => {},
+      pageAt: () => ({ folder: '', file: 'index.html' }), say: () => {},
     });
     // Phase 1 kept the page's places: without its run, it would keep none, and the test below would compare two clean passes.
     assert.ok(places.get('design')?.size > 0, '#428: Phase 1 ran and kept the page\'s places');
@@ -256,7 +256,7 @@ export function run_tests() {
     const readOf = (data) => readPage(null, { body, reader, pipelineFor: () => buildDocumentPipeline({ assetsDir: pageDir }), ...(data ? { data } : {}) });
     const { seedRegistry, places } = composeSiteRegistry({
       pages: [{ resolved: { sourcePath: join(pageDir, 'index.emd'), pageDir }, slug: 'design', body, run: readOf() }],
-      pageAt: () => ({ folder: '', file: 'index.html' }), warn: () => {},
+      pageAt: () => ({ folder: '', file: 'index.html' }), say: () => {},
     });
     assert.ok(places.get('design')?.size > 0, '#428: Phase 1 ran and kept the page\'s places');
     readOf(seedRegistry());

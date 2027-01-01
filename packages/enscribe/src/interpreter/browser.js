@@ -39,6 +39,10 @@ import {
   settlePageNames,
   pageFileStem,
   notNumbered,
+  NOT_NUMBERED,
+  sayOnSite,
+  pageFailed,
+  PAGE_NOT_READ,
   pageTabName,
   siteTab,
   NOT_FOUND_TAB,
@@ -714,20 +718,17 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
   return readFetching({
     loaded, load,
     read: (reader) => {
-      const warnings = [];
-      const tree = assemble(reader.readFile, (m) => warnings.push(m));
-      if (reader.lacks()) return null;
       // #626: the files the document's data names — a library, a table's data, in any of its files.
-      // A run file of its own, so the messages on it are the run's (delivery-modes.md, "Live surfaces"; #973).
+      // A run file of its own, so the messages on it are the run's (delivery-modes.md, "Live surfaces"; #973): what the
+      // assembly says among them, as the one reading says it (readPage), printed with the rest.
       const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded } });
+      const tree = assemble(reader.readFile, (m) => file.message(m));
+      if (reader.lacks()) return null;
       const numbered = proc.runSync(tree, file);
       reader.ran(file);
-      return { numbered, file, warnings };
+      return { numbered, file };
     },
-    done: ({ numbered, file, warnings }) => {
-      if (typeof console !== 'undefined' && console.warn) for (const m of warnings) console.warn(m);
-      return { numbered, file, loaded, assemble: () => assemble(), load };
-    },
+    done: ({ numbered, file }) => ({ numbered, file, loaded, assemble: () => assemble(), load }),
   });
 }
 
@@ -1869,6 +1870,10 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const navFile = new VFile({ ...named(siteMasterName), data: { [ENSCRIBE_SITE_MENU]: true } });   // a run file of its own (#973), read for its menu
   proc.runSync(masterTree, navFile);
   routeMessagesToConsole(navFile);
+  // What the site says of itself goes on this run, its record, and is printed as it is said, each fact in the built site's
+  // sentence and with its kind (sayOnSite; website.md, "What a site says of itself").
+  const tellSite = (message) => routeMessagesToConsole({ messages: [message] });
+  const saySite = sayOnSite({ record: navFile, told: tellSite });
   const navModel = navFile.data[ENSCRIBE_NAV_MODEL] ?? { entries: [] };
   // The site's name: its main file's title, or none, as the built site reads it (website.md, "Page head metadata"): the
   // bar shows it, and each page's tab says it after the page's name (siteTab).
@@ -1900,10 +1905,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // file is one page"): an item that names a page's file again, by the file the live page fetches (pagePath: from the
   // live build's page list, else the name as written), is not fetched; it takes the page's slug below, so its link in the
   // menu leads there. The home page (website.md, "The home page") is the page the site's own address shows, and the
-  // site's name links to; its slug is read once each page's slug is settled, below. What the reading says (the menu's
-  // text after an item named again is not shown; two pages marked +homepage) goes to the console, as the build says it.
-  const { again, home, said: menuSaid } = menuPages(allPages, (p) => (p.src == null || p.refused ? null : pagePath(p.src)));
-  for (const said of menuSaid) console.warn(`enscribe website: ${said}`);
+  // site's name links to; its slug is read once each page's slug is settled, below. What the reading finds (the menu's
+  // text after an item named again is not shown; two pages marked +homepage) is said on the site's record, at the item.
+  const { again, home } = menuPages(allPages, (p) => (p.src == null || p.refused ? null : pagePath(p.src)), { record: navFile, told: tellSite });
   // #419: an inline `<item | Title>` page is the zero-length-splice case (master-document.md §"Scope note:
   // websites") — a legal page whose BODY is its content, in-hand, with no `src` to fetch. Each read of it is
   // readPage's of its body, as on the built site (readOnePage, below); its `fetched` entry short-circuits the fetch.
@@ -1924,16 +1928,16 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // must never take down the whole mount. A failed fetch/parse records {p, error}; the model
   // marks the slug as an error page, the router renders the shared failed-page view for it,
   // and every other page mounts normally.
-  // #405: a page that cannot be loaded is said; the rest of the site mounts. `reason` is what its failed page shows,
-  // in the built site's words (static-website.js); `why` is what the console says.
-  const failedToLoad = (p, reason, why) => {
-    console.warn(`[enscribe] website page "${p.slug ?? p.src}" failed to load: ${why} — the rest of the site mounts; this page shows the failed-page view`);
+  // #405: a page that cannot be loaded is said at its item, in the built site's sentence (pageFailed); the rest of the
+  // site mounts. `reason` is what its failed page shows.
+  const failedToLoad = (p, reason) => {
+    saySite(pageFailed(reason), PAGE_NOT_READ, { place: p.place });
     return { p, error: reason };
   };
   const fetched = await Promise.all(allPages.filter((p) => !again.has(p)).map((p) => (async () => {
     if (p.src == null) return { p, inline: true };   // #419: an inline page's body is in-hand — nothing to fetch
     // A page named by a web address is not read (#1050): the website's step gave it the rule's sentence.
-    if (p.refused) return failedToLoad(p, p.refused, p.refused);
+    if (p.refused) return failedToLoad(p, p.refused);
     // #1069: each file is held at its own path (build-live.js). Fetch the page's file there, and resolve the names it
     // writes (a book page's chapters among them) from its folder (`new URL(childSrc, pageUrl)`) via the
     // loadAndAssembleMaster `loadSource` seam — NOT against `document.baseURI`. Same `new URL(rel, base)` rule
@@ -1967,7 +1971,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       });
     }
     return { p, src, isBook, loaded };
-  })().catch((err) => failedToLoad(p, `could not load "${p.src}": ${readFailureReason(err)}`, readFailureReason(err)))));
+  })().catch((err) => failedToLoad(p, `could not load "${p.src}": ${readFailureReason(err)}`))));
   // Each page as the site keeps it, before it is named: a page that failed to fetch or parse, a page written in the menu,
   // or a page and its source.
   const dirOfSrc = (s) => { const i = String(s).lastIndexOf('/'); return i < 0 ? '' : String(s).slice(0, i); };
@@ -2013,7 +2017,6 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // PHASE 1 — each page read once, with no site data, from the files fetched for it at load (website.md, "One reading
   // of a page"); a read that fails is said under the page's name, once the pages are named, and adds nothing. The runs
   // are held on no page: they are let go once the site's records are kept from them, below.
-  const sayOnConsole = (m) => { if (typeof console !== 'undefined' && console.warn) console.warn(`enscribe website: ${m}`); };
   const runs = new Map();
   const readFailed = new Map();
   for (const pd of pageData) {
@@ -2041,7 +2044,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // built site: the page's name where a name is needed; a name not from a `<meta slug>` is derived, a failed page's
     // is not said to be (the built site keeps no word of one).
     Object.assign(pd, { slug: names[i].slug, title: names[i].title, ...(pd.isError ? {} : { isDerived: !names[i].pinned }) });
-    if (readFailed.has(pd)) sayOnConsole(notNumbered(pd.slug, readFailed.get(pd)));
+    if (readFailed.has(pd)) saySite(notNumbered(pd.slug, readFailed.get(pd)), NOT_NUMBERED);
   });
 
   // Then each page's records are kept under its name, and MERGED into one site cross-reference registry + the
@@ -2052,7 +2055,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const { idToOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
     pages: pageData.filter((pd) => !pd.isError).map((pd) => ({ ...pd, run: runs.get(pd) })),
     pageAt: (pd) => ({ folder: '', file: `${coverOf(pd)}.html` }),
-    warn: sayOnConsole,
+    say: saySite,
   });
   runs.clear();   // the records are kept: no first reading of a page stays while the site is shown
   const homeSlug = home?.slug ?? null;
@@ -2063,8 +2066,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // (#352, #625). A page written in the main file names its files from the site's top.
   const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), look,
     placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pageFolder(pd.resolved.sourcePath) : '' }; },
-    // What it says of the site goes on the site's record, the main file's run, printed as a run's messages are.
-    say: (sentence, kind) => routeMessagesToConsole({ messages: [navFile.message(sentence, undefined, kind)] }) });
+    // What it says of the site goes on the site's record, the main file's run, printed as it is said.
+    say: saySite });
   // Resolve `?page=` → a page (empty → the home page; unknown → not-found).
   const resolvePage = (search) => {
     const requested = new URLSearchParams(search || '').get('page');

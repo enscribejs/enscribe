@@ -108,7 +108,8 @@ a new warning, or after which a script that calls the package must change.
 | `<eqnarray>` set its rows in pairs of columns | It sets three columns, right, centre and left, as LaTeX does. | Nothing; check that the rows line up as you want. |
 | A stylesheet that names `<theorem data-name>`, `figcaption > p`, `figcaption.title` or the pieces of a note in the list of notes | A theorem's name is `<theorem-name>` in its label. A one-paragraph caption has no `<p>` and stands on its label's line. A figure's title is `<p class="title">`. A note in the list is one `<p>`. A captioned diagram stands in a `<figure>`. An item holding one paragraph has no `<p>`. | Change the stylesheet, for example `figure > .title` for `figcaption.title`. |
 | The first note in `<minipage #mp:начало>` had the id `mp-note-1`; `#mp:x` and `#mp-x` gave their notes the same ids | Ids inside a box keep its id's letters: `mp-начало-note-1`. The later of two such boxes gets `-2`: `mp-x-2-note-1`. | Change links that point into such a box. |
-| A `<title>` inside a `<theorem>` | The run warns that a `<title>` is not the theorem's name, and its words stay in the statement. | Write the name as `name="…"` or as a `<name>` child. |
+| A `<title>` inside a `<theorem>` | The `<title>` is not read: it is shown as typed in the statement, and the run says that a `<title>` stands only in a tag that holds it. | Write the name as `name="…"` or as a `<name>` child. |
+| An `<aside>` holding an `<aside>`, a `<dd>` holding a `<dl>`: the first closing tag of the name closed the outer one. A tag written where its place does not hold it (a `<config>` or `<library>` in a box, a heading in a note, a link in a link, a note in a note, a `<dt>` outside a `<dl>`) was read and then given a page warning, moved or dropped; a closing tag with no opening tag went through as HTML | Tags written over lines pair in order. A tag its place does not hold is shown as typed, with a run warning that names the place and where the tag stands; a closing tag with no opening tag is shown as typed, with a run warning. | Move the tag where its warning says it stands. For a note inside a note, give that note an id and write `<xref @id>`. |
 | **Lists and code** | | |
 | `` <` python \| x = 1 `> `` showed `x = 1` as Python | With a space after the back-tick, everything up to the closer is code: `python \| x = 1`. | Write the language right after the back-tick: `` <`python \| x = 1 `> ``. |
 | `<code \| a\\b>` showed `a\b` | A backslash in `<code>` and the other tags that keep their words as typed is a plain backslash: `a\\b`. | Write one backslash. |
@@ -405,6 +406,17 @@ a new warning, or after which a script that calls the package must change.
 
 ### The title block
 
+- A tag written where its place does not hold it is shown as you typed it, with a run warning that names the place and
+  says where the tag stands: a `<config>`, `<meta>`, `<data>` or `<library>` in a box or a quotation ("A `<library>`
+  stands only in a `<data>`"), a heading or a section in a note, a quotation, a list item, a bold or a theorem, a
+  display equation written as a tag in a bold, a link or a reference inside a link or a reference, a note inside a note (its run warning says to
+  give that note an id and write `<xref @id>`), a `<summary>` outside a `<details>`, a `<dt>` outside a `<dl>`,
+  and an `<email>` outside an author's block. Before, such a tag was read as a tag and then given a page warning, moved or dropped.
+  A closing tag that pairs with no opening tag is shown as typed, with a run warning; before, it went through as HTML and
+  the page showed nothing. A tag written over lines now pairs with its own closing tag, in order, whatever its name: a
+  tag holds one of its own name, a `<dd>` holds a `<dl>`, an `<aside>` an `<aside>`, and a closing tag indented as its
+  opening tag is its own; before, the first closing tag of the name closed the outer one. A tag written over lines
+  shows its own closing tag in a code block, and one left open in a quotation or a list item ends with it.
 - A document's title and subtitle in its `<meta>` can hold mathematics, emphasis, code and links, read as the text's words are.
 - A `<title>` you write is shown: one at the top of the file outside its `<meta>`, or before the first chapter, heads the page, and one on a line of the `<meta>` with another tag is shown too, as a chapter whose file writes one so is headed by it. A section or a chapter kept in its own file, with no title in its file's `<meta>`, takes the `<title>` at the top of its file as its title. A second title stands under the first, and the run says so (`meta:second-title`), as for two written in the `<meta>`. In 0.5.1, such a title was on no page, and only the tab showed it.
 - A file's own title is the one in its `<meta>`: a file with no title there is not named by the title of a figure, a box or a Quarto callout in it. Its tab says its file's name, and a website's page takes its menu label. A `<book-part-title>` in a file's `<meta>`, which the page shows as its heading, is its tab's title too. Before, the first `<title>` anywhere in the file named the tab and the page.
@@ -546,14 +558,11 @@ a new warning, or after which a script that calls the package must change.
 - In the tree `liftToCanonicalMdast` gives, a formula written between two `$$` lines stands in a paragraph of its own.
 - In `@enscribejs/ehtml`, the vocabulary's entry `ref` is `xref`, and fewer kinds are numbered by default.
 - In `@enscribejs/ehtml`, the vocabulary says where each tag may stand: beside `source_position: inline`, `top` for a tag that stands only at the top of a file (`<meta>`, `<config>`, `<data>`), and `named` for one that stands only in a tag whose entry names it (a `<caption>`, a `<dt>`, an `<affiliation>`). `contains: [opaque]` marks each tag whose words are not read as Enscribe (code, a formula, data), and `content.excludes` names the tags a tag may never hold anywhere inside it: a link and a cross-reference hold neither, and a note holds no note. A holder's entry names the tags an author writes in it: `<list>` holds `[block, li]`, and `<meta>`, a section, a chapter and a glossary name their own title tags. No page changes.
+- In `@enscribejs/ehtml`, `content.becomes` says where a tag's words are a document of their own: `pages` for `<nav>`
+  and `<nav-group>`, `document` for `<article>` and `<book>`, beside a `<minipage>`'s `sealed-subdocument`. The
+  examples of `<summary>`, `<dt>`, `<dd>`, `<date>` and `<glossary-entry>` show each in the tag that holds it.
 - In `@enscribejs/ehtml`, each element an author writes has `html_name`, its name in a document written in HTML (`emd-fig`, or HTML's own `code` for `inline-code`). New fields `html_name_whole`, `html_counterparts`, `html_key`, `html_words`, `shows_as` and `list_element` describe more of each element.
 - In `@enscribejs/ehtml`, three examples of `<note>` hold only the example's HTML, so `data.js` is about a third smaller: 353 KB, where it was 541 KB.
-- In `@enscribejs/ehtml`, the vocabulary says where each tag may stand: beside `source_position: inline`, `top` for a
-  tag that stands only at the top of a file (`<meta>`, `<config>`, `<data>`), and `named` for one that stands only in
-  a tag whose entry names it (a `<caption>`, a `<dt>`, an `<affiliation>`). `contains: [opaque]` marks each tag whose
-  words are not read as Enscribe (code, a formula, data), and `content.excludes` names the tags a tag may never hold
-  anywhere inside it: a link and a cross-reference hold neither, and a note holds no note. A holder's entry names the tags an author writes in it: `<list>` holds
-  `[block, li]`, and `<meta>`, a section, a chapter and a glossary name their own title tags. No page changes.
 - `loadRows`, in `@enscribejs/ehtml/interchange`, takes no `complete` option: every converter is held to its whole table.
 - `WEBSITE_NAV_CSS` and `SHELL_ACTIONS_CSS` are the functions `websiteNavCss()` and `shellActionsCss()`, and `WEBSITE_SHELL_CSS` is gone: the styles and scripts of a page's parts are files in `src/interpreter/assets/page-parts/`, where they were strings in its scripts. `src/shell/enscribe-shell.css` no longer holds the style of a book's title above its chapter list: the live book adds that style to the page itself.
 - `extractBookPart` is gone: `renderChapter` writes a chapter from its place in the tree the compiler wrote, and no code cuts a chapter out of a page's HTML.

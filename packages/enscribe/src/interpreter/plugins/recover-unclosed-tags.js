@@ -594,12 +594,12 @@ function closerOnItsLine(text, k, kind) {
 /**
  * An HTML opener left open, put back as words of the page that carry their warning: the characters as typed, coloured
  * as Markdown that Enscribe shows as typed is (source-constructs.md, `shown-as-typed`). The gate says the warning, from
- * the words where they stand (`sayLeftOpen`).
+ * the words where they stand (`sayWarnings`).
  */
 function leftOpenWords(opener, position) {
   return {
     type: 'text', value: opener.typed, position,
-    data: { enscribeLeftOpen: { words: opener.words, rule: 'html-left-open' } },
+    data: { enscribeWarning: { words: opener.words, rule: 'html-left-open' } },
     ...(position ? { constructs: [{ kind: 'shown-as-typed', start: position.start, end: position.end }] } : {}),
   };
 }
@@ -624,23 +624,26 @@ function fencesLeftOpen(tree, text) {
     const lines = block.split(/\r\n|\r|\n/);
     const closer = new RegExp(`^[ \\t>]*\\${fence[1][0]}{${fence[1].length},}[ \\t]*$`);
     if (lines.length > 1 && closer.test(lines[lines.length - 1])) return;
-    node.data = { ...node.data, enscribeLeftOpen: { words: `${fence[1]} — opens a code block with no closing fence: the rest of its container is code`, rule: 'fence-left-open' } };
+    node.data = { ...node.data, enscribeWarning: { words: `${fence[1]} — opens a code block with no closing fence: the rest of its container is code`, rule: 'fence-left-open' } };
   });
 }
 
 /**
- * Say each opener left open that carries its warning, once, where it stands, by its own rule: an HTML opener's words
- * (`enscribe:html-left-open`), a fence's block (`enscribe:fence-left-open`); through a tag's words too.
+ * Say each node that carries its warning (`data.enscribeWarning`), once, where it stands, by its own rule: an HTML
+ * opener left open (`enscribe:html-left-open`), a fence left open (`enscribe:fence-left-open`), and, from the reader, a
+ * tag its place does not read (`enscribe:not-read`) and a closing tag that pairs with no opening tag
+ * (`enscribe:no-opening-tag`; shorthand-syntax.md, "What each place reads"); through a tag's words and a table's cells
+ * too. The reader has no file to say them to; the gate runs on every path, and on each cell read at rendering.
  * @param {object} tree - the gate's tree
  * @param {import('vfile').VFile} file
  */
-export function sayLeftOpen(tree, file) {
+export function sayWarnings(tree, file) {
   if (typeof file?.message !== 'function') return;
   const walk = (node) => {
     if (!node || typeof node !== 'object') return;
-    const left = node.data?.enscribeLeftOpen;
-    if (left && !node.data.enscribeLeftOpenSaid) {
-      node.data.enscribeLeftOpenSaid = true;
+    const left = node.data?.enscribeWarning;
+    if (left && !node.data.enscribeWarningSaid) {
+      node.data.enscribeWarningSaid = true;
       file.message(left.words, node, `enscribe:${left.rule}`);
     }
     for (const child of node.children ?? []) walk(child);

@@ -226,6 +226,7 @@ const _abstract = Object.freeze({
     "html_name": "emd-abstract",
     "category": "metadata",
     "source_position": "top",
+    "occurs": "once",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "abstract",
@@ -1966,6 +1967,7 @@ const _caption = Object.freeze({
     "html_name": "emd-caption",
     "category": "frameables",
     "source_position": "named",
+    "occurs": "once",
     "semantic_family": "exhibit",
     "html_output": {
       "element": "caption",
@@ -2324,6 +2326,7 @@ const _config = Object.freeze({
     "html_words": "data",
     "category": "configuration",
     "source_position": "top",
+    "occurs": "once",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "config",
@@ -5056,6 +5059,7 @@ const _meta = Object.freeze({
     "html_name": "emd-meta",
     "category": "structured-data-containers",
     "source_position": "top",
+    "occurs": "once",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "title-block",
@@ -5375,6 +5379,7 @@ const _name = Object.freeze({
     "html_name": "emd-name",
     "category": "metadata",
     "source_position": "named",
+    "occurs": "once",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "name",
@@ -7180,6 +7185,7 @@ const _subtitle = Object.freeze({
     "html_name": "emd-subtitle",
     "category": "metadata",
     "source_position": "named",
+    "occurs": "once",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "subtitle",
@@ -7225,6 +7231,7 @@ const _summary = Object.freeze({
     "html_name": "summary",
     "category": "block-prose",
     "source_position": "named",
+    "occurs": "once",
     "semantic_family": "aside",
     "html_output": {
       "element": "summary",
@@ -7721,6 +7728,7 @@ const _title = Object.freeze({
     "html_name": "emd-title",
     "category": "metadata",
     "source_position": "named",
+    "occurs": "once",
     "semantic_family": "declarations-and-metadata",
     "html_output": {
       "element": "title",

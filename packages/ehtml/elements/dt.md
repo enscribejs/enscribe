@@ -43,8 +43,8 @@ shorthand_examples:
       </dl>
     ehtml: '<dl><dt><code>strict-mode</code></dt><dd><p>Reads only the canonical form.</p></dd></dl>'
     notes: |
-      Inline markup in a term. The recursive-content pass parses the
-      pipe content normally.
+      Inline markup in a term. The one reading of the file reads the
+      pipe content where the tag stands, as any words.
 interpreter_strategy: schema
 ---
 

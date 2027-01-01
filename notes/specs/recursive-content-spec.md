@@ -38,7 +38,7 @@ After recursive parsing, the same node's content is structured:
 
 The string has been parsed; markdown idioms, nested enscribe constructs, and plain text are all represented as proper AST nodes.
 
-**A long form over lines is read once.** Its words are read in the one reading of the file, as a container of lines (`shorthand-syntax.md`, "A long form whose closer starts a later line"), and the tag keeps the children that reading made (`design-one-reading-1.md`, (A)). Recursive parsing reads no string for it. It still does, for such a tag, what it does for every tag: it reads the tag's attributes that are content, applies the single-paragraph unwrap to the children (§"Single-paragraph unwrap"), and reads in turn the tags inside them whose words are still a string, with the tag among the holders of their place. A tag's words written in a line (a short form's body, a long form in a line) are still read here, from their string, until the one reading reads them too (`design-one-reading-1.md`, (B)).
+**A tag's words are read once.** A tag's words are read in the one reading of the file, where the tag stands, and the tag keeps the children that reading made, each in its place in the file. A long form over lines is read as a container of lines (`shorthand-syntax.md`, "A long form whose closer starts a later line"; `design-one-reading-1.md`, (A)). A short form's body, a long form in a line, a heading sign's and the footnote sign's words and a shortcut's are read as a document inside the tag: the finder marks them between the tag's opener and its closer, and the same parse reads them (`parser/words-as-content.js`; `design-one-reading-1.md`, (B); `design-one-reading-2.md`). Recursive parsing reads no string for such a tag. It still does, for such a tag, what it does for every tag: it reads the tag's attributes that are content, applies the single-paragraph unwrap to the children (§"Single-paragraph unwrap"), and reads in turn the tags inside them whose words are still a string, with the tag among the holders of their place. A tag's words are still a string, read here, in these cases only: a minipage's box (a run of its own reads them), a setting that is content (`caption="…"`: its words are a setting's value, inside the opener), and a tree an importer built. A tag left open gives its words as a string too: the recovery reads them again where it stands, as if its opener were not there (`shorthand-syntax.md`, "An opener whose closer never comes").
 
 ## Which tags get recursively parsed
 
@@ -210,28 +210,28 @@ The plugin walks the tree depth-first. For each node with string content and `co
 
 Eventually, content strings contain only plain text (no nested enscribe constructs and no markdown idioms with their own substructure), and the recursion bottoms out.
 
-A maximum recursion depth of 10 is enforced as a sanity check. When a node would be parsed beyond that depth, the plugin **converts the node in place to a sparse `enscribeParseError`**: it sets `subtype: "max-recursion-depth"` and `source: "<tagname>"`, clears every other `enscribeTag` field (keeping only `position`), and stops descending. This should never trigger in practice; it guards against infinite loops from malformed input or future bugs.
+There is no depth limit. A tag's words written in the file are read in the one reading, each level by micromark in turn (§"A tag's words are read once"), and a string read here holds fewer characters than the one it came from, so the recursion ends. (Until one-reading (B), a limit of ten guarded the reading of words from strings, which read every written tag's words; past it a node became an `enscribeParseError` of kind `max-recursion-depth`.)
 
 ## The `enscribeParseError` node shape
 
-`enscribeParseError` is the node enscribe emits for a malformed construct caught by the grammar or the recursive-content pass — a bad escape, an empty or unterminated inline-TeX shortcut, or content nested past the recursion limit. It is the parse-side sibling of `enscribeTagError` (the finder-caught error, whose two variants are defined in `notes/specs/shorthand-syntax.md` §"Error nodes"). It renders as a page warning, `??parse: …??`, per the always-renders guarantee (`notes/specs/principles.md`). The shape is defined canonically here; the other parser-cluster specs reference this definition rather than restating it.
+`enscribeParseError` is the node enscribe emits for a malformed construct the reader of tags catches — an empty or unterminated inline-TeX shortcut, or an item marker it cannot read. It is the parse-side sibling of `enscribeTagError` (the finder-caught error, whose two variants are defined in `notes/specs/shorthand-syntax.md` §"Error nodes"). It renders as a page warning, `??parse: …??`, per the always-renders guarantee (`notes/specs/principles.md`). The shape is defined canonically here; the other parser-cluster specs reference this definition rather than restating it.
 
 **Canonical (dominant) shape — sparse:**
 
 ```
 {
   type: "enscribeParseError",
-  subtype: "unknown-escape-sequence",   // see the enum below
-  source: "\\n",                         // the verbatim source fragment that failed
+  subtype: "empty-shortcut",            // see the enum below
+  source: "^{}",                         // the verbatim source fragment that failed
   position: { ... }                      // standard mdast position (added automatically)
 }
 ```
 
-- `subtype` is one of: `unknown-escape-sequence` (a `\X` whose `X` is neither enscribe-significant nor ASCII punctuation), `empty-shortcut` (`^{}` / `_{}` with no body), `unterminated-shortcut` (`^{…` / `_{…` with no closer), `max-recursion-depth` (content nested past depth 10).
+- `subtype` is one of: `empty-shortcut` (`^{}` / `_{}` with no body), `unterminated-shortcut` (`^{…` / `_{…` with no closer), `unrecognized-item-marker`. (Two kinds are gone with one-reading (B): `unknown-escape-sequence`, since a backslash before a character that is not punctuation is a backslash in a tag's words too, as everywhere (`escape-rules-spec.md`; reply 100 to session 41); and `max-recursion-depth`, with the limit (§"Recursion bottom-out").)
 - `source` is the verbatim fragment.
 - `position` is added by mdast tooling.
 
-**Construction.** The grammar (`enscribe.peggy`) emits the sparse shape directly, and the reader of tags (`parser/from-markdown.js`) stamps it on a shortcut or an item marker it cannot read. (`makeParseError(subtype, source)` in `@enscribejs/enscribe/core/error-nodes.js` builds the same shape; nothing in Enscribe calls it, and it is kept for a program that installed the package, which reaches it through `./core/*`.) The recursion-limit case produces it by **in-place mutation** of the offending `enscribeTag` node — stamping `type` / `subtype` / `source` and clearing every other tag field, so it ends in the same sparse shape (with `position` preserved). Every `enscribeParseError`, whatever its construction site, is therefore uniformly sparse.
+**Construction.** The reader of tags (`parser/from-markdown.js`) stamps the sparse shape on a shortcut or an item marker it cannot read; the grammar makes none since one-reading (B). (`makeParseError(subtype, source)` in `@enscribejs/enscribe/core/error-nodes.js` builds the same shape; nothing in Enscribe calls it, and it is kept for a program that installed the package, which reaches it through `./core/*`.)
 
 ## The `isOpaqueContent` flag
 

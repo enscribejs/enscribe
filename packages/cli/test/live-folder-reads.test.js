@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildLiveFolder } from '../src/build-live.js';
-import { buildStaticWebsite } from '../src/static-website.js';
+import { buildWebsiteSaying } from './website-says.mjs';
 import { mountLiveShell } from '../../enscribe/src/interpreter/browser.js';
 
 const BASE = 'https://example.com/live/';
@@ -128,7 +128,7 @@ export async function run_tests() {
       'a-book/ch1.emd': '<meta>\n<title | One>\n</meta>\n\nChapter one words.\n',
     });
     // Built.
-    const { pages, warnings } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '' });
+    const { pages, said: warnings } = buildWebsiteSaying({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '' });
     const page = pages.get('sub/page.html') ?? '';   // it stands where its file stands (#939)
     assert.ok(page.includes('Words beside the page.'), `#1068: the built page reads the file beside its own file (warnings: ${warnings.join(' | ')})`);
     assert.ok(!page.includes('Words at the top.'), '#1068: … not the one at the site\'s top');

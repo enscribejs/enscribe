@@ -77,35 +77,77 @@ export function pagesNamedAgain(pages, fileOf) {
  * page, naming each; the first page marked `-homepage` and no page marked, that it is the home page all the same.
  * @param {Array<object>} pages - the menu's pages, in its order (flattenNavPages)
  * @param {Map<object, { first: object }>} again - the items that name a page's file again (pagesNamedAgain)
- * @returns {{ page: object|null, said: string|null }} the item that makes the home page, and what is said of it
+ * @returns {{ page: object|null, said: string|null, at?: object }} the item that makes the home page, what is said of it,
+ *   and the place of the item it is said at
  */
 export function homePage(pages, again) {
   const pageOf = (item) => again.get(item)?.first ?? item;
-  const marked = [...new Set(pages.filter((item) => item.homepage === true).map(pageOf))];
+  const items = pages.filter((item) => item.homepage === true);
+  const marked = [...new Set(items.map(pageOf))];
   if (marked.length > 1) {
     const names = marked.map((p) => `"${p.title}"`);
-    return { page: marked[0], said: `the site's menu marks ${marked.length === 2 ? 'two' : marked.length} pages +homepage, ${names.slice(0, -1).join(', ')} and ${names.at(-1)}: the first, ${names[0]}, is the home page` };
+    // Said at the first item marked that does not make the home page.
+    const at = items.find((item) => pageOf(item) !== marked[0])?.place;
+    return { page: marked[0], said: `the site's menu marks ${marked.length === 2 ? 'two' : marked.length} pages +homepage, ${names.slice(0, -1).join(', ')} and ${names.at(-1)}: the first, ${names[0]}, is the home page`, at };
   }
   const first = pages[0] ?? null;
   if (marked.length === 0 && first?.homepage === false) {
-    return { page: first, said: `the site's menu marks its first page, "${first.title}", -homepage, and no page +homepage: "${first.title}" is the home page all the same; mark the home page +homepage` };
+    return { page: first, said: `the site's menu marks its first page, "${first.title}", -homepage, and no page +homepage: "${first.title}" is the home page all the same; mark the home page +homepage`, at: first.place };
   }
   return { page: marked[0] ?? first, said: null };
 }
 
 /**
  * A website's menu read for its pages, the one reading both surfaces make (website.md, "Page identity", "The home page"):
- * the items that name a page's file again (pagesNamedAgain), the home page (homePage), and what each says, in that order,
- * which the site's build says among its messages and the live site in the console.
+ * the items that name a page's file again (pagesNamedAgain) and the home page (homePage). What each finds is said, in
+ * that order, on the site's record at the item it is about (sayOnSite; website.md, "What a site says of itself"); a
+ * reading given no record says nothing (the README's list of pages, the live folder's build).
  * @param {Array<object>} pages - the menu's pages, in its order (flattenNavPages)
  * @param {(page: object) => string|null} fileOf - an item's file, as pagesNamedAgain takes it
- * @returns {{ again: Map<object, { first: object, said: string|null }>, home: object|null, said: string[] }}
+ * @param {{ record?: import('vfile').VFile|null, told?: (message: object) => void }} [o] - as sayOnSite takes them
+ * @returns {{ again: Map<object, { first: object, said: string|null }>, home: object|null }}
  */
-export function menuPages(pages, fileOf) {
+export function menuPages(pages, fileOf, o = {}) {
+  const say = sayOnSite(o);
   const again = pagesNamedAgain(pages, fileOf);
+  for (const [item, { said }] of again) if (said) say(said, MENU_NAMED_AGAIN, { place: item.place });
   const home = homePage(pages, again);
-  return { again, home: home.page, said: [...[...again.values()].map((a) => a.said), home.said].filter(Boolean) };
+  if (home.said) say(home.said, MENU_HOME_PAGE, { place: home.at });
+  return { again, home: home.page };
 }
+
+/**
+ * How a website says a fact of itself, the one way both sites say one (website.md, "What a site says of itself";
+ * delivery-modes.md, "Diagnostics"): a message of its kind on the site's `record` (the command's record of the site
+ * built, the main file's run live), at the item of the menu it is about (`place`), or about a page's file (`file`, from
+ * the site's top: a fact of the whole page names no line); `told(message)` is called with each (the live site prints it
+ * there). Given no record, it says nothing.
+ * @param {{ record?: import('vfile').VFile|null, told?: (message: object) => void }} o
+ * @returns {(sentence: string, kind: string, at?: { place?: object, file?: string|null }) => void}
+ */
+export function sayOnSite({ record = null, told = () => {} } = {}) {
+  return (sentence, kind, { place, file = null } = {}) => {
+    if (!record) return;
+    const message = record.message(sentence, file != null ? undefined : place, kind);
+    if (file != null) message.file = composeRel(String(record.path ?? ''), file);
+    told(message);
+  };
+}
+
+/** The kinds of what a website says of its menu and of a page that cannot be read or made (website.md, "What a site
+ *  says of itself"). */
+export const MENU_NAMED_AGAIN = 'menu:named-again';
+export const MENU_HOME_PAGE = 'menu:home-page';
+export const PAGE_NOT_READ = 'page:not-read';
+export const PAGE_NOT_MADE = 'page:not-made';
+
+/** Why a page of the menu cannot be read, the one reason both sites give and its failed page shows (principles.md, "A
+ *  file that is not there is `file not found`"): `could not load "absent.emd": file not found`. */
+export const pageNotRead = (src, why) => `could not load "${src}": ${why}`;
+
+/** The one sentence of a page that cannot be read or made, on both sites: why, then that its page says so (the failed
+ *  page, pageErrorViewHtml, at its address; website.md, "Always-render invariants"). */
+export const pageFailed = (reason) => `${reason}; its page says so`;
 
 /**
  * Every page of a website named, in the menu's order, for the built site and the live site alike (website.md, "Page
@@ -119,7 +161,7 @@ export function menuPages(pages, fileOf) {
  * item that names a page's file again (`again`, pagesNamedAgain) takes its page's name. Each page's menu entry is given
  * its name (`slug`) and its own title (`ownTitle`, which an entry with no label shows).
  *
- * Each fact it finds is said once, in one sentence, on the site's `record` (delivery-modes.md, "Diagnostics"): a message
+ * Each fact it finds is said once, in one sentence, on the site's `record` (sayOnSite; delivery-modes.md, "Diagnostics"): a message
  * of its kind about the page's file (a name is a fact of the whole page, so it names no line), or at the item's place in
  * the main file for a page with no file of its own; `told(message)` is called with each (the live site prints it). The
  * menu's own step asks it with no run and no record, and says nothing (website-structuring.js), so a page named by its
@@ -132,6 +174,7 @@ export function menuPages(pages, fileOf) {
  *   `<meta slug>` gives it, and the words a link to it with none of its own shows (nameWhereNeeded)
  */
 export function settlePageNames(pages, { again = new Map(), record = null, told = () => {} } = {}) {
+  const saying = sayOnSite({ record, told });
   const used = new Set();
   const holders = new Map();
   const named = pages.map(({ entry, run = null, file = null }) => {
@@ -146,12 +189,7 @@ export function settlePageNames(pages, { again = new Map(), record = null, told 
     });
     const pinned = written !== '';
     const byLabel = run == null;
-    const say = (sentence, kind) => {
-      if (!record) return;
-      const message = record.message(sentence, file != null ? undefined : entry.place, kind);
-      if (file != null) message.file = composeRel(String(record.path ?? ''), file);
-      told(message);
-    };
+    const say = (sentence, kind) => saying(sentence, kind, { place: entry.place, file });
     if (pinned && written !== fixed) say(nameWritten(fixed, written), 'page-name:written');
     let slug = base;
     if (used.has(base)) {

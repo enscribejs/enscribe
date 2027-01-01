@@ -275,6 +275,16 @@ export function renderLiveChapterView(model, idx, ctx) {
   }), liveRailScripts(bookNav));
 }
 
+/** #404: the live cover's front part — the book's `<meta>` and its words before the first part, rendered the same way the
+ *  static cover renders them (frontPage, from the one compile of them: the book's front, its title block and the words,
+ *  and its back, its licence), its links to places written on its tree with the COVER as the current owner (front→chapter
+ *  links route to the owning chapter; front→front stays a bare in-page anchor: liveBookLinks), and the files the cover's
+ *  page carries (its theme, where the book has no such words). The cover needs its compile (`ctx`, its pipeline), as the
+ *  built cover does. */
+function renderLiveFront(model, ctx) {
+  return frontPage(model.front ?? [], { numbered: model.numbered, links: liveBookLinks(null, model), ...ctx });
+}
+
 /**
  * Render the book COVER view (#209) — the empty/root hash route, the live counterpart of
  * P1's `index.html` cover. The SHARED cover body (book-scaffold's coverBodyHtml: the book's front,
@@ -284,19 +294,9 @@ export function renderLiveChapterView(model, idx, ctx) {
  * P1's renderIndex layout).
  *
  * @param {object} model - the buildLiveBook result
+ * @param {object} ctx - { proc, file }: the cover's front part is compiled (renderLiveFront)
  * @returns {string} the mounted cover view HTML (a `<div class="enscribe-layout…">`)
  */
-/** #404: the live cover's front part — the book's `<meta>` and its words before the first part, rendered the same way the
- *  static cover renders them (frontPage, from the one compile of them: the book's front, its title block and the words,
- *  and its back, its licence), its links to places written on its tree with the COVER as the current owner (front→chapter
- *  links route to the owning chapter; front→front stays a bare in-page anchor: liveBookLinks), and the files the cover's
- *  page carries (its theme, where the book has no such words). None when no ctx is supplied (older callers): no
- *  compile, no title block. */
-function renderLiveFront(model, ctx) {
-  if (!ctx?.proc) return { front: '', back: '', files: NO_FILES, cited: '' };
-  return frontPage(model.front ?? [], { numbered: model.numbered, links: liveBookLinks(null, model), ...ctx });
-}
-
 export function renderLiveCoverView(model, ctx) {
   const { parts, bookTitle, bookName, bookNav, contents, hrefOf } = model;
   const home = { href: hrefOf(null), title: bookTitle, current: true };   // the cover's own link needs no name

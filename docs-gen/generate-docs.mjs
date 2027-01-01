@@ -1037,8 +1037,8 @@ function familyChapter(fam, title, sectionFn, extraSection, { keep = null, intro
 
 function bookIndex({ slug, title, subtitle, introChapter = null, chapters, extraChapters = [] }) {
   let out = `<meta type=book slug=${slug}>\n<title | ${title}>\n<subtitle | ${subtitle}>\n<author>\n<name | Generated from the Enscribe vocabulary source (docs-gen/generate-docs.mjs)>\n</author>\n</meta>\n\n`;
-  // The book cover renders a fixed template (book-scaffold.js coverBodyHtml), not authored body
-  // prose, so a shared teaching lives in a real leading CHAPTER, not on the cover (#230/boolean-docs).
+  // The book cover shows the book's title block and its list of chapters (book-scaffold.js coverBodyHtml), so a shared
+  // teaching lives in a real leading CHAPTER, which the list names, not on the cover (#230/boolean-docs).
   if (introChapter) out += `<chapter src="${introChapter[0]}" | ${introChapter[1]}>\n`;
   // `chapters` is the surface's effective chapter list (FAMILY_ORDER with any split family expanded).
   for (const { fslug, title: ctitle } of chapters) out += `<chapter src="${fslug}.emd" | ${ctitle}>\n`;

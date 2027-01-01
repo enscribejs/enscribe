@@ -155,12 +155,12 @@ function onlyChild(node, name) {
 }
 
 /**
- * The tree the compiler writes a page from, for a stand-in book that holds what the page shows: a chapter, or the words
- * the book writes before its first part. The compiler gives it through the run's file when asked (ENSCRIBE_WRITTEN_TREE),
+ * The tree the compiler writes a page from, for a stand-in book that holds what the page shows: a chapter in its body, or
+ * the book's front part (its `<meta>` and the words before its first part) as its front. The compiler gives it through the run's file when asked (ENSCRIBE_WRITTEN_TREE),
  * and nothing reads the page's text back (design-page-from-its-own-tree-1.md, steps 1 and 2). `links`: the book's step
  * for a link to a place on another of its pages, which the compiler writes on the tree (ENSCRIBE_PLACE_LINKS; step 4),
  * given the website's step the run already holds, for a place the book does not hold (null on a book of its own).
- * @param {object} book - the stand-in `<book>`, its body holding what the page shows
+ * @param {object} book - the stand-in `<book>`, its body or its front holding what the page shows
  * @param {object} proc - a configured pipeline
  * @param {object} [file] - the run's file
  * @param {((outer: ((place: string) => string|null)|null) => (place: string) => string|null)|null} [links]
@@ -301,7 +301,8 @@ export function chapterPage(bookPartNode, registry, opts = {}) {
  *   the kinds of diagram they draw
  */
 export function frontPage(nodes, { proc, file, numbered = null, links = null }) {
-  const { tree, diagrams } = pageTree(makeTag('book', [makeTag('book-front', nodes)]), proc, file, links);
+  // A book with no front part (no <meta>, no words before its first part) has no front region to compile.
+  const { tree, diagrams } = pageTree(makeTag('book', nodes.length > 0 ? [makeTag('book-front', nodes)] : []), proc, file, links);
   const book = bookOf(tree);
   const front = regionOf(book, 'book-front');
   const back = regionOf(book, 'book-back');

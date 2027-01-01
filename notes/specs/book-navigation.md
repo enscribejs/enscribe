@@ -54,11 +54,14 @@ write a chapter's or a section's address (`chapter.html#id` built, `?chapter=cha
   chapter's page and cover, a live chapter and cover;
 - **the cover** (`frontPage`, `render-chapter.js`, as `chapterPage` is a chapter's; "What a chapter's page carries"),
   written from the book's own front part, its `<meta>` with it, by the one compile of it
-  (`design-page-from-its-own-tree-1.md`, step 6): the book's title block as the compiler writes it for the book built as
-  one page (its title, subtitle and authors), then the cover's line and the words before the first chapter, with the
-  links in them written by each surface, then the cover's contents, and at its end what the compiler writes of the
-  `<meta>` in the book's back (its licence). Before, the cover wrote the book's title alone from a reading of its own,
-  and showed no subtitle, author or licence; no page of a book built as pages showed them. Quarto's book shows the
+  (`design-page-from-its-own-tree-1.md`, step 6), in the order the book built as one page shows its front, its body and
+  its back: the book's front as the compiler writes it (`<book-front>`: the book's title block, with its title, subtitle,
+  authors, date and abstract, then the words before the first chapter and their notes, with the links in them written
+  by each surface), then the cover's own lines (its line "Select a chapter to begin reading." and its contents), then
+  what the compiler writes of the `<meta>` in the book's back (`<book-back>`: its licence). The two regions are drawn as
+  on the book built as one page, each with its rule. A book with neither a `<meta>` nor words before its first part has
+  no front region. Before, the cover wrote the book's title alone from a reading of its own, before its line and the
+  words, and showed no subtitle, author or licence; no page of a book built as pages showed them. Quarto's book shows the
   subtitle and the authors on its first page and no licence; a single Quarto document shows its licence at its end,
   under "Reuse";
 - **its tab** (`bookPageTab`, `publish-pages.js`): a chapter's page names the chapter by the one label rule, then the

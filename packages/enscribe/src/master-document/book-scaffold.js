@@ -62,13 +62,14 @@ export function findBook(tree) {
 }
 
 /** The book's name where a name is needed (title.md, "Names where they are needed"): its title, else its main file's
- *  name. The link back to its cover and the cover's entry in its order of pages take it; its cover shows `bookTitleOf`
+ *  name. The link back to its cover and the cover's entry in its order of pages take it; its cover shows its title block
  *  alone (rule 1). Every surface asks this one place, built and live. */
 export const bookNameOf = (bookTitle, bookFile) => nameWhereNeeded({ title: bookTitle, file: bookFile, fixed: UNTITLED });
 
-/** The book's title (from `<meta><book-title>`), for its cover, its chapter list's link to the cover, the cover's entry
- *  in its reading order (the first chapter's "previous" link) and its pages' tabs; '' when the book has none, which then
- *  shows none (book-navigation.md, "A book with no title"). */
+/** The book's title (from `<meta><book-title>`), for its chapter list's link to the cover, the cover's entry in its
+ *  reading order (the first chapter's "previous" link) and its pages' tabs; '' when the book has none, which then
+ *  shows none (book-navigation.md, "A book with no title"). The cover shows the book's title block as its compile
+ *  writes it (frontPage, render-chapter.js). */
 export function bookTitleOf(bookEl) {
   for (const region of (bookEl.content ?? [])) {
     for (const c of (Array.isArray(region.content) ? region.content : [])) {

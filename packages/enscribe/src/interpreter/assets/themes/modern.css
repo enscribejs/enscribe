@@ -3,8 +3,8 @@
  * A clean, contemporary, web-native look — sans-serif body, lighter headings, a
  * touch more air, a blue accent, softer rules — versus the default's academic /
  * print feel. Overrides ONLY `--enscribe-*` custom properties (no structural
- * rules). Cascade it AFTER default.css; the interpreter's `theme: 'modern'`
- * option injects it for you, or include it yourself.
+ * rules). Cascade it AFTER default.css; `<config theme=modern>` or the
+ * run's `--theme=modern` injects it for you, or include it yourself.
  */
 :root {
   /* Sans-serif body; headings stay on the (sans) heading face, a shade lighter. */

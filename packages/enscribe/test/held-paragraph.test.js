@@ -302,7 +302,7 @@ const L = (...lines) => lines.join('\n') + '\n';
 // ─── The strict modes ────────────────────────────────────────────────────────────────────
 {
   for (const strictMode of ['sigil', 'canonical']) {
-    const file = render('<aside | Kilo lima.> mike november\n', { strictMode });
+    const file = render('<aside | Kilo lima.> mike november\n', { settings: { 'strict-mode': strictMode } });
     assert.ok(!file.messages.some((m) => m.ruleId === 'raw-html-passthrough'), `${strictMode}: an A2 line is not raw HTML`);
   }
   // In canonical mode the sigils are not openers: `<$` at a line start is not Enscribe's.

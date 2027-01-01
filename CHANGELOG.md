@@ -121,6 +121,7 @@ a new warning, or after which a script that calls the package must change.
 | **Lists and code** | | |
 | `` <` python \| x = 1 `> `` showed `x = 1` as Python | With a space after the back-tick, everything up to the closer is code: `python \| x = 1`. | Write the language right after the back-tick: `` <`python \| x = 1 `> ``. |
 | `<code \| a\\b>` showed `a\b` | A backslash in `<code>` and the other tags that keep their words as typed is a plain backslash: `a\\b`. | Write one backslash. |
+| `<aside \| The path is C:\new\folder.>`: a backslash before a letter, or at the end of a line, in a short form's words was an error on the page | A backslash there is what it is at the top of a file and in the long form: before a letter it is a backslash, so the path shows as typed; at the end of a line it breaks the line. | Nothing, unless you used the error to find such a backslash: write `\\` for a backslash before punctuation. |
 | Words after a code fence's language were ignored with no warning | The fence's first line is read like a code tag's opening. Words it cannot read, and a `caption=` or `title=` on a code block, are named in the run. | Caption a listing as the run says. |
 | `- [ ] to do` drew a checkbox | It prints `[ ] to do` as typed. | No form draws a checkbox. |
 | Words before a list's first item were lost; a heading in an item took in the rest of the list; `<li>` outside a list showed as `<list-item \| >` | Words before the first item stand before the list, with a warning. A heading in an item is an ordinary line, with a warning. `<li>` outside a list shows as written, with a warning. | Move such words and headings out of the list. |
@@ -148,7 +149,7 @@ a new warning, or after which a script that calls the package must change.
 | **The command line** | | |
 | Node.js 22 | Enscribe needs Node.js 22.12 or later. On an older Node 22, npm warns at install, and a page whose music is drawn at build time stops. | Install Node.js 22.12 or later. |
 | `enscribe lift` and `lower` wrote a code block as a Markdown fence, `@fig:x` in quotes, a link with `href=`, on/off settings bare, and a box holding a `$$` formula as `<aside \| <$$x^2$$>>` | They write `` <``` python \| `` with the code on the lines after it, values without quotes, a `\|` only where needed, `<a https://… \| words>`, on/off settings with their sign, and the box's tags on lines of their own. Both print a render's warnings. | Change a script that reads their output. |
-| `enscribe build` printed none of a render's warnings; an unknown escape such as `\q` was marked on the page only | `render` and `build` print these warnings in the terminal, each with its line. | Change a script that expects a quiet run. |
+| `enscribe build` printed none of a render's warnings; an empty shortcut such as `^{}` was marked on the page only | `render` and `build` print these warnings in the terminal, each with its line. | Change a script that expects a quiet run. |
 | Lines beginning `[enscribe] warning:`, `enscribe build (website):` or `enscribe build (--live):` | Each is a line of the run, under its file, counted in the summary. | Change a script that matched those words. |
 | `enscribe lift` wrote `<note placement=foot>` and `<xref target=sec:a>` | It writes `<note position=foot>` and `<xref @sec:a>`. | Nothing: the page is the same. |
 | A Markdown link, picture or footnote shown as typed, `<img>`, `<h1>`, a ```` ```{r} ```` block or a `\label` in mathematics: nothing was said | The run says so once in each file, and says what to write. | Write what the tip says. |
@@ -437,6 +438,7 @@ a new warning, or after which a script that calls the package must change.
 - The first line of a Markdown code fence is read like the opening of a code tag: ```` ```python #code:a ```` gives the block an id. Words it cannot read are named in the run, and the code still shows.
 - `<inline-code>`, `<inline-math>` and `<display-math>` written by name show; in 0.5.1, they left an empty place on the page and in exports.
 - A backslash in `<code | …>` and the other tags that keep their words as typed is a plain backslash; in 0.5.1, most backslashes emptied the tag, and `\\`, `\|` and `\<` lost theirs.
+- A backslash before a letter in a short form's words is a backslash, as at the top of a file: `<aside | C:\new\folder>` shows the path; in 0.5.1, the page showed an error for each. A backslash at the end of a line there breaks the line, as elsewhere.
 - Code in a sentence that is too long for a line breaks at the column's edge; in 0.5.1, it ran past the edge on a phone.
 - A tag whose opening ends a line in the middle of a sentence ends at its closing tag in the same paragraph, as
   `<em>` and then `important</em>` on the next line do. So `<cite @smith2020>` at the end of a line, with a `</cite>`

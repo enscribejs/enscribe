@@ -298,13 +298,12 @@ the interpreter consumer is `notes/specs/interpreter.md` §6.2.
 > single-paragraph `<abstract>` renders wrapped). The flow goldens were
 > re-baselined to the wrapped render when the gate landed.
 
-**Depth limit:** Maximum recursion depth is 10. Nodes that would exceed this
-are converted to `enscribeParseError` nodes with `subtype: 'max-recursion-depth'`.
+**No depth limit.** A tag's words written in the file are read in the one
+reading (`recursive-content-spec.md`, "A tag's words are read once"); the limit
+of ten, and its `max-recursion-depth` error node, are gone with one-reading (B).
 
-**Parser-stage error nodes.** Max-recursion-depth is one source of
-`enscribeParseError`; the parser also produces `enscribeParseError` for
-unknown escape sequences and for empty / unterminated `^{}` and `_{}`
-shortcuts, and produces `enscribeTagError` for unterminated long-form
+**Parser-stage error nodes.** The parser produces `enscribeParseError` for
+empty / unterminated `^{}` and `_{}` shortcuts, and produces `enscribeTagError` for unterminated long-form
 constructs and for long-form openings the grammar rejects. Those nodes
 are rendered as page warnings by the interpreter's compile-step
 handlers (`notes/specs/interpreter.md` §11.5), honoring the

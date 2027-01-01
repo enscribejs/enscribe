@@ -223,14 +223,16 @@ just the text node `"emphasized"` — not a paragraph wrapper — while
 > multi-paragraph case. The flow goldens were re-baselined to the wrapped render
 > when the gate landed.
 
-**Mixed content:** When the parser's escape processing has produced a
-`(string | enscribeParseError)[]` array for `node.content`, each string
-segment is parsed independently and error nodes are preserved in place.
+**Mixed content:** When an importer has built `node.content` as a list of
+strings and nodes, each string segment is parsed and the nodes stay where
+they stand. (The parser made such a list where an escape escaped nothing,
+until one-reading (B).)
 
 **Recursion:** After each node's content is parsed, the plugin recursively
 visits the newly revealed content to process any nested `enscribeTag` nodes.
-Maximum depth is 10 (hard-coded constant `MAX_DEPTH`). Documents in practice
-never approach this limit.
+There is no depth limit (one-reading (B)): a tag's words written in the file are
+read in the one reading, and a string read here is shorter than the one it came
+from (`recursive-content-spec.md`, "Recursion bottom-out").
 
 **Cross-reference:** `notes/specs/recursive-content-spec.md` for design rationale
 and edge cases.

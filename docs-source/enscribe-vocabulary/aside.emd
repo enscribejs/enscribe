@@ -251,5 +251,5 @@ The hidden details.
 </details>
 </minipage>
 
-<i | Inline markup in a summary. The recursive-content pass parses
-the pipe content normally.>
+<i | Inline markup in a summary. The one reading of the file reads
+the pipe content where the tag stands, as any words.>

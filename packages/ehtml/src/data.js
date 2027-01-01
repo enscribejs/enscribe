@@ -3356,7 +3356,7 @@ const _dt = Object.freeze({
       {
         "source": "<dl>\n<dt | <code | strict-mode>>\n<dd | Reads only the canonical form.>\n</dl>\n",
         "ehtml": "<dl><dt><code>strict-mode</code></dt><dd><p>Reads only the canonical form.</p></dd></dl>",
-        "notes": "Inline markup in a term. The recursive-content pass parses the\npipe content normally.\n",
+        "notes": "Inline markup in a term. The one reading of the file reads the\npipe content where the tag stands, as any words.\n",
       },
     ],
     "interpreter_strategy": "schema",
@@ -7281,7 +7281,7 @@ const _summary = Object.freeze({
       {
         "source": "<details>\n<summary | Click to reveal the <em | hidden> details>\nThe hidden details.\n</details>\n",
         "ehtml": "<details><summary>Click to reveal the <em>hidden</em> details</summary><p>The hidden details.</p></details>",
-        "notes": "Inline markup in a summary. The recursive-content pass parses\nthe pipe content normally.\n",
+        "notes": "Inline markup in a summary. The one reading of the file reads\nthe pipe content where the tag stands, as any words.\n",
       },
     ],
     "interpreter_strategy": "schema",

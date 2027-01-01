@@ -152,6 +152,7 @@ A version of Enscribe can change what a document written for the version before 
 | `- [ ] to do` drew a checkbox | It prints `[ ] to do` as typed. | No form draws a checkbox. |
 | Words before a list's first item were lost; a heading in an item took in the rest of the list; `<li>` outside a list showed as `<list-item \| >` | Words before the first item stand before the list, with a warning. A heading in an item is an ordinary line, with a warning. `<li>` outside a list shows as written, with a warning. | Move such words and headings out of the list. |
 | A code box or a one-line code marked `emd`, the file's extension | It is shown as Enscribe's own source, as before, and a run warning says to write `enscribe`. Enscribe 0.7.0 will not read `emd`. | Write `enscribe`. |
+| `<code-block language=python>` or `<inline-code language=python>`: the code showed no language, and nothing was said | It is Python, as `<code-block python>` is. A tag's word written both ways with two values, as in `<code-block python language=r>` or `<table csv format=tsv>`, keeps the first written, and a run warning says the other is not used. | Nothing; or write one of the two. |
 </table>
 
 <## The title block ##>

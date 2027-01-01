@@ -1797,6 +1797,12 @@ text (#961).
 and/or `__cite-error` (missing keys — or all authored keys when no library is in
 scope, #395) internal nodes.
 
+**In a note style (#1079; `cite.md`, "A note style").** Step 5.9 (`enscribeCitationNotes`, in this file) has put each
+citation that stands in no note in a `<note>` of its own. This step gives each citeproc citation the number of the note
+it stands in (`noteIndex`, from the numbered notes of `file.data.enscribeNotesPending`), so citeproc words it by its
+place: in full the first time, in the style's short form later. A citation in the author's note is marked so
+(`inNote`), and the bibliography step writes it in parentheses. In any other style every citation's `noteIndex` stays 0.
+
 **When it runs:** After `buildCitationIndex` (step 5). If `file.data.enscribeCitations`
 is not set, no `<library>` is declared in a `<data>` block (§3.5, #539). Every `<cite>`
 still renders a visible `__cite-error` with its authored keys, never a silent empty

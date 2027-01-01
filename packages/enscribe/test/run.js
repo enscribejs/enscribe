@@ -79,6 +79,7 @@ import { run as runCitationNumbering } from './citation-numbering.test.js';
 import { run as runListAddressLinks } from './list-address-links.test.js';
 import { run as runNarrativeNumbered } from './narrative-numbered.test.js';
 import { run as runCitationStyleFile } from './citation-style-file.test.js';
+import { run as runNoteStyleCitations } from './note-style-citations.test.js';
 import { run as runExhibitCaptionFirst } from './exhibit-caption-first.test.js';
 import { run as runPlaceLinks } from './place-links.test.js';
 import { run as runMinipageTableCells } from './minipage-table-cells.test.js';
@@ -308,6 +309,7 @@ const suites = [
   ['list-address-links',           runListAddressLinks], // #492 E10: the list's DOIs and addresses are links
   ['narrative-numbered',           runNarrativeNumbered], // #863: the narrative form in a numbered style
   ['citation-style-file',          runCitationStyleFile], // #923: a citation style given as a CSL file
+  ['note-style-citations',         runNoteStyleCitations], // #1079: a citation in a note style is a note
   ['exhibit-caption-first',        runExhibitCaptionFirst], // #676: a drawing's, a diagram's and a minipage's caption written first (reply 12)
   ['place-links',                  runPlaceLinks], // a link to a place: <a page#place>, and a place that is not there (reply 16)
   ['minipage-table-cells',         runMinipageTableCells], // a box renames the ids and links in its tables' cells (reply 17, section 3)

@@ -398,6 +398,24 @@ form prints in the same document. It takes the number from the document's style,
 citation does. So `<cite style=narrative @goodall2024>` in `vancouver` renders `Goodall (1)`. The
 same holds for any style whose citation prints no names, such as one whose citations are labels.
 
+**A note style (#1079).** A style whose category says `citation-format="note"` gives its citations in notes, as
+Pandoc, Quarto and biblatex's note styles do (`design-note-style-citations-1.md`, accepted in reply 29-167):
+
+- A citation in the text is a note of its own. The note is counted with the author's notes, in reading order, and it
+  goes where the document's notes go (`note-position`). It holds the citation's words: "A. Potter, *Glazes*, (Clay
+  Press, 1998)."
+- Its mark stands after the full stop, comma, semicolon, colon, question mark or exclamation mark that follows the
+  citation, and the space before the citation goes: "fired twice <cite @potter1998>." shows "fired twice.¹".
+- A citation inside the author's note is no note of its own, since a note holds no note. It stands in the note's
+  words, in parentheses, without the full stop of its own: "(Potter, *Glazes*, 40)".
+- A citation that names its author in the sentence (`style=narrative`) keeps the name there. Its note, marked right
+  after the name, holds the rest of the citation, without the name, as Pandoc and Quarto write it: "B. Ward¹ says",
+  and the note "*Fire and Clay*, (Kiln Books, 2010)."
+- citeproc words each citation by the note it stands in: the first citation of a work in full, and a later one in the
+  style's short form, where the style has one.
+
+The step that makes a citation a note runs before the notes are numbered (`pipeline-contract.md`, step 5.9).
+
 **The list's addresses are links (#492, E10).** A DOI or a web address that the list of references
 prints is a link to it. A Quarto page and LaTeX with `hyperref` make the same links (measured on
 24 December 2026). Quarto 1.11.9 linked the entry's DOI, the one address its default style

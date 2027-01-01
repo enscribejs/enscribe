@@ -2,14 +2,14 @@
 
 This document holds the principles that every design decision in Enscribe follows. A session reads it first, with `notes/decisions.md`, before it designs or builds anything (`CLAUDE.md`).
 
-It has two parts. "The nine principles" are Ariel's, gathered on 31 December 2026 from his rulings of December. The older principles follow them, and each still holds; "How the older principles sit with the nine" says where each fits. The three decision lenses of `CLAUDE.md` are how a session weighs a choice. The principles are what Ariel has chosen.
+It has two parts. "Ariel's principles" were gathered on 31 December 2026 from his rulings of December, and a new one is added when he states it. The older principles follow them, and each still holds; "How the older principles sit with Ariel's" says where each fits. The three decision lenses of `CLAUDE.md` are how a session weighs a choice. The principles are what Ariel has chosen.
 
 **Where a ruling is written.**
 - A ruling that holds everywhere is written here, as a principle or as a ruling a principle gathers.
 - A decision about the project, such as what import covers or what a release holds, is written in `notes/decisions.md`.
 - A ruling that settles one case is written in the spec of that case, beside it, with its date and where Ariel said it. Where it applies a principle, it may name the principle.
 
-## The nine principles
+## Ariel's principles
 
 Each principle gives Ariel's words, with their date and the reply that records them. Then one sentence says what the principle asks of a session, and a list gives the rulings it gathers. A reply is a file the project manager writes to a session: "reply 41-33" is reply 33 to session 41. "Q1" to "Q10" are the questions of the design review of 31 December, which Ariel answered that day (reply 36-8). Where a spec still says what a principle rules out, the principle lists it under "Not yet". A file named alone is a spec in `notes/specs/`, or, for an element (`title.md`, `xref.md`, `config.md`), its vocabulary entry in `packages/ehtml/elements/`.
 
@@ -62,9 +62,9 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - An on or off setting is written with a sign, `+toc` or `-toc`, and a bare name sets nothing (29 December; `shorthand-syntax.md`, "Boolean argument naming"). "Let's try to keep things boolean." (by 23 December; reply 39-40).
 - A list of references has a heading only when the author writes one (26 December; `interpreter.md` §3.12).
 - Which tags pair, and which may hold a tag of their own kind, is one rule for every tag: "The parsing rule shoudl apply to ALL tags everywhere." (30 December; reply 41-81; `shorthand-syntax.md`).
-- A thing with no title follows two rules everywhere: "We should try for a comprehensive principle." and "I agree with your rules for missing titles" (31 December; reply 42-97). On the page, nothing is invented: a thing with no title shows no title. Where a name is needed for something to work (a tab, a menu entry, a link's words, an arrow to the next page), one order is used everywhere: words the author wrote for that place, the thing's own title, another name the author gave it (its menu label, its number), its file's name, and one fixed word last. Their home is the spec of titles (`title.md`).
+- A thing with no title follows two rules everywhere: "We should try for a comprehensive principle." and "I agree with your rules for missing titles" (31 December; reply 42-97). On the page, nothing is invented: a thing with no title shows no title. Where a name is needed for something to work (a tab, a menu entry, a link's words, an arrow to the next page), one order is used everywhere: words the author wrote for that place, the thing's own title, another name the author gave it (its menu label, its number), its file's name, and one fixed word last. Their home is `title.md`, "Names where they are needed".
 - When the same thing is defined twice, the later one wins (Q6: "Yes"; "The same thing defined twice", below).
-- Each thing has one name in the design, and the documents use that name only (Q7: "Yes").
+- Each thing has one name in the design, and the documents use that name only (Q7: "Yes"). What an author writes has one spelling too (principle 10).
 
 **Not yet:** which setting wins when one is given in two places is answered differently from case to case (principle 9).
 
@@ -153,7 +153,39 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A setting on a tag that its document also has, such as `numbering-style` or `note-position`, does nothing (#1121).
 - Where an option of the command stands in this order is not ruled. Today it wins for the theme and not for the contents list (`interpreter.md`; `toc-and-numbering.md`).
 
-## How the older principles sit with the nine
+### 10. One spelling for each thing
+
+> "Agree that enscribe should have single spellings. Where there are multiple, I'd like to decide." (31 December; reply 36-9)
+>
+> On a short name and the archival name it stands for, such as `<chapter>` and `<book-part type=chapter>`, `<math>` and `<display-math>`, `<quote>` and `<blockquote>`, `<csv>` and `<table csv>`: "I think those are all good to have. Explicit and shorthand. I don't count those as actual extra spellings." (31 December; reply 36-9)
+
+**What it asks of a session:** give each thing an author writes one spelling, add no second one, and where you find two, ask Ariel which one stays. A short name and the archival name it stands for are not two spellings.
+
+"Accept standard spellings" (principle 5) does not keep a second spelling of a thing: where accepting one would give a thing two, Ariel decides, as for any other.
+
+**The rulings it gathers** (31 December, 12:59 to 13:21; reply 36-9):
+- A figure is written `<figure>`: "`<fig>` is shorter to write. `<figure>` is more explicit. I think ultimately tab complete will make it not matter. So `<figure>`" (`ehtml-spelling.md`).
+- A note's place is `position`, not `placement`, and a note in the margin is `margin`, not `side` (`interpreter.md` §3.6).
+- What a list of references holds is `references-from`, not `type=full` (`interpreter.md` §3.12).
+- A date written as year, month and day is `ymd`, not `iso`: "ymd. It's explicit." (`date.md`, `publication-date.md`).
+- An on/off setting keeps both spellings, `+toc` and `toc=true`: "keep both" (`shorthand-syntax.md`, "Boolean argument naming").
+- A positional word keeps both spellings, `<table csv>` and `<table format=csv>`: "Keep both. Same as booleans" (`shorthand-syntax.md`, "A positional word's named spelling").
+- What a cross-reference points to is written with `@` only, not `target=`: "@ form only" (`interpreter.md`, "Target id extraction").
+- A caption keeps both spellings, the words after the bar and a `<caption>` tag: "Both." (`frameable.md`).
+- An ORCID keeps both spellings, its number and its web address: "Both." (`orcid.md`).
+- A document's title: "Title goes in `<meta>` and should be able to have whatever characters you want in it, math, etc." (`title.md`; `interpreter.md`, "Title promotion").
+- Two are not ruled yet, and no document answers them: the divider's `ornamental` and `decorative`, and whether the `title="…"` setting on `<meta>` stays.
+
+**Not yet:**
+- The vocabulary's name for a figure is `fig`, and `<figure>` is an alias that the gate writes as `fig` (`fig.md`). The specs and the docs write `<fig>`.
+- `placement` and `side` are accepted, and the gate writes them as `position` and `margin`. Where a note gives both `placement` and `position`, `placement` is followed (`interpreter.md` §3.6; `note.md`).
+- `type=full` is accepted, and the gate writes it as `references-from=library` (`interpreter.md` §3.12; `bibliography.md`).
+- `iso` is the date's word, and `ymd` is an alias of it (`date.md`, `publication-date.md`).
+- `target=` is accepted on a cross-reference, and the gate writes it as `@` (`interpreter.md`; `xref.md`).
+- A title is also taken from two places outside `<meta>`: after the bar of `<article | …>` (`interpreter.md`, "Title-after-pipe"; its tab shows the file's name, #1136), and from a `<title>` at a file's top level (`title.md`, "Semantic intent"). The second was built on "If the author writes a title tag, then the rendering program must display a title. Period." (principle 1). Whether each is a second spelling to take out, or a title the author wrote that the page must show, is not ruled yet.
+- A caption has a third spelling, the `caption=` setting (`frameable.md`), which no ruling covers yet.
+
+## How the older principles sit with Ariel's
 
 - **The always-renders principle**, and its doctrine of how a mistake reaches the author, is how principle 2 is kept. Two of its rules were corrected on 31 December to follow Ariel's answers: "The same thing defined twice" (Q6) and "A placement element that produces nothing" (Q5).
 - **The delegation principle** is principles 5 and 6 seen from the code: Enscribe hands a form to the program that already reads it, and goes as far as that program goes.

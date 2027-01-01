@@ -18,15 +18,27 @@ import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { formatScopedNumber } from './scoped-number.js';
 import { isEnscribeTag } from './ast-helpers.js';
 import { addressOf } from './section-kinds.js';
+import { plainWords } from './plain-words.js';
+
+/**
+ * What a registered target is called, in plain words: the words of the node that names it, which the numbering keeps on
+ * its entry (numbering.js, targetNameOf), as they read now; '' for a target with none. A name may hold a reference or a
+ * citation, so it is read where a reference uses it, once those are resolved (reply 99 to session 41; #1138): a
+ * reference's words once the page's citations are worded (xref-resolution.js, enscribeXrefNames), what other pages
+ * read after the page's run (harvestXrefRegistry, below). The one reader of a target's name.
+ * @param {{ data?: { name?: object } } | null} entry - a registry entry
+ * @returns {string}
+ */
+export const targetName = (entry) => (entry?.data?.name ? plainWords(entry.data.name) : '');
 
 
 /**
  * Harvest the cross-reference registry from a numbered tree (proc.runSync output).
  *
  * Walks the tree for every colon-id anchor, looks each up in the numbering registry
- * (file.data.enscribeRegistry) for its number + scope + type, and what it is called, as the numbering keeps it (its
- * title, its name or its term; none for a target with no name), so a reference on another page says what one on its own
- * page says (#1123). The anchor set is exactly the registry's label index (every
+ * (file.data.enscribeRegistry) for its number + scope + type, and what it is called, read from the name the numbering
+ * keeps (its title, its name or its term; none for a target with no name) after the run resolved the references and
+ * citations in it (targetName), so a reference on another page says what one on its own page says (#1123, #1138). The anchor set is exactly the registry's label index (every
  * referenceable target), since the registry was built from these same nodes.
  *
  * `chapter` records the id of the enclosing `<book-part>` (the chapter that OWNS the
@@ -69,9 +81,10 @@ export function harvestXrefRegistry(tree, file) {
           // formatScopedNumber is the single source of truth computeXrefText uses,
           // so the harvested number is exactly the cross-reference display number.
           number: formatScopedNumber(entry.number, entry.data?.scope),
-          // What the target is called, as its numbering keeps it, so a reference on another page says what one on the
-          // target's own page says (computeXrefText; #1123).
-          title: entry.data?.title ?? '',
+          // What the target is called, read from the name its numbering keeps, after the run has resolved the references
+          // and citations in it, so a reference on another page says what one on the target's own page says
+          // (computeXrefText; #1123, #1138).
+          title: targetName(entry),
           type: entry.type,
           chapter: owner,
         });

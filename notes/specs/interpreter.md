@@ -601,12 +601,27 @@ is emitted; the pipe-supplied title is discarded.
 
 **Where a title is written.** "Title goes in `<meta>` and should be able to have whatever characters you want
 in it, math, etc." (Ariel, 31 December; reply 36-9; `principles.md`, principle 10). A title in `<meta>` holds
-a formula today: the heading shows it, and the tab shows its plain words. A title is also taken from after
-the bar of `<article | …>` (above; its tab shows the file's name, #1136) and from a `<title>` at a file's top
-level (`title.md`, "Semantic intent"). Whether each is a second spelling to take out, or a title the author
-wrote that the page must show (`principles.md`, principle 1), is not ruled yet. The `title="…"` setting on
-`<meta>` goes: a title is always written as a `<title>` tag (Ariel, 31 December: "Yes"; reply 36-10). *Not
-yet:* `<meta title="…">` is accepted, and gives the page its title.
+a formula today: the heading shows it, and the tab shows its plain words. Where a title is written was ruled
+that evening (Ariel, 31 December, 18:44 to 18:47; reply 36-13; `title.md`, "Semantic intent"):
+
+- A file's title is the `<title>` tag in its title block, and a part's title is its heading's words ("H1: Yes").
+- A title needs a `<meta>` block ("I'm leaning "no". Require a meta block."): a `<title>` outside it is printed as
+  typed, with a warning.
+- The kind of a document is the first word of its `<meta>`, `<meta book>`, and `<meta type=book>` means the same.
+  There are no `<article>` or `<book>` blocks, so `<article | …>` goes ("If document type is set in meta, then
+  there is no need for an `<article>` tag.").
+- Where two places give a title, the second is printed as plain text, with a warning ("The second title would
+  appear as plain text and there would be a warning.").
+- A `#` heading on the first line of a chapter's own file is not its title ("Agree. Don't do what quarto done.").
+  The code already reads it so: such a chapter's tab shows its file's name.
+- The `title="…"` setting on `<meta>` goes (Ariel, 31 December: "Yes"; reply 36-10).
+
+*Not yet* (session 42 builds these):
+- A `<title>` at a file's top level, outside its `<meta>`, becomes the file's title, with no warning.
+- `<article | …>` gives the title ("Title-after-pipe", above); its tab shows the file's name (#1136).
+- `<meta book>` does not set the kind: the document is read as an article, and its `<chapter>` is an unknown tag.
+- A second `<title>` in the title block is shown under the first, as a second heading, with a run warning.
+- `<meta title="…">` is accepted, and gives the page its title.
 
 **Region classification:** Each root child is assigned to one of four buckets:
 

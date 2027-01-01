@@ -88,6 +88,9 @@
   --enscribe-h2-size: 1.5rem;
   --enscribe-h3-size: 1.2rem;
   --enscribe-h4-size: 1.05rem;
+  /* The share of its size above the text's that every heading keeps: 1, so each heading is its level's size; the rule
+     of the phone (below) sets less, so that every heading is smaller there and each level stays above the next (#1109). */
+  --enscribe-heading-scale: 1;
 
   /* Spacing */
   --enscribe-line-height:         1.65;
@@ -176,7 +179,6 @@ title-block {
 article-title {
   display: block;
   font-family: var(--enscribe-font-heading);
-  font-size: var(--enscribe-h1-size);
   font-weight: var(--enscribe-weight-heading);
   line-height: var(--enscribe-line-height-heading);
   color: var(--enscribe-text-primary);
@@ -186,7 +188,6 @@ article-title {
 article-subtitle {
   display: block;
   font-family: var(--enscribe-font-heading);
-  font-size: var(--enscribe-h2-size);
   font-weight: 400;
   line-height: var(--enscribe-line-height-heading);
   color: var(--enscribe-text-secondary);
@@ -368,7 +369,6 @@ book-part {
 book-title {
   display: block;
   font-family: var(--enscribe-font-heading);
-  font-size: calc(var(--enscribe-h1-size) * 1.25);
   font-weight: var(--enscribe-weight-heading);
   line-height: var(--enscribe-line-height-heading);
   color: var(--enscribe-text-primary);
@@ -378,7 +378,6 @@ book-title {
 book-subtitle {
   display: block;
   font-family: var(--enscribe-font-heading);
-  font-size: var(--enscribe-h2-size);
   font-weight: 400;
   line-height: var(--enscribe-line-height-heading);
   color: var(--enscribe-text-secondary);
@@ -391,7 +390,6 @@ book-subtitle {
 book-part-title {
   display: block;
   font-family: var(--enscribe-font-heading);
-  font-size: var(--enscribe-h1-size);
   font-weight: var(--enscribe-weight-heading);
   line-height: var(--enscribe-line-height-heading);
   color: var(--enscribe-text-primary);
@@ -401,7 +399,6 @@ book-part-title {
 book-part-subtitle {
   display: block;
   font-family: var(--enscribe-font-heading);
-  font-size: var(--enscribe-h3-size);
   font-weight: 400;
   line-height: var(--enscribe-line-height-heading);
   color: var(--enscribe-text-secondary);
@@ -429,16 +426,38 @@ sub-sub-section-title {
 }
 
 section-title {
-  font-size: var(--enscribe-h2-size);
   margin-top: 0;
 }
 
-sub-section-title {
-  font-size: var(--enscribe-h3-size);
+/* ─── Heading sizes ─────────────────────────────────────────────────────────── */
+/* Every heading's size, in one place: the text's size, and the heading's size above it, at its level's token, times the
+ * share it keeps (--enscribe-heading-scale). The share is 1, so each heading is its token's size. On a phone it is less
+ * (the rule of the phone, below): every heading is smaller, the larger ones more, and each level stays above the next
+ * and above the text, as Quarto's headings do on a narrow screen (#1109). A book's title is a quarter larger than the
+ * level-1 token, so the cover's title sits above every chapter's. */
+book-title {
+  font-size: calc(var(--enscribe-text-base) + (var(--enscribe-h1-size) * 1.25 - var(--enscribe-text-base)) * var(--enscribe-heading-scale));
+}
+
+article-title,
+book-part-title {
+  font-size: calc(var(--enscribe-text-base) + (var(--enscribe-h1-size) - var(--enscribe-text-base)) * var(--enscribe-heading-scale));
+}
+
+article-subtitle,
+book-subtitle,
+section-title {
+  font-size: calc(var(--enscribe-text-base) + (var(--enscribe-h2-size) - var(--enscribe-text-base)) * var(--enscribe-heading-scale));
+}
+
+book-part-subtitle,
+sub-section-title,
+:is(article-back, book-back) > license:first-of-type::before {
+  font-size: calc(var(--enscribe-text-base) + (var(--enscribe-h3-size) - var(--enscribe-text-base)) * var(--enscribe-heading-scale));
 }
 
 sub-sub-section-title {
-  font-size: var(--enscribe-h4-size);
+  font-size: calc(var(--enscribe-text-base) + (var(--enscribe-h4-size) - var(--enscribe-text-base)) * var(--enscribe-heading-scale));
 }
 
 /* Heading semantics (#397, RQ-DOC-S5). Rendered outline titles carry their
@@ -1236,7 +1255,6 @@ bibliography {
  * matter, as Quarto's does. */
 :is(article-back, book-back) > license:first-of-type::before {
   font-family: var(--enscribe-font-heading);
-  font-size: var(--enscribe-h3-size);
   font-weight: var(--enscribe-weight-heading);
   line-height: var(--enscribe-line-height-heading);
   color: var(--enscribe-text-primary);
@@ -1832,16 +1850,9 @@ emd-note
     --enscribe-layout-padding: var(--enscribe-space-4);
   }
 
-  article-title {
-    font-size: 1.75rem;
-  }
-
-  article-subtitle {
-    font-size: 1.2rem;
-  }
-
-  section-title {
-    font-size: 1.25rem;
+  /* Every heading keeps a little over half its size above the text's (Heading sizes, above; #1109). */
+  :root {
+    --enscribe-heading-scale: 0.6;
   }
 
   table {

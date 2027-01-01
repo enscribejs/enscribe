@@ -80,9 +80,10 @@ export async function run() {
     const invalid = page('<config number-figures=yes-please />\n\n' + KINDS.fig('') + '\n\n' + KINDS.fig('#fig:b'));
     assert.ok(invalid.messages.some((m) => /the default applies/.test(m)), `the warning: ${invalid.messages}`);
     assert.deepStrictEqual(numbers(invalid.html), ['Figure 1.'], 'an invalid value is no setting: the label decides, as the warning says');
-    // Like any later setting of the key, the retired word replaces an earlier one, with no setting: the label decides.
+    // The retired word is no setting: it sets nothing and unsets nothing, so the first setting stands (master-document.md,
+    // §<config>: a setting written twice, the first stands).
     const later = page('<config number-figures=false />\n\n<config number-figures=labeled />\n\n' + KINDS.fig('') + '\n\n' + KINDS.fig('#fig:b'));
-    assert.deepStrictEqual(numbers(later.html), ['Figure 1.'], `false, then labeled: ${later.html}`);
+    assert.deepStrictEqual(numbers(later.html), [], `false, then labeled: false stands: ${later.html}`);
     console.log('PASS: #836 — labeled means what no setting means; an invalid value is warned');
   }
 

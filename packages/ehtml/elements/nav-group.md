@@ -18,7 +18,8 @@ enscribe_attributes:
       summary: "The group's label: the heading of its list in the top bar and of its entry in the sidebar."
       maps_to: data-title
       notes: |
-        The group's display label — its heading in the top bar (a dropdown) and the
+        The group's display label — its name in the top bar (a dropdown's name at the top
+        of the menu; inside another group, a heading in that group's list) and in the
         sidebar (an expandable node). Supplied as a kwarg, NOT a pipe: a `<nav-group>`
         is a long-form container (neither `|` nor `/`), so the label cannot ride the
         pipe slot the way a page's title does.
@@ -37,7 +38,7 @@ related_plugins:
 
 # `<nav-group>`
 
-A grouping within a website `<nav>` (#246): a dropdown in the top bar and an expandable node in the sidebar. It contains `<item>` pages and other `<nav-group>`s, and has **no `src` and no body of its own** — it purely groups.
+A grouping within a website `<nav>` (#246): a dropdown in the top bar (inside another group, a heading in that group's list) and an expandable node in the sidebar. It contains `<item>` pages and other `<nav-group>`s, and has **no `src` and no body of its own** — it purely groups.
 
 ```
 <nav-group title="Resources">

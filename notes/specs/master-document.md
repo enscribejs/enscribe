@@ -626,8 +626,8 @@ The two structural tags are `<item>` (a page) and `<nav-group>` (a grouping):
   `<nav-group>`s, with no `src` or body of its own. A group is a **long-form container** — no pipe: by the
   three-form grammar (DESIGN.md §"Tag forms"), a tag with neither `|` nor `/` is a long-form opener that
   pairs with its close tag. Its `title` is the display label — the same attribute a page's title is sourced
-  into when no pipe override is given. A group is a dropdown in the top bar and an expandable node in the
-  sidebar. Keeping the group its own tag — rather than an `<item>` with children — means `<item>` is
+  into when no pipe override is given. A group at the top of the menu is a dropdown in the top bar; one inside a
+  group is a heading in that group's list (below); each is an expandable node in the sidebar. Keeping the group its own tag — rather than an `<item>` with children — means `<item>` is
   unambiguously a page and `<nav-group>` unambiguously a grouping.
 
 ```
@@ -656,15 +656,17 @@ stands in the middle of that room, as wide as its own settings make it (reply 80
 84rem wide, and a book's text stayed at 496 pixels in any wider window). The site's footer stands in the same room,
 below the page (the footer's line, below). Below 56.25em the sidebar stands above the page.
 
-**A group inside a group** (#1108). A group may hold groups, at any depth. The bar and the sidebar show the same
-entries, in the same order, with the same words: both take them from one reading of the menu's tree
-(`navToListEntries`, `website-nav-asset.js`), in which a page is a link and a group is a label over its entries. The
-sidebar nests each group's entries under its name. A group's list in the bar shows a group inside it as a heading, its
-name, with its entries under it, set in by one step for each level. Before, the bar kept only a group's pages, so a
-group inside it and its pages were missing from the bar, with no word, while the sidebar showed them. Quarto's bar
-refuses a menu inside a menu (its render stops: "this menu does not support sub-menus"), and sorts a menu's items
-under headings (an item with words and no link, `dropdown-header`); Enscribe's bar draws an inner group as such a
-heading.
+**A group inside a group** (#1108). A group may hold groups, at any depth. The sidebar and a group's list in the bar
+draw one reading of the menu's tree (`navToListEntries`, `website-nav-asset.js`). In it a page is a link, with the words
+a menu entry has, and a group is a label, its given title, over its entries. So the two show the same entries, in the
+same order, with the same words. The sidebar nests each group's entries under its name. A group's list in the bar shows
+a group inside it as a heading, with its entries under it, one step in for each level. A group with no `title=` has no
+heading there, as it has no name in the sidebar. At the top of the bar a group's name is never empty, since a reader
+opens its list by it: there a group with no title is "Untitled" (title.md, "Names where they are needed"). Before, the
+bar kept only a group's pages, so a group inside it and its pages were missing from the bar, with no word, while the
+sidebar showed them. Quarto's bar refuses a menu inside a menu: its render stops with "this menu does not support
+sub-menus". It sorts a menu's items under headings instead, an item with words and no link (`dropdown-header`).
+Enscribe's bar draws an inner group as such a heading.
 
 Structuring and rendering reuse existing machinery **at the right layers** — this is **not** parser-level
 list reuse. The **parser** handles the forms directly: a `<nav-group>` (no pipe) is a long-form container
@@ -789,7 +791,8 @@ Site chrome is minimal and mostly metadata:
     their bar behind a three-line button on a phone. Quarto shows its items in a column under the bar, where a
     group's list opens in place; Docusaurus and Material slide a panel in from the side. Enscribe follows Quarto.
 - **A group's menu.** A group (`<nav-group>`) stands in the top bar as its name, and its entries are a list
-  below it (its pages, and each group inside it as a heading over its own entries, above): a native disclosure (`<details>`, its name the `<summary>`). The list opens by a click or a tap on
+  below it: its pages, and each group inside it as a heading over its own entries ("A group inside a group").
+  The list is a native disclosure (`<details>`, its name the `<summary>`). The list opens by a click or a tap on
   the name, and by Enter or Space while the name has the keyboard's focus. A click elsewhere closes it, and so does
   Escape, which gives the focus back to the name. One list is open at a time.
   - **Where the list stands.** In a window 56.25em wide and up it hangs from the group's name, as wide as its

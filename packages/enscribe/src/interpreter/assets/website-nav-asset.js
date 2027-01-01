@@ -158,8 +158,9 @@ const MENU_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentC
   '<path d="M1.5 3.25h13v1.5h-13zM1.5 7.25h13v1.5h-13zM1.5 11.25h13v1.5h-13z"/></svg>';
 const MENU_TOGGLE = `<button type="button" class="enscribe-site-menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="enscribe-site-menu">${MENU_SVG}</button>`;
 
-// Map the nav tree → buildList's {id, clean, children} shape: a page carries its slug as `id`
-// (→ a link to the page); a group has NO id (→ a non-link `<span>` label, the S2b affordance).
+// The one reading of the menu's tree that the sidebar and a group's list in the bar both draw (#1108), in buildList's
+// {id, clean, children} shape: a page carries its slug as `id` (→ a link to the page, named as a menu entry is,
+// menuName); a group has NO id (→ a label, its given title: the sidebar's `<nav-label>`, a heading in the bar's list).
 function navToListEntries(entries) {
   return (entries || []).map((e) =>
     e.kind === 'group'
@@ -168,16 +169,16 @@ function navToListEntries(entries) {
   );
 }
 
-/** A group's list in the bar (master-document.md, "A group inside a group"; #1108): its entries as the sidebar shows
- *  them, from the one reading of the menu's tree (navToListEntries), in their order and with their words. A page is a
- *  link; a group inside it is a heading, its name, over its own entries, one step in for each level (website-nav.css),
- *  named for a screen reader as a group. */
+/** A group's list in the bar (master-document.md, "A group inside a group"; #1108): the entries the sidebar shows,
+ *  from the one reading of the menu's tree that the sidebar draws too (navToListEntries), in their order and with their
+ *  words. A page is a link. A group inside it is a heading, its name, over its own entries, one step in for each level
+ *  (website-nav.css); a group with no title has no heading, as it has no name in the sidebar (title.md, "Names where
+ *  they are needed", rule 1). The heading is text before its links, as a heading in a list of Quarto's bar is. */
 function dropdownRows(entries, write) {
   return entries.map((e) => {
     if (e.id != null) return `<a class="enscribe-site-dropdown-item" href="${esc(write({ slug: e.id }))}">${esc(e.clean)}</a>`;
-    const named = e.clean ? ` aria-label="${esc(e.clean)}"` : '';
-    return `<div class="enscribe-site-dropdown-group" role="group"${named}>`
-      + `<span class="enscribe-site-dropdown-heading">${esc(e.clean)}</span>${dropdownRows(e.children, write)}</div>`;
+    const heading = e.clean ? `<span class="enscribe-site-dropdown-heading">${esc(e.clean)}</span>` : '';
+    return `<div class="enscribe-site-dropdown-group">${heading}${dropdownRows(e.children, write)}</div>`;
   }).join('');
 }
 

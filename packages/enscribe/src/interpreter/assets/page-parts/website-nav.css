@@ -98,7 +98,7 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 .enscribe-site-dropdown-group { margin-left: 0.75rem; }
 .enscribe-site-dropdown-heading {
   display: block; margin-left: -0.75rem; padding: 0.45rem 0.9rem 0.2rem;
-  font-size: 0.8rem; font-weight: 600; color: var(--enscribe-text-muted); overflow-wrap: break-word;
+  font-size: 0.8rem; font-weight: 600; color: var(--enscribe-text-secondary); overflow-wrap: break-word;
 }
 /* The layout: nav bar + content. The PAGE owns its own layout (an article's config-toc, a book's
    3-col) from default.css + website-shell.css — the SAME .content model the static website shell uses.
@@ -146,7 +146,7 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
      the list stands"). */
   .enscribe-site-dropdown { position: relative; }
   .enscribe-site-dropdown-panel { left: 0; right: auto; min-width: 12rem; }
-  .enscribe-site-dropdown-item { white-space: nowrap; }
+  .enscribe-site-dropdown-item, .enscribe-site-dropdown-heading { white-space: nowrap; }
   :root:has(.enscribe-site) {
     --enscribe-site-nav-height: 3.75rem;
     scroll-padding-top: calc(var(--enscribe-site-nav-height) + var(--enscribe-space-4));

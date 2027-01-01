@@ -116,7 +116,7 @@ export function run() {
     const got = render(src);
     assert.ok(got.html.includes('Measured at dawn.&#x3C;note | By hand.>'), 'the inner note, as typed, in the outer');
     assert.ok(!got.html.includes('noteref-2'), 'one note only');
-    saysOnce(got, `${at(src, '<note | By')} note — not read inside <note>, which may not hold it; shown as typed. To refer to another note, give that note a label and write <xref @label>.`);
+    saysOnce(got, `${at(src, '<note | By')} note — not read inside <note>, which may not hold it; shown as typed. To refer to another note, give that note an id and write <xref @id>.`);
   });
   check('a note in a link stays allowed', () => {
     const got = render('See <a https://x.org | the cup<note | A cup.>>.\n');

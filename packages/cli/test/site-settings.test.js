@@ -128,7 +128,7 @@ export async function run_tests() {
     };
     const { html, said } = build(files);
     assert.ok(html('home').includes('[HOUSE]'), `a page in a folder of its own takes the style beside the main file: ${html('home').match(/\[[A-Z]+\]|\([^)]*1901\)/)?.[0]}`);
-    assert.ok(html('fern').includes('[OWN]'), 'a page\'s own setting names the file beside the page');
+    assert.ok(html('pages/fern').includes('[OWN]'), 'a page\'s own setting names the file beside the page');
     assert.deepEqual(said.filter((m) => m.ruleId === 'style-file').map(String), [], 'no style file is missing');
     const read = readLiveDocument(join(write(files), 'index.emd'));
     const lists = [...read.pages.values()].map((p) => p.read);

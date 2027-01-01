@@ -53,7 +53,7 @@ import { fileRole } from '../../core/web-address.js';
 import { settingFileRole } from '../lib/config-options-doc.js';
 import { placeAt, nameAsRead } from '../../core/content-places.js';
 import { firstOnes, sayNotUsed } from '../../core/first-stands.js';
-import { settingAt } from '../lib/config-helpers.js';
+import { settingFrom } from '../lib/config-helpers.js';
 
 
 // C1 (#436): the citation-style vocabulary + default now live in lib/citation-styles.js — one
@@ -528,7 +528,8 @@ export function buildCitationIndex(tree, file, options = {}) {
       mergedCite = new Cite([]); // the index is still set: unset means "none declared" (#539)
       incomplete = true;
     }
-    const configured = settingAt(file, 'citation-style');
+    // Where the style came from, too: a file it names is read from the folder of the file it is written in.
+    const { value: configured, from: styleFrom } = settingFrom(file, 'citation-style');
     // C1 (#436, #492): a style is one citation-js has (lib/citation-styles.js asks its register). A name it does not
     // have would make citation-js throw (since 0.8; before, it rendered the default with no word); it is warned through
     // the seam like every warned-default
@@ -539,7 +540,7 @@ export function buildCitationIndex(tree, file, options = {}) {
     // What keeps it from giving a style is said once, by its path, and the default applies.
     let styleForm = null;   // a style file's form, as citeproc read it (the LaTeX export follows it)
     const styleOfFile = (path) => {
-      const got = readNamedFile(path, { file, loaded, assetsDir, projectDir, role: settingFileRole('citation-style') });
+      const got = readNamedFile(path, { file, loaded, assetsDir, projectDir, role: settingFileRole('citation-style'), from: styleFrom });
       const added = typeof got.content === 'string' ? addStyleFile(got.content) : null;
       const why = got.missing ? unreachedReason(got)
         : got.error != null ? `the file could not be read: ${got.error}`

@@ -298,6 +298,7 @@ a new warning, or after which a script that calls the package must change.
 
 ### Citations and references
 
+- A CSL file that a website's main file names, `<config citation-style=house.csl />`, is the one beside the main file, on every page, a page in a folder of its own too. In 0.5.1, each page looked for it in its own folder, and a page in a folder showed the default style, with a warning that the file was not found.
 - Enscribe shows a list of references only where you write `<bibliography />`, and it warns a document that cites works but has no list: the warning says where to write it, and, with a numbered style such as vancouver, that a citation's number names nothing without the list. In 0.5.1, such a document got a list at its end.
 - A list holds only the works the document cites; `<bibliography references-from=library />` lists every work of the library. In 0.5.1, the list held every work in the bibliography file.
 - A list of references has a heading only when you give it a title: `<bibliography | References>`, or `<bibliography -listed | References>` to keep it out of the contents; `<bibliography>Cited Works</bibliography>` gives a title too. The title is a heading, with no number unless the list carries `+numbered`; in eHTML it is the list's `<emd-title>`. In 0.5.1, every list showed "References"; `<config bibliography-heading=… />` is gone, and a document that sets it is told what to write.
@@ -624,6 +625,7 @@ a new warning, or after which a script that calls the package must change.
 - A website page's tab is `siteTab(pageTabName(title, page), siteTitle, home)`, exported from `@enscribejs/enscribe`, the rule the built site and the live site share; `NOT_FOUND_TAB`, exported too, is the live "page not found" view's tab.
 - `buildEnscribePipeline` takes the run's settings as `settings`, by their `<config>` names; the options `theme`, `notePosition` and `strictMode` are gone, and so is `readPage`'s `strictMode`, which the page's reading now asks the pipeline for. `settingAt` asks the run's settings (`ENSCRIBE_RUN_SETTINGS`) first; `readRunSettings` (`…/interpreter/lib/config-helpers`) reads them, and `runStrictMode` (`…/interpreter/lib/strict-mode`) gives a pipeline's strict mode. The message `theme:unknown` is gone: an unknown theme given to the run is said as `settings:not-used`.
 - In a minipage's run, `settingAt` asks the box's settings (`ENSCRIBE_BOX_SETTINGS`: its tag's own numbering settings over its document's) after the box's own words' and before a website's; `readBoxSettings` (`…/interpreter/lib/config-helpers`) reads a minipage's tag.
+- `settingFrom(file, key)` (`…/interpreter/lib/config-helpers`) gives a setting's value and the place it came from; `readNamedFile` takes that place as `from`, and reads a name a website's main file gives from the project's top.
 
 ## 0.5.1 — 2026-12-15
 

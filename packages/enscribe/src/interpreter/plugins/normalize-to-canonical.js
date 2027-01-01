@@ -1163,7 +1163,25 @@ const holdsTitle = (nodes) => (nodes ?? []).some((c) => isEnscribeTag(c, 'title'
 const namesIn = (nodes) => (nodes ?? []).filter((c) => isEnscribeTag(c, 'name')).length;
 const flagsStatement = (node) => Array.isArray(node.content)
   && (holdsTitle(node.content) || node.content.some((c) => c?.type === 'paragraph' && holdsTitle(c.children)) || namesIn(node.content) > 1);
+// A one-line body's name (comment 3 of #958; reply 36-24, group C): `<theorem | <name | Bound> Body.>` holds its `<name>`
+// at the start of its paragraph, where the long form holds it as a child. It is the statement's name all the same, as
+// the rule of one takes the first of a thing allowed once: it is taken out of the paragraph and stands as the long
+// form's does, and the words after it stay the body.
+const firstWordOf = (children) => (children ?? []).find((c) => !(c?.type === 'text' && c.value.trim() === ''));
+const namedInItsLine = (node) => Array.isArray(node.content) && namesIn(node.content) === 0
+  && node.content[0]?.type === 'paragraph' && isEnscribeTag(firstWordOf(node.content[0].children), 'name');
+function nameOutOfItsLine(node) {
+  const [paragraph, ...rest] = node.content;
+  const at = paragraph.children.indexOf(firstWordOf(paragraph.children));
+  const name = paragraph.children[at];
+  const after = paragraph.children.slice(at + 1);
+  if (after[0]?.type === 'text') after[0] = { ...after[0], value: after[0].value.replace(/^[ \t]+/, '') };
+  const words = after.filter((c) => !(c?.type === 'text' && c.value === ''));
+  node.content = [name, ...(words.length ? [{ ...paragraph, children: words }] : []), ...rest];
+}
 function flagStatement(node, file) {
+  if (namedInItsLine(node)) nameOutOfItsLine(node);
+  if (!flagsStatement(node)) return node;
   const flag = (child, error, rule, source) => {
     file?.message?.(`<${node.tagname}>: ${error}.`, node, rule);
     const mark = { type: 'enscribeTagError', source, error, warnedAs: rule };
@@ -1608,7 +1626,7 @@ const NORMALIZATIONS = [
   // A statement's name is its `<name>` (#850): a `<title>` written inside one, or a second name, is not its name.
   // Flagged on both channels, as a second caption is (`frameable:two-captions`), and its words stay in the statement.
   {
-    predicate: (node) => isEnscribeTag(node) && isStatement(node.tagname) && flagsStatement(node),
+    predicate: (node) => isEnscribeTag(node) && isStatement(node.tagname) && (flagsStatement(node) || namedInItsLine(node)),
     normalize: (node, file) => flagStatement(node, file),
   },
   // A chapter, a part or a section written closed around its text: its closing tag is ignored (#572, #621). One node

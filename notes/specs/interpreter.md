@@ -534,7 +534,13 @@ the website's main file's settings, `enscribeSiteSettings`), a setting that hold
 for the whole website only (`sitewide` in `config-options-doc.js`: `sidebar`,
 `repo`, `editable`, `theme-variant`) is not put in the map, and the run warning
 `config:website-setting` says at its tag that the website's main file sets it
-(`master-document.md`, "A website's settings reach its pages").
+(`master-document.md`, "A website's settings reach its pages"). A setting of
+another kind of document, by its `scope` in `config-options-doc.js`, is not put in
+the map either, and the run warning `config:other-kind` says so at its tag: a book's
+in an article ("`chapter-nav` is a setting of a book, and this document is an
+article: it is not used."), a website's in a document that is neither a website's
+main file nor one of its pages (Q8, 31 December: "Yes"; `principles.md`, principle 2).
+A website's main file may give a book's setting, which reaches its book pages.
 
 **What it does not do:** It does not modify the tree. Config nodes remain in
 the tree (they will be collected into article-back by the structuring plugin,

@@ -1019,4 +1019,21 @@ export function run() {
 
   // A setting in one form below the gate (cause 6 of review 4): every retired spelling is read by one reader, whose
   // cases are in lib/retired-spellings.test.js.
+
+  // A statement named in a one-line body (comment 3 of #958; reply 36-24, group C): its leading `<name>` is its name, as
+  // the long form's child is; the words after it are its body. Rendered, since the gate runs in the rendering stage,
+  // after a tag's words are read.
+  {
+    const proc = buildEnscribePipeline({ documentFontsCss: 'skip', katexCss: 'skip', hoverPreviewMode: 'skip', dslMode: 'skip' });
+    const body = (src) => { const html = String(proc.processSync(`<meta type=article>\n<title | T>\n</meta>\n\n${src}\n`)); return html.slice(html.indexOf('<article-body>')); };
+    const oneLine = body('<theorem #thm:n | <name | Bound> Body words.>');
+    const long = body('<theorem #thm:n>\n<name | Bound>\nBody words.\n</theorem>');
+    assert.match(oneLine, /Theorem 1 \(<theorem-name>Bound<\/theorem-name>\)\.<\/theorem-label>\s*<p>Body words\.<\/p>/, `named, then its body: ${oneLine.slice(0, 300)}`);
+    assert.equal(oneLine, long, 'the one-line form renders as the long form does');
+    const alone = body('<lemma | <name | Alone>>');
+    assert.ok(alone.includes('Lemma (<lemma-name>Alone</lemma-name>).</lemma-label>') && !/<p>\s*<\/p>/.test(alone), `a name with no words after it leaves no empty paragraph: ${alone.slice(0, 300)}`);
+    const inSentence = body('<theorem | Body <name | Late> words.>');
+    assert.ok(!inSentence.includes('<theorem-name>'), `a <name> within the words is not its name: ${inSentence.slice(0, 300)}`);
+    console.log('PASS: normalize-to-canonical: a statement named in a one-line body takes that name, as the long form does');
+  }
 }

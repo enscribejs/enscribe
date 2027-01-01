@@ -293,6 +293,25 @@ function exitEnscribeTag(token) {
   // `source` (an error writes back as typed) and, as `content`, what followed the opener, with the
   // point where that began: the always-render recovery reads it again as document flow
   // (plugins/recover-unclosed-tags.js).
+  // An opener whose settings reached the end of their paragraph before its `>` (#1152; reply 104 to session 41): it is
+  // left open, with the page warning at its `<` and its name, and a blank line ended it, so the recovery reads the
+  // paragraph's lines again from its top-level block with that opener marked, as the document reads them without it
+  // (recover-unclosed-tags.js, `readAgainFromBlock`; shorthand-syntax.md, "An opener whose closer never comes").
+  if (token._enscribeUnclosed && !token._enscribeContentStart && typeof token._enscribeName === 'string') {
+    const record = recordOf(pieces)
+    const opener = source.slice(0, 1 + token._enscribeName.length)
+    node.type = 'enscribeTagError'
+    node.source = source
+    node.form = 'short'
+    node.opener = opener
+    node.content = source.slice(opener.length)
+    node.contentPlaces = placesFrom(record, opener.length)
+    node.error = 'tag has no closing `>`'
+    if (token._enscribeEndsAtBlankLine) node.endsAtBlankLine = true
+    this.exit(token)
+    return
+  }
+
   if (token._enscribeUnclosed && token._enscribeContentStart) {
     const record = recordOf(pieces)
     const opener = source.slice(0, indexAt(record, token._enscribeContentStart))

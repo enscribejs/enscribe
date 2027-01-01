@@ -507,9 +507,10 @@ function byPlace(places, blocks = new Set()) {
   };
 }
 
-/** The opener as typed: Markdown's `$$`, or a formula tag's opening tag. */
+/** The opener as typed: a formula tag's opening tag, or the `<` and name of an opener whose settings a blank line
+ * ended (#1152), which the error names; else Markdown's `$$`. */
 function openerOf(error) {
-  return error.form === 'short' ? '$$' : error.opener;
+  return typeof error.opener === 'string' ? error.opener : '$$';
 }
 
 /** The unclosed errors in `node`, in document order, that a blank line ended and that stand in a paragraph. */

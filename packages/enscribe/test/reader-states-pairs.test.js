@@ -283,9 +283,16 @@ export function run() {
   boxHolds('a fence that begins on a <li> line is code',
     '<aside #box:outer>\n<list>\n<li> ~~~\n<aside>\n~~~\n<li> Two.\n</list>\nOuter.\n</aside>\n\nAfter.\n',
     'box:outer', ['Two.', 'Outer.'], ['After.']);
-  boxHolds('a line that begins with the name and no > is words',
-    '<aside #box:outer>\n<aside of the road, a sign\nmore words\n</aside>\n\nAfter.\n',
-    'box:outer', ['more words'], ['After.']);
+  // A line that begins with the name and no `>` is an opener whose settings reach the end of their paragraph: it is left
+  // open, with its page warning at `<aside`, and its lines are read as the document reads them without it (#1152; reply
+  // 104 to session 41). The box still holds them, and the words after the box stand after it.
+  check('a line that begins with the name and no > is an opener left open; the box holds its lines', () => {
+    const r = read('<aside #box:outer>\n<aside of the road, a sign\nmore words\n</aside>\n\nAfter.\n');
+    assert.match(r.html, /\?\?tag: (&#x3C;|<)aside — tag has no closing `>`\?\?/, 'the opener is flagged where it opens');
+    const outer = box(r.tree, 'box:outer');
+    assert.ok(isInside(holding(r.tree, 'more words'), outer), 'the box holds its lines');
+    assert.ok(!isInside(holding(r.tree, 'After.'), outer), 'the words after it stand after the box');
+  });
   boxHolds('indented code in a box that shows an opening is code',
     '<minipage #mp:outer>\nAn example:\n\n    <minipage>\n    words\n\nOuter.\n</minipage>\n\nAfter.\n',
     'mp:outer', ['An example:', 'Outer.'], ['After.']);

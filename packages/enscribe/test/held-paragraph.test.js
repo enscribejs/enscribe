@@ -83,12 +83,32 @@ const L = (...lines) => lines.join('\n') + '\n';
     [L('Closed <b | one> here.', '# A heading'), ['paragraph', 'heading']],
     [L('A line.', '<aside | x>'), ['paragraph', 'enscribeTag']],       // a whole-line tag still interrupts
     [L('A line.', '<!-- hidden -->'), ['paragraph', 'html']],          // not an Enscribe opener
-    [L('If x<y then', '> a quote'), ['paragraph', 'blockquote']],      // an attribute section is not content
-    [L('Text <figure src=a', '> a quote'), ['paragraph', 'blockquote']],
   ]) {
     assert.deepEqual(types(parse(src)), want, `${JSON.stringify(src)}`);
   }
-  console.log('PASS: with no tag open, the paragraph ends where Markdown\'s does; an attribute section holds nothing');
+  console.log('PASS: with no tag open, the paragraph ends where Markdown\'s does');
+}
+
+// ─── An opener holds its lines from its `<` (#1152) ─────────────────────────────────────
+// A tag is open from its `<` to its closer, in its settings as in its text (reply 104 to session 41; shorthand-syntax.md,
+// "A tag holds its paragraph open"). A line that begins with the opener's `>` closes it, and starts no quotation; a blank
+// line ends the settings. An opener whose settings reach the paragraph's end is left open: its page warning, and the
+// lines read again as the document reads them without it.
+{
+  for (const [src, want] of [
+    [L('If x<y then', '> a quote'), ['paragraph']],                    // the `>` closes the opener
+    [L('Text <figure src=a', '> a quote'), ['paragraph']],
+    [L('Text <b', '   .wide', '> text</b> end.'), ['paragraph']],     // #1144's first row
+    [L('If x<y then', '- an item'), ['paragraph']],                    // held, then read again (below)
+    [L('Text <b .wide', '', '> a quote'), ['paragraph', 'blockquote']], // a blank line ends the settings
+  ]) {
+    assert.deepEqual(types(parse(src)), want, `${JSON.stringify(src)}`);
+  }
+  assert.equal(body(L('Text <b', '   .wide', '> text</b> end.')), '<p>Text <b class="wide">text</b> end.</p>', 'the bold, whole');
+  // No `>` before the paragraph's end: the page warning at `<y`, and the list as the document reads it.
+  assert.match(body(L('If x<y then', '- an item', '- another')), /^<p>If x<tag-error>[^]*<\/tag-error> then<\/p> <ul> <li>an item<\/li> <li>another<\/li> <\/ul>$/, 'the list comes back');
+  assert.match(body(L('If x<y then', '- an item', '', 'Then <b | bold> text.')), /<\/ul> <p>Then <b>bold<\/b> text\.<\/p>$/, 'a blank line bounds what the opener takes');
+  console.log('PASS: an opener holds its lines from its `<`; a blank line ends its settings; left open, its lines are read again');
 }
 
 // ─── A line that begins with an Enscribe opener is never Markdown's HTML block ──────────
@@ -284,8 +304,12 @@ const L = (...lines) => lines.join('\n') + '\n';
   assert.deepEqual(types(parse(L('| A | <b | B |', '|---|---|', '| 1 | 2 |'))), ['paragraph'], 'a head row whose cells do not match its delimiter row is no table, as in Markdown');
   assert.deepEqual(types(parse(L('| T<Tc | phase |', '|---|---|', '| 1 | solid |'))), ['table'], 'a comparison in a head cell: a table');
   assert.deepEqual(types(parse(L('Plain line.', '| T<Tc | phase |', '|---|---|', '| 1 | solid |'))), ['paragraph', 'table'], '…after a paragraph line too');
-  assert.deepEqual(types(parse(L('See the counts for n<m', '| n | m |', '|---|---|', '| 1 | 2 |', '', 'After.'))), ['paragraph', 'table', 'paragraph'],
-    'an attribute section at a line end holds nothing: the table after it is a table');
+  // `n<m` at a line's end opens a tag whose settings hold their lines (#1152): the next line's `|` begins its text, so the
+  // paragraph holds the table's lines; with no `>` after them the tag is left open, and the recovery reads its text
+  // again as the document would: the page warning at `<m`, then the table (reply 104 to session 41).
+  const counts = L('See the counts for n<m', '| n | m |', '|---|---|', '| 1 | 2 |', '', 'After.');
+  assert.deepEqual(types(parse(counts)), ['paragraph'], 'an opener at a line end holds the lines after it');
+  assert.match(body(counts), /<tag-error>[^]*<\/tag-error><\/p> <table>[^]*<\/table> <p>After\.<\/p>$/, 'the page: the warning, then the table');
   // A head row that begins with a tag is asked of the table too, as in Markdown.
   assert.deepEqual(types(parse(L('<b>Name</b> | Value', '--- | ---', 'x | 1'))), ['table'], 'a head row that begins with a tag: a table');
   assert.deepEqual(types(parse(L('<$x$> | y', '--- | ---', 'a | b'))), ['table'], '…a sigil');

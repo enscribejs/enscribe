@@ -81,7 +81,8 @@ export async function run() {
     ['Markdown\'s display math is math, whatever its lines begin with; its marks are its two `$$` (#1011)', '$$\nf(x) = a_{0}\n+ a_{1} x\n<b | c>\n$$', ['$$', '$$']],
     ['a \\| in an opening is one with its backslash', '<aside title=a\\|b>\nx\n</aside>', ['<aside title=a\\|b>', '</aside>']],
     ['and the bar is the next one', '<fig alt=a\\|b | caption>', ['<fig alt=a\\|b |', '>']],
-    ['in a table\'s cell a | ends the cell, so no tag', '| a | b |\n|---|---|\n| <b | bold> | y |', []],
+    // The cell ends in the tag's settings: an opener left open, whose opening is marked, as any opener left open (#1152).
+    ['in a table\'s cell a | ends the cell, so the tag is left open', '| a | b |\n|---|---|\n| <b | bold> | y |', ['<b']],
     ['in a table\'s cell \\| is the bar', '| a | b |\n|---|---|\n| <b \\| bold> | y |', ['<b \\|', '>']],
     ['a backtick in an opening is a word of it', '<fig caption=`x` | y>', ['<fig caption=`x` |', '>']],
     // An HTML block left open is refused, so the rest reads (shorthand-syntax.md, "An HTML opener left open"; reply 74).

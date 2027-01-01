@@ -58,7 +58,9 @@ export async function run() {
     {
       const file = process(write('| x<note | cell footnote> |', '| H |\n|---|\n'));
       const out = String(file);
-      assert.deepStrictEqual(tds(out), ['x&#x3C;note', 'cell footnote>'],
+      // The first cell ends in the tag's settings, before its `>`: the opener is left open there, with its page warning
+      // at `<note` (#1152; reply 104 to session 41), and its characters are kept.
+      assert.deepStrictEqual(tds(out), ['x<tag-error>??tag: &#x3C;note — tag has no closing `>`??</tag-error>', 'cell footnote>'],
         `${spelling}: the tag's unescaped pipe splits the row into two cells, and both are rendered (nothing is dropped)`);
       assert.ok(!/noteref|data-note-id/.test(out), `${spelling}: no footnote: the tag was cut in two`);
       assert.deepStrictEqual(flagRows(out), ['⚠ row 2 has 2 cells; the header (row 1) has 1 — an unescaped | in a cell is a column boundary'],

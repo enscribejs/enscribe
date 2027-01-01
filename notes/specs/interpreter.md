@@ -284,6 +284,15 @@ diagnostic and **still renders** — validation never mutates the tree or aborts
 See `notes/specs/format-words.md` §"The accept-set lives in the host" for the
 mechanism and why `<data>` is excluded.
 
+**A setting a tag does not know:** in the same observe-only walk, every tag of the
+vocabulary (but `<config>` and the structured tags, which say it where their settings
+are read, and drop it) is checked against its entry's settings, switches and the names
+of its words (`enscribe_attributes`: `kwargs`, `booleans`, `positional[].name`). Each
+one it does not list gets a run warning at the tag, in the words `<config>` uses
+(`<fig> received unknown kwarg 'widht'. Accepted <fig> kwargs: …`; kind
+`normalize-to-canonical:unknown-<tag>-kwarg`), and stays where it is (`principles.md`,
+"A bad setting is warned about only"; reply 40-117).
+
 **Delegated-parser mapping:**
 
 | input node type | from | replacement |

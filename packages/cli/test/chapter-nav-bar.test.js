@@ -40,6 +40,12 @@ export async function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-chapter-nav-bar-'));
   let browser = null;
   try {
+    // A part that holds chapters (#684), as LaTeX's \part does.
+    const PARTED = '<meta type=book>\n<title | Field book>\n</meta>\n\n<chapter #ch:wells | Wells>\n\nThe wells rise in spring.\n\n'
+      + '<part #pt:weather | Weather>\n\nWords of the part.\n\n<chapter #ch:rain | Rain>\n\nRain falls in autumn.\n\n<chapter #ch:sand | Sand>\n\nSand dries in summer.\n';
+    writeFileSync(join(dir, 'parted.emd'), PARTED);
+    const parted = spawnSync(process.execPath, [CLI, 'build', 'parted.emd', '--single-page', '-o', 'parted.html'], { encoding: 'utf8', cwd: dir });
+    assert.equal(parted.status, 0, parted.stderr);
     for (const [name, config, words] of [['book', '', []], ['scroll', '', ['--one-chapter-at-a-time=false']], ['quiet', 'page-navigation=false ', []], ['bare', 'chapter-nav=false page-navigation=false ', []]]) {
       writeFileSync(join(dir, `${name}.emd`), BOOK(config));
       const r = spawnSync(process.execPath, [CLI, 'build', `${name}.emd`, '--single-page', ...words, '-o', `${name}.html`],
@@ -105,6 +111,17 @@ export async function run_tests() {
     await off.setViewport({ width: 1280, height: 900 });
     await off.goto(pathToFileURL(join(dir, 'book.html')).href);
     assert.deepEqual((await off.eval(shown)).chapter, ['sec:wells', 'sec:rain', 'sec:sand'], 'with scripts off the book is one scroll');
+    // A part that holds the shown chapter stays, its own words hidden: its heading is not drawn, and takes no room above
+    // the chapter; printing prints the part's words and every chapter.
+    const inPart = await at('parted', 'ch:rain');
+    const part = () => ({
+      chapters: [...document.querySelectorAll('book-part')].filter((p) => p.checkVisibility() && p.getBoundingClientRect().height > 0).map((p) => p.id),
+      heading: !!document.querySelector('#pt\\:weather h2')?.checkVisibility(),
+      words: [...document.querySelectorAll('#pt\\:weather > p')].some((p) => p.checkVisibility()),
+    });
+    assert.deepEqual(await inPart.eval(part), { chapters: ['pt:weather', 'ch:rain'], heading: false, words: false }, 'a part around the shown chapter: its own heading and words hidden');
+    await inPart.emulatePrint(true);
+    assert.deepEqual(await inPart.eval(part), { chapters: ['ch:wells', 'pt:weather', 'ch:rain', 'ch:sand'], heading: true, words: true }, 'printing prints the part\'s words and every chapter');
     // -one-chapter-at-a-time: one scroll, with no "Show whole book".
     const scroll = await (await at('scroll', '')).eval(shown);
     assert.deepEqual([scroll.chapter, scroll.whole, scroll.arrows], [['sec:wells', 'sec:rain', 'sec:sand'], [], []], `--one-chapter-at-a-time=false gives one scroll, with no arrows: ${JSON.stringify(scroll)}`);

@@ -125,7 +125,7 @@ export function notReadWords(why, name, places) {
     // A tag barred from its own kind that takes a label is referred to by one (reply 89 to session 41: a note that
     // refers to another note writes a cross-reference to it).
     const refers = places?.entry(readsAs(why.holder)) === why.tag && places.takesLabel(why.tag)
-      ? ` To refer to another ${why.tag}, give that ${why.tag} a label and write <xref @label>.`
+      ? ` To refer to another ${why.tag}, give that ${why.tag} an id and write <xref @id>.`
       : ''
     return `${name} — not read ${where}, which may not hold it; shown as typed.${refers}`
   }

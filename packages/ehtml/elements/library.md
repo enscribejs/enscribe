@@ -242,10 +242,10 @@ same sentence is a build warning. That flag also counts the document's citations
 cannot resolve against the unloaded library, so an author whose every `<cite>` shows a
 `??cite: …??` marker finds the true cause (placement, not keys) from the rendered page
 alone. One inside a tag that does not hold it (a `<config>`, a `<meta>`, a box) is not
-read as a tag at all: the reader shows it as typed, and its warning says that a
+read as a tag at all: the reader shows it as typed, and its run warning says that a
 `<library>` stands only in a `<data>` (`notes/specs/shorthand-syntax.md`, "What each
 place reads"). A `<config>` and a `<meta>` show none of their words, so there the
-warning alone says it.
+run warning alone says it.
 
 A `<library>` inside a **`<minipage>`** is likewise prohibited — in `<data>` or bare
 (#411, following LaTeX, which has one global cite-key namespace and no box-local

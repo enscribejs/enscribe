@@ -631,8 +631,8 @@ export function gfmTableToParsedCellsTag(node, file, run) {
  * Read a string of Markdown pipe rows with the Markdown library, into the blocks it finds
  * (for well-formed rows: one remark-gfm `table`, exactly as a bare table arrives at the gate).
  *
- * The parser is the document's own inner parser — the processor `remarkRecursiveContent`
- * re-parses every tag's content with — handed to the gate as its `processor` option. No
+ * The parser is the document's own inner parser — the processor `remarkRecursiveContent` reads
+ * a string of words with (a setting that is content) — handed to the gate as its `processor` option. No
  * parser chain is assembled here: one of the gate's own would be one more to keep in step.
  * The library keeps each cell's words, and the one cell reader the pipeline hands the gate
  * (`readCellWords`) reads them and the tags in them, as the reading does a bare table's at
@@ -2224,7 +2224,7 @@ function promoteThenNormalize(node, file, run) {
 /**
  * @param {object} [options]
  * @param {import('unified').Processor} [options.processor] The document's inner parser: the
- *   processor `remarkRecursiveContent` re-parses tag content with (with the Markdown register
+ *   processor `remarkRecursiveContent` reads a string of words with (with the Markdown register
  *   on). The gate reads a tagged Markdown table's rows with it (#478). Every assembly of the
  *   pipeline passes it; a gate built without it throws when it meets a `<table md>`.
  */

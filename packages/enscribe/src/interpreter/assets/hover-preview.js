@@ -97,6 +97,26 @@
     return clone.outerHTML;
   }
 
+  // The widest a preview may be, in pixels, by what it shows: a box over the text no wider than about one line of
+  // reading text (45 to 75 characters, the measure typographers give a line) where it holds words that wrap (a note, a
+  // citation's reference, a figure's caption), and wider where what it holds does not wrap (a displayed formula, a
+  // table). The values were set by eye against the default theme's body size.
+  var PREVIEW_WIDTH = {
+    note: 400,       // a note's words
+    citation: 500,   // a citation's reference
+    target: 420,     // what a cross-reference leads to: a heading, a figure's caption, a statement
+    formula: 500,    // a displayed formula, which does not wrap
+    table: 600,      // a table, whose columns do not wrap
+  };
+
+  /** The widest a cross-reference's preview may be, by what it leads to (PREVIEW_WIDTH): on this page or another. */
+  function targetWidth(targetEl) {
+    var t = targetEl.tagName.toLowerCase();
+    if (t === 'display-math') return PREVIEW_WIDTH.formula;
+    if (t === 'table') return PREVIEW_WIDTH.table;
+    return PREVIEW_WIDTH.target;
+  }
+
   /**
    * Attach a Tippy tooltip to a note marker <sup> element.
    *
@@ -113,7 +133,7 @@
       interactive: true,
       placement: 'top',
       theme: 'light-border',
-      maxWidth: 400,
+      maxWidth: PREVIEW_WIDTH.note,
       appendTo: document.body,
     });
   }
@@ -136,12 +156,7 @@
     if (!targetEl) return;
     var content = getXrefTargetContent(targetEl);
     if (!content) return;
-    var maxWidth = (function() {
-      var t = targetEl.tagName.toLowerCase();
-      if (t === 'display-math') return 500;
-      if (t === 'table') return 600;
-      return 420;
-    })();
+    var maxWidth = targetWidth(targetEl);
     tippy(linkEl, {
       content: content,
       onShow: function (tip) { tip.setContent(getXrefTargetContent(targetEl)); },
@@ -209,8 +224,7 @@
         placeOnPage(url).then(function (el) {
           var content = el ? getXrefTargetContent(el) : '';
           if (!content) return;
-          var t = el.tagName.toLowerCase();
-          instance.setProps({ maxWidth: t === 'display-math' ? 500 : t === 'table' ? 600 : 420 });
+          instance.setProps({ maxWidth: targetWidth(el) });
           instance.setContent(content);
           if (there) instance.show();
         }).catch(function () { /* no preview: the reference stays a link */ });
@@ -220,7 +234,7 @@
       interactive: false,
       placement: 'top',
       theme: 'light-border',
-      maxWidth: 420,
+      maxWidth: PREVIEW_WIDTH.target,
       appendTo: document.body,
     });
   }
@@ -291,7 +305,7 @@
       interactive: true,
       placement: 'top',
       theme: 'light-border',
-      maxWidth: 500,
+      maxWidth: PREVIEW_WIDTH.citation,
       appendTo: document.body,
     });
   }

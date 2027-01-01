@@ -102,14 +102,14 @@ so the wiring is visible in one place. The **fractional
 step numbers** — `1.5` (`enscribeNormalizeToCanonical`), and likewise `0c`
 (`resolveStrictMode`), `2.5` (`enscribeBookStructuring`), `4.5`
 (`enscribeHeadingLevels`), `5.5` (`enscribeTableCellParse`), and `5.6`
-(`enscribeHtmlTableCells`) — mark plugins inserted *between* the
+(the raw-HTML grid's stamp, `stampHtmlTable`, which rides 5.5's walk) — mark plugins inserted *between* the
 originally-numbered steps, so the existing integer step-2 through step-12
 references throughout §3 stay unchanged. `enscribeNormalizeToCanonical`'s `1.5`
 matches the inline `1.5.` comment in the source
 ([src/index.js](../../packages/enscribe/src/interpreter/index.js)). Of the
 inserted plugins, book-structuring has its own detail in §3.3.5, a list's one shape (made at the gate)
 in `notes/specs/lists.md`, strict-mode in `notes/specs/strict-mode.md`, and the
-opt-in table-cell passes `enscribeTableCellParse` / `enscribeHtmlTableCells`
+opt-in table-cell passes `enscribeTableCellParse` and its raw-HTML grid branch `stampHtmlTable`
 (#21/#105, #108) in §3.5.5 / §3.5.6.
 
 ### Tree-walking is centralized in shared single-pass walkers (design property)
@@ -598,6 +598,13 @@ content are renamed to `<article-title>` and `<article-subtitle>` in place
 level, its pipe content becomes `<article-title>` inside `<meta>`. If `<meta>`
 already has a `<title>` or `<article-title>`, that value wins and a warning
 is emitted; the pipe-supplied title is discarded.
+
+**Where a title is written.** "Title goes in `<meta>` and should be able to have whatever characters you want
+in it, math, etc." (Ariel, 31 December; reply 36-9; `principles.md`, principle 10). A title in `<meta>` holds
+a formula today: the heading shows it, and the tab shows its plain words. A title is also taken from after
+the bar of `<article | …>` (above; its tab shows the file's name, #1136) and from a `<title>` at a file's top
+level (`title.md`, "Semantic intent"). Whether each is a second spelling to take out, or a title the author
+wrote that the page must show (`principles.md`, principle 1), is not ruled yet.
 
 **Region classification:** Each root child is assigned to one of four buckets:
 
@@ -1154,7 +1161,9 @@ read.
 **Flags (always both channels).** Every flag `buildCitationIndex` raises goes through one
 local helper. The helper pushes the page block (`libraryError` → `__library-error`,
 injected at the top of the body) and makes a `file.message` with the same sentence, which
-`libraryErrorText` (`handlers/cite.js`) composes for both channels. The flags are:
+`libraryErrorText` (`handlers/cite.js`) composes for both channels. A key defined twice is
+said by the helper's second half alone: the later definition wins, and nothing on the page
+needs fixing. The flags are:
 
 | Case | Page sentence | Rule |
 |---|---|---|
@@ -1162,7 +1171,7 @@ injected at the top of the body) and makes a `file.message` with the same senten
 | some entries unread, some loaded | `library source "<src>": N entries could not be read and were skipped (lines …); M entries loaded` | `library:partial-load` |
 | an accepted format with no citation-js parser (`endnote-xml`) | `<library> format "<f>" is accepted but not yet supported …` | `library:unwired-format` |
 | a `<library>` outside a `<data>` block (in `<config>`/`<meta>`, or bare) | the #410 misplacement sentences | `library:misplaced` |
-| a citation key defined more than once (last-wins) | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
+| a citation key defined more than once (last-wins): said in the run only, with no page block (`principles.md`, "The same thing defined twice") | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
 | the merged entries cannot be built into one `Cite` | `could not merge the libraries' entries: <reason>` (the index is then set with no entries) | `library:load-failed` |
 
 The partial block carries `partial: true`, so that its sentence does not say "could not
@@ -1294,10 +1303,10 @@ written back. Both render channels read `_parsedCells`, so a parsed column parse
 
 ---
 
-### 3.5.6 enscribeHtmlTableCells
+### 3.5.6 The raw-HTML grid's stamp (`stampHtmlTable`)
 
 **Source:** `packages/enscribe/src/interpreter/plugins/html-table-cells.js`
-**Step:** 5.6 — immediately after §3.5.5.
+**Step:** 5.6 — the second branch of §3.5.5's one `table` walk (`table-cell-parse.js`); it is no plugin of its own.
 
 **What it does:** Re-resolves Enscribe inline inside a **no-format raw-HTML
 `<table>`** (the escape-hatch table) by parsing its HTML grid and stamping
@@ -1409,7 +1418,13 @@ another word for `margin`: the gate, and the reader of a document written in HTM
 (`lib/note-place.js`; cause 6 of review 4), so this step reads `position` alone. Where both names are given with two
 places, `placement` is followed, and the gate says so (`note:two-places`); a word that names no place is said by the name
 written (`note:invalid-placement`), and the note stands at the end. The place is read here and stored in
-`entry.data.placement` for use by `enscribeNotePlacement`. Valid values:
+`entry.data.placement` for use by `enscribeNotePlacement`.
+
+A note's place is spelled `position`, and the margin is spelled `margin` (Ariel, 31 December: `position`, not
+`placement`; `margin`, not `side`; reply 36-9; `principles.md`, principle 10). *Not yet:* `placement` and `side` are
+accepted as above, and where a note gives both names, `placement` is followed.
+
+Valid values:
 
 | Value | Class on `<note-list>` | `<li>` class |
 |-------|------------------------|--------------|
@@ -1485,9 +1500,9 @@ detection lives in the shared registry's `assign()` (one sink wired by
 notes, code, book-parts, and any future `assign` caller — gets the one policy
 with no per-plugin wiring). A page of a website does not yet: its read-through
 registry has no sink ([#927](https://github.com/enscribejs/enscribe/issues/927)).
-Registries that already carry their own **visible** collision flags exceed the warning
-floor and keep them: duplicate citation keys (library-load) and duplicate
-data-store ids (asset-load). The website site-registry merge (cross-page
+Duplicate citation keys (library-load) and duplicate data-store ids (asset-load) are
+said the same way, in the run only: the later definition wins, and the page carries no
+mark (`principles.md`, "The same thing defined twice"). The website site-registry merge (cross-page
 anchors) and pinned page slugs have their own collision story in the website
 assembly layer.
 
@@ -1668,8 +1683,10 @@ elements have `computedNumber` set and their colon-ids are in the label index.
 
 **Target id extraction:**
 
-- `node.atRefs[0]` (`<xref @eqn:newton>`). The gate writes the legacy `<xref target=eqn:newton>` as it; where both
-  are given with two places, the `@id` is followed and the gate says so (`normalize-to-canonical:xref-two-targets`).
+- `node.atRefs[0]` (`<xref @eqn:newton>`). What a cross-reference points to is written with `@` only (Ariel, 31
+  December: "@ form only"; reply 36-9; `principles.md`, principle 10). *Not yet:* the gate writes the legacy `<xref
+  target=eqn:newton>` as it; where both are given with two places, the `@id` is followed and the gate says so
+  (`normalize-to-canonical:xref-two-targets`).
 - None → `__xref-error` with `targetId: '(none)'` and a `file.message()` warning.
 
 **Resolution:** Calls `registry.findByLabel(targetId)`. Only colon-ids (ids
@@ -1688,7 +1705,7 @@ the entry's number:
 | Known prefix + numbered | `"equation 3"`, `"figure 1"`, etc. |
 | Unknown prefix + numbered | just `"3"` |
 | `format=number` + numbered | just the number, whatever the prefix: `"3"`, `"2.1"`, `"A"` |
-| Unnumbered target | its title (a section or book part), else no words: a blank link, its spoken name the kind's word (xref.md, "Labeled element that is not numbered"; Ariel, 2026-12-25, #843); the same under `format=number`, which also warns `xref:no-number` unless the reference has words of its own |
+| Unnumbered target | what it is called, where it has a name (a heading's or an exhibit's title, a statement's name, a glossary entry's term; #1123), else no words: a blank link, its spoken name the kind's word (xref.md, "Labeled element that is not numbered"; Ariel, 2026-12-25, #843); the same under `format=number`, which also warns `xref:no-number` unless the reference has words of its own |
 
 The built-in words are one dictionary, `DEFAULT_PREFIXES` in
 `core/xref-prefixes.js` (id prefix → word); the reference pages publish it
@@ -1928,8 +1945,10 @@ the list names where its works come from, and no position decides it:
   every work cited. A library the run could not read is no source: "references-from=@x names a library Enscribe could
   not read, so the list shows no work."
 - **`library`**: every work of every library, the cited ones first, as Pandoc's `nocite: "@*"` and LaTeX's
-  `\nocite{*}`; the list carries `data-bibliography-type="full"` on the page. `type=full` is its older spelling, which
-  the gate writes as `references-from=library` ("Accept standard spellings"); `type=cited-only` is written as the
+  `\nocite{*}`; the list carries `data-bibliography-type="full"` on the page. What a list holds is spelled
+  `references-from` only (Ariel, 31 December: `references-from`, not `type=full`; reply 36-9; `principles.md`,
+  principle 10). *Not yet:* `type=full`, its older spelling, is accepted, and the gate writes it as
+  `references-from=library`; `type=cited-only` is written as the
   default; `type=hybrid` is gone. Any other word of the older spelling (`type=hybrid`) gives every work cited, and
   the run says so (`bibliography:unknown-type`): "type=hybrid is not a kind of list Enscribe has, so the list holds
   every work cited. To list every work of the libraries, write references-from=library."
@@ -3089,7 +3108,7 @@ packages/enscribe/src/interpreter/
     section-nesting.js          enscribeSectionNesting
     library-load.js             buildCitationIndex; enscribeLibraryLoad (wrapper for external callers)
     table-cell-parse.js         enscribeTableCellParse (#21/#105; opt-in DATA-cell inline parse)
-    html-table-cells.js         enscribeHtmlTableCells (#108; raw-HTML table cell re-resolution)
+    html-table-cells.js         stampHtmlTable (#108; raw-HTML table cell re-resolution, run by table-cell-parse's walk)
     notes.js                    enscribeNotes (register-only)
     note-placement.js           enscribeNotePlacement
     numbering.js                enscribeNumbering

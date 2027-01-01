@@ -110,6 +110,30 @@ const SITES = [
     named: [{ file: 'long.emd', kind: 'page-name:cut',
       sentence: '"A long account of the spring count of pl…" is too long for a name: its page is named "a-long-account-of-the-spring-count-of-plovers-and-herons-and-egrets-along-the". To choose another name, give the page a <meta slug>.' }],
   },
+  // Step 3: what a link by name says (`linked`: each sentence the built site, the live site and the copy say once, with
+  // its kind, about the home page, where the links stand).
+  {
+    name: 'links to pages by their names',
+    files: {
+      'b.emd': page('B Title', 'A page named from its title.'),
+      'guide.emd': '<meta type=book>\n<title | A guide>\n</meta>\n\n<chapter | Part>\n\nSee <a nowhere-else | elsewhere>.\n',
+    },
+    nav: [['b.emd', 'B'], ['guide.emd', 'Guide']],
+    names: { 'home.emd': 'home', 'b.emd': 'b-title', 'guide.emd': 'a-guide' },
+    nowhere: ['nowhere'],
+    named: [],
+    linked: [
+      { kind: 'link:derived-name', sentence: 'the link to the page `home` names it by a name made from its title: a new title would change the name, and the link would go nowhere. To keep the name, give that page `<meta slug="home">`.' },
+      { kind: 'link:derived-name', sentence: 'the link to the page `b-title` names it by a name made from its title: a new title would change the name, and the link would go nowhere. To keep the name, give that page `<meta slug="b-title">`.' },
+      { kind: 'link:derived-name', sentence: 'the link to the page `a-guide` names it by a name made from its title: a new title would change the name, and the link would go nowhere. To keep the name, give that page `<meta slug="a-guide">`.' },
+      { kind: 'link:no-page', sentence: 'the link to the page `nowhere` goes nowhere: no page of the site has that name' },
+    ],
+    // A link in a book's chapter: the book's run says it when the chapter is written, on the built site, the live site
+    // shown at the chapter, and a one-file copy of the book's page shown at it.
+    bookLinked: { book: 'a-guide', file: 'guide.emd', chapter: 'part', kind: 'link:no-page',
+      sentence: 'the link to the page `nowhere-else` goes nowhere: no page of the site has that name' },
+    copies: [{ name: 'a-guide', file: 'guide.emd', chapters: ['part'], route: '?chapter=part' }],
+  },
   {
     // Its menu item has no label: the menu shows the page's name where a name is needed, its title (`shown`).
     name: 'a page whose title an included file writes',
@@ -122,6 +146,21 @@ const SITES = [
     shown: { 'inc.emd': 'Brought In' },
     nowhere: [],
     named: [],
+  },
+  // The words of a reference to another page (`xrefWords`, by its target): what its target is called, where it has a
+  // name and no number (#1123), else a blank link; the same as a reference on the target's own page says.
+  {
+    name: 'a reference to a titled exhibit on another page (#1123)',
+    files: {
+      'cups.emd': page('Cups', '<fig #fig:cup src="heron.png" title="The cup" -numbered | A cup of tea.>\n\n<fig #fig:plain src="heron.png" -numbered | Only a caption.>'),
+      'heron.png': Buffer.from(ONE_PIXEL_PNG, 'base64'),
+    },
+    nav: [['cups.emd', 'Cups']],
+    names: { 'home.emd': 'home', 'cups.emd': 'cups' },
+    nowhere: [],
+    named: [],
+    home: 'See <xref @fig:cup> and <xref @fig:plain>.',
+    xrefWords: { 'fig:cup': 'The cup', 'fig:plain': '\u00a0'.repeat(6) },
   },
   {
     name: 'a book kept in its own file whose chapter shares its name (#1125)',
@@ -215,25 +254,34 @@ const nameLinks = (doc, names, leadsTo) => Object.fromEntries(names.map((name) =
   const a = [...doc.querySelectorAll('a')].find((el) => el.textContent.trim() === `the name ${name}`);
   return [name, !a ? 'missing' : !a.getAttribute('href') || a.classList.contains('xref-error') ? null : leadsTo(a.getAttribute('href'))];
 }));
+/** The words of each cross-reference of a page, by its target, as written (a blank link's are no-break spaces). */
+const xrefWordsOf = (doc, targets) => Object.fromEntries(targets.map((t) => [t, doc.querySelector(`a[href$="#${t}"]`)?.textContent ?? null]));
 /** Where each cross-reference of a page leads, read by `leadsTo`. */
 const xrefLinks = (doc, targets, leadsTo) => Object.fromEntries(targets.map((t) => {
   const href = doc.querySelector(`a[href$="#${t}"]`)?.getAttribute('href');
   return [t, href ? leadsTo(href) : null];
 }));
 const liveLeadsTo = (href) => ({ page: routeOf(href).get('page'), chapter: routeOf(href).get('chapter'), hash: href.split('#')[1] ?? null });
-/** What a surface says of names: each line with a kind of `page-name`, and the file each is about (the command lists a
- *  message under its file's name; a page's console names it before ` — `). */
-function nameLines(said) {
+/** The lines a surface says with a kind of `source` (`page-name`, `link`), and the file each is about, without its line
+ *  (the command lists a message under its file's name, as `… taken page-name`; a page's console names it before ` — `,
+ *  as `[enscribe] b.emd:3:1 — … [page-name:taken]`). The command's summary, which counts each kind, is no such line. */
+function linesOfKind(said, source) {
   const out = [];
   let heading = null;
+  // The command's message line: its place, when it has one (`5:5-5:29`), its level, the words, the rule and the source.
+  const message = /^\s*(?:\d+:\d+(?:-\d+:\d+)?\s+)?(?:warning|error|info)\s/;
+  const ofKind = new RegExp(`\\[${source}:[a-z-]+\\]\\s*$`);
+  const ofSource = new RegExp(`\\s[a-z-]+\\s+${source}\\s*$`);
   for (const line of said.split('\n')) {
-    if (line && !/^\s/.test(line) && !line.startsWith('[enscribe]')) heading = line.trim();
-    if (!/page-name/.test(line) || /^\s*\d+ × /.test(line)) continue;
+    // A file's heading: a line at the margin that is no message line and no page's console line.
+    if (line && !/^\s/.test(line) && !message.test(line) && !line.startsWith('[enscribe]')) heading = line.trim();
+    if (!(ofKind.test(line) || (message.test(line) && ofSource.test(line))) || /^\s*\d+ × /.test(line)) continue;
     const live = line.match(/^\[enscribe\] (.*?) — /);
-    out.push({ line: line.trim(), file: live ? live[1] : heading });
+    out.push({ line: line.trim(), file: (live ? live[1] : heading)?.replace(/(?::\d+){1,2}(?:-\d+(?::\d+)?)?$/, '') });
   }
   return out;
 }
+const nameLines = (said) => linesOfKind(said, 'page-name');
 
 /** The pages a folder holds, by their paths in it. */
 const pagesIn = (dir) => { const out = []; (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html')) out.push(relative(dir, p)); } })(dir); return out.sort(); };
@@ -292,7 +340,9 @@ async function surfaces(site) {
   const names = [...Object.values(site.names ?? {}), ...(site.nowhere ?? [])];
   const targets = (site.xrefs ?? []).map((x) => x.target);
   const builtHome = new JSDOM(readFileSync(join(builtDir, 'index.html'), 'utf8')).window.document;
+  const worded = Object.keys(site.xrefWords ?? {});
   Object.assign(out['built index.html'], {
+    words: xrefWordsOf(builtHome, worded),
     names: nameLinks(builtHome, names, (href) => builtFileOf(href).file),
     // The file each menu entry leads to, by its words.
     menu: Object.fromEntries([...builtHome.querySelectorAll('.enscribe-site-header a[href]')].map((a) => [a.textContent.trim(), builtFileOf(a.getAttribute('href')).file])),
@@ -312,7 +362,7 @@ async function surfaces(site) {
       await mountLiveDocument('#root', source, { masterName: 'home.emd', files: json('enscribe-files'), site: json('enscribe-site') });
       const doc = dom.window.document;
       out.copy = { shows: footerShown(doc, copyPageOf, (src) => /^data:/.test(src)), said: said.join('\n'),
-        names: nameLinks(doc, names, (href) => publishedFileOf(href).file), xrefs: xrefLinks(doc, targets, publishedFileOf) };
+        names: nameLinks(doc, names, (href) => publishedFileOf(href).file), xrefs: xrefLinks(doc, targets, publishedFileOf), words: xrefWordsOf(doc, worded) };
     } finally { restore(); }
   }
 
@@ -321,10 +371,11 @@ async function surfaces(site) {
   for (const copy of site.copies ?? []) {
     const doc = new JSDOM(readFileSync(join(builtDir, copy.file.replace(/\.emd$/, '.one-file.html')), 'utf8')).window.document;
     const carried = (id) => { const el = doc.getElementById(id); return el ? JSON.parse(el.textContent) : undefined; };
-    const { dom, restore } = installDom(SITE_URL, () => null);
+    const { dom, said, restore } = installDom(`${SITE_URL}${copy.route ?? ''}`, () => null);
     try {
       await mountLiveDocument('#root', doc.getElementById('enscribe-source').content.textContent, { masterName: copy.file, files: carried('enscribe-files'), site: carried('enscribe-site') });
       out.copy.chapters[copy.name] = [...new Set([...dom.window.document.querySelectorAll('a[href*="chapter="]')].map((a) => routeOf(a.getAttribute('href')).get('chapter')))];
+      (out.copy.saidOf ??= {})[copy.name] = said.join('\n');
     } finally { restore(); }
   }
 
@@ -351,6 +402,7 @@ async function surfaces(site) {
       shows: footerShown(doc, livePageOf, holds),
       names: nameLinks(doc, names, (href) => routeOf(href).get('page')),
       xrefs: xrefLinks(doc, targets, liveLeadsTo),
+      words: xrefWordsOf(doc, worded),
       // The route of each menu entry, by its label.
       menu: Object.fromEntries([...doc.querySelectorAll('a[href^="?page="]')].map((a) => [a.textContent.trim(), a.getAttribute('href')])),
     }));
@@ -364,6 +416,8 @@ async function surfaces(site) {
       const route = `?page=${x.page}${x.chapter ? `&chapter=${x.chapter}` : ''}`;
       out.live.visits[`${route}#${t}`] = (await mountAt(route, (doc) => doc.getElementById(t) != null)).got;
     }
+    // A book's chapter shown: what the live site says then.
+    if (site.bookLinked) out.live.bookSaid = (await mountAt(`?page=${site.bookLinked.book}&chapter=${site.bookLinked.chapter}`, () => null)).said;
   }
   return out;
 }
@@ -467,6 +521,61 @@ const ASPECTS = [
         // The sentences of before, which named no page or another fix, are gone.
         for (const old of ['page slug collision', 'duplicate page slug', 'was normalized to', 'its title is too long for a name']) {
           if (said.includes(old)) faults.push(`${surface} still says "${old}"`);
+        }
+      }
+      return faults;
+    },
+  },
+  {
+    name: 'the words of a reference to another page',
+    check(site, got) {
+      const faults = [];
+      for (const [target, words] of Object.entries(site.xrefWords ?? {})) {
+        for (const [surface, seen] of [['built', got['built index.html'].words], ['copy', got.copy.words], ['live', got.live.words]]) {
+          if (seen?.[target] !== words) faults.push(`${surface}: <xref @${target}> says ${JSON.stringify(seen?.[target])}, not ${JSON.stringify(words)}`);
+        }
+      }
+      return faults;
+    },
+  },
+  {
+    name: 'what a link by name says',
+    check(site, got) {
+      if (!site.linked) return [];
+      const faults = [];
+      // The page's run says it, at the link: the built site, the live site and the copy each draw the home page; the live
+      // folder's build draws none.
+      for (const [surface, { said }] of Object.entries(got)) {
+        if (said === null) continue;
+        const speaks = surface.startsWith('built') || surface === 'live' || surface === 'copy';
+        const lines = linesOfKind(said, 'link');
+        for (const { sentence, kind } of speaks ? site.linked : []) {
+          const saying = lines.filter(({ line }) => line.includes(sentence));
+          if (saying.length !== 1) faults.push(`${surface} says ${saying.length} times, not once: ${sentence}`);
+          else if (!withKind(saying[0].line, kind)) faults.push(`${surface} says it with another kind than ${kind}: ${saying[0].line}`);
+          // A one-file copy's run has no path, so its console names no file for any message it says (#1133); the others
+          // name the home page's.
+          else if (surface === 'copy' ? saying[0].file !== undefined : !(saying[0].file === 'home.emd' || saying[0].file?.endsWith('/home.emd'))) faults.push(`${surface} says it of ${saying[0].file}, not of home.emd: ${saying[0].line}`);
+          // At the link's line: the command's line starts with it, a page's console line gives it after the file.
+          else if (surface !== 'copy' && !(/^\d+:\d+/.test(saying[0].line) || /^\[enscribe\] home\.emd:\d+/.test(saying[0].line))) faults.push(`${surface} says it at no line: ${saying[0].line}`);
+        }
+        // The built site writes every page, so it says the book chapter's sentence too (below).
+        const allowed = [...(speaks ? site.linked : []), ...(surface.startsWith('built') && site.bookLinked ? [site.bookLinked] : [])];
+        for (const { line } of lines) {
+          if (!allowed.some(({ sentence }) => line.includes(sentence))) faults.push(`${surface} says another thing of a link: ${line}`);
+        }
+        for (const old of ['DERIVED slug', 'no page has slug']) if (said.includes(old)) faults.push(`${surface} still says "${old}"`);
+      }
+      // A link in a book's chapter: said once, with its kind, by the built site (of the book's file), by the live site shown
+      // at the chapter, and by a one-file copy of the book's page shown at it.
+      if (site.bookLinked) {
+        const { sentence, kind, file, book } = site.bookLinked;
+        const builtSaid = Object.entries(got).find(([surface, { said }]) => surface.startsWith('built') && said !== null)[1].said;
+        for (const [surface, said] of [['built', builtSaid], ['live at the chapter', got.live.bookSaid], ['the copy of the book at the chapter', got.copy.saidOf?.[book] ?? '']]) {
+          const saying = linesOfKind(said, 'link').filter(({ line }) => line.includes(sentence));
+          if (saying.length !== 1) faults.push(`${surface} says ${saying.length} times, not once: ${sentence}`);
+          else if (!withKind(saying[0].line, kind)) faults.push(`${surface} says it with another kind than ${kind}: ${saying[0].line}`);
+          else if (surface === 'built' && !saying[0].file?.endsWith(`/${file}`)) faults.push(`${surface} says it of ${saying[0].file}, not of ${file}`);
         }
       }
       return faults;

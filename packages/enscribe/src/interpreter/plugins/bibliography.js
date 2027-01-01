@@ -29,6 +29,7 @@
 
 import { makeInternalMarker } from '../../core/tag.js';
 import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
+import { sayEmptyList } from '../lib/empty-list.js';
 import { plugins } from '../lib/citation-js.js';
 import { DEFAULT_CITATION_STYLE, citationFormOf, printsAuthorsAlone } from '../lib/citation-styles.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
@@ -75,21 +76,19 @@ function noListWords(file, style) {
 
 // ─── Internal node factory ────────────────────────────────────────────────────
 
-// #413 L7: the body of an empty list's placeholder — an AUTHORED <bibliography> that resolved no
-// citations shows this visible note where it stands, rather than being silently spliced out. No new CSS.
-const EMPTY_BIB_BODY = '<p><em>No citations resolved.</em></p>';
-
 /**
  * The list of references a marker becomes, an internal node the handler wraps in `<bibliography>`. `works` are
  * the keys of the registry that the list holds, in the order they are cited: the page's path formats them
- * (`bibBodyHtml`, a placeholder where there are none), and the JATS path reads their fields (`cslEntries`), so
- * both list the same works. `full` says on the page that the list holds every work (`data-bibliography-type`).
+ * (`bibBodyHtml`, empty where there are none: the handler shows the placeholder), and the JATS path reads their
+ * fields (`cslEntries`), so both list the same works. `full` says on the page that the list holds every work
+ * (`data-bibliography-type`).
  */
 function makeBibliographyNode({ cite, style, cslById }, works, { narrowed = false, full = false, copy = false, idOf, among = null, from = null } = {}) {
   return makeInternalMarker('__bibliography', {
     kwargs: {
       // No heading: a list has a heading only when its author writes one (reply 39-85; interpreter.md, "Placement").
-      bibBodyHtml: works.length ? formatBibliography(cite, style, works, idOf, among) : EMPTY_BIB_BODY,
+      // An empty list's placeholder is not written here: the handler asks lib/empty-list.js, as the list of notes does.
+      bibBodyHtml: works.length ? formatBibliography(cite, style, works, idOf, among) : '',
       cslEntries: works.map((key) => cslById.get(key)), // structured CSL-JSON entries (JATS path)
       ...(full ? { type: 'full' } : {}),
       // Where its works come from, as written (not the default): the page says it (`data-references-from`).
@@ -434,9 +433,7 @@ export function enscribeBibliography() {
     // has said so already.
     const listFor = ({ marker, citedHere, source }, copy) => {
       const written = marker?.kwargs?.['references-from'];
-      if (citedHere.length === 0 && !source.none) {
-        file?.message?.(`bibliography: ${source.place ? 'a list of a place' : 'an authored'} <bibliography> resolved no citations — it shows a placeholder where it stands`);
-      }
+      if (citedHere.length === 0 && !source.none) sayEmptyList(file, 'bibliography', marker, source.place ? 'a list of a place' : 'an authored');
       const ids = new Map();   // this list's entries: key → id
       const idOf = (key) => { const id = entryId(key); ids.set(key, id); return id; };
       const narrowed = !(source.anywhere || source.every);

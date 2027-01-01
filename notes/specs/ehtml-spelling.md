@@ -64,6 +64,12 @@ has no name.
 A shorthand alias has no name of its own. It is written with the name of the tag it stands for:
 `<figure>` is `<emd-fig>`, `<quote>` is `<blockquote>`, and `<math>` is `<emd-display-math>`.
 
+**A figure is written `<figure>`.** Ariel, 31 December: "`<fig>` is shorter to write. `<figure>` is more
+explicit. I think ultimately tab complete will make it not matter. So `<figure>`" (reply 36-9; `principles.md`,
+principle 10). A short name and the archival name it stands for, such as `<quote>` and `<blockquote>`, are not two
+spellings, and both stay. *Not yet:* the vocabulary's name for a figure is `fig` (`fig.md`), `<figure>` is an alias
+the gate writes as `fig`, and the specs and the docs write `<fig>`.
+
 **A book's parts.** Each kind of book part (the words of `type=` in `book-part.md`) has a name of its own
 in both forms: a chapter is `<emd-chapter>` in HTML and `<chapter>` in the shorthand, an appendix is
 `<emd-appendix>` and `<appendix>`, and so on for every kind. Enscribe reads `<emd-book-part type="chapter">`

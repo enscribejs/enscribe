@@ -47,8 +47,8 @@ Every frameable element carries the identical attribute set:
 
 - **`id`** — cross-reference target. Optional; always carried through.
   An `<xref @id>` elsewhere resolves to the element's number (or, for a
-  target that is not numbered, a blank link: xref.md, "Labeled element that is
-  not numbered"; #843).
+  target that is not numbered, its title where it has one, else a blank link:
+  xref.md, "Labeled element that is not numbered"; #843, #1123).
 - **`title`** — optional title rendered at the top of the element.
 - **`caption`** — optional caption rendered at the foot of the element, and above the rows of a
   table (HTML's `<caption>`, first in the table; `default.css`), with the number-and-label prefix
@@ -56,7 +56,8 @@ Every frameable element carries the identical attribute set:
   (`title` is **phrasing** content (a single-line heading, stays bare inline); `caption` and the
   frameable *body* — `<fig>` / `<frame>` — are **flow**, so a single-paragraph caption or body wraps
   in `<p>`, identically across the `<caption>` child / pipe-content / `caption=` kwarg authoring forms
-  (#326). See the content-model states in `notes/specs/shape-tokens.md` §"Content model and
+  (#326). The words after the bar and a `<caption>` tag both stay (Ariel, 31 December: "Both."; reply 36-9;
+  `principles.md`, principle 10). The third spelling, the `caption=` setting, is not ruled yet. See the content-model states in `notes/specs/shape-tokens.md` §"Content model and
   single-paragraph wrapping". That is the tree. On the page, a caption of one paragraph stands on its
   label's line, its words with no `<p>` of their own ("Rendering and the build", below).)
 - **`border`** — optional outline box. `+border` / `-border` (or

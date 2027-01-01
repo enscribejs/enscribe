@@ -119,7 +119,7 @@ Each subsystem's blueprint:
   and export go").
 - **The editor** — `notes/specs/source-constructs.md` (how the editor and a docs
   page colour Enscribe source by its parts, taken from the parse).
-- **Cross-cutting principles** — `notes/specs/principles.md` (Ariel's nine
+- **Cross-cutting principles** — `notes/specs/principles.md` (Ariel's
   principles, each with the rulings it gathers, then always-renders,
   parser-knows-nothing-about-meaning, etc.) and `notes/specs/idioms.md` (the
   lexer- and processor-delegation principle). The decisions about the project are

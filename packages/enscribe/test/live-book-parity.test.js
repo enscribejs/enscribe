@@ -33,7 +33,6 @@ import {
   renderLiveCoverView,
   resolveRoute,
 } from '../src/interpreter/index.js';
-import { coverBodyHtml } from '../src/master-document/book-scaffold.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = join(__dirname, 'fixtures');
@@ -158,14 +157,17 @@ export async function run() {
 
   // ── the COVER (#209): live cover body == P1 index.html cover body; masthead round-trips ──
   {
-    const cover = renderLiveCoverView(model);
-    const sharedBody = coverBodyHtml(model.bookTitle);   // book-title hero + lede
+    const cover = renderLiveCoverView(model, ctx);
+    // The cover's body: the book's front as its compile wrote it (its title block), then the lede (coverBodyHtml).
+    const coverBody = (html) => html.slice(html.indexOf('<main class="enscribe-body">'))
+      .match(/<book-front>[\s\S]*?<\/book-front><p class="enscribe-book-index-lede">[^<]*<\/p>/)?.[0] ?? null;
+    const sharedBody = coverBody(pages.get('index.html'));
 
     // Preview fidelity: the live cover and P1's published cover render the SAME body.
-    assert.ok(cover.includes(sharedBody),
-      'the live cover renders the shared cover body (book-title hero + lede)');
-    assert.ok(pages.get('index.html').includes(sharedBody),
-      'P1 index.html renders the SAME cover body — the previewed cover IS the published cover');
+    assert.ok(sharedBody && sharedBody.includes('<h1>Field Methods in Savanna Ecology</h1>'),
+      'P1 index.html renders the cover body: the book\'s title block, then the lede');
+    assert.strictEqual(coverBody(cover), sharedBody,
+      'the live cover renders the SAME cover body — the previewed cover IS the published cover');
 
     // The masthead self-links to the cover route on the cover view (marked current), and points AT
     // the cover route (not current) on a chapter view — every view round-trips. The cover route is the

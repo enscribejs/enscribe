@@ -12,7 +12,9 @@
 // The same walk keeps an id on the page to one element: where the author gives an id twice, the first element keeps it
 // and the later one is shown without it, with a page warning and a run warning (markLaterIds; core/first-stands.js).
 // It rides this walk, which already meets every id of the document (the walk budget's co-travel rule), and runs before
-// numbering, so the registry never meets an id twice.
+// numbering, so the registry never meets an id twice. For the same reason the walk hands the registry the ids the page
+// holds, each the author wrote and each heading's address, so an id the registry makes for a target never takes one of
+// them (#1146; interpreter.md §8.2).
 //
 // The same walk learns the run's places (spec-internal-links.md, "A link to a place"): every id, and every heading's
 // address, each under the chapter that holds it. It keeps them on the run's file (ENSCRIBE_PLACES), where the link
@@ -28,6 +30,7 @@ import { headingAddress, uniqueId } from '../lib/slugs.js';
 import { readSettingBool } from '../lib/config-helpers.js';
 import { bookPartType } from './book-structuring.js';
 import { firstOnes, sayNotUsed } from '../../core/first-stands.js';
+import { ensureRegistry } from '../../core/registry.js';
 
 /** Does a heading inside this element stand outside the page's structure (toc-and-numbering.md, "Scope and links": "A
  *  heading inside a box or an abstract is not listed")? A box, every frameable element (a figure, a frame, an aside, a
@@ -140,6 +143,7 @@ export function enscribeHeadingAddresses() {
       if (address) heading.computedAddress = uniqueId(address, ids); else nameless.push(heading);
     }
     for (const heading of nameless) heading.computedAddress = uniqueId(kindAddress(heading), ids);
+    ensureRegistry(file).holdIds(ids);   // a made id never takes one the page holds (#1146)
     if (file?.data) { file.data[ENSCRIBE_PLACES] = placesOf(placed); file.data[ENSCRIBE_LINKED_PLACES] = linked; }
     if (!readSettingBool(file, 'heading-links', null, true)) return;
     for (const heading of headings) giveSign(heading);

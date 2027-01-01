@@ -6,7 +6,9 @@
 //
 // Each "type" (e.g., "note", "equation", "figure") has its own independent
 // numbered counter. Entries are keyed by id within a type; ids are either
-// author-provided or auto-generated as "${type}-${sequence}".
+// author-provided or auto-generated as "${type}-${sequence}". A made id never
+// takes one the page holds (holdIds; #1146): it takes the next free name, as a
+// heading's address does (uniqueId).
 //
 // Entry shape: { type, id, number, numbered, data, position }
 //   type     — the registry type string (e.g. "equation")
@@ -29,6 +31,7 @@
 
 import { isColonId } from './colon-id.js';
 import { ENSCRIBE_REGISTRY } from './file-data-keys.js';
+import { uniqueId } from '../interpreter/lib/slugs.js';
 
 /**
  * Create a new registry instance.
@@ -43,6 +46,9 @@ export function createRegistry() {
   const types = new Map();
   // Cross-type label index: ids containing ":" → entry
   const labelIndex = new Map();
+  // The ids the page holds, which a made id never takes: each the author wrote and each heading's address (holdIds),
+  // and each id given here.
+  const held = new Set();
 
   function ensure(type) {
     if (!types.has(type)) {
@@ -72,13 +78,26 @@ export function createRegistry() {
     assign(type, providedId, { numbered = true, data = {}, node = null } = {}) {
       const t = ensure(type);
       t.sequence += 1;
-      const id = providedId || `${type}-${t.sequence}`;
+      // An id the author wrote stands; a made one takes the next free name, so no entry takes another's place (#1146).
+      const id = providedId || uniqueId(`${type}-${t.sequence}`, held);
+      held.add(id);
       const entry = { type, id, number: undefined, numbered, data, position: node?.position ?? null };
       t.entries.set(id, entry);
       if (isColonId(id)) {
         labelIndex.set(id, entry);
       }
       return entry;
+    },
+
+    /**
+     * The ids the page holds, which a made id never takes (#1146; interpreter.md §8.2): every id the author wrote, on any
+     * tag, and each heading's address. The heading step gives them before numbering (heading-addresses.js), so a made
+     * id steps aside for an author's id written later in the document too.
+     *
+     * @param {Iterable<string>} ids
+     */
+    holdIds(ids) {
+      for (const id of ids) held.add(id);
     },
 
     /**
@@ -146,6 +165,7 @@ export function createRegistry() {
     reset() {
       types.clear();
       labelIndex.clear();
+      held.clear();
     },
   };
 }
@@ -179,6 +199,7 @@ export function makeReadThroughRegistry(parent) {
   const child = createRegistry();
   return {
     assign: (type, providedId, opts) => child.assign(type, providedId, opts),
+    holdIds: (ids) => child.holdIds(ids),
     lookup: (type, id) => child.lookup(type, id),
     entries: (type) => child.entries(type),
     numberRegistry: () => child.numberRegistry(),

@@ -2791,10 +2791,23 @@ creates it on first call.
 Auto-generated ids take the form `${type}-${sequence}` (e.g., `note-1`,
 `equation-2`). These never contain `:` and are never in the id index.
 
+**A made id never takes one the page holds (#1146; reply 29-171).** Before numbering, the heading step
+(`heading-addresses.js`), whose walk meets every id of the document, hands the registry the ids the page holds: every id
+the author wrote, on any tag, and each heading's address (`holdIds`). Where `${type}-${sequence}` is one of them, or an
+id made before it, the made id takes the next free name by the rule a heading's address follows, `-2`, `-3`
+(`uniqueId`, `lib/slugs.js`): after an author's `<note #note-2 | …>`, the second note with no id of its own is
+`note-2-2`. The author's id stands, in either order, and nothing is said: the author made no mistake. Before, the
+entry made later took the other's place in the registry, which keeps a type's entries by id: two notes shared one id
+and one note's mark linked nowhere, or a figure lost its number. A box's run (a minipage) has its own registry and no
+heading step, so its made ids are checked against none: an author would have to write `#note-1` on one note of a box
+and none on another.
+
 ### 8.3 Methods
 
 - `assign(type, id, { numbered, data, node })` — register an entry, return it. `node` is the tree node the
-  entry is about: the entry keeps its position, and the duplicate-id warning (above) is about it.
+  entry is about: the entry keeps its position, and the duplicate-id warning (above) is about it. With no `id`, the
+  entry's id is made, never one the page holds (§8.2).
+- `holdIds(ids)` — the ids the page holds, which a made id never takes; the heading step gives them, before numbering.
 - `lookup(type, id)` — find by type + id.
 - `findByLabel(id)` — find a colon-id across all types.
 - `entries(type)` — get all entries of a type in assignment order.

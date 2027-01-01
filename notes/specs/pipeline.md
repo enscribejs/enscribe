@@ -90,6 +90,16 @@ re-imports the structural plugins from `enscribe/interpreter` to
 build the post-stage-3 tree; HTML rendering stays in
 `enscribe/interpreter`.
 
+**The JATS branch leaves out one step of Stage 3: a note style's citation notes (#1079).** In a note style the page
+makes each citation in the text a note of its own (step 5.9, `enscribeCitationNotes`; `cite.md`, "A note style"). JATS
+keeps the citation in the text, where the author wrote it: an `<xref ref-type="bibr">` in the sentence, with the space
+before it and the punctuation after it as written, and a JATS reader that knows the style makes the notes. Ariel
+(reply 29-169): "LaTeX mixes semantics and typesetting. Enscribe does not." So the JATS export builds its pipeline with
+`citationNotes: false`, and the step is not registered; the step itself checks nothing. It cannot wait for Stage 4,
+where the page and JATS part: the notes it makes are numbered with the author's (steps 6+7), citeproc words each
+citation by its note's number (step 10), and the notes are placed (step 11), all in Stage 3. A step after the branch
+would do those three again for the page.
+
 **Stage 5′ (JATS): metadata defaults.** The JATS branch supplies fields the
 enscribe document may leave blank, so the output stays DTD-valid. JATS requires
 `<article-title>`; when the document has no `<meta>` title (a valid authoring

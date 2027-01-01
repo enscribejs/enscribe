@@ -421,7 +421,10 @@ Pandoc, Quarto and biblatex's note styles do (`design-note-style-citations-1.md`
 - citeproc words each citation by the note it stands in: the first citation of a work in full, and a later one in the
   style's short form, where the style has one.
 
-The step that makes a citation a note runs before the notes are numbered (`pipeline-contract.md`, step 5.9).
+The step that makes a citation a note runs before the notes are numbered (`pipeline-contract.md`, step 5.9). It is
+the page's: JATS keeps each citation in the text, where the author wrote it, an `<xref ref-type="bibr">` in the
+sentence, and a JATS reader that knows the style makes the notes (`pipeline.md`, "The JATS branch leaves out one
+step"; reply 29-169). The author's own note is a `<fn>`, its citations in it.
 
 **The list's addresses are links (#492, E10).** A DOI or a web address that the list of references
 prints is a link to it. A Quarto page and LaTeX with `hyperref` make the same links (measured on

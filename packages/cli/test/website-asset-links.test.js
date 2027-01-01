@@ -13,7 +13,7 @@ import assert from 'node:assert';
 import { join } from 'node:path';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { buildStaticWebsite } from '../src/static-website.js';
+import { buildWebsiteSaying } from './website-says.mjs';
 import { KATEX_CDN_URL } from '@enscribejs/enscribe';
 
 export function run_tests() {
@@ -36,7 +36,7 @@ export function run_tests() {
     '```python', 'def f(x):', '    return x + 1', '```', '',
   ].join('\n'));
 
-  const { pages, warnings } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '/* css */' });
+  const { pages, said: warnings } = buildWebsiteSaying({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '/* css */' });
   assert.ok(!warnings.some((m) => /failed/i.test(m)), `no build failures (warnings: ${warnings.join(' | ')})`);
 
   const paper = pages.get('paper.html');

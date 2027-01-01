@@ -70,7 +70,7 @@ export function composeSiteRegistry({ pages, pageAt, say }) {
   // analogue: detect at the choke point, one sink, zero per-branch wiring). Later page in nav
   // order still wins site-wide (last-wins so documents fully render — Ariel's #403 policy),
   // but the eviction is said, in one sentence, by both sites on the site's record (website.md, "What a site says of
-  // itself"), the pages by their names.
+  // itself"), each page by its key in the registry: its name, or a book's chapter page's (`guide::first.html`).
   const mergeAnchor = (anchor, entry, owner) => {
     const prev = idToOwner.get(anchor);
     if (prev != null && prev !== owner) {

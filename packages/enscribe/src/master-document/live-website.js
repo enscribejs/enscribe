@@ -141,6 +141,10 @@ export const MENU_HOME_PAGE = 'menu:home-page';
 export const PAGE_NOT_READ = 'page:not-read';
 export const PAGE_NOT_MADE = 'page:not-made';
 
+/** Why a page of the menu cannot be read, the one reason both sites give and its failed page shows (principles.md, "A
+ *  file that is not there is `file not found`"): `could not load "absent.emd": file not found`. */
+export const pageNotRead = (src, why) => `could not load "${src}": ${why}`;
+
 /** The one sentence of a page that cannot be read or made, on both sites: why, then that its page says so (the failed
  *  page, pageErrorViewHtml, at its address; website.md, "Always-render invariants"). */
 export const pageFailed = (reason) => `${reason}; its page says so`;

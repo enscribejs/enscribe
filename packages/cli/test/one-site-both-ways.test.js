@@ -169,15 +169,15 @@ const SITES = [
     files: { 'notes.emd': page('Notes', 'Words of the notes.') },
     navText: '<item src="notes.emd" +homepage | Notes>\n<item src="notes.emd" | Notes again>\n\nText written after the item.\n\n',
     siteSays: [
-      { sentence: 'the site\'s menu marks two pages +homepage, "Home" and "Notes": the first, "Home", is the home page', kind: 'menu:home-page', file: 'site.emd' },
-      { sentence: 'the site\'s menu names notes.emd again ("Notes again"): the item leads to its page, and the text written after it is not shown', kind: 'menu:named-again', file: 'site.emd' },
+      { sentence: 'the site\'s menu marks two pages +homepage, "Home" and "Notes": the first, "Home", is the home page', kind: 'menu:home-page', file: 'site.emd', atItem: true },
+      { sentence: 'the site\'s menu names notes.emd again ("Notes again"): the item leads to its page, and the text written after it is not shown', kind: 'menu:named-again', file: 'site.emd', atItem: true },
     ],
   },
   {
     name: 'a page that cannot be read',
     files: {},
     navText: '<item src="absent.emd" | Absent>\n',
-    siteSays: [{ sentence: 'could not load "absent.emd": file not found; its page says so', kind: 'page:not-read', file: 'site.emd' }],
+    siteSays: [{ sentence: 'could not load "absent.emd": file not found; its page says so', kind: 'page:not-read', file: 'site.emd', atItem: true }],
   },
   {
     name: 'two pages that hold a place of one name',
@@ -343,7 +343,9 @@ function linesSaying(said, words) {
     if (line && !/^\s/.test(line) && !message.test(line) && !line.startsWith('[enscribe]')) heading = line.trim();
     if (!line.includes(words) || /^\s*\d+ × /.test(line)) continue;
     const live = line.match(/^\[enscribe\] (.*?) — /);
-    out.push({ line: line.trim(), file: (live ? live[1] : heading)?.replace(/(?::\d+){1,2}(?:-\d+(?::\d+)?)?$/, '') });
+    // Where it is said: the command's line begins with its place, a page's console line gives it after the file.
+    const at = (live ? live[1].match(/:(\d+:\d+)$/) : line.match(/^\s*(\d+:\d+)/))?.[1] ?? null;
+    out.push({ line: line.trim(), file: (live ? live[1] : heading)?.replace(/(?::\d+){1,2}(?:-\d+(?::\d+)?)?$/, ''), at });
   }
   return out;
 }
@@ -595,7 +597,9 @@ const ASPECTS = [
         if (!got['built index.html'].recap.includes(sentence)) faults.push(`the built home page's record does not hold: ${sentence}`);
       }
       // The built site and the live site each say every sentence once: what the site says with its kind, of the site's
-      // main file; what a page says, of the page's file. Neither says it in the words of before.
+      // main file, a fact of a menu item at that item's line on both; what a page says, of the page's file. Neither says
+      // it in the words of before.
+      const atOf = {};   // a sentence → where each surface says it
       for (const [surface, { said }] of Object.entries(got)) {
         if (said === null || !(surface.startsWith('built') || surface === 'live')) continue;
         for (const { sentence, kind, file } of [...(site.siteSays ?? []), ...(site.pageSays ?? [])]) {
@@ -603,10 +607,15 @@ const ASPECTS = [
           if (saying.length !== 1) faults.push(`${surface} says ${saying.length} times, not once: ${sentence}\n${said}`);
           else if (kind && !withKind(saying[0].line, kind)) faults.push(`${surface} says it with another kind than ${kind}: ${saying[0].line}`);
           else if (!aboutFile(saying[0].file, file)) faults.push(`${surface} says it of ${saying[0].file}, not of ${file}: ${saying[0].line}`);
+          else (atOf[sentence] ??= {})[surface.startsWith('built') ? 'built' : 'live'] = saying[0].at;
         }
         for (const old of ['enscribe website:', 'website:build', 'failed to load', 'its address ships the failed-page view', '(site-registry:duplicate-anchor)', 'site-registry: duplicate']) {
           if (said.includes(old)) faults.push(`${surface} still says "${old}"`);
         }
+      }
+      for (const { sentence } of (site.siteSays ?? []).filter((said) => said.atItem)) {
+        const { built, live } = atOf[sentence] ?? {};
+        if (!built || built !== live) faults.push(`the built site says it at ${built ?? 'no line'} and the live site at ${live ?? 'no line'}, not both at its item's line: ${sentence}`);
       }
       return faults;
     },

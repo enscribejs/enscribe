@@ -602,25 +602,26 @@ All run warnings are said, in the terminal and in the browser's console, and nev
 
 ### What a site says of itself
 
-Each fact about the whole site has one sentence, made by the engine's function that finds the fact, and one kind
-(design-one-site-maker-1.md, step 5). Both sites say it on the site's record (`delivery-modes.md`, "Diagnostics"): the
+Each fact about the whole site has one sentence, made by the function that finds the fact (the engine's, for a fact both
+sites find), and one kind (design-one-site-maker-1.md, step 5). Both sites say it on the site's record (`delivery-modes.md`, "Diagnostics"): the
 command's record of the site on the built site, the main file's run on the live site. Each is said at the item of the
 menu it is about, or at no place. So the built site's terminal and the live page's console show the same sentence with
-the same kind. What a page says of itself (what its assembly says, the files it shows) goes on the page's own run, on
-both sites; what the site says of a page's name is in "What the site says of a name", above.
+the same kind. What a page's assembly says goes on the page's own run, on both sites (`delivery-modes.md`,
+"Diagnostics"); what the site says of a page's name is in "What the site says of a name", above.
 
 | The fact | The sentence | Its kind | Made by | Said by |
 |---|---|---|---|---|
 | An item names a page's file again, with text after it | `the site's menu names notes.emd again ("Notes"): the item leads to its page, and the text written after it is not shown` | `menu:named-again` | `pagesNamedAgain` | both, at the item |
 | Two pages are marked `+homepage` | `the site's menu marks two pages +homepage, "One" and "Two": the first, "One", is the home page` | `menu:home-page` | `homePage` | both, at the second item marked |
 | The first page is marked `-homepage`, and no page `+homepage` | `the site's menu marks its first page, "One", -homepage, and no page +homepage: "One" is the home page all the same; mark the home page +homepage` | `menu:home-page` | `homePage` | both, at that item |
-| A page cannot be read | `could not load "absent.emd": file not found; its page says so` | `page:not-read` | `pageNotRead` (`live-website.js`) | both, at the item |
+| A page cannot be read | `could not load "absent.emd": file not found; its page says so` | `page:not-read` | `pageNotRead` and `pageFailed` (`live-website.js`) | both, at the item; the live site, which fetches the page, says `file not found` for a file outside the site, where the built site says `its file stands outside the site's folder` |
 | A page's records cannot be kept | `page "notes" failed to number for the site registry: …` | `site-registry:not-numbered` | `notNumbered` (`compose-site.js`) | both |
 | Two pages hold a place of one name | `duplicate anchor "fig:cup": "two" overrides "one"; cross-references between pages now resolve to the later page` | `site-registry:duplicate-anchor` | `composeSiteRegistry` | both |
-| A page fails while it is made | `page "notes" failed to render: …; its page says so` | `page:not-made` | the website's build | the built site; the live site shows a page's fault where it draws the page |
+| A page fails while it is made | `page "notes" failed to render: …; its page says so` | `page:not-made` | the website's build (`pageFailed`) | the built site, at the item; the live site shows a page's fault where it draws the page |
 | How many pages failed | `2 of 5 pages failed — each ships the failed-page view at its address` | `page:failed` | the website's build | the built site |
 | The site's `assets` is not a folder, or a link to nothing | `assets is not a folder, so it was not copied` | `files:not-copied` | `readSiteAssets` | the built site; the live folder holds no `assets` |
 | The site's icon is not there, or stands outside the site | `<meta icon="logo.svg"> not found under … — the top bar renders without it` | `files:not-found`, `files:outside-folder` | the website's build | the built site, and the live folder's build in its own sentence (`principles.md`, "Where "not found" keeps its own sentence") |
+| A file a page shows is not there, or stands outside the site | `page "home": referenced asset "gone.png" not found under … — the emitted page will 404 it` | `files:not-found`, `files:outside-folder` | the website's build | the built site, about the page but on the site's record (`principles.md`, "Where "not found" keeps its own sentence"); the live folder's build in its own sentence |
 
 The footer not shown has its sentence in the footer's line, above, and a link by a page's name and a link to a page not
 built have theirs in "The internal link layer". A fault of the code in the browser is said to the console where it

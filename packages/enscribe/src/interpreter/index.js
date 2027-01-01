@@ -1769,7 +1769,7 @@ export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // static build's nav-GROUP folders, the file Save suggests), one rule, no drift.
 // settlePageNames (website.md, "Page identity"): the one namer of a website's pages, from their runs, which both sites
 // ask so they cannot name a page two ways; pageFileStem: the name a page's own file is built at, and so its book's cover.
-export { settlePageNames, pageFileStem, sayOnSite, pageFailed, PAGE_NOT_READ, PAGE_NOT_MADE } from '../master-document/live-website.js';
+export { settlePageNames, pageFileStem, sayOnSite, pageNotRead, pageFailed, PAGE_NOT_READ, PAGE_NOT_MADE } from '../master-document/live-website.js';
 export { slugifyPage, titleName } from './lib/slugs.js';
 // A name where a name is needed (core/name-where-needed.js; title.md, "Names where they are needed"): the one order every
 // place that needs a name asks, and the tab's form of it.

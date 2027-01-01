@@ -41,6 +41,7 @@ import {
   notNumbered,
   NOT_NUMBERED,
   sayOnSite,
+  pageNotRead,
   pageFailed,
   PAGE_NOT_READ,
   pageTabName,
@@ -774,9 +775,12 @@ async function readMaster(source, options) {
   // bibliographies; numbering and cross-reference/cite resolution) AND stringify (the table handler reads the data
   // via the compiler, which has the file — handlers do not), so config set during the pass is
   // consistent at stringify too. Mirrors the CLI build path, fetched instead of read from disk.
-  const html = String(proc.stringify(numbered, file));
-  routeMessagesToConsole(file); // #402: the assembled master's diagnostics → console
-  return { html, loaded, load };
+  // #402: the assembled master's run is printed, what its assembly says among it, even when writing the page fails.
+  try {
+    return { html: String(proc.stringify(numbered, file)), loaded, load };
+  } finally {
+    routeMessagesToConsole(file);
+  }
 }
 
 /**
@@ -1969,7 +1973,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       });
     }
     return { p, src, isBook, loaded };
-  })().catch((err) => failedToLoad(p, `could not load "${p.src}": ${readFailureReason(err)}`))));
+  })().catch((err) => failedToLoad(p, pageNotRead(p.src, readFailureReason(err))))));
   // Each page as the site keeps it, before it is named: a page that failed to fetch or parse, a page written in the menu,
   // or a page and its source.
   const dirOfSrc = (s) => { const i = String(s).lastIndexOf('/'); return i < 0 ? '' : String(s).slice(0, i); };
@@ -2036,7 +2040,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const names = settlePageNames(pageData.map((pd) => {
     const ownFile = !pd.isError && !pd.inline;
     return { entry: pd.p, run: ownFile ? runs.get(pd)?.file ?? null : null, file: ownFile ? pagePath(pd.p.src) : null };
-  }), { again, record: navFile, told: (message) => routeMessagesToConsole({ messages: [message] }) });
+  }), { again, record: navFile, told: tellSite });
   pageData.forEach((pd, i) => {
     // title + isDerived back the authored `<a {slug}>` auto-label + derived-slug warning (#318), the same as on the
     // built site: the page's name where a name is needed; a name not from a `<meta slug>` is derived, a failed page's
@@ -2101,7 +2105,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       // A cross-reference to a place on a page leads to that page, as a page's does (links.finish).
       finish: (html, file) => links.finish(html, 'the footer', file.data[ENSCRIBE_PLACES]),
       // #405: a footer not shown degrades VISIBLY in its slot, and is said on the site's record, printed as its run's are.
-      say: (sentence) => routeMessagesToConsole({ messages: [navFile.message(sentence, undefined, FOOTER_NOT_SHOWN)] }),
+      say: (sentence) => saySite(sentence, FOOTER_NOT_SHOWN),
       ran: routeMessagesToConsole,
     });
   }
@@ -2496,7 +2500,7 @@ async function showCopyFooter(root, site, files, proc) {
       });
     },
     finish: (written, file) => links.finish(written, file.data[ENSCRIBE_PLACES]),
-    say: (sentence) => routeMessagesToConsole({ messages: [record.message(sentence, undefined, FOOTER_NOT_SHOWN)] }),
+    say: (sentence) => sayOnSite({ record, told: (message) => routeMessagesToConsole({ messages: [message] }) })(sentence, FOOTER_NOT_SHOWN),
     ran: routeMessagesToConsole,
   });
   root.insertAdjacentHTML('afterend', html);

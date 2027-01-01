@@ -200,14 +200,17 @@ message said before the page is written.
 - What a website says of the whole site, about no one page, goes on a record of the site's main file, on both sites
   (`website.md`, "What a site says of itself"): the built site's on the command's record of the site, which the command
   prints once the site is written, before it says what it wrote; the live site's on the main file's run, which the page
-  prints to the browser's console as it says it. Each such fact has one sentence and one kind, made by the engine's
-  function that finds it, and both sites say it at the same place (the menu's item it is about, or none). The website's
+  prints to the browser's console as it says it. Each such fact has one sentence and one kind, made by the function
+  that finds it (the engine's, for a fact both sites find), and both sites say it at the same place (the menu's item it
+  is about, or none). The website's
   build hands back no list of sentences of its own (before, its `warnings`, which the command put on the record as one
   kind, `website:build`).
-- What a website says of one page goes on that page's run, on both sites: what its assembly says (a file it includes
-  that is not there), and what the build says of the files it shows (a picture that is not there). The built page's
-  record holds them, as a page `render` makes does. Before, the website's build said them on the site's record, each
-  begun with `page "…":`.
+- What a website says of one page's assembly (a file it includes that is not there) goes on that page's run, on both
+  sites, and the built page's record holds it, as a page `render` makes does. Before, the website's build said it on the
+  site's record, begun with `page "…":`. What the website's build says of a file a page shows (a picture that is not
+  there, or one outside the site) is still said on the site's record, in its own sentence (`principles.md`, "Where "not
+  found" keeps its own sentence"): the sentence names a folder of the computer, which a page's record never names
+  (channel 3, below).
 - What a live folder's build and a one-file page's build say of the files they hold goes on the build's own record. The
   command prints it with the note of each address it fetched. The page says its run's own messages when it is opened.
 - What a command says of what it wrote ("Wrote …", "Copied …") is its result, on standard output. It is not a message.
@@ -332,10 +335,10 @@ given with no name is named by the place's one name alone ("Live surfaces", belo
 **A message names no issue** (ruled 2026-12-13, replies 32-13 and 32-15). An author reading a run,
 a build or the browser's console does not know one; an issue number goes in a comment beside the
 code that makes the message. This holds for every message the engine and the builders print,
-including a website's build warnings and the live site's console warning, and for a placeholder's
+including what a website says of itself on both sites, and for a placeholder's
 words on the page. No one place refuses such a message, as check 8 of the table compiler refuses
 one in a table: the messages are made in code at many places and reach the author two ways (this
-seam, which prints a website's build's warnings too, and the live site's console), so the test that provokes a message
+seam, which prints what a website's build says too, and the live site's console), so the test that provokes a message
 holds it. A pattern over the source cannot tell a message from a stylesheet's colour or a comment
 inside generated HTML. A thrown error the package makes only when its own code has drifted (a
 vocabulary or a dependency changed under it) may name the issue: it is a developer's message, and a

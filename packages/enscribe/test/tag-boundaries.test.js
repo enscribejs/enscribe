@@ -408,10 +408,11 @@ const noErrors = (html, what) => {
     assert.equal(rest.length, 0, `${JSON.stringify(content)}: nothing after`);
   }
   // A box's words are the author's own writing, so its long form is not read whole: as on main, the `>` in it ends
-  // the footnote. And in a table's cell `\|` is the bar, so a long form whose opener holds it is not read whole.
+  // the footnote; the box's closing tag after it pairs with no opening tag and is shown as typed. And in a table's cell
+  // `\|` is the bar, so a long form whose opener holds it is not read whole.
   {
     const box = body('Text<note | see <minipage>a > b</minipage> here> after.');
-    assert.ok(box.includes('</sup> b</minipage> here> after.'), `a box in a footnote is not read whole — ${box}`);
+    assert.ok(box.includes('</sup> b&#x3C;/minipage> here> after.'), `a box in a footnote is not read whole — ${box}`);
     const cell = body('| a | b |\n|---|---|\n| <^ see <code \\|>a > b</code> here> | d |');
     assert.ok(!cell.includes('<tag-error>') && cell.includes('<td>d</td>'), `a long form with \\| in a cell: the readers agree — ${cell}`);
   }

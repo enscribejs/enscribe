@@ -48,8 +48,8 @@
 import { makeTag } from '../../core/tag.js';
 import { titleFromOwnContent, ownContentIsTitle, isTitledList, alwaysHasTitleElement, isMetaBearing, isWrittenMetadata, isMetadataLine, ownContentParts } from '../lib/section-kinds.js';   // #506: the title rule
 import { isEnscribeTag, findTag } from '../lib/ast-helpers.js';
-import { ENSCRIBE_DOC_TYPE, ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
-import { readConfigBool } from '../lib/config-helpers.js';   // #439: read the `cover` display flag
+import { ENSCRIBE_DOC_TYPE } from '../../core/file-data-keys.js';
+import { readSettingBool } from '../lib/config-helpers.js';   // #439: read the `cover` display flag
 // Book-part-type → region routing (front/back enumerated, body the default) and
 // the back-matter tag set are single sources of truth in lib/. numbering.js
 // derives its chapter-counter gate from the same book-regions sets (F4).
@@ -562,7 +562,7 @@ export function enscribeBookStructuring() {
     // chapter yet has no chapter 1, so the first part of its front, else of its back, leads with the content
     // (COVER_OFF_LEAD_REGIONS, which the Pandoc export reads too). A book with no part at all keeps it in book-front,
     // where its cover shows it (#931).
-    const cover = readConfigBool(file?.data?.[ENSCRIBE_CONFIG] ?? null, 'cover', true);
+    const cover = readSettingBool(file, 'cover', null, true);
     const layout = bookLayout(rest, metaNode, { cover });
     const build = (group) => {
       const node = buildGroup(group);

@@ -1165,7 +1165,11 @@ function stepTwoC() {
   });
   check('review 5 and 3. an appendix inside another construct, and metadata written for an appendix, stop the export in one line', () => {
     const stops = (body, re) => assert.throws(() => exportOf(ARTICLE(body), 'probe.emd', 'latex'), (e) => e.name === 'ExportRefusal' && re.test(e.message) && !e.message.includes('\n'), body);
-    stops('> <appendix | Quoted>\n\n<appendix | Real>', /appendix.*inside/);
+    // Inside a tag that holds sections (an <aside>): the reader reads the appendix there, and the export stops. In a
+    // quotation, which holds none, the reader does not read it (shorthand-syntax.md, "What each place reads"): it is
+    // words, and the export goes on.
+    stops('<aside>\n<appendix | Boxed>\n</aside>\n\n<appendix | Real>', /appendix.*inside/);
+    assert.doesNotThrow(() => exportOf(ARTICLE('> <appendix | Quoted>\n\n<appendix | Real>'), 'probe.emd', 'latex'));
     stops('<appendix | Proofs>\n\n<author | A. Coauthor>', /<author>.*appendix/);
     stops('<appendix | Proofs>\n\n<subtitle | Of the theorems>', /<subtitle>.*appendix/);
     stops('<appendix />\n\n<title | Notation>', /<title>.*appendix/);

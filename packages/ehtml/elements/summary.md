@@ -28,13 +28,21 @@ jats_counterpart:
     portion of whatever flattened structure the exporter chooses for
     the parent <details> (e.g., a <sec>'s <title>).
 shorthand_examples:
-  - source: '<summary | More background>'
-    ehtml: '<summary>More background</summary>'
+  - source: |
+      <details>
+      <summary | More background>
+      The words shown when the reader opens it.
+      </details>
+    ehtml: '<details><summary>More background</summary><p>The words shown when the reader opens it.</p></details>'
     notes: |
-      The visible heading of a <details> disclosure. Appears as a
-      child of <details>.
-  - source: '<summary | Click to reveal the <em | hidden> details>'
-    ehtml: '<summary>Click to reveal the <em>hidden</em> details</summary>'
+      The visible heading of a <details> disclosure. It stands only in
+      a <details>.
+  - source: |
+      <details>
+      <summary | Click to reveal the <em | hidden> details>
+      The hidden details.
+      </details>
+    ehtml: '<details><summary>Click to reveal the <em>hidden</em> details</summary><p>The hidden details.</p></details>'
     notes: |
       Inline markup in a summary. The recursive-content pass parses
       the pipe content normally.

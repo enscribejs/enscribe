@@ -25,8 +25,9 @@
 
 import { makeTag, isEnscribeTag } from '../core/tag.js';
 import { discover } from '../core/walkers/discover.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_PLACE_LINKS, ENSCRIBE_PAGE_DIAGRAMS } from '../core/file-data-keys.js';
+import { ENSCRIBE_PLACE_LINKS, ENSCRIBE_PAGE_DIAGRAMS } from '../core/file-data-keys.js';
 import { pageDescription } from '../interpreter/lib/page-description.js';
+import { settingAt } from '../interpreter/lib/config-helpers.js';
 import { findPageLayout } from '../interpreter/lib/page-layout.js';
 import { writePage, writeKeepingTree } from '../interpreter/lib/page-writer.js';
 import { documentFiles } from '../interpreter/lib/page-files.js';
@@ -80,7 +81,7 @@ export function withItsNotes(content, numbered) {
  * in a table's cell, which this walk does not enter.
  */
 export function isMarginBook(numbered, file) {
-  const all = file?.data?.[ENSCRIBE_CONFIG]?.get?.('note-position') === 'margin';
+  const all = settingAt(file, 'note-position') === 'margin';
   const wanted = new Set();
   const marked = [];
   (function walk(node) {

@@ -195,14 +195,15 @@ export function run() {
     console.log('PASS: a task list\'s box is printed as typed');
   }
 
-  // ── a heading in an item is a line, and the next item stays an item (#616) ──────
+  // ── a heading in an item is not read, and the next item stays an item (#616) ──────
+  // An item holds no section, so the reader shows the heading as typed (shorthand-syntax.md, "What each place reads").
   {
     const src = '<list>\n<li> ## Heading\n<li> two\n</list>';
     const html = render(src);
     assert.ok(!/<(sub-)*section[ >]/.test(listOf(html)), 'the heading is no section');
-    assert.ok(/<li>[^]*Heading[^]*<\/li>\s*<li>two<\/li>/.test(html), 'the next item stays an item');
-    assert.ok(said(src).some((m) => m.startsWith('<li> may not hold a heading')), `the heading is said: ${JSON.stringify(said(src))}`);
-    console.log('PASS: a heading in an item is shown as a line, and the next item stays an item');
+    assert.ok(/<li>## Heading<\/li>\s*<li>two<\/li>/.test(html), `the heading is shown as typed, and the next item stays an item: ${listOf(html)}`);
+    assert.ok(said(src).some((m) => m.startsWith('heading — not read inside <li>')), `the heading is said: ${JSON.stringify(said(src))}`);
+    console.log('PASS: a heading in an item is shown as typed, and the next item stays an item');
   }
 
   // ── an item's words stay one line: a note's number, a reference, a tag in the words (the review of #484) ───────

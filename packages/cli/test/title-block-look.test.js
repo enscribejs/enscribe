@@ -231,9 +231,13 @@ export async function run_tests() {
     mkdirSync(join(dir, 'built'));
     const htmlDoc = build(htmlSrc, join(dir, 'built', 'paper.html'));
     // A date written in a paragraph is no title block's (the review): it keeps the paragraph's line and type.
-    const prose = join(dir, 'prose.emd');
-    writeFileSync(prose, '<meta type=article>\n<title | Moths and lights>\n</meta>\n\nWords with a date <date | 2024-01-01> in a line.\n');
-    const prosePage = build(prose, join(dir, 'prose.html'), '--single-page');
+    // A date written in a paragraph keeps its place. In Enscribe's shorthand a <date> stands only in a title block (the
+    // reader shows one in a sentence as typed); a document written in HTML is read as written, so it is asked there.
+    const prose = join(dir, 'prose-source.html');
+    writeFileSync(prose, '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Moths and lights</title></head>\n<body>\n<emd-article>\n'
+      + '<emd-meta>\n<emd-title>Moths and lights</emd-title>\n</emd-meta>\n<p>Words with a date <emd-date>2024-01-01</emd-date> in a line.</p>\n</emd-article>\n</body>\n</html>\n');
+    mkdirSync(join(dir, 'prose'));
+    const prosePage = build(prose, join(dir, 'prose', 'prose.html'));
 
     // ── Tier 1: the stylesheet writes no separator between authors ──
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../enscribe/src/interpreter/assets/default.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -370,8 +374,10 @@ export async function run_tests() {
         await pg.setViewport({ width, height: 900 });
         await pg.goto(pathToFileURL(prosePage).href);
         const inProse = await pg.eval(() => {
-          const d = document.querySelector('p date');
-          const p = d.closest('p');
+          // The compartment is laid out as its content (display: contents); the date that shows is in its shadow root.
+          const host = document.querySelector('p emd-date');
+          const d = host.shadowRoot?.querySelector('date') ?? host;
+          const p = host.closest('p');
           return { display: getComputedStyle(d).display, font: getComputedStyle(d).fontFamily === getComputedStyle(p).fontFamily };
         });
         assert.deepEqual(inProse, { display: 'inline', font: true }, `${width} px: a date in a paragraph stays in its line, in the paragraph's type`);

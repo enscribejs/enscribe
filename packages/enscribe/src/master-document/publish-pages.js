@@ -53,7 +53,6 @@ import {
   hasChapters,
   resolveBookNavConfig,
   resolveBookContentsConfig,
-  resolveBookThemeVariant,
 } from './book-scaffold.js';
 import { HEAD_ASSET_LINKS } from '../interpreter/assets/font-loader.js';
 import {
@@ -62,6 +61,7 @@ import {
   bookFrameScripts,
   BACK_TO_TOP_HTML,
 } from '../interpreter/assets/book-nav-asset.js';
+import { readThemeVariant } from '../interpreter/lib/config-helpers.js';
 
 /** P1 projection: each chapter's PAGE URL is the shared neutral stem + `.html`
  *  (`counting-elephants.html`, `field-data-sheets.html`, `about-this-book.html` — the title slug,
@@ -348,7 +348,7 @@ export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }
   // website-embedded path, whose fragments carry NO <html> and take the SITE's variant instead — is
   // untouched. pageShell guards the value (light/dark only), so a book with no pin stays byte-identical.
   // (The book's theme and text width are each page's own files, from its compile: chapterPage, frontPage.)
-  const themeVariant = resolveBookThemeVariant(file);
+  const themeVariant = readThemeVariant(file);
   const opts = { proc, file, numbered, defaultCss, bookTitle, bookName, bookNav, homeHref, frontHtml, frontFiles, frontCited, frontNames, onUnowned, themeVariant, marks, frameScripts: frameScripts(bookNav) };
   const pages = new Map();
   const names = [];

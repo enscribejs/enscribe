@@ -943,6 +943,22 @@
                     },
                     {
                       "type": "text",
+                      "value": "<config>",
+                      "position": {
+                        "start": {
+                          "line": 26,
+                          "column": 13,
+                          "offset": 987
+                        },
+                        "end": {
+                          "line": 26,
+                          "column": 21,
+                          "offset": 995
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
                       "value": " block with a deliberate misuse — a ",
                       "position": {
                         "start": {
@@ -958,18 +974,8 @@
                       }
                     },
                     {
-                      "type": "element",
-                      "tagName": "tag-error",
-                      "properties": {},
-                      "children": [
-                        {
-                          "type": "text",
-                          "value": "??tag: meta — long-form tag has no closing tag??",
-                          "data": {
-                            "verbatim": true
-                          }
-                        }
-                      ],
+                      "type": "text",
+                      "value": "<meta>",
                       "position": {
                         "start": {
                           "line": 26,
@@ -1001,6 +1007,22 @@
                     },
                     {
                       "type": "text",
+                      "value": "<config>",
+                      "position": {
+                        "start": {
+                          "line": 27,
+                          "column": 14,
+                          "offset": 1064
+                        },
+                        "end": {
+                          "line": 27,
+                          "column": 22,
+                          "offset": 1072
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
                       "value": ". The lift gate emits a \"did you mean ",
                       "position": {
                         "start": {
@@ -1016,18 +1038,8 @@
                       }
                     },
                     {
-                      "type": "element",
-                      "tagName": "tag-error",
-                      "properties": {},
-                      "children": [
-                        {
-                          "type": "text",
-                          "value": "??tag: meta — long-form tag has no closing tag??",
-                          "data": {
-                            "verbatim": true
-                          }
-                        }
-                      ],
+                      "type": "text",
+                      "value": "<meta>",
                       "position": {
                         "start": {
                           "line": 27,

@@ -496,23 +496,14 @@ completed with the source rows.)
 
 **Source:** `packages/enscribe/src/interpreter/plugins/config-discovery.js`
 
-**Purpose:** Find every `<config>` and give its settings to the file it is
-written in (`master-document.md`, §`<config>`): the main file's into the map at
-`file.data.enscribeConfig`, and each part's own file's into its own map, in the
-record at `file.data.enscribePartSettings`, which `settingAt`
-(`lib/config-helpers.js`) reads.
+**Purpose:** Walk root-level `<config>` tags and extract their kwargs into a
+`Map<string, string>` stored at `file.data.enscribeConfig`.
 
 **What it does:** Descends the tree — both mdast `children` and
 `enscribeTag` `content` — so deeply-nested `<config>` blocks are read, not
 only root-level ones. For each `enscribeTag` with `tagname === 'config'`, it reads all
-kwargs and adds them to the map of the file the tag is written in: the nearest
-of the parts' own files its place says (`partFiles`, which assembly writes
-beside the place's file, nearest first; none for the main file's). `settingAt`
-goes outward along the same list. In a box's own run every `<config>` is the
-box's. Within a file, later `<config>` blocks override earlier ones for the
-same key. A setting
-that a part's own file may not set (its entry in the list of settings has no
-`holdsFor: 'part'`) is said there, `config:not-in-part`, and enters no map.
+kwargs and adds them to the config map. Later `<config>` blocks override
+earlier ones for the same key.
 
 **What it does not do:** It does not modify the tree. Config nodes remain in
 the tree (they will be collected into article-back by the structuring plugin,

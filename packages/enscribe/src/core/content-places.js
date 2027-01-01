@@ -193,21 +193,12 @@ export function placeIn(nodes, places, from = 0) {
  * master's own text is not given a name, as it stands in the file the run was given. What is read from a tag's words
  * later takes the name from the tag's record (`placeIn`).
  *
- * Beside it, `partFiles`: the parts' own files whose settings hold at the place, nearest first (master-document.md,
- * §`<config>`; recursive-content-spec.md, "A place says its file"), which assembly gives for each splice, so a file
- * brought in or named at two places takes each place's. None where the settings are the main file's.
- *
  * @param {Array<object>} nodes - what the parse of the file made
  * @param {string} name - the file's one name (core/paths.js)
- * @param {string[]} [partFiles] - the parts' own files whose settings hold there, nearest first; none for the main file's
  * @returns {Array<object>} the same nodes
  */
-export function placesInFile(nodes, name, partFiles = []) {
-  const mark = (point) => {
-    if (!point || typeof point !== 'object') return;
-    point.file = name;
-    if (partFiles.length) point.partFiles = partFiles;
-  };
+export function placesInFile(nodes, name) {
+  const mark = (point) => { if (point && typeof point === 'object') point.file = name; };
   const visit = (node) => {
     if (!node || typeof node !== 'object') return;
     mark(node.position?.start);

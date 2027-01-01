@@ -152,13 +152,11 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
    takes the files to read, fetch or copy from assembly itself, §The files assembly reads). It is
    followed only at the top of its file (§"Where an include is followed").
 
-   **Settings tell the two apart.** A file that a part names keeps its own `<config>`, which holds
-   for what that file holds (§`<config>`). A file that an `<include>` names is read as if typed
-   where it stands, its `<config>` too, so its settings are those of the file that includes it.
-   Assembly writes into every place it reads the parts' own files whose settings hold there,
-   nearest first (`partFiles`, beside the place's `file`; `recursive-content-spec.md`, "A place
-   says its file"), so every caller of assembly hands the run the same record, and a file named at
-   two places takes each place's settings.
+   **Settings are the main file's.** A document's settings are its main file's (§`<config>`), and
+   a file an `<include>` brings in is read as if typed where it stands, its `<config>` too. So a
+   `<config>` in a file an `<include>` of the main file brings in is the main file's, while one in
+   a part's own file, or in a file an `<include>` of it brings in, has no meaning: assembly shows
+   it as typed where it stands, with a run warning at its line.
 
 ### Path resolution
 
@@ -848,43 +846,32 @@ Two deliberately distinct mechanisms:
 
 Whitespace-separated keyword arguments; never renders. Holds the document's settings, such as `theme`, `toc-location`, `number-sections` and `note-position`. Each setting, its values and its default are listed once, in the generated `<config>` options reference (`config-options-doc.js`, shown in the Authoring Guide).
 
-**Which file's settings hold** (Ariel, 31 December 2026, "Q2: Yes": a chapter keeps the settings
-written in its own file).
-- A `<config>` holds for the file it is written in, wherever in the file it stands, and for every
-  file that file brings in with `<include>`, as if typed there.
-- The main file's settings hold for the whole document.
-- A file that a part names (`<chapter src>`, `<appendix src>`, `<section src>`, …) is that part's
-  own file. Its settings hold for what it holds, and for the files it names in turn.
-- Where a part's own file and a file that names it both set a setting, the part's own file wins:
-  the setting written nearest to what it governs wins.
-- Within one file, a later `<config>` replaces an earlier one, setting by setting.
-- A box read in a run of its own (a `<minipage>`'s words) is no file: a `<config>` in it is the box's
-  own, whichever file the box stands in (`minipage.md`).
-- A part's own heading, and so its number, is written where the part is named: a chapter named in
-  the main file is numbered by the main file's settings, and its sections by its own file's. A box's
-  own number is set outside its body in the same way (`minipage.md`).
+**Whose settings they are** (Ariel, 31 December 2026, 16:26 to 16:35). A document's settings are its main file's:
+- A book is one document, and an article is one. A `<config>` holds for the whole document, wherever in the main
+  file it stands (under a chapter's heading too), and so does one in a file an `<include>` of the main file brings
+  in, as if typed there.
+- A part's own file (a file `<chapter src>`, `<appendix src>`, `<section src>` or another part names) holds no
+  settings. A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
+  Ariel's words: "if this tag is nonsensical here, then we just read it as plain text", and "Tags are printed in
+  plain text possibly with a warning." Assembly shows it as typed where it stands (a paragraph of its characters:
+  `__shown-as-typed`, `assemble.js`), and the run warning `assembly:config-in-a-part` says at its line that settings
+  go in the main file. None of its settings is read. The same holds for a file an `<include>` of a part's own file
+  brings in.
+- Within one file, a later `<config>` replaces an earlier one, setting by setting (to become "the first stands",
+  by the same ruling, when the one reader of settings is built).
+- The nearer place still wins across places: a tag's own setting over its document's (a note's `position`,
+  `numbered`); a page of a website over the website's main file; the command line over the files.
 
-One function answers every reader of a setting that a part's own file may set: `settingAt`
-(`packages/enscribe/src/interpreter/lib/config-helpers.js`), asked with the node the setting governs.
-No reader inside a run decides on its own where a setting comes from.
+**Before the ruling** (31 December 2026, 16:26 to 16:35): the question was whether a `<config>` under a chapter's
+heading should hold for that chapter alone, as one in the chapter's own file might. Ariel: "Do we want/need to support
+differently-configured book chapters at this time? I can see a use case--where a book is a compilation. But at this
+time?" It is not needed now; the fault the design review found was the silence, which the run warning ends.
 
-**What a part's own file can set.** The list of settings says it, as `holdsFor: 'part'`:
-- the numbering: `number-sections`, `number-depth`, and `number-<kind>` for every numbered kind;
-- `show-source`, `parse-data-tables` and `quiet`.
-
-Every other setting holds for the whole document: the contents list, the citation style, how the
-counters reset, where notes are collected and shown, the cross-references' words, the headings'
-links, the look, `strict-mode`, a book's navigation and a website's own settings. Written in a part's
-own file, such a setting is said at its line, with the run's other messages, and it is not used.
-That is the rule for any setting that is not used (`principles.md`, "A bad setting is warned about
-only"). `strict-mode` is said by assembly, with a flag where it stands, since it decides how a file
-is read before the run (`strict-mode.md`, #460).
-
-**Open, for Ariel:** whether a `<config>` typed under a chapter's heading in the main file should hold
-for that chapter alone, as one in the chapter's own file does. A website already works so: a
-`<config>` written in its menu after a page's entry joins that page and sets it alone (§"The model",
-point 2; the Authoring Guide's page "Multi-file documents" says so).
-Until he rules, such a `<config>` holds for the whole main file, as before.
+One function answers every reader of a setting: `settingAt` (`packages/enscribe/src/interpreter/lib/config-helpers.js`),
+asked with the node the setting governs, and `readSettingBool` for a switch. The document is the one place it reads
+today; the nearer places (a tag's own setting, a website's main file for its pages, the command line) are asked there as
+they are built, so that no reader changes with them. No reader inside a run decides on its own where a setting comes
+from.
 
 ## Outputs
 

@@ -1,104 +1,104 @@
 <# #sec:config-options | All document <`<config>`> options #>
 
-The complete set of document-level <`<config>`> settings, grouped by concern — the reference behind the common keys the Declarations & metadata chapter teaches. It is generated from the config source, so it cannot drift. <`book-only`> keys apply to a <`<meta type=book>`> document, <`website-only`> keys to a <`<meta type=website>`> master; the rest apply to any document. A chapter, a section or another part kept in a file of its own can set some of them for itself, in that file: the column "In a part's own file" says which. Its own setting wins over the main file's. Any other setting written there is not used, and Enscribe says so.
+The complete set of document-level <`<config>`> settings, grouped by concern — the reference behind the common keys the Declarations & metadata chapter teaches. It is generated from the config source, so it cannot drift. <`book-only`> keys apply to a <`<meta type=book>`> document, <`website-only`> keys to a <`<meta type=website>`> master; the rest apply to any document.
 
 <b | Numbering>
 
 <table md>
-| Option | Values | Default | Scope | In a part's own file | Description |
-|---|---|---|---|---|---|
-| `number-equations` | true \| false | those with a label | all | holds for the part | Whether to number display equations: true numbers every display equation, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
-| `number-figures` | true \| false | those with a label | all | holds for the part | Whether to number figures (and drawings, diagrams and frames, which share their count): true numbers every figure, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
-| `number-tables` | true \| false | those with a label | all | holds for the part | Whether to number tables: true numbers every table, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
-| `number-theorems` | true \| false | those with a label | all | holds for the part | Whether to number the theorem family: theorem, lemma, corollary and proposition, which share one count: true numbers every one of them, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
-| `number-definitions` | true \| false | those with a label | all | holds for the part | Whether to number definitions: true numbers every definition, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
-| `number-examples` | true \| false | those with a label | all | holds for the part | Whether to number examples: true numbers every example, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
-| `number-boxes` | true \| false | those with a label | all | holds for the part | Whether to number boxes (&lt;aside&gt;, the "Box N" count): true numbers every box, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
-| `number-minipages` | true \| false | those with a label | all | holds for the part | Whether to number minipages (their own "Minipage N" count): true numbers every minipage, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
-| `number-sections` | true \| false | off | all | holds for the part | Hierarchical heading numbering (1, 1.1, 1.1.1). Off by default for ALL document types (#246/core) — opt in with &lt;config +number-sections&gt;. An &lt;xref&gt; to an unnumbered heading shows its title. |
-| `number-depth` | a non-negative integer (heading level) | all levels | all | holds for the part | Deepest heading level that receives a number. Independent of toc-depth — a heading can be numbered but not listed, or vice versa. |
-| `counter-reset-scope` | none \| chapter \| section | chapter in a book whose chapters are numbered; none otherwise | all | not used | Where every count starts again, the same for figures, tables, equations, statements, boxes and minipages. none = one count through the document; chapter = at each numbered &lt;book-part&gt;, whose number they carry ("Figure 2.1", "Box A.1"); section = also at each outermost &lt;section&gt;. |
-| `xref-prefix-<type>` | any text (e.g. xref-prefix-fig = "Fig.") | the type’s built-in prefix | all | not used | Override the cross-reference label prefix for a float type — a wildcard pattern (e.g. xref-prefix-eqn, xref-prefix-tab), not a fixed key. |
+| Option | Values | Default | Scope | Description |
+|---|---|---|---|---|
+| `number-equations` | true \| false | those with a label | all | Whether to number display equations: true numbers every display equation, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
+| `number-figures` | true \| false | those with a label | all | Whether to number figures (and drawings, diagrams and frames, which share their count): true numbers every figure, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
+| `number-tables` | true \| false | those with a label | all | Whether to number tables: true numbers every table, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
+| `number-theorems` | true \| false | those with a label | all | Whether to number the theorem family: theorem, lemma, corollary and proposition, which share one count: true numbers every one of them, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
+| `number-definitions` | true \| false | those with a label | all | Whether to number definitions: true numbers every definition, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
+| `number-examples` | true \| false | those with a label | all | Whether to number examples: true numbers every example, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
+| `number-boxes` | true \| false | those with a label | all | Whether to number boxes (&lt;aside&gt;, the "Box N" count): true numbers every box, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
+| `number-minipages` | true \| false | those with a label | all | Whether to number minipages (their own "Minipage N" count): true numbers every minipage, false none. With no setting, those with a label are numbered: an element is numbered by its own flag (+numbered / -numbered), then by this setting, then by its label. |
+| `number-sections` | true \| false | off | all | Hierarchical heading numbering (1, 1.1, 1.1.1). Off by default for ALL document types (#246/core) — opt in with &lt;config +number-sections&gt;. An &lt;xref&gt; to an unnumbered heading shows its title. |
+| `number-depth` | a non-negative integer (heading level) | all levels | all | Deepest heading level that receives a number. Independent of toc-depth — a heading can be numbered but not listed, or vice versa. |
+| `counter-reset-scope` | none \| chapter \| section | chapter in a book whose chapters are numbered; none otherwise | all | Where every count starts again, the same for figures, tables, equations, statements, boxes and minipages. none = one count through the document; chapter = at each numbered &lt;book-part&gt;, whose number they carry ("Figure 2.1", "Box A.1"); section = also at each outermost &lt;section&gt;. |
+| `xref-prefix-<type>` | any text (e.g. xref-prefix-fig = "Fig.") | the type’s built-in prefix | all | Override the cross-reference label prefix for a float type — a wildcard pattern (e.g. xref-prefix-eqn, xref-prefix-tab), not a fixed key. |
 </table>
 
 <b | Table of contents>
 
 <table md>
-| Option | Values | Default | Scope | In a part's own file | Description |
-|---|---|---|---|---|---|
-| `toc` | true \| false | off | all | not used | Render the config-driven contents listing (read in the shared compiler, so static and live agree). |
-| `toc-depth` | a positive integer | 3 | all | not used | Deepest heading level shown in the listing. |
-| `toc-title` | any text | Contents | all | not used | Heading shown above the listing. |
-| `toc-location` | body \| left \| right | body | all | not used | Where the listing sits: body = inline at the top of the document; left / right = a sticky sidebar. |
-| `toc-expand` | an integer (0 = none), or all | 1 | all | not used | How many sidebar levels are expanded initially (sidebar locations only). |
+| Option | Values | Default | Scope | Description |
+|---|---|---|---|---|
+| `toc` | true \| false | off | all | Render the config-driven contents listing (read in the shared compiler, so static and live agree). |
+| `toc-depth` | a positive integer | 3 | all | Deepest heading level shown in the listing. |
+| `toc-title` | any text | Contents | all | Heading shown above the listing. |
+| `toc-location` | body \| left \| right | body | all | Where the listing sits: body = inline at the top of the document; left / right = a sticky sidebar. |
+| `toc-expand` | an integer (0 = none), or all | 1 | all | How many sidebar levels are expanded initially (sidebar locations only). |
 </table>
 
 <b | Citations & bibliography>
 
 <table md>
-| Option | Values | Default | Scope | In a part's own file | Description |
-|---|---|---|---|---|---|
-| `citation-style` | a CSL style that citation-js has (apa, vancouver, harvard1), or the path or web address of a CSL file | apa | all | not used | The bibliography and in-text citation style. |
+| Option | Values | Default | Scope | Description |
+|---|---|---|---|---|
+| `citation-style` | a CSL style that citation-js has (apa, vancouver, harvard1), or the path or web address of a CSL file | apa | all | The bibliography and in-text citation style. |
 </table>
 
 <b | Notes>
 
 <table md>
-| Option | Values | Default | Scope | In a part's own file | Description |
-|---|---|---|---|---|---|
-| `note-scope` | document \| chapter \| section | section in articles, chapter in books | all | not used | Where footnotes collect: document = one back-matter list; chapter = per &lt;book-part&gt;; section = per outermost &lt;section&gt;. |
-| `note-position` | bottom \| margin | bottom | all | not used | Render position of numbered notes. bottom = foot of the document; margin = Tufte-style sidenotes in a wide margin column. |
+| Option | Values | Default | Scope | Description |
+|---|---|---|---|---|
+| `note-scope` | document \| chapter \| section | section in articles, chapter in books | all | Where footnotes collect: document = one back-matter list; chapter = per &lt;book-part&gt;; section = per outermost &lt;section&gt;. |
+| `note-position` | bottom \| margin | bottom | all | Render position of numbered notes. bottom = foot of the document; margin = Tufte-style sidenotes in a wide margin column. |
 </table>
 
 <b | Headings>
 
 <table md>
-| Option | Values | Default | Scope | In a part's own file | Description |
-|---|---|---|---|---|---|
-| `heading-links` | true \| false | on | all | not used | A # beside each heading, which links to it, so that a reader can copy the address of a section. It shows when you point at the heading or reach it with the keyboard, and always on a phone. The address is the id you wrote, or one made from the heading's words, which changes when they do. With false there is no sign, and a heading keeps its address only where a contents list or one of your links names it, from any page of the website. |
-| `heading-tags` | true \| false | on | all | not used | Wrap each outline title's inline content in the native heading of its structurally derived level (render-quality.md RQ-DOC-M4). ON is the conforming default; set false only when the host materializes heading semantics itself — off emits no heading wrap at all. |
+| Option | Values | Default | Scope | Description |
+|---|---|---|---|---|
+| `heading-links` | true \| false | on | all | A # beside each heading, which links to it, so that a reader can copy the address of a section. It shows when you point at the heading or reach it with the keyboard, and always on a phone. The address is the id you wrote, or one made from the heading's words, which changes when they do. With false there is no sign, and a heading keeps its address only where a contents list or one of your links names it, from any page of the website. |
+| `heading-tags` | true \| false | on | all | Wrap each outline title's inline content in the native heading of its structurally derived level (render-quality.md RQ-DOC-M4). ON is the conforming default; set false only when the host materializes heading semantics itself — off emits no heading wrap at all. |
 </table>
 
 <b | Book navigation>
 
 <table md>
-| Option | Values | Default | Scope | In a part's own file | Description |
-|---|---|---|---|---|---|
-| `chapter-nav` | true \| false | on | book-only | not used | The persistent chapter rail (its header is the return-to-cover link). Off leaves its margin empty; the text keeps its width and its place. |
-| `chapter-nav-depth` | 1 = chapters; &gt;=2 = chapters + their sections | 1 | book-only | not used | How deep the chapter rail lists. |
-| `chapter-nav-side` | left \| right | left | book-only | not used | Which margin the chapter rail stands in (#459). Moving it moves the rail and nothing else: the text keeps its width and its place. Inert when chapter-nav is off. |
-| `page-navigation` | true \| false | on | book-only | not used | Prev / next links at the foot of each page, and arrows at its sides, in the book's reading order: the cover leads to the first part, and the first part back to the cover. |
-| `cover` | true \| false | on | book-only | not used | Show the cover / title page as the landing view. Off = land on the book's first part: its front matter (a preface) if it has any, else its first chapter, else its back matter (an appendix); a book with no part of any kind yet lands on its cover all the same. The cover says "Select a chapter to begin reading." only when it shows a list of chapters. |
-| `back-to-top` | true \| false | off | book-only | not used | An optional scroll-to-top control within a chapter. |
-| `on-this-page` | true \| false | on | book-only | not used | The per-chapter "on this page" rail (the current chapter’s section list, in the right margin). Off leaves its margin empty; the text keeps its width and its place. |
-| `on-this-page-side` | left \| right | right | book-only | not used | Which margin the on-this-page rail stands in (#459). Moving it moves the rail and nothing else: the text keeps its width and its place. Inert when on-this-page is off. |
-| `combined-nav` | true \| false | off | book-only | not used | The scrollable expanding combined nav (#459, bookdown/Quarto style): ONE panel absorbs the chapter rail + on-this-page rail, with the current chapter expanded to its sections. It stands in the margin of chapter-nav-side (default left, leaving the right margin to the notes); on-this-page toggles whether the current chapter expands; on-this-page-side is inert. Off = the two separate navs. |
-| `split-by` | chapter \| section \| none | chapter | book-only | not used | The pagination unit. Only chapter is built; section and none are specified but deferred. |
+| Option | Values | Default | Scope | Description |
+|---|---|---|---|---|
+| `chapter-nav` | true \| false | on | book-only | The persistent chapter rail (its header is the return-to-cover link). Off leaves its margin empty; the text keeps its width and its place. |
+| `chapter-nav-depth` | 1 = chapters; &gt;=2 = chapters + their sections | 1 | book-only | How deep the chapter rail lists. |
+| `chapter-nav-side` | left \| right | left | book-only | Which margin the chapter rail stands in (#459). Moving it moves the rail and nothing else: the text keeps its width and its place. Inert when chapter-nav is off. |
+| `page-navigation` | true \| false | on | book-only | Prev / next links at the foot of each page, and arrows at its sides, in the book's reading order: the cover leads to the first part, and the first part back to the cover. |
+| `cover` | true \| false | on | book-only | Show the cover / title page as the landing view. Off = land on the book's first part: its front matter (a preface) if it has any, else its first chapter, else its back matter (an appendix); a book with no part of any kind yet lands on its cover all the same. The cover says "Select a chapter to begin reading." only when it shows a list of chapters. |
+| `back-to-top` | true \| false | off | book-only | An optional scroll-to-top control within a chapter. |
+| `on-this-page` | true \| false | on | book-only | The per-chapter "on this page" rail (the current chapter’s section list, in the right margin). Off leaves its margin empty; the text keeps its width and its place. |
+| `on-this-page-side` | left \| right | right | book-only | Which margin the on-this-page rail stands in (#459). Moving it moves the rail and nothing else: the text keeps its width and its place. Inert when on-this-page is off. |
+| `combined-nav` | true \| false | off | book-only | The scrollable expanding combined nav (#459, bookdown/Quarto style): ONE panel absorbs the chapter rail + on-this-page rail, with the current chapter expanded to its sections. It stands in the margin of chapter-nav-side (default left, leaving the right margin to the notes); on-this-page toggles whether the current chapter expands; on-this-page-side is inert. Off = the two separate navs. |
+| `split-by` | chapter \| section \| none | chapter | book-only | The pagination unit. Only chapter is built; section and none are specified but deferred. |
 </table>
 
 <b | Website navigation>
 
 <table md>
-| Option | Values | Default | Scope | In a part's own file | Description |
-|---|---|---|---|---|---|
-| `sidebar` | true \| false | off | website-only | not used | The left navigation sidebar (the full nav tree). The sticky top bar is a website’s primary nav; the sidebar is an opt-in second surface — off by default, and the layout reflows to give the content the freed column. |
-| `repo` | — | — | website-only | not used | The project-repository URL. The shell chrome’s top-bar corner renders the GitHub mark linking here, on both the static and live surfaces; absent, no mark renders and the chrome is unchanged (#392). |
-| `editable` | true \| false | off | website-only | not used | A reader can edit each page in the browser, to try it: the page has the buttons View, Edit and Side by side. A change stays in the reader’s browser tab, until the reader closes the tab or loads the page again. It shows on its own page only: the other chapters of a book keep the numbers they were published with. The source of each page is published beside it, with the files it reads, so everyone can read it, comments included. A book’s cover and a page written in the website’s main file have no buttons. The buttons work when the site comes from a web server, not from a folder on your computer. |
+| Option | Values | Default | Scope | Description |
+|---|---|---|---|---|
+| `sidebar` | true \| false | off | website-only | The left navigation sidebar (the full nav tree). The sticky top bar is a website’s primary nav; the sidebar is an opt-in second surface — off by default, and the layout reflows to give the content the freed column. |
+| `repo` | — | — | website-only | The project-repository URL. The shell chrome’s top-bar corner renders the GitHub mark linking here, on both the static and live surfaces; absent, no mark renders and the chrome is unchanged (#392). |
+| `editable` | true \| false | off | website-only | A reader can edit each page in the browser, to try it: the page has the buttons View, Edit and Side by side. A change stays in the reader’s browser tab, until the reader closes the tab or loads the page again. It shows on its own page only: the other chapters of a book keep the numbers they were published with. The source of each page is published beside it, with the files it reads, so everyone can read it, comments included. A book’s cover and a page written in the website’s main file have no buttons. The buttons work when the site comes from a web server, not from a folder on your computer. |
 </table>
 
 <b | Display / DSL / strict>
 
 <table md>
-| Option | Values | Default | Scope | In a part's own file | Description |
-|---|---|---|---|---|---|
-| `theme` | default \| modern \| compact \| tufte | default | all | not used | Inject a theme’s :root token overrides after the base stylesheet. default (or unset) injects nothing. In a book’s main file it sets every page; in a website’s main file, every page that does not set its own theme, where default is a page’s own choice too. |
-| `theme-variant` | light \| dark \| auto | auto | all | not used | The document-tier light/dark default (#398). light/dark pin the variant (data-theme-variant on &lt;html&gt; in standalone builds); auto follows the OS via prefers-color-scheme. The reader-tier switch overrides locally. |
-| `text-width` | a length in rem, px, em or ch | the theme’s | all | not used | The width of a line of text, exactly: text-width=46rem gives lines 46rem wide wherever the window has room. The reader’s own text width still wins on the reader’s screen. In a book’s main file it sets every page; in a website’s main file, every page that sets no width of its own. |
-| `wide` | true \| false | off | all | not used | The text also takes each margin in which no list and no margin note stands. In a book the margins are decided for the whole book, so the text keeps one width and one place on every page. Off, an empty margin stays empty. In a book’s main file it sets every page; in a website’s main file, every page that does not set it in its own &lt;config&gt;. |
-| `show-source` | true \| false | off | all | holds for the part | Reveal the authored DSL source behind a rendered diagram (mermaid / abc) in a native &lt;details&gt; disclosure. |
-| `parse-data-tables` | true \| false | off | all | holds for the part | Document-wide default for whether DATA-format table cells (&lt;table csv\|json\|…&gt;) parse as Enscribe inline markup. Per-table attributes override it. |
-| `strict-mode` | off \| sigil \| canonical | off | all | not used | The strictness register switch. off = all registers interpret; sigil = the markdown register is off; canonical = markdown AND sigils are off (only canonical tags). |
-| `quiet` | true \| false | off | all | holds for the part | Suppress THIS document’s authoring warnings (raw-HTML passthrough, mis-placed apparatus, …) from build/console output. File-scoped — a quiet file hushes what is said of it while other files still warn: the main file’s hushes the whole document, and a chapter or section kept in its own file may set its own. Gates emission only; rendering and the inline error markers are unchanged. The supported way to quiet teaching/demo pages that deliberately show warnings-worthy markup. |
+| Option | Values | Default | Scope | Description |
+|---|---|---|---|---|
+| `theme` | default \| modern \| compact \| tufte | default | all | Inject a theme’s :root token overrides after the base stylesheet. default (or unset) injects nothing. In a book’s main file it sets every page; in a website’s main file, every page that does not set its own theme, where default is a page’s own choice too. |
+| `theme-variant` | light \| dark \| auto | auto | all | The document-tier light/dark default (#398). light/dark pin the variant (data-theme-variant on &lt;html&gt; in standalone builds); auto follows the OS via prefers-color-scheme. The reader-tier switch overrides locally. |
+| `text-width` | a length in rem, px, em or ch | the theme’s | all | The width of a line of text, exactly: text-width=46rem gives lines 46rem wide wherever the window has room. The reader’s own text width still wins on the reader’s screen. In a book’s main file it sets every page; in a website’s main file, every page that sets no width of its own. |
+| `wide` | true \| false | off | all | The text also takes each margin in which no list and no margin note stands. In a book the margins are decided for the whole book, so the text keeps one width and one place on every page. Off, an empty margin stays empty. In a book’s main file it sets every page; in a website’s main file, every page that does not set it in its own &lt;config&gt;. |
+| `show-source` | true \| false | off | all | Reveal the authored DSL source behind a rendered diagram (mermaid / abc) in a native &lt;details&gt; disclosure. |
+| `parse-data-tables` | true \| false | off | all | Document-wide default for whether DATA-format table cells (&lt;table csv\|json\|…&gt;) parse as Enscribe inline markup. Per-table attributes override it. |
+| `strict-mode` | off \| sigil \| canonical | off | all | The strictness register switch. off = all registers interpret; sigil = the markdown register is off; canonical = markdown AND sigils are off (only canonical tags). |
+| `quiet` | true \| false | off | all | Suppress THIS document’s authoring warnings (raw-HTML passthrough, mis-placed apparatus, …) from build/console output. Page-scoped — a quiet page hushes while other pages still warn. Gates emission only; rendering and the inline error markers are unchanged. The supported way to quiet teaching/demo pages that deliberately show warnings-worthy markup. |
 </table>
 
 <i | Reserved — accepted by the config gate but with no consumer yet (no effect): <`bibliography-position`>, <`display-style`>. Listed here only so the option count reconciles.>

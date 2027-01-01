@@ -103,7 +103,7 @@ Build-time and render-time configuration for the document. Holds settings that a
 
 This is parallel to how RMarkdown and Quarto put YAML frontmatter at the top of a document containing both descriptive metadata (`title:`, `author:`) and operational configuration (`output:`, `bibliography:`). Enscribe splits these into separate elements (`<meta>` for descriptive, `<config>` for operational) to keep responsibilities clear.
 
-The element is processed during a discovery pass before body rendering. This means configuration declared anywhere in a file is available throughout what that file holds, except across the edge of a `<minipage>` (see [`<minipage>`](minipage.md)). A document's main file sets the whole document. A chapter, a section or another part kept in a file of its own may set some settings for itself, and its own setting wins over the main file's: the setting written nearest to what it governs wins (`notes/specs/master-document.md`, §`<config>`).
+The element is processed during a discovery pass before body rendering. This means configuration declared anywhere in the document is available everywhere, except across the edge of a `<minipage>` (see [`<minipage>`](minipage.md)). A document's settings are its main file's: a `<config>` in a chapter's or a section's own file holds no setting, and is shown as typed where it stands, with a warning (`notes/specs/master-document.md`, §`<config>`).
 
 ## What goes in `<config>`
 
@@ -175,15 +175,14 @@ Configuration is read during a discovery pass before body rendering. The pipelin
 2. **Pre-rendering**: structural plugins place content in regions; numbering plugins assign numbers; placement plugins position notes and bibliography.
 3. **Rendering**: produce final output (HTML, JATS, etc.) using configured settings.
 
-Configuration declared anywhere in a file — front, back, or in the middle of the body — is available to all subsequent processing of what that file holds (a `<minipage>` aside, as above). The "back placement" convention is for reading ergonomics, not a technical requirement.
+Configuration declared anywhere — front, back, or in the middle of the body — is available to all subsequent processing (a `<minipage>` aside, as above). The "back placement" convention is for reading ergonomics, not a technical requirement.
 
 ## Multiple `<config>` blocks
 
-A document can have multiple `<config>` blocks. Those in one file are merged, and a later declaration overrides an earlier one for the same setting. This allows:
+A document can have multiple `<config>` blocks. They are merged. Later declarations override earlier ones for the same setting. This allows:
 
 - Configuration spread across the document for organizational reasons.
-- Modular configuration when content is composed from multiple sources: a file brought in with `<include>` adds its settings to the file that includes it.
-- Settings for one part: a chapter kept in a file of its own sets, in that file, the settings a part may set (its numbering, `show-source`, `parse-data-tables` and `quiet`), and its own win. Any other setting is one for the whole document: written there, it is not used, and the run says so.
+- Modular configuration when content is composed from multiple sources: a file brought in with `<include>` in the main file adds its settings, as if typed there.
 
 For most documents, a single `<config>` block at the back is the cleanest pattern.
 
@@ -225,7 +224,7 @@ Body content with citations.
 <config citation-style=vancouver />
 ```
 
-A file has one map of settings: a later `<config>` overrides an earlier one for the same setting, for the whole file (`notes/specs/interpreter.md`, §3.2). Here every citation is in `vancouver`, those before the second `<config>` too. Most documents have one `<config>`.
+A document has one map of settings: a later `<config>` overrides an earlier one for the same setting, for the whole document (`notes/specs/interpreter.md`, "Later `<config>` blocks override earlier ones for the same key"). Here every citation is in `vancouver`, those before the second `<config>` too. Most documents have one `<config>`.
 
 ## Design context
 

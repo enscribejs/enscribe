@@ -30,9 +30,9 @@
 // 1 + 2 only: there is no page to carry channel 3 (delivery-modes.md §Diagnostics, #489).
 //
 // Quiet semantics (two "quiet" notions, two scopes — spec: delivery-modes.md §Diagnostics):
-//   - `<config quiet>` (per-file) takes each message about a quiet file out of file.messages
-//     IN-pipeline (enscribeQuietSuppression), so all three channels are naturally silent for
-//     it — nothing here needs to know.
+//   - `<config quiet>` (per-document) clears file.messages IN-pipeline
+//     (enscribeQuietSuppression), so all three channels are naturally silent for that
+//     document — nothing here needs to know.
 //   - `--quiet` (per-invocation) silences the TERMINAL channels (1 + 2). It does not touch
 //     channel 3: the artifact keeps its record — #415's point is that the terminal can be
 //     ignored, the artifact travels.

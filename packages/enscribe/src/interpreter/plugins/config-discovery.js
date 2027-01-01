@@ -22,17 +22,9 @@
 //
 // Multiple <config> blocks merge; later entries override earlier ones for
 // the same key. Document-order traversal is preserved.
-//
-// Each <config>'s settings are the file's it is written in (master-document.md, §<config>): the main file's go into
-// file.data.enscribeConfig, as always; a part's own file's (the nearest of the parts its place says: partFiles) into
-// its own map, which settingAt (lib/config-helpers.js) reads. A setting a part's own file may not set
-// (settingHoldsForPart) is said there, `config:not-in-part`, and goes into no map. A box's own run (a minipage's
-// words, read in a run of their own) is no file: every <config> in it is the box's own (minipage.md), as before.
 
 import { isEnscribeTag } from '../../core/tag.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_PART_SETTINGS, ENSCRIBE_MINIPAGE_SUBRUN } from '../../core/file-data-keys.js';
-import { placeParts } from '../../core/message-file.js';
-import { settingHoldsForPart } from '../lib/config-options-doc.js';
+import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { validateConfigValue, isRetiredConfigValue, isBooleanConfigKwarg } from '../lib/apparatus-allowlists.js';
 
@@ -69,13 +61,8 @@ function visitConfigs(nodes, visit) {
 export function enscribeConfigDiscovery() {
   return (tree, file) => {
     const config = new Map();
-    // Each part's own file's settings, by the file (master-document.md, §<config>).
-    const parts = new Map();
-    const box = Boolean(file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]);
 
     visitConfigs(tree.children ?? [], (node) => {
-      const part = box ? '' : (placeParts(node.position)[0] ?? '');
-      const settings = part ? (parts.get(part) ?? parts.set(part, new Map()).get(part)) : config;
       // A flag is kept with the tag's flags (shorthand-syntax.md, "Boolean argument naming"), whichever way it was written
       // (`+toc`, `toc=true`): it is the setting, `true` or `false`, in the one form the gate gave it, which every reader of
       // the settings reads (cause 6 of review 4: a setting has one form below the gate). A signed name that is not one of
@@ -83,13 +70,11 @@ export function enscribeConfigDiscovery() {
       const flags = Object.entries(node.booleans ?? {}).filter(([key]) => isBooleanConfigKwarg(key));
       const kwargs = { ...(node.kwargs ?? {}), ...Object.fromEntries(flags) };
       for (const [key, value] of Object.entries(kwargs)) {
-        // A setting for the whole document, written in a part's own file, is said there and not used.
-        if (part && !settingHoldsForPart(key)) { file?.message?.(notInPartWords(key), node, 'config:not-in-part'); continue; }
         // #836: a word the key once took and no longer means anything by (the numbering keys'
         // `labeled` and its spelling `labelled`) is accepted, says nothing, and is no setting:
         // like any later entry it replaces an earlier one, leaving the key unset. The tree is not
         // touched, so lift / lower write it back.
-        if (isRetiredConfigValue(key, value)) { settings.delete(key); continue; }
+        if (isRetiredConfigValue(key, value)) { config.delete(key); continue; }
         // #401: value validation, at the one place config enters the system. A recognized
         // key with an unusable value is a WARNED default — the message rides the #402
         // seam with the authored position. #529: and it is no setting, as a retired word is,
@@ -97,22 +82,15 @@ export function enscribeConfigDiscovery() {
         // ever given a value its key does not accept. Key validation stays at the normalize
         // gate; xref-prefix-* wildcards and free-valued keys pass untouched.
         const problem = validateConfigValue(key, value);
-        if (problem) { file?.message?.(problem, node, 'config:invalid-value'); settings.delete(key); continue; }
+        if (problem) { file?.message?.(problem, node, 'config:invalid-value'); config.delete(key); continue; }
         // Later entries override earlier entries for the same key.
-        settings.set(key, value);
+        config.set(key, value);
       }
     });
 
     if (file) {
       file.data ??= {};
       file.data[ENSCRIBE_CONFIG] = config;
-      if (parts.size) file.data[ENSCRIBE_PART_SETTINGS] = parts;
-      else delete file.data[ENSCRIBE_PART_SETTINGS];
     }
   };
-}
-
-/** What the run says of a setting for the whole document written in a part's own file (master-document.md, §<config>). */
-function notInPartWords(key) {
-  return `\`${key}\` holds for the whole document, so a part's own file does not set it: it is not used here. Write it in the main file's <config>.`;
 }

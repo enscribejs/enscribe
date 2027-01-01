@@ -52,23 +52,9 @@ export function messageFile(message, top) {
  * @returns {string|undefined}
  */
 export function placeName(place) {
-  const point = pointOf(place);
+  const point = place && typeof place === 'object' && 'start' in place ? place.start : place;
   return point?.file ? String(point.file) : undefined;
 }
-
-/**
- * The parts' own files whose settings hold at a place, nearest first (master-document.md, §`<config>`): what assembly
- * wrote beside the place's file (`partFiles`), or none where the settings are the main file's.
- * @param {object|null|undefined} place - a position `{ start, end }` or a point
- * @returns {string[]}
- */
-export function placeParts(place) {
-  const parts = pointOf(place)?.partFiles;
-  return Array.isArray(parts) ? parts : [];
-}
-
-/** The point a place starts at: a position's `start`, or the point itself. */
-const pointOf = (place) => (place && typeof place === 'object' && 'start' in place ? place.start : place);
 
 /**
  * The file the run was given, as a message holds it: VFile sets a message's `file` to the run's own path.

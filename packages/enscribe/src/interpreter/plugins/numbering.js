@@ -171,7 +171,7 @@ export const CONFIG_KEY = Object.freeze({
  *
  * @param {Array} treeChildren — root.children
  * @param {Map|null} config
- * @param {object} file — the run's file: the default follows the document's own `number-sections`
+ * @param {object} file — the run's file: the default follows the document's `number-sections` (settingAt)
  * @returns {string} 'none' | 'chapter' | 'section'
  */
 // counter-reset-scope: none|chapter|section; default chapter for books, none otherwise.
@@ -185,9 +185,7 @@ export const CONFIG_KEY = Object.freeze({
 // still wins (an author can force chaptered floats); only the DEFAULT follows the heading scheme.
 const COUNTER_RESET_SCOPES = new Set(['none', 'chapter', 'section']);
 function resolveCounterResetScope(treeChildren, config, file) {
-  // How the counters reset is the document's (master-document.md, §<config>), and so is the default it follows: the main
-  // file's `number-sections` (no node: the document's own setting).
-  const bookDefault = readSettingBool(file, 'number-sections', null, false) ? 'chapter' : 'none';
+  const bookDefault = resolveNumberSections(file) ? 'chapter' : 'none';
   return resolveConfigEnum(treeChildren, config, 'counter-reset-scope', COUNTER_RESET_SCOPES, bookDefault, 'none');
 }
 
@@ -483,12 +481,9 @@ export function fillNumbering(file) {
 //
 // Optional hierarchical section numbering, computed at build time so the number
 // is REAL content (cross-references render it, JATS carries it, no-JS/archival readers
-// see it) — not a CSS counter. Shown where the `number-sections` setting is on (default OFF for every document type,
-// #246/core: an author opts IN with `<config +number-sections>`), as the file each heading is written in gives it
-// (readSettingBool; master-document.md, §<config>). Where no file turns it on, nothing is stamped. When a heading is
-// unnumbered, a `<xref>` to it falls back to the heading's TITLE (see computeXrefText), so section/book-part registry
-// entries carry their title text for that purpose. (A website composes one page at a time, each page numbering
-// natively through this same pass, #320.)
+// see it) — not a CSS counter. Gated by the `number-sections` config key, which
+// resolveNumberSections (below) reads and whose comment states the default. When
+// off, numberSections is a no-op, so nothing is stamped and emission is unchanged.
 //
 // The number is a dotted hierarchical string ("3.1.2") — the CANONICAL number.
 // Body sections: top component is the section index (articles) or the chapter
@@ -545,14 +540,31 @@ function namedData(node) {
 
 
 /**
- * Resolve the deepest heading level that receives a number (#218), from the value of `number-depth`
+ * Resolve whether section/heading numbering is on. **Default OFF for every document type**
+ * (#246/core) — an author opts IN with `<config +number-sections>` (or `=true`). Previously books
+ * defaulted ON via a `<book>` heuristic; that heuristic is removed, so a book now renders headings
+ * unnumbered unless the document asks for numbers. Float numbering (figures / tables / equations) is
+ * independent and stays ON. When a heading is unnumbered, a `<xref>` to it falls back to the heading's
+ * TITLE (see computeXrefText), so section/book-part registry entries carry their title text for that purpose.
+ *
+ * (A website composes one page at a time — each page numbers NATIVELY through this same resolver, an
+ * article as an article and a book page as a book; #320. Website-wide heading opt-in still waits on
+ * master `<config>` threading into the page pass — the tracked follow-on — so a website's pages are
+ * unnumbered until each page asks for numbers.)
+ */
+function resolveNumberSections(file) {
+  return readSettingBool(file, 'number-sections', null, false);
+}
+
+/**
+ * Resolve the deepest heading level that receives a number (#218). Config `number-depth`
  * (a non-negative integer); default ALL levels (Infinity). INDEPENDENT of `toc-depth`
  * (which bounds the contents LISTING, in the compiler) — a heading may be numbered but not
  * listed, or listed but not numbered. For a book the chapter/appendix heading is level 1
  * and its sections level 2 (so number-depth=2 numbers chapters + their direct sections).
  */
-function resolveNumberDepth(value) {
-  const n = parseInt(value, 10);
+function resolveNumberDepth(file) {
+  const n = parseInt(settingAt(file, 'number-depth'), 10);
   return Number.isFinite(n) && n >= 0 ? n : Infinity;
 }
 
@@ -581,7 +593,8 @@ function stampSection(node, num, registry, shown = num) {
  * article top level, the chapter index for a book chapter, a letter for an
  * appendix — Layer 2). Recurses into each section's nested sub-sections.
  */
-function numberSectionLevel(nodes, prefix, registry, numbers, level = 1) {
+function numberSectionLevel(nodes, prefix, registry, maxDepth = Infinity, level = 1) {
+  if (level > maxDepth) return; // #218 number-depth: this level (and deeper) is past the cutoff.
   let i = 0;
   for (const n of nodes) {
     // A titled list is a heading of this level too (interpreter.md §3.12, "A titled list"), with the default turned:
@@ -594,11 +607,8 @@ function numberSectionLevel(nodes, prefix, registry, numbers, level = 1) {
       if (titledList ? n.booleans?.numbered !== true : n.booleans?.numbered === false) continue;
       i += 1;
       const num = prefix ? `${prefix}.${i}` : String(i);
-      // The file the heading is written in shows its number or not (master-document.md, §<config>): a heading it does
-      // not number, or past its number-depth (#218), shows none but counts in its level, as a chapter does, so what it
-      // holds is numbered under it where its own file numbers it.
-      if (numbers(n, level)) stampSection(n, num, registry);
-      numberSectionLevel(structuralChildren(n), num, registry, numbers, level + 1);
+      stampSection(n, num, registry);
+      numberSectionLevel(structuralChildren(n), num, registry, maxDepth, level + 1);
     }
   }
 }
@@ -606,19 +616,16 @@ function numberSectionLevel(nodes, prefix, registry, numbers, level = 1) {
 /**
  * Section-numbering pass. Runs after numberRegistry()/fillNumbering() (so the
  * section registry entries exist) and before xref-resolution (so cross-references see
- * the numbers). It stamps nothing where no file numbers its headings.
+ * the numbers). No-op when numbering is off.
  *
  * @param {import('mdast').Root} tree
  * @param {import('vfile').VFile} file
  */
 export function numberSections(tree, file) {
   const config = file?.data?.[ENSCRIBE_CONFIG] ?? null;
+  if (!resolveNumberSections(file)) return;
   const registry = ensureRegistry(file);
-  // Whether a heading at a level is numbered: `number-sections` and `number-depth` (#218: deepest numbered level;
-  // default Infinity, all) as the file it is written in says them, the nearest file that sets each (settingAt;
-  // master-document.md, §<config>). A part's own file may number its headings where the main file does not.
-  const numbers = (node, level) => readSettingBool(file, 'number-sections', node, false)
-    && level <= resolveNumberDepth(settingAt(file, 'number-depth', node));
+  const maxDepth = resolveNumberDepth(file); // #218: deepest numbered level; default Infinity (all).
 
   const docRoot = (tree.children ?? []).find(
     (c) => isEnscribeTag(c, 'article') || isEnscribeTag(c, 'book'),
@@ -627,17 +634,17 @@ export function numberSections(tree, file) {
 
   // A top book-part heading (chapter / appendix / article-appendix) is level 1, its sections level 2.
   // #218: skip a `-numbered` part (no label, the counter does NOT advance — caller `continue`s
-  // before the idx bump); number the heading only within number-depth (level 1, by its numbers()); its
+  // before the idx bump); number the heading only within number-depth (level 1 ≤ maxDepth); its
   // sections recurse at level 2 (so number-depth=2 numbers chapters + their direct sections).
   const numberBookPart = (part, label) => {
     // A part (#684; toc-and-numbering.md, "A book's parts") shows its word with its number, "Part I", and is
     // numbered wherever its chapters are; a section in its own text stands outside every chapter, unnumbered.
     if (isPartDivision(part)) {
-      if (numbers(part, 1)) stampSection(part, label, registry, `${partWord(config)} ${label}`);
+      if (maxDepth >= 1) stampSection(part, label, registry, `${partWord(config)} ${label}`);
       return;
     }
-    if (numbers(part, 1)) stampSection(part, label, registry);
-    numberSectionLevel(structuralChildren(part), label, registry, numbers, 2);
+    if (maxDepth >= 1) stampSection(part, label, registry);
+    numberSectionLevel(structuralChildren(part), label, registry, maxDepth, 2);
   };
 
   if (isEnscribeTag(docRoot, 'article')) {
@@ -646,7 +653,7 @@ export function numberSections(tree, file) {
     // A titled list written at the end is back matter (interpreter.md §3.12, "A titled list"): with +numbered it takes
     // the next number after the body's sections, on the same counter, as it would standing among them.
     const backLists = articleBack ? structuralChildren(articleBack).filter(isTitledList) : [];
-    if (body || backLists.length) numberSectionLevel([...(body ? structuralChildren(body) : []), ...backLists], '', registry, numbers, 1);
+    if (body || backLists.length) numberSectionLevel([...(body ? structuralChildren(body) : []), ...backLists], '', registry, maxDepth, 1);
     // #100: article appendices (book-part-type="appendix" in <article-back>, the
     // article projection of <appendix>) join #57's appendix letter scheme — `A`,
     // `A.1` — exactly as book-back appendices do below. Same stamp + section

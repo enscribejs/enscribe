@@ -428,12 +428,9 @@ cell that holds markup is read with the run's file (`makeCellReader`, `lib/parse
 the file (#524).
 
 **Quiet semantics — two "quiet" notions, two scopes, both pre-existing:**
-- `<config +quiet>` (per-file) takes out of `file.messages` **in-pipeline**
-  (`enscribeQuietSuppression`) each message about a file that is quiet, so all three channels are
-  naturally silent for it — the file opts out entirely, artifact included. A message is about the
-  file its place names, and that file is quiet as the nearest file that sets `quiet` says
-  (`master-document.md`, §`<config>`): the main file's `+quiet` hushes the whole document, and a
-  part's own file may set its own. It is applied at the tail of each phase that
+- `<config +quiet>` (per-document) clears `file.messages` **in-pipeline**
+  (`enscribeQuietSuppression`), so all three channels are naturally silent for that document —
+  the document opts out entirely, artifact included. It is applied at the tail of each phase that
   makes messages: the transforms', the compiler's, the JATS export's, which adds its own two
   events after the run (#576), and the step that says what goes beside a page. It does not reach `lift` or `lower`: it is applied after config
   discovery, and the lift path runs neither. `--quiet` governs those two commands. It clears the run's record only: what

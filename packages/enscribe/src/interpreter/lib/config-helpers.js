@@ -1,34 +1,29 @@
 // Shared config-reading helpers for the interpreter plugins.
 import { findTag } from './ast-helpers.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_PART_SETTINGS } from '../../core/file-data-keys.js';
-import { placeParts } from '../../core/message-file.js';
+import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
 
 /**
- * The value of a setting where it governs (master-document.md, §<config>): the one reader every reader of a setting
- * that a part's own file may set asks, so that none decides on its own where a setting comes from. The nearest file
- * that sets it wins: the parts' own files the place says, nearest first (`partFiles`, which assembly writes for each
- * splice), then the main file. `undefined` where no file sets it: the reader's default applies.
+ * The value of a setting where it governs (master-document.md, §<config>): the one reader every reader of a setting asks,
+ * so that none decides on its own where a setting comes from. A document's settings are its main file's (Ariel, 31
+ * December 2026: a book is one document); a `<config>` in a part's own file is shown as typed and read by no one
+ * (assemble.js). `undefined` where the document does not set it: the reader's default applies.
+ *
+ * `at` is the node the setting governs. The document is the one place built today; the places nearer a node that win
+ * over it (a tag's own setting, a website's main file for its pages, the command line) are asked here as they are built,
+ * so that no reader changes with them.
  *
  * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file, which holds the settings
  * @param {string} key - the setting's name
- * @param {object|null|undefined} at - the node the setting governs (its place says its parts), or a place itself; none
- *   for the main file's setting
- * @returns {*} the setting's value (`true`/`false` for a flag), or undefined
+ * @param {object|null|undefined} [at] - the node the setting governs, or a place
+ * @returns {*} the setting's value (`true`/`false` for a switch), or undefined
  */
 export function settingAt(file, key, at) {
-  const parts = file?.data?.[ENSCRIBE_PART_SETTINGS];
-  if (parts) {
-    for (const part of placeParts(at?.position ?? at)) {
-      const own = parts.get(part);
-      if (own?.has(key)) return own.get(key);
-    }
-  }
   return file?.data?.[ENSCRIBE_CONFIG]?.get?.(key);
 }
 
 /**
- * An on/off setting where it governs (settingAt): `true` or `false` as the nearest file that sets it gives it (the gate
- * gives a flag in that one form), else `defaultValue`.
+ * An on/off setting (a switch) where it governs (settingAt): `true` or `false` as the document gives it (the gate gives a
+ * switch in that one form), else `defaultValue`.
  *
  * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file
  * @param {string} key - the setting's name

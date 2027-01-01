@@ -53,7 +53,8 @@ export { MERMAID_CDN_URL, ABCJS_CDN_URL };
 // functions cannot live in the fs-free core seed, so they are wired here, at the
 // interpreter layer (mirrors the registry.js / node-assets.js data/function
 // split). `staticClass` is emitted only when the seed declares one (mermaid, being
-// live-only, has neither a staticRenderer nor a staticClass). See
+// live-only, has neither a staticRenderer nor a staticClass). A staticRenderer is given the diagram's source and its
+// mark (`{ id, className }`), which it sets on its drawing's <svg> in the tree it draws in (node-assets.js). See
 // notes/specs/registries.md §"The design".
 const NODE_ASSETS = {
   mermaid: { bundleLoader: getMermaidJs, staticRenderer: null },

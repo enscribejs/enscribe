@@ -91,6 +91,7 @@ export const ROLES = {
   'h2-size': 'fixed',
   'h3-size': 'fixed',
   'h4-size': 'fixed',
+  'heading-scale': 'fixed',
   'line-height': 'fixed',
   'line-height-heading': 'fixed',
   'line-height-tight': 'fixed',

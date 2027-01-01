@@ -34,8 +34,10 @@ export function enscribeDocTypeResolve() {
     if (raw != null && !known) {
       // An explicit, undeclared type (`slides`, `dashboard`, a typo): warn and fall back to the
       // default (the classifier already did the fallback). Mirrors the book-part-type validator.
+      // Quoted as written: `<meta slides>`, or `<meta type="slides">`.
+      const written = (metaNode?.positional ?? []).includes(raw) ? `<meta ${raw}>` : `<meta type="${raw}">`;
       file?.message?.(
-        `<meta type="${raw}">: unknown document type — expected one of: ` +
+        `${written}: unknown document type — expected one of: ` +
           `${[...DOC_TYPES].join(', ')}. Rendering as ${DEFAULT_DOC_TYPE}.`,
         metaNode,
         'doc-type-resolve:unknown-type',

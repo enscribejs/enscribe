@@ -129,12 +129,15 @@ const S_CHECKS = {
     /content\s*:\s*"Keywords: "/.test(cssRuleBody('keywords::before')),
   // #921: "Reuse" before the first licence of the back matter, a line of its own, in the look of a heading of the back matter.
   'RQ-META-S3': () => {
-    // Every rule whose whole selector is the word's: its words and block, and its look, a heading's, in a rule of its own
-    // now that a list of references has no heading to share it with (reply 39-85).
+    // Every rule whose selector list holds the word's selector: its words and block, and its look, a heading's, in a rule
+    // of its own now that a list of references has no heading to share it with (reply 39-85); and its size, an h3's, in
+    // the rule of the headings' sizes, which names it beside the other headings of that level (#1109). The list is split
+    // at the commas outside parentheses, since the word's own selector holds one.
     const css = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-    const word = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].trim() === LICENSE_WORD).map((m) => m[2]).join(';');
+    const names = (list) => list.split(/,(?![^()]*\))/).map((one) => one.trim());
+    const word = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => names(m[1]).includes(LICENSE_WORD)).map((m) => m[2]).join(';');
     const line = cssRuleBody(':is(article-back, book-back) > license');
-    return /content\s*:\s*"Reuse"/.test(word) && /display\s*:\s*block/.test(word) && /font-size/.test(word) && /font-family/.test(word) && /display\s*:\s*block/.test(line);
+    return /content\s*:\s*"Reuse"/.test(word) && /display\s*:\s*block/.test(word) && /font-size\s*:[^;]*--enscribe-h3-size/.test(word) && /font-family/.test(word) && /display\s*:\s*block/.test(line);
   },
   // Reply 73 (#976): an editor's row says its role, a word written last in its second column: "Editor", and a rule for
   // each other role of editor.md's list, named by the attribute the role maps to, so that a role added to the list

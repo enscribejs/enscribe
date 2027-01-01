@@ -507,7 +507,9 @@ for (const t of ['article', 'book', 'book-part']) {
 check('<meta> type kwarg excludes "report" (deferred)', !typeValues.includes('report'));
 
 const art = VOCABULARY.article;
-check('<article> declares title_extraction: true', art?.title_extraction === true);
+// An <article> takes no title from its own words: a title is written in <meta> and only there (title.md, "A title is
+// written in one place"; Ariel, 31 December 2026).
+check('<article> declares title_extraction: false', art?.title_extraction === false);
 
 // The one reader of an entry's file (build/entry-file.js; review 4, row 18.7): every file of elements/ is an entry, so
 // a file that does not open with its frontmatter stops the build, named, where it was once passed over in silence.

@@ -13,10 +13,8 @@
 //                  <subtitle> inside <meta> becomes <article-subtitle>.
 //   Both elements stay inside <meta> after promotion.
 //
-// Title-after-pipe: if root.children contains a bare <article | Title> tag
-//   (short-form, with pipe content), that content becomes <article-title>
-//   inside <meta>. If <meta> already has a <title>, <meta> wins and a warning
-//   is emitted. This path is uncommon; the usual authoring path is <meta>.
+// No <article> from the author: every one written is shown as typed (title-block.js; reply 42-106), so the structuring
+//   makes the one <article> of an article from its <meta>.
 //
 // Region classification for slice 1:
 //   front  → <meta> (if present)
@@ -29,6 +27,7 @@
 // are suppressed entirely. This matches the plugin-pipeline.md contract.
 
 import { makeTag } from '../../core/tag.js';
+import { isShownAsTyped } from '../../core/as-typed.js';
 import { isEnscribeTag, findTag } from '../lib/ast-helpers.js';
 import { ENSCRIBE_DOC_TYPE } from '../../core/file-data-keys.js';
 // #100: an article `<appendix>` lowers (at the gate) to the same
@@ -137,56 +136,6 @@ function promoteTitles(metaNode) {
 }
 
 /**
- * Apply the title-after-pipe rule: if there is a bare <article | Title> tag
- * at the top level (short-form tag with pipe content), use that content as
- * <article-title>. If <meta> already has a <title> / <article-title>, the
- * meta value wins (with a warning); the pipe-supplied title is discarded.
- *
- * Returns the <article> tag if found (so the caller can exclude it from body
- * content), or null.
- *
- * @param {Array}  children - root.children before structuring
- * @param {object|null} metaNode - the <meta> tag, if present
- * @param {import('vfile').VFile} file - the run's file, which the warning goes on
- * @returns {object|null} the <article> tag (to exclude from body), or null
- */
-function applyTitleAfterPipe(children, metaNode, file) {
-  const articleTag = findTag(children, 'article');
-  if (!articleTag) return null;
-
-  // A bare <article> with no pipe content is treated as an empty placeholder;
-  // nothing to promote.
-  const pipeContent = articleTag.content;
-  if (!pipeContent || pipeContent.length === 0) return articleTag;
-
-  if (!metaNode) {
-    // No meta: create one with an article-title from the pipe content.
-    // We mutate the existing article tag's surrounding context by building a
-    // fresh meta node and injecting it; the caller handles insertion.
-    articleTag._generatedMeta = makeTag('meta', [
-      makeTag('article-title', pipeContent),
-    ]);
-    return articleTag;
-  }
-
-  // Meta exists: check for existing title.
-  const existingTitle = findTag(metaNode.content ?? [], 'article-title');
-  if (existingTitle) {
-    // On the run's file, at the <article> tag whose title is not used, so every channel prints it with its file and line.
-    file?.message?.('[<article>] both meta <title> and pipe-supplied title found; meta wins', articleTag,
-      'article-structuring:title-precedence');
-    return articleTag; // discard pipe content; meta wins
-  }
-
-  // No existing title in meta: inject article-title from pipe content.
-  metaNode.content = [
-    makeTag('article-title', pipeContent),
-    ...(metaNode.content ?? []),
-  ];
-  return articleTag;
-}
-
-/**
  * @returns {(tree: import('mdast').Root) => void}
  */
 export function enscribeArticleStructuring() {
@@ -215,8 +164,10 @@ export function enscribeArticleStructuring() {
     // resolved once upstream (enscribeDocTypeResolve → file.data), says which.
     const docType = file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article';
     const bookDocument = docType === 'book' || docType === 'book-part';
+    // A <book> at the root is the one book-structuring made: every one an author wrote is shown as typed before it
+    // runs (title-block.js).
     const bookRoot =
-      findTag(children, 'book') ||
+      children.some((c) => isEnscribeTag(c, 'book') && !isShownAsTyped(c)) ||
       children.some((c) => isBookPartTag(c) && (bookDocument || bookPartType(c) !== 'appendix'));
     if (bookRoot) {
       return; // already structured by enscribeBookStructuring
@@ -247,19 +198,12 @@ export function enscribeArticleStructuring() {
       promoteTitles(metaNode);
     }
 
-    // Handle title-after-pipe from an explicit <article | Title> tag.
-    const explicitArticleTag = applyTitleAfterPipe(children, metaNode, file);
-    let effectiveMeta = metaNode;
-    if (explicitArticleTag?._generatedMeta) {
-      effectiveMeta = explicitArticleTag._generatedMeta;
-    }
-
     // #578: a settings block is in no region — taken out before the partition (so it is never back
     // matter and ends nothing), and set at root after <article>.
     const { configuration, rest: content } = takeOutConfiguration(children);
 
     // Partition children into front, body, back, and root siblings.
-    const frontContent = effectiveMeta ? [effectiveMeta] : [];
+    const frontContent = metaNode ? [metaNode] : [];
     const bodyContent = [];
     const backContent = [];
     const dataSiblings = []; // <data> nodes: stay at root, outside <article>
@@ -280,7 +224,6 @@ export function enscribeArticleStructuring() {
     const isAppendix = (node) => isBookPartTag(node) && bookPartType(node) === 'appendix';
     for (const [i, node] of items.entries()) {
       if (node === metaNode) continue; // goes to front
-      if (node === explicitArticleTag) continue; // structural tag, not body
       if (isEnscribeTag(node, 'data')) {
         dataSiblings.push(node); // extracted to root level
       } else if (isBookPartTag(node) && bookPartType(node) === 'appendix') {

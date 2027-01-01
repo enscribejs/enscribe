@@ -53,4 +53,28 @@ export function run() {
     assert.equal(b.messages.length, 0, 'no <meta> does not warn');
   }
   console.log('PASS: doc-type — absent type / no <meta> → silent article (no warning)');
+
+  // The kind as <meta>'s first word (meta.md; Ariel, 31 December 2026): <meta book> is <meta type=book>; a word written
+  // wins over type=, as for <table csv>; a first word that is no kind is said as an unknown type= is.
+  {
+    const word = (positional, kwargs = {}) => {
+      const tree = { type: 'root', children: [makeTag('meta', [], { positional, kwargs })] };
+      const messages = [];
+      const file = { data: {}, message: (reason, _place, ruleId) => { messages.push({ reason, ruleId }); return { reason }; } };
+      enscribeDocTypeResolve()(tree, file);
+      return { docType: file.data[ENSCRIBE_DOC_TYPE], messages };
+    };
+    for (const t of ['article', 'book', 'book-part', 'website']) {
+      const { docType, messages } = word([t]);
+      assert.equal(docType, t, `<meta ${t}> resolves to ${t}`);
+      assert.equal(messages.length, 0, `<meta ${t}> does not warn`);
+    }
+    assert.equal(word(['book'], { type: 'article' }).docType, 'book', 'a word written wins over type=');
+    assert.equal(word(['draft'], { type: 'book' }).docType, 'book', 'a word that is no kind does not win over type=');
+    const slides = word(['slides']);
+    assert.equal(slides.docType, 'article', '<meta slides> falls back to article');
+    assert.equal(slides.messages.length, 1, 'and is said once, as an unknown type= is');
+    assert.match(slides.messages[0].reason, /^<meta slides>: unknown document type/, `quoted as written: ${slides.messages[0].reason}`);
+  }
+  console.log('PASS: doc-type — the kind as <meta>\'s first word: <meta book> is <meta type=book>; a word wins; an unknown word is said');
 }

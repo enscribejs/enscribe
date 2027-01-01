@@ -247,8 +247,8 @@ setting for its kind, then whether it has an id.
 | Boxed float | `<frame>`, `<minipage>` | **on** |
 | Boxed prose | `<aside>` | **on** |
 
-Floats start unframed and switch a border *on* when wanted; boxes are framed by
-default. (Before the one rule, #272 made "numbered by default" universal across the
+Floats start unframed and switch a border *on* when wanted; a box, a frame and a minipage
+are framed by default. (Before the one rule, #272 made "numbered by default" universal across the
 exhibits but `<aside>`; that per-member default is gone.)
 
 Numbered exhibits share the **`figure`** counter by default
@@ -317,7 +317,7 @@ export. *Which* colors and glyphs a theme uses is the theme's business;
 the default theme defines them as `--enscribe-callout-*` custom
 properties an alternate theme can override.
 
-`<frame type=…>` exists alongside as the *non-semantic* box — same
+`<frame type=…>` exists alongside as the *non-semantic* frame — same
 visual outcome, but making no claim that the content is tangential.
 
 ## JATS mapping
@@ -351,7 +351,7 @@ members: JATS import maps `<boxed-text>` back to `<aside>` (carrying
 <aside type=warning | Calibrate before every run.>
 ```
 
-**Titled methodology box.**
+**Titled methodology frame.**
 
 ```
 <frame type=methodology title="Procedure" |

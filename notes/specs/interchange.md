@@ -110,8 +110,8 @@ latex that would be most likely to import back to the original."), for every for
    the original: the forms the import reads, with the same ids. A format's export rows
    and its import rows state one fact each, so that an exported file imports back.
 
-"Left out and named" is for a construct the format has no standard form for (an aside
-or a box with its frame, in LaTeX), and for what Pandoc's writer cannot be made to
+"Left out and named" is for a construct the format has no standard form for (a box
+or a frame, in LaTeX), and for what Pandoc's writer cannot be made to
 write without a workaround, which is reported upstream. It is not for a construct that
 is only more work. The rows of the table of Pandoc's tree are what every writer shares;
 a format's standard forms are rows of its own table.
@@ -1510,7 +1510,7 @@ is a format's, in its own table.
 An export row records what Pandoc's tree has a form for. A class on a `Div` or a
 `Span` is a hook that any block or span carries, not a form for one of Enscribe's
 meanings ("What a row records"), so a construct that Pandoc's tree holds only as a
-class (an aside, a box, a theorem) `degrades`: its words, and its id as an anchor,
+class (a box, a frame, a theorem) `degrades`: its words, and its id as an anchor,
 are kept.
 
 - **Every kind has a row, or falls to its family's.** `Block` and `Inline` name

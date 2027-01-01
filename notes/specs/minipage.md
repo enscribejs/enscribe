@@ -226,10 +226,10 @@ read-through) cover, with HTML assertions + hast snapshots:
 
 ## The gallery convergence (why this is more than #115)
 A sealed minipage is the structural version of the frame/aside skip-rules we've been adding per nav builder
-(4ece570 taught the website on-this-page rail to skip demo boxes; the pending fork would teach `collectEntries`
+(4ece570 taught the website on-this-page rail to skip demo frames; the pending fork would teach `collectEntries`
 the same). A demo wrapped in a sealed minipage has internals that are invisible to page nav **because they're
 in a separate registry**, not because each builder learned to skip `<frame>`. So migrating the gallery/catalog
-demo boxes to minipages likely **retires** the skip-list approach rather than extending it.
+demo frames to minipages likely **retires** the skip-list approach rather than extending it.
 
 ## Open sequencing call (for Ariel)
 This intersects two in-flight things; it should not silently absorb either:

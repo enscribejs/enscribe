@@ -684,7 +684,7 @@ styling), and the external DSLs (§9, which share the figure counter).
   `<img>` always carries an `alt` attribute.)
 - **`RQ-FRM-M9`** (bare-vs-wrapped, generalized) — an exhibit adds its wrapper
   only when it carries something to frame. **`fig` and `frame` always wrap** in
-  `<figure>` (the figure / bordered box is the construct itself). **`table` /
+  `<figure>` (the figure / bordered frame is the construct itself). **`table` /
   `csv` / `tsv` always render** as `<table>`. **`svg`, `mermaid`, `abc` wrap only
   when captioned, titled, or numbered** — bare, they emit the lone `<svg>` /
   pass-through contract. Whether one is numbered is the one rule of the counted
@@ -780,7 +780,7 @@ styling), and the external DSLs (§9, which share the figure counter).
   stylesheet draws it light (`:is(figure.logo, .enscribe-site-brand.logo) img { filter:
   invert(1) }`: those two and no other; a `.logo` elsewhere, on a box of pictures say,
   turns nothing), keyed to the same
-  switch as the dark palette: the root's `data-theme-variant="dark"`, or the
+  dark-mode setting as the dark palette: the root's `data-theme-variant="dark"`, or the
   reader's dark setting (`prefers-color-scheme: dark`) when the root does not say
   `data-theme-variant="light"`. Those are the two scopes of the generated dark
   blocks; a filter is not a colour token, so the dark generator does not carry it,

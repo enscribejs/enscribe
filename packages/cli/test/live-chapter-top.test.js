@@ -163,6 +163,18 @@ export async function run_tests() {
       else if (Math.abs(returned - readOn) > 2) {
         faults.push(`${what}: Forward after a link to a section comes to ${returned} px, not where the reader was (${readOn} px)`);
       }
+      // A link the router follows itself, to a section of the page shown (`?…#sec`): the browser does not scroll for it,
+      // so the router goes there.
+      await p.goto(`${url}${start}`);
+      await shown(first);
+      await go((href) => {
+        const a = document.createElement('a');
+        a.href = href;
+        document.body.append(a);
+        a.click();
+      }, `${start}#sec:a-section`);
+      const followedTo = await shown(first);
+      if (!(followedTo > 0)) faults.push(`${what}: a followed link to ${start}#sec:a-section stays at ${followedTo} px`);
     }
     // A live article opened at a section's address stands at that section, as a built page does (#734).
     {

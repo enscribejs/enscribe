@@ -274,7 +274,7 @@ export function collectFrontLoose(bookEl) {
 // → the cover stays byte-identical for a book with no pre-first-part content. The one maker of the cover's words, the
 // built cover's and the live cover's (book-navigation.md, "One maker of a book's pages, built and live"); `finish`
 // writes the links in them as each surface writes them.
-export function renderFrontLoose(nodes, proc, file, finish = (inner) => inner) {
+export function renderFrontLoose(nodes, proc, file, finish) {
   if (!nodes || nodes.length === 0) return '';
   const wrapped = { type: 'root', children: [makeTag('book', [makeTag('book-body', nodes)])] };
   const html = String(proc.stringify(wrapped, file));

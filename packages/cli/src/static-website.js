@@ -77,6 +77,7 @@ import { diagnosticsScript } from './diagnostics.js';
 import { filesOfReading, fileOfTheSite } from './lib/output-files.js';
 import { landsOutside } from './lib/folder-names.js';
 import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
+import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
 
 /**
  * Where a website's page is built (spec-internal-links.md, "Output URLs — a page stands where its file stands"; #939;
@@ -332,6 +333,8 @@ function markOf(html, names, baseDir, siteDir) {
     const file = fileAt(baseDir, named, siteDir);   // a web address, read in the page's folder, or the site's from `/` (#625)
     if (file !== null && existsSync(file)) seen.update(name).update(readFileSync(file));
   }
+  // 16 characters of base64url hold 96 bits of the hash: a page published anew gets the old page's mark by chance about
+  // once in 2^96, and the mark stays short in the page's head.
   return seen.digest('base64url').slice(0, 16);
 }
 
@@ -477,11 +480,6 @@ function readSiteAssets(masterDir) {
 /** The elements an exhibit stands in: a paragraph inside one is the exhibit's, not the page's prose. */
 const EXHIBITS = new Set(EXHIBIT_WRAPPERS);
 
-/** Escape a string for use inside an HTML double-quoted attribute value. */
-function escAttr(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
 /** A meta-description derived from a rendered page's first prose paragraph: the first `<p>…</p>`
  *  that stands outside every exhibit (a figure's title or words, a box's, a table's are the exhibit's;
  *  `EXHIBIT_WRAPPERS`, website.md "Page head metadata", #992), its text with inline tags stripped, the
@@ -505,6 +503,7 @@ function firstParagraphText(contentHtml) {
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ').trim();
+  // A search engine shows about 155 characters of a page's description, so it is cut there, at the end of a word.
   if (text.length > 155) text = text.slice(0, 155).replace(/\s+\S*$/, '') + '…';
   return text;
 }
@@ -513,16 +512,16 @@ function firstParagraphText(contentHtml) {
  *  `up`), a meta description (omitted when empty), and OpenGraph/Twitter cards, with the shared picture only when
  *  there is one (`picture`, an absolute address, or null). Every attribute value is escaped. */
 function buildHeadMeta({ up, description, ogTitle, siteName, icons, picture }) {
-  const desc = escAttr(description);
+  const desc = escapeHtmlAttr(description);
   const lines = [
     ...icons.map((icon) => icon.link(`${up}assets/${icon.file}`)),
     `<meta property="og:type" content="website">`,
-    ...(siteName ? [`<meta property="og:site_name" content="${escAttr(siteName)}">`] : []),
-    `<meta property="og:title" content="${escAttr(ogTitle)}">`,
-    ...(picture ? [`<meta property="og:image" content="${escAttr(picture)}">`] : []),
+    ...(siteName ? [`<meta property="og:site_name" content="${escapeHtmlAttr(siteName)}">`] : []),
+    `<meta property="og:title" content="${escapeHtmlAttr(ogTitle)}">`,
+    ...(picture ? [`<meta property="og:image" content="${escapeHtmlAttr(picture)}">`] : []),
     `<meta name="twitter:card" content="summary">`,
-    `<meta name="twitter:title" content="${escAttr(ogTitle)}">`,
-    ...(picture ? [`<meta name="twitter:image" content="${escAttr(picture)}">`] : []),
+    `<meta name="twitter:title" content="${escapeHtmlAttr(ogTitle)}">`,
+    ...(picture ? [`<meta name="twitter:image" content="${escapeHtmlAttr(picture)}">`] : []),
   ];
   if (description) {
     lines.push(

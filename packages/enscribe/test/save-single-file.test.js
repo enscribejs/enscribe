@@ -160,39 +160,40 @@ export async function run() {
       asked += 1;
       return { name, createWritable: async () => ({ write: async () => write(), close: async () => {} }) };
     };
-    const FAILED = (reason) => `${SAVE_STATUS.unsaved.title} The file could not be written: ${reason}. Your edits are still in the page: click Save to try again.`;
+    const full = () => { throw new Error('the disk is full.'); };
+    const FAILED = (reason) => `The file could not be written: ${reason}.`;
     try {
       page.type(SRC_B);
-      await page.save(picker('cups.html', () => { throw new Error('the disk is full.'); }));
+      await page.save(picker('cups.html', full));
       assert.deepStrictEqual([page.status(), page.held()], ['unsaved · Save failed', true],
         '#1111: a save that failed is said beside "unsaved", and saved nothing, so the page still asks');
-      assert.strictEqual(page.why(), FAILED('the disk is full'), '#1111: the sentence behind it gives the reason, and says the edits are still in the page');
+      assert.strictEqual(page.why(), `${SAVE_STATUS.unsaved.title} ${FAILED('the disk is full')}`, '#1111: the sentence behind it adds the reason');
       page.type(`${SRC_B}More.\n`);
-      assert.strictEqual(page.status(), 'unsaved · Save failed', '#1111: an edit keeps the note of the failed save, until the next save');
+      assert.strictEqual(page.status(), 'unsaved · Save failed', '#1111: an edit keeps the note of the failed save');
+      page.type(SRC_A);
+      assert.strictEqual(page.status(), 'saved · Save failed', '#1111: so does an edit back to the text last written: the note stays until a save works');
+      await page.save(pickerCancelled);
+      assert.strictEqual(page.status(), 'saved · Save failed', '#1111: closing the save picker is no save: the note stays');
       // A save that works, then the file is moved away: said, and the file is forgotten, so the next Save asks.
-      let gone = false;
-      const kept = picker('tea.html', () => { if (gone) throw Object.assign(new Error('A requested file or directory could not be found.'), { name: 'NotFoundError' }); });
+      let fault = null;   // what writing the kept file throws, as the browser throws it
+      const kept = picker('tea.html', () => { if (fault) throw fault; });
+      page.type(SRC_B);
       asked = 0;
       await page.save(kept);
-      assert.strictEqual(page.status(), 'saved', '#1111: the save works');
+      assert.deepStrictEqual([page.status(), page.why()], ['saved', 'Saved in tea.html, the file you chose.'], '#1111: the save works, and the note is gone');
+      fault = Object.assign(new Error('A requested file or directory could not be found.'), { name: 'NotFoundError' });
+      await page.save(kept);   // no edit since: the page says the text is saved, and that this save failed
+      assert.deepStrictEqual([page.status(), asked], ['saved · Save failed', 1], '#1111: a save to the kept file, moved away, is said, with no new edit too, and asked nothing');
+      assert.strictEqual(page.why(), `Saved in tea.html, the file you chose. ${FAILED('A requested file or directory could not be found')}`, '#1111: with the browser\'s reason');
+      fault = null;
+      await page.save(kept);
+      assert.deepStrictEqual([page.status(), asked], ['saved', 2], '#1111: the file that could not be written is forgotten: the next Save asks where to save');
+      // The browser's AbortError from writing the kept file, not from its picker, is a failure, not a cancel.
       page.type(SRC_A);
-      gone = true;
+      fault = Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' });
       await page.save(kept);
-      assert.deepStrictEqual([page.status(), asked], ['unsaved · Save failed', 1], '#1111: a save to the kept file, moved away, is said, and asked nothing');
-      assert.strictEqual(page.why(), FAILED('A requested file or directory could not be found'), '#1111: with the browser\'s reason');
-      gone = false;
-      await page.save(kept);
-      assert.deepStrictEqual([page.status(), asked], ['saved', 2], '#1111: the file that could not be written is forgotten: the next Save asks where to save, and the note is gone');
-      // A save picker closed after a failure: no failure, so nothing more is said. The kept file fails again, so the
-      // next Save asks, and the reader closes the picker.
-      page.type(SRC_B);
-      gone = true;
-      await page.save(kept);
-      assert.strictEqual(page.status(), 'unsaved · Save failed', '#1111: the kept file fails again');
-      await page.save(pickerCancelled);
-      assert.deepStrictEqual([page.status(), page.why()], ['unsaved', SAVE_STATUS.unsaved.title],
-        '#1111: closing the save picker is no failure, and the note of the last failure goes');
-      console.log('PASS: #1111 — a save that fails is said beside "unsaved" with its reason until the next save, and the next Save asks where to save');
+      assert.deepStrictEqual([page.status(), asked], ['unsaved · Save failed', 2], '#1111: an AbortError from writing the kept file is a failure: said');
+      console.log('PASS: #1111 — a save that fails is said beside the status with its reason until a save works, and the next Save asks where to save; only the picker\'s cancel is no failure');
     } finally { await page.close(); }
   }
 

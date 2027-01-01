@@ -172,12 +172,12 @@ alike, and asks `nameWhereNeeded` for each name; the first phase then keeps what
 page written in the menu, and a page that cannot be read, is named by its label: it has no run that gives a name. No
 page is read a second time for its name (before, each site lifted each page's file once more to name it).
 
-**The name `not-found` is the site's.** No page takes the name `not-found`, on either site: a page that would take it,
-from its title or its label, is named `not-found-2`, and the site says so. So a live reader who types
-`?page=not-found` sees the live router's "page not found" view, as for any name no page has (before, the live site gave
-the name to the page, and `<a not-found>` led to it live and nowhere on the built site; #1124). The name was kept because
-the built site wrote its "page not found" page at it. It writes none now: it wrote one only for a link to a place whose
-page was not the site's, a rule taken out on 31 December ("One link layer, every surface", below).
+**A page may have the name `not-found`.** No name is kept from the pages (Ariel, 31 December 2026, 20:08: "No need for
+not-found"). A page titled "Not Found", or labelled so in the menu, is named `not-found`, as any page is named from its
+title or its label, on both sites. The live router shows its "page not found" view for an address no page has, whatever
+the name, and the built site writes no page for it. Before, the name was kept for that view, and such a page was named
+`not-found-2` on both sites (#1124). The name was kept first because the built site wrote its "page not found" page at
+it; it writes none now ("One link layer, every surface", below).
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
 do"): the words in lower case, the letters and digits of every script kept (a vowel sign or an accent belongs to its
@@ -235,7 +235,7 @@ the menu, one that cannot be read) by its item's line in the main file, and says
 
 | The fact | The sentence | Its kind |
 |---|---|---|
-| a name another page has already | `the page "a.emd" has the name "same-title" already: this page is named "same-title-2". To choose another name, give it a <meta slug> or another title.` (a page named by its label: `give it another label in the menu`; the name `not-found`: `the site's "page not found" page has …`) | `page-name:taken` |
+| a name another page has already | `the page "a.emd" has the name "same-title" already: this page is named "same-title-2". To choose another name, give it a <meta slug> or another title.` (a page named by its label: `give it another label in the menu`) | `page-name:taken` |
 | a `<meta slug>` another page has already | `the page "a.emd" has the name "same" already: a <meta slug> is never changed, so a link to "same" leads to this page alone. To choose another name, change its <meta slug>.` | `page-name:taken` |
 | a `<meta slug>` written another way | `its <meta slug="Foo_Bar"> gives the name "foo-bar": a name keeps lower-case letters and digits, with a hyphen between words. Link to the page as <a foo-bar>.` | `page-name:written` |
 | a title too long for a name | `"<its first 40 letters>…" is too long for a name: its page is named "<the name>". To choose another name, give the page a <meta slug>.` (a page named by its label: `shorten its label in the menu`), as a book's chapter says it | `page-name:cut` |

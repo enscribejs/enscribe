@@ -147,6 +147,21 @@ const SITES = [
     nowhere: [],
     named: [],
   },
+  // The words of a reference to another page (`xrefWords`, by its target): what its target is called, where it has a
+  // name and no number (#1123), else a blank link; the same as a reference on the target's own page says.
+  {
+    name: 'a reference to a titled exhibit on another page (#1123)',
+    files: {
+      'cups.emd': page('Cups', '<fig #fig:cup src="heron.png" title="The cup" -numbered | A cup of tea.>\n\n<fig #fig:plain src="heron.png" -numbered | Only a caption.>'),
+      'heron.png': Buffer.from(ONE_PIXEL_PNG, 'base64'),
+    },
+    nav: [['cups.emd', 'Cups']],
+    names: { 'home.emd': 'home', 'cups.emd': 'cups' },
+    nowhere: [],
+    named: [],
+    home: 'See <xref @fig:cup> and <xref @fig:plain>.',
+    xrefWords: { 'fig:cup': 'The cup', 'fig:plain': '\u00a0'.repeat(6) },
+  },
   {
     name: 'a book kept in its own file whose chapter shares its name (#1125)',
     files: {
@@ -239,6 +254,8 @@ const nameLinks = (doc, names, leadsTo) => Object.fromEntries(names.map((name) =
   const a = [...doc.querySelectorAll('a')].find((el) => el.textContent.trim() === `the name ${name}`);
   return [name, !a ? 'missing' : !a.getAttribute('href') || a.classList.contains('xref-error') ? null : leadsTo(a.getAttribute('href'))];
 }));
+/** The words of each cross-reference of a page, by its target, as written (a blank link's are no-break spaces). */
+const xrefWordsOf = (doc, targets) => Object.fromEntries(targets.map((t) => [t, doc.querySelector(`a[href$="#${t}"]`)?.textContent ?? null]));
 /** Where each cross-reference of a page leads, read by `leadsTo`. */
 const xrefLinks = (doc, targets, leadsTo) => Object.fromEntries(targets.map((t) => {
   const href = doc.querySelector(`a[href$="#${t}"]`)?.getAttribute('href');
@@ -323,7 +340,9 @@ async function surfaces(site) {
   const names = [...Object.values(site.names ?? {}), ...(site.nowhere ?? [])];
   const targets = (site.xrefs ?? []).map((x) => x.target);
   const builtHome = new JSDOM(readFileSync(join(builtDir, 'index.html'), 'utf8')).window.document;
+  const worded = Object.keys(site.xrefWords ?? {});
   Object.assign(out['built index.html'], {
+    words: xrefWordsOf(builtHome, worded),
     names: nameLinks(builtHome, names, (href) => builtFileOf(href).file),
     // The file each menu entry leads to, by its words.
     menu: Object.fromEntries([...builtHome.querySelectorAll('.enscribe-site-header a[href]')].map((a) => [a.textContent.trim(), builtFileOf(a.getAttribute('href')).file])),
@@ -343,7 +362,7 @@ async function surfaces(site) {
       await mountLiveDocument('#root', source, { masterName: 'home.emd', files: json('enscribe-files'), site: json('enscribe-site') });
       const doc = dom.window.document;
       out.copy = { shows: footerShown(doc, copyPageOf, (src) => /^data:/.test(src)), said: said.join('\n'),
-        names: nameLinks(doc, names, (href) => publishedFileOf(href).file), xrefs: xrefLinks(doc, targets, publishedFileOf) };
+        names: nameLinks(doc, names, (href) => publishedFileOf(href).file), xrefs: xrefLinks(doc, targets, publishedFileOf), words: xrefWordsOf(doc, worded) };
     } finally { restore(); }
   }
 
@@ -383,6 +402,7 @@ async function surfaces(site) {
       shows: footerShown(doc, livePageOf, holds),
       names: nameLinks(doc, names, (href) => routeOf(href).get('page')),
       xrefs: xrefLinks(doc, targets, liveLeadsTo),
+      words: xrefWordsOf(doc, worded),
       // The route of each menu entry, by its label.
       menu: Object.fromEntries([...doc.querySelectorAll('a[href^="?page="]')].map((a) => [a.textContent.trim(), a.getAttribute('href')])),
     }));
@@ -501,6 +521,18 @@ const ASPECTS = [
         // The sentences of before, which named no page or another fix, are gone.
         for (const old of ['page slug collision', 'duplicate page slug', 'was normalized to', 'its title is too long for a name']) {
           if (said.includes(old)) faults.push(`${surface} still says "${old}"`);
+        }
+      }
+      return faults;
+    },
+  },
+  {
+    name: 'the words of a reference to another page',
+    check(site, got) {
+      const faults = [];
+      for (const [target, words] of Object.entries(site.xrefWords ?? {})) {
+        for (const [surface, seen] of [['built', got['built index.html'].words], ['copy', got.copy.words], ['live', got.live.words]]) {
+          if (seen?.[target] !== words) faults.push(`${surface}: <xref @${target}> says ${JSON.stringify(seen?.[target])}, not ${JSON.stringify(words)}`);
         }
       }
       return faults;

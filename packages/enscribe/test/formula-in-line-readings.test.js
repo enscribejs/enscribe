@@ -13,6 +13,9 @@
 //   - "#1049": what #1049 still holds (an open formula tag that holds no lines hides a later footnote);
 //   - "flagged, the fallback removed": a formula tag opened in a line with no closer there is unclosed and flagged, as
 //     one that held lines is (markdown-cell-in-place took out #967's fallback, which made it a tag with no content).
+//   An entry whose reading the reader's states then moved says so after its first reason (reader-states-lines): a
+//   closing tag that pairs with no opening tag is shown as typed with a warning, where it passed through as raw HTML,
+//   and a tag its place does not read is shown as typed (shorthand-syntax.md, "What each place reads").
 // When a later change moves a reading, this test names the input. Accepting the move means editing its entry: the page
 // and warnings, and what it reads, with the reason.
 //

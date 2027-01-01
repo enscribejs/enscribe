@@ -60,13 +60,19 @@ Compiles to eHTML <`<note-list>`>.
 
 Compiles to eHTML <`<summary>`>.
 
-<code #code:ag-summary-1 language=enscribe>
+<``` #code:ag-summary-1 enscribe |
+<details>
 <summary | More background>
-</code>
+The words shown when the reader opens it.
+</details>
+```>
 
 <minipage #mp:ag-summary-1 -numbered>
+<details>
 <summary | More background>
+The words shown when the reader opens it.
+</details>
 </minipage>
 
-<i | The visible heading of a \<details\> disclosure. Appears as a
-child of \<details\>.>
+<i | The visible heading of a \<details\> disclosure. It stands only in
+a \<details\>.>

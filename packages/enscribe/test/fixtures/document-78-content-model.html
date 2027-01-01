@@ -85,6 +85,7 @@
               </ul>
             </li>
             <li><a href="#sec:headings-where-a-section-may-stand"><toc-num>3</toc-num><toc-title>Headings where a section may stand</toc-title></a></li>
+            <li><a href="#sec:tags-written-over-lines-pair-in-order"><toc-num>4</toc-num><toc-title>Tags written over lines pair in order</toc-title></a></li>
           </ul>
         </nav>
         <section id="sec:a-forgotten-closer">
@@ -128,18 +129,38 @@ on to the next line</b> and stops.</p>
             </sub-section>
           </aside>
         </section>
+        <section id="sec:tags-written-over-lines-pair-in-order">
+          <section-title>
+            <h2><section-number>4</section-number>Tags written over lines pair in order</h2><a class="enscribe-heading-link" href="#sec:tags-written-over-lines-pair-in-order" aria-label="Link to this heading: Tags written over lines pair in order"></a>
+          </section-title>
+          <aside class="frameable-border">
+            <p>The outer box.</p>
+            <aside class="frameable-border">
+              <p>The inner box, inside a box of its own name.</p>
+            </aside>
+            <p>The outer box goes on after the inner one.</p>
+          </aside>
+          <aside class="frameable-border">
+            <p>A box shows its own closing tag in a fenced code block:</p>
+            <pre><code>&#x3C;/aside>
+</code></pre>
+            <p>The box goes on after the code.</p>
+          </aside>
+          <p>A closing tag with no opening tag is shown as typed: words &#x3C;/b> more.</p>
+          <p>In a line too: <u>outer <u>inner</u> rest</u>, and <b>see <code>&#x3C;/b></code> here</b>.</p>
+        </section>
       </article-body>
       <article-back>
         <note-list class="endnotes">
           <ol>
             <li id="note-1">
               <p><sup>1</sup> The note begins.</p>
-              <p><tag-error>??tag: &#x3C;note> — may not hold a heading; it is shown as a line??</tag-error>A heading in a note</p>
+              <p>## A heading in a note</p>
               <p>The note ends. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
             </li>
             <li id="note-2">
               <p><sup>2</sup> The note begins.</p>
-              <p id="sec:in-note"><tag-error>??tag: &#x3C;note> — may not hold a heading; it is shown as a line??</tag-error>A heading in a note</p>
+              <p>&#x3C;sub-section #sec:in-note | A heading in a note></p>
               <p>The note ends. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
             </li>
             <li id="note-3">

@@ -47,7 +47,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A setting written in a document it does not apply to is said in the run (Q8: "Yes").
 - A loss that Enscribe does not warn about yet is listed for authors: a loss of an import or an export on the page "What translates" (`docs-gen/known-problems.json`), any other on the page "Known rough edges" (`notes/decisions.md`, "Rare cases and missing warnings").
 
-**Not yet:** a list of references written in a table's cell is said in the run and gets no page warning (`interpreter.md`, "the rule on rare combinations"). The warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied (#1137). A setting such as `+chapter-nav` in an article is accepted and does nothing, with no message.
+**Not yet:** a list of references written in a table's cell is said in the run and gets no page warning (`interpreter.md`, "the rule on rare combinations"). In a document written in HTML, the warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied (#1137; in Enscribe's own form, such a `<config>` is shown as typed and not applied: `shorthand-syntax.md`, "What each place reads"). A setting such as `+chapter-nav` in an article is accepted and does nothing, with no message.
 
 ### 3. One rule for every case, the one an author expects
 
@@ -293,6 +293,9 @@ The rules that follow from it:
     a warning. A second `<meta>` is one.
   - A tag that means nothing where it stands is printed as plain text the same way: a tag that may not
     hold its own kind, inside one (principle 3), and a `<chapter>` outside a book.
+  - A `<config>` stands at a file's top level, between its parts. One written inside `<meta>` is not
+    read: it is shown as typed, with a run warning (the project manager's call of 31 December, so that
+    two branches agree, which Ariel can overrule; reply 36-14; `master-document.md`, §`<config>`).
   - A setting repeated, in one tag or in a second `<config>`, draws a warning, and the first one stands.
   - An id given to a second element: the second element is shown without the id, and the author is
     told.
@@ -302,14 +305,12 @@ The rules that follow from it:
 
   The three cases that kept the first before this rule follow it already: a `<fig>` with both `src=`
   and words of its own keeps `src`; the first page marked `+homepage` is the home page (`website.md`);
-  a table's first caption is kept (`table.md`). *Not yet*, the code still does the old way:
-  - A citation key defined twice keeps the later entry, with a run warning ("last definition wins";
-    `twice-defined-said-in-run`, and `interpreter.md` §3.5, `library.md`, `master-document.md`,
-    "Citations and bibliographies").
+  a table's first caption is kept (`table.md`). So do a citation key, a library file and a library's
+  label given again, an asset id and an element's id given twice (`interpreter.md` §3.5 and §3.7), and a
+  setting given again in a second `<config>` (`config:set-twice`). *Not yet*, the code still does the old
+  way:
   - A second `<meta>` is shown as a second title block, in the body.
-  - A setting written twice says nothing, in one tag or in two `<config>` tags.
-  - The specs of two `<config>` tags (`config.md`), two assets with one id (`fig.md`) and two elements
-    with one id (`interpreter.md`) still say that the later one wins.
+  - A setting written twice in one tag says nothing, and the last one is kept (`<config +toc -toc />`).
 
 - **Missing information → a page warning.** A reference to something that isn't there (a missing format on a
   dataset→table, an unresolved `@id` / `<xref>` / `<cite>`, an unsupported format word) leaves a visible
@@ -460,4 +461,4 @@ The shorthand parser produces generic `enscribeTag` nodes. A separate interpreta
 
 This principle is the structural reason new vocabulary entries are added by registering a vocabulary `.md` file under `packages/ehtml/elements/`, not by modifying any parser file. The parser is closed for modification when adding ordinary vocabulary; the interpretation layer is open.
 
-Where reading a document needs a fact about tags, the parser is handed it: the interpreter derives it from the vocabulary and passes it in, and the parser knows no tag by name. Two facts are handed in today: which tags hold flow content (the single-paragraph gate of recursive content, from `content.shape.contains`), and which tags sit in a line of text (the whole-line constructs decline them, so a line holding only such a tag is a paragraph, from `source_position`; `shorthand-syntax.md`, §"A tag that sits in a line of text"). The few names the parser does know are stated in `shorthand-syntax.md`: the void element `hr`, the self-nestable containers `list` and `nav-group`, the `^{}`/`_{}` shortcuts' `sup`/`sub`, and the footnote sigil's `note`.
+Where reading a document needs a fact about tags, the parser is handed it: the interpreter derives it from the vocabulary and passes it in, and the parser knows no tag by name. Three facts are handed in today: which tags hold flow content (the single-paragraph gate of recursive content, from `content.shape.contains`), which tags sit in a line of text (the whole-line constructs decline them, so a line holding only such a tag is a paragraph, from `source_position`; `shorthand-syntax.md`, §"A tag that sits in a line of text"), and what each place reads (the tags each holder recognizes, from `source_position`, `shows_as`, `contains`, `excludes` and `becomes`: `READER_PLACES`, `interpreter/lib/content-model.js`; `shorthand-syntax.md`, §"What each place reads"). The few names the parser does know are stated in `shorthand-syntax.md`: the void element `hr`, the item marker's `li`, the tags a Markdown quotation and a Markdown list item read as (`blockquote`, `li`), the `^{}`/`_{}` shortcuts' `sup`/`sub`, and the footnote sigil's `note`.

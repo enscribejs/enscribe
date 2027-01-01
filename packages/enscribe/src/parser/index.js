@@ -124,20 +124,23 @@ const readOnce = (extension) => (extension.enter?.literalAutolink ? { ...extensi
  * The interpreter registers it on the outer processor; the inner, recovery, lift, table-cell and
  * strict-mode processors use it too (test/parser-assembly.test.js holds each of them to it).
  *
- * @param {{ markdown?: boolean, sigils?: boolean, inlineTags?: ReadonlySet<string> }} [options]
+ * @param {{ markdown?: boolean, sigils?: boolean, inlineTags?: ReadonlySet<string>, places?: object|null }} [options]
  *   markdown: the Markdown register's extensions (remark-math, GFM read once) and Enscribe's reading of
  *     Markdown's display, `$$ … $$` (remarkEnscribe's `displayDollars`, #1011). The strict modes'
  *     processors leave them out (lib/strict-mode.js).
  *   sigils: forwarded to remarkEnscribe.
  *   inlineTags: the tags that sit in a line of text (#483), forwarded to remarkEnscribe. The
  *     interpreter passes the vocabulary's set through `languageParser()`; without it, none.
+ *   places: the vocabulary's facts the reader's states read (reader-states.js, `ReaderPlaces`), forwarded to
+ *     remarkEnscribe. The interpreter passes them through `languageParser()`; without them, every tag is recognized
+ *     everywhere.
  * @returns {import('unified').Preset}
  */
-export function enscribeParser({ markdown = true, sigils = true, inlineTags = NO_TAGS } = {}) {
+export function enscribeParser({ markdown = true, sigils = true, inlineTags = NO_TAGS, places = null } = {}) {
   return {
     plugins: [
       ...(markdown ? [remarkMath, remarkGfmReadOnce] : []),
-      [remarkEnscribe, { sigils, inlineTags, displayDollars: markdown }],
+      [remarkEnscribe, { sigils, inlineTags, displayDollars: markdown, places }],
     ],
   }
 }
@@ -155,7 +158,11 @@ export default function remarkEnscribe(options = {}) {
   if (!data.micromarkExtensions) data.micromarkExtensions = []
   if (!data.fromMarkdownExtensions) data.fromMarkdownExtensions = []
 
-  data.micromarkExtensions.push(enscribeSyntax({ sigils: options.sigils !== false, inlineTags: options.inlineTags, displayDollars: options.displayDollars === true }))
+  // The words being read, when they are a tag's (recursive-content reads each tag's words again until its children are
+  // kept; design-reader-states-1.md, step 3): the tags around them, outermost first, which the reader's states start from.
+  // One object for this processor, which the step that reads a tag's words sets around each reading.
+  const reading = (data.enscribeReading ??= { holders: [] })
+  data.micromarkExtensions.push(enscribeSyntax({ sigils: options.sigils !== false, inlineTags: options.inlineTags, displayDollars: options.displayDollars === true, places: options.places ?? null, reading }))
   data.micromarkExtensions.push({ disable: { null: [...MARKDOWN_LINK_CONSTRUCTS, ...MARKDOWN_DISPLAY_CONSTRUCTS] } })
   data.fromMarkdownExtensions.push(enscribeFromMarkdown())
 }

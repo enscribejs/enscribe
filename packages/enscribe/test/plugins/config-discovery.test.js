@@ -42,7 +42,7 @@ export function run() {
     console.log('PASS: config-discovery extracts known kwargs from config node');
   }
 
-  // --- later config overrides earlier ---
+  // --- a setting written twice: the first stands (master-document.md, §<config>; Ariel, 31 December 2026) ---
   {
     const tree = {
       type: 'root',
@@ -51,10 +51,12 @@ export function run() {
         { type: 'enscribeTag', tagname: 'config', kwargs: { 'citation-style': 'apa' }, content: null },
       ],
     };
-    const file = { data: {} };
+    const said = [];
+    const file = { data: {}, message: (words, node, origin) => said.push(origin) };
     enscribeConfigDiscovery()(tree, file);
-    assert.equal(file.data.enscribeConfig.get('citation-style'), 'apa', 'later config should win');
-    console.log('PASS: config-discovery later declarations override earlier');
+    assert.equal(file.data.enscribeConfig.get('citation-style'), 'chicago', 'the first setting stands');
+    assert.deepEqual(said, ['config:set-twice'], 'the later one is said');
+    console.log('PASS: config-discovery a setting written twice: the first stands, the later is said');
   }
 
   // Note (2026-05-25, apparatus-tag reconciliation): kwarg validation and
@@ -143,8 +145,8 @@ export function run() {
     assert.deepEqual(['strict-mode', 'toc-depth', 'number-sections'].filter((k) => bad.config.has(k)), [],
       'a warned value does not land in the map: it is no setting (#529)');
 
-    // #529, for every yes/no setting (driven by CONFIG_KWARGS): a wrong word warns once and is no setting,
-    // and like any later entry it replaces an earlier setting of the key, so the key is unset.
+    // #529, for every yes/no setting (driven by CONFIG_KWARGS): a wrong word warns once and is no setting: it sets
+    // nothing and unsets nothing, so an earlier setting of the key stands (master-document.md, §<config>).
     for (const [key, e] of CONFIG_KWARGS) {
       if (e.type !== 'boolean') continue;
       const wrong = runOn({ [key]: 'yes' });
@@ -156,7 +158,7 @@ export function run() {
         { type: 'enscribeTag', tagname: 'config', kwargs: {}, booleans: { [key]: false }, content: null },
         { type: 'enscribeTag', tagname: 'config', kwargs: { [key]: 'yes' }, content: null },
       ] }, file);
-      assert.equal(file.data.enscribeConfig.has(key), false, `${key}=false, then ${key}=yes: the later, warned word leaves the key unset`);
+      assert.equal(file.data.enscribeConfig.get(key), false, `${key}=false, then ${key}=yes: the later, warned word unsets nothing`);
     }
     console.log('PASS: config-discovery (#529) — a warned value is no setting, for every yes/no setting and the valued ones');
 
@@ -209,9 +211,10 @@ export function run() {
     const said = run1('<config theme=default />\n\nWords.\n').messages.map((m) => String(m.reason));
     assert.deepEqual(said.filter((m) => m.includes('theme')), [], '<config theme=default /> is no unknown theme');
     assert.equal(run1('<config theme=default />\n\nWords.\n').data[ENSCRIBE_CONFIG].get('theme'), 'default', 'and it is the setting: the theme is default');
-    // A guard, true before #978 too: a warned value was already no setting, so the default applied all the same.
-    assert.equal(String(run1('<config theme=tufte />\n\n<config theme=default />\n\nWords.\n')), String(run1('Words.\n')),
-      'a later <config theme=default /> puts back the default theme');
+    // `default` is a setting that holds: written first, it stands over a later theme (a setting written twice, the first
+    // stands; master-document.md, §<config>).
+    assert.equal(String(run1('<config theme=default />\n\n<config theme=tufte />\n\nWords.\n')), String(run1('Words.\n')),
+      'a first <config theme=default /> stands: the default theme');
     assert.notEqual(String(run1('<config theme=tufte />\n\nWords.\n')), String(run1('Words.\n')), 'tufte alone does change the page');
     console.log('PASS: config-discovery (#978) — default is a theme <config theme> takes');
   }

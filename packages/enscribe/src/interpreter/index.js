@@ -181,7 +181,7 @@ import {
 // KNOWN_THEMES + getThemeCss live in a swappable module pair (Node fs-read / browser build-inlined via
 // tsup `define`) so a live `<config theme=…>` render never fs-reads in the bundle (the C4 crash, #430).
 import { KNOWN_THEMES } from './assets/theme-css.js';
-import { documentTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
+import { lookTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
 // #452: re-exported for the CLI, a first-class consumer of the theme tokens, like composeWebsiteShellPage. The
 // static-website build reads the site MASTER's look (siteLook), gives each page's run that look (its `wide`), and writes
 // each page's own look (pageLook: the page's own theme and width, else the site's) in its head with lookTokensCss
@@ -196,7 +196,7 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
+import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_WRITTEN_TREE } from '../core/file-data-keys.js';
 import { writePageAddresses } from './lib/page-addresses.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
@@ -224,7 +224,7 @@ import { applyToc, readTocConfig, applyConfigToc, dropUnlistedAddresses } from '
 // on-this-page identically (it silently ignored the first three before). Lives in interpreter/lib
 // (not master-document) so importing it here is no cycle.
 import { resolveBookNavConfig } from './lib/book-nav-config.js';
-import { readConfigBool, readSettingBool } from './lib/config-helpers.js';
+import { readSettingBool, settingAt } from './lib/config-helpers.js';
 // #33 / #333: the margin column. applySidenotes relocates margin-note content into
 // the margin — every numbered note when note-position=margin, or just the per-note
 // `<note position=margin>` otherwise; markMarginLayout establishes the shared margin
@@ -415,10 +415,11 @@ function dslCdnOnerror(name, cdnUrl) {
 }
 
 // resolveOption — the compiler's three-tier setting fallthrough (render option > document
-// <config> > default), previously hand-written per setting. Priority order preserved exactly.
-// (show-source is NOT one of these — it is a config-only boolean coercion, not a fallthrough.)
-function resolveOption(options, optKey, configMap, cfgKey, dflt) {
-  return options[optKey] ?? (configMap && configMap.get(cfgKey)) ?? dflt;
+// <config> > default), previously hand-written per setting. Priority order preserved exactly. The document's setting
+// is the one reader's (settingAt); the render option is the command line's place, which that reader will ask itself
+// when it is built (master-document.md, §<config>).
+function resolveOption(options, optKey, file, cfgKey, dflt) {
+  return options[optKey] ?? settingAt(file, cfgKey) ?? dflt;
 }
 
 // #281/#450: clear a <config quiet> document's OWN vfile message stream. Called at
@@ -720,6 +721,7 @@ export function enscribeReading(options = {}) {
   this.use(function enscribeMarkdownCells() {
     return (tree, file) => readMarkdownCells(tree, readCellWords, file);
   });
+
 }
 
 /**
@@ -999,13 +1001,22 @@ export function enscribeRendering(options = {}) {
         // error nodes are warned about when the host draws them (handlers/parser-errors.js, #512);
         // a mark that one of the sub-run's own checks made, which warned on the sub-run's file, is
         // drawn only (`warnedAs`), so its warning is lost with that file (#958, the minipage line).
-        // The box's words, read as a document, stand where they stand in the file (#524).
-        const body = proc.parse(bodySource);
-        // Recovered with its own words, before it is placed in the file (shorthand-syntax.md, "A tag that a blank line
-        // ends"): its run has no text of its own to read again.
-        proc.data('enscribeRecoverText')(body, bodySource);
-        if (node.contentPlaces) placeIn(body.children, node.contentPlaces);
-        const resolved = proc.runSync(body, childFile);
+        // The box's words, read as a document, stand where they stand in the file (#524). They are read as the box's
+        // words: a document of its own, which also recognizes the tags the box names, its caption and its title
+        // (shorthand-syntax.md, "What each place reads").
+        const reading = proc.freeze().data('enscribeReading');
+        reading?.holders.push(node.tagname);
+        let resolved;
+        try {
+          const body = proc.parse(bodySource);
+          // Recovered with its own words, before it is placed in the file (shorthand-syntax.md, "A tag that a blank
+          // line ends"): its run has no text of its own to read again.
+          proc.data('enscribeRecoverText')(body, bodySource);
+          if (node.contentPlaces) placeIn(body.children, node.contentPlaces);
+          resolved = proc.runSync(body, childFile);
+        } finally {
+          reading?.holders.pop();
+        }
         node.minipageResolved = projectMinipageBody(resolved);
         // The box's citations, in the box's citing order: the document takes them where the box stands (#763).
         node.minipageCitations = childFile.data[ENSCRIBE_CITING] ?? [];
@@ -1079,8 +1090,8 @@ export function enscribeRendering(options = {}) {
   // `toc` OPTION (mutually exclusive — no double ToC). Returns { tocType, configTocShape }
   // for the book-script gates. The contents-listing CSS rides only when a listing was
   // rendered → a non-ToC document stays byte-identical.
-  function injectToc(hast, configMap, file) {
-    const tocConfig = readTocConfig(configMap);
+  function injectToc(hast, file) {
+    const tocConfig = readTocConfig(file);
     let tocType = null;
     let configTocShape = null;
     let bookNav = null;   // #459 part 2 — surfaced so injectBookScripts can gate the combined-nav script
@@ -1121,7 +1132,7 @@ export function enscribeRendering(options = {}) {
   // only the margin notes) and reports whether anything moved into the column;
   // markMarginLayout + page-parts/margin.css fire only then → a default document adds nothing.
   // Display-only (the mdast tree / JATS export is unchanged).
-  function injectMarginLayout(hast, assets, configMap, file) {
+  function injectMarginLayout(hast, assets, file) {
     // Wave-1 gate (re-arming #48's per-asset discipline; the `assets` param had been dead
     // since 84d8bc6): note-placement pairs every note-list item with a sup[data-note-id]
     // marker BY CONSTRUCTION (items and markers are built from the same pending array),
@@ -1132,7 +1143,7 @@ export function enscribeRendering(options = {}) {
     // item⇒marker invariant is the ONLY assumption. NOTE this call must also stay AFTER
     // injectToc — markMarginLayout co-marks the layout wrapper applyToc may have created.
     if (!assets.notes) return;
-    const notePosition = resolveOption(options, 'notePosition', configMap, 'note-position', 'bottom');
+    const notePosition = resolveOption(options, 'notePosition', file, 'note-position', 'bottom');
     // warn → the vfile channel (#402): a note whose body cannot be phrasing-projected into
     // the inline margin copy is skipped with a message, never silently (see sidenotes.js).
     const relocated = applySidenotes(hast, {
@@ -1192,9 +1203,9 @@ export function enscribeRendering(options = {}) {
   // The document's own token values, after the fonts so its `:root` overrides win the cascade: its theme, then its
   // text's width (lib/document-tokens.js; page-columns.md, "The text's width"). The `theme` option wins over
   // <config theme=…>. Unknown theme → warn + fall back to default (no silent drop, no injection of it).
-  function injectTheme(hast, configMap, file) {
-    const themeName = resolveOption(options, 'theme', configMap, 'theme', 'default');
-    const css = documentTokensCss(configMap, themeName);
+  function injectTheme(hast, file) {
+    const themeName = resolveOption(options, 'theme', file, 'theme', 'default');
+    const css = lookTokensCss({ theme: themeName, textWidth: settingAt(file, 'text-width') });
     if (css) putFiles(hast, { name: 'theme', serves: DOCUMENT }, makeStyleElement(css));
     if (themeName && themeName !== 'default' && !KNOWN_THEMES.has(themeName)) {
       // Unknown theme → fall back to default, no injection. Route the warning through the
@@ -1271,11 +1282,10 @@ export function enscribeRendering(options = {}) {
   // stringify step; it is called by processor.stringify() and
   // processor.process().
   this.compiler = function compileToHtml(tree, file) {
-    // Document <config> values, resolved once for this compile. #19: `show-source` (default off) reveals the authored
-    // DSL source behind a rendered diagram in a native <details> disclosure: the diagram handler asks it of the file the
-    // diagram is written in (settingAt), through the run's file in the tag-handler opts. Never stamped on the tree, so
-    // the mdast tree (and therefore the JATS export, which consumes the same tree) is identical whether it is on or off.
-    const configMap = file?.data?.[ENSCRIBE_CONFIG];
+    // The document's settings are read where each is used, through the one reader (settingAt). #19: `show-source`
+    // (default off) reveals the authored DSL source behind a rendered diagram in a native <details> disclosure: the
+    // diagram handler asks it, through the run's file in the tag-handler opts. Never stamped on the tree, so the mdast
+    // tree (and therefore the JATS export, which consumes the same tree) is identical whether it is on or off.
     // #195: per-render pre-loaded external sources (browser fetch / CLI async preload)
     // reach the table handler through the handler opts — the compiler has the VFile,
     // the toHast handlers do not.
@@ -1348,10 +1358,10 @@ export function enscribeRendering(options = {}) {
     // static DSLs replaced post-format. A no-op for every feature a document doesn't use →
     // byte-identical output for a default document. Each helper's rationale lives at its
     // definition above.
-    const { tocType, configTocShape, bookNav: tocBookNav } = injectToc(hast, configMap, file);
-    if (!readConfigBool(configMap, 'heading-links', true)) dropUnlistedAddresses(hast, file?.data?.[ENSCRIBE_LISTED_ADDRESSES], tocType === 'book');
+    const { tocType, configTocShape, bookNav: tocBookNav } = injectToc(hast, file);
+    if (!readSettingBool(file, 'heading-links', null, true)) dropUnlistedAddresses(hast, file?.data?.[ENSCRIBE_LISTED_ADDRESSES], tocType === 'book');
 
-    injectMarginLayout(hast, assets, configMap, file);
+    injectMarginLayout(hast, assets, file);
 
     // Every document stands in the page's layout (notes/specs/page-columns.md): the contents list or the margin notes
     // built it above; a plain document gets it here, with both margins at no width. AFTER both, so they built theirs.
@@ -1364,7 +1374,7 @@ export function enscribeRendering(options = {}) {
 
     injectFonts(hast);
 
-    injectTheme(hast, configMap, file);
+    injectTheme(hast, file);
 
     injectKaTeX(hast, assets);
 
@@ -1441,8 +1451,10 @@ function markingAll(handlers) {
 
 /** A text: as mdast writes it, but text the reader marked `keepsSpaces`, which stands as typed. */
 function keptTextHandler(state, node) {
-  if (!node.data?.keepsSpaces) return defaultHandlers.text(state, node);
-  const result = { type: 'text', value: String(node.value) };
+  if (!node.data?.keepsSpaces && !node.data?.shownAsTyped) return defaultHandlers.text(state, node);
+  // A tag shown as typed (shorthand-syntax.md, "What each place reads") is shown as its characters: verbatim to smart
+  // typography, as an error's words are.
+  const result = { type: 'text', value: String(node.value), ...(node.data?.shownAsTyped ? { data: { verbatim: true } } : {}) };
   state.patch(node, result);
   return state.applyData(node, result);
 }

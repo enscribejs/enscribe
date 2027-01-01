@@ -31,6 +31,7 @@ a new warning, or after which a script that calls the package must change.
 | `<config +toc />`: a signed setting inside `<config>` did nothing | It turns the setting on. | Take out a signed setting you do not want. |
 | `<config toc=yes />` turned the list on; `toc-location=Left` was read as `left`; a wrong `strict-mode` word kept an earlier mode | A setting given a value it does not take keeps its default (`toc=yes` gives no list), and the run warns. | Write a value the setting takes: `toc=true`, `toc-location=left`. |
 | `<appendix numbered=false \| Extra>`, and in a book `<chapter listed=false \| …>`: the setting was ignored | The setting works as `-numbered` and `-listed` do: the part leaves the numbering or the contents. | Remove the setting where the part should be numbered or listed. |
+| Two `<config>` tags set one setting, such as `<config +toc />` and later `<config -toc />`: the later held, and nothing was said | The first holds, and a run warning at the later one says it is not used. A value that is no setting, such as `toc=yes`, sets nothing and unsets nothing. | Keep the value you want in the first `<config>`, and take the other out. |
 | **Writing a book** | | |
 | `<part \| The First Part>` took a chapter's number ("2 The First Part"), and every chapter after it was one higher | A part holds the chapters after it, as in LaTeX. In a book that numbers its headings, its heading reads "Part I", and the chapters are numbered straight through the book. | Check text that names a chapter by its number. A reference to a part reads "part I". |
 | In a book numbered by chapter, an appendix's figure read "Figure 2.3", and the first box of chapter 2 read "Box 2.2" | Every numbered kind counts within its chapter: "Figure A.1" in an appendix, "Box 2.1". A chapter after a `-numbered` chapter keeps its own number. | Nothing. `<config counter-reset-scope=none />` gives one count through the book. |
@@ -78,7 +79,7 @@ a new warning, or after which a script that calls the package must change.
 | A row with more or fewer values than the header row; words after the bar of a table with `src=`: nothing was said | The run warns, and for the words says how to write a caption. | Even out the row. Write the caption as the run says. |
 | `<table src=fig:data.csv />` read the file | A name with a `:` before its first `/` is a web address, and is not found. | Write the `:` as `%3A`: `fig%3Adata.csv`. |
 | A stylesheet that names `caption.title` | A table's title is a `<p class="title">` inside its one `<caption>`. | Write `caption > .title`. |
-| A dataset or a picture given one id in two `<data>` blocks: a page warning at the top said so | Only a run warning says it. The later one wins, as before. | Nothing; to keep one, remove the other. |
+| A dataset or a picture given one id in two `<data>` blocks: the later one was used, and a page warning at the top said so | The first one is used, and only a run warning says so. | Remove the one you do not want. |
 | **Citations and references** | | |
 | `<ref @fig:cup>` | `<xref @fig:cup>`. `<ref>` gets the warning for a tag Enscribe does not know. | Search for `<ref` and write `<xref`. |
 | `<config ref-prefix-fig="Fig." />` | `<config xref-prefix-fig="Fig." />`. The old name gets the warning for a setting Enscribe does not know. | Search for `ref-prefix-` and rename it. |
@@ -96,7 +97,9 @@ a new warning, or after which a script that calls the package must change.
 | `<library src=/home/me/zotero.bib />`: a full path of your computer was read | The name is read from the project's folder, so the file is not found, and the run says where it looked. | Copy the file into the project, or name it by climbing out of the folder: `../../zotero.bib`. |
 | A heading "Résumé" had the address `#sec:r-sum`; on a numbered page with its contents at the side, `#sec:1results` | `#sec:résumé` and `#sec:results`. Of two headings with the same words, the later one gets `-2`. | Change links from elsewhere. An id you write yourself never changes. |
 | `<a href=#sec:nowhere>`: nothing was said | The run warns of a link to a place that no page holds. | Correct the address. |
-| A citation key defined twice in the libraries: a page warning at the top said so | Only a run warning says it. The later definition wins, as before. | Nothing; to keep one, remove the other. |
+| A citation key defined twice in the libraries: the later definition was used, and a page warning at the top said so | The first definition is used, and only a run warning says so. | Remove the one you do not want. |
+| One id given to two elements, `<fig #fig:cup …>` twice: both carried the id, and a reference went to the later one | The first keeps the id, and a reference goes to it. The later is shown without it, with a page warning and a run warning. | Give each element its own id. |
+| Two libraries with one label, `<library #mine>` twice: a list named `references-from=@mine` held the first library's works, and nothing was said | The same list, and the later library gets a page warning and a run warning. | Give each library its own label. |
 | **Figures, notes, mathematics and boxes** | | |
 | `<fig src=cup.png \| A cup>` read "Figure 1."; tables, equations, theorems, definitions, examples and minipages were numbered with no label; a table with no caption read "Table 1." | An item is numbered only with a label (`#fig:cup`), with numbering on for its kind, or with `+numbered`. A theorem with no number reads "Theorem." | Add a label, or write `<config +number-figures +number-tables +number-equations +number-theorems +number-definitions +number-examples +number-minipages />`. |
 | A box, a remark or a proof with a label had no number, and a reference to it printed the end of its label ("one") | It is numbered, and a reference prints "remark 1". | Write `-numbered` on it to keep the 0.5.1 look. |
@@ -107,7 +110,9 @@ a new warning, or after which a script that calls the package must change.
 | `<eqnarray>` set its rows in pairs of columns | It sets three columns, right, centre and left, as LaTeX does. | Nothing; check that the rows line up as you want. |
 | A stylesheet that names `<theorem data-name>`, `figcaption > p`, `figcaption.title` or the pieces of a note in the list of notes | A theorem's name is `<theorem-name>` in its label. A one-paragraph caption has no `<p>` and stands on its label's line. A figure's title is `<p class="title">`. A note in the list is one `<p>`. A captioned diagram stands in a `<figure>`. An item holding one paragraph has no `<p>`. | Change the stylesheet, for example `figure > .title` for `figcaption.title`. |
 | The first note in `<minipage #mp:начало>` had the id `mp-note-1`; `#mp:x` and `#mp-x` gave their notes the same ids | Ids inside a box keep its id's letters: `mp-начало-note-1`. The later of two such boxes gets `-2`: `mp-x-2-note-1`. | Change links that point into such a box. |
-| A `<title>` inside a `<theorem>` | The run warns that a `<title>` is not the theorem's name, and its words stay in the statement. | Write the name as `name="…"` or as a `<name>` child. |
+| A `<title>` inside a `<theorem>` | The `<title>` is not read: it is shown as typed in the statement, and the run says that a `<title>` stands only in a tag that holds it. | Write the name as `name="…"` or as a `<name>` child. |
+| An `<aside>` holding an `<aside>`, a `<dd>` holding a `<dl>`: the first closing tag of the name closed the outer one. A tag written where its place does not hold it (a `<config>` or `<library>` in a box, a heading in a note, a link in a link, a note in a note, a `<dt>` outside a `<dl>`) was read and then given a page warning, moved or dropped; a closing tag with no opening tag went through as HTML | Tags written over lines pair in order. A tag its place does not hold is shown as typed, with a run warning that names the place and where the tag stands; a closing tag with no opening tag is shown as typed, with a run warning. | Move the tag where its warning says it stands. For a note inside a note, give that note an id and write `<xref @id>`. |
+| In a line, `<b>a <b>b</b> c</b>`: the first closing tag of the name closed the outer tag. A `<title>`, `<config>` or `<meta>` in a sentence or a table cell was read, and a section tag in a sentence got a page warning | A tag in a line pairs with its own closing tag, and a closing tag in backticks is words. A tag that a line of text does not hold is shown as typed, with a run warning. | Write the tag on a line of its own, or where its run warning says it stands. |
 | **Lists and code** | | |
 | `` <` python \| x = 1 `> `` showed `x = 1` as Python | With a space after the back-tick, everything up to the closer is code: `python \| x = 1`. | Write the language right after the back-tick: `` <`python \| x = 1 `> ``. |
 | `<code \| a\\b>` showed `a\b` | A backslash in `<code>` and the other tags that keep their words as typed is a plain backslash: `a\\b`. | Write one backslash. |
@@ -120,6 +125,7 @@ a new warning, or after which a script that calls the package must change.
 | `<author \| Jane Goodall>` gave bare text inside `<author>` | `<author><name>Jane Goodall</name></author>`. `lift` and `enscribe import --emd` write `<name \| Jane Goodall>` inside the author. | Change a stylesheet or script that reads the author's text. |
 | `<license href=… \| CC BY 4.0>` in `<meta>` showed in the title block as bare words | It stands at the end of the page, under "Reuse", as a link. In the HTML it is the last child of `<article-back>` or `<book-back>`. | Change a stylesheet that styled it in the title block. |
 | A heading inside an abstract was listed in the contents and had an address | It is not listed, and has no `#` link and no id unless you write one. | Give it an id if a link points to it. |
+| A DOI, a language, a version or another field of `<meta>` that names one thing, given twice: both were shown | The first is shown, and a run warning says the later is not used. | Remove the one you do not want. |
 | **Import and export** | | |
 | An export to Quarto or Pandoc wrote the list of references under a "References" heading | It writes the list's block with no heading. For a document with no `<bibliography />`, it writes `suppress-bibliography: true`. | Write `<bibliography \| References>` where the list should stand. |
 | An export to LaTeX wrote biblatex's `authoryear`, `ieee` or `numeric` | It writes the style the page shows: `apa` by default. A numbered CSL file goes out as `vancouver`, any other as `authoryear`, with a warning. | Set `citation-style` to the style you want. |
@@ -274,7 +280,7 @@ a new warning, or after which a script that calls the package must change.
 - A table written in HTML says what it does not show. A table with `src=` and words after the bar says that those words are not shown, and how to write a caption.
 - A Markdown table with `src=` (`<table md src=rows.md />`) gets a warning that says to put the whole table, its `<table md>` tag too, in the file, and to bring the file in with `<include>` on a line of its own.
 - In the HTML Enscribe writes, a table's title is a `<p class="title">` inside its one `<caption>`, and the label and caption follow it there in a `<div>`. In 0.5.1, the title was a second `<caption class="title">`, which HTML does not allow. The page looks the same; in a link's preview the title looks as a figure's does. A stylesheet that names `caption.title` needs `caption > .title`.
-- A dataset or a picture given one id in two `<data>` blocks gets a run warning and no page warning: the later one wins, and nothing on the page needs fixing. In 0.5.1, a page warning at the top said so too.
+- A dataset or a picture given one id in two `<data>` blocks keeps the first one: the later is not used, and a run warning, not a page warning, says so, since nothing on the page needs fixing. In 0.5.1, the later one was used, and a page warning at the top said so.
 
 ### Citations and references
 
@@ -304,7 +310,10 @@ a new warning, or after which a script that calls the package must change.
 - A DOI or a web address in the list of references is a link.
 - In APA, a section locator is spelled out: `<cite @smith2023, sec. 3.4.1>` shows "Section 3.4.1".
 - A `<library>` whose text is a DOI or a Wikidata id is not read from the web, and the run says it could not be read. In 0.5.1, the entry was fetched.
-- A citation key defined twice, in one library or in two, gets a run warning and no page warning: the later definition wins, and nothing on the page needs fixing. In 0.5.1, a page warning at the top said so too.
+- A citation key defined twice, in one library or in two, keeps its first definition: the later is not used, and a run warning, not a page warning, says so, since nothing on the page needs fixing. In 0.5.1, the later definition was used, and a page warning at the top said so.
+- One library file given twice, `<library src=refs.bib />` and again, is read once, and the run says so once. In 0.5.1, it gave a warning for each of its keys, on the page and in the run.
+- One label given to two libraries stays with the first, and the later library is read without it, with a page warning and a run warning. In 0.5.1, nothing was said.
+- One id given to two elements stays with the first, and a reference goes to it. The later element is shown without the id, with a page warning where it stands and a run warning, `duplicate id "#fig:cup" — first declared at 7:1; the first stands, and this one is shown without it`. In 0.5.1, both elements carried the id, a reference went to the later one, and the run said "the last declaration wins".
 - A reference with no words, to a target with no number, shows what the target is called where it has a name: a figure's, a table's or a box's title (`title=`), a statement's name, as it shows a heading's title. A caption is no name. Before, it was a blank link on the target's page, and on another page it showed the figure's words, its caption among them; the two read the same now. So does a reference on another page to a formula, a code listing or a glossary entry with no number: before, it showed the formula's TeX, the listing's code, or the term with its definition; now a blank link, a blank link, and the term.
 
 ### Settings
@@ -318,6 +327,7 @@ a new warning, or after which a script that calls the package must change.
 - A `<config>` setting given a word it does not take keeps its default, as its warning says. In 0.5.1, `toc=yes` turned the contents list on, and `toc-location=Left` was read as `left`.
 - `<config text-width=46rem />` makes the lines of text exactly that wide (also in `px`, `em`, or `ch` for a count of characters); the reader's own text width still wins. `<config +wide />` lets the text take a margin that holds no list and no note, on every page of a book; in a website's main file, each sets every page of the site, and a page can set its own. In 0.5.1, only the theme or the author's own CSS set the width, and an empty margin stayed empty.
 - `<config theme=default />` gives the default theme with no warning. In 0.5.1, it was warned about as an unknown theme.
+- A setting written twice keeps its first value: of two `<config>` tags that set `toc`, the first holds, and a run warning at the second says it is not used. In 0.5.1, the later one held, and nothing was said.
 
 
 ### Figures, notes, mathematics and boxes
@@ -403,6 +413,25 @@ a new warning, or after which a script that calls the package must change.
 
 ### The title block
 
+- A tag written where its place does not hold it is shown as you typed it, with a run warning that names the place and
+  says where the tag stands: a `<config>`, `<meta>`, `<data>` or `<library>` in a box or a quotation ("A `<library>`
+  stands only in a `<data>`"), a heading or a section in a note, a quotation, a list item, a bold or a theorem, a
+  display equation written as a tag in a bold, a link or a reference inside a link or a reference, a note inside a note (its run warning says to
+  give that note an id and write `<xref @id>`), a `<summary>` outside a `<details>`, a `<dt>` outside a `<dl>`,
+  and an `<email>` outside an author's block. Before, such a tag was read as a tag and then given a page warning, moved or dropped.
+  A closing tag that pairs with no opening tag is shown as typed, with a run warning; before, it went through as HTML and
+  the page showed nothing. A tag written over lines now pairs with its own closing tag, in order, whatever its name: a
+  tag holds one of its own name, a `<dd>` holds a `<dl>`, an `<aside>` an `<aside>`, and a closing tag indented as its
+  opening tag is its own; before, the first closing tag of the name closed the outer one. A tag written over lines
+  shows its own closing tag in a code block, and one left open in a quotation or a list item ends with it.
+- In a line of text, a tag written with its opening and closing tags pairs with its own closing tag too:
+  `<b>a <b>b</b> c</b>` is a bold inside a bold, and `` <b>see `</b>` here</b> `` is bold around a piece of code, since a
+  closing tag written in backticks is words. Before, the first closing tag of the name closed the outer tag. A line of
+  text, the words of a paragraph, a heading or a table cell, reads only what a line holds: a `<title>`, `<config>` or
+  `<meta>` in a sentence or a table cell, and a section tag or a heading sign in a sentence, are shown as typed, with a
+  run warning. Before, a `<title>` in a sentence showed on no page, and a `<config>` in a sentence was used. A sign is
+  read where its tag is: `<$$ … $$>` or `$$ … $$` inside a bold, a caption or a title is shown as typed, as `<math>`
+  there is, and `<^ …>` inside a note, as `<note>` there is. Before, the sign was read wherever it stood.
 - A document's title and subtitle in its `<meta>` can hold mathematics, emphasis, code and links, read as the text's words are.
 - A `<title>` you write is shown: one at the top of the file outside its `<meta>`, or before the first chapter, heads the page, and one on a line of the `<meta>` with another tag is shown too, as a chapter whose file writes one so is headed by it. A section or a chapter kept in its own file, with no title in its file's `<meta>`, takes the `<title>` at the top of its file as its title. A second title stands under the first, and the run says so (`meta:second-title`), as for two written in the `<meta>`. In 0.5.1, such a title was on no page, and only the tab showed it.
 - A file's own title is the one in its `<meta>`: a file with no title there is not named by the title of a figure, a box or a Quarto callout in it. Its tab says its file's name, and a website's page takes its menu label. A `<book-part-title>` in a file's `<meta>`, which the page shows as its heading, is its tab's title too. Before, the first `<title>` anywhere in the file named the tab and the page.
@@ -411,6 +440,7 @@ a new warning, or after which a script that calls the package must change.
 - A document's licence, `<license href=… | CC BY 4.0>` in its `<meta>`, stands at the end of the page, after the notes and the references, under "Reuse", and its name is a link. In 0.5.1, it stood in the title block as bare words, with no link.
 - A heading inside an abstract, such as a structured abstract's "Background", shows in the abstract but not in the contents, the `--toc` sidebar or a book's lists; it has no `#` link of its own and no `id` unless its author wrote one. In 0.5.1, it was listed among the paper's sections, and `--toc=auto` counted it.
 - An author's or an editor's name in italics, `<author | <i>Tarun</i> Banerjee>`, gets no warning; in 0.5.1, the run warned that `<author>` does not accept `<i>`.
+- A field of `<meta>` that names one thing, such as `<doi>`, `<lang>` or `<version>`, given twice keeps the first, and a run warning says the later is not used. In 0.5.1, both were shown. An author, an editor, a date, a licence and a subject may be given more than once, an empty `<affiliation #aff1 />` still points to the affiliation given before, and a second title is shown under the first, as before.
 - In the HTML Enscribe writes, the title block is a `<title-block>` element; in 0.5.1, it was a `<meta>`, which a browser ends at once. A stylesheet that names `meta[data-document-type]` needs `title-block`.
 - In the HTML Enscribe writes, every author's and editor's name is a `<name>` element, its first child: `<author><name>Jane Goodall</name></author>`. A document written in HTML is read the same way: `<emd-author>Jane Goodall</emd-author>` has a name. In 0.5.1, `<author | Jane Goodall>` gave bare text in `<author>`.
 - In the HTML Enscribe writes, the licence is the last child of `<article-back>` (or `<book-back>`) and holds `<a rel="license" href="…">`; in 0.5.1, it stood in the title block.
@@ -473,6 +503,9 @@ a new warning, or after which a script that calls the package must change.
 - Quarto and R Markdown: an import reads Quarto's blocks. A block labelled `#fig-…` or `#tbl-…` becomes a numbered figure or table that references reach, `#lst-…` a figure holding code, and a callout a box of its kind; a passage only for another output (`when-format="pdf"`) is left out and named.
 - Quarto and R Markdown: a code cell or chunk with a caption, `#|` lines included, becomes a numbered figure holding its code, which is not run. A chunk whose options hide its picture stays a listing, and a caption written as R code gives a figure with no caption, which the run says.
 - Quarto, R Markdown and Markdown: an import reads the LaTeX written in the file as a LaTeX file is read (tables, references, theorems, equations), and a `\label` inside `$$ … $$` labels its equation. A heading marked `{.appendix}` becomes an appendix.
+- Every import: a display formula inside emphasis, a bold or a link is written with that wrapper in pieces around it, as
+  `<i | The probe> <$$a = b$$> <i | holds.>`, since a tag that holds only words reads no display. The page is the same,
+  as a formula is not set in italics. Before, the formula was written inside the wrapper.
 - Quarto and R Markdown: an import reads a caption given as a setting (`fig-cap="A *cup*"`) as Markdown, and keeps `fig-alt` as the picture's description; in 0.5.1, the marks came in as typed and `fig-alt` was dropped.
 - Quarto: importing a document of a Quarto project merges `_quarto.yml` and each folder's `_metadata.yml` as Quarto does (title, authors, bibliography), and a `when-meta` passage follows them. The run names the project files it does not read, such as `_quarto-<name>.yml`.
 - R Markdown: an import pastes in child documents (`child="part.Rmd"`) and reads bookdown's forms: theorem blocks and chunks, `\@ref(thm:x)`, `(\#tab:x)` labels, text references `(ref:label)` and `# (APPENDIX)`. In 0.5.1, each came in as typed.
@@ -544,14 +577,11 @@ a new warning, or after which a script that calls the package must change.
 - In the tree `liftToCanonicalMdast` gives, a formula written between two `$$` lines stands in a paragraph of its own.
 - In `@enscribejs/ehtml`, the vocabulary's entry `ref` is `xref`, and fewer kinds are numbered by default.
 - In `@enscribejs/ehtml`, the vocabulary says where each tag may stand: beside `source_position: inline`, `top` for a tag that stands only at the top of a file (`<meta>`, `<config>`, `<data>`), and `named` for one that stands only in a tag whose entry names it (a `<caption>`, a `<dt>`, an `<affiliation>`). `contains: [opaque]` marks each tag whose words are not read as Enscribe (code, a formula, data), and `content.excludes` names the tags a tag may never hold anywhere inside it: a link and a cross-reference hold neither, and a note holds no note. A holder's entry names the tags an author writes in it: `<list>` holds `[block, li]`, and `<meta>`, a section, a chapter and a glossary name their own title tags. No page changes.
+- In `@enscribejs/ehtml`, `content.becomes` says where a tag's words are a document of their own: `pages` for `<nav>`
+  and `<nav-group>`, `document` for `<article>` and `<book>`, beside a `<minipage>`'s `sealed-subdocument`. The
+  examples of `<summary>`, `<dt>`, `<dd>`, `<date>` and `<glossary-entry>` show each in the tag that holds it.
 - In `@enscribejs/ehtml`, each element an author writes has `html_name`, its name in a document written in HTML (`emd-fig`, or HTML's own `code` for `inline-code`). New fields `html_name_whole`, `html_counterparts`, `html_key`, `html_words`, `shows_as` and `list_element` describe more of each element.
 - In `@enscribejs/ehtml`, three examples of `<note>` hold only the example's HTML, so `data.js` is about a third smaller: 353 KB, where it was 541 KB.
-- In `@enscribejs/ehtml`, the vocabulary says where each tag may stand: beside `source_position: inline`, `top` for a
-  tag that stands only at the top of a file (`<meta>`, `<config>`, `<data>`), and `named` for one that stands only in
-  a tag whose entry names it (a `<caption>`, a `<dt>`, an `<affiliation>`). `contains: [opaque]` marks each tag whose
-  words are not read as Enscribe (code, a formula, data), and `content.excludes` names the tags a tag may never hold
-  anywhere inside it: a link and a cross-reference hold neither, and a note holds no note. A holder's entry names the tags an author writes in it: `<list>` holds
-  `[block, li]`, and `<meta>`, a section, a chapter and a glossary name their own title tags. No page changes.
 - `loadRows`, in `@enscribejs/ehtml/interchange`, takes no `complete` option: every converter is held to its whole table.
 - `WEBSITE_NAV_CSS` and `SHELL_ACTIONS_CSS` are the functions `websiteNavCss()` and `shellActionsCss()`, and `WEBSITE_SHELL_CSS` is gone: the styles and scripts of a page's parts are files in `src/interpreter/assets/page-parts/`, where they were strings in its scripts. `src/shell/enscribe-shell.css` no longer holds the style of a book's title above its chapter list: the live book adds that style to the page itself.
 - `extractBookPart` is gone: `renderChapter` writes a chapter from its place in the tree the compiler wrote, and no code cuts a chapter out of a page's HTML.
@@ -563,6 +593,7 @@ a new warning, or after which a script that calls the package must change.
 - In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string, `book-part type="chapter"`. Every setting's entry has a `summary`, one sentence for an author, and `<config>`'s entry has no `kwargs`: its words are in `enscribe_attributes.notes`.
 - `resolvePageSlug` and `allocatePageSlug` are gone from `@enscribejs/enscribe`: `settlePageNames` names every page of a website from its run, for both sites, and `pageFileStem` gives the name a page's own file is built at. `composeSiteRegistry` takes each page's run (`page.run`) in place of a `read` function, and `buildStaticWebsite` says what it says of a page's name on its `record`.
 - `siteLinks`, now exported from `@enscribejs/enscribe`, is the one link layer a website's page takes on every surface: it writes a link to a page by its name, and the address of a place on another page, as `?page=` routes, which each surface writes as its own addresses. `composeSiteRegistry` no longer gives `ownerToUrl`, and `resolvePageSlugLinksInTree` takes the run's file, on which it says what the resolver says of a link.
+- A document's settings have one reader, `settingAt(file, key, node)`, and `readSettingBool` for a switch, in `@enscribejs/enscribe/interpreter/lib/config-helpers`. `resolveConfigEnum` there takes the run's file in place of the settings map, and so do `referenceText` and `referenceAroundNumber` (`…/interpreter/plugins/xref-resolution`).
 - A website page's tab is `siteTab(pageTabName(title, page), siteTitle, home)`, exported from `@enscribejs/enscribe`, the rule the built site and the live site share; `NOT_FOUND_TAB`, exported too, is the live "page not found" view's tab.
 
 ## 0.5.1 — 2026-12-15

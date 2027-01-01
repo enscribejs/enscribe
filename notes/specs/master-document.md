@@ -196,9 +196,12 @@ file's own folder is read there already and is kept as written. So a name in a c
 Markdown table's rows or a cell of a table written in HTML is read from its file's folder like any
 other, and a message or a tip quotes the name as written, in the file the message names (#972). A
 name the data store holds is read from the file of its declaration: a `<fig src="@id" />` takes the
-stored name and the place it stands in. A name with no place (a cell of a data table, CSV, TSV,
-JSON or YAML: `recursive-content-spec.md`, "What is not placed") is read from the main file's folder
-(#1087). A link's `href` is read so when it names a file (#1086): `<a notes.pdf | the notes>` in
+stored name and the place it stands in. A cell of a data table (CSV, TSV, JSON or YAML) has no
+place, but what is read from it carries the file its words stand in (`recursive-content-spec.md`,
+"What is not placed"; #1087), and a name in it is read from that file's folder: the table's own file
+for rows written in it, the data file for rows it reads (`src=`), and the file a dataset's rows are
+written in. `<fig src=cell.png />` in a row of `ch/tables/data.csv` is `ch/tables/cell.png`. A data
+file read from a web address is that file: a name in its rows is read from the address's folder. A link's `href` is read so when it names a file (#1086): `<a notes.pdf | the notes>` in
 `ch/one.emd` links to `ch/notes.pdf`. An `href` that names a page of a website (`<a design>`, by
 `pagePlaceOf` in `interpreter/lib/places.js`), a place (`href=#x`) or a web address names no file and
 is kept as written; a file from `/` is kept as written too (`joinPath`). A link may name a folder,
@@ -629,12 +632,12 @@ The two structural tags are `<item>` (a page) and `<nav-group>` (a grouping):
 - **An inline page** — `<item | Welcome>` followed by body content, authored in the master instead of a
   child file. Same inline form as `<section | Title>` + body: an open marker, peer-closed by the next entry.
   (So a website, like an article, mixes inline and referenced content freely.)
-- **A group** — `<nav-group title="Resources"> … </nav-group>` containing `<item>`s (and, later, nested
-  `<nav-group>`s), with no `src` or body of its own. A group is a **long-form container** — no pipe: by the
+- **A group** — `<nav-group title="Resources"> … </nav-group>` containing `<item>`s and other
+  `<nav-group>`s, with no `src` or body of its own. A group is a **long-form container** — no pipe: by the
   three-form grammar (DESIGN.md §"Tag forms"), a tag with neither `|` nor `/` is a long-form opener that
   pairs with its close tag. Its `title` is the display label — the same attribute a page's title is sourced
-  into when no pipe override is given. A group is a dropdown in the top bar and an expandable node in the
-  sidebar. Keeping the group its own tag — rather than an `<item>` with children — means `<item>` is
+  into when no pipe override is given. A group at the top of the menu is a dropdown in the top bar; one inside a
+  group is a heading in that group's list (below); each is an expandable node in the sidebar. Keeping the group its own tag — rather than an `<item>` with children — means `<item>` is
   unambiguously a page and `<nav-group>` unambiguously a grouping.
 
 ```
@@ -661,8 +664,19 @@ edge, a 14rem column with a 2rem gap beside it, and the page has the rest of the
 (`page-columns.md`, "When a page becomes one column"): the frame that holds them has no width of its own, so a page
 stands in the middle of that room, as wide as its own settings make it (reply 80; before, the frame was at most
 84rem wide, and a book's text stayed at 496 pixels in any wider window). The site's footer stands in the same room,
-below the page (the footer's line, below). Below 56.25em the sidebar stands above the page. The first cut is shallow
-— one level of grouping; deeper nesting is later work.
+below the page (the footer's line, below). Below 56.25em the sidebar stands above the page.
+
+**A group inside a group** (#1108). A group may hold groups, at any depth. The sidebar and a group's list in the bar
+draw one reading of the menu's tree (`navToListEntries`, `website-nav-asset.js`). In it a page is a link, with the words
+a menu entry has, and a group is a label, its given title, over its entries. So the two show the same entries, in the
+same order, with the same words. The sidebar nests each group's entries under its name. A group's list in the bar shows
+a group inside it as a heading, with its entries under it, one step in for each level. A group with no `title=` has no
+heading there, as it has no name in the sidebar. At the top of the bar a group's name is never empty, since a reader
+opens its list by it: there a group with no title is "Untitled" (title.md, "Names where they are needed"). Before, the
+bar kept only a group's pages, so a group inside it and its pages were missing from the bar, with no word, while the
+sidebar showed them. Quarto's bar refuses a menu inside a menu: its render stops with "this menu does not support
+sub-menus". It sorts a menu's items under headings instead, an item with words and no link (`dropdown-header`).
+Enscribe's bar draws an inner group as such a heading.
 
 Structuring and rendering reuse existing machinery **at the right layers** — this is **not** parser-level
 list reuse. The **parser** handles the forms directly: a `<nav-group>` (no pipe) is a long-form container
@@ -786,8 +800,9 @@ Site chrome is minimal and mostly metadata:
   - **What other projects do** (`question-phone-bar-1.md`): Quarto, Docusaurus and Material for MkDocs all fold
     their bar behind a three-line button on a phone. Quarto shows its items in a column under the bar, where a
     group's list opens in place; Docusaurus and Material slide a panel in from the side. Enscribe follows Quarto.
-- **A group's menu.** A group (`<nav-group>`) stands in the top bar as its name, and its pages are a list
-  below it: a native disclosure (`<details>`, its name the `<summary>`). The list opens by a click or a tap on
+- **A group's menu.** A group (`<nav-group>`) stands in the top bar as its name, and its entries are a list
+  below it: its pages, and each group inside it as a heading over its own entries ("A group inside a group").
+  The list is a native disclosure (`<details>`, its name the `<summary>`). The list opens by a click or a tap on
   the name, and by Enter or Space while the name has the keyboard's focus. A click elsewhere closes it, and so does
   Escape, which gives the focus back to the name. One list is open at a time.
   - **Where the list stands.** In a window 56.25em wide and up it hangs from the group's name, as wide as its
@@ -913,8 +928,11 @@ file, on every page, whatever folder the page's own file stands in. The one read
 (`settingFrom`, beside `settingAt`), and the one reader of a named file reads it from there (`readNamedFile`, its
 `from`). A website's main file stands at the project's top, so a name it gives is read as a name from `/`
 (`/house.csl`; `joinPath`), which every reader of a name from `/` follows: a page's run, the live folder's list of
-files and a one-file copy. A page's own setting names a file from the page's folder. *Not yet:* a name given on the
-command line (`--citation-style=house.csl`) is read from the document's folder, as a name the document writes.
+files and a one-file copy. A page's own setting names a file from the page's folder. A name given on the command line
+(`--citation-style=styles/house.csl`) is written at the terminal, so it is looked for from the folder the command runs
+in, as a shell reads any path (reply 39-125); a program's `settings` name a file from the program's own folder so too.
+The reader writes it as a name from the project's top (`nameFromTheFolder`, `lib/file-at.js`), as it writes a website's
+main file's, so every later reader and the run's record see one name.
 
 Four settings hold for the whole website and for no smaller part: `sidebar`, `repo`, `editable` and `theme-variant`
 (their entries in the list of settings say so, `sitewide`). A page of a website that sets one is told, by the run

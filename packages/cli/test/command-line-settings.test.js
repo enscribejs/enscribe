@@ -14,6 +14,9 @@
 //   (8) `--toc` and `--chapter-nav` are settings too (replies 39-120, 39-122): a bare `--toc` and `--toc=auto` are said;
 //       a bare `--chapter-nav` and `--no-chapter-nav`, which asked for one chapter at a time, are said with the setting
 //       that does it, `--one-chapter-at-a-time`; `--toc=true` is `<config +toc>`.
+//   (9) A file a setting names, given on the command line, is looked for from the folder the command runs in (reply
+//       39-125): `--citation-style=styles/house.csl`, run from the project's folder, is that folder's style, not one
+//       beside the paper.
 //
 // Every input below was written for this test.
 
@@ -21,7 +24,11 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { run } from '../src/cli.js';
+
+const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'enscribe.js');
 
 function invoke(argv) {
   const out = []; const err = [];
@@ -153,5 +160,22 @@ export async function run_tests() {
     }
     assert.match(invoke(['render', join(dir, 'a.emd'), '--no-chapter-nav']).said, /`--no-chapter-nav` is gone/, '--no-chapter-nav, which asked for one scroll, is said so');
     console.log('PASS: command-line-settings — --toc and --chapter-nav are settings: a bare --toc, --toc=auto, --chapter-nav and --no-chapter-nav are said');
+  }
+
+  // (9)
+  {
+    const style = (word) => `<?xml version="1.0" encoding="utf-8"?>\n<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0">\n`
+      + `<info><title>${word}</title><id>http://example.org/styles/${word.toLowerCase()}</id><updated>2027-01-01T00:00:00+00:00</updated></info>\n`
+      + `<citation><layout prefix="[" suffix="]"><text value="${word}"/></layout></citation>\n<bibliography><layout><text variable="title"/></layout></bibliography>\n</style>\n`;
+    const dir = write({
+      'styles/house.csl': style('HOUSE'),
+      'paper/styles/house.csl': style('WRONG'),   // beside the paper, under the same name: not the one the command names
+      'paper/moss.emd': '<meta type=article>\n<title | Mosses>\n</meta>\n\nMoss grows slowly <cite @fern>.\n\n<bibliography />\n\n<data>\n<library bibtex |\n@book{fern, author = {Ada Fern}, title = {Mosses of the north}, year = {1901}}\n>\n</data>\n',
+    });
+    const r = spawnSync(process.execPath, [CLI, 'render', 'paper/moss.emd', '--citation-style=styles/house.csl'], { encoding: 'utf8', cwd: dir });
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(r.stdout.includes('[HOUSE]') && !r.stdout.includes('[WRONG]'), `the style is the one in the folder the command runs in: ${r.stdout.match(/\[[A-Z]+\]|\([^()]*1901\)/)?.[0]}`);
+    assert.ok(!/style-file/.test(r.stderr), `nothing is said of the style: ${r.stderr}`);
+    console.log('PASS: command-line-settings — a file the command line names is looked for from the folder the command runs in');
   }
 }

@@ -1007,8 +1007,8 @@ function pageChanges(published, { tab = null, gone = false, store = null, here =
 }
 
 /**
- * Save, and the status of a page that has it (#351, #708, #718): a one-file page. `pristineHtml` is its file as it was
- * before anything was drawn into it. On click: serialize the pristine vessel with the CURRENT edited source (reusing the
+ * Save, and the status of a page that has it (#351, #708, #718): a one-file page. `pristine` is a copy of its tree as it
+ * was before anything was drawn into it. On click: write that copy with the CURRENT edited source in it (reusing the
  * exact structure — asset-delivery mode preserved) and write it out via the File System Access API (in place,
  * overwriting a persisted handle after the first save) or a download fallback.
  *
@@ -1021,10 +1021,10 @@ function pageChanges(published, { tab = null, gone = false, store = null, here =
  * can be saved there is no better answer than leaving.
  *
  * @param {Element} corner - the chrome corner (holds `[data-edit-save]` / `[data-edit-status]`)
- * @param {{getSource:() => string, pristineHtml:string}} ctx - the current text, and the vessel snapshot
+ * @param {{getSource:() => string, pristine:Element}} ctx - the current text, and a copy of the page's tree as it was loaded
  * @returns {() => void} says where the text stands now
  */
-function wireSave(corner, { getSource, pristineHtml }) {
+function wireSave(corner, { getSource, pristine }) {
   const btn = corner.querySelector('[data-edit-save]');
   // `returnValue` is the form Chrome and Edge before 119 need; the rest read `preventDefault`.
   const askBeforeLeaving = (e) => { e.preventDefault(); e.returnValue = true; };
@@ -1046,7 +1046,7 @@ function wireSave(corner, { getSource, pristineHtml }) {
     btn.disabled = true;
     try {
       const source = getSource();
-      const html = serializeSavedFile(pristineHtml, source);
+      const html = serializeSavedFile(pristine, source);
       const res = await writeSavedFile(html, { fileHandle, suggestedName: suggestedFileName(docTitle, typeof location !== 'undefined' ? location.href : '') });
       if (res.method === 'fsa' && res.handle) fileHandle = res.handle;
       written = source;
@@ -1160,13 +1160,13 @@ function editInPlace({ region, source, undrawn = false, editor, onChange, draw, 
  * @param {object} o.editor - the editor adapter
  * @param {number} o.debounceMs
  * @param {object} o.control - the one control
- * @param {string|null} [o.pristineHtml] - a one-file page's own file, which gives it Save
+ * @param {Element|null} [o.pristine] - a copy of a one-file page's tree as it was loaded, which gives it Save
  * @param {object} o.documentTier - what wireDocumentTier needs besides the source
  * @returns {object} editInPlace's
  */
-function editArticle({ region, file, changes, undrawn, render, reading = null, editor, debounceMs, control, pristineHtml = null, documentTier, strictMode }) {
+function editArticle({ region, file, changes, undrawn, render, reading = null, editor, debounceMs, control, pristine = null, documentTier, strictMode }) {
   const getSource = () => changes.textOf(file);
-  const say = pristineHtml == null ? control.say : wireSave(control.corner, { getSource, pristineHtml });
+  const say = pristine == null ? control.say : wireSave(control.corner, { getSource, pristine });
   say();
   const open = editInPlace({
     region, source: getSource(), undrawn, editor, debounceMs, strictMode,
@@ -1420,13 +1420,13 @@ function liveBook({
  * @param {() => (object|Promise<object>)} [options.editorFactory] - builds the editor adapter (see mountLiveBook).
  * @param {boolean} [options.edit] - open the page editing.
  * @param {object} [options.editor] - an adapter already built: the same as a factory for it, with `edit`.
- * @param {string|null} [options.pristineHtml] - a one-file page's own file, as it was before anything was drawn
+ * @param {Element|null} [options.pristine] - a copy of a one-file page's tree, as it was before anything was drawn
  *   into it: what Save writes the edited source into (#351).
  * @param {number} [options.editDebounceMs=EDIT_DEBOUNCE_MS] - debounce (ms) before a re-render on edit.
  * @returns {Promise<Element>} the mounted element (after the article renders).
  */
 export async function mountLiveArticle(target, source, options = {}) {
-  const { editor, editorFactory, edit, editDebounceMs, pristineHtml = null, masterName = '', loadSource, files = null, site = null, ...pipelineOptions } = options;
+  const { editor, editorFactory, edit, editDebounceMs, pristine = null, masterName = '', loadSource, files = null, site = null, ...pipelineOptions } = options;
   const root = typeof target === 'string' ? document.querySelector(target) : target;
   if (!root) {
     throw new Error(`mountLiveArticle: target not found: ${String(target)}`);
@@ -1467,7 +1467,7 @@ export async function mountLiveArticle(target, source, options = {}) {
     region: root, changes,
     begin: (adapter) => editArticle({
       region: root, file: masterName, changes, render, reading: { loaded, load }, editor: adapter, debounceMs: editDebounceMs ?? EDIT_DEBOUNCE_MS,
-      control, pristineHtml, documentTier: { proc }, strictMode: pipelineOptions.strictMode,
+      control, pristine, documentTier: { proc }, strictMode: pipelineOptions.strictMode,
     }),
   });
   // At once, as the routers do, not when the editor has come: the reader may be reading by then.
@@ -2410,14 +2410,14 @@ export async function mountLiveDocument(target, source, options = {}) {
   }
   // #351 — the SAVE context of a single-file vessel. The embedded-source `<template id="enscribe-source">`
   // is present ONLY in emitSingleFileShell's output (a served shell fetches its master instead), so it is
-  // the definitive "this is a self-contained, saveable single-file document" signal. Snapshot the vessel
-  // HTML NOW — before the render fills `#enscribe-book-root` — so SAVE reuses the exact pristine structure
+  // the definitive "this is a self-contained, saveable single-file document" signal. Keep a copy of the page's
+  // tree NOW — before the render fills `#enscribe-book-root` — so SAVE reuses the exact pristine structure
   // (its asset-delivery mode preserved) and swaps ONLY the embedded source, whenever the reader starts to
   // edit. Only an article single-file is editable (editable ⟺ self-contained ⟺ no `<… src>` children; a
   // book's edit loop is a per-`<chapter src>` source map, which a self-contained file has none of), so only
   // the article branch receives it.
-  const pristineHtml = (editable && typeof document !== 'undefined' && document.getElementById('enscribe-source'))
-    ? '<!DOCTYPE html>\n' + document.documentElement.outerHTML
+  const pristine = (editable && typeof document !== 'undefined' && document.getElementById('enscribe-source'))
+    ? document.documentElement.cloneNode(true)
     : null;
   const proc = getPipeline(pipelineOptions);
   const type = masterType(proc, source);
@@ -2455,7 +2455,7 @@ export async function mountLiveDocument(target, source, options = {}) {
   }
   const mounted = await (type === 'book' ? mountLiveBook(target, source, { ...mountOptions, ...carried })
     : type === 'website' ? mountLiveWebsite(target, source, { ...mountOptions, pages, held })
-    : mountLiveArticle(target, source, { ...mountOptions, ...carried, pristineHtml }));
+    : mountLiveArticle(target, source, { ...mountOptions, ...carried, pristine }));
   // A one-file copy of a website's page shows the site's footer under the page, as the built page does (the design's
   // question 2, reply 70).
   if (site?.footer && type !== 'website') await showCopyFooter(mounted, site, files, proc);

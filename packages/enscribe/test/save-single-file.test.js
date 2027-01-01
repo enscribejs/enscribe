@@ -222,9 +222,14 @@ export async function run() {
   {
     const vesselA = emitSingleFileShell({ source: SRC_A, title: 'Doc', editable: true });
     const scripted = vesselA.replace('</head>', '<script>/* a script of the page\'s own, in its head */</script>\n</head>');
-    assert.ok(scripted !== vesselA && scripted.indexOf('<script') < scripted.indexOf('<template id="enscribe-source">'),
+    const page = loaded(scripted);
+    const firstScript = page.querySelector('script');
+    const carrier = page.querySelector('template#enscribe-source');
+    assert.ok(firstScript && carrier && (firstScript.compareDocumentPosition(carrier) & 4) !== 0,
       'the test\'s page holds a script before its template');
-    const saved = serializeSavedFile(loaded(scripted), SRC_B);
+    assert.ok(scripted.indexOf('<script') < scripted.lastIndexOf('<template id="enscribe-source">'),
+      'in its text too, the script stands before the template');
+    const saved = serializeSavedFile(page, SRC_B);
     assert.strictEqual(sourceIn(saved), SRC_B, 'the edited source is saved in the template');
     assert.ok(saved.includes('a script of the page\'s own, in its head'), 'the page\'s own script stays');
     console.log('PASS: #351 — serializeSavedFile finds the template by its place, also behind a script in the head');

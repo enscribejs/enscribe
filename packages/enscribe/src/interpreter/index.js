@@ -516,36 +516,11 @@ function extractDslSource(el) {
     .join('');
 }
 
-/**
- * Splice enscribe's static-render class (and the contract element's id, when
- * present) into the rendered <svg>'s opening tag. abcjs's root <svg> carries no
- * class or id of its own (verified), so this adds attributes rather than merging.
- * A string splice on the first `<svg` keeps the SVG bytes otherwise verbatim —
- * avoiding a hast round-trip that could alter case-sensitive SVG attributes
- * (viewBox, preserveAspectRatio, …).
- *
- * @param {string} svg        SVG markup from the static renderer
- * @param {string|undefined} id   id to preserve on the rendered <svg>, or undefined
- * @param {string} className  the static-render class (registration.staticClass)
- * @returns {string}
- */
-function decorateStaticSvg(svg, id, className) {
-  // An SVG drawn with a width and a height and no viewBox cannot be scaled. A figure scales its own SVG to its column
-  // (default.css, `figure > svg`), so the drawing is given the viewBox its width and height make (#894).
-  const open = /<svg\b[^>]*>/.exec(svg)?.[0] ?? '';
-  const width = /\swidth="([\d.]+)"/.exec(open)?.[1];
-  const height = /\sheight="([\d.]+)"/.exec(open)?.[1];
-  const viewBox = !/\sviewBox=/.test(open) && width && height ? ` viewBox="0 0 ${width} ${height}"` : '';
-  const attrs =
-    ` class="${className}"` +
-    (id != null ? ` id="${String(id).replace(/"/g, '&quot;')}"` : '') + viewBox;
-  return svg.replace(/<svg\b/, `<svg${attrs}`);
-}
 
 /**
  * Static-mode emit: walk the hast tree and replace each of this DSL's contract
- * elements with a raw node carrying the build-time-rendered SVG (decorated with
- * the static class + preserved id). This is a *mutation* — not the additive
+ * elements with a raw node carrying the build-time-rendered SVG (marked by its
+ * drawing program, in its own tree, with the static class + preserved id). This is a *mutation* — not the additive
  * prepend of live/skip — because static replaces the source with its rendering.
  *
  * Must run AFTER rehype-format: the formatter reflows whitespace inside non-
@@ -567,9 +542,10 @@ function replaceDslContractsWithSvg(node, dsl) {
       child.type === 'element' &&
       child.properties?.dataEnscribeDsl === dsl.name
     ) {
-      const svg = dsl.staticRenderer(extractDslSource(child));
-      const decorated = decorateStaticSvg(svg, child.properties.id, dsl.staticClass);
-      node.children[i] = { type: 'raw', value: decorated };
+      // The drawing program marks its drawing in its own tree (the static class and the diagram's id): nothing reads the
+      // written drawing back (pipeline.md, step 9).
+      const svg = dsl.staticRenderer(extractDslSource(child), { id: child.properties.id ?? null, className: dsl.staticClass });
+      node.children[i] = { type: 'raw', value: svg };
     } else {
       replaceDslContractsWithSvg(child, dsl);
     }

@@ -115,9 +115,9 @@ export function menuPages(pages, fileOf) {
  * cut to a name's length, titleName). Its `<meta slug>` and its title are those its run records (ENSCRIBE_SLUG,
  * ENSCRIBE_TITLE), so no page is read again for its name; a page with no run, one written in the menu or one that was
  * not read, is named by its label. No name is kept from the pages (website.md, "A page may have the name `not-found`").
- * A name another page has already is changed, `-2`, `-3`, unless a `<meta slug>` gives it: that is never changed. Each item that names
- * a page's file again (`again`, pagesNamedAgain) takes its page's name. Each page's menu entry is given its name
- * (`slug`) and its own title (`ownTitle`, which an entry with no label shows).
+ * A name another page has already is changed, `-2`, `-3`, unless a `<meta slug>` gives it: that is never changed. Each
+ * item that names a page's file again (`again`, pagesNamedAgain) takes its page's name. Each page's menu entry is given
+ * its name (`slug`) and its own title (`ownTitle`, which an entry with no label shows).
  *
  * Each fact it finds is said once, in one sentence, on the site's `record` (delivery-modes.md, "Diagnostics"): a message
  * of its kind about the page's file (a name is a fact of the whole page, so it names no line), or at the item's place in

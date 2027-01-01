@@ -71,9 +71,10 @@ const SITES = [
     shows: 'marker',
   },
   // Step 2: each page's name. `nav`: the menu's items after the site's own pages, each its file and label; `names`: the
-  // name each page's file must have on every surface; `nowhere`: names no page has; `named`: each sentence the built
-  // site and the live site say once, with its kind, about the page in `file`; `home`: words the home page adds;
-  // `xrefs`: a cross-reference from the home page, and the chapter page its target stands on.
+  // name each page's file must have on every surface; `nowhere`: names no page has; `shows`: words the live site shows at
+  // a name's route, where a page has it; `named`: each sentence the built site and the live site say once, with its kind,
+  // about the page in `file`; `home`: words the home page adds; `xrefs`: a cross-reference from the home page, and the
+  // chapter page its target stands on.
   {
     // No name is kept from the pages (Ariel, 31 December, 20:08: "No need for not-found"; #1124 named it one way on both
     // sites, `not-found-2`): a page titled "Not Found" has the name, and a name no page has shows the "page not found" view.
@@ -83,6 +84,8 @@ const SITES = [
     names: { 'home.emd': 'home', 'nf.emd': 'not-found' },
     nowhere: ['not-found-2'],
     named: [],
+    // `shows`: the words the live site shows at a name's route, with no "page not found" view.
+    shows: { 'not-found': 'A page of my own, about the birds we did not find.' },
   },
   {
     name: 'a <meta slug> written another way',
@@ -452,6 +455,10 @@ async function surfaces(site) {
     for (const name of site.nowhere ?? []) {
       out.live.visits[`?page=${name}`] = (await mountAt(`?page=${encodeURIComponent(name)}`, viewWords)).got;
     }
+    for (const name of Object.keys(site.shows ?? {})) {
+      out.live.visits[`?page=${name}`] = (await mountAt(`?page=${encodeURIComponent(name)}`, (doc) => ({
+        view: viewWords(doc), words: doc.body.textContent.replace(/\s+/g, ' ') }))).got;
+    }
     for (const [t, x] of Object.entries(out.live.xrefs)) {
       if (!x) continue;
       const route = `?page=${x.page}${x.chapter ? `&chapter=${x.chapter}` : ''}`;
@@ -523,6 +530,12 @@ const ASPECTS = [
         const view = `Page not found: ${name}. Go to the home page | tab: Page not found — A site`;
         if (got.live.visits[`?page=${name}`] !== view) {
           faults.push(`live: ?page=${name} shows ${JSON.stringify(got.live.visits[`?page=${name}`])}, not the site's "page not found" view, ${JSON.stringify(view)}`);
+        }
+      }
+      for (const [name, words] of Object.entries(site.shows ?? {})) {
+        const at = got.live.visits[`?page=${name}`];
+        if (at?.view != null || !at?.words.includes(words)) {
+          faults.push(`live: ?page=${name} does not show its page (${JSON.stringify(words)}): ${JSON.stringify(at)?.slice(0, 200)}`);
         }
       }
       return faults;

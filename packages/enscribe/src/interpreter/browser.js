@@ -2034,10 +2034,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
   }
   // SLUG IDENTITY (#318; website.md, "Page identity"): every page named from its run, by the one namer the built site
   // asks too (settlePageNames): its `<meta slug>`, else its title, else its label in the menu, else its file's name; a
-  // page written in the menu, or one that failed, by its label. The nav
-  // model's entries take the names, so the chrome's links and the router key on them, and each item that names a page's
-  // file again takes its page's. What the namer finds is said on the site's record, the main file's run, printed as a
-  // run's messages are, naming the page's file.
+  // page written in the menu, or one that failed, by its label. The nav model's entries take the names, so the chrome's
+  // links and the router key on them, and each item that names a page's file again takes its page's. What the namer
+  // finds is said on the site's record, the main file's run, printed as a run's messages are, naming the page's file.
   const names = settlePageNames(pageData.map((pd) => {
     const ownFile = !pd.isError && !pd.inline;
     return { entry: pd.p, run: ownFile ? runs.get(pd)?.file ?? null : null, file: ownFile ? pagePath(pd.p.src) : null };

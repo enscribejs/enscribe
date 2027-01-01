@@ -739,9 +739,16 @@ export function run_tests() {
       assert.match(alone.said, /unknown document type/, `and its kind is said: ${alone.said}`);
       assert.match(alone.said, /unknown kwarg 'book-part-type'/, `and its setting: ${alone.said}`);
       // The same lines typed in the main file, or brought in from a file, make the same page: an empty chapter, then an
-      // appendix, as with any chapter with no words and no title.
-      assert.equal(renderOf('from-file.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, ''), renderOf('typed.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, ''),
-        'a file that begins with <appendix> gives the page its lines give typed after <chapter />');
+      // appendix, as with any chapter with no words and no title. One thing differs, by an older rule: where a book lists
+      // its chapters (its contents, its list of chapters), a part kept in its own file with no title is named by its file,
+      // and a typed one "Untitled" (#587, "Names where they are needed", title.md). So the file's page, its lists' name
+      // for the chapter aside, is the typed page.
+      const fromFile = renderOf('from-file.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, '');
+      const typed = renderOf('typed.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, '');
+      const listed = (html, name) => (html.match(new RegExp(`<toc-title>${name}</toc-title>`, 'g')) ?? []).length;
+      assert.equal(listed(fromFile, 'app-tag'), listed(typed, 'Untitled'), 'where the typed page lists "Untitled", the file\'s page lists the file\'s name');
+      assert.equal(fromFile.replaceAll('<toc-title>app-tag</toc-title>', '<toc-title>Untitled</toc-title>'), typed,
+        'a file that begins with <appendix> gives the page its lines give typed after <chapter />, its lists\' name for the chapter aside (#587)');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

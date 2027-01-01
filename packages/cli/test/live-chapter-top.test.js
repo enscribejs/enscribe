@@ -142,10 +142,13 @@ export async function run_tests() {
         const gone = await shown(third.words);
         if (gone !== 0) faults.push(`${what}: a link to ${third.href} opens it at ${gone} px, not at its top`);
       }
-      // #963: a link to a section of the page shown, the reader reads on, Back, Forward: Forward comes back to the
-      // reader's place, as on a built page (the browser scrolls to the section and restores each entry's place).
+      // #963: the reader stands partway down, follows a link to a section of the page shown, reads on, goes Back, then
+      // Forward: Back comes back to where the reader stood, and Forward to where the reader read on, as on a built page
+      // (the browser scrolls to the section and restores each entry's place).
       await p.goto(`${url}${start}`);
       await shown(first);
+      await go(() => window.scrollTo(0, 300));
+      const stood = await shown(first);
       await go(() => {
         const a = document.createElement('a');
         a.href = '#sec:a-section';
@@ -156,12 +159,13 @@ export async function run_tests() {
       await go(() => window.scrollBy(0, 1000));
       const readOn = await shown(first);
       await go(() => history.back());
-      await shown(first);
+      const before = await shown(first);
       await go(() => history.forward());
       const returned = await shown(first);
-      if (!(atSection > 0)) faults.push(`${what}: a link to #sec:a-section stays at the top`);
-      else if (Math.abs(returned - readOn) > 2) {
-        faults.push(`${what}: Forward after a link to a section comes to ${returned} px, not where the reader was (${readOn} px)`);
+      if (!(atSection > stood)) faults.push(`${what}: a link to #sec:a-section stays at ${atSection} px`);
+      else {
+        if (Math.abs(before - stood) > 2) faults.push(`${what}: Back after a link to a section comes to ${before} px, not where the reader was (${stood} px)`);
+        if (Math.abs(returned - readOn) > 2) faults.push(`${what}: Forward after a link to a section comes to ${returned} px, not where the reader was (${readOn} px)`);
       }
       // A link the router follows itself, to a section of the page shown (`?…#sec`): the browser does not scroll for it,
       // so the router goes there.

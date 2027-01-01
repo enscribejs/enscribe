@@ -306,7 +306,11 @@ const nameLines = (said) => linesOfKind(said, 'page-name');
 
 /** A book's page's rails and arrows, each as written with its addresses taken out (each surface writes its own). */
 const bookNavsOf = (doc) => [...doc.querySelectorAll('nav.enscribe-toc, nav.enscribe-onthispage, nav.enscribe-chapter-nav, nav.enscribe-chapter-arrows')]
-  .map((nav) => nav.outerHTML.replace(/\shref="[^"]*"/g, '').replace(/\s+/g, ' '));
+  .map((nav) => {
+    const copy = nav.cloneNode(true);
+    for (const link of copy.querySelectorAll('[href]')) link.removeAttribute('href');
+    return copy.outerHTML.replace(/\s+/g, ' ');
+  });
 
 /** The pages a folder holds, by their paths in it. */
 const pagesIn = (dir) => { const out = []; (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html')) out.push(relative(dir, p)); } })(dir); return out.sort(); };

@@ -44,7 +44,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A tag left open: "A parser needs to be able to decide which tag is the one that is not closed. It will have to do the best it can. Make that call and issue a warning." (29 December; reply 41-70).
 - Everything that is dropped, or put somewhere other than where it was written, gets a page warning and is said in the run, a rare combination included (Q4: "Yes").
 - A page warning is for something the author needs to fix. Anything else is said in the run only: "a warning should be issued somewhere (command line, console). It doesn't need a warning in the document if there isn't a problem that needs to be fixed." (Q6, 31 December).
-- A setting written in a document it does not apply to is said in the run (Q8: "Yes").
+- A setting written in a document it does not apply to is said in the run (Q8: "Yes"): a book's setting in an article, a website's off a website, at its tag, and it is not used (`config:other-kind`; `interpreter.md` §3.2).
 - A loss that Enscribe does not warn about yet is listed for authors: a loss of an import or an export on the page "What translates" (`docs-gen/known-problems.json`), any other on the page "Known rough edges" (`notes/decisions.md`, "Rare cases and missing warnings").
 
 **Not yet:** a list of references written in a table's cell is said in the run and gets no page warning (`interpreter.md`, "the rule on rare combinations"). In a document written in HTML, the warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied (#1137; in Enscribe's own form, such a `<config>` is shown as typed and not applied: `shorthand-syntax.md`, "What each place reads"). A setting such as `+chapter-nav` in an article is accepted and does nothing, with no message.
@@ -288,7 +288,11 @@ The rules that follow from it:
   has none) gets one run warning. The warning for a setting the tag does not know has the same words on
   every tag, and it names the settings the tag takes. The unknown key of a `<config>` or a `<meta>` is
   dropped, and another tag's is left unread. A bad value gets the default. No page warning shows
-  (#401, #561; `interpreter.md`, "A setting a tag does not know"). A few `<config>` keys decide
+  (#401, #561; `interpreter.md`, "A setting a tag does not know"). *Not yet:* a word that a tag's setting does not
+  list (`<fig align=middle>`, or `numbered=no` for a switch) is said by no check, and `numbered=no` numbers the figure
+  (comment 2 of #958). The words each setting takes are listed in its vocabulary entry (`values`) and, for some of them,
+  again in the code (`NOTE_PLACES`, `CITE_FORMS`, the hosts' accept-sets), so one check needs one list first (reply
+  36-24, group B). A few `<config>` keys decide
   how the source is read rather than how it looks (`strict-mode`, which chooses the registers read,
   is one): a bad value there also gets only the warning, and the page shows the source as the default
   reads it. A value that was warned about is no setting at all (#529), so every reader applies its

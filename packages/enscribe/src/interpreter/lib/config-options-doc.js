@@ -187,6 +187,9 @@ export const CONFIG_OPTIONS_DOC = [
 /** Whether a setting holds for a whole website only (`sitewide`, above): on a page of a website it is said, and not used. */
 export const isSitewideSetting = (key) => CONFIG_OPTIONS_DOC.some((o) => o.key === key && o.sitewide === true);
 
+/** The kind of document a setting serves, by its `scope` above: 'all', 'book-only' or 'website-only'. */
+export const settingScope = (key) => CONFIG_OPTIONS_DOC.find((o) => o.key === key)?.scope ?? 'all';
+
 /** What the file a setting's value names is to the document (#1050; core/web-address.js), or null for a setting that names no file. */
 export const settingFileRole = (key) => CONFIG_OPTIONS_DOC.find((o) => o.key === key)?.file ?? null;
 

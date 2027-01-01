@@ -215,7 +215,7 @@ shorthand_examples:
       2026-12-22, #676). The caption is content, as every caption is.
       `caption=` works too, and a table has one caption.
   - source: |
-      <table #revenue type=results>
+      <table #revenue>
         <caption | Quarterly revenue>
         <tr><th>Quarter</th><th>Revenue</th></tr>
         <tr><td>Q1</td><td>$100M</td></tr>

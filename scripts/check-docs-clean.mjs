@@ -89,14 +89,47 @@ const ALLOWLIST = {
       why:
         'The "Tags across lines" chapter (#562, documentation.md rule 7) DELIBERATELY shows, in a live preview, a tag ' +
         'that is never closed ("Some text <b | that is never closed"); since #512 its error is said on the stream as ' +
-        'well as drawn. The page\'s other deliberate mark, the content check\'s, is made inside its preview box, whose ' +
-        'own warnings stay in the box (#958, the minipage line), so the stream has one.',
+        'well as drawn.',
     },
+    'content-model:not-allowed': {
+      // The stream's side of the second mark above: a box's warnings are the page's (reply 36-30).
+      count: 1,
+      why:
+        'The same chapter DELIBERATELY shows, in a live preview, a bold whose closing > was forgotten (#571), so the ' +
+        'reader sees the mark the content check draws; the box\'s warnings are the page\'s (reply 36-30).',
+    },
+    'enscribe:not-read': {
+      count: 1,
+      why:
+        'The section "A tag where it cannot stand" DELIBERATELY shows, in a live preview, a <config> written in an ' +
+        '<aside>, shown as typed; the box\'s warnings are the page\'s (reply 36-30). In the box the warning names the ' +
+        'box, which may not hold a <config> however deep, where the page\'s sentence names the aside.',
+    },
+  },
+  'authoring-guide/cross-references.emd': {
+    'xref:target-not-found': {
+      count: 1,
+      why:
+        'The chapter "Cross-references", section "When the label does not exist", DELIBERATELY shows in a live preview ' +
+        'a reference to a label that does not exist (See <xref @fig:none>.), so the reader sees its mark; the box\'s ' +
+        'warnings are the page\'s (reply 36-30).',
+    },
+  },
+  // The vocabulary's example of a reference to nothing (xref.md: "This example is the deliberate exception — it teaches
+  // the error form on purpose."), previewed in a box on both reference pages.
+  'enscribe-vocabulary/quotation-and-sourcing.emd': {
+    'xref:target-not-found': { count: 1, why: 'xref.md\'s deliberate example <xref @eqn:missing />, previewed in a box; the box\'s warnings are the page\'s (reply 36-30).' },
+  },
+  'ehtml/quotation-and-sourcing.emd': {
+    'xref:target-not-found': { count: 1, why: 'xref.md\'s deliberate example <xref @eqn:missing />, previewed in a box; the box\'s warnings are the page\'s (reply 36-30).' },
   },
   'authoring-guide/citations.emd': {
     'cite-resolution': {
-      count: 1,
-      why: 'The chapter "Citations" (documentation.md rule 7) cites the unknown key hale1951 outside a frame, on purpose, to show its ??cite: …?? mark beside a citation that finds its work.',
+      count: 3,
+      why: 'The chapter "Citations" (documentation.md rule 7) shows three citations that find no work, on purpose, each ' +
+        'beside one that finds its work: hale1950 in a live preview (an unknown key, read through the box\'s seal), ' +
+        'hale1951 outside a frame, and pike2018 in a preview whose <library> stands in the box, which does not load it. ' +
+        'The box\'s warnings are the page\'s (reply 36-30).',
     },
   },
 };

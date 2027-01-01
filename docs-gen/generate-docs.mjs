@@ -227,7 +227,13 @@ const isMultiline = (src) => /\n/.test(src.replace(/\s+$/, ''));
 // source (the rendered companion). `note` renders as an italic caption (escaped).
 // The source is marked as Enscribe, the box by its language word and the one-line code by
 // its `language` setting (#17; source-constructs.md, "Enscribe's source on a page").
-function exampleBlock(id, source, note) {
+// What a preview box does not read: the tags the vocabulary's `<minipage>` excludes (`content.excludes`; shape-tokens.md,
+// "content.excludes"), today `<config>` alone (Ariel, 1 January 2027, "B1: Agree no"). An example of such a tag is shown
+// as its source only: in a box it would be shown as typed, with a warning, which is the box's and so the page's (reply
+// 36-30). A second tag the box excludes would need words of its own in the reason below.
+const BOX_EXCLUDES = new Set(VOCABULARY.minipage?.content?.excludes ?? []);
+
+function exampleBlock(id, source, note, name = null) {
   const src = source.replace(/\s+$/, '');
   const opener = isMultiline(src) ? `code-block ${ENSCRIBE_LANGUAGE}` : `code language=${ENSCRIBE_LANGUAGE}`;
   const tag = opener.split(' ')[0];
@@ -249,7 +255,9 @@ function exampleBlock(id, source, note) {
   // noise (`<chapter>` is not a standalone element) — so show the source only,
   // with a reason, exactly as the `<data>` / `@`-src case does.
   const isBookExample = /<meta\s+type\s*=\s*["']?book\b/.test(src) || /^\s*<(chapter|part|preface)\b/m.test(src);
-  if (/<data\b|src=["']?@/.test(src)) {
+  if (BOX_EXCLUDES.has(name)) {
+    out += `*(Rendered preview omitted — a box does not read a ${code('<' + name + '>')}: a box takes its page's settings, and its own numbering settings are written on its tag, as in ${code('<minipage +number-sections>')}.)*\n`;
+  } else if (/<data\b|src=["']?@/.test(src)) {
     out += `*(Rendered preview omitted — ${code('<data>')} / ${code('@')}-references resolve at document scope, not inside a sealed preview.)*\n`;
   } else if (isBookExample) {
     out += `*(Rendered preview omitted — a book (${code('<meta type=book>')} / ${code('<chapter>')}) is a whole-document structure, which a sealed preview box cannot host.)*\n`;
@@ -335,7 +343,7 @@ function elementExamples(name, prefix) {
   const el = VOCABULARY[name];
   const exs = el.shorthand_examples ?? [];
   if (!exs.length) return '';
-  return exs.map((ex, i) => exampleBlock(`${prefix}-${name}-${i + 1}`, ex.source, ex.notes)).join('');
+  return exs.map((ex, i) => exampleBlock(`${prefix}-${name}-${i + 1}`, ex.source, ex.notes, name)).join('');
 }
 
 // ── per-element section renderers (one per surface) ──────────────────────────
@@ -872,7 +880,7 @@ function guideSection(name) {
   if (MARKDOWN_FORM_OF.has(name)) out += `; markdown ${esc(MARKDOWN_FORM_OF.get(name).shown)}`;
   out += `.\n\n`;
   const exs = el.shorthand_examples ?? [];
-  if (exs.length) out += exampleBlock(`ag-${name}-1`, exs[0].source, exs[0].notes);
+  if (exs.length) out += exampleBlock(`ag-${name}-1`, exs[0].source, exs[0].notes, name);
   // #447: the <config> teaching entry links the full options reference (its own generated chapter —
   // GENERATED_CHAPTERS). A <xref>, not a raw href: the registry realizes the link to the owning
   // chapter's page under each surface's URL scheme, so the one authored link works on both.

@@ -586,7 +586,7 @@ its body, the rows after it; so does a Markdown table (ruled
 <`caption=`> works too, and a table has one caption.>
 
 <``` #code:sh-table-5 enscribe |
-<table #revenue type=results>
+<table #revenue>
   <caption | Quarterly revenue>
   <tr><th>Quarter</th><th>Revenue</th></tr>
   <tr><td>Q1</td><td>$100M</td></tr>
@@ -595,7 +595,7 @@ its body, the rows after it; so does a Markdown table (ruled
 ```>
 
 <minipage #mp:sh-table-5 -numbered>
-<table #revenue type=results>
+<table #revenue>
   <caption | Quarterly revenue>
   <tr><th>Quarter</th><th>Revenue</th></tr>
   <tr><td>Q1</td><td>$100M</td></tr>

@@ -18,6 +18,7 @@ A version of Enscribe can change what a document written for the version before 
 | `<config toc=yes />` turned the list on; `toc-location=Left` was read as `left`; a wrong `strict-mode` word kept an earlier mode | A setting given a value it does not take keeps its default (`toc=yes` gives no list), and the run warns. | Write a value the setting takes: `toc=true`, `toc-location=left`. |
 | `<appendix numbered=false \| Extra>`, and in a book `<chapter listed=false \| …>`: the setting was ignored | The setting works as `-numbered` and `-listed` do: the part leaves the numbering or the contents. | Remove the setting where the part should be numbered or listed. |
 | `<fig src=cup.png widht=50%>`, or another tag given a setting it does not take: nothing was said | A run warning names the setting and the ones the tag takes; the page is the same. | Correct the setting's name, or take it out. |
+| Two `<config>` tags set one setting, such as `<config +toc />` and later `<config -toc />`: the later held, and nothing was said | The first holds, and a run warning at the later one says it is not used. A value that is no setting, such as `toc=yes`, sets nothing and unsets nothing. | Keep the value you want in the first `<config>`, and take the other out. |
 </table>
 
 <## Writing a book ##>
@@ -32,7 +33,7 @@ A version of Enscribe can change what a document written for the version before 
 | `<a notes.pdf \| the notes>` in `ch/one.emd` pointed to `notes.pdf` beside the book's main file | It leads to `ch/notes.pdf`, as a picture's name does. | Keep the file beside the chapter, or name it from the project's folder: `/notes.pdf`. |
 | `<a two.html \| next>` in a chapter led to the built chapter page `two.html` | The name is read from the chapter's folder, so the link misses the built page. | Link to the chapter by its label: `<xref @ch:two>`. |
 | A picture in a table's cell, a table's caption or a box in `ch/one.emd`, named from the main file's folder: `ch/mug.png` | A picture a chapter names is looked for in the chapter's folder there too. | Write the name from the chapter's folder: `mug.png`. |
-| `<include src=part.emd />` inside a box, a quotation or a list item showed as typed, with "unknown tag" | An include is followed only on a line of its own, outside any tag. Elsewhere a box says it is not followed, and the run says so once, with its line. | Put the include on a line of its own, or move the box with its text into the included file. |
+| `<include src=part.emd />` inside a box, a quotation or a list item showed as typed, with "unknown tag" | An include is followed only on a line of its own, outside any tag. Inside a box, a quotation, a list item or a line of text it is shown as typed, and the run says where it stands, with its line; in a minipage a box says it is not followed. | Put the include on a line of its own, or move the box with its text into the included file. |
 | A chapter in its own file with no title was headed "Title Missing", and its page was `title-missing.html` | It has no title: where chapters are numbered, its number stands alone, and its page is named from its id, or `chapter.html`. Where they are not, a list of chapters names it by its file's name. | Give it a title: `<chapter src=one.emd \| Origins>`, or `<title \| Origins>` in the file's `<meta>`. |
 | A book with no title was called "Book" on its cover, in its chapter list and in every tab | It shows no title. A chapter page's tab names the chapter alone, and the cover's tab the main file's name. | Give the book a title in its `<meta>`. |
 | A `<config>` in a chapter's or a section's own file, such as `<config +number-sections />` in `methods.emd`, was dropped, and nothing was said | The page shows it as typed where it stands, and a run warning says that settings go in the main file. None of its settings is used. | Move its settings to the main file's `<config>`. |
@@ -57,7 +58,7 @@ A version of Enscribe can change what a document written for the version before 
 | A menu item naming a file outside the site's folder (`../notes/page.emd`) was built | It is not built. The page shows that it failed, and the build says why. | Move the file into the site's folder. |
 | A page named without its ending, `<item src="sub/page">`, read the files it names from the site's folder | It reads them from its own folder, `sub/`. | Name a file at the site's top from `/`: `/part.emd`. |
 | `enscribe build --live` put each page in a folder named after its menu item (`home.emd/index.emd`) | The live folder holds each file at its own path, as the site's folder does: `home.emd`, `sub/page.emd`. Reader addresses such as `?page=home` stay the same. | Change a script that reads the live folder. |
-| `<footer src="footer.emd">` in the main file: the built site showed no footer, and the live copy said "footer failed to load" | The footer shows on every page. A heading, a note or a numbered figure in it gets a warning. | Write the footer `<footer src="footer.emd" />`, and take such parts out of its file. |
+| `<footer src="footer.emd">` in the main file: the built site showed no footer, and the live copy said "footer failed to load" | The footer shows on every page, written with its slash or without it. A heading, a note or a numbered figure in it gets a warning. | Take such parts out of its file. |
 | The live copy kept the default theme; a page's own theme was laid over the site's | The live copy takes the main file's theme. A page that sets its own theme, `theme=default` included, shows that theme alone. | Take `theme=` off a page that should follow the site. |
 | A link to an id on its own page went to a later page that wrote the same id | It stays on its own page. | Nothing. The build warns of the id written twice. |
 | `<config playground=https://… />` drew an "Open in playground" link | The setting is gone, and the run warns of a setting it does not know. | Remove it. `<config +editable />` in the main file gives every page its own editor. |
@@ -83,7 +84,7 @@ A version of Enscribe can change what a document written for the version before 
 | A row with more or fewer values than the header row; words after the bar of a table with `src=`: nothing was said | The run warns, and for the words says how to write a caption. | Even out the row. Write the caption as the run says. |
 | `<table src=fig:data.csv />` read the file | A name with a `:` before its first `/` is a web address, and is not found. | Write the `:` as `%3A`: `fig%3Adata.csv`. |
 | A stylesheet that names `caption.title` | A table's title is a `<p class="title">` inside its one `<caption>`. | Write `caption > .title`. |
-| A dataset or a picture given one id in two `<data>` blocks: a page warning at the top said so | Only a run warning says it. The later one wins, as before. | Nothing; to keep one, remove the other. |
+| A dataset or a picture given one id in two `<data>` blocks: the later one was used, and a page warning at the top said so | The first one is used, and only a run warning says so. | Remove the one you do not want. |
 </table>
 
 <## Citations and references ##>
@@ -107,7 +108,9 @@ A version of Enscribe can change what a document written for the version before 
 | `<library src=/home/me/zotero.bib />`: a full path of your computer was read | The name is read from the project's folder, so the file is not found, and the run says where it looked. | Copy the file into the project, or name it by climbing out of the folder: `../../zotero.bib`. |
 | A heading "Résumé" had the address `#sec:r-sum`; on a numbered page with its contents at the side, `#sec:1results` | `#sec:résumé` and `#sec:results`. Of two headings with the same words, the later one gets `-2`. | Change links from elsewhere. An id you write yourself never changes. |
 | `<a href=#sec:nowhere>`: nothing was said | The run warns of a link to a place that no page holds. | Correct the address. |
-| A citation key defined twice in the libraries: a page warning at the top said so | Only a run warning says it. The later definition wins, as before. | Nothing; to keep one, remove the other. |
+| A citation key defined twice in the libraries: the later definition was used, and a page warning at the top said so | The first definition is used, and only a run warning says so. | Remove the one you do not want. |
+| One id given to two elements, `<fig #fig:cup …>` twice: both carried the id, and a reference went to the later one | The first keeps the id, and a reference goes to it. The later is shown without it, with a page warning and a run warning. | Give each element its own id. |
+| Two libraries with one label, `<library #mine>` twice: a list named `references-from=@mine` held the first library's works, and nothing was said | The same list, and the later library gets a page warning and a run warning. | Give each library its own label. |
 </table>
 
 <## Figures, notes, mathematics and boxes ##>
@@ -124,7 +127,9 @@ A version of Enscribe can change what a document written for the version before 
 | `<eqnarray>` set its rows in pairs of columns | It sets three columns, right, centre and left, as LaTeX does. | Nothing; check that the rows line up as you want. |
 | A stylesheet that names `<theorem data-name>`, `figcaption > p`, `figcaption.title` or the pieces of a note in the list of notes | A theorem's name is `<theorem-name>` in its label. A one-paragraph caption has no `<p>` and stands on its label's line. A figure's title is `<p class="title">`. A note in the list is one `<p>`. A captioned diagram stands in a `<figure>`. An item holding one paragraph has no `<p>`. | Change the stylesheet, for example `figure > .title` for `figcaption.title`. |
 | The first note in `<minipage #mp:начало>` had the id `mp-note-1`; `#mp:x` and `#mp-x` gave their notes the same ids | Ids inside a box keep its id's letters: `mp-начало-note-1`. The later of two such boxes gets `-2`: `mp-x-2-note-1`. | Change links that point into such a box. |
-| A `<title>` inside a `<theorem>` | The run warns that a `<title>` is not the theorem's name, and its words stay in the statement. | Write the name as `name="…"` or as a `<name>` child. |
+| A `<title>` inside a `<theorem>` | The `<title>` is not read: it is shown as typed in the statement, and the run says that a `<title>` stands only in a tag that holds it. | Write the name as `name="…"` or as a `<name>` child. |
+| An `<aside>` holding an `<aside>`, a `<dd>` holding a `<dl>`: the first closing tag of the name closed the outer one. A tag written where its place does not hold it (a `<config>` or `<library>` in a box, a heading in a note, a link in a link, a note in a note, a `<dt>` outside a `<dl>`) was read and then given a page warning, moved or dropped; a closing tag with no opening tag went through as HTML | Tags written over lines pair in order. A tag its place does not hold is shown as typed, with a run warning that names the place and where the tag stands; a closing tag with no opening tag is shown as typed, with a run warning. | Move the tag where its warning says it stands. For a note inside a note, give that note an id and write `<xref @id>`. |
+| In a line, `<b>a <b>b</b> c</b>`: the first closing tag of the name closed the outer tag. A `<title>`, `<config>` or `<meta>` in a sentence or a table cell was read, and a section tag in a sentence got a page warning | A tag in a line pairs with its own closing tag, and a closing tag in backticks is words. A tag that a line of text does not hold is shown as typed, with a run warning. | Write the tag on a line of its own, or where its run warning says it stands. |
 </table>
 
 <## Lists and code ##>
@@ -149,6 +154,7 @@ A version of Enscribe can change what a document written for the version before 
 | `<author \| Jane Goodall>` gave bare text inside `<author>` | `<author><name>Jane Goodall</name></author>`. `lift` and `enscribe import --emd` write `<name \| Jane Goodall>` inside the author. | Change a stylesheet or script that reads the author's text. |
 | `<license href=… \| CC BY 4.0>` in `<meta>` showed in the title block as bare words | It stands at the end of the page, under "Reuse", as a link. In the HTML it is the last child of `<article-back>` or `<book-back>`. | Change a stylesheet that styled it in the title block. |
 | A heading inside an abstract was listed in the contents and had an address | It is not listed, and has no `#` link and no id unless you write one. | Give it an id if a link points to it. |
+| A DOI, a language, a version or another field of `<meta>` that names one thing, given twice: both were shown | The first is shown, and a run warning says the later is not used. | Remove the one you do not want. |
 </table>
 
 <## Import and export ##>

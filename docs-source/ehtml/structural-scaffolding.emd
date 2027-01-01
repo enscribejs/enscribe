@@ -4,7 +4,7 @@ The document’s skeleton — containers, regions, sections, the website page-se
 
 <## Specification ##>
 
-<`category`> <`document-containers`> · eHTML <`<article>`> · JATS <`article`> (maps) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`document-containers`> · eHTML <`<article>`> · JATS <`article`> (maps) · <`content`> <`empty`> → <`<document>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -138,7 +138,7 @@ In HTML: an author does not write it. Enscribe makes it.
 
 <## Specification ##>
 
-<`category`> <`document-containers`> · eHTML <`<book>`> · JATS <`book`> (maps) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`document-containers`> · eHTML <`<book>`> · JATS <`book`> (maps) · <`content`> <`empty`> → <`<document>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -380,7 +380,7 @@ In HTML: <`<emd-item>`>. Its flags and settings are attributes of the same names
 
 <## Specification ##>
 
-<`category`> <`navigation`> · eHTML <`<nav>`> · JATS <i | (does not translate)> · <`content`> <`empty`> → <`<children>`>
+<`category`> <`navigation`> · eHTML <`<nav>`> · JATS <i | (does not translate)> · <`content`> <`empty`> → <`<pages>`>
 
 <i | No kwargs or boolean flags.>
 
@@ -392,7 +392,7 @@ In HTML: <`<emd-nav>`>.
 
 <## Specification ##>
 
-<`category`> <`navigation`> · eHTML <`<nav-group>`> · JATS <i | (does not translate)> · <`content`> <`empty`> → <`<children>`>
+<`category`> <`navigation`> · eHTML <`<nav-group>`> · JATS <i | (does not translate)> · <`content`> <`empty`> → <`<pages>`>
 
 <table md>
 | attribute | kind | values / default | notes |

@@ -1,8 +1,11 @@
 // Where an include is followed (notes/specs/master-document.md §Transclusion, "Where an include is followed"; #627):
-// only at the top of its file. One that stands inside a tag is not followed: the page shows the include's box, with one
-// sentence, and the run says that sentence once. This holds on every way of building the command line has: a page
-// (`render`), a built article, a book built as one page and as a page for each chapter, a website, a website's page
-// written in its menu (its words stand inside the menu's tag), and the export to JATS, whose file keeps nothing of the include and whose run says it. The live folder and the one-file page are drawn
+// only at the top of its file. One that stands inside a tag is not followed. In a box the reader does not read it: the
+// page shows it as typed, and the run says the reader's run warning once (shorthand-syntax.md, "Authoring directives").
+// In a page written in a website's menu, a document of its own to the reader, the reader reads it: the page shows the
+// include's box, with one sentence, and the run says that sentence once. This holds on every way of building the
+// command line has: a page (`render`), a built article, a book built as one page and as a page for each chapter, a
+// website, a website's page written in its menu, and the export to JATS, whose file keeps nothing of the included file
+// and whose run says why. The live folder and the one-file page are drawn
 // in the browser, by the browser's reading, which the engine's include test covers (`include.test.js`).
 // Every input here was written for this test.
 
@@ -18,6 +21,9 @@ const CLI = join(__dirname, '..', 'bin', 'enscribe.js');
 
 const SENTENCE = '<include src=part.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.';
 const ON_THE_PAGE = SENTENCE.replace('<', '&#x3C;');
+// The reader's run warning for an include in a box, and the include as the page shows it typed.
+const NOT_READ = 'include — not read inside <aside>; shown as typed. An <include> stands at the top of a file.';
+const TYPED = '&#x3C;include src=part.emd />';
 const PAGE = '<meta type=article title="Page" />\n\nLead.\n\n<aside>\n<include src=part.emd />\n</aside>\n\nEnd.\n';
 const FILES = {
   'page.emd': PAGE,
@@ -54,22 +60,28 @@ export function run_tests() {
     mkdirSync(join(root, 'menu'));
     for (const [name, text] of Object.entries(FILES)) writeFileSync(join(root, name), text);
 
-    // Each way: the command, and the pages it wrote (or printed).
+    // Each way: the command, the pages it wrote (or printed), and whether the reader reads the include there.
     const ways = [
-      ['render', ['render', 'page.emd', '--fragment', '--no-embed'], (r) => r.out],
-      ['an article built', ['build', 'page.emd', '-o', 'article.html'], () => readFileSync(join(root, 'article.html'), 'utf8')],
-      ['a book built as one page', ['build', 'book.emd', '--single-page', '-o', 'book.html'], () => readFileSync(join(root, 'book.html'), 'utf8')],
-      ['a book built as a page for each chapter', ['build', 'book.emd', '-o', 'book-pages'], () => htmlUnder(join(root, 'book-pages'))],
-      ['a website', ['build', 'site/index.emd', '-o', 'site-built'], () => htmlUnder(join(root, 'site-built'))],
-      ["a website's page written in its menu", ['build', 'menu/index.emd', '-o', 'menu-built'], () => readFileSync(join(root, 'menu-built', 'about.html'), 'utf8')],
+      ['render', ['render', 'page.emd', '--fragment', '--no-embed'], (r) => r.out, false],
+      ['an article built', ['build', 'page.emd', '-o', 'article.html'], () => readFileSync(join(root, 'article.html'), 'utf8'), false],
+      ['a book built as one page', ['build', 'book.emd', '--single-page', '-o', 'book.html'], () => readFileSync(join(root, 'book.html'), 'utf8'), false],
+      ['a book built as a page for each chapter', ['build', 'book.emd', '-o', 'book-pages'], () => htmlUnder(join(root, 'book-pages')), false],
+      ['a website', ['build', 'site/index.emd', '-o', 'site-built'], () => htmlUnder(join(root, 'site-built')), false],
+      ["a website's page written in its menu", ['build', 'menu/index.emd', '-o', 'menu-built'], () => readFileSync(join(root, 'menu-built', 'about.html'), 'utf8'), true],
     ];
-    for (const [way, args, pages] of ways) {
+    for (const [way, args, pages, read] of ways) {
       const r = enscribe(root, args);
       assert.equal(r.code, 0, `${way}: exit 0\n${r.said}`);
       const html = pages(r);
-      assert.equal(count(html, ON_THE_PAGE), 1, `${way}: the page shows the box once, with the sentence`);
       assert.ok(!html.includes('INCLUDED_WORDS'), `${way}: the file is not brought in`);
-      assert.equal(count(r.said, SENTENCE), 1, `${way}: the run says the sentence once\n${r.said}`);
+      if (read) {
+        assert.equal(count(html, ON_THE_PAGE), 1, `${way}: the page shows the box once, with the sentence`);
+        assert.equal(count(r.said, SENTENCE), 1, `${way}: the run says the sentence once\n${r.said}`);
+      } else {
+        assert.equal(count(html, TYPED), 1, `${way}: the page shows the include once, as typed\n${html}`);
+        assert.equal(count(r.said, NOT_READ), 1, `${way}: the run says the reader's run warning once\n${r.said}`);
+        assert.ok(!html.includes(ON_THE_PAGE), `${way}: no box`);
+      }
       assert.ok(!/unknown tag <include>/.test(r.said), `${way}: nothing calls it an unknown tag`);
       passed++;
     }
@@ -79,14 +91,14 @@ export function run_tests() {
       const r = enscribe(root, ['export-jats', 'page.emd', '-o', 'page.xml']);
       assert.equal(r.code, 0, `export-jats: exit 0\n${r.said}`);
       assert.ok(!readFileSync(join(root, 'page.xml'), 'utf8').includes('INCLUDED_WORDS'), 'export-jats: the file is not brought in');
-      assert.equal(count(r.said, SENTENCE), 1, `export-jats: the run says the sentence once\n${r.said}`);
+      assert.equal(count(r.said, NOT_READ), 1, `export-jats: the run says the reader's run warning once\n${r.said}`);
       passed++;
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
   assert.equal(passed, 7, 'every way of building ran');
-  console.log(`PASS: include-not-followed — the box and the sentence on every way of building the command line has (${passed}/7)`);
+  console.log(`PASS: include-not-followed — in a box shown as typed with the reader's run warning, in a menu's page the box and the sentence, on every way of building the command line has (${passed}/7)`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) run_tests();

@@ -590,6 +590,7 @@ const _article = Object.freeze({
       },
     },
     "content": {
+      "becomes": "document",
       "shape": [
         {
           "element": "article-front",
@@ -1917,6 +1918,7 @@ const _book = Object.freeze({
       },
     },
     "content": {
+      "becomes": "document",
       "shape": [
         {
           "element": "book-front",
@@ -2686,13 +2688,13 @@ const _date = Object.freeze({
     },
     "shorthand_examples": [
       {
-        "source": "<date | 2024-03-15>",
-        "ehtml": "<date>2024-03-15</date>",
+        "source": "<meta>\n  <date | 2024-03-15>\n</meta>\n",
+        "ehtml": "<title-block>\n  <date>2024-03-15</date>\n</title-block>\n",
         "notes": "A bare <date> is UNTYPED (no data-date-type) — an authoring date is\n\"when you wrote it\" (like the date on a letter), not a publication\ndate (cf. Quarto/Pandoc/Bookdown preamble date slots). Use an explicit\ntype= (e.g. <date type=publication | …>) for a typed date. (#325)\n",
       },
       {
-        "source": "<date type=submission | 2023-11-01>",
-        "ehtml": "<date data-date-type=\"submission\">2023-11-01</date>",
+        "source": "<meta>\n  <date type=submission | 2023-11-01>\n</meta>\n",
+        "ehtml": "<title-block>\n  <date data-date-type=\"submission\">2023-11-01</date>\n</title-block>\n",
       },
       {
         "source": "<meta>\n  <date type=submission | 2023-11-01>\n  <date type=acceptance | 2024-02-10>\n  <date type=publication | 2024-03-15>\n</meta>\n",
@@ -2700,8 +2702,8 @@ const _date = Object.freeze({
         "notes": "Multiple dates of different types. The publication date is the\nprimary; submission, acceptance, etc., go in JATS history.\n",
       },
       {
-        "source": "<date | March 15, 2024>",
-        "ehtml": "<date>March 15, 2024</date>",
+        "source": "<meta>\n  <date | March 15, 2024>\n</meta>\n",
+        "ehtml": "<title-block>\n  <date>March 15, 2024</date>\n</title-block>\n",
         "notes": "Free-form date format. Acceptable but ISO 8601 is preferred for\nmachine readability and for predictable JATS export.\n",
       },
     ],
@@ -2747,13 +2749,13 @@ const _dd = Object.freeze({
     },
     "shorthand_examples": [
       {
-        "source": "<dd | An academic publishing system built on HTML+CSS+JS.>",
-        "ehtml": "<dd><p>An academic publishing system built on HTML+CSS+JS.</p></dd>",
-        "notes": "A definition-list description. Appears as a child of <dl>,\nfollowing the term it defines.\n",
+        "source": "<dl>\n<dt | enscribe>\n<dd | An academic publishing system built on HTML+CSS+JS.>\n</dl>\n",
+        "ehtml": "<dl><dt>enscribe</dt><dd><p>An academic publishing system built on HTML+CSS+JS.</p></dd></dl>",
+        "notes": "A definition-list description. It stands only in a <dl> (or a\nglossary's entry), after the term it defines.\n",
       },
       {
-        "source": "<dd |\nA multi-paragraph definition.\n\nThe second paragraph of the definition.\n>\n",
-        "ehtml": "<dd>\n  <p>A multi-paragraph definition.</p>\n  <p>The second paragraph of the definition.</p>\n</dd>\n",
+        "source": "<dl>\n<dt | definition>\n<dd |\nA multi-paragraph definition.\n\nThe second paragraph of the definition.\n>\n</dl>\n",
+        "ehtml": "<dl>\n  <dt>definition</dt>\n  <dd>\n    <p>A multi-paragraph definition.</p>\n    <p>The second paragraph of the definition.</p>\n  </dd>\n</dl>\n",
         "notes": "Multi-paragraph descriptions are valid — the pipe content's\nparagraph structure is preserved.\n",
       },
     ],
@@ -3341,13 +3343,13 @@ const _dt = Object.freeze({
     },
     "shorthand_examples": [
       {
-        "source": "<dt | enscribe>",
-        "ehtml": "<dt>enscribe</dt>",
-        "notes": "A definition-list term. Appears as a child of <dl>.\n",
+        "source": "<dl>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</dl>\n",
+        "ehtml": "<dl><dt>enscribe</dt><dd><p>An academic publishing system.</p></dd></dl>",
+        "notes": "A definition-list term. It stands only in a <dl> (or a glossary's\nentry), before the description it names.\n",
       },
       {
-        "source": "<dt | <code | strict-mode>>",
-        "ehtml": "<dt><code>strict-mode</code></dt>",
+        "source": "<dl>\n<dt | <code | strict-mode>>\n<dd | Reads only the canonical form.>\n</dl>\n",
+        "ehtml": "<dl><dt><code>strict-mode</code></dt><dd><p>Reads only the canonical form.</p></dd></dl>",
         "notes": "Inline markup in a term. The recursive-content pass parses the\npipe content normally.\n",
       },
     ],
@@ -3732,7 +3734,7 @@ const _fig = Object.freeze({
           "summary": "The picture the figure shows: its file or web address, or `@id` for a picture stored in the document's `<data>`.",
           "file": "shown",
           "handled_by": "handler",
-          "notes": "URL of an image to embed. The handler generates an <img> child\nelement from this kwarg. When src is present, the figure renders\nas an image with a caption. A picture in PDF, which no browser shows,\nis shown from the SVG a build makes of it, named for it\n(`contour.pdf` is shown as `contour.pdf.svg`; delivery-modes.md,\n\"A picture in PDF\").\n\nAsset reference (#190): when src is `@id` it pulls in an asset\ndeclared inside `<data>`, either embedded —\n`<fig #id png>base64</fig>` (the format flag is one of png, jpg,\njpeg, svg, gif, webp) — or external — `<fig #id src=\"path\" />`. An\nembedded reference resolves to a `data:<mime>;base64,…` URI; an\nexternal one resolves to the declared path (read from the folder\nof the file that declares it) as a plain `<img src=\"path\">`. The placed\nfigure adopts the id, so it numbers and cross-references (`<xref @id>`)\nas that id; the `<data>` declaration itself renders nothing.\nRe-placing one asset is legitimate — each `<fig src=\"@id\" />` renders\nand numbers, but only the first adopts the id (the cross-reference\nanchor); give a later placement its own `#id` to reference it. An\nunresolved `@id`, or an embedded format outside the list above,\nrenders a visible asset-error rather than a broken image. Assets\nmerge project-wide across an assembled document; the same id declared\nin two `<data>` blocks is last-wins with a visible collision flag.\n(JATS `<graphic>` export of assets is done — an embedded asset\nprojects to a `data:` URI, an external one to its file path,\npackaged into an `assets/` dir on `export-jats --package`;\nDTD-valid. The opaque-store design is `notes/specs/data-store.md`.)\n",
+          "notes": "URL of an image to embed. The handler generates an <img> child\nelement from this kwarg. When src is present, the figure renders\nas an image with a caption. A picture in PDF, which no browser shows,\nis shown from the SVG a build makes of it, named for it\n(`contour.pdf` is shown as `contour.pdf.svg`; delivery-modes.md,\n\"A picture in PDF\").\n\nAsset reference (#190): when src is `@id` it pulls in an asset\ndeclared inside `<data>`, either embedded —\n`<fig #id png>base64</fig>` (the format flag is one of png, jpg,\njpeg, svg, gif, webp) — or external — `<fig #id src=\"path\" />`. An\nembedded reference resolves to a `data:<mime>;base64,…` URI; an\nexternal one resolves to the declared path (read from the folder\nof the file that declares it) as a plain `<img src=\"path\">`. The placed\nfigure adopts the id, so it numbers and cross-references (`<xref @id>`)\nas that id; the `<data>` declaration itself renders nothing.\nRe-placing one asset is legitimate — each `<fig src=\"@id\" />` renders\nand numbers, but only the first adopts the id (the cross-reference\nanchor); give a later placement its own `#id` to reference it. An\nunresolved `@id`, or an embedded format outside the list above,\nrenders a visible asset-error rather than a broken image. Assets\nmerge project-wide across an assembled document; the same id declared\nin two `<data>` blocks keeps the first declaration, and the run says so.\n(JATS `<graphic>` export of assets is done — an embedded asset\nprojects to a `data:` URI, an external one to its file path,\npackaged into an `assets/` dir on `export-jats --package`;\nDTD-valid. The opaque-store design is `notes/specs/data-store.md`.)\n",
         },
         "alt": {
           "summary": "The picture's description for a reader who cannot see it; with none, the caption's words are used.",
@@ -4024,8 +4026,8 @@ const _glossary_entry = Object.freeze({
     },
     "shorthand_examples": [
       {
-        "source": "<glossary-entry #term:enscribe>\n  <dt | enscribe>\n  <dd | An academic publishing system built on HTML+CSS+JS.>\n</glossary-entry>\n",
-        "ehtml": "<glossary-entry id=\"term:enscribe\">\n  <dt>enscribe</dt>\n  <dd><p>An academic publishing system built on HTML+CSS+JS.</p></dd>\n</glossary-entry>\n",
+        "source": "<glossary>\n<glossary-entry #term:enscribe>\n  <dt | enscribe>\n  <dd | An academic publishing system built on HTML+CSS+JS.>\n</glossary-entry>\n</glossary>\n",
+        "ehtml": "<glossary>\n  <glossary-entry id=\"term:enscribe\">\n    <dt>enscribe</dt>\n    <dd><p>An academic publishing system built on HTML+CSS+JS.</p></dd>\n  </glossary-entry>\n</glossary>\n",
         "notes": "A single glossary entry. The id uses the \"term:\" colon-prefix\nconvention so cross-references like <xref @term:enscribe> can\nresolve into the entry.\n",
       },
     ],
@@ -5222,6 +5224,8 @@ const _meta = Object.freeze({
         {
           "element": "license",
           "required": false,
+          "multiple": true,
+          "notes": "A document may carry more than one licence, such as one for its words and one for its\ncode; each stands at the end of the page, and JATS's <permissions> holds each (#921).\n",
         },
         {
           "element": "lang",
@@ -5238,9 +5242,11 @@ const _meta = Object.freeze({
         {
           "element": "subject",
           "required": false,
+          "multiple": true,
+          "notes": "A document may have several subject classifications, each its own <subject> (subject.md).\n",
         },
       ],
-      "notes": "The structured-child content above is one of two equivalent authoring\nforms for <meta>. The other is the kwarg form: <meta title=\"...\"\nauthor=\"...\" doi=\"...\">. The normalize-to-canonical gate lifts the\nkwarg form to the canonical child-tag form per this element's lifted\nset (title / subtitle / author / date / doi / license / lang /\nversion / keywords). Unknown kwargs are dropped with a diagnostic;\n<config>-shaped kwargs (e.g. citation-style) on <meta> get a\n\"did you mean <config>?\" misuse hint.\n\nNOTE on <abstract>: an <abstract> tag is the *its own element*, not\na child of <meta> — descriptive but distinct from descriptive\nmetadata. The vocabulary entry for <abstract> is not yet written\n(filed as a finding in GitHub Issues). Until that entry exists,\ndocuments that include an abstract should author it as <abstract>\noutside <meta>; in <meta>, the key 'abstract' is NOT in the\nallowlist and would be dropped with a diagnostic.\n",
+      "notes": "The structured-child content above is one of two equivalent authoring\nforms for <meta>. The other is the kwarg form: <meta title=\"...\"\nauthor=\"...\" doi=\"...\">. The normalize-to-canonical gate lifts the\nkwarg form to the canonical child-tag form per this element's lifted\nset (title / subtitle / author / date / doi / license / lang /\nversion / keywords). Unknown kwargs are dropped with a diagnostic;\n<config>-shaped kwargs (e.g. citation-style) on <meta> get a\n\"did you mean <config>?\" misuse hint.\n\nNOTE on <abstract>: an <abstract> is an element of its own, with\nits own entry (abstract.md). It stands at the top of a file, or in\nthe <meta>, which names it among the tags an author writes there\n(shape-tokens.md, \"What a holder names\"). The setting `abstract=`\non <meta> is NOT in the allowlist and is dropped with a diagnostic:\nwrite the abstract as an <abstract> tag.\n",
     },
     "jats_counterpart": {
       "element": "article-meta, book-meta, or book-part-meta",
@@ -5449,6 +5455,7 @@ const _nav_group = Object.freeze({
       },
     },
     "content": {
+      "becomes": "pages",
       "shape": [
         {
           "element": "item",
@@ -5495,6 +5502,7 @@ const _nav = Object.freeze({
       },
     },
     "content": {
+      "becomes": "pages",
       "shape": [
         {
           "element": "item",
@@ -7250,13 +7258,13 @@ const _summary = Object.freeze({
     },
     "shorthand_examples": [
       {
-        "source": "<summary | More background>",
-        "ehtml": "<summary>More background</summary>",
-        "notes": "The visible heading of a <details> disclosure. Appears as a\nchild of <details>.\n",
+        "source": "<details>\n<summary | More background>\nThe words shown when the reader opens it.\n</details>\n",
+        "ehtml": "<details><summary>More background</summary><p>The words shown when the reader opens it.</p></details>",
+        "notes": "The visible heading of a <details> disclosure. It stands only in\na <details>.\n",
       },
       {
-        "source": "<summary | Click to reveal the <em | hidden> details>",
-        "ehtml": "<summary>Click to reveal the <em>hidden</em> details</summary>",
+        "source": "<details>\n<summary | Click to reveal the <em | hidden> details>\nThe hidden details.\n</details>\n",
+        "ehtml": "<details><summary>Click to reveal the <em>hidden</em> details</summary><p>The hidden details.</p></details>",
         "notes": "Inline markup in a summary. The recursive-content pass parses\nthe pipe content normally.\n",
       },
     ],

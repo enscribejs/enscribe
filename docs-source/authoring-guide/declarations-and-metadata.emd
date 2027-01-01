@@ -112,12 +112,16 @@ The complete option reference: <xref @sec:config-options>.
 
 Compiles to eHTML <`<date>`>.
 
-<code #code:ag-date-1 language=enscribe>
-<date | 2024-03-15>
-</code>
+<``` #code:ag-date-1 enscribe |
+<meta>
+  <date | 2024-03-15>
+</meta>
+```>
 
 <minipage #mp:ag-date-1 -numbered>
-<date | 2024-03-15>
+<meta>
+  <date | 2024-03-15>
+</meta>
 </minipage>
 
 <i | A bare \<date\> is UNTYPED (no data-date-type) — an authoring date is

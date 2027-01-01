@@ -91,8 +91,10 @@ export function buildStrictOffProcessor(mode) {
 
 /**
  * Resolve the strict mode for a document: the render option wins over an
- * in-document `<config strict-mode=…>` (scanned anywhere in the tree, last wins),
- * defaulting to 'off'. Mirrors note-position's option ?? config ?? default.
+ * in-document `<config strict-mode=…>` (scanned anywhere in the tree, in reading order), defaulting to 'off'.
+ * Mirrors note-position's option ?? config ?? default. It chooses how the source is read, so it is read here, from the
+ * parse tree, before config discovery; it follows the rule config discovery follows (master-document.md, §<config>: a
+ * setting written twice, the first stands; a word that is no setting sets nothing).
  *
  * @param {import('mdast').Root} tree - the (default, registers-on) parsed tree
  * @param {string|undefined} option - the `strictMode` render option, if any
@@ -100,20 +102,20 @@ export function buildStrictOffProcessor(mode) {
  */
 export function detectStrictMode(tree, option) {
   if (VALID_MODES.has(option)) return option;
-  let mode = 'off';
+  let mode = null;
   (function scan(nodes) {
     for (const node of nodes ?? []) {
       if (isEnscribeTag(node, 'config') && node.kwargs?.['strict-mode'] != null) {
-        // Document order: a later <config> wins. A word that is not a mode is no setting (#529), as
-        // config discovery warns ("the default applies"): like a later entry, it puts the mode back to off.
+        // Reading order: the first mode stands, as config discovery keeps it. A word that is not a mode is no setting
+        // (#529), as config discovery warns: it sets nothing, and puts nothing back.
         const written = node.kwargs['strict-mode'];
-        mode = VALID_MODES.has(written) ? written : 'off';
+        if (mode === null && VALID_MODES.has(written)) mode = written;
       }
       if (Array.isArray(node.children)) scan(node.children);
       if (isEnscribeTag(node) && Array.isArray(node.content) && !node.isOpaqueContent) scan(node.content);
     }
   })(tree.children ?? []);
-  return mode;
+  return mode ?? 'off';
 }
 
 /**
@@ -131,7 +133,11 @@ export function detectStrictMode(tree, option) {
  * browser, and every page of a built website is read through it (readPage). Its `parse` recovers each file it reads
  * with that file's own text (#1100).
  *
- * @returns {{ mode: string, parse: (source: string) => import('mdast').Root }}
+ * Its `parse` takes, beside the text, the tags whose words the text is (`holders`, outermost first; none for a file): the
+ * reader's states read them as those tags' words (shorthand-syntax.md, "What each place reads"), as a `<meta>`'s words
+ * are read for a part's title (assemble.js, fileTitle).
+ *
+ * @returns {{ mode: string, parse: (source: string, holders?: string[]) => import('mdast').Root }}
  */
 export function resolveAssemblyStrict(proc, masterTree, option, dataBag) {
   const mode = detectStrictMode(masterTree, option);
@@ -139,7 +145,17 @@ export function resolveAssemblyStrict(proc, masterTree, option, dataBag) {
   // (shorthand-syntax.md, "A tag that a blank line ends"; the pipeline keeps the one recovery, `enscribeRecoverText`).
   // A pipeline keeps it once its plugins have run: a book's pipeline may not have read anything yet.
   const recover = proc.freeze().data('enscribeRecoverText');
-  const read = (reader) => (s) => { const tree = reader.parse(s); recover(tree, s, mode); return tree; };
+  const read = (reader) => (s, holders = []) => {
+    const reading = reader.freeze().data('enscribeReading');
+    reading?.holders.push(...holders);
+    try {
+      const tree = reader.parse(s);
+      recover(tree, s, mode);
+      return tree;
+    } finally {
+      reading?.holders.splice(reading.holders.length - holders.length, holders.length);
+    }
+  };
   if (mode === 'off') return { mode, parse: read(proc) };
   if (dataBag) dataBag[ENSCRIBE_STRICT_ASSEMBLED] = mode;
   return { mode, parse: read(buildStrictOffProcessor(mode)) };

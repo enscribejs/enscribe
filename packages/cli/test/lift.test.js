@@ -100,7 +100,8 @@ export function run_tests() {
   // mode reads: one rule for writing text in every strict mode (#479), so `*lit*` is written
   // `\*lit\*` here as it is in an `off` document.
   {
-    const sigilDoc = '<config strict-mode=sigil />\n\n# NotHeading\n\n*lit* and <# Real Head #> here.';
+    // The sign on a line of its own: in a sentence a heading sign is words (shorthand-syntax.md, "What each place reads").
+    const sigilDoc = '<config strict-mode=sigil />\n\n# NotHeading\n\n*lit* and here.\n\n<# Real Head #>\n';
     const lifted = lift(sigilDoc);
     assert.ok(lifted.includes('\\# NotHeading'), 'strict sigil: literal `# NotHeading` survives lift (not coerced to <section>)');
     assert.ok(lifted.includes('\\*lit\\*'), 'strict sigil: literal `*lit*` survives lift');

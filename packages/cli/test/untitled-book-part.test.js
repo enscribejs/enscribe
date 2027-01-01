@@ -211,13 +211,12 @@ export function run_tests() {
         'book-holds-figure': BOOK + '<glossary #gl:terms>\n<fig #fig:g src=x.png | A figure.>\n</glossary>\n\n' + ENTRIES,
         'book-holds-paragraphs': BOOK + '<glossary #gl:terms>\nSome opening words.\n\nA second paragraph.\n</glossary>\n\n' + ENTRIES,
         'book-holds-code': BOOK + '<glossary #gl:terms>\n\n```\nterm = definition\n```\n\n</glossary>\n\n' + ENTRIES,
-        'book-holds-note-list': BOOK + '<glossary #gl:terms>\n<note-list />\n</glossary>\n\n' + ENTRIES,
         'book-holds-comment': BOOK + '<glossary #gl:terms>\n<!-- the entries follow -->\n</glossary>\n\n' + ENTRIES,
       };
       // main named an untitled glossary's separate page and rail entry from its whole text (#506);
       // these are pinned to the #506 rule instead (its id, and "Untitled").
       const UNTITLED_IN_BOOK = new Set(['book-long', 'book-slash', 'book-emptypipe', 'book-emptylong',
-        'book-holds-dl', 'book-holds-figure', 'book-holds-paragraphs', 'book-holds-code', 'book-holds-note-list', 'book-holds-comment']);
+        'book-holds-dl', 'book-holds-figure', 'book-holds-paragraphs', 'book-holds-code', 'book-holds-comment']);
       const golden = JSON.parse(readFileSync(GLOSSARY_GOLDEN, 'utf8'));
       for (const [name, src] of Object.entries(INPUTS)) {
         const got = surfacesOf(name, src);
@@ -237,7 +236,13 @@ export function run_tests() {
         const lifted = write(`${name}.lifted.emd`, got.lift);
         assert.equal(stripAssets(invoke(['render', lifted, '--fragment', '--no-embed']).out), got.document, `${name}: the lifted source renders the same document`);
       }
-      console.log('PASS: #506 — a glossary holds its entries and has a title only when one is written: long (entries, a phrase, or blocks), pipe, slash and empty forms, a title inside, canonical, article and single-file chapter — unchanged from main; lift keeps the meaning');
+      // A <note-list> stands only in a document's back matter, so in a glossary it is not read (shorthand-syntax.md,
+      // "What each place reads"): shown as typed, a phrase alone between the glossary's tags, which is its title (#506).
+      {
+        const noteList = surfacesOf('book-holds-note-list', BOOK + '<glossary #gl:terms>\n<note-list />\n</glossary>\n\n' + ENTRIES);
+        assert.ok(noteList.document.includes('class="xref">&#x3C;note-list /></a>'), `a <note-list> in a glossary is shown as typed, its title: ${noteList.document.slice(0, 200)}`);
+      }
+      console.log('PASS: #506 — a glossary holds its entries and has a title only when one is written: long (entries, a phrase, or blocks), pipe, slash and empty forms, a title inside, canonical, article and single-file chapter — unchanged from main; lift keeps the meaning; a <note-list> in it is shown as typed');
     });
 
     // ── A phrase alone between a glossary's tags is its whole title; lift keeps it ──

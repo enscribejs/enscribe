@@ -150,10 +150,11 @@ export async function run() {
     console.log('PASS: #36 — an unrecognized strict-mode value falls back to off');
   }
 
-  // ── #529: a later wrong word is no setting, so the mode goes back to off, as its warning says ──
+  // ── #529: a later wrong word is no setting: it sets nothing and unsets nothing, so the first mode stands
+  // (master-document.md, §<config>: a setting written twice, the first stands) ──
   {
     const h = html(cfg('sigil') + '<config strict-mode=tue />\n\n*foo*');
-    assert.ok(!h.includes('*foo*') && !hasFlagCss(h), 'sigil, then a wrong word: the default, off, applies (Markdown is read)');
-    console.log('PASS: #529 — a later wrong strict-mode word puts the mode back to off');
+    assert.ok(h.includes('*foo*') && hasFlagCss(h), 'sigil, then a wrong word: sigil stands (Markdown is not read)');
+    console.log('PASS: #529 — a later wrong strict-mode word leaves the first mode standing');
   }
 }

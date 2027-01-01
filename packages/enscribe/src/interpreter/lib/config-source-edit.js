@@ -12,6 +12,7 @@
 
 import { kwargValue, flagSource } from '../../core/setting-value.js';
 import { isBareFlag, isKnownBoolean } from '../plugins/normalize-to-canonical.js';
+import { isRetiredConfigValue, validateConfigValue } from './apparatus-allowlists.js';
 
 /** Collect the real <config> nodes (with source positions), document order. A tag the parse could not close is no
  *  <config>. */
@@ -122,10 +123,28 @@ export function editConfigKwarg(proc, source, key, value) {
   const tree = proc.parse(source);
   const configs = collectConfigNodes(tree);
   if (configs.length === 0) return written === null ? source : insertFreshConfig(tree, source, `<config ${written} />`);
-  // Prefer the LAST config carrying the key (config-discovery's last-wins semantics); else, to SET, the
-  // last config; to REMOVE, nothing to do if none carries it.
   const carriers = configs.filter((node) => formsOf(node, key).length > 0);
-  const node = carriers.length ? carriers[carriers.length - 1] : (written === null ? null : configs[configs.length - 1]);
-  if (!node) return source; // removing a key no config has → nothing to do
+  // Default: the setting leaves every <config> that carries it, so that no later one comes to stand in its place and the
+  // page shows the default the gear says (settings.md, "How it applies"). Each rewrite moves the places after it, so the
+  // source is read again before the next.
+  if (written === null) {
+    let out = source;
+    for (let left = carriers.length; left > 0; left--) {
+      const carrier = collectConfigNodes(proc.parse(out)).find((node) => formsOf(node, key).length > 0);
+      if (!carrier) break;
+      out = rewriteOpening(out, carrier, key, null);
+    }
+    return out;
+  }
+  // A value: into the <config> whose setting stands, the first whose value is a setting (master-document.md, §<config>:
+  // a setting written twice, the first stands), else the first that carries the key, else the last <config>.
+  const node = carriers.find((carrier) => standsFor(carrier, key)) ?? carriers[0] ?? configs[configs.length - 1];
   return rewriteOpening(source, node, key, written);
+}
+
+/** Whether the <config> `node` sets `key`, as config discovery reads it: its value (the sign before `=`, as the gate
+ *  reads it) is a setting, not a retired word nor a value the setting does not take. */
+function standsFor(node, key) {
+  const value = node.booleans?.[key] ?? node.kwargs?.[key];
+  return value !== undefined && !isRetiredConfigValue(key, value) && !validateConfigValue(key, value);
 }

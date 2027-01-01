@@ -8,7 +8,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { VFile } from 'vfile';
-import { buildEnscribePipeline, publishBookPages, buildLiveBook, renderLiveChapterView, renderLiveCoverView, rewriteCrossPageHrefs } from '../src/interpreter/index.js';
+import { buildEnscribePipeline, publishBookPages, buildLiveBook, renderLiveChapterView, renderLiveCoverView, writePlaceLinksInTree } from '../src/interpreter/index.js';
+import { fromHtml } from 'hast-util-from-html';
+import { toHtml } from 'hast-util-to-html';
 import { render } from '../src/interpreter/browser.js';
 
 const OPTIONS = { embedResources: false, hoverPreviewMode: 'link', dslMode: 'live-link' };
@@ -217,12 +219,14 @@ export function run() {
 
   // ── On a website, a list and a sign are their page's own; an author's link is the author's ─────────────────────────────────────────────
   {
-    const owner = { ownerOf: (id) => (id === 'sec:results' ? 'other' : null), hrefFor: (o, id) => `../${o}/#${id}` };
+    // The page's links to places, written on its tree (writePlaceLinksInTree; design-page-from-its-own-tree-1.md, step 4).
+    const hrefOf = (id) => (id === 'sec:results' ? `../other/#${id}` : null);
+    const onTree = (html) => { const tree = fromHtml(html, { fragment: true }); writePlaceLinksInTree(tree, hrefOf); return toHtml(tree); };
     const html = '<nav><a href="#sec:results">Results</a></nav><section id="sec:results"><section-title><h2>Results</h2><a class="enscribe-heading-link" href="#sec:results"></a></section-title></section><a href="#sec:results" class="xref">section Results</a>';
-    const out = rewriteCrossPageHrefs(html, 'here', owner);
+    const out = onTree(html);
     assert.equal((out.match(/href="#sec:results"/g) ?? []).length, 2, 'the list\'s link and the sign stay on their page, though another page\'s author gave a heading the same id');
     assert.ok(out.includes('href="../other/#sec:results" class="xref"'), 'and a reference goes to the heading its author named');
-    const written = (words) => rewriteCrossPageHrefs(`<section id="sec:results">${words}</section>`, 'here', owner);
+    const written = (words) => onTree(`<section id="sec:results">${words}</section>`);
     assert.ok(written('<a href="#sec:results">the results there</a>').includes('href="../other/#sec:results"'), 'a link the author wrote goes to the id an author wrote, not to a heading that got the same address from its words');
     assert.ok(written('<a class="x" href="#sec:results" title="the <nav> of it">r</a>').includes('href="../other/#sec:results"'), 'words in an attribute are no list');
     assert.ok(written('<code>&#x3C;a href="#sec:results"></code>').includes('<code>&#x3C;a href="#sec:results"></code>'), 'and a link shown as code is no link');

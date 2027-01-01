@@ -35,7 +35,7 @@ import {
   seedOf,
   resolveAssemblyStrict,
   siteLinks,
-  routesToAddresses,
+  addressWriter,
   settlePageNames,
   pageFileStem,
   notNumbered,
@@ -69,10 +69,10 @@ import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
 import { makeFooter, siteFooterSource, footerFolderOf, FOOTER_NOT_SHOWN } from '../master-document/site-footer.js';   // a website's footer (#1052)
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
-import { readConfigBool } from './lib/config-helpers.js';
+import { readSettingBool, readThemeVariant, settingAt } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
 import { isPlainClick } from './assets/plain-click.js';
 import { injectBookNavStyles, bindBackToTop } from './assets/book-nav-asset.js';
@@ -320,17 +320,18 @@ function standaloneControl({ editor = null, editorFactory, edit = !!editor }) {
   return createModeControl({ corner: document.getElementById('enscribe-shell-actions-floating'), editorFactory, mode: readersState().atLoad(edit), editor });
 }
 
-// #430: read the master's own <config> for the live variant stamp below. config-discovery populates
-// file.data[ENSCRIBE_CONFIG] during the transform (it needs the NORMALIZED tree — a raw parse has not yet
-// turned `<config …>` into a node with kwargs), so this runs the pipeline transform on a throwaway file.
-// One extra transform at mount (not per-render) — tolerant: any failure yields null (OS stays in charge).
-function readMasterConfig(proc, source) {
+// #430: read the master's own settings for the live variant stamp below. config-discovery gathers them
+// during the transform (it needs the NORMALIZED tree — a raw parse has not yet turned `<config …>` into a
+// node with kwargs), so this runs the pipeline transform on a throwaway file, whose settings the one reader
+// then answers from (settingAt). One extra transform at mount (not per-render) — tolerant: any failure
+// yields null (OS stays in charge).
+function readMasterRun(proc, source) {
   try {
     const file = new VFile({ data: {} });   // a run file of its own (delivery-modes.md, "Live surfaces"; #973)
     const tree = proc.parse(source);
     proc.data('enscribeRecoverText')(tree, source);   // recovered with its own text as it is read
     proc.runSync(tree, file);
-    return file.data[ENSCRIBE_CONFIG] || null;
+    return file;
   } catch { return null; }
 }
 
@@ -356,9 +357,9 @@ const showVariant = (documentDefault) => stampRootVariant(readerVariant() ?? doc
 // site-wide read-mode default, matching the STATIC website (static-website.js) so live≡static per
 // render-parity.md. (This closes the residual gap #431 left and #443 tracked.) The reader-tier switch is
 // the visitor's local override on top, either way.
-function applyDocumentThemeVariant(configMap) {
-  if (typeof document === 'undefined' || !configMap) return;
-  stampRootVariant(configMap.get?.('theme-variant'));
+function applyDocumentThemeVariant(file) {
+  if (typeof document === 'undefined' || !file) return;
+  stampRootVariant(settingAt(file, 'theme-variant'));
 }
 
 /**
@@ -436,14 +437,13 @@ function wireDocumentTier({ proc, getSource, setSource, siteVariant = null, show
   onToggle();
   // A source that does not hold the word sets nothing, and is not read for it.
   if (showOwnVariant && getSource().includes('theme-variant')) {
-    const pin = readMasterConfig(proc, getSource())?.get?.('theme-variant');
-    showVariant(pin === 'light' || pin === 'dark' ? pin : siteVariant);
+    showVariant(readThemeVariant(readMasterRun(proc, getSource())) ?? siteVariant);
   }
   return () => { gear.removeEventListener('toggle', onToggle); takeOut(); };
 }
 
 function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
-  const cfg = readMasterConfig(proc, getSource());
+  const run = readMasterRun(proc, getSource());
   // #445: one generic wire per gear control, from the SAME spec list the markup generated from. Read-back
   // reflects the source truthfully: a flag, written with its sign or `=`, is in the map as the gate gave it, true or false,
   // and the select shows its word,
@@ -451,15 +451,17 @@ function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
   // discovery leaves it out of the map, and a pinned value OUTSIDE the offered set (e.g. toc-depth=9) gets a one-off option rather than the
   // select silently showing "Default" over a real pin — see-what-you-set holds in both directions. Writes:
   // the '' Default sentinel removes the kwarg; any other pick writes the value (editConfigKwarg,
-  // last-carrier semantics). theme-variant keeps its #443 extra: the root re-stamp the preview needs.
+  // into the <config> whose setting stands, the first; Default takes it out of every one). theme-variant keeps its #443
+  // extra: the root re-stamp the preview needs.
   for (const spec of gearControlSpecs()) {
     const sel = panel.querySelector(`select[data-doc="${spec.key}"]`);
     if (!sel) continue;
-    const has = !!cfg?.has?.(spec.key);
-    const raw = has ? String(cfg.get(spec.key)) : null;
+    const setting = settingAt(run, spec.key);
+    const has = setting !== undefined;
+    const raw = has ? String(setting) : null;
     let value;
     if (!has) value = spec.gear.noUnset ? (sel.options[0]?.value ?? '') : '';
-    else if (spec.type === 'boolean') value = cfg.get(spec.key) === true ? 'true' : 'false';
+    else if (spec.type === 'boolean') value = setting === true ? 'true' : 'false';
     else value = raw;
     if (value !== '' && !Array.prototype.some.call(sel.options, (o) => o.value === value)) {
       const extra = document.createElement('option');
@@ -906,7 +908,7 @@ export async function mountLiveBook(target, source, options = {}) {
     region: root, proc, source, masterName, numbered, file: loadedFile,
     loaded, load, here,
     control: standaloneControl({ editor, editorFactory, edit }),
-    debounceMs: editDebounceMs, fileData: links.data, finish: links.finish, trailing: site?.trailing,
+    debounceMs: editDebounceMs, fileData: links.data, trailing: site?.trailing,
     cover: coverAt(site?.references.pages[site.slug]),   // a copy of a website's page names its chapters as the site does
     said: (messages) => routeMessagesToConsole({ messages }),   // what writing a chapter says, as the load's messages are
     // A book shown alone names each view in the tab, as its built pages do; a one-file copy of a website's page keeps its
@@ -1214,7 +1216,10 @@ function editArticle({ region, file, changes, undrawn, render, reading = null, e
  * @param {string|null} [o.pageSlug] - the book's page, in a website; so are the next three
  * @param {() => object} [o.fileData] - what each run file carries besides (the site's numbers and links)
  * @param {object[]} [o.trailing] - content the site's main file adds to the last chapter (#433)
- * @param {(html: string) => string} [o.finish] - resolves references to other pages
+ * @param {(html: string) => string} [o.finish] - what the surface adds to each view it draws: a built page's editor, what
+ *   draws its diagrams (editBuiltPage)
+ * @param {Function|null} [o.write] - how the surface writes where a link of the book leads, where it is not the route
+ *   (buildLiveBook): a built page's editor writes the built site's address
  * @param {Map<string, string>} [o.addresses] - the chapters' addresses, where they are given already (assignSlugStems)
  * @param {string|null} [o.standing] - the chapter `region` shows already, on a built page
  * @param {boolean} [o.undrawn] - it has a change that `region` does not show yet
@@ -1233,17 +1238,17 @@ function editArticle({ region, file, changes, undrawn, render, reading = null, e
  */
 function liveBook({
   region, proc, source, masterName, numbered = null, file = null, loaded, load = null, changes = pageChanges(textsIn(loaded)), control, debounceMs = EDIT_DEBOUNCE_MS,
-  pageSlug = null, fileData = () => ({}), trailing, finish = (html) => html, addresses = new Map(), standing = null, undrawn = false,
+  pageSlug = null, fileData = () => ({}), trailing, finish = (html) => html, write = null, addresses = new Map(), standing = null, undrawn = false,
   here = null, cover = undefined, said = () => {}, tabOf = null,
 }) {
   // `addresses`, the chapters' addresses, stay while the book is edited.
-  let model = numbered ? buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName, cover }) : null;
+  let model = numbered ? buildLiveBook({ numbered, file, pageSlug, addresses, bookFile: masterName, cover, write }) : null;
   let ctx = { proc, file };
   const views = new Map();        // COVER_STEM | a chapter's stem → its reading view, until a source changes
   const viewOf = (stem) => {
     if (!views.has(stem)) {
       const before = ctx.file?.messages?.length ?? 0;
-      views.set(stem, finish(stem === COVER_STEM ? renderLiveCoverView(model, ctx) : renderLiveChapterView(model, model.stemToIndex.get(stem), ctx), ctx.file?.data?.[ENSCRIBE_PLACES]));   // by the book's own run's places (#920)
+      views.set(stem, finish(stem === COVER_STEM ? renderLiveCoverView(model, ctx) : renderLiveChapterView(model, model.stemToIndex.get(stem), ctx)));
       // What writing the view said, once a view: of the book as published.
       const made = ctx.file?.messages?.slice(before) ?? [];
       if (made.length > 0 && !changes.any()) said(made);
@@ -1265,7 +1270,7 @@ function liveBook({
   const build = (by) => {
     rebuilder ??= createIncrementalRebuilder({
       masterSource: source, sources: changes.texts, proc, loadedSources: loaded, pageSlug, masterName, fileData, trailing, addresses,
-      readFallback: (src) => reader.readFile(src), here, cover,
+      readFallback: (src) => reader.readFile(src), here, cover, write,
     });
     reader = by;
     try {
@@ -1435,7 +1440,7 @@ export async function mountLiveArticle(target, source, options = {}) {
     name: masterName, here, reader, pipelineFor: () => proc, strictMode: pipelineOptions.strictMode,
     data: { ...links.data(), [ENSCRIBE_LOADED_SOURCES]: loaded }, ...(site?.trailing ? { trailing: site.trailing } : {}),
   });
-  const written = (run) => links.finish(String(run.proc.stringify(run.tree, run.file)), run.file.data[ENSCRIBE_PLACES]);
+  const written = (run) => String(run.proc.stringify(run.tree, run.file));
   // Read when the page opens, what the read lacks fetched first (readFetching); the run's messages are said once, after
   // the page is written, for writing it says some (a link to a place no page holds, a list's marker).
   const html = await readFetching({
@@ -1526,7 +1531,7 @@ function masterType(proc, source) {
 
 // ── A page of a website: one set of rules for a live site and for an editor on a built page (#719) ──────────────
 // What differs between the two is where the facts come from (fetched and numbered here; or written out by the build)
-// and how an address looks (`?page=…`; or the built site's, routesToAddresses).
+// and how an address looks (`?page=…`; or the built site's, which builtSiteLinks writes).
 
 /**
  * Show an article page of a website to the control. `render` is its reading render (#718). `siteVariant` is the site's
@@ -1585,7 +1590,7 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   // Each draw is the built page's: what draws its diagrams comes after its words, as the website's shell brings it on the
   // built page, by the diagrams the draw holds (#298, #717; render-quality.md, the static website's diagrams), for an
   // article and for a view of a book alike.
-  const finish = (html, own) => { const done = links.finish(html, page.slug, own); return done + buildWebsiteDslHead(collectDslNames(done)); };
+  const finish = (html) => html + buildWebsiteDslHead(collectDslNames(html));
   if (page.chapter == null) {
     // Opening the editor changes nothing of the page, so its own light or dark is not shown until the reader picks one.
     // Each draw reads the page by the one reading (readPage; website.md, "One reading of a page"), from the files the page
@@ -1598,12 +1603,12 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
           data: { ...links.data(page.slug), [ENSCRIBE_LOADED_SOURCES]: loaded }, ...(book.trailing ? { trailing: book.trailing } : {}),
         });
         showRunLook(run.file);
-        return finish(String(run.proc.stringify(run.tree, run.file)), run.file.data[ENSCRIBE_PLACES]);
+        return finish(String(run.proc.stringify(run.tree, run.file)));
       },
     });
   } else {
     await liveBook({
-      ...shown, ...book, source: source.files[source.main], pageSlug: page.slug, fileData: () => links.data(page.slug), finish, addresses, standing: page.chapter,
+      ...shown, ...book, source: source.files[source.main], pageSlug: page.slug, fileData: () => links.data(page.slug), finish, write: links.write, addresses, standing: page.chapter,
       cover: coverAt(references.pages[page.slug]),   // a chapter it gains is named as the build names one (#1125)
     }).edit();
   }
@@ -1692,8 +1697,8 @@ function coverFileOf(to) {
 
 /**
  * What a page of a built site refers to in the others, from the site's references (`enscribe-references.json`: each
- * page's place and each target's): the run file's start (`data`), and `finish`, which writes each reference to another
- * page as the address `pageAddress` gives (routesToAddresses). The editor on a built page (#719) and a one-file copy of a
+ * page's place and each target's): the run file's start (`data`), and `write`, which writes where a link to another
+ * page leads as the address `pageAddress` gives. The editor on a built page (#719) and a one-file copy of a
  * page (#824) both read the site so, and both give the site's look, which the page's run takes as it did when the site
  * was built. `place`: where the page stands, which its page writer writes each name's address from (#625).
  */
@@ -1707,7 +1712,10 @@ function builtSiteLinks(references, pageAddress, look, place = {}) {
     seedRegistry: seedOf(targets), idToOwner: new Map([...targets].map(([id, t]) => [id, t.owner])), places, linkedPlaces, pageOf: (slug) => references.pages[slug], look,
     placeOf: () => place,
   });
-  return { data: site.data, finish: (html, slug, own) => routesToAddresses(site.finish(html, slug, own), pageAddress) };
+  // Each link to another page, and to a place on one, is written as the address `pageAddress` gives, where it is made: a
+  // run's on its tree (siteLinks, `write`), a live book's lists as it draws them (buildLiveBook, `write`).
+  const write = addressWriter(pageAddress);
+  return { data: (slug) => site.data(slug, write), write };
 }
 
 /**
@@ -1718,18 +1726,18 @@ function builtSiteLinks(references, pageAddress, look, place = {}) {
  * routes stay its own. A live folder's page carries nothing, and stands at the live folder's top.
  * @param {object|null} site - the site a copy of one of its pages carries
  * @param {object|null} [files] - the files the page carries, by name
- * @returns {{data: () => object, finish: (html: string, own?: object) => string}} `data`: a fresh start for each run (a
- *   read-through registry is not shared between runs, compose-site.js); `own`: the run's own places (#920)
+ * @returns {{data: () => object}} `data`: a fresh start for each run (a read-through registry is not shared between runs,
+ *   compose-site.js), whose links the run writes on its tree by its own places (#920)
  */
 function linksOfCopy(site, files = null) {
   const carried = files ? { carried: files } : {};
-  if (!site) return { data: () => ({ [ENSCRIBE_PAGE_PLACE]: carried }), finish: (html) => html };
+  if (!site) return { data: () => ({ [ENSCRIBE_PAGE_PLACE]: carried }) };
   // The copy's names are written from the folder its page's files stand in on the published site: the page's own, or for a
   // home page kept in a folder of its own, that folder (`here`; spec-internal-links.md, "Output URLs").
   const at = site.references.pages[site.slug];
   const place = { ...carried, here: new URL(addressOfPath(at.here ?? at.folder), site.base).href, top: site.base };
   const links = builtSiteLinks(site.references, (slug, stem) => (slug === site.slug ? null : publishedAt(site, slug, stem)), site.look, place);
-  return { data: () => links.data(site.slug), finish: (html, own) => links.finish(html, site.slug, own) };
+  return { data: () => links.data(site.slug) };
 }
 
 // #626: the reader of a one-file page — a carried file by its one name, as text; a URL from the web;
@@ -1877,7 +1885,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // #246 S1.5: the left sidebar is a master opt-in (<config sidebar>), default OFF. The top bar is the
   // website's primary nav; the sidebar is a second surface a larger site asks for. Read off the master's
   // config (config-discovery populated it during the pass-1 runSync above), like the book's nav config.
-  const showSidebar = readConfigBool(navFile.data[ENSCRIBE_CONFIG], 'sidebar', false);
+  const showSidebar = readSettingBool(navFile, 'sidebar', null, false);
   // #443: the master's `<config theme-variant>` is the site-wide READ-MODE default — stamp it on the root
   // at mount, exactly as the STATIC website does server-side (static-website.js), so live≡static. Captured
   // for reuse: leaving an edited page restores this default (leak-free), so its own pin never shows on the
@@ -1891,7 +1899,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // the shell's, not the theme's"), so the order changes nothing.
   const look = siteLook(masterConfigMap);
   const siteTokens = lookTokensCss(look);
-  applyDocumentThemeVariant(masterConfigMap);
+  applyDocumentThemeVariant(navFile);
   showTokens(siteTokens);
   const allPages = flattenNavPages(navModel.entries);
   // The menu read for its pages (menuPages), as the site's build reads it. A file is one page (spec-internal-links.md, "A
@@ -2095,8 +2103,6 @@ export async function mountLiveWebsite(target, source, options = {}) {
           done: (run) => run,
         });
       },
-      // A cross-reference to a place on a page leads to that page, as a page's does (links.finish).
-      finish: (html, file) => links.finish(html, 'the footer', file.data[ENSCRIBE_PLACES]),
       // #405: a footer not shown degrades VISIBLY in its slot, and is said on the site's record, printed as its run's are.
       say: (sentence) => routeMessagesToConsole({ messages: [navFile.message(sentence, undefined, FOOTER_NOT_SHOWN)] }),
       ran: routeMessagesToConsole,
@@ -2122,7 +2128,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // #392 chrome corner (the live SPA): the one control (#718) when the site can be edited, the GitHub mark
   // when the master carries `<config repo=…>`, and the gear. The controls stand in the persistent chrome; each
   // page it shows has an editor or has none (control.show, below).
-  const repoUrl = navFile.data[ENSCRIBE_CONFIG]?.get?.('repo') ?? null;
+  const repoUrl = settingAt(navFile, 'repo') ?? null;
   root.innerHTML = composeWebsiteShell({
     topBar: buildWebsiteTopBar(brand, navModel.entries, buildShellActions({ modes: editable, repoUrl, settings: true })),
     sidebar: showSidebar ? buildWebsiteSidebar(navModel.entries) : '',
@@ -2182,7 +2188,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // alike. Each read shows the page's look in the head (showRunLook) and keeps it with the page, for a draw from the cache.
     const draw = (source, reader) => {
       const run = readOnePage(pd, { source, reader: withEdits(reader, pageFolder(src)), path, data: { ...links.data(pd.slug), [ENSCRIBE_LOADED_SOURCES]: loaded } });
-      const html = links.finish(String(run.proc.stringify(run.tree, run.file)), pd.slug, run.file.data[ENSCRIBE_PLACES]);   // by its run's own places (#920)
+      const html = String(run.proc.stringify(run.tree, run.file));   // its links written by its run's own places (#920; siteLinks)
       if (!reader.lacks?.()) pd.reads = partsRead(run.file);   // what it put together, which its status asks of (#1095)
       const tokens = lookTokensCss(pageLook(run.file.data[ENSCRIBE_SITE_LOOK], run.file.data[ENSCRIBE_CONFIG]));
       showTokens(tokens);
@@ -2229,7 +2235,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       if (!control) return undefined;
       // A page written inside the main file has no source of its own to show (#718).
       if (pd.inline) return control.show({});
-      const siteVariant = masterConfigMap?.get?.('theme-variant');
+      const siteVariant = settingAt(navFile, 'theme-variant');
       return showSiteArticle({
         control, region: contentRegion, proc, file, changes, render, reading, siteVariant, showOwnVariant: siteVariant !== undefined,
         debounceMs,
@@ -2265,7 +2271,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
           region: contentRegion, proc, source: pd.source, masterName: pageMasterName(src),
           numbered, file, loaded, load: pageReader(src), here: pageFolder(src), changes: changesFor(pd.slug, textsIn(loaded), pageFolder(src), { reads: () => pd.reads ?? [] }),
           control, debounceMs,
-          pageSlug: pd.slug, fileData, trailing: pd.bookTrailing, finish: (html, own) => links.finish(html, pd.slug, own),
+          pageSlug: pd.slug, fileData, trailing: pd.bookTrailing,
           cover: coverOf(pd),   // its chapters named as Phase 1 named them (#1125)
           said: (messages) => tellMore(pd.slug, messages),
           // The tab, as the built site frames each book page's: the view's name, then the site's (only a home book's
@@ -2430,9 +2436,9 @@ export async function mountLiveDocument(target, source, options = {}) {
     // (linksOfCopy). An edit of an article's copy shows its look again at each draw (showRunLook).
     if (site) {
       stampRootVariant(site.look.variant);
-      showTokens(lookTokensCss(pageLook(site.look, readMasterConfig(proc, source))));
+      showTokens(lookTokensCss(pageLook(site.look, readMasterRun(proc, source)?.data?.[ENSCRIBE_CONFIG])));
     } else {
-      applyDocumentThemeVariant(readMasterConfig(proc, source));
+      applyDocumentThemeVariant(readMasterRun(proc, source));
     }
     // An article that can be edited gets its corner from its own mount, with the control (standaloneControl), and
     // so does a book; a page that cannot has the gear alone. The gear's document tier is an article's: a BOOK is
@@ -2492,7 +2498,6 @@ async function showCopyFooter(root, site, files, proc) {
         done: (got) => got,
       });
     },
-    finish: (written, file) => links.finish(written, file.data[ENSCRIBE_PLACES]),
     say: (sentence) => routeMessagesToConsole({ messages: [record.message(sentence, undefined, FOOTER_NOT_SHOWN)] }),
     ran: routeMessagesToConsole,
   });

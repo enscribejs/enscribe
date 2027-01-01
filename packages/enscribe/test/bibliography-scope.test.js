@@ -49,9 +49,9 @@ export function run() {
   }
   {
     // A note's citation counts where the note's mark stands, wherever the page collects the note (interpreter.md, "The
-    // groups"; reply 29-169): an end note's in its section, a subsection's foot note's in the subsection, though its
-    // section's foot notes stand at the section's end.
-    const end = render('<# #sec:field | Field work #>\n\nOtters fish <cite @otter2020>. Herons too.<note position=end | As <cite @heron2021> says.>\n\n<# Reading #>\n\nOwls fish <cite @owl2019>.\n\n<bibliography references-from=@sec:field />');
+    // groups"; reply 29-169): an end note's in its section, in citing order (vancouver lists works as they are first
+    // cited), and a subsection's foot note's in the subsection, though its section's foot notes stand at the section's end.
+    const end = render('<config citation-style=vancouver />\n\n<# #sec:field | Field work #>\n\nOtters fish <cite @otter2020>. Herons too.<note position=end | As <cite @heron2021> says.>\n\n<# Reading #>\n\nOwls fish <cite @owl2019>.\n\n<bibliography references-from=@sec:field />');
     assert.deepEqual(lists(end.h), [['otter2020', 'heron2021']], `an end note's citation counts in the section of its mark: ${JSON.stringify(lists(end.h))}`);
     const foot = render('<# #sec:field | Field work #>\n\n<## #sec:otters | Otters ##>\n\nOtters fish.<note | See <cite @otter2020>.>\n\n<## Herons ##>\n\nHerons fish <cite @heron2021>.\n\n<bibliography references-from=@sec:otters />');
     assert.deepEqual(lists(foot.h), [['otter2020']], `a subsection's foot note counts in the subsection: ${JSON.stringify(lists(foot.h))}`);

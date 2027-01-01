@@ -28,7 +28,7 @@
 // preview shows; failing that, the work's first entry on the page, by its key (`data-csl-entry-id`).
 
 import { makeInternalMarker } from '../../core/tag.js';
-import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
+import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_NOTES_PENDING, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
 import { sayEmptyList } from '../lib/empty-list.js';
 import { plugins } from '../lib/citation-js.js';
 import { DEFAULT_CITATION_STYLE, citationFormOf, printsAuthorsAlone } from '../lib/citation-styles.js';
@@ -243,23 +243,61 @@ function sourcesOf(tree, sources) {
 
 /**
  * The citations' markers inside a subtree, as it stands now: also in a table's cells and a box's body, which stand on
- * their node apart from its content, and in the chapters a part holds (interpreter.md, "What a list holds"). A named
- * place's group of the record is the records whose markers it holds (#763). The page of a book's part asks it too, for
- * the entries it carries (render-chapter.js, citedEntries).
+ * their node apart from its content, and in the chapters a part holds (interpreter.md, "What a list holds"). The page of
+ * a book's part asks it, for the entries it carries (render-chapter.js, citedEntries): what its words show.
  * @param {object} unit
  * @returns {object[]}
  */
 export function citeMarkersWithin(unit) {
+  return markersWithin(unit, CITE_MARKER);
+}
+
+const CITE_MARKER = new Set(['__cite-marker']);
+const CITE_AND_NOTE_MARKERS = new Set(['__cite-marker', '__note-marker']);
+
+/**
+ * The markers of the given kinds inside a subtree, as it stands now, in reading order: citeMarkersWithin's walk. A named
+ * place's group asks it for the citations' markers and the notes' marks (placeHolds).
+ * @param {object} unit
+ * @param {Set<string>} kinds - the markers' tag names
+ * @returns {object[]}
+ */
+function markersWithin(unit, kinds) {
   const out = [];
   const visitAll = (nodes) => { for (const c of nodes) visit(c); };
   const visit = (node) => {
     if (node == null) return;
-    if (isEnscribeTag(node, '__cite-marker')) out.push(node);
+    if (node.type === 'enscribeTag' && kinds.has(node.tagname)) out.push(node);
     for (const held of [node.content, node.children, node.minipageResolved]) if (Array.isArray(held)) visitAll(held);
     descendCarried(node, visitAll);
   };
   visit(unit);
   return out;
+}
+
+/**
+ * Which records of the run's record a named place holds (#763; interpreter.md §3.12, "The groups"): a citation in a note
+ * where the note's mark stands, wherever the page collects the note (reply 29-169), one rule for the author's notes and
+ * for the notes a note style makes; any other where its marker stands. The run's notes say which citations each holds:
+ * each note's words are the ones its list item shows, so a citation's marker is the same node in both. A box's notes are
+ * its own run's, not the document's: their citations stand in the box, where the box stands.
+ * @param {import('vfile').VFile} file - the run's file: its notes (`enscribeNotesPending`)
+ * @returns {(place: object, record: object[]) => object[]} a place's records, in citing order
+ */
+function placeHolds(file) {
+  const noteOf = new Map();   // a citation's marker in one of the run's notes → that note's id
+  for (const { node, entry } of file?.data?.[ENSCRIBE_NOTES_PENDING] ?? []) {
+    for (const marker of citeMarkersWithin(node)) noteOf.set(marker, entry.id);
+  }
+  return (place, record) => {
+    const cites = new Set();   // the citations' markers inside the place
+    const marks = new Set();   // the ids of the notes whose marks stand inside it
+    for (const marker of markersWithin(place, CITE_AND_NOTE_MARKERS)) {
+      if (marker.tagname === '__note-marker') marks.add(marker.kwargs?.noteId);
+      else cites.add(marker);
+    }
+    return record.filter((r) => (noteOf.has(r.marker) ? marks.has(noteOf.get(r.marker)) : cites.has(r.marker)));
+  };
 }
 
 /** A citation's words without the full stop that ends them, where it is the last character they show. */
@@ -395,11 +433,13 @@ export function enscribeBibliography() {
     const record = file?.data?.[ENSCRIBE_CITING] ?? [];
 
     // What each list holds is named on it (interpreter.md §3.12, "What a list holds"; references-from): no position
-    // decides it. A place's group is the records whose markers it holds now that the notes have moved.
+    // decides it. A place's group is the records of the citations inside it, a citation in a note where the note's mark
+    // stands (placeHolds), read only where a list names a place.
     const sourceOf = sourcesOf(tree, citations?.sources ?? []);
+    let holds = null;
     const groupOf = (place) => {
-      const held = new Set(citeMarkersWithin(place));
-      return record.filter((r) => held.has(r.marker));
+      holds ??= placeHolds(file);
+      return holds(place, record);
     };
     const lists = markers.map((found) => {
       const marker = found.parent[found.index];

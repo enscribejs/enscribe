@@ -50,6 +50,7 @@ import {
   menuPages,
   buildReadingPipeline,
   readSourceConstructs,
+  detectStrictMode,
 } from './index.js';
 import { readFailureReason } from '../core/read-failure.js';
 import { routeMessagesToConsole, formatDiagnostic } from './lib/diagnostics-format.js';
@@ -68,7 +69,7 @@ import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
 import { makeFooter, siteFooterSource, footerFolderOf, FOOTER_NOT_SHOWN } from '../master-document/site-footer.js';   // a website's footer (#1052)
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_STRICT_MODE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { readSettingBool, readThemeVariant, settingAt } from './lib/config-helpers.js';
@@ -1305,9 +1306,10 @@ function liveBook({
     text.append(own);
     return editInPlace({
       region: text, source: textIn(src), undrawn, editor, debounceMs,
-      // A chapter is read in the strict mode the book's run read it in, as assembly reads it (resolveAssemblyStrict): the
-      // book's own, else on a website its website's; and as part of a book (#875).
-      strictMode: ctx.file?.data?.[ENSCRIBE_STRICT_MODE],
+      // A chapter is read in the strict mode of the book's main file, as assembly reads it (resolveAssemblyStrict): the
+      // book's own, else on a website its website's, from the settings the book's runs are given; and as part of a book
+      // (#875). Read from the main file here, since a built page's book is not read again when its editor opens.
+      strictMode: detectStrictMode(proc.parse(source), undefined, fileData()[ENSCRIBE_SITE_SETTINGS]),
       documentType: 'book',
       onChange: (next) => { changes.set(src, next); stale = true; control.say(); },
       // The chapter's reading view again, around the editor: its text into the page's pane, and the lists beside

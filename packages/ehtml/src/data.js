@@ -5337,6 +5337,9 @@ const _minipage = Object.freeze({
     },
     "content": {
       "becomes": "sealed-subdocument",
+      "excludes": [
+        "config",
+      ],
       "notes": "The pipe content is the minipage's body — a SEALED sub-document. It is held\nopaque (the raw source string) at parse time, so the main pipeline never\ndescends into it: the body's floats do not consume document counters, its\nlabels never enter the document registry, and its footnotes do not bubble to\nthe document. The body is processed in its OWN pipeline run with its OWN\nregistry (the deferred phase), producing resolved eHTML that is spliced\ninto the <figure> shell. Recursive content parsing applies INSIDE that\nsealed run, so the full enscribe vocabulary works in the body — including a\nnested <minipage>. External pulls (@src / <data>) are disallowed inside a\nminipage (a visible error, not a silent drop).\n",
     },
     "jats_counterpart": {
@@ -5356,9 +5359,9 @@ const _minipage = Object.freeze({
         "notes": "Numbered by its label. It counts in its own\n\"Minipage N\" series — `<xref @mp:compare>` resolves to \"minipage 1\". The two\ninner figures number 1 and 2 in the minipage's PRIVATE figure counter, NOT\nthe document's: a document <fig> elsewhere is unaffected, and an outside\n`<xref @fig:left>` is a normal not-found xref-error (the seal forbids inbound\nreferences to the body).\n",
       },
       {
-        "source": "<minipage |\n<config +number-figures />\n\n<fig src=\"left.png\" | A panel.>\n>\n",
+        "source": "<minipage +number-figures |\n<fig src=\"left.png\" | A panel.>\n>\n",
         "ehtml": "<figure class=\"frameable-border\"><figure><img alt=\"A panel.\" src=\"left.png\"><figcaption><figure-label>Figure 1.</figure-label> A panel.</figcaption></figure></figure>",
-        "notes": "A minipage numbers its contents by its own numbering settings. The\ndocument's numbering settings (`number-figures`, `number-equations`, …) do\nnot reach the contents of a box; a `<config>` written inside the box sets\nthem for its contents alone. Here the figure in the box is numbered, by the\nbox's own setting, though it has no label.\n",
+        "notes": "A minipage takes its document's settings, and its own numbering settings,\nwritten on its tag, win for its contents (`number-figures`,\n`number-equations`, …; notes/specs/minipage.md, \"What a minipage takes on\nits tag\"). Here the figure in the box is numbered, by the box's own\nsetting, though it has no label. A `<config>` written inside the box is\nshown as typed, and sets nothing: what a box says about itself is\nwritten on its tag.\n",
       },
       {
         "source": "<minipage #mp:panel |\n<caption | One panel, its caption first>\nThe words of the box.\n>\n",

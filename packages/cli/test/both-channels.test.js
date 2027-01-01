@@ -1,6 +1,6 @@
 // Always both channels (notes/specs/principles.md, "Always both channels"; reply 36-24, group D of #958): a mistake the
 // page marks is said in the run, and one the run says is marked on the page. A formula KaTeX cannot read is said (#548);
-// a mistyped document type is marked on the page (#586);
+// a mistake inside a minipage is said, at its line (#568, #583); a mistyped document type is marked on the page (#586);
 // a list of references in a table's cell leaves a mark in the cell (comment 19); a website's diagram library that does
 // not load is said on the page, as a single document's is (#731). Every input here was written for this test.
 
@@ -18,6 +18,7 @@ const BIB = '@book{reed2019,\n  author = {Reed, Ann},\n  title = {Rushes},\n  ye
 const FILES = {
   'formula.emd': `${HEAD}$$\\frac{1}{2$$\n\nAfter.\n`,
   'right.emd': `${HEAD}$$\\frac{1}{2}$$\n`,
+  'box.emd': `${HEAD}<minipage |\nSee <xref @nowhere> and <bogus | words>.\n>\n`,
   'type.emd': '<meta type=bok>\n<title | Ponds>\n</meta>\n\nWords.\n',
   'cell.emd': `${HEAD}One <cite @reed2019>.\n\n<data>\n<library src=refs.bib />\n</data>\n\n| a | b |\n|---|---|\n| <bibliography /> | here |\n`,
   'refs.bib': BIB,
@@ -53,6 +54,14 @@ export function run_tests() {
       assert.equal(count(render('right.emd').said, 'formula —'), 0, 'a formula KaTeX reads says nothing');
       passed++;
     }
+    // (2) Mistakes inside a minipage: said, each once, at its line in the file.
+    {
+      const { said } = render('box.emd');
+      assert.match(said, /6:5-6:\d+ +warning Reference target not found: nowhere/, `the box's reference, at its line: ${said}`);
+      assert.equal(count(said, 'Reference target not found: nowhere'), 1, 'once');
+      assert.equal(count(said, 'unknown tag <bogus>'), 1, `the box's unknown tag, once: ${said}`);
+      passed++;
+    }
     // (3) A mistyped document type: a mark on the page, first in its text, and the run's warning once.
     {
       const { said, html } = render('type.emd');
@@ -77,7 +86,7 @@ export function run_tests() {
       assert.ok(tag.includes("failed to load from its CDN — showing the source below"), 'with the hint each diagram shows');
       passed++;
     }
-    console.log(`PASS: both-channels — a formula error is said; a mistyped document type and a list in a cell are marked; a website's diagram library says when it does not load (${passed} cases)`);
+    console.log(`PASS: both-channels — a formula error and a minipage's mistakes are said; a mistyped document type and a list in a cell are marked; a website's diagram library says when it does not load (${passed} cases)`);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

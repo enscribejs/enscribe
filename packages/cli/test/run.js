@@ -190,7 +190,7 @@ try {
   await runStaticPageFilesTests(); // #626: a page built into another folder takes the files it shows
   await runNotFoundTests(); // #919, #930: a thing that is not there, files and folders alike
   await runDiagnosticsTests(); // #402/#415: the reporting seam (three channels; Tier 2 browser recap)
-  runBothChannelsTests(); // #958 group D: a mistake is said and marked, both channels (#548, #586, #731)
+  runBothChannelsTests(); // #958 group D: a mistake is said and marked, both channels (#548, #568, #583, #586, #731)
   await runEhtmlBrowserTests(); // first eHTML slice, test 1 and conditions c, d: the library on tea.html in a browser
   await runDarkVariantTests(); // #398: derived dark variants (baked blocks; hook; Tier 2 computed styles ×4 themes)
   await runReaderTextSizeTests(); // #855: the browser's own text size is the base of every page (Tier 2)

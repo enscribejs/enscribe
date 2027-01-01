@@ -377,7 +377,7 @@ a new warning, or after which a script that calls the package must change.
 
 ### Figures, notes, mathematics and boxes
 
-- A formula KaTeX cannot read gets a run warning at its line as well as the mark on the page. A list of references written in a table's cell leaves a mark in the cell as well as its warning. A website's page whose diagram library does not load shows a hint above each diagram, as a single document does. In 0.5.1, each got only one of the two.
+- A formula KaTeX cannot read, and a mistake inside a minipage, such as a cross-reference to nothing, get a run warning at their line as well as the mark on the page. A list of references written in a table's cell leaves a mark in the cell as well as its warning. A website's page whose diagram library does not load shows a hint above each diagram, as a single document does. In 0.5.1, each got only one of the two.
 - A minipage takes its document's settings: `<config +number-sections />` numbers the headings in a box too, from 1, as the box's counters are its own. In 0.5.1, no setting of the document reached a box.
 - A minipage's own numbering settings are written on its tag, `<minipage +number-figures | …>`, and win over the document's for what it holds: `number-sections`, `number-depth` and each `number-…` of a kind. A setting of the whole document written there, such as `theme` or `strict-mode`, is said where it stands, and not used.
 - A minipage is read in its document's strict mode: with `<config strict-mode=sigil />`, `*word*` in a box shows as typed. In 0.5.1, a box read Markdown whatever the document said.

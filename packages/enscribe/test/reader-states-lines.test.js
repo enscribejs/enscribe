@@ -139,9 +139,11 @@ export function run() {
   });
 
   // Places that are a document of their own, and names the vocabulary does not hold.
-  check("a minipage's words are the top of a file: a <config> there is read", () => {
+  // A minipage excludes <config> (Ariel, 1 January 2027, "B1: Agree no."; shape-tokens.md): one written in it is shown
+  // as typed, and the box's run warning is the document's (#958, group D), where it was once lost with the box's run.
+  check("a <config> in a minipage's words is shown as typed, and said", () => {
     const got = render('<minipage>\n<config +number-sections />\n\n# A heading\n\nWords.\n</minipage>\n');
-    assert.ok(!got.warnings.some((w) => w.includes('not read')), got.warnings.join(' | '));
+    assert.ok(got.warnings.some((w) => w.includes('config — not read inside <minipage>')), got.warnings.join(' | '));
   });
   check('a name the vocabulary does not hold is read as a tag, as before', () => {
     const got = render('<aside>\n<frobnicate | x>\n</aside>\n');

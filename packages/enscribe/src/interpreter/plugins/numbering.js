@@ -40,14 +40,13 @@
 // fillNumbering(file) (exported):
 //   - Reads enscribeNumberingPending and sets node.computedNumber from entry.number
 
-import { plainWords } from '../lib/plain-words.js';
 import { ensureRegistry } from '../../core/registry.js';
 import { discover } from '../../core/walkers/discover.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { ENSCRIBE_NUMBERING_PENDING, ENSCRIBE_COUNTER_RESET_SCOPE } from '../../core/file-data-keys.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
-import { SECTION_TAGNAMES, findTitleNode, isTitledList, titleTextOf } from '../lib/section-kinds.js';   // #506: the title rule's reader
+import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '../lib/section-kinds.js';
 import { exhibitTitleOf } from '../lib/frameable.js';
 import { statementNameOf, STATEMENTS } from '../handlers/theorem.js';
 import { isBodyBookPart, PART_DIVISION_TYPE } from '../lib/book-regions.js';
@@ -511,29 +510,27 @@ function findRegionChild(node, tagname) {
 const STATEMENT_TAGS = new Set(STATEMENTS.map((s) => s.kind));
 
 /**
- * What a registered target is called, where it has a name, in plain words, each kind's by the finder of its own: a
- * heading's title (a section's, a book part's: titleTextOf, the title rule's reader), a glossary entry's term (its
- * `<dt>`), a statement's name (statementNameOf), an exhibit's title, `title=` (exhibitTitleOf). '' for a target with
- * none: a formula, a code listing, an exhibit with only a caption (a caption is no name). A reference to the target
- * with no words and no number says it, else it is a blank link (#843); it reads it from the target's entry, on the
- * target's page and on any other (computeXrefText; harvestXrefRegistry). Ariel, 31 December 2026: "Should a tag with
- * no words always show what its target is called, where the target has a name?" "Yes" (#1123).
+ * What a registered target is called, where it has a name: the node that names it, each kind's by the finder of its own:
+ * a heading's title (a section's, a book part's: findTitleNode, the title rule's), a glossary entry's term (its `<dt>`),
+ * a statement's name (statementNameOf), an exhibit's title, `title=` (exhibitTitleOf). Null for a target with none: a
+ * formula, a code listing, an exhibit with only a caption (a caption is no name). A reference to the target with no
+ * words and no number says it, else it is a blank link (#843). Ariel, 31 December 2026: "Should a tag with no words
+ * always show what its target is called, where the target has a name?" "Yes" (#1123). The entry keeps the node, not its
+ * words: a name may hold a reference or a citation, resolved after the numbering, so its words are read where a
+ * reference uses them, once those are resolved (targetName, lib/xref-registry.js; reply 99 to session 41, #1138).
  * @param {object} node - a registered target's node
- * @returns {string}
+ * @returns {object|null}
  */
 function targetNameOf(node) {
-  if (SECTION_TAG_SET.has(node.tagname) || node.tagname === 'book-part') return titleTextOf(node);
-  if (node.tagname === 'glossary-entry') {
-    return plainWords((Array.isArray(node.content) ? node.content : []).find((n) => isEnscribeTag(n, 'dt'))?.content ?? []);
-  }
-  const named = STATEMENT_TAGS.has(node.tagname) ? statementNameOf(node) : exhibitTitleOf(node);
-  return named ? plainWords(named) : '';
+  if (SECTION_TAG_SET.has(node.tagname) || node.tagname === 'book-part') return findTitleNode(node);
+  if (node.tagname === 'glossary-entry') return (Array.isArray(node.content) ? node.content : []).find((n) => isEnscribeTag(n, 'dt')) ?? null;
+  return STATEMENT_TAGS.has(node.tagname) ? statementNameOf(node) : exhibitTitleOf(node);
 }
 
-/** A registered target's data: what it is called (`title`), where it has a name (targetNameOf). */
+/** A registered target's data: the node that names it (`name`), where it has one (targetNameOf). */
 function namedData(node) {
-  const title = targetNameOf(node);
-  return title ? { title } : {};
+  const name = targetNameOf(node);
+  return name ? { name } : {};
 }
 
 

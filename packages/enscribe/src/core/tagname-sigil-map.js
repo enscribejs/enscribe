@@ -73,6 +73,23 @@ export const SHORTCUT_SIGNS = Object.freeze({ '^': 'sup', _: 'sub' });
 export const SHORTCUT_BRACES = Object.freeze({ open: '{', close: '}' });
 
 /**
+ * The longest sign a run of `count` sign characters `char` (a character code) begins with, and the tag it stands for:
+ * `<$$` is display-math's sign, `<$` inline-math's. Null for none. The finder (`parser/syntax.js`) and the reader's
+ * states (`parser/long-form-container.js`) read a sign with it.
+ *
+ * @param {number} char
+ * @param {number} count
+ * @returns {{ tagname: string, length: number } | null}
+ */
+export function longestSign(char, count) {
+  for (let n = count; n > 0; n--) {
+    const tagname = SIGIL_TO_TAGNAME[String.fromCharCode(char).repeat(n)];
+    if (tagname) return { tagname, length: n };
+  }
+  return null;
+}
+
+/**
  * Predicate: is this tagname a sigil token (i.e. one of the keys of
  * SIGIL_TO_TAGNAME)? Used by the gate to decide whether a node's tagname
  * needs rewriting to its canonical form.

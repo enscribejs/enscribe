@@ -500,10 +500,14 @@ completed with the source rows.)
 `Map<string, string>` stored at `file.data.enscribeConfig`.
 
 **What it does:** Descends the tree — both mdast `children` and
-`enscribeTag` `content` — so deeply-nested `<config>` blocks are read, not
-only root-level ones. For each `enscribeTag` with `tagname === 'config'`, it reads all
-kwargs and adds them to the config map. Later `<config>` blocks override
-earlier ones for the same key.
+`enscribeTag` `content` — and reads every `<config>` the reading left as one.
+The reading leaves one only where the vocabulary places it, between a file's
+parts; inside a tag (`<meta>`, an aside) it shows it as typed (`master-document.md`,
+§`<config>`). For each `enscribeTag` with `tagname === 'config'`, it reads all
+kwargs and adds them to the config map. The first setting of a key stands: a
+later `<config>` that sets it again is not used, and the run warning
+`config:set-twice` says so at its tag, naming the setting and the value that
+stands (`master-document.md`, §`<config>`).
 
 **What it does not do:** It does not modify the tree. Config nodes remain in
 the tree (they will be collected into article-back by the structuring plugin,
@@ -520,13 +524,13 @@ unusable value (`strict-mode=tue`, `toc-depth=three`, `number-sections=yes`)
 emits one `config:invalid-value` warning through the #402 diagnostics seam —
 naming the key, the offending value, and the accepted values, anchored at the
 authored position — and **does not enter the map** (#529, ruled 2026-12-18): like a
-retired word, it is no setting, and like any later entry of the same key it replaces an
-earlier one, so the key is unset. Every reader then applies its own default, which is
+retired word, it is no setting: it sets nothing and unsets nothing, so an earlier setting of
+the key stands, and where there is none every reader applies its own default, which is
 what the warning says ("the default applies"): a reader of a key this gate checks is only
 ever given a value its key accepts. (`strict-mode` is the one setting read before the map
 exists, from the `<config>` tag itself, since it chooses how the source is read. Its reader
-follows the same rule: a word that is not a mode is no setting, so, like a later entry, it
-puts the mode back to its default, `off`.) No page warning is shown,
+follows the same rule: a word that is not a mode is no setting, so it sets nothing and puts nothing
+back, and of two modes the first stands.) No page warning is shown,
 as for every bad setting (`principles.md`, "Always both channels"), and the build never
 stops. (Before #529, the warned value stayed in the map, and the shared reader of a switch
 took any word but `false` as `true`, against the warning.)
@@ -559,12 +563,12 @@ words of list-title-titled, design-list-title-2.md, point 2).
 | `number-sections` | `numberSections` | Turn section numbering on/off (#57; its default: `toc-and-numbering.md`, "Defaults") |
 | `xref-prefix-{prefix}` | `enscribeXrefResolution` | Custom display word for the link's words of a cross-reference (e.g., `xref-prefix-eqn=Eq.`) |
 
-Deeply-nested `<config>` blocks (e.g., a `<config>` inside a
-`<section>`) **are** read: `visitConfigs` recurses through both mdast
-`children` and `enscribeTag` `content` (this closed the formerly-PG-9
-"deeply-nested `<config>` not read" gap). A `<config>` inside a `<minipage>`
-is not: the minipage's body is held opaque and read in the minipage's own run
-(`minipage.md`, "The seal policy").
+A `<config>` between a file's parts is read wherever it stands: after a
+heading, at the file's end. One inside a tag (`<meta>`, an aside, a quotation,
+a `<section>` written as a tag) is shown as typed by the reading and read by no
+one (`master-document.md`, §`<config>`). A `<config>` inside a `<minipage>`
+is read in the minipage's own run: its body is held opaque (`minipage.md`,
+"The seal policy").
 
 ---
 

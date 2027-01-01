@@ -105,7 +105,9 @@ export async function run() {
     ['#796: <# C\\#> and more #>', '<# C\\#> and more #>', ['<#', '#>']],
     ['#796: <# Bound 2^{n > 3} #>', '<# Bound 2^{n > 3} #>', ['<#', '^{', '}', '#>']],
     ['#796: <# The x^{2 term #>', '<# The x^{2 term #>', ['<#', '^{', '#>']],
-    ['#796: <# x^{a #> b} #>', '<# x^{a #> b} #>', ['<#', '^{', '#>']],
+    // The closer ends the title inside the open `^{` (#796), and words follow it on its line: the line is a paragraph's,
+    // where a heading sign is in a line of text, shown as typed (shorthand-syntax.md, "What each place reads"): no marks.
+    ['#796: <# x^{a #> b} #>', '<# x^{a #> b} #>', []],
     ['#796: <# Why a<b holds #>', '<# Why a<b holds #>', ['<#', '<b holds #>']],
     ['#796: <# Why a\\<b holds #>', '<# Why a\\<b holds #>', ['<#', '#>']],
   ]) {
@@ -127,7 +129,8 @@ export async function run() {
     ['a quoted value that is not content, its marks with it', '<fig src="a | b.png" | x>', ['bracket:<', 'tag-name:fig', 'setting-name:src', 'setting-value:="a | b.png"', 'bar:|', 'bracket:>']],
     ['a quoted value that is content: its = and quotes', '<fig caption="A | b" | x>', ['bracket:<', 'tag-name:fig', 'setting-name:caption', 'setting-value:="', 'setting-value:"', 'bar:|', 'bracket:>']],
     ['a self-closing tag', '<fig src=a.png />', ['bracket:<', 'tag-name:fig', 'setting-name:src', 'setting-value:=a.png', 'bracket:/>']],
-    ['signs', '<# Title #> and <$ x $> and <^ note> and x^{2}', ['sign:<#', 'sign:#>', 'sign:<$', 'sign:$>', 'sign:<^', 'bracket:>', 'sign:^{', 'sign:}']],
+    // The heading sign on a line of its own: in a line of text it is words (shorthand-syntax.md, "What each place reads").
+    ['signs', '<# Title #>\n\nAnd <$ x $> and <^ note> and x^{2}', ['sign:<#', 'sign:#>', 'sign:<$', 'sign:$>', 'sign:<^', 'bracket:>', 'sign:^{', 'sign:}']],
     ['in a table\'s cell the bar is written \\|', '| a |\n|---|\n| <b \\| x> |', ['bracket:<', 'tag-name:b', 'bar:\\|', 'bracket:>']],
   ]) assert.deepEqual(parts(text, OPENING), want, what);
 

@@ -113,6 +113,12 @@ function readBox(node) {
   return node?.type === 'enscribeTag' && node.contentRead === true && Array.isArray(node.content);
 }
 
+/** Where a tag's words end in the file: its words part's end (from-markdown.js), or null when it has none. */
+function wordsEndOf(node) {
+  const words = (node.constructs ?? []).find((part) => part.kind === 'words');
+  return typeof words?.end?.offset === 'number' ? words.end.offset : null;
+}
+
 /** The nodes whose children are blocks: only there can recovered flow be spliced in. */
 const FLOW_PARENTS = new Set(['root', 'blockquote', 'listItem', 'footnoteDefinition', 'box']);
 
@@ -184,12 +190,21 @@ export function recoverUnclosed(tree, processor, source) {
       const reading = processor.freeze().data('enscribeReading');
       reading?.holders.push(child.tagname);
       try {
-        recoverUnclosed({ type: 'box', children: child.content }, processor);
+        // Its words stand in the file's text, read once (recursive-content-spec.md, "A tag's words are read once"), so
+        // they get from that text, up to where they end, what the top of a file gets from it: a tag a blank line ends
+        // among them is read again from its block, and a fence left open among them carries its warning.
+        const end = wordsEndOf(child);
+        if (typeof source === 'string' && end !== null) {
+          const words = { type: 'root', children: child.content };
+          readAgainFromBlock(words, processor, source.slice(0, end));
+          fencesLeftOpen(words, source);
+        }
+        recoverUnclosed({ type: 'box', children: child.content }, processor, source);
       } finally {
         reading?.holders.pop();
       }
     } else {
-      recoverUnclosed(child, processor); // descend: a list holds list items, a list item blocks
+      recoverUnclosed(child, processor, source); // descend: a list holds list items, a list item blocks
     }
   }
 }

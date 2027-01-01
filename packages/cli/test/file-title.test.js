@@ -187,6 +187,27 @@ export async function run_tests() {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
+  await block('The kind as <meta>\'s first word: <meta book> is <meta type=book> (reply 42-105)', () => {
+    const dir = folderOf({
+      'a-book.emd': '<meta book>\n<title | Leaves>\n</meta>\n\n<chapter | One>\n\nWords of the first chapter.\n',
+      'a-site.emd': '<meta website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n</nav>\n',
+      'home.emd': '<meta article>\n<title | Home>\n</meta>\n\nWords of the home page.\n',
+    });
+    try {
+      const book = enscribe('render', join(dir, 'a-book.emd'), '--fragment', '--no-embed');
+      assert.equal(book.code, 0, `render exits 0: ${book.err}`);
+      assert.match(book.out, /<book[\s>]/, `<meta book> makes a book: ${book.out.slice(0, 200)}`);
+      assert.match(book.out, /<h2>One<\/h2>/, 'with its chapter');
+      assert.doesNotMatch(book.err, /unknown document type/i, `nothing is said of the kind: ${book.err}`);
+      const site = enscribe('build', join(dir, 'a-site.emd'), '-o', join(dir, 'out'));
+      assert.equal(site.code, 0, `build exits 0: ${site.err}`);
+      assert.match(readFileSync(join(dir, 'out', 'index.html'), 'utf8'), /Words of the home page\./, '<meta website> makes a website; <meta article> an article');
+      const lifted = enscribe('lift', join(dir, 'a-book.emd'));
+      assert.match(lifted.out, /<meta type=book>/, `lift writes the kind as type=:\n${lifted.out}`);
+      console.log('PASS: <meta book>, <meta website> and <meta article> mean type=; lift writes type=');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
   await block('The rule is each file\'s: a section\'s file, a table\'s cell, lower, a <book-part-title> (the review)', () => {
     const dir = folderOf({
       'main.emd': '<meta type=article>\n<title | Main Title>\n</meta>\n\n<section src=intro.emd />\n\n<section src=intro.emd | Pipe Title>\n',

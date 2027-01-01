@@ -65,6 +65,12 @@ enscribe_attributes:
         JATS/BITS (a site is not a scholarly document).
         Default is "article" — the most common case. An absent type kwarg is the
         normal article case: silent default, no diagnostic.
+        The kind may be written as the first word of <meta>, as <table csv> is
+        written (Ariel, 31 December 2026): <meta book> is <meta type=book>, and
+        <meta article>, <meta book-part> and <meta website> are the others. Both
+        stand. A first word that is no kind is said as an unknown type=
+        is. The gate reads the word as type=, so every step after it reads
+        type=, and `enscribe lift` writes type=.
     book-part-type:
       summary: "The kind of book part a file written with `type=book-part` is, such as a preface or an appendix; other documents leave it out."
       maps_to: book-part-type
@@ -298,7 +304,7 @@ Splitting these concerns into distinct elements keeps `<meta>` reading-friendly 
 
 ## Where `<meta>` appears
 
-`<meta>` is placed at the top of the document. Its `type` kwarg declares the document type; the structural plugin reads this and generates the appropriate eHTML wrapper structure around the content.
+`<meta>` is placed at the top of the document. Its `type` declares the document type, written `type=book` or as its first word, `<meta book>` (Ariel, 31 December 2026: "If document type is set in meta, then there is no need for an <article> tag"; the word as for `<table csv>`, `notes/specs/shorthand-syntax.md`, "A positional word's named spelling"); the structural plugin reads this and generates the appropriate eHTML wrapper structure around the content. The first step that reads the kind (`classifyDocType`, `lib/classify-doc-type.js`) reads the word, and the gate writes it as `type=`, so the steps after it read `type=` as before.
 
 The typical authoring path:
 

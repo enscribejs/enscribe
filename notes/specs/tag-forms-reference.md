@@ -215,7 +215,7 @@ and long form are also accepted when authoring directly.
 | `<orcid>` | ✓ | — | ✓ | ORCID identifier. |
 | `<email>` | ✓ | — | ✓ | Email address. |
 | `<date>` | ✓ | — | ✓ | Date string with optional format kwarg. |
-| `<publication-date>` | ✓ | — | ✓ | Date sub-element. |
+| `<publication-date>` | ✓ | — | ✓ | Date sub-element; a retired spelling of `<date>`, read as it until 0.7.0. |
 | `<doi>` | ✓ | — | ✓ | DOI string. |
 | `<license>` | ✓ | — | ✓ | License declaration. |
 | `<lang>` | ✓ | — | ✓ | Language code (lifts to xml:lang on export). |

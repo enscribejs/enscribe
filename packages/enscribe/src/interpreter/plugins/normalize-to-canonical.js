@@ -97,7 +97,7 @@ import { listKindWords, isListKindWord } from '../../core/list-kind.js';
 import { placeIn } from '../../core/content-places.js';
 import { aOrAn } from '../../core/a-or-an.js';
 import { checkNotePlace } from '../lib/note-place.js';
-import { retiredSpellingsInOneForm } from '../lib/retired-spellings.js';
+import { retiredSpellingsInOneForm, hasRetiredName } from '../lib/retired-spellings.js';
 
 // F1/F14: "is this node a <config>?" derives from the vocab `category`, not a hand-coded
 // tagname check — the one place category is read is lib/vocab-categories.js. Parity today:
@@ -371,8 +371,12 @@ if (_tableHandler !== 'table') {
  */
 function fencedCodeToCodeBlockTag(node, file, run) {
   const tag = makeOpaqueTag('code-block', textOfLines(node.value ?? ''), { contentHandler: getContentHandler('code-block') });
+  const made = standingWhere(node, Object.assign(tag, fenceOpener(node, file, run)));
+  // Its first line is read as the sign's opener, so its settings and words are written in their one form as the sign's
+  // are (a retired language word, `emd`; settingsInOneForm), where the fence stands.
+  settingsInOneForm(made, file);
   // The gate runs one rule a node: a fence's caption or title is said here, as a code block's is (flagCodeBlockCaption).
-  return flagCodeBlockCaption(standingWhere(node, Object.assign(tag, fenceOpener(node, file, run))), file);
+  return flagCodeBlockCaption(made, file);
 }
 
 /** The attributes a fence's first line is read with, by the reader of the sign's opener. */
@@ -2128,6 +2132,7 @@ function needsGateVisit(node) {
     || (isEnscribeTag(node) && ((node.positional?.length ?? 0) > 0 || Object.keys(node.booleans ?? {}).length > 0
       || Object.keys(node.kwargs ?? {}).length > 0 || node.writtenTwice !== undefined))
     || (isAuthoredTag(node) && hasLineBreakInValue(node))
+    || (isEnscribeTag(node) && hasRetiredName(canonicalTagname(node.tagname)))
     || isNormalizable(node);
 }
 

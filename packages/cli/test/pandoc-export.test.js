@@ -640,11 +640,6 @@ function stepTwoA() {
     assert.deepEqual(first.map((b) => b.t), ['Plain'], JSON.stringify(first));
     assert.deepEqual(second.map((b) => b.t), ['Para', 'Para'], JSON.stringify(second));
   });
-  check('a date beside a publication date is left out and said; the publication date is the document\'s', () => {
-    const { tree, reports } = exportOf(ARTICLE('Alpha.', '<date | 2026-06-01>\n<publication-date | 2026-06-07>\n'), 'probe.emd');
-    assert.equal(textOf(tree.meta.date).trim(), '2026-06-07');
-    assert.ok(reports.includes(message('date-beside-publication-date')), JSON.stringify(reports));
-  });
 
   assert.equal(failures.length, 0, `${failures.length} of step 2a's cases fail:\n    - ${failures.join('\n    - ')}`);
   console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures; tables; drawings; pictures as files; citations and the library; code from a dataset; what the corpus run refused');

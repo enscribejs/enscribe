@@ -345,9 +345,10 @@ const SEMANTIC_FAMILIES = new Set([
 }
 
 // A spelling that is retired (SPEC.md, "A spelling that is retired"): `written` is a setting as an author wrote it
-// (`name=` or `name=value`), `now` what to write (`name=`, `name=value`, `@`, the reference's sign, or `<name>`, a tag
-// inside that holds the value, which must be an entry), each a setting the entry takes with one of its values where it
-// lists them, and `until` the first release that does not read it, later than
+// (`name=` or `name=value`, the name a setting's or a named word's), or the entry's own name (`<publication-date>`);
+// `now` what to write (`name=`, `name=value`, `@`, the reference's sign, or `<name>`, a tag inside that holds the value,
+// or the entry the tag is now, which must be an entry), each a setting or a named word the entry takes, with one of its
+// values where it lists them, and `until` the first release that does not read it, later than
 // this package's version: an entry whose release has come fails here, so it is taken out when its release comes.
 {
   const SETTING = /^([a-z][a-z0-9-]*)=(.*)$/;
@@ -359,17 +360,30 @@ const SEMANTIC_FAMILIES = new Set([
   let count = 0;
   for (const [key, entry] of Object.entries(VOCABULARY)) {
     if (entry._sourceFile !== `${key}.md`) continue;
-    const kwargs = entry.enscribe_attributes?.kwargs ?? {};
+    const attrs = entry.enscribe_attributes ?? {};
+    // A setting, or a named word, by its name (a code box's `language` is a word with a name).
+    const kwargs = { ...Object.fromEntries((attrs.positional ?? []).filter((p) => p?.name).map((p) => [p.name, p])), ...(attrs.kwargs ?? {}) };
     const written = new Set();
     for (const r of entry.retired_spellings ?? []) {
       count += 1;
       const name = `${key}: ${r?.written}`;
       const stray = Object.keys(r ?? {}).filter((f) => !FIELDS.has(f));
       if (stray.length) bad.push(`${name} has ${stray.join(', ')}`);
-      const old = SETTING.exec(String(r?.written));
-      if (!old) { bad.push(`${name}: written is not name= or name=value`); continue; }
-      if (written.has(r.written)) bad.push(`${name} is listed twice`);
-      written.add(r.written);
+      if (written.has(r?.written)) bad.push(`${name} is listed twice`);
+      written.add(r?.written);
+      const own = /^<([a-z][a-z0-9-]*)>$/.exec(String(r?.written));
+      if (own) {
+        if (own[1] !== key) bad.push(`${name}: a tag's name retired is the entry's own, <${key}>`);
+        const to = /^<([a-z][a-z0-9-]*)>$/.exec(String(r.now));
+        if (!to || !VOCABULARY[to[1]] || VOCABULARY[to[1]] === entry) bad.push(`${name}: now ${JSON.stringify(r.now)} is no other entry`);
+      }
+      const old = own ? null : SETTING.exec(String(r?.written));
+      if (!own && !old) { bad.push(`${name}: written is not name=, name=value or the entry's own name`); continue; }
+      if (own) {
+        if (!RELEASE.test(String(r.until))) bad.push(`${name}: until ${JSON.stringify(r.until)} is not a release`);
+        else if (later(r.until, version) <= 0) bad.push(`${name}: its release ${r.until} has come (this is ${version}): take it out`);
+        continue;
+      }
       const inside = /^<([a-z][a-z0-9-]*)>$/.exec(String(r.now));
       if (inside) {
         if (!VOCABULARY[inside[1]]) bad.push(`${name}: now names <${inside[1]}>, which is no entry`);

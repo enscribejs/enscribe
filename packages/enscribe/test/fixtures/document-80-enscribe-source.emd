@@ -11,9 +11,9 @@ colours the editor gives it (#17):
 <aside type=note | A *note* with <b | bold>, `code` and $x$.>
 </code-block>
 
-A Markdown fence says the same with the file's extension:
+A Markdown fence says the same:
 
-```emd
+```enscribe
 A <b | bold> word in a paragraph, and a [link](https://example.org).
 ```
 

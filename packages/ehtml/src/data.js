@@ -2164,7 +2164,7 @@ const _code_block = Object.freeze({
           "summary": "The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours.",
           "kind": "word",
           "role": "language",
-          "notes": "The language the code is written in, emitted as a `language-X` class on the <code>.\n`enscribe` (or `emd`, the file's extension: the same) says the box holds Enscribe's\nown source: the page shows it in the colours the editor shows it in, and the class\nis `language-enscribe`. A box with no language, or another's, stays plain.\n",
+          "notes": "The language the code is written in, emitted as a `language-X` class on the <code>.\n`enscribe` says the box holds Enscribe's own source (`emd`, the file's\nextension, is its retired spelling: retired_spellings, below): the page shows it in the colours the editor shows it in, and the class\nis `language-enscribe`. A box with no language, or another's, stays plain.\n",
         },
       ],
       "id": {
@@ -2190,6 +2190,13 @@ const _code_block = Object.freeze({
         },
       },
     },
+    "retired_spellings": [
+      {
+        "written": "language=emd",
+        "now": "language=enscribe",
+        "until": "0.7.0",
+      },
+    ],
     "content": {
       "shape": {
         "contains": [
@@ -2262,7 +2269,7 @@ const _code = Object.freeze({
             "html": "class (as language-X)",
           },
           "role": "language",
-          "notes": "The programming language of the code. Maps to a class like\n\"language-python\". `enscribe` (or `emd`) is Enscribe's own source, shown\nin the editor's colours, with the class `language-enscribe`.\n",
+          "notes": "The programming language of the code. Maps to a class like\n\"language-python\". `enscribe` is Enscribe's own source, shown in the\neditor's colours, with the class `language-enscribe` (`emd` is its\nretired spelling: retired_spellings, below).\n",
         },
         "src": {
           "summary": "Fills the code with a stored `<dataset>`, named `@id`, shown as written; a file's path is not read.",
@@ -2270,6 +2277,13 @@ const _code = Object.freeze({
         },
       },
     },
+    "retired_spellings": [
+      {
+        "written": "language=emd",
+        "now": "language=enscribe",
+        "until": "0.7.0",
+      },
+    ],
     "content": {
       "shape": {
         "contains": [
@@ -4255,10 +4269,10 @@ const _inline_code = Object.freeze({
       "positional": [
         {
           "name": "language",
-          "summary": "The language the code is written in; `enscribe` or `emd` shows Enscribe's own source in the editor's colours.",
+          "summary": "The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours.",
           "kind": "word",
           "role": "language",
-          "notes": "The language of the code, emitted as a `language-X` class. `enscribe` (or `emd`) is\nEnscribe's own source, shown in the editor's colours.\n",
+          "notes": "The language of the code, emitted as a `language-X` class. `enscribe` is Enscribe's\nown source, shown in the editor's colours (`emd` is its retired spelling:\nretired_spellings, below).\n",
         },
       ],
       "id": {
@@ -4274,6 +4288,13 @@ const _inline_code = Object.freeze({
         "notes": "Added to <code> alongside any language class.\n",
       },
     },
+    "retired_spellings": [
+      {
+        "written": "language=emd",
+        "now": "language=enscribe",
+        "until": "0.7.0",
+      },
+    ],
     "content": {
       "shape": {
         "contains": [
@@ -6082,14 +6103,14 @@ const _publication_date = Object.freeze({
             "dmy",
             "custom",
           ],
-          "notes": "Optional hint about how the date should be parsed and formatted.\nDefault is ymd (YYYY-MM-DD). Same set as <date>'s format kwarg; its\nolder word, iso, is retired (retired_spellings, below).\n",
+          "notes": "Optional hint about how the date should be parsed and formatted.\nDefault is ymd (YYYY-MM-DD). Same set as <date>'s format kwarg.\n",
         },
       },
     },
     "retired_spellings": [
       {
-        "written": "format=iso",
-        "now": "format=ymd",
+        "written": "<publication-date>",
+        "now": "<date>",
         "until": "0.7.0",
       },
     ],
@@ -6106,18 +6127,6 @@ const _publication_date = Object.freeze({
       "element": "pub-date",
       "notes": "JATS uses <pub-date> inside <article-meta> for the publication\ndate. The exporter parses ISO-format dates into structured\n<year>/<month>/<day> children; free-form dates pass through as\ntext content.\n",
     },
-    "shorthand_examples": [
-      {
-        "source": "<meta>\n  <publication-date | 2024-03-15>\n</meta>\n",
-        "ehtml": "<title-block>\n  <publication-date>2024-03-15</publication-date>\n</title-block>\n",
-        "notes": "ISO 8601 publication date — the preferred form.\n",
-      },
-      {
-        "source": "<meta>\n  <publication-date | March 15, 2024>\n</meta>\n",
-        "ehtml": "<title-block>\n  <publication-date>March 15, 2024</publication-date>\n</title-block>\n",
-        "notes": "Free-form publication date. Acceptable but ISO 8601 is preferred\nfor predictable JATS export and machine readability.\n",
-      },
-    ],
     "interpreter_strategy": "schema",
     "_sourceFile": "publication-date.md",
   });

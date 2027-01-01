@@ -2630,8 +2630,9 @@ with `csv-parse`, as the one read does; they are exported by the engine for its 
 
 **Output:** `<pre><code class="language-X" id="Y">content</code></pre>`.
 Id and classes are on `<code>`, not `<pre>`. Language class is prepended to
-any sigil-provided classes. Where the language names Enscribe (`enscribe`,
-`emd`), the class is `language-enscribe` and the content is written in the
+any sigil-provided classes. Where the language names Enscribe (`enscribe`; `emd`,
+its retired spelling, is read as it until 0.7.0), the class is `language-enscribe`
+and the content is written in the
 spans of its parts (`source-constructs.md`, "Enscribe's source on a page");
 the text is the same.
 

@@ -43,11 +43,11 @@ Compiles to eHTML <`<blockquote>`>.
 Compiles to eHTML <`<cite>`>.
 
 <code #code:ag-cite-1 language=enscribe>
-The argument is supported by data <cite goodall2024>.
+The argument is supported by data <cite @goodall2024>.
 </code>
 
 <minipage #mp:ag-cite-1 -numbered>
-The argument is supported by data <cite goodall2024>.
+The argument is supported by data <cite @goodall2024>.
 </minipage>
 
 <i | A simple citation. The resolver renders the citation according

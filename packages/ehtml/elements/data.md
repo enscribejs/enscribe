@@ -119,7 +119,7 @@ The split between `<meta>`, `<data>`, and `<config>` keeps responsibilities clea
 
 Resources in `<data>` are referenced from elsewhere by id or key:
 
-- A `<library>` block registers bibliography entries under their bibtex keys (e.g., `goodall2024`). Citations elsewhere (`<cite goodall2024>`) resolve against these entries.
+- A `<library>` block registers bibliography entries under their bibtex keys (e.g., `goodall2024`). Citations elsewhere (`<cite @goodall2024>`) resolve against these entries.
 - An `<embedded-image id=elephant1>` (future) registers image data. Figures reference it (`<figure src="ref:elephant1">`).
 
 The pattern is consistent: resources have ids; references look up resources by id; the build system handles resolution.
@@ -156,7 +156,7 @@ The structural plugin places `<data>` blocks in `<article-back>` (or `<book-back
 </meta>
 
 <section | Introduction>
-This paper builds on <cite goodall2024>.
+This paper builds on <cite @goodall2024>.
 
 <data>
   <library format=bibtex>

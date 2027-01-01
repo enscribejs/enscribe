@@ -303,7 +303,10 @@ retired_spellings:
 may be a tag's named word as well: a code box's language is a word with a name, so `language=emd` is read in `<``` emd
 | …```>` and in `<code-block language=emd>` alike. `written` may also be the entry's own name, `<publication-date>`, with
 the entry it is now as `now`, `<date>`: the node takes that name, and its settings and words are read by that entry's
-field. `now` is
+field. A form of a tag's own words, `<cite key>`, with `now` the form to write, `<cite @key>`, and a setting whose
+spelling of today is in the words (`page=` is `<cite @key, p. N>`) are read by the reader that parses those words
+(`plugins/cite-resolution.js`), which asks the field (`retiredForm`), puts the author's key and value in the pattern,
+and says the one sentence; the gate's reader leaves them. `now` is
 `name=`, which keeps the value the author gave; `name=value`; `@`, which makes the value the reference's sign, the
 `@id`; or `<name>`, a tag inside the tag, which holds the value (`<meta doi="10.1/x">` is `<doi | 10.1/x>` inside the
 `<meta>`). Entries compose: `<note placement=side>` is read as `position=margin`, and the run says it once.

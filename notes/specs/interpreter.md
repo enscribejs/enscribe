@@ -1829,7 +1829,11 @@ or by a `,` that stands before an `@`-key — `<cite @Smith2020>`,
 `<cite @Smith2020, @Jones2019>`, `<cite see @Smith2020, pp. 33-35; @Jones2019, ch. 1>`.
 Two `@`-keys with no separator between them (`<cite @Smith2020 @Jones2019>`) are one
 malformed item: it renders a visible `__cite-error` that carries the item's text. An
-interior with no `@` in it is a plain key list. The kwarg long form (`page=` …,
+interior with no `@` in it is a plain key list, a retired form, and the kwarg long form
+of the locator (`page=`, `chapter=`, `section=`) is retired too (Ariel, 1 January 2027, X5
+and X7): both are read as before until 0.7.0, and this plugin, which reads them, says each
+in the one sentence of the retired spellings, with the citation's key (`retiredForm`,
+`packages/ehtml/SPEC.md`, "A spelling that is retired"). The kwarg long form (the locator,
 `prefix=`, `suffix=`) is merged onto a single-item cite by the same module.
 
 **Key extraction for a node with no `rawArgs`** (a synthesized tree, such as an

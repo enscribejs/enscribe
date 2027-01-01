@@ -145,7 +145,6 @@ const WORD_RULE_LIST = {
   'latex import latex-bibliography-moved': { to: 'W1' },
   'jats import xref-fn': { to: 'W1' },
   'jats export meta': { to: 'W2' },
-  'jats export article-tag-form': { to: 'W2' },
   'jats export article-back': { to: 'W2' },
   'jats export book-part': { to: 'W2' },
   'jats export book-part-part': { to: 'W2' },
@@ -183,8 +182,6 @@ const WORD_RULE_LIST = {
   'pandoc export xref': { to: 'W1', back: 'W1' },
   'pandoc export xref-type': { to: 'W1', back: 'W1' },
   'pandoc export xref-unlinked': { to: 'W1' },
-  'pandoc export article-numbering': { to: 'W2' },
-  'pandoc export article-note-position': { to: 'W2' },
   'pandoc export hr': { to: 'W1', back: 'W1' },
   'pandoc export hr-type': { to: 'W1', back: 'W1' },
   'pandoc export br': { to: 'W1' },
@@ -313,6 +310,7 @@ const ATTRIBUTE_REASONS = {
   A8: 'decided by the render\'s own run, which a case reads (whether it numbered the node)',
   A9: 'an older spelling the gate writes as another attribute, so no canonical tree holds it (`type=full` is `references-from=library`; a note\'s `placement` is its `position`)',
   A10: 'read by the assembler, which puts the file\'s words in the part\'s place before the engine runs, so no canonical tree holds it (master-document.md, "Structure")',
+  A11: 'on a tag no author writes: the structuring makes an `<article>` or a `<book>` from the `<meta>`, and one the author writes is shown as typed, its settings unread (article.md, "An `<article>` the author writes"; book.md)',
 };
 const ATTRIBUTES_WITHOUT_ROW = {
   'a.href': 'A1', 'fig.src': 'A1', 'fig.alt': 'A1', 'fig.width': 'A1', 'code.language': 'A1', 'code-block.language': 'A1', 'inline-code.language': 'A1',
@@ -323,12 +321,13 @@ const ATTRIBUTES_WITHOUT_ROW = {
   'abbr.title': 'A3', 'lost.what': 'A3', 'lost.line': 'A3', 'aside.numbered': 'A3', 'aside.border': 'A3', 'frame.numbered': 'A3', 'frame.border': 'A3', 'theorem.numbered': 'A3', 'lemma.numbered': 'A3', 'corollary.numbered': 'A3', 'proposition.numbered': 'A3', 'definition.numbered': 'A3', 'example.numbered': 'A3', 'remark.numbered': 'A3', 'proof.numbered': 'A3', 'details.open': 'A3', 'diagram.caption': 'A3',
   'editor.name': 'A4', 'editor.affiliation': 'A4', 'editor.orcid': 'A4', 'editor.email': 'A4', 'editor.role': 'A4', 'item.src': 'A4', 'item.homepage': 'A4', 'nav-group.title': 'A4', 'license.href': 'A4', 'dataset.format': 'A4', 'dataset.src': 'A4',
   'bib-entry.type': 'A5', 'note-list.type': 'A5',
-  'book.numbering-style': 'A6', 'book.note-position': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 
+  'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 
   'xref.preview': 'A7', 'xref.title': 'A7', 'table.type': 'A7', 'bibliography.style': 'A7', 'bibliography.sort': 'A7',
   'list.reversed': 'A7',
   'display-math.numbered': 'A8', 'fig.numbered': 'A8', 'svg.numbered': 'A8', 'diagram.numbered': 'A8', 'table.numbered': 'A8',
   'bibliography.type': 'A9', 'note.placement': 'A9',
   'book-part.src': 'A10', 'section.src': 'A10', 'sub-section.src': 'A10', 'sub-sub-section.src': 'A10',
+  'article.numbering-style': 'A11', 'article.note-position': 'A11', 'book.numbering-style': 'A11', 'book.note-position': 'A11',
 };
 
 /** The attribute check over the export rows of the table of Pandoc's tree: what fails, as messages. */

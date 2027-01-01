@@ -339,7 +339,12 @@ page; section titles form a visibly descending heading hierarchy.
 - **`RQ-DOC-S3`** — section titles render `display: block`, sans, `font-weight:
   700`, at descending sizes (`section-title` = `--enscribe-h2-size`,
   `sub-section-title` = `--enscribe-h3-size`, `sub-sub-section-title` =
-  `--enscribe-h4-size`), forming a visible hierarchy.
+  `--enscribe-h4-size`), forming a visible hierarchy. On a narrow screen (at most
+  30em wide) the hierarchy stays visible: every title, a document's, a book's and a
+  chapter's among them, keeps 0.6 of its size above the text's
+  (`--enscribe-heading-scale`, which is 1 elsewhere), so the larger ones shrink more,
+  and each level stays a step above the next and above the text, as Quarto's
+  headings do on a narrow screen (#1109).
 - **`RQ-DOC-S4`** — `<title-block>` is `display: contents`, so its children flow
   as direct descendants of `<article-front>` for layout. A title block that holds an
   author is the exception: it is the grid of its authors (`RQ-META-S1`).

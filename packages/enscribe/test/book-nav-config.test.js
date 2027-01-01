@@ -50,7 +50,7 @@ function chrome(configLine = '') {
   const l = buildBook(configLine);
   const model = buildLiveBook({ numbered: l.numbered, file: l.file });
   const chapterView = renderLiveChapterView(model, 1, { proc: l.proc, file: l.file });
-  return { pages, staticPage: pages.get('counting-elephants.html'), chapterView, model };
+  return { pages, staticPage: pages.get('counting-elephants.html'), chapterView, model, ctx: { proc: l.proc, file: l.file } };
 }
 
 // Element open-tag markers — NOT bare class strings, which also appear in the inlined
@@ -265,13 +265,13 @@ export async function run() {
     // default book (no <config +toc>): neither cover has the overview.
     const plain = chrome();
     assert.ok(!plain.pages.get('index.html').includes(CONTENTS), 'no <config +toc>: static cover has no overview');
-    assert.ok(!renderLiveCoverView(plain.model).includes(CONTENTS), 'no <config +toc>: live cover has no overview');
+    assert.ok(!renderLiveCoverView(plain.model, plain.ctx).includes(CONTENTS), 'no <config +toc>: live cover has no overview');
 
     // <config +toc>: the overview renders on BOTH covers.
     const s = buildBook('<config +toc />');
     const staticCover = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS }).get('index.html');
     const l = buildBook('<config +toc />');
-    const liveCover = renderLiveCoverView(buildLiveBook({ numbered: l.numbered, file: l.file }));
+    const liveCover = renderLiveCoverView(buildLiveBook({ numbered: l.numbered, file: l.file }), { proc: l.proc, file: l.file });
     assert.ok(staticCover.includes(CONTENTS), '<config +toc>: static cover renders the contents overview');
     assert.ok(liveCover.includes(CONTENTS), '<config +toc>: live cover renders the contents overview');
     // cross-shape hrefs: static cross-page (`slug.html`, `slug.html#id`), live route (`?chapter=<stem>`).

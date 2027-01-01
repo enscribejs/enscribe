@@ -6,7 +6,7 @@
 
 <config toc-location=right toc=true />
 
-<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-appendix-letters #1129, rough-one-page-book-sidebar #925, rough-book-name-case #1132, rough-site-bar-status #788, rough-margin-note-in-quotation #971, rough-config-in-box #1137, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882, rough-dollar-in-formula #481, rough-word-after-dollars #481, rough-alt-from-table #490, rough-strike-over-lines #490, rough-empty-prefix #558, rough-lift-line-break #481. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
+<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-appendix-letters #1129, rough-one-page-book-sidebar #925, rough-book-name-case #1132, rough-site-bar-status #788, rough-margin-note-in-quotation #971, rough-config-in-box #1137, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882, rough-dollar-in-formula #481, rough-word-after-dollars #481, rough-alt-from-table #490, rough-strike-over-lines #490, rough-empty-prefix #558, rough-lift-line-break #481, rough-html-table-entity #1101, rough-data-table-in-html-cell #1102, rough-lift-svg-lines #893. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
 
 A few combinations that most documents never use do not work well yet. This page lists the ones we know of, grouped by what you are writing. Each line says what you write, what you see, and how to avoid the problem when there is a way. Nobody is working on these now. When one is fixed, its line comes off this page.
 
@@ -46,6 +46,13 @@ For what works today, see <a what-works | What works today>. For what changes wh
 <li> <a #rough-strike-over-lines />You strike words through with two tildes across a line break: <`a ~~x`>, then <`y~~ c`> on the next line. The two lines join with no space between them, so <`x`> and <`y`> show as one word. To avoid this, keep the two tildes on one line, or write the struck words with their tag: <`<s | x y>`>.
 </list>
 
+<# Tables #>
+
+<list>
+<li> <a #rough-html-table-entity />You write a table in HTML, with <`<table>`>, <`<tr>`> and <`<td>`>, and a cell holds an escaped character reference, such as <`&amp;lt;`>, to show the characters <`&lt;`>. The cell shows <`<`>, where the same words in a paragraph show <`&lt;`>, and Enscribe gives no warning. To avoid this, write the table in Markdown, in <`<table md>`>: there the cell shows what a paragraph shows.
+<li> <a #rough-data-table-in-html-cell />You write a table in HTML, with <`<table>`>, <`<tr>`> and <`<td>`>, and put a data table in one of its cells: <`<td><table csv | …></td>`>. The data table takes in the rest of the outer table. The page shows the outer table's closing tags as words, and the warnings name tags that Enscribe does not know. To avoid this, write the data table after the outer table, give it an id, and refer to it from the cell: <`<xref @tab:inner>`>.
+</list>
+
 <# Documents written in HTML #>
 
 <list>
@@ -65,6 +72,7 @@ For what works today, see <a what-works | What works today>. For what changes wh
 <# Rewriting a file with lift and lower #>
 
 <list>
+<li> <a #rough-lift-svg-lines />You write a drawing in its short form, with the SVG after the bar over more than one line: <`<svg viewBox="0 0 10 10" | <circle r="4" />`>, more SVG on the next line, then <`>`>. You rewrite the file with <`enscribe lift`> or <`enscribe lower`>. The picture is the same, but the rewritten drawing holds one line ending more at its start and one at its end, so the page's HTML is not the same as before. To avoid this, write the drawing in its long form: <`<svg …>`> on a line of its own, then the SVG, then <`</svg>`> on a line of its own. A rewrite keeps that form as written.
 <li> <a #rough-lift-line-break />You end a line with two spaces or a backslash, to break the line there, and then rewrite the file with <`enscribe lift`> or <`enscribe lower`>. The rewritten file holds two paragraphs where you wrote one paragraph with a line break, and Enscribe gives no warning. To avoid this, write the two lines as two paragraphs, or keep the file as you wrote it.
 </list>
 

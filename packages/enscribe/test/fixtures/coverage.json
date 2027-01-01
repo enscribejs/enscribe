@@ -1,18 +1,18 @@
 {
   "generatedFrom": "test/coverage/build-coverage.mjs (live VOCABULARY + sigil map + spec-data.mjs)",
   "totals": {
-    "cells": 421,
+    "cells": 407,
     "fixtures": 113,
-    "annexed": 20
+    "annexed": 22
   },
   "byStatus": {
-    "gap": 328,
-    "pass": 79,
+    "gap": 316,
+    "pass": 77,
     "deferred": 12,
     "needs-review": 2
   },
   "byDisposition": {
-    "specified": 378,
+    "specified": 364,
     "generic-implicit": 19,
     "deferred-presentation": 12,
     "no-output": 8,
@@ -517,183 +517,6 @@
         "sweep/swp-math.emd"
       ],
       "status": "pass"
-    },
-    {
-      "key": "article/base",
-      "element": "article",
-      "behavior": "base",
-      "area": "RQ-DOC",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-DOC-M1",
-        "RQ-DOC-M2",
-        "RQ-DOC-M3",
-        "RQ-DOC-M4",
-        "RQ-DOC-M5",
-        "RQ-DOC-S1",
-        "RQ-DOC-S2",
-        "RQ-DOC-S3",
-        "RQ-DOC-S4",
-        "RQ-DOC-S5",
-        "RQ-DOC-S6",
-        "RQ-DOC-S7",
-        "RQ-DOC-S8",
-        "RQ-DOC-S9"
-      ],
-      "coveredBy": [
-        "context/ctx-article-minimal.emd"
-      ],
-      "status": "pass"
-    },
-    {
-      "key": "article/id",
-      "element": "article",
-      "behavior": "id",
-      "area": "RQ-DOC",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-DOC-M1",
-        "RQ-DOC-M2",
-        "RQ-DOC-M3",
-        "RQ-DOC-M4",
-        "RQ-DOC-M5",
-        "RQ-DOC-S1",
-        "RQ-DOC-S2",
-        "RQ-DOC-S3",
-        "RQ-DOC-S4",
-        "RQ-DOC-S5",
-        "RQ-DOC-S6",
-        "RQ-DOC-S7",
-        "RQ-DOC-S8",
-        "RQ-DOC-S9"
-      ],
-      "coveredBy": [],
-      "status": "gap"
-    },
-    {
-      "key": "article/class",
-      "element": "article",
-      "behavior": "class",
-      "area": "RQ-DOC",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-DOC-M1",
-        "RQ-DOC-M2",
-        "RQ-DOC-M3",
-        "RQ-DOC-M4",
-        "RQ-DOC-M5",
-        "RQ-DOC-S1",
-        "RQ-DOC-S2",
-        "RQ-DOC-S3",
-        "RQ-DOC-S4",
-        "RQ-DOC-S5",
-        "RQ-DOC-S6",
-        "RQ-DOC-S7",
-        "RQ-DOC-S8",
-        "RQ-DOC-S9"
-      ],
-      "coveredBy": [],
-      "status": "gap"
-    },
-    {
-      "key": "article/kwarg:numbering-style",
-      "element": "article",
-      "behavior": "kwarg:numbering-style",
-      "area": "RQ-DOC",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-DOC-M1",
-        "RQ-DOC-M2",
-        "RQ-DOC-M3",
-        "RQ-DOC-M4",
-        "RQ-DOC-M5",
-        "RQ-DOC-S1",
-        "RQ-DOC-S2",
-        "RQ-DOC-S3",
-        "RQ-DOC-S4",
-        "RQ-DOC-S5",
-        "RQ-DOC-S6",
-        "RQ-DOC-S7",
-        "RQ-DOC-S8",
-        "RQ-DOC-S9"
-      ],
-      "coveredBy": [],
-      "status": "gap"
-    },
-    {
-      "key": "article/kwarg:note-position",
-      "element": "article",
-      "behavior": "kwarg:note-position",
-      "area": "RQ-DOC",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-DOC-M1",
-        "RQ-DOC-M2",
-        "RQ-DOC-M3",
-        "RQ-DOC-M4",
-        "RQ-DOC-M5",
-        "RQ-DOC-S1",
-        "RQ-DOC-S2",
-        "RQ-DOC-S3",
-        "RQ-DOC-S4",
-        "RQ-DOC-S5",
-        "RQ-DOC-S6",
-        "RQ-DOC-S7",
-        "RQ-DOC-S8",
-        "RQ-DOC-S9"
-      ],
-      "coveredBy": [],
-      "status": "gap"
-    },
-    {
-      "key": "article/form:pipe",
-      "element": "article",
-      "behavior": "form:pipe",
-      "area": "RQ-DOC",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-DOC-M1",
-        "RQ-DOC-M2",
-        "RQ-DOC-M3",
-        "RQ-DOC-M4",
-        "RQ-DOC-M5",
-        "RQ-DOC-S1",
-        "RQ-DOC-S2",
-        "RQ-DOC-S3",
-        "RQ-DOC-S4",
-        "RQ-DOC-S5",
-        "RQ-DOC-S6",
-        "RQ-DOC-S7",
-        "RQ-DOC-S8",
-        "RQ-DOC-S9"
-      ],
-      "coveredBy": [],
-      "status": "gap"
-    },
-    {
-      "key": "article/form:long",
-      "element": "article",
-      "behavior": "form:long",
-      "area": "RQ-DOC",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-DOC-M1",
-        "RQ-DOC-M2",
-        "RQ-DOC-M3",
-        "RQ-DOC-M4",
-        "RQ-DOC-M5",
-        "RQ-DOC-S1",
-        "RQ-DOC-S2",
-        "RQ-DOC-S3",
-        "RQ-DOC-S4",
-        "RQ-DOC-S5",
-        "RQ-DOC-S6",
-        "RQ-DOC-S7",
-        "RQ-DOC-S8",
-        "RQ-DOC-S9"
-      ],
-      "coveredBy": [],
-      "status": "gap"
     },
     {
       "key": "aside/base",
@@ -1486,155 +1309,6 @@
         "sweep/swp-block.emd"
       ],
       "status": "pass"
-    },
-    {
-      "key": "book/base",
-      "element": "book",
-      "behavior": "base",
-      "area": "RQ-BOOK",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-BOOK-M1",
-        "RQ-BOOK-M2",
-        "RQ-BOOK-M3",
-        "RQ-BOOK-M4",
-        "RQ-BOOK-M5",
-        "RQ-BOOK-M6",
-        "RQ-BOOK-M7",
-        "RQ-BOOK-M8",
-        "RQ-BOOK-S1",
-        "RQ-BOOK-S2"
-      ],
-      "coveredBy": [
-        "context/ctx-book-complete.emd"
-      ],
-      "status": "pass"
-    },
-    {
-      "key": "book/id",
-      "element": "book",
-      "behavior": "id",
-      "area": "RQ-BOOK",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-BOOK-M1",
-        "RQ-BOOK-M2",
-        "RQ-BOOK-M3",
-        "RQ-BOOK-M4",
-        "RQ-BOOK-M5",
-        "RQ-BOOK-M6",
-        "RQ-BOOK-M7",
-        "RQ-BOOK-M8",
-        "RQ-BOOK-S1",
-        "RQ-BOOK-S2"
-      ],
-      "coveredBy": [],
-      "status": "gap"
-    },
-    {
-      "key": "book/class",
-      "element": "book",
-      "behavior": "class",
-      "area": "RQ-BOOK",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-BOOK-M1",
-        "RQ-BOOK-M2",
-        "RQ-BOOK-M3",
-        "RQ-BOOK-M4",
-        "RQ-BOOK-M5",
-        "RQ-BOOK-M6",
-        "RQ-BOOK-M7",
-        "RQ-BOOK-M8",
-        "RQ-BOOK-S1",
-        "RQ-BOOK-S2"
-      ],
-      "coveredBy": [],
-      "status": "gap"
-    },
-    {
-      "key": "book/kwarg:numbering-style",
-      "element": "book",
-      "behavior": "kwarg:numbering-style",
-      "area": "RQ-BOOK",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-BOOK-M1",
-        "RQ-BOOK-M2",
-        "RQ-BOOK-M3",
-        "RQ-BOOK-M4",
-        "RQ-BOOK-M5",
-        "RQ-BOOK-M6",
-        "RQ-BOOK-M7",
-        "RQ-BOOK-M8",
-        "RQ-BOOK-S1",
-        "RQ-BOOK-S2"
-      ],
-      "coveredBy": [],
-      "status": "gap"
-    },
-    {
-      "key": "book/kwarg:note-position",
-      "element": "book",
-      "behavior": "kwarg:note-position",
-      "area": "RQ-BOOK",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-BOOK-M1",
-        "RQ-BOOK-M2",
-        "RQ-BOOK-M3",
-        "RQ-BOOK-M4",
-        "RQ-BOOK-M5",
-        "RQ-BOOK-M6",
-        "RQ-BOOK-M7",
-        "RQ-BOOK-M8",
-        "RQ-BOOK-S1",
-        "RQ-BOOK-S2"
-      ],
-      "coveredBy": [],
-      "status": "gap"
-    },
-    {
-      "key": "book/form:pipe",
-      "element": "book",
-      "behavior": "form:pipe",
-      "area": "RQ-BOOK",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-BOOK-M1",
-        "RQ-BOOK-M2",
-        "RQ-BOOK-M3",
-        "RQ-BOOK-M4",
-        "RQ-BOOK-M5",
-        "RQ-BOOK-M6",
-        "RQ-BOOK-M7",
-        "RQ-BOOK-M8",
-        "RQ-BOOK-S1",
-        "RQ-BOOK-S2"
-      ],
-      "coveredBy": [],
-      "status": "gap"
-    },
-    {
-      "key": "book/form:long",
-      "element": "book",
-      "behavior": "form:long",
-      "area": "RQ-BOOK",
-      "disposition": "specified",
-      "predicates": [
-        "RQ-BOOK-M1",
-        "RQ-BOOK-M2",
-        "RQ-BOOK-M3",
-        "RQ-BOOK-M4",
-        "RQ-BOOK-M5",
-        "RQ-BOOK-M6",
-        "RQ-BOOK-M7",
-        "RQ-BOOK-M8",
-        "RQ-BOOK-S1",
-        "RQ-BOOK-S2"
-      ],
-      "coveredBy": [],
-      "status": "gap"
     },
     {
       "key": "book-part/base",
@@ -8973,6 +8647,11 @@
   ],
   "annex": [
     {
+      "element": "article",
+      "area": "RQ-DOC",
+      "parentFixture": null
+    },
+    {
       "element": "article-back",
       "area": "RQ-DOC",
       "parentFixture": null
@@ -9000,6 +8679,11 @@
     {
       "element": "bibliography-title",
       "area": "?",
+      "parentFixture": null
+    },
+    {
+      "element": "book",
+      "area": "RQ-BOOK",
       "parentFixture": null
     },
     {

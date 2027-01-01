@@ -65,6 +65,7 @@
 import { content as markdownContent } from 'micromark-core-commonmark'
 import { factorySpace } from 'micromark-factory-space'
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
+import { boxEndsAt } from './long-form-container.js'
 
 const LT = 60
 const TAB_SIZE = 4 // micromark's `constants.tabSize`: the indent of an indented code line
@@ -414,7 +415,8 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow, displayDollars
    * past any blank lines there (a paragraph never ends with blank lines); and where a container
    * ends: a blank line that does not continue the block quote or list item the paragraph is in,
    * or, after a blank line, a line that does not continue it (a lazy line continues only a
-   * paragraph's own lines). The container's own rules decide where it ends, and the open tag is
+   * paragraph's own lines); and at a line that closes a box the paragraph is in, which is never its lazy line (the box's
+   * continuation has said it ends there: `boxEndsAt`). The container's own rules decide where it ends, and the open tag is
    * cut there.
    * @param {boolean} lineBlank — the line this line ending ends is blank
    * @returns {Tokenizer}
@@ -441,6 +443,7 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow, displayDollars
       /** @type {State} */
       function lineRest(code) {
         if (code === null) return ok(code)
+        if (boxEndsAt(self.parser, self.now().line)) return ok(code)
         const lazy = self.parser.lazy[self.now().line]
         if (markdownLineEnding(code)) {
           if (lazy) return ok(code)

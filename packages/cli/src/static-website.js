@@ -75,7 +75,7 @@ import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/rea
 import { readSettingBool, settingAt, readThemeVariant } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { buildDocumentPipeline, fromTheProjectTop } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
-import { filesOfReading, fileOfTheSite, notThere } from './lib/output-files.js';
+import { filesOfReading, fileOfTheSite, notThere, iconNotThere } from './lib/output-files.js';
 import { landsOutside } from './lib/folder-names.js';
 import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
@@ -346,7 +346,8 @@ function markOf(html, names, baseDir, siteDir) {
  * @param {string} baseDir - the page's folder
  * @param {string} siteDir - the site's folder, where a name from `/` is read
  * @param {string} destPrefix - the page's folder in the built site
- * @param {Set<string>} shipped - each place and file listed already: a file is listed once for a place, and said once
+ * @param {Set<string>} shipped - each place and file listed already: a file is listed once for a place, and one outside
+ *   the built site said once (one not there is said by each page that shows it, sayMissing)
  * @param {(sentence: string, kind: string) => void} say - what the build says of the site (sayOnSite)
  * @param {string} label - the page, as a warning names it
  * @param {string} by - the file that names them, from the site's folder
@@ -673,7 +674,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       return icon;
     }
     // #405: a missing icon is said; the top bar renders without it.
-    say(`${masterName} names the icon ${icon}: ${FILE_NOT_FOUND}; the top bar shows none`, 'files:not-found');
+    say(iconNotThere(masterName, icon, 'the top bar shows none'), 'files:not-found');
     return null;
   })();
   // The site's footer (master-document.md, the footer's line; #1052), made by the one maker every surface asks
@@ -715,9 +716,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         ran: (file, made) => {
           // Its files, checked before its run is said: one it shows that is not there is said on its run, once, with its
           // first run (notThere); a later run, at another depth, places the same files.
-          const said = first;
+          const firstRun = first;
           const files = made ? filesToCopy(file.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, say, 'the footer',
-            fromTheProjectTop(masterDir, footerPath), pageOfSource, (sentence) => { if (said) file.message(sentence, undefined, 'files:not-found'); }) : [];
+            fromTheProjectTop(masterDir, footerPath), pageOfSource, (sentence) => { if (firstRun) file.message(sentence, undefined, 'files:not-found'); }) : [];
           if (first) { onRun?.(file); diagnostics?.report(file); }
           first = false;
           assets.push(...files);
@@ -902,8 +903,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         // The files the page shows and links to (#625), checked before its run is said: one it shows that is not there is
         // said on its run (notThere), which the page's record holds, as a page `render` makes says it.
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];
-        const pageFiles = filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, say, slug, by, pageOfSource,
-          (sentence) => pageFile.message(sentence, undefined, 'files:not-found'));
+        assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, say, slug, by, pageOfSource,
+          (sentence) => pageFile.message(sentence, undefined, 'files:not-found')));
         sayRun(pageFile);
         const content = String(pageFile);
         // A page written in the website's main file has no source of its own to show (#719).
@@ -914,7 +915,6 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
           content: content + diagnosticsScript(pageFile.messages), editor,
           description: pageDescription(written.tree), diagrams: pageFile.data[ENSCRIBE_PAGE_DIAGRAMS] ?? [],
           themeCss: documentTokensCss(pageFile) });   // the page's look in its head
-        assets.push(...pageFiles);
       }
     } catch (err) {
       // #405: a page that fails to parse/render degrades the same way — error page at its address, said at its item.

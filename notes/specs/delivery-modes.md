@@ -209,13 +209,15 @@ message said before the page is written.
 - What a website says of one page's assembly (a file it includes that is not there) goes on that page's run, on both
   sites, and the built page's record holds it, as a page `render` makes does. Before, the website's build said it on the
   site's record, begun with `page "…":`. So is a file a page shows that is not there: the built website says it on the
-  page's run, in the sentence every build says (`notThere`, `build-live.js`): `home.emd names gone.png: file not found;
+  page's run, in the sentence every build says (`notThere`, `lib/output-files.js`): `home.emd names gone.png: file not found;
   the page shows it missing`, which names no folder of the computer, and the built page's record holds it (channel 3,
   below; the project manager's call, reply 42-107, question 1: "The main thing is no fragile or local rules."). The
-  site's icon that is not there is said on the site's record in the same words: `site.emd names the icon logo.svg: file
+  site's icon that is not there is said on the site's record in the same form, each build ending it with what it does without it (`iconNotThere`): `site.emd names the icon logo.svg: file
   not found; the top bar shows none`. Before, both were said on the site's record in sentences of their own, which named
   the folder they were looked for in (`… not found under /home/you/site — the emitted page will 404 it`). A file a page
-  shows that would stand outside the built site is still said on the site's record, begun with `page "…"`.
+  shows that would stand outside the built site is still said on the site's record, begun with `page "…"`. A file the
+  site's footer shows that is not there is said on the footer's run, once, as it is read for its first page; no page's
+  record holds it. A name written from `/` adds where it was looked for, as every run adds it to `file not found`.
 - What a live folder's build and a one-file page's build say of the files they hold goes on the build's own record. The
   command prints it with the note of each address it fetched. The page says its run's own messages when it is opened.
 - What a command says of what it wrote ("Wrote …", "Copied …") is its result, on standard output. It is not a message.

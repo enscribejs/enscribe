@@ -28,7 +28,7 @@ import { CliError } from './lib/cli-error.js';
 import { writeFileGuarded, copyFileGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { resolvePageSource, pageReading, menuItems } from './static-website.js';
-import { filesOfReading, fileOfTheSite, checkPlaces, ENSCRIBE_FILE_WORDS, notThere } from './lib/output-files.js';
+import { filesOfReading, fileOfTheSite, checkPlaces, ENSCRIBE_FILE_WORDS, notThere, iconNotThere } from './lib/output-files.js';
 import { renderArticleFile, fromTheProjectTop } from './render-document.js';
 import { landsOutside, placeOf } from './lib/folder-names.js';
 import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
@@ -188,7 +188,8 @@ const isFileOn = (path) => { try { return statSync(path).isFile(); } catch { ret
 
 // The words a build says of a document's files, in one place (plain words; no issue numbers).
 const listFiles = (names) => (names.length === 1 ? `the file it names: ${names[0]}` : `the ${names.length} files it names: ${names.join(', ')}`);
-// A file that is not there is said in the one wording, `file not found` (principles.md; #919): notThere (lib/output-files.js).
+// A file that is not there is said in the one wording, `file not found` (principles.md; #919): a file a page shows by
+// notThere, the site's icon by iconNotThere (lib/output-files.js), a file a page links to by linkNotThere.
 const linkNotThere = (master, name) => `${master} links to ${name}: ${FILE_NOT_FOUND}`;
 
 /**
@@ -299,7 +300,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     const icon = tree.children.find((n) => n?.type === 'enscribeTag' && n.tagname === 'meta')?.kwargs?.icon ?? null;
     if (icon && namesAFile(icon)) {   // one that names no file (a URL, `data:` among them) is written as it is
       const iconFile = fileOfTheSite(icon, 'site', masterDir, masterName);
-      if (iconFile.there !== 'file') say(`${masterName} names the icon ${icon}: ${FILE_NOT_FOUND}; the live folder does not hold it`, 'not-found');
+      if (iconFile.there !== 'file') say(iconNotThere(masterName, icon, 'the live folder does not hold it'), 'not-found');
       else if (iconFile.to === null) say(`${masterName} names the icon ${icon}, which is outside its folder: the live folder does not hold it`, 'outside-folder');
       else plan.push(iconFile);
     }

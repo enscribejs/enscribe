@@ -25,6 +25,12 @@ import { lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
 export const notThere = (master, name) => `${master} names ${name}: ${FILE_NOT_FOUND}${lookedForFromTheTop(name)}; the page shows it missing`;
 
 /**
+ * The same sentence for a website's icon that is not there, on the site's record: `ending` says what the build does
+ * without it (the built site's top bar shows none; the live folder does not hold it).
+ */
+export const iconNotThere = (master, icon, ending) => `${master} names the icon ${icon}: ${FILE_NOT_FOUND}${lookedForFromTheTop(icon)}; ${ending}`;
+
+/**
  * One file an output holds.
  * @typedef {object} OutputFile
  * @property {string} name - the name as the document writes it (for a picture in PDF, the SVG's: `contour.pdf.svg`)

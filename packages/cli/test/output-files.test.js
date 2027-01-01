@@ -289,6 +289,33 @@ kase('a picture a page shows that is not there is said, whatever another page li
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+// The same sentence where a website holds a book, a footer, a name written from `/` and a picture in PDF (the review of
+// site-says-once, hand-over 2): said once on the run that shows it, in each page's record that run writes.
+kase('a book, a footer, a name from / and a PDF: a website says each file that is not there once, on its run', () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<footer src="footer.emd" />\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="deep/page.emd" | Deep>\n<item src="tides.emd" | Tides>\n</nav>\n',
+    'home.emd': 'Words of the home page.\n\n<fig src=/pics/top.png | From the top.>\n\n<fig src=gone.pdf | A picture in PDF.>\n',
+    'deep/page.emd': 'Words of a page one folder down.\n',
+    'footer.emd': 'The footer.\n\n<fig src=badge.png | The badge.>\n',
+    'tides.emd': '<meta book>\n<title | Tides>\n</meta>\n\n<chapter | One>\n\n<fig src=gull.png | A gull.>\n\n<chapter | Two>\n\n<fig src=gull.png | The gull again.>\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const once = (words) => assert.equal((r.err.match(new RegExp(words.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), 'g')) ?? []).length, 1, `said once, "${words}": ${r.err}`);
+    once('tides.emd names gull.png: file not found; the page shows it missing');
+    once('footer.emd names badge.png: file not found; the page shows it missing');
+    once('home.emd names /pics/top.png: file not found (a name that starts with / is looked for in the project\'s folder');
+    once('home.emd names gone.pdf: file not found; the page shows it missing');
+    // Every page of the book holds the book's run in its record, the chapters' own among them.
+    const recordOf = (html) => html.match(/<script data-enscribe-diagnostics>([\s\S]*?)<\/script>/)?.[1] ?? '';
+    const chapters = readdirSync(join(dir, 'out')).filter((f) => f.endsWith('.html'))
+      .map((f) => readFileSync(join(dir, 'out', f), 'utf8')).filter((html) => /A gull\.|The gull again\./.test(html));
+    assert.equal(chapters.length, 2, 'the two chapter pages');
+    for (const html of chapters) assert.match(recordOf(html), /tides\.emd names gull\.png: file not found/, 'each chapter page\'s record holds it');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 kase('a website\'s icon that is not there is said in the sentence every build says (reply 42-107, question 1)', () => {
   const dir = siteOf({
     'site.emd': '<meta type=website icon="logo.svg">\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n</nav>\n',

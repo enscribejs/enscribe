@@ -625,7 +625,8 @@ sites find), and one kind (design-one-site-maker-1.md, step 5). Both sites say i
 command's record of the site on the built site, the main file's run on the live site. Each is said at the item of the
 menu it is about, or at no place. So the built site's terminal and the live page's console show the same sentence with
 the same kind. What a page's assembly says goes on the page's own run, on both sites (`delivery-modes.md`,
-"Diagnostics"); what the site says of a page's name is in "What the site says of a name", above.
+"Diagnostics"), and so does a file a page shows that is not there (the table's last row); what the site says of a
+page's name is in "What the site says of a name", above.
 
 | The fact | The sentence | Its kind | Made by | Said by |
 |---|---|---|---|---|
@@ -639,7 +640,7 @@ the same kind. What a page's assembly says goes on the page's own run, on both s
 | How many pages failed | `2 of 5 pages failed — each ships the failed-page view at its address` | `page:failed` | the website's build | the built site |
 | The site's `assets` is not a folder, or a link to nothing | `assets is not a folder, so it was not copied` | `files:not-copied` | `readSiteAssets` | the built site; the live folder holds no `assets` |
 | The site's icon is not there, or stands outside the site | `site.emd names the icon logo.svg: file not found; the top bar shows none` (not there); `<meta icon="../logo.svg"> would stand outside the built site: …` (outside) | `files:not-found`, `files:outside-folder` | the website's build | the built site, on the site's record; the live folder's build says the same fact with its own ending, `… file not found; the live folder does not hold it` |
-| A file a page shows is not there, or stands outside the site | `home.emd names gone.png: file not found; the page shows it missing`, on the page's run, as every build says it (not there); `page "home" names ../gone.png, which would stand outside the built site: it is not copied` (outside) | `files:not-found`, `files:outside-folder` | the website's build | the built site, on the page's run, which the built page's record holds (the outside case on the site's record); the live folder's build, in the same words |
+| A file a page shows is not there, or stands outside the site | `home.emd names gone.png: file not found; the page shows it missing`, on the page's run, as every build says it (not there); `page "home" names ../gone.png, which would stand outside the built site: it is not copied` (outside) | `files:not-found`, `files:outside-folder` | the website's build | the built site, on the page's run, which the built page's record holds (the outside case on the site's record; a footer's, on the footer's run); the live folder's build, in its own words (`the page home.emd names …`) |
 
 The footer not shown has its sentence in the footer's line, above, and a link by a page's name and a link to a page not
 built have theirs in "The internal link layer". A fault of the code in the browser is said to the console where it

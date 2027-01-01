@@ -615,10 +615,10 @@ content (`principles.md`, "Always both channels"), so the page owes a page warni
 content are renamed to `<article-title>` and `<article-subtitle>` in place
 (the nodes stay inside `<meta>`).
 
-**Title-after-pipe:** If a bare `<article | Title Text>` tag appears at root
-level, its pipe content becomes `<article-title>` inside `<meta>`. If `<meta>`
-already has a `<title>` or `<article-title>`, that value wins and a warning
-is emitted; the pipe-supplied title is discarded.
+**No title after `<article>`'s bar:** `<article | Title Text>` gives no title (Ariel, 31 December 2026; `article.md`).
+Like every `<article>` and `<book>` an author writes, it is shown as typed where it stands, and the run says that a
+document's kind is its `<meta>`'s (`meta:kind-outside`). Before, its pipe content became `<article-title>`, and the tab
+showed the file's name (#1136).
 
 **Where a title is written.** "Title goes in `<meta>` and should be able to have whatever characters you want
 in it, math, etc." (Ariel, 31 December; reply 36-9; `principles.md`, principle 10). A title in `<meta>` holds
@@ -637,12 +637,14 @@ that evening (Ariel, 31 December, 18:44 to 18:47; reply 36-13; `title.md`, "Sema
   The code already reads it so: such a chapter's tab shows its file's name.
 - The `title="…"` setting on `<meta>` goes (Ariel, 31 December: "Yes"; reply 36-10).
 
-*Not yet* (session 42 builds these):
-- A `<title>` at a file's top level, outside its `<meta>`, becomes the file's title, with no warning.
-- `<article | …>` gives the title ("Title-after-pipe", above); its tab shows the file's name (#1136).
-- `<meta book>` does not set the kind: the document is read as an article, and its `<chapter>` is an unknown tag.
-- A second `<title>` in the title block is shown under the first, as a second heading, with a run warning.
-- `<meta title="…">` is accepted, and gives the page its title.
+The reading does so (`title.md`, "A title is written in one place"): a `<title>` outside `<meta>` and every `<article>`
+or `<book>` an author writes are shown as typed, and the run says so; `<meta book>` sets the kind.
+
+*Not yet:*
+- `<meta title="…">` is accepted, and gives the page its title, until the vocabulary's field for retired spellings takes
+  it.
+- A second `<title>` in the title block is shown under the first, as a second heading, with a run warning (whether the
+  ruling on two places covers it is Ariel's to say; `title.md`).
 
 **Region classification:** Each root child is assigned to one of four buckets:
 
@@ -2970,7 +2972,9 @@ it draws its page warning and says nothing, as every handler does.
 |-------|------|------|
 | `unknown tag <x>` | `enscribe:unknown-tag` | A tag is not in the vocabulary (at the tag) |
 | `handler error [<x>]: …` | `enscribe:handler-error` | A handler threw an exception (at the tag) |
-| `[<article>] both meta <title> and pipe-supplied title found; meta wins` | `article-structuring:title-precedence` | Both a `<meta>` title and a title after `<article \|` (at the `<article>` tag) |
+| `a <title> outside <meta> is no title, so it is shown as typed. Write the title inside <meta>.` | `meta:title-outside` | A `<title>` at a file's top level outside its `<meta>` (at the tag; `title.md`, "A title is written in one place") |
+| `<article> is no tag to write: a document's kind is its <meta>'s, as <meta article>, so the tag is shown as typed.` (or `<book>`, `<meta book>`) | `meta:kind-outside` | An `<article>` or a `<book>` an author writes, however it is written, at the top of a file or in the words of one written there (elsewhere the reader says it, `enscribe:not-read`; in a box it is not said, #958) (at the tag; `article.md`, "An `<article>` the author writes") |
+| `this part's title is "One", from its entry, so the title its own file gives is shown as typed. …` | `assembly:second-title` | A part titled by its entry and by its own file's `<meta>` (at the file's `<meta>`) |
 | `document type "…" is not handled by enscribeArticleStructuring; skipping structural wrapping` | `article-structuring:doc-type-skipped` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3; at the `<meta>`) |
 
 ### 11.2 Page warnings currently emitted

@@ -22,6 +22,7 @@
 // their <p> kept. The hast converter here consumes that content as-is — it does
 // NOT re-decide the unwrap (doing so would undo the flow wrap).
 
+import { isShownAsTyped } from '../core/as-typed.js';
 import { mapAttributes } from '../core/map-attributes.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { htmlEmit, aggregateHtmlProps } from './lib/html-emit.js';
@@ -113,6 +114,9 @@ export function createEnscribeTagHandler(opts = {}) {
     // Pre-dispatch: internal nodes created by structural plugins (no vocab entry).
     const internalFn = INTERNAL_REGISTRY.get(node.tagname);
     if (internalFn) return internalFn(state, node);
+    // A tag with no meaning where it stands, marked and said by the step that found it (core/as-typed.js): written as
+    // typed, as a tag the vocabulary does not hold is.
+    if (isShownAsTyped(node)) return makeUnknownElement(state, node);
 
     // Direct vocabulary lookup: by this point in the pipeline, the
     // normalize-to-canonical gate has rewritten every sigil tagname to its

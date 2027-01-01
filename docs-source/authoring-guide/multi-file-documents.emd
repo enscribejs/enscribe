@@ -94,8 +94,11 @@ cannot do.)>
 
 All three behave identically. The entry opens the element, splices the child as its
 initial content, and <b | stays open> — so anything you type after it, up to the next
-peer, belongs to it, by the pasted-in-place rule above. The pipe title overrides the
-child file's own title; drop the pipe and the child's <`<title>`> is used instead.
+peer, belongs to it, by the pasted-in-place rule above. Give a chapter its title in
+one place: after the entry's bar, or in a <`<title>`> inside the child file's
+<`<meta>`>. With both, the entry's title stands, and the child's is shown as typed at
+the top of the chapter, so that you see it, and the run says so. A <`<title>`> at the
+top of the child file, outside its <`<meta>`>, is no title: it is shown as typed too.
 When neither gives a title, the chapter has none, like a chapter written in the book
 with no title: where the book numbers its chapters, its number stands alone.
 

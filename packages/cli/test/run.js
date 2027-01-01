@@ -117,6 +117,7 @@ import { run_tests as runEditableWebsiteTests } from './editable-website.test.js
 import { run_tests as runEditorColoursTests } from './editor-colours.test.js';
 import { run_tests as runCodeBoxColoursTests } from './code-box-colours.test.js';
 import { run_tests as runHeadingLinksTests } from './heading-links.test.js';
+import { run_tests as runHeadingSizesTests } from './heading-sizes.test.js';
 import { run_tests as runXrefNameTests } from './xref-name.test.js';
 
 // ENSCRIBE_STACK=1 makes every failure print its stack (#918): a developer's own setting would change what the
@@ -176,6 +177,7 @@ try {
   await runEditorColoursTests(); // #815: in the editor, the source is coloured by the parse's parts (Tier 2)
   await runCodeBoxColoursTests(); // #17: an Enscribe example on a page takes the editor's colours; exports unchanged (Tier 2)
   await runHeadingLinksTests(); // #643: a heading's address and its sign — in no source and no export; hover, keyboard, phone, paper
+  await runHeadingSizesTests(); // #1109: on a phone every heading is smaller by one rule, each level a step above the next (Tier 2)
   await runWebsiteXrefTests(); // #320: static ≡ live website parity (real mountLiveWebsite, all 4 directions)
   await runLiveFolderReadsTests(); // #633: a live folder holds every file its live page reads
   await runFilesTravelTests(); // #626: what travels with a document — the live folder, the one-file page, the run's words

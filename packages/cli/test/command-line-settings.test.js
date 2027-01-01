@@ -1,0 +1,115 @@
+// The command line's settings (notes/specs/master-document.md, "The command line's settings"; reply 39-112, S2 and S3;
+// reply 39-119): every document setting can be given for one build as `--name=value`, with the same name, values and
+// meaning as in `<config>`, and it wins over every file.
+//
+//   (1) On a page: `--number-sections=true` numbers the sections, over the document's own `-number-sections`.
+//   (2) Its value is checked as a file's is: a word the setting does not take is said, and not used.
+//   (3) A setting's name with no `=`, and `--theme tufte` written with a space, are said, and not used; the word after a
+//       spaced `--theme` is not read as the input.
+//   (4) `--theme=tufte`, `--note-position=margin` and `--strict-mode=sigil` reach the page as the file's would.
+//   (5) A book built as pages and a website: the setting reaches every page, over each page's own and its website's.
+//   (6) A live folder does not carry them: the build says so.
+//
+// Every input below was written for this test.
+
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { run } from '../src/cli.js';
+
+function invoke(argv) {
+  const out = []; const err = [];
+  const code = run(argv, { stdout: { write: (s) => out.push(s) }, stderr: { write: (s) => err.push(s) } });
+  return { code, out: out.join(''), said: err.join('') };
+}
+function write(files) {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-command-settings-'));
+  for (const [name, text] of Object.entries(files)) { mkdirSync(dirname(join(dir, name)), { recursive: true }); writeFileSync(join(dir, name), text); }
+  return dir;
+}
+const numbers = (html) => [...html.matchAll(/<section-number>([^<]*)<\/section-number>/g)].map((m) => m[1]);
+const ARTICLE = (config = '') => `<meta type=article>\n<title | Reeds>\n</meta>\n\n${config}<# Where they grow #>\n\nA *plain* word.<note | A note.>\n\n<# How tall #>\n\nWords.\n`;
+
+export async function run_tests() {
+  // (1) and (2)
+  {
+    const dir = write({ 'a.emd': ARTICLE('<config -number-sections />\n\n') });
+    const page = invoke(['render', join(dir, 'a.emd'), '--number-sections=true']);
+    assert.equal(page.code, 0, page.said);
+    assert.deepEqual(numbers(page.out), ['1', '2'], 'the command line\'s setting wins over the document\'s own');
+    const wrong = invoke(['render', join(dir, 'a.emd'), '--number-sections=yes']);
+    assert.equal(wrong.code, 0, 'a wrong value does not stop the build');
+    assert.deepEqual(numbers(wrong.out), [], 'a wrong value sets nothing: the document\'s own stands');
+    assert.match(wrong.said, /number-sections/, `the wrong value is said: ${wrong.said}`);
+    console.log('PASS: command-line-settings — a setting on the command line wins over the file; a wrong value is said, and not used');
+  }
+
+  // (3)
+  {
+    const dir = write({ 'a.emd': ARTICLE() });
+    const bare = invoke(['render', join(dir, 'a.emd'), '--number-sections']);
+    assert.equal(bare.code, 0, bare.said);
+    assert.deepEqual(numbers(bare.out), [], 'a setting\'s name with no value sets nothing');
+    assert.match(bare.said, /--number-sections=true/, `the run names the form to write: ${bare.said}`);
+    const spaced = invoke(['render', join(dir, 'a.emd'), '--theme', 'tufte']);
+    assert.equal(spaced.code, 0, `the word after a spaced --theme is not read as the input: ${spaced.said}`);
+    assert.ok(!spaced.out.includes('Tufte'), 'the theme is not applied');
+    assert.match(spaced.said, /--theme=tufte/, `the run names the form to write: ${spaced.said}`);
+    console.log('PASS: command-line-settings — a bare or spaced setting is said, and not used');
+  }
+
+  // (4)
+  {
+    const dir = write({ 'a.emd': ARTICLE() });
+    const themed = invoke(['render', join(dir, 'a.emd'), '--theme=tufte']);
+    assert.ok(themed.out.includes('Tufte'), 'the theme is applied');
+    const margin = invoke(['render', join(dir, 'a.emd'), '--note-position=margin']);
+    assert.ok(margin.out.includes('<sidenote>'), 'the notes go to the margin');
+    const strict = invoke(['render', join(dir, 'a.emd'), '--strict-mode=sigil']);
+    assert.ok(/\*plain\*/.test(strict.out) && !/<i>plain<\/i>/.test(strict.out), 'the page is read with no Markdown');
+    console.log('PASS: command-line-settings — the theme, the notes\' place and the strict mode reach the page');
+  }
+
+  // (5)
+  {
+    const dir = write({
+      'book.emd': '<meta type=book>\n<title | A book>\n</meta>\n\n<config -number-sections />\n\n<chapter src=one.emd />\n\n<chapter src=two.emd />\n',
+      'one.emd': '<# A part #>\n\nWords of the first chapter.\n',
+      'two.emd': '<# Another part #>\n\nWords of the second chapter.\n',
+    });
+    const out = join(dir, 'out');
+    const built = invoke(['build', join(dir, 'book.emd'), '-o', out, '--number-sections=true', '--theme=tufte']);
+    assert.equal(built.code, 0, built.said);
+    const chapters = readdirSync(out).filter((n) => n.endsWith('.html') && n !== 'index.html');   // the cover holds no section
+    assert.equal(chapters.length, 2, `the book's two chapter pages: ${chapters.join(', ')}`);
+    for (const name of chapters) {
+      const html = readFileSync(join(out, name), 'utf8');
+      assert.ok(numbers(html).length > 0, `${name}: the chapter's sections are numbered, over the book's own setting`);
+      assert.ok(html.includes('Tufte'), `${name}: the chapter's page has the theme`);
+    }
+    const site = write({
+      'index.emd': '<meta type=website>\n<title | A site>\n</meta>\n\n<config -number-sections />\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="own.emd" | Own>\n</nav>\n',
+      'home.emd': ARTICLE(),
+      'own.emd': ARTICLE('<config -number-sections />\n\n').replace('<meta type=article>', '<meta type=article slug=own>'),
+    });
+    const siteOut = join(site, 'out');
+    const sb = invoke(['build', join(site, 'index.emd'), '-o', siteOut, '--number-sections=true', '--theme-variant=dark']);
+    assert.equal(sb.code, 0, sb.said);
+    for (const name of ['index.html', 'own.html']) {
+      const html = readFileSync(join(siteOut, name), 'utf8');
+      assert.deepEqual(numbers(html), ['1', '2'], `${name}: the command line wins over the page's and the website's`);
+      assert.ok(/<html[^>]*data-theme-variant="dark"/.test(html), `${name}: the command line's light or dark`);
+    }
+    console.log('PASS: command-line-settings — a book built as pages and a website: the setting reaches every page');
+  }
+
+  // (6)
+  {
+    const dir = write({ 'a.emd': ARTICLE() });
+    const live = invoke(['build', join(dir, 'a.emd'), '--live', '-o', join(dir, 'live'), '--number-sections=true']);
+    assert.equal(live.code, 0, live.said);
+    assert.match(live.said, /live folder/, `the build says the setting does not reach the live folder: ${live.said}`);
+    console.log('PASS: command-line-settings — a live folder does not carry the command line\'s settings, and the build says so');
+  }
+}

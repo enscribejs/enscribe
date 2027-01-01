@@ -565,7 +565,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
 
   // 2. PHASE 1's READS, then the NAMES (website.md, "Page identity"): every page is read once with no site data
   //    (readSitePage), then named from its run by the one namer both sites ask (settlePageNames, in readSitePages): its
-  //    `<meta slug>`, else its title, else its label in the menu, else its file's name, the name `not-found` the site's own.
+  //    `<meta slug>`, else its title, else its label in the menu, else its file's name.
   //    A page's name is its identity: the nav model takes it (the chrome and every link key use it; the page's place is
   //    its file's, pagePlace), and slug → {title, isDerived, src}. A name another page has already never stops the build:
   //    one from a title or a label takes `-2`, a `<meta slug>` is never changed (its links are ambiguous), and the namer
@@ -574,10 +574,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const failedPages = [];              // #405: [{ slug, title, reason, at }] — each ships an error page at its place
   const pageInfo = new Map();          // slug → { title, isDerived, src }
   const failedPageInfo = new Map();    // slug → { title }: a page that is not read, which a link by its name leads to
-  // Each page read and named, and its place (readSitePages, shared with pageAddresses, #829). #1124: `not-found` is the
-  // site's "page not found" view's name, on both sites, so a page titled "Not Found" is named `not-found-2` (website.md,
-  // "The name `not-found` is the site's"). What a page's first read says is said under its name, once the pages are
-  // named (`readBefore`, below).
+  // Each page read and named, and its place (readSitePages, shared with pageAddresses, #829). What a page's first read
+  // says is said under its name, once the pages are named (`readBefore`, below).
   const readBefore = new Map();        // a page's menu entry → what its first read said, or how it failed
   const site = readSitePages(entries, masterDir, (data) => {
     const said = [];

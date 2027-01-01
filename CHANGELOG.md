@@ -326,6 +326,12 @@ It needs Node.js 22.12 or later, and Pandoc 3.10 or later to import and export.
   box holds a box of its name, a `<dd>` holds a `<dl>`, an `<aside>` an `<aside>`, and a closing tag indented as its
   opening tag is its own; before, the first closing tag of the name closed the outer one. A box shows its own closing
   tag in a fenced code block, and a box left open in a quotation or a list item ends with it.
+- In a line of text, a tag written with its opening and closing tags pairs with its own closing tag too:
+  `<b>a <b>b</b> c</b>` is a bold inside a bold, and `` <b>see `</b>` here</b> `` is bold around a piece of code, since a
+  closing tag written in backticks is words. Before, the first closing tag of the name closed the outer tag. A line of
+  text, the words of a paragraph, a heading or a table cell, reads only what a line holds: a `<title>`, `<config>` or
+  `<meta>` in a sentence or a table cell, and a section tag or a heading sign in a sentence, are shown as typed, with a
+  warning. Before, a `<title>` in a sentence showed on no page, and a `<config>` in a sentence was used.
 - A tag whose opening ends a line in the middle of a sentence ends at its closing tag in the same paragraph, as
   `<em>` and then `important</em>` on the next line do. So `<cite @smith2020>` at the end of a line, with a `</cite>`
   later in its paragraph, holds the words between them. Before, such a tag ended with its line, and `<em>` came out
@@ -563,6 +569,7 @@ a new warning, or after which a script that calls the package must change.
 | The first note in `<minipage #mp:начало>` had the id `mp-note-1`; `#mp:x` and `#mp-x` gave their notes the same ids | Ids inside a box keep its id's letters: `mp-начало-note-1`. The later of two such boxes gets `-2`: `mp-x-2-note-1`. | Change links that point into such a box. |
 | A `<title>` inside a `<theorem>` | The `<title>` is not read: it is shown as typed in the statement, and the run says that a `<title>` stands only in a tag that holds it. | Write the name as `name="…"` or as a `<name>` child. |
 | An `<aside>` holding an `<aside>`, a `<dd>` holding a `<dl>`: the first closing tag of the name closed the outer one. A tag written where its place does not hold it (a `<config>` or `<library>` in a box, a heading in a note, a link in a link, a note in a note, a `<dt>` outside a `<dl>`) was read and then marked, moved or dropped; a closing tag with no opening tag went through as HTML | Tags written over lines pair in order. A tag its place does not hold is shown as typed, with a warning that names the place and where the tag stands; a closing tag with no opening tag is shown as typed, with a warning. | Move the tag where its warning says it stands. For a note inside a note, give that note a label and write `<xref @label>`. |
+| In a line, `<b>a <b>b</b> c</b>`: the first closing tag of the name closed the outer tag. A `<title>`, `<config>` or `<meta>` in a sentence or a table cell was read, and a section tag in a sentence was marked | A tag in a line pairs with its own closing tag, and a closing tag in backticks is words. A tag that a line of text does not hold is shown as typed, with a warning. | Write the tag on a line of its own, or where its warning says it stands. |
 | **Lists and code** | | |
 | `` <` python \| x = 1 `> `` showed `x = 1` as Python | With a space after the back-tick, everything up to the closer is code: `python \| x = 1`. | Write the language right after the back-tick: `` <`python \| x = 1 `> ``. |
 | `<code \| a\\b>` showed `a\b` | A backslash in `<code>` and the other tags that keep their words as typed is a plain backslash: `a\\b`. | Write one backslash. |

@@ -84,3 +84,5 @@ The box goes on after the code.
 </aside>
 
 A closing tag with no opening tag is shown as typed: words </b> more.
+
+In a line too: <u>outer <u>inner</u> rest</u>, and <b>see `</b>` here</b>.

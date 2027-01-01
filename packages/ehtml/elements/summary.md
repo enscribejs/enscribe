@@ -45,8 +45,8 @@ shorthand_examples:
       </details>
     ehtml: '<details><summary>Click to reveal the <em>hidden</em> details</summary><p>The hidden details.</p></details>'
     notes: |
-      Inline markup in a summary. The recursive-content pass parses
-      the pipe content normally.
+      Inline markup in a summary. The one reading of the file reads
+      the pipe content where the tag stands, as any words.
 interpreter_strategy: schema
 ---
 

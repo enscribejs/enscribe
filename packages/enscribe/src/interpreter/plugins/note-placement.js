@@ -455,10 +455,10 @@ export function enscribeNotePlacement() {
           back.content.unshift(noteList);
         } else {
           // #406: findOrCreateBackMatter returns null when the tree has neither an
-          // <article> nor a <book> root — the three rootless shapes the investigation
-          // confirmed: a website master rendered directly, a standalone
-          // <meta type=book-part> chapter, and a root-level <book-part> in an untyped
-          // document. Never lose the note bodies: IMPROVISE a home at the document's
+          // <article> nor a <book> root — the rootless shapes the investigation
+          // confirmed: a website master rendered directly, and a root-level <book-part>
+          // in an untyped document (a standalone <meta type=book-part> chapter was a third
+          // until a part's file said no kind, meta.md). Never lose the note bodies: IMPROVISE a home at the document's
           // end — the SAME __note-list the normal path emits (heading + items, no
           // parallel variant), placed as the last root element. (Ariel #406: "End of
           // the document is correct for all cases.")

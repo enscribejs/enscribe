@@ -33,9 +33,9 @@ import { dirOf } from '@enscribejs/enscribe/core/paths';
 import { writeFileGuarded, copyFileGuarded, copyFolderGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { placeOf } from './lib/folder-names.js';
 import { fileAt, requireFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
-import { buildLiveFolder, buildSingleFile, readLiveDocument, withPictures, copyShellAssets, singleFileWords, liveFolderWords, notThere } from './build-live.js';
+import { buildLiveFolder, buildSingleFile, readLiveDocument, withPictures, copyShellAssets, singleFileWords, liveFolderWords } from './build-live.js';
 import { buildStaticWebsite, EDITOR_FILES } from './static-website.js';
-import { checkPlaces, filesOfTheAssetsFolder, ENSCRIBE_FILE_WORDS } from './lib/output-files.js';
+import { checkPlaces, filesOfTheAssetsFolder, ENSCRIBE_FILE_WORDS, notThere } from './lib/output-files.js';
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
@@ -1260,7 +1260,7 @@ function doBuild(opts, diag) {
     if (isWebsite) {
       // #402: the website builder reports each page's diagnostics through the seam as it
       // renders (channel 1 per page) and injects each page's own recap script (channel 3);
-      // its warnings[] account (assembler/nav-level, site-scoped) keeps its console print.
+      // what it says of the whole site is on the site's record, which the command prints once the site is written.
       // #761: the site's read step is its whole build. It writes nothing: the builder's reports are held, and said
       // through the command's seam once the last read is done, which is the second when a page names a file on the
       // web (readFetching: fetched once for every page).
@@ -1285,15 +1285,13 @@ function doBuild(opts, diag) {
         return { ...built, held, given };
       };
       return thenOrNow(readFetching(readSite, { filesOf: (r) => r.held.files }), (built) => {
-        const { pages, files, editable, assets, own, siteAssets, warnings, site, held, given, record } = built;
+        const { pages, files, editable, assets, own, siteAssets, site, held, given, record } = built;
         // The builder gives each page's run the page's path on the computer (joined to masterDir), so a file a page
         // reads from `/` is named from the site's folder spelled the same way (#1061; delivery-modes.md, "A message
         // names its own file"): one file a page reads from `/` and another from its folder has one name.
         held.replay(diag, masterDir);
-        // The builder says on the site's record itself the footer not shown (makeFooter) and what it says of a page's name
-        // (settlePageNames), and hands its other sentences over as `warnings` (static-website.js); each is one message of
-        // the site's build, on the same record.
-        for (const w of warnings) record.message(w, undefined, 'website:build');
+        // The builder says on the site's record itself what it says of the whole site, each fact with its kind, as the live
+        // site says it (website.md, "What a site says of itself").
         const result = (copies) => ({ mode: 'website', pages, files, editable, assets, own, siteAssets, copies, record });
         // A copy carries each picture it shows by a web address (#1050): fetched once for every copy; each copy's shell
         // is written again with its own (withPictures), and no copy is made again. Each address is noted once, on the
@@ -1424,11 +1422,13 @@ function doBuild(opts, diag) {
 // run on one file; #576), to the post-pipeline tree (enscribeToJats consumes the tree, not HTML).
 // Returns the tree, the run's file (its messages go to the seam after the export; delivery-modes.md
 // §Diagnostics, "The JATS export") and the input dir (external asset srcs resolve against it,
-// exactly as the pipeline's assetsDir does).
+// exactly as the pipeline's assetsDir does). The one step the page has and the archive has not is left out: in a note
+// style the page makes each citation a note, and JATS keeps it in the text, where the author wrote it (#1079;
+// pipeline.md, "The JATS branch").
 function readForExport(opts, given = null) {
   const src = readInput(opts.input);
   const inputDir = dirname(resolve(opts.input));
-  const { tree, file } = runArticleFile({ value: src, path: opts.input, ...(given ? { data: givenData(given) } : {}) }, { assetsDir: inputDir });
+  const { tree, file } = runArticleFile({ value: src, path: opts.input, ...(given ? { data: givenData(given) } : {}) }, { assetsDir: inputDir, citationNotes: false });
   // What the exporter cannot export (a website, #246; a root that is none of article, book, book part,
   // #496) is refused in one line, by the exporter's own statement of it, before anything is written;
   // the run's messages are not reported (pipeline.md, Stage 4′, "the root").

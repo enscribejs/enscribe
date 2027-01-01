@@ -13,7 +13,8 @@
 //     for slice 5a (the snapshot pins regression; DTD validation
 //     pins correctness when the toolchain has it).
 
-import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, unlinkSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { strict as assert } from 'node:assert';
@@ -682,6 +683,45 @@ function validateWithXmllint(fixtureName, jatsXml) {
 
   // Phase 5 slice 5d: DTD validation against bundled JATS 1.3 DTD.
   validateWithXmllint('doc43', jats);
+}
+
+// ─── #1079: in a note style, JATS keeps each citation in the text ─────────────
+//
+// The page of a note style makes each citation in the text a note of its own (cite.md, "A note style"). JATS does not:
+// the archive keeps the citation where the author wrote it, an <xref ref-type="bibr"> in the sentence, with the space
+// before it and the punctuation after it as written, and a JATS reader with the style makes the notes (reply 29-169:
+// "LaTeX mixes semantics and typesetting. Enscribe does not."). The author's own note stays a <fn>, its citation in it.
+// A narrative citation is one link, as any citation. The inputs, the CSL style too, are written here.
+
+{
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-jats-note-style-'));
+  writeFileSync(join(dir, 'kilns.csl'), `<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" class="note" version="1.0">
+  <info><title>Kilns notes</title><id>http://example.org/styles/kilns-note</id><category citation-format="note"/><updated>2027-01-01T00:00:00+00:00</updated></info>
+  <macro name="author"><names variable="author"><name initialize-with=". " delimiter=", "/></names></macro>
+  <citation><layout suffix="." delimiter="; "><group delimiter=", "><text macro="author"/><text variable="title" font-style="italic"/><text variable="locator"/></group></layout></citation>
+  <bibliography><layout suffix="."><group delimiter=". "><text macro="author"/><text variable="title" font-style="italic"/><text variable="publisher"/><date variable="issued"><date-part name="year"/></date></group></layout></bibliography>
+</style>`);
+  const path = join(dir, 'kilns.emd');
+  writeFileSync(path, '<meta type=article>\n<title | Kilns>\n</meta>\n\n<config citation-style=kilns.csl />\n\n'
+    + 'The kiln was fired twice <cite @potter1998>. A note of mine.<note | My own note, which cites a page <cite @potter1998, p. 40>.> '
+    + '<cite @ward2010 style=narrative> says that the kiln must cool slowly.\n\n<bibliography />\n\n<data>\n<library bibtex>\n'
+    + '@book{potter1998, author = {Potter, Ann}, title = {Glazes}, publisher = {Clay Press}, year = {1998}}\n'
+    + '@book{ward2010, author = {Ward, Ben}, title = {Fire and Clay}, publisher = {Kiln Books}, year = {2010}}\n'
+    + '</library>\n</data>\n');
+  const jats = exportByCommand(path);
+  check('#1079: in a note style JATS keeps a citation in the text, with the space before it and the full stop after it as written',
+    /fired twice <xref ref-type="bibr" rid="ref-potter1998">potter1998<\/xref>\. A note of mine\./.test(jats));
+  check('#1079: in a note style JATS holds one <fn>, the author\'s own note, and its citation stays in it',
+    (jats.match(/<fn[ >]/g) ?? []).length === 1 && /<fn[ >][\s\S]*which cites a page <xref ref-type="bibr" rid="ref-potter1998">[\s\S]*<\/fn>/.test(jats));
+  check('#1079: in a note style JATS writes a narrative citation as one link, in the sentence',
+    (jats.match(/rid="ref-ward2010"/g) ?? []).length === 1 && /<xref ref-type="bibr" rid="ref-ward2010">ward2010<\/xref> says that the kiln/.test(jats));
+  validateWithXmllint('note-style-citations', jats);
+  // The page of the same file makes the citation a note: its mark stands after the full stop.
+  let html = '';
+  const code = run(['render', path, '--quiet'], { stdout: { write: (s) => { html += s; } }, stderr: { write: () => {} } });
+  check('#1079: the page of the same file makes the citation a note, its mark after the full stop',
+    code === 0 && /fired twice\.<sup/.test(html.replace(/<a [^>]*>(<sup)/g, '$1')));
 }
 
 // ─── Integration: doc-44 alpha cross-feature stress monograph (Phase 6) ───

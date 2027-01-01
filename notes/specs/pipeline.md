@@ -90,6 +90,16 @@ re-imports the structural plugins from `enscribe/interpreter` to
 build the post-stage-3 tree; HTML rendering stays in
 `enscribe/interpreter`.
 
+**The JATS branch leaves out one step of Stage 3: a note style's citation notes (#1079).** In a note style the page
+makes each citation in the text a note of its own (step 5.9, `enscribeCitationNotes`; `cite.md`, "A note style"). JATS
+keeps the citation in the text, where the author wrote it: an `<xref ref-type="bibr">` in the sentence, with the space
+before it and the punctuation after it as written, and a JATS reader that knows the style makes the notes. Ariel
+(reply 29-169): "LaTeX mixes semantics and typesetting. Enscribe does not." So the JATS export builds its pipeline with
+`citationNotes: false`, and the step is not registered; the step itself checks nothing. It cannot wait for Stage 4,
+where the page and JATS part: the notes it makes are numbered with the author's (steps 6+7), citeproc words each
+citation by its note's number (step 10), and the notes are placed (step 11), all in Stage 3. A step after the branch
+would do those three again for the page.
+
 **Stage 5′ (JATS): metadata defaults.** The JATS branch supplies fields the
 enscribe document may leave blank, so the output stays DTD-valid. JATS requires
 `<article-title>`; when the document has no `<meta>` title (a valid authoring
@@ -109,18 +119,11 @@ DTD validation (#136). The book (BITS) branch needs no equivalent: BITS makes
 `<meta type=book>`, so its metadata region is never absent the way an article's
 can be.
 
-**Stage 4′ (JATS): the root.** The exporter writes one of three roots, by the root
+**Stage 4′ (JATS): the root.** The exporter writes one of two roots, by the root
 the structural plugins made: an `<article>` → JATS 1.3 `<article>`; a `<book>` →
-BITS 2.0 `<book>`; a `<book-part>` (a chapter kept as its own file, `<meta
-type=book-part>`, #496) → BITS 2.0's root for a part exchanged alone,
-`<book-part-wrapper>` (`BITS-book-part-wrap2.ent`: `(collection-meta*, book-meta,
-<a book part>)`). Its required `<book-meta>` is written empty: a chapter file holds
-none of the book's metadata, and every child of `<book-meta>` is optional. The part
-follows as the book path writes it (`<book-part>`, or `<preface>` / `<foreword>` /
-`<dedication>` for a front-matter part), so its title and text are exported as in a
-book. Note placement puts such a file's notes at the document's end, beside the part
-(#406); for a part exchanged alone that end is the part's own `<back>`, where they
-are written. Every root declares the one namespace the output uses besides the predefined
+BITS 2.0 `<book>`. (A chapter kept as its own file was a third, BITS 2.0's
+`<book-part-wrapper>`, #496. It says no kind now, and built alone it is an article:
+`meta.md`; Ariel, 1 January 2027, X9.) Every root declares the one namespace the output uses besides the predefined
 `xml:` — `xmlns:xlink="http://www.w3.org/1999/xlink"` — so the file is
 namespace-well-formed without its DTD (#496 GAP-J2). What the exporter cannot export it refuses, in one function
 (`jatsRefusal`) the command line and the library both read: a website (no JATS
@@ -243,15 +246,18 @@ table data).
 
 For a named tag with pipe content whose handler is the **default** (prose tags
 like `<aside>` / `<note>`), `contentHandler` is `'default'` and `isOpaqueContent`
-is `false` — the content is a raw string to be re-parsed. A named tag with a
+is `false`, and its words are read in this stage, the one reading of the file:
+`content` is the children that reading made, and `contentRead` says so
+(`recursive-content-spec.md`, "A tag's words are read once"). A named tag with a
 **DSL / table handler** (`<math | …>`, `<csv | …>`, `<table … | …>`) instead
 carries that handler (`'math'` / `'csv'` / `'table'`) with `isOpaqueContent: true`:
 its pipe body is opaque source / data owned by the handler, not generic prose. (A
 table's cells are still text-bearing and can carry parsed inline markup — see
 `recursive-content-spec.md`.)
 
-**What Stage 1 does not do:** Named-tag content is left as a raw string in
-this stage. Stage 2 re-parses it into a structured mdast subtree.
+**What Stage 1 does not do:** a setting that is content (`caption="…"`) is a
+setting's value here, a string; Stage 2 reads it. So is a tag's words that a
+program built as a string (an importer).
 
 ---
 
@@ -260,16 +266,19 @@ this stage. Stage 2 re-parses it into a structured mdast subtree.
 **Plugin:** `remarkRecursiveContent`
 **Source:** `packages/enscribe/src/parser/recursive-content.js`
 
-**Input:** mdast tree with `enscribeTag` nodes having string `content` fields.
+**Input:** mdast tree whose prose `enscribeTag` nodes hold the children the
+one reading made of their words (`contentRead`), and a few strings: a setting
+that is content, the leading child of a body kept as written, a program's string.
 
 **Output:** mdast tree with `enscribeTag` nodes having `content: Node[]`
 (parsed mdast arrays). Opaque-content nodes are unchanged.
 
-**What it does:** For each `enscribeTag` node with `contentHandler === 'default'`,
-the raw `content` string is fed through an inner processor (`remarkParse +
-enscribeParser()`) and the resulting mdast is stored back onto the node. After
-this step, `node.content` is a proper array of mdast nodes (possibly containing
-nested `enscribeTag` nodes).
+**What it does:** For each tag whose words were read, it applies the paragraph
+rule below and reads in turn the tags inside whose words are still a string. A
+string is fed through an inner processor (`remarkParse + enscribeParser()`) and
+the resulting mdast is stored back onto the node. After this step,
+`node.content` is a proper array of mdast nodes (possibly containing nested
+`enscribeTag` nodes).
 
 **Inner processor:** Created by `enscribeInterpreter` and passed as the
 `{ processor }` option. It runs the same parser plugins as the outer
@@ -298,13 +307,12 @@ the interpreter consumer is `notes/specs/interpreter.md` §6.2.
 > single-paragraph `<abstract>` renders wrapped). The flow goldens were
 > re-baselined to the wrapped render when the gate landed.
 
-**Depth limit:** Maximum recursion depth is 10. Nodes that would exceed this
-are converted to `enscribeParseError` nodes with `subtype: 'max-recursion-depth'`.
+**No depth limit.** A tag's words written in the file are read in the one
+reading (`recursive-content-spec.md`, "A tag's words are read once"); the limit
+of ten, and its `max-recursion-depth` error node, are gone with one-reading (B).
 
-**Parser-stage error nodes.** Max-recursion-depth is one source of
-`enscribeParseError`; the parser also produces `enscribeParseError` for
-unknown escape sequences and for empty / unterminated `^{}` and `_{}`
-shortcuts, and produces `enscribeTagError` for unterminated long-form
+**Parser-stage error nodes.** The parser produces `enscribeParseError` for
+empty / unterminated `^{}` and `_{}` shortcuts, and produces `enscribeTagError` for unterminated long-form
 constructs and for long-form openings the grammar rejects. Those nodes
 are rendered as page warnings by the interpreter's compile-step
 handlers (`notes/specs/interpreter.md` §11.5), honoring the
@@ -458,7 +466,7 @@ root
 A root-level `<config>` is in no region: config discovery has read it, it renders
 nothing, and both sorters set it beside the document element (`interpreter.md`
 §3.3, "Region classification"). `enscribeBookStructuring` does the same for a
-book or a book-part document, so a `<config>` written inside a chapter does not
+book, so a `<config>` written inside a chapter does not
 end the chapter.
 
 **Title.** The article title is promoted from the `<title>` inside `<meta>` to
@@ -472,9 +480,9 @@ is filled with a placeholder — see Stage 5′ below.
 `<meta>` internals). `enscribeConfigDiscovery` has already run (no dependency
 between them — ordering is arbitrary).
 
-**Book and book-part documents:** handled by `enscribeBookStructuring`
+**Book documents:** handled by `enscribeBookStructuring`
 (`c7b2b75`), which runs immediately before this
-plugin in the pipeline. When `<meta type=book>` or `<meta type=book-part>`
+plugin in the pipeline. When `<meta type=book>`
 is at root, the book-structuring plugin wraps the tree first; this
 article-structuring plugin then detects the already-book-wrapped tree
 via its early no-op check and skips silently.
@@ -490,7 +498,7 @@ book DTD shape.
 
 **When it runs:** before `enscribeArticleStructuring`. For
 `<meta type=article>` (or absent `type`) documents it returns silently;
-for `<meta type=book>` / `<meta type=book-part>` it transforms the tree.
+for `<meta type=book>` it transforms the tree.
 
 **Region routing by `book-part-type`:**
 

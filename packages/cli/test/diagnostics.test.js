@@ -22,6 +22,7 @@ import { buildEnscribePipeline, canonicalizeTree } from '@enscribejs/enscribe';
 import { run, COMMAND_TARGETS, writeImported, lossAccount } from '../src/cli.js';
 import { convertPandoc } from '../src/pandoc-import.js';
 import { createDiagnostics, diagnosticsScript, messageKind } from '../src/diagnostics.js';
+import { routeMessagesToConsole } from '../../enscribe/src/interpreter/lib/diagnostics-format.js';
 import { importJats } from '../src/jats-import/index.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { findChromium, detectDriver, openBrowser } from './delivery-browser.mjs';
@@ -159,6 +160,29 @@ export async function run_tests() {
     console.log('PASS: diagnostics — diagnosticsScript provenance, zero-bytes rule, escape safety');
   }
 
+  // ── One printer in a browser (delivery-modes.md, channel 3; review 4, row 15-D): a built page's record and a live page
+  //    print the same messages as the same lines, each at its level — a warning, a note (file.info) and an error. ──
+  {
+    const file = new VFile({ path: 'doc.emd' });
+    const warning = file.message('key not found in library: "knuth1984"', { line: 5, column: 12 });
+    warning.source = 'cite-resolution'; warning.ruleId = 'missing-key';
+    file.info('read teas.bib from https://example.org/teas.bib', undefined, 'read:fetched');
+    file.message('the page could not be made').fatal = true;
+    const printed = (print) => {
+      const lines = [];
+      const kept = { error: console.error, warn: console.warn, info: console.info };
+      for (const level of Object.keys(kept)) console[level] = (...words) => lines.push([level, words.join(' ')]);
+      try { print(); } finally { Object.assign(console, kept); }
+      return lines;
+    };
+    const script = diagnosticsScript(file.messages);
+    const recap = printed(() => new Function(script.slice(script.indexOf('>') + 1, script.lastIndexOf('</script>')))());
+    const live = printed(() => routeMessagesToConsole(file));
+    assert.deepEqual(recap.map(([level]) => level), ['warn', 'info', 'error'], `the built page's record prints each at its level:\n${JSON.stringify(recap)}`);
+    assert.deepEqual(live, recap, `a live page prints what a built page's record prints:\n  live:  ${JSON.stringify(live)}\n  built: ${JSON.stringify(recap)}`);
+    console.log('PASS: diagnostics — one printer: a built page and a live page print a warning, a note and an error as the same lines, each at its level');
+  }
+
   // ── #574: the page's record names no path the author did not write (delivery-modes.md, channel 3; reply 29-115). Each
   //    entry's file is written from the folder of the file the run was given; a message that carries an outside
   //    program's words keeps its kind, its line and the program, and the terminal prints the words whole. ──
@@ -232,11 +256,12 @@ export async function run_tests() {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-tag-error-'));
     try {
       const path = join(dir, 'errors.emd');
-      writeFileSync(path, 'First <aside | She wrote \\q here.> and then.\n\nSecond <b | unclosed\n', 'utf8');
+      // An empty shortcut is a parse error; a backslash before a letter is none since one-reading (B) (reply 100 to session 41).
+      writeFileSync(path, 'First <aside | She wrote ^{} here.> and then.\n\nSecond <b | unclosed\n', 'utf8');
       const { code, out, err } = invoke(['render', path]);
       assert.equal(code, 0, 'a document with a tag error still renders, and exits 0 (always-renders)');
-      assert.ok(/1:26-1:28 +warning +unknown-escape-sequence "\\\\q" +parse-error +enscribe/.test(err),
-        `channel 1: the unknown escape, with its line and column:\n${err}`);
+      assert.ok(/1:26-1:29 +warning +empty-shortcut "\^\{\}" +parse-error +enscribe/.test(err),
+        `channel 1: the empty shortcut, with its line and column:\n${err}`);
       assert.ok(/3:8-3:12 +warning +<b \| — tag has no closing `>` +tag-error +enscribe/.test(err),
         `channel 1: the tag left open, with its line and column:\n${err}`);
       assert.ok(err.includes('1 × enscribe:parse-error') && err.includes('1 × enscribe:tag-error'), `channel 2: the summary counts both:\n${err}`);
@@ -244,7 +269,7 @@ export async function run_tests() {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-    console.log('PASS: diagnostics (#512) — a tag left open and an unknown escape: printed with their lines, counted, recorded on the page');
+    console.log('PASS: diagnostics (#512) — a tag left open and an empty shortcut: printed with their lines, counted, recorded on the page');
   }
 
   // ── CLI: build (separate-pages book) — assembler warn joins the stream; every page recaps ──
@@ -857,14 +882,14 @@ export async function run_tests() {
       }
 
       // A website whose menu names a page that is not there: what its build says of the whole site is on the site's
-      // record, said and counted under its main file.
+      // record, said and counted under its main file, each with its kind (website.md, "What a site says of itself").
       mkdirSync(join(dir, 'site'));
       writeFileSync(join(dir, 'site', 'site.emd'), '<meta type=website>\n<title | Otter notes>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="gone" | Gone>\n</nav>\n', 'utf8');
       writeFileSync(join(dir, 'site', 'home.emd'), '<meta>\n<title | Home>\n</meta>\n\nThe otters came back in May.\n', 'utf8');
       const site = onTheRun(['build', join(dir, 'site', 'site.emd'), '-o', join(dir, 'site-out')]);
       assert.equal(site.code, 0, site.err);
-      assert.ok(site.err.includes('could not load "gone": file not found — its address ships the failed-page view')
-        && /site\.emd: 2/.test(site.err) && /2 × website:build/.test(site.err), `the site's record, counted:\n${site.err}`);
+      assert.ok(site.err.includes('could not load "gone": file not found; its page says so')
+        && /site\.emd: 2/.test(site.err) && /1 × page:not-read/.test(site.err) && /1 × page:failed/.test(site.err), `the site's record, counted:\n${site.err}`);
       assert.ok(!/enscribe build \(website\)/.test(site.err), 'no line of its own beside the record');
       console.log('PASS: diagnostics — a message is said in one way, to the run: a title given twice (its line), a picture that is not there (render, build, live, one file) and a website\'s build are counted, and a page\'s record holds them; nothing is printed beside the record');
     } finally {

@@ -10,7 +10,7 @@
 
 export const ENSCRIBE_CONFIG             = 'enscribeConfig';
 export const ENSCRIBE_REGISTRY           = 'enscribeRegistry';
-// Slice A: the resolved document class ('article' | 'book' | 'book-part' | 'website'), computed
+// Slice A: the resolved document class ('article' | 'book' | 'website'), computed
 // ONCE by enscribeDocTypeResolve from <meta type> (validated against meta.md's declared
 // set) before the structuring plugins. The structuring plugins and the gate's
 // book-context detection read this instead of re-reading <meta type> ad-hoc; the
@@ -127,9 +127,8 @@ export const ENSCRIBE_LISTED_ADDRESSES   = 'enscribeListedAddresses';
 // knows it is processing a minipage body — where @src/<data> external pulls are
 // forbidden — and is a no-op on every normal document run (flag absent).
 // ENSCRIBE_MINIPAGE_DEPTH is the nesting depth carried into each sealed sub-run so a
-// minipage-in-a-minipage chain is bounded (each sub-run starts a fresh
-// recursive-content MAX_DEPTH, so nesting needs its own counter — the master's
-// loop-guard role).
+// minipage-in-a-minipage chain is bounded (each sub-run is a fresh parse, so
+// nesting needs its own counter — the master's loop-guard role).
 export const ENSCRIBE_MINIPAGE_SUBRUN    = 'enscribeMinipageSubrun';
 export const ENSCRIBE_MINIPAGE_DEPTH     = 'enscribeMinipageDepth';
 // #318: the render-time `<a {slug}>` internal-link resolver. The website BUILDER (static or live)

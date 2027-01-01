@@ -6,7 +6,7 @@
 
 <config toc-location=right toc=true />
 
-<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-appendix-letters #1129, rough-one-page-book-sidebar #925, rough-site-bar-status #788, rough-margin-note-in-quotation #971, rough-config-in-box #1137, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
+<!-- The issue of each line, by the line's address (notes/specs/documentation.md, "Known rough edges"): rough-appendix-letters #1129, rough-one-page-book-sidebar #925, rough-site-bar-status #788, rough-margin-note-in-quotation #971, rough-config-in-box #1137, rough-html-paragraph-type #948, rough-html-note-id #981, rough-bib-field-at-sign #564, rough-link-definition-title #594, rough-strict-editor-colours #882, rough-dollar-in-formula #481, rough-word-after-dollars #481, rough-alt-from-table #490, rough-strike-over-lines #490, rough-empty-prefix #558, rough-lift-line-break #481. A branch that fixes one of these takes its line off the page, and its entry off this list. -->
 
 A few combinations that most documents never use do not work well yet. This page lists the ones we know of, grouped by what you are writing. Each line says what you write, what you see, and how to avoid the problem when there is a way. Nobody is working on these now. When one is fixed, its line comes off this page.
 
@@ -26,6 +26,25 @@ For what works today, see <a what-works | What works today>. For what changes wh
 <li> <a #rough-margin-note-in-quotation />Your notes are in the margin, with <`<config note-position=margin />`>, and you put a note inside a quotation. Enscribe places that note 24 pixels nearer the text than the other notes. In a book, the arrow to the next chapter covers its left edge. To avoid this, put the note in the paragraph after the quotation.
 </list>
 
+<# Formulas #>
+
+<list>
+<li> <a #rough-dollar-in-formula />You write a dollar sign inside a formula written between dollar signs, with a backslash before it: <`$a \$ b$`>. The formula ends at that dollar sign. The part before it shows as an error, in red, and the rest shows as words. Enscribe gives no warning. To avoid this, write the formula with its tag: <`<inline-math | a \$ b>`>.
+<li> <a #rough-word-after-dollars />You write a word on the same line after a display's opening <`$$`>, such as a label or the name of a LaTeX environment: <`$$ align`>, then the formula, then <`$$`>. The word becomes part of the formula, and Enscribe gives no warning. With an environment's name, the whole formula shows as an error, in red. To avoid this, write nothing after <`$$`>. To name the environment, write the formula with its tag: <`<math align>`>, then the formula, then <`</math>`>. To give the formula a label, write its tag with the label: <`<display-math #eqn:sum>`>.
+</list>
+
+<# Figures #>
+
+<list>
+<li> <a #rough-alt-from-table />You write a figure with a picture and a table in place of its caption: <`<fig src=cup.png |`>, then the table, then <`>`>. The picture's description, which a screen reader reads aloud, is the table as you wrote it, bars and dashes included. Enscribe gives no warning. To avoid this, give the picture its own words with <`alt=`>: <`<fig src=cup.png alt="A cup of tea." |`>.
+</list>
+
+<# Words in a line #>
+
+<list>
+<li> <a #rough-strike-over-lines />You strike words through with two tildes across a line break: <`a ~~x`>, then <`y~~ c`> on the next line. The two lines join with no space between them, so <`x`> and <`y`> show as one word. To avoid this, keep the two tildes on one line, or write the struck words with their tag: <`<s | x y>`>.
+</list>
+
 <# Documents written in HTML #>
 
 <list>
@@ -39,6 +58,13 @@ For what works today, see <a what-works | What works today>. For what changes wh
 <list>
 <li> <a #rough-bib-field-at-sign />Your <`.bib`> file has an entry that Enscribe cannot read, and another entry has a field with a line that starts with <`@`> and looks like a whole entry. Enscribe then loads that line as an entry of its own. A citation can show it, and it can replace a real entry that has the same key, the name you cite it by. The warning counts it as loaded. To avoid this, fix the entry that Enscribe cannot read. Enscribe then reads the whole file at once, and the line stays part of its field.
 <li> <a #rough-link-definition-title />You write a link definition whose title has no closing quotation mark, open a tag inside that title, and close the tag on the next line: <`[x]: /url "title <b | open`>, then <`- item> end.`>. The tag shows an error, and the next line starts a list. To avoid this, close the title's quotation marks on the same line.
+<li> <a #rough-empty-prefix />You ask for a cross-reference's number alone by giving its kind an empty word: <`<config xref-prefix-fig="" />`>. The reference still prints "figure 1", and Enscribe gives no warning. To avoid this, ask for the number on the reference itself: <`<xref @fig:cup format=number>`>.
+</list>
+
+<# Rewriting a file with lift and lower #>
+
+<list>
+<li> <a #rough-lift-line-break />You end a line with two spaces or a backslash, to break the line there, and then rewrite the file with <`enscribe lift`> or <`enscribe lower`>. The rewritten file holds two paragraphs where you wrote one paragraph with a line break, and Enscribe gives no warning. To avoid this, write the two lines as two paragraphs, or keep the file as you wrote it.
 </list>
 
 <# The editor #>

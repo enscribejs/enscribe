@@ -309,7 +309,8 @@ const ATTRIBUTE_REASONS = {
   A7: 'no effect on the page (reserved), or a behaviour of the page that no file the export writes has',
   A8: 'decided by the render\'s own run, which a case reads (whether it numbered the node)',
   A9: 'an older spelling the gate writes as another attribute, so no canonical tree holds it (`type=full` is `references-from=library`; a note\'s `placement` is its `position`)',
-  A10: 'on a tag no author writes: the structuring makes an `<article>` or a `<book>` from the `<meta>`, and one the author writes is shown as typed, its settings unread (article.md, "An `<article>` the author writes"; book.md)',
+  A10: 'read by the assembler, which puts the file\'s words in the part\'s place before the engine runs, so no canonical tree holds it (master-document.md, "Structure")',
+  A11: 'on a tag no author writes: the structuring makes an `<article>` or a `<book>` from the `<meta>`, and one the author writes is shown as typed, its settings unread (article.md, "An `<article>` the author writes"; book.md)',
 };
 const ATTRIBUTES_WITHOUT_ROW = {
   'a.href': 'A1', 'fig.src': 'A1', 'fig.alt': 'A1', 'fig.width': 'A1', 'code.language': 'A1', 'code-block.language': 'A1', 'inline-code.language': 'A1',
@@ -325,7 +326,8 @@ const ATTRIBUTES_WITHOUT_ROW = {
   'list.reversed': 'A7',
   'display-math.numbered': 'A8', 'fig.numbered': 'A8', 'svg.numbered': 'A8', 'diagram.numbered': 'A8', 'table.numbered': 'A8',
   'bibliography.type': 'A9', 'note.placement': 'A9',
-  'article.numbering-style': 'A10', 'article.note-position': 'A10', 'book.numbering-style': 'A10', 'book.note-position': 'A10',
+  'book-part.src': 'A10', 'section.src': 'A10', 'sub-section.src': 'A10', 'sub-sub-section.src': 'A10',
+  'article.numbering-style': 'A11', 'article.note-position': 'A11', 'book.numbering-style': 'A11', 'book.note-position': 'A11',
 };
 
 /** The attribute check over the export rows of the table of Pandoc's tree: what fails, as messages. */

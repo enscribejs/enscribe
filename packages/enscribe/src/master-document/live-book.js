@@ -37,7 +37,7 @@ import { pathFromTheTop } from '../core/paths.js';
 import { collectFront, railsHtml } from './publish-pages.js';
 import { resolveAssemblyStrict } from '../interpreter/lib/strict-mode.js';
 import { VFile } from 'vfile';
-import { ENSCRIBE_LOADED_SOURCES } from '../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_SETTINGS } from '../core/file-data-keys.js';
 import {
   collectBookParts,
   assignSlugStems,
@@ -446,7 +446,8 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
   // Memoize parse by source string; return a CLONE so the cached tree stays pristine while
   // runSync mutates the assembled clones. Cache-miss == a source seen for the first time
   // (the edited chapter on each edit), so exactly one re-parse per edit.
-  // The master is read first: its strict mode says how every file is read (#460).
+  // The master is read first: its strict mode says how every file is read (#460); on a website, the website's mode
+  // where the book has none, from the settings the book's runs are given (fileData).
   const parseCache = new Map();
   const strict = {};
   let parse = null;
@@ -455,7 +456,7 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
       const master = proc.parse(masterSource);
       // Recovered with its own text before it is put together with the chapters (#1091).
       proc.data('enscribeRecoverText')(master, masterSource);
-      const resolved = resolveAssemblyStrict(proc, master, undefined, strict);
+      const resolved = resolveAssemblyStrict(proc, master, undefined, strict, fileData()[ENSCRIBE_SITE_SETTINGS]);
       parse = resolved.parse;
       if (resolved.mode === 'off') parseCache.set(masterSource, master);
     }

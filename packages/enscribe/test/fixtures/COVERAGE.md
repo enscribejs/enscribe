@@ -7,10 +7,10 @@
 
 ## Summary
 
-- **Behavior cells:** 403  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 22
+- **Behavior cells:** 407  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 22
 - **Covered:** 77 (19%)
-- **By status:** `deferred` 12 · `gap` 312 · `needs-review` 2 · `pass` 77
-- **By disposition:** `alias` 2 · `deferred-presentation` 12 · `generic-implicit` 19 · `needs-review` 2 · `no-output` 8 · `specified` 360
+- **By status:** `deferred` 12 · `gap` 316 · `needs-review` 2 · `pass` 77
+- **By disposition:** `alias` 2 · `deferred-presentation` 12 · `generic-implicit` 19 · `needs-review` 2 · `no-output` 8 · `specified` 364
 
 An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` cell links a filed render-quality bug. A `deferred` cell is a marked boundary, not a hole.
 
@@ -23,6 +23,7 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 | `section` | base | specified | — | 🔴 gap |
 | `section` | id | specified | — | 🔴 gap |
 | `section` | class | specified | — | 🔴 gap |
+| `section` | kwarg:src | specified | — | 🔴 gap |
 | `section` | kwarg:sec-type | specified | `context/ctx-article-complete.emd` `context/ctx-article-complete.emd` | 🟢 pass |
 | `section` | kwarg:numbering-style | specified | — | 🔴 gap |
 | `section` | form:pipe | specified | `context/ctx-article-complete.emd` `context/ctx-article-minimal.emd` | 🟢 pass |
@@ -33,6 +34,7 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 | `sub-section` | base | specified | — | 🔴 gap |
 | `sub-section` | id | specified | — | 🔴 gap |
 | `sub-section` | class | specified | — | 🔴 gap |
+| `sub-section` | kwarg:src | specified | — | 🔴 gap |
 | `sub-section` | kwarg:sec-type | specified | — | 🔴 gap |
 | `sub-section` | kwarg:numbering-style | specified | — | 🔴 gap |
 | `sub-section` | form:pipe | specified | `context/ctx-article-complete.emd` | 🟢 pass |
@@ -43,6 +45,7 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 | `sub-sub-section` | base | specified | — | 🔴 gap |
 | `sub-sub-section` | id | specified | — | 🔴 gap |
 | `sub-sub-section` | class | specified | — | 🔴 gap |
+| `sub-sub-section` | kwarg:src | specified | — | 🔴 gap |
 | `sub-sub-section` | kwarg:sec-type | specified | — | 🔴 gap |
 | `sub-sub-section` | kwarg:numbering-style | specified | — | 🔴 gap |
 | `sub-sub-section` | form:pipe | specified | `context/ctx-article-complete.emd` | 🟢 pass |
@@ -489,6 +492,7 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 | `book-part` | base | specified | — | 🔴 gap |
 | `book-part` | id | specified | — | 🔴 gap |
 | `book-part` | class | specified | — | 🔴 gap |
+| `book-part` | kwarg:src | specified | — | 🔴 gap |
 | `book-part` | kwarg:type | specified | `context/ctx-book-complete.emd` | 🟢 pass |
 | `book-part` | kwarg:numbering-style | specified | — | 🔴 gap |
 | `book-part` | kwarg:note-position | specified | — | 🔴 gap |

@@ -137,6 +137,7 @@ import { run as runSmartTypography } from './smart-typography.test.js';
 import { run as runBrowserMemo } from './browser-memo.test.js';
 import { run as runMasterDocumentBrowser } from './master-document-browser.test.js';
 import { run as runInclude } from './include.test.js';
+import { run as runAuthoringDirectives } from './authoring-directives.test.js';
 import { run as runIncludeLoops } from './include-loops.test.js';
 import { run as runNamesWhereTheyStand } from './names-where-they-stand.test.js';
 import { run as runPartSettings } from './part-settings.test.js';
@@ -368,6 +369,7 @@ const suites = [
   ['browser-memo',                 runBrowserMemo],
   ['master-document-browser',      runMasterDocumentBrowser],
   ['include',                  runInclude],
+  ['authoring-directives',     runAuthoringDirectives],   // the table of directives: include and a website's footer (#1119)
   ['include-loops',            runIncludeLoops],
   ['names-where-they-stand',   runNamesWhereTheyStand],   // #968, #979, #972: a name is read from the folder of its file
   ['part-settings',            runPartSettings],          // a part's own file keeps its settings (master-document.md, §`<config>`)

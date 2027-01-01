@@ -4,6 +4,7 @@ html_name: emd-config
 html_words: data
 category: configuration
 source_position: top
+occurs: once
 semantic_family: declarations-and-metadata
 html_output:
   element: config
@@ -171,12 +172,9 @@ Configuration is read during a discovery pass before body rendering. The pipelin
 
 Configuration declared anywhere — front, back, or in the middle of the body — is available to all subsequent processing (a `<minipage>` aside, as above). The "back placement" convention is for reading ergonomics, not a technical requirement.
 
-## Multiple `<config>` blocks
+## One `<config>` in a file
 
-A document can have multiple `<config>` blocks. They are merged. The first setting of a name stands: a later one is not used, and the run says so (`notes/specs/master-document.md`, §`<config>`). This allows:
-
-- Configuration spread across the document for organizational reasons.
-- Modular configuration when content is composed from multiple sources: a file brought in with `<include>` in the main file adds its settings, as if typed there.
+A file holds one `<config>`, and a setting keeps the first value it is given (`notes/specs/master-document.md`, §`<config>`). A second `<config>` in the same file is shown as typed, and none of its settings is used; the run says so at its line. A setting written twice in one `<config>` keeps the first, and the run says so. A page written in a website's menu holds its own `<config>`. A file brought in with `<include>` in the main file may hold its own `<config>`, which adds its settings, as if typed there; a setting it gives again keeps the main file's value, and the run says so.
 
 For most documents, a single `<config>` block at the back is the cleanest pattern.
 

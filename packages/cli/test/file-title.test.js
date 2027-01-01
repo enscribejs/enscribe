@@ -146,15 +146,18 @@ export async function run_tests() {
       assert.equal(outsideSaid(second.said), 1, `the run says it once: ${second.said}`);
       assert.equal(secondSaid(second.said), 0, 'it is no second title');
       const twice = page('twice');
-      assert.deepEqual(headings(twice.html), ['First Title', 'Second Title'], 'two titles in the <meta> are both shown, as before');
-      assert.equal(secondSaid(twice.said), 1, `and the second is said: ${twice.said}`);
+      // A <meta> holds one <title> (the vocabulary's `occurs: once`; Ariel, 31 December 2026, 21:15, "YEs"; reply 93 to
+      // session 41): the second in it is shown as typed, its words on the page, and the run says so at its line.
+      assert.deepEqual(headings(twice.html), ['First Title'], 'two titles in the <meta>: the first is the title');
+      assert.ok(twice.html.includes('&#x3C;title | Second Title>'), 'the second is shown as typed: its words are on the page');
+      assert.match(twice.said, /title — a second <title> inside <meta>; shown as typed\. A <meta> holds one <title>\./, `and the run says so: ${twice.said}`);
       const book = page('book');
       assert.deepEqual(headings(book.html), [], 'a <title> at the top of a book, outside its <meta>: no title');
       assert.ok(typed(book.html, 'A Book Title'), 'it is shown as typed');
       assert.equal(tabOf(book.html), 'book', 'the tab is the file\'s name');
       const kept = enscribe('render', join(dir, 'kept.emd'), '--fragment', '--no-embed');
       assert.match(kept.out, /<h2>Origins<\/h2>/, `a chapter whose file writes its <title> on a line with a <date> is headed by it: ${kept.out.match(/<h2>[^<]*<\/h2>/g)}`);
-      console.log('PASS: a <title> outside <meta> (at the top, lower down, at the top of a book) is shown as typed and said; a chapter file\'s <meta> title on a line with a <date> heads it; two in the <meta> are both shown, the second said');
+      console.log('PASS: a <title> outside <meta> (at the top, lower down, at the top of a book) is shown as typed and said; a chapter file\'s <meta> title on a line with a <date> heads it; a second <title> in the <meta> is shown as typed and said');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 

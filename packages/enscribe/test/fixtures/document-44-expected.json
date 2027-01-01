@@ -482,7 +482,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "440"
+                      }
                     },
                     {
                       "type": "text",
@@ -565,7 +568,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "3/2"
+                      }
                     },
                     {
                       "type": "text",
@@ -1080,7 +1086,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "f_2/f_1"
+                          }
                         },
                         {
                           "type": "text",
@@ -1944,7 +1953,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "f_n = f_0 \\cdot 2^{n/12}"
+                  }
                 },
                 {
                   "type": "element",
@@ -3770,7 +3782,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "r_{fifth} &= 3/2 \\\\\nr_{fourth} &= 4/3"
+                  }
                 },
                 {
                   "type": "element",

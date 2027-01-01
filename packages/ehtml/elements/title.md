@@ -3,6 +3,7 @@ semantic_role: title
 html_name: emd-title
 category: metadata
 source_position: named
+occurs: once
 semantic_family: declarations-and-metadata
 html_output:
   element: title
@@ -127,11 +128,14 @@ What the run says, at the tag:
 - a part titled in two places, at its file's `<meta>`: `this part's title is "One", from its entry, so the title its own
   file gives is shown as typed. Write the title in one of the two places.` (kind `assembly:second-title`).
 
+A title block holds one title. A second `<title>` in one `<meta>` is shown as typed, and the run says so: `title — a
+second <title> inside <meta>; shown as typed. A <meta> holds one <title>.` (kind `enscribe:allowed-once`; the entry's
+`occurs: once`, which the reader reads; Ariel, 31 December 2026: "The second title would appear as plain text and there
+would be a warning.").
+
 *Not yet*, what the reading does today:
-- A title block holds one title: the first title tag is the title; each further one is shown under it, as a second
-  heading, and the run says so (`meta:second-title`). Whether the ruling's "the second is printed as plain text"
-  covers two titles in one `<meta>`, beside "If an author types 20 <title> tags, that is what they wrote"
-  (`core/first-stands.js`), is Ariel's to say.
+- A `<title>` and a `<book-part-title>` in one `<meta>` are two titles, which `occurs: once` does not count as one: the
+  second is shown under the first, as a second heading, and the run says so (`meta:second-title`).
 A `<title>` anywhere else belongs to the tag it stands in: a figure's, a box's or a part's title is never the file's
 (#1117). The page's tab, a website page's name, a website's name and the assembler of a part's file ask this one title
 (`titleOfMeta`, `packages/enscribe/src/interpreter/lib/section-kinds.js`).

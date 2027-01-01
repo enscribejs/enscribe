@@ -21,8 +21,8 @@ import { serializeSavedFile, suggestedFileName } from '../src/master-document/sa
 import { SAVE_STATUS } from '../src/master-document/live-edit-view.js';
 import { mountLiveDocument } from '../src/interpreter/browser.js';
 
-const SRC_A = '<meta type=article title="A" />\n\n<section | Intro>\nHello, with math $E=mc^2$.\n';
-const SRC_B = '<meta type=article title="A" />\n\n<section | Intro>\nEdited body with a figure and $x^2$.\n';
+const SRC_A = '<meta type=article>\n<title | A>\n</meta>\n\n<section | Intro>\nHello, with math $E=mc^2$.\n';
+const SRC_B = '<meta type=article>\n<title | A>\n</meta>\n\n<section | Intro>\nEdited body with a figure and $x^2$.\n';
 // A source that stresses the carrier: entities, a literal </template>, a </script>, and markup.
 const SRC_TRICKY = '<meta type=article />\nA & B < C > D; </template> </script> <fig #f png>iVBOR</fig>\n';
 

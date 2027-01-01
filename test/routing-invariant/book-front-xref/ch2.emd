@@ -1,3 +1,5 @@
-<meta type=book-part title="Second Chapter" />
+<meta type=book-part>
+<title | Second Chapter>
+</meta>
 
 <figure #fig:elephants src=elephants.png | A herd of elephants>

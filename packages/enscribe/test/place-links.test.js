@@ -60,7 +60,7 @@ test('the places of a page are its ids, a table row\'s anchor too, and its headi
 });
 
 test('a book\'s places stand under the address of the chapter that holds them', () => {
-  const { file } = render('<chapter | One>\n\nWords.\n\n<chapter | Two>\n\n<# #sec:deep | Deep #>\n\nWords.\n', '<meta type=book title=B />\n\n');
+  const { file } = render('<chapter | One>\n\nWords.\n\n<chapter | Two>\n\n<# #sec:deep | Deep #>\n\nWords.\n', '<meta type=book>\n<title | B>\n</meta>\n\n');
   const byChapter = placesOf(file);
   const two = [...byChapter].find(([, set]) => set.has('sec:deep'));
   assert.ok(two, JSON.stringify([...byChapter].map(([k, s]) => [k, [...s.keys()]])));
@@ -78,7 +78,7 @@ test('a lone document: a link to a place it holds says nothing; each link to a p
 
 test('a live book: a link to a place in another chapter goes to that chapter\'s route, and an address with the place opens it', () => {
   const proc = buildEnscribePipeline({});
-  const file = new VFile({ path: '/x/book.emd', value: '<meta type=book title=B />\n\n<chapter | One>\n\nSee <a href=#row-two | the second row>.\n\n<chapter | Two>\n\n| What | Today |\n|---|---|\n| <a #row-two />Two | Works. |\n' });
+  const file = new VFile({ path: '/x/book.emd', value: '<meta type=book>\n<title | B>\n</meta>\n\n<chapter | One>\n\nSee <a href=#row-two | the second row>.\n\n<chapter | Two>\n\n| What | Today |\n|---|---|\n| <a #row-two />Two | Works. |\n' });
   const model = buildLiveBook({ numbered: proc.runSync(proc.parse(file), file), file });
   const two = model.parts.findIndex((p) => p.clean === 'Two');
   assert.match(renderLiveChapterView(model, 0, { proc, file }), new RegExp(`href="\\?chapter=${model.parts[two].stem}#row-two"`));

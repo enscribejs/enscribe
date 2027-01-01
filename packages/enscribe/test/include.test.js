@@ -88,7 +88,7 @@ const TYPED = '&#x3C;include src=part.emd />';
 // One include in each place where it is not followed, written for this test; part.emd's words must appear nowhere. The
 // reader does not read it in the first seven places; it reads it in the last, a minipage.
 const PLACES = [
-  '<meta type=article title="Places" />', '',
+  '<meta type=article>\n<title | Places>\n</meta>', '',
   'Lead.', '',
   '<aside>', 'In a box.', '', '<include src=part.emd />', '</aside>', '',
   '> In a quotation.', '>', '> <include src=part.emd />', '',
@@ -107,7 +107,7 @@ export async function run() {
   // ── the motivating example: prose, include, prose, include, prose ───────────
   {
     const html = render({
-      'master.emd': '<meta type=article title="T" />\n\nOpening prose.\n\n<include src=one.emd />\n\nBetween the includes.\n\n<include src=two.emd />\n\nClosing prose.\n',
+      'master.emd': '<meta type=article>\n<title | T>\n</meta>\n\nOpening prose.\n\n<include src=one.emd />\n\nBetween the includes.\n\n<include src=two.emd />\n\nClosing prose.\n',
       'one.emd': 'First spliced.\n',
       'two.emd': 'Second spliced.\n',
     });
@@ -122,7 +122,7 @@ export async function run() {
   // ── nested include; paths compose file-relative ──────────────────────────────
   {
     const html = render({
-      'master.emd': '<meta type=article title="T" />\n\n<include src=deep/mid.emd />\n',
+      'master.emd': '<meta type=article>\n<title | T>\n</meta>\n\n<include src=deep/mid.emd />\n',
       'deep/mid.emd': 'Middle content.\n\n<include src=leaf.emd />\n',
       'deep/leaf.emd': 'Leaf content (deep/-relative).\n',
     });
@@ -136,9 +136,9 @@ export async function run() {
   {
     const warnings = [], reads = [];
     const html = render({
-      'master.emd': '<meta type=book title="Two" />\n\n<chapter src=ch/ch1.emd />\n',
-      'ch/ch1.emd': '<meta title="Chapter One" />\n\n<section src=sub.emd />\n\nAfter the section file.\n',
-      'ch/sub.emd': '<meta title="Sub Section" />\n\nSub section words.\n\n<include src=more.emd />\n',
+      'master.emd': '<meta type=book>\n<title | Two>\n</meta>\n\n<chapter src=ch/ch1.emd />\n',
+      'ch/ch1.emd': '<meta>\n<title | Chapter One>\n</meta>\n\n<section src=sub.emd />\n\nAfter the section file.\n',
+      'ch/sub.emd': '<meta>\n<title | Sub Section>\n</meta>\n\nSub section words.\n\n<include src=more.emd />\n',
       'ch/more.emd': 'More words.\n',
     }, 'master.emd', warnings, reads);
     assert.deepEqual(reads, ['ch/ch1.emd', 'ch/sub.emd', 'ch/more.emd']);
@@ -151,7 +151,7 @@ export async function run() {
   {
     const warnings = [];
     const html = render({
-      'master.emd': '<meta type=article title="T" />\n\n<include src=part.emd />\n',
+      'master.emd': '<meta type=article>\n<title | T>\n</meta>\n\n<include src=part.emd />\n',
       'part.emd': '<section src=./part.emd />\n\n<section src=missing.emd | Still here>\n\nAfter.\n',
     }, 'master.emd', warnings);
     assert.match(html, /include cycle: part\.emd → part\.emd/);
@@ -170,8 +170,8 @@ export async function run() {
   {
     const warnings = [];
     const html = render({
-      'book.emd': '<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n\n<chapter src=book.emd | Again>\n\nAfter again.\n',
-      'ch/one.emd': '<meta title="One" />\n\nOne words.\n\n<section src=one.emd | Self>\n\nAfter self.\n',
+      'book.emd': '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=ch/one.emd />\n\n<chapter src=book.emd | Again>\n\nAfter again.\n',
+      'ch/one.emd': '<meta>\n<title | One>\n</meta>\n\nOne words.\n\n<section src=one.emd | Self>\n\nAfter self.\n',
     }, 'book.emd', warnings);
     assert.match(html, /<h3>Self<\/h3>[\s\S]*?include cycle: ch\/one\.emd → ch\/one\.emd[\s\S]*?After self\./,
       'the section that names its own file keeps its heading; the loop box is its body');
@@ -189,7 +189,7 @@ export async function run() {
   {
     const warnings = [];
     const article = render({
-      'master.emd': '<meta type=article title="T" />\n\n<section src=sec.emd | Sec>\n\nAfter sec.\n\n<sub-section src=top-sub.emd | Top sub>\n',
+      'master.emd': '<meta type=article>\n<title | T>\n</meta>\n\n<section src=sec.emd | Sec>\n\nAfter sec.\n\n<sub-section src=top-sub.emd | Top sub>\n',
       'sec.emd': 'Sec words.\n\n<sub-section src=parts/sub.emd | Sub>\n',
       'parts/sub.emd': 'Sub words.\n\n<sub-sub-section src=deep.emd | Deep>\n',
       'parts/deep.emd': 'Deep words.\n',
@@ -199,7 +199,7 @@ export async function run() {
       /<h2>Sec<\/h2>[\s\S]*?Sec words\.[\s\S]*?<h3>Sub<\/h3>[\s\S]*?Sub words\.[\s\S]*?<h4>Deep<\/h4>[\s\S]*?Deep words\.[\s\S]*?After sec\.[\s\S]*?<h3>Top sub<\/h3>[\s\S]*?Top sub words\./,
       'a sub-section and a sub-sub-section bring their files in, in the master and below it');
     const book = render({
-      'book.emd': '<meta type=book title="B" />\n\n<book-part type=chapter src=ch.emd | Canonical>\n\nAfter canonical.\n',
+      'book.emd': '<meta type=book>\n<title | B>\n</meta>\n\n<book-part type=chapter src=ch.emd | Canonical>\n\nAfter canonical.\n',
       'ch.emd': 'Chapter words.\n\n<book-part type=appendix src=app.emd | Notes>\n',
       'app.emd': 'Appendix words.\n',
     }, 'book.emd', warnings);
@@ -216,19 +216,19 @@ export async function run() {
   // named on it (references-from): here every work the book cites, the default (reply 39-100).
   {
     const LIB = '<data>\n<library bibtex |\n@book{h1, title={Herons}, year=2001}\n@book{h2, title={Egrets}, year=2002}\n@book{h3, title={Storks}, year=2003}\n>\n</data>\n';
-    const bookOf = (files) => render({ 'book.emd': `<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n\n<include src=between.emd />\n\n<chapter src=ch/two.emd />\n\n${LIB}`, ...files }, 'book.emd');
+    const bookOf = (files) => render({ 'book.emd': `<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=ch/one.emd />\n\n<include src=between.emd />\n\n<chapter src=ch/two.emd />\n\n${LIB}`, ...files }, 'book.emd');
     // Chapter Two cites and holds no list: it gets none (reply 39-100 takes out rule 2), and "no book-level list" says
     // that chapter One's list stayed in its chapter.
     const base = {
       'between.emd': 'Between cites <cite @h2>.\n',
-      'ch/two.emd': '<meta title="Two" />\n\nTwo cites <cite @h3>.\n',
+      'ch/two.emd': '<meta>\n<title | Two>\n</meta>\n\nTwo cites <cite @h3>.\n',
     };
     // the list in a file that the chapter file INCLUDES (today: the book's list, at the end)
-    const viaInclude = bookOf({ ...base, 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n\n<include src=refs.emd />\n', 'ch/refs.emd': '<bibliography />\n' });
+    const viaInclude = bookOf({ ...base, 'ch/one.emd': '<meta>\n<title | One>\n</meta>\n\nOne cites <cite @h1>.\n\n<include src=refs.emd />\n', 'ch/refs.emd': '<bibliography />\n' });
     // the list in a SECTION file inside the chapter file
-    const viaSection = bookOf({ ...base, 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n\n<section src=refs.emd | Sources>\n', 'ch/refs.emd': '<bibliography />\n' });
+    const viaSection = bookOf({ ...base, 'ch/one.emd': '<meta>\n<title | One>\n</meta>\n\nOne cites <cite @h1>.\n\n<section src=refs.emd | Sources>\n', 'ch/refs.emd': '<bibliography />\n' });
     // the list typed in the chapter file itself — the reference both must equal
-    const typed = bookOf({ ...base, 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n\n<bibliography />\n' });
+    const typed = bookOf({ ...base, 'ch/one.emd': '<meta>\n<title | One>\n</meta>\n\nOne cites <cite @h1>.\n\n<bibliography />\n' });
     const chapterOne = (html) => html.slice(html.indexOf('<h2>One</h2>'), html.indexOf('<h2>Two</h2>'));
     for (const [label, html] of [['typed in the chapter file', typed], ['included into the chapter file', viaInclude], ['in a section file', viaSection]]) {
       const one = chapterOne(html);
@@ -238,15 +238,15 @@ export async function run() {
       assert.ok(!/<bibliography>/.test(html.slice(html.indexOf('<h2>Two</h2>'))), `${label}: chapter Two holds no list: none is added`);
     }
     // a list in a file the MASTER includes between two chapters stands inside the chapter before it
-    const between = bookOf({ ...base, 'between.emd': 'Between cites <cite @h2>.\n\n<bibliography />\n', 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n' });
+    const between = bookOf({ ...base, 'between.emd': 'Between cites <cite @h2>.\n\n<bibliography />\n', 'ch/one.emd': '<meta>\n<title | One>\n</meta>\n\nOne cites <cite @h1>.\n' });
     assert.match(chapterOne(between), /<bibliography>[\s\S]*?csl-entry-id="h2"[\s\S]*?<\/bibliography>/, 'an included list between chapters stands in the chapter before it');
     assert.ok(!/<book-back>[\s\S]*<bibliography>/.test(between), 'and not the book\'s');
     // a list in a file the master includes BEFORE the first chapter stands where it is written, with the book's opening
     // words, in the front: a list with no title makes no part of its own (reply 39-90)
     const front = render({
-      'book.emd': `<meta type=book title="B" />\n\nLead cites <cite @h3>.\n\n<include src=front.emd />\n\n<chapter src=ch/one.emd />\n\n${LIB}`,
+      'book.emd': `<meta type=book>\n<title | B>\n</meta>\n\nLead cites <cite @h3>.\n\n<include src=front.emd />\n\n<chapter src=ch/one.emd />\n\n${LIB}`,
       'front.emd': 'Front words.\n\n<bibliography />\n',
-      'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n',
+      'ch/one.emd': '<meta>\n<title | One>\n</meta>\n\nOne cites <cite @h1>.\n',
     }, 'book.emd');
     assert.match(front, /<book-front>[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?csl-entry-id="h3"[\s\S]*?<\/book-front>/, 'a list standing before the first chapter stands in the front, holding every work');
     assert.ok(!/book-part-type="bibliography"/.test(front), 'with no part of its own');
@@ -254,7 +254,7 @@ export async function run() {
     // an article: a section file's list is the article's list, and it stands where it is written, between that section
     // and the next (#521; ruled by Ariel, 2026-12-24: "if they choose it, that's where it goes")
     const article = render({
-      'a.emd': `<meta type=article title="A" />\n\nLead cites <cite @h1>.\n\n<section src=s.emd | S>\n\n<section | Next>\n\nNext cites <cite @h3>.\n\n${LIB}`,
+      'a.emd': `<meta type=article>\n<title | A>\n</meta>\n\nLead cites <cite @h1>.\n\n<section src=s.emd | S>\n\n<section | Next>\n\nNext cites <cite @h3>.\n\n${LIB}`,
       's.emd': 'S cites <cite @h2>.\n\n<bibliography />\n',
     }, 'a.emd');
     assert.match(article, /<h2>S<\/h2>[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?csl-entry-id="h3"[\s\S]*?<\/bibliography>[\s\S]*?<h2>Next<\/h2>/, 'article: the list is the article\'s, where it is written, between S and Next');
@@ -268,7 +268,7 @@ export async function run() {
     // chapter1.emd ends with an OPEN sub-section (the spec's own example): master
     // text after the include lands INSIDE it — exactly as if typed in one file.
     const html = render({
-      'master.emd': '<meta type=article title="T" />\n\n<include src=part.emd />\n\nMore master text.\n',
+      'master.emd': '<meta type=article>\n<title | T>\n</meta>\n\n<include src=part.emd />\n\nMore master text.\n',
       'part.emd': '<section | Outer>\n\nSection prose.\n\n<sub-section | Fine print>\n\nSome fine print.\n',
     });
     const sub = html.slice(html.indexOf('<sub-section'), html.indexOf('</sub-section>'));
@@ -282,7 +282,7 @@ export async function run() {
     // The caller opens a section; the included file opens a PEER section — the file
     // boundary is invisible to peer-closing, so the caller's section closes.
     const html = render({
-      'master.emd': '<meta type=article title="T" />\n\n<section | Caller>\n\nCaller prose.\n\n<include src=peer.emd />\n',
+      'master.emd': '<meta type=article>\n<title | T>\n</meta>\n\n<section | Caller>\n\nCaller prose.\n\n<include src=peer.emd />\n',
       'peer.emd': '<section | Peer>\n\nPeer prose.\n',
     });
     const caller = html.slice(html.indexOf('Caller prose'), html.indexOf('Peer prose'));
@@ -295,7 +295,7 @@ export async function run() {
   {
     const warnings = [];
     const html = render({
-      'master.emd': '<meta type=article title="T" />\n\nBefore.\n\n<include src=b.emd />\n\nAfter.\n',
+      'master.emd': '<meta type=article>\n<title | T>\n</meta>\n\nBefore.\n\n<include src=b.emd />\n\nAfter.\n',
       'b.emd': 'B content.\n\n<include src=master.emd />\n',
     }, 'master.emd', warnings);
     assert.match(html, /\?\?include cycle: master\.emd → b\.emd → master\.emd\?\?/, 'the marker names the full chain');
@@ -313,7 +313,7 @@ export async function run() {
   {
     const warnings = [];
     const html = render({
-      'master.emd': '<meta type=article title="T" />\n\n<include src=frag.emd />\n\nBetween.\n\n<include src=frag.emd />\n',
+      'master.emd': '<meta type=article>\n<title | T>\n</meta>\n\n<include src=frag.emd />\n\nBetween.\n\n<include src=frag.emd />\n',
       'frag.emd': '<figure #fig:x | A captioned figure.>\n\nFragment prose.\n',
     }, 'master.emd', warnings);
     assert.equal((html.match(/Fragment prose/g) ?? []).length, 2, 'the same file splices at BOTH sites (typed-twice)');
@@ -329,7 +329,7 @@ export async function run() {
   // ── missing include target: visible load-failure marker ─────────────────────
   {
     const html = render({
-      'master.emd': '<meta type=article title="T" />\n\nBefore.\n\n<include src=nope.emd />\n\nAfter.\n',
+      'master.emd': '<meta type=article>\n<title | T>\n</meta>\n\nBefore.\n\n<include src=nope.emd />\n\nAfter.\n',
     });
     assert.match(html, /enscribe-include-error/, 'a visible marker, never a silent drop');
     assert.match(html, /could not load/, 'the message names the failure');
@@ -343,8 +343,8 @@ export async function run() {
   {
     const warnings = [];
     const html = render({
-      'master.emd': '<meta type=book title="B" />\n\n<chapter src=ch1.emd | First>\n\n<chapter src=missing.emd | Second>\n',
-      'ch1.emd': '<meta title="First" />\n\nChapter one body.\n',
+      'master.emd': '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=ch1.emd | First>\n\n<chapter src=missing.emd | Second>\n',
+      'ch1.emd': '<meta>\n<title | First>\n</meta>\n\nChapter one body.\n',
     }, 'master.emd', warnings);
     // Channel 1 — the in-document flagged placeholder in the error family (NOT the include family):
     assert.match(html, /enscribe-master-src-error/, 'S1: the missing child renders the master-src error family flag (not a bare <p>)');
@@ -368,8 +368,8 @@ export async function run() {
   {
     const warnings = [];
     const html = render({
-      'master.emd': '<meta type=book title="B" />\n\n<toc />\n\n<chapter src=ch1.emd | First>\n',
-      'ch1.emd': '<meta title="First" />\n\nChapter one body.\n',
+      'master.emd': '<meta type=book>\n<title | B>\n</meta>\n\n<toc />\n\n<chapter src=ch1.emd | First>\n',
+      'ch1.emd': '<meta>\n<title | First>\n</meta>\n\nChapter one body.\n',
     }, 'master.emd', warnings);
     // Channel 1 — the in-document placeholder (family voice), naming the deferred marker:
     assert.match(html, /enscribe-placement-error/, 'S3: the deferred <toc> leaves a visible placeholder (not a silent drop)');
@@ -417,7 +417,7 @@ export async function run() {
   // ── an include at the top is still followed and says nothing; one beside it in a box is marked ──
   {
     const { html, file, asked } = readThrough({
-      'master.emd': '<meta type=article title="Both" />\n\nBefore.\n\n<include src=part.emd />\n\n<aside>\n<include src=part.emd />\n</aside>\n\nAfter.\n',
+      'master.emd': '<meta type=article>\n<title | Both>\n</meta>\n\nBefore.\n\n<include src=part.emd />\n\n<aside>\n<include src=part.emd />\n</aside>\n\nAfter.\n',
       'part.emd': 'INCLUDED_WORDS\n',
     });
     assert.deepEqual(asked, ['part.emd'], 'the file is read once, for the include at the top');
@@ -433,7 +433,7 @@ export async function run() {
   // ── a structural entry inside a box, in a file brought in: its element is kept, as when its file cannot be read ──
   {
     const { html, file, asked } = readThrough({
-      'master.emd': '<meta type=article title="Parts" />\n\n<include src=part.emd />\n',
+      'master.emd': '<meta type=article>\n<title | Parts>\n</meta>\n\n<include src=part.emd />\n',
       'part.emd': 'Part words.\n\n<aside>\n<section src=inner.emd | Inside the box>\n\nBox words.\n\n<section src=untitled.emd />\n</aside>\n',
       'inner.emd': 'INNER_WORDS\n',
       'untitled.emd': 'UNTITLED_WORDS\n',
@@ -448,7 +448,7 @@ export async function run() {
       return box.slice(box.lastIndexOf('<section')).replace(/\s*<div class="enscribe-master-src-error"[^>]*>[\s\S]*?<\/div>/, '');
     };
     const writtenThere = readThrough({
-      'master.emd': '<meta type=article title="Parts" />\n\n<include src=part.emd />\n',
+      'master.emd': '<meta type=article>\n<title | Parts>\n</meta>\n\n<include src=part.emd />\n',
       'part.emd': 'Part words.\n\n<aside>\n<section src=inner.emd | Inside the box>\n\nBox words.\n\n<section />\n</aside>\n',
     }).html;
     assert.ok(!html.includes('Title Missing'), 'nothing prints "Title Missing" (#587)');
@@ -483,7 +483,7 @@ export async function run() {
     const proc = buildEnscribePipeline({});
     const parse = (s) => proc.parse(s);
     // Real entries → TRUE
-    assert.equal(hasMasterSrcEntries(parse('<meta type=article title=A />\n\n<section src=s.emd | S>\n')), true,
+    assert.equal(hasMasterSrcEntries(parse('<meta type=article>\n<title | A>\n</meta>\n\n<section src=s.emd | S>\n')), true,
       'a real <section src> triggers the gate');
     assert.equal(hasMasterSrcEntries(parse('Prose.\n\n<include src=part.emd />\n\nMore.\n')), true,
       'a real <include src> triggers the gate');
@@ -504,7 +504,7 @@ export async function run() {
     const warnings = [];
     const html = render({
       'master.emd':
-        '<meta type=article title="Mixed" />\n\n' +
+        '<meta type=article>\n<title | Mixed>\n</meta>\n\n' +
         'How to transclude — write this:\n\n' +
         '```\n<include src=NEVER_READ.emd />\n```\n\n' +   // fenced: documentation, must NOT be read
         'And here is a real one:\n\n' +

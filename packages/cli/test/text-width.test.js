@@ -160,9 +160,9 @@ export async function run_tests() {
       writeFileSync(join(dir, `${stem}.emd`), article(k.config), 'utf8');
       build(dir, [`${stem}.emd`, '-o', `${stem}.html`]);
       build(dir, [`${stem}.emd`, '--live', '-o', `${stem}-live`]);
-      writeFileSync(join(site, `${stem}.emd`), `<meta title="${name}" />\n\n${articleBody(k.config)}`, 'utf8');
+      writeFileSync(join(site, `${stem}.emd`), `<meta>\n<title | ${name}>\n</meta>\n\n${articleBody(k.config)}`, 'utf8');
     }
-    writeFileSync(join(site, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
+    writeFileSync(join(site, 'home.emd'), '<meta>\n<title | home>\n</meta>\n\nThe home page.\n', 'utf8');
     writeFileSync(join(site, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n'
       + Object.keys(ARTICLES).map((name) => `<item src="${stemOf(name)}" | ${stemOf(name)}>`).join('\n') + '\n</nav>\n', 'utf8');
     build(site, ['site.emd', '-o', 'out']);
@@ -179,7 +179,7 @@ export async function run_tests() {
       build(book, ['book.emd', '-o', 'own']);
       build(book, ['book.emd', '--single-page', '-o', 'one.html']);
       build(book, ['book.emd', '--live', '-o', 'live']);
-      writeFileSync(join(bookSite, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
+      writeFileSync(join(bookSite, 'home.emd'), '<meta>\n<title | home>\n</meta>\n\nThe home page.\n', 'utf8');
       writeFileSync(join(bookSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<nav>\n'
         + '<item src="home" +homepage | Home>\n<item src="book" | The book>\n</nav>\n', 'utf8');
       build(bookSite, ['site.emd', '-o', 'out']);
@@ -196,9 +196,9 @@ export async function run_tests() {
     // A website whose main file sets the width: a page takes it, and a page that sets its own keeps its own.
     const widthSite = join(dir, 'width-site');
     mkdirSync(widthSite);
-    writeFileSync(join(widthSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
-    writeFileSync(join(widthSite, 'own.emd'), `<meta title="own" />\n\n<config text-width=30rem />\n\n${words('page', 20)}\n`, 'utf8');
-    writeFileSync(join(widthSite, 'themed.emd'), `<meta title="themed" />\n\n<config theme=tufte />\n\n${words('page', 20)}\n`, 'utf8');
+    writeFileSync(join(widthSite, 'plain.emd'), `<meta>\n<title | plain>\n</meta>\n\n${words('page', 20)}\n`, 'utf8');
+    writeFileSync(join(widthSite, 'own.emd'), `<meta>\n<title | own>\n</meta>\n\n<config text-width=30rem />\n\n${words('page', 20)}\n`, 'utf8');
+    writeFileSync(join(widthSite, 'themed.emd'), `<meta>\n<title | themed>\n</meta>\n\n<config theme=tufte />\n\n${words('page', 20)}\n`, 'utf8');
     for (const [n, sections] of CHAPTERS) writeFileSync(join(widthSite, `${n}.emd`), chapter(n, sections), 'utf8');
     writeFileSync(join(widthSite, 'book.emd'), master('text-width=30rem'), 'utf8');
     writeFileSync(join(widthSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config text-width=40rem />\n\n<nav>\n'
@@ -210,9 +210,9 @@ export async function run_tests() {
     // theme of its own has its own: an article in its own file, a book in its main file (#993; reply 77).
     const themeSite = join(dir, 'theme-site');
     mkdirSync(themeSite);
-    writeFileSync(join(themeSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
-    writeFileSync(join(themeSite, 'themed.emd'), `<meta title="themed" />\n\n<config theme=tufte />\n\n${words('page', 20)}\n`, 'utf8');
-    writeFileSync(join(themeSite, 'unthemed.emd'), `<meta title="unthemed" />\n\n<config theme=default />\n\n${words('page', 20)}\n`, 'utf8');
+    writeFileSync(join(themeSite, 'plain.emd'), `<meta>\n<title | plain>\n</meta>\n\n${words('page', 20)}\n`, 'utf8');
+    writeFileSync(join(themeSite, 'themed.emd'), `<meta>\n<title | themed>\n</meta>\n\n<config theme=tufte />\n\n${words('page', 20)}\n`, 'utf8');
+    writeFileSync(join(themeSite, 'unthemed.emd'), `<meta>\n<title | unthemed>\n</meta>\n\n<config theme=default />\n\n${words('page', 20)}\n`, 'utf8');
     for (const [n, sections] of CHAPTERS) writeFileSync(join(themeSite, `${n}.emd`), chapter(n, sections), 'utf8');
     writeFileSync(join(themeSite, 'book.emd'), master('theme=tufte'), 'utf8');
     writeFileSync(join(themeSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config theme=compact />\n\n<nav>\n'
@@ -230,11 +230,11 @@ export async function run_tests() {
       const wideSite = join(dir, folder);
       const articles = folder === 'wide-site';   // the second site holds its book alone
       mkdirSync(wideSite);
-      writeFileSync(join(wideSite, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
+      writeFileSync(join(wideSite, 'home.emd'), '<meta>\n<title | home>\n</meta>\n\nThe home page.\n', 'utf8');
       if (articles) {
-        writeFileSync(join(wideSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
-        writeFileSync(join(wideSite, 'narrow.emd'), `<meta title="narrow" />\n\n<config wide=false />\n\n${words('page', 20)}\n`, 'utf8');
-        writeFileSync(join(wideSite, 'listed.emd'), `<meta title="listed" />\n\n${articleBody('+toc toc-location=left')}`, 'utf8');
+        writeFileSync(join(wideSite, 'plain.emd'), `<meta>\n<title | plain>\n</meta>\n\n${words('page', 20)}\n`, 'utf8');
+        writeFileSync(join(wideSite, 'narrow.emd'), `<meta>\n<title | narrow>\n</meta>\n\n<config wide=false />\n\n${words('page', 20)}\n`, 'utf8');
+        writeFileSync(join(wideSite, 'listed.emd'), `<meta>\n<title | listed>\n</meta>\n\n${articleBody('+toc toc-location=left')}`, 'utf8');
       }
       for (const [n, sections] of CHAPTERS) writeFileSync(join(wideSite, `${n}.emd`), chapter(n, sections), 'utf8');
       writeFileSync(join(wideSite, 'book.emd'), master(bookConfig), 'utf8');

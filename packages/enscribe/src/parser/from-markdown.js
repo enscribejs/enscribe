@@ -820,9 +820,15 @@ export const NO_CLOSING_TAG = 'long-form tag has no closing tag'
 
 function exitEnscribeLongFormTag(token) {
   const node = this.stack[this.stack.length - 1]
-  if (node._container) containerWords(node, token)
+  // A closed box whose words are read as Enscribe keeps what the one reading read of its lines (shorthand-syntax.md, "A
+  // long form whose closer starts a later line": "What is read is kept"; design-one-reading-1.md, (A)). A box left open
+  // gives its words as a string: its lines were read inside it, and the recovery reads them again where it stands, as
+  // if its opener were not there (§"An opener whose closer never comes"). A box whose words a run of their own reads (a
+  // minipage's) gives them as a string too.
+  if (node._container && node.contentHandler === 'default' && node.type === 'enscribeTag' && token._enscribeClosed === true) keepChildren(node, token)
+  else if (node._container) containerWords(node, token)
   // Content with nothing in it stands where it would begin.
-  if (node.contentPlaces && !node.contentPlaces.length) node.contentPlaces.push({ at: 0, ...node._contentStart })
+  if (node.contentPlaces && !node.contentPlaces.length && !node.contentRead) node.contentPlaces.push({ at: 0, ...node._contentStart })
   if (!node._hasClose && node.type !== 'enscribeTagError') {
     // EOF reached before `</tagname>` — the finder emitted no close token. `contentPlaces` says where the
     // content stands, for the recovery's positions (#562, #524).
@@ -841,6 +847,25 @@ function exitEnscribeLongFormTag(token) {
   this.exit(token)
 }
 
+
+/**
+ * A closed long form read as a container keeps the children its reading made as its content: each stands where the
+ * file has it, so the tag carries no record of where its words stand (`contentRead` says to the reading of a tag's words
+ * that they are read, recursive-content.js).
+ */
+function keepChildren(node, token) {
+  node.content = node.children
+  delete node.children
+  delete node._container
+  delete node.contentPlaces
+  node._hasClose = true
+  node.isOpaqueContent = false
+  node.contentRead = true
+  // Where its words begin, where it has any: the box's own reading of its first line, as the record of its words said
+  // it (containerWords). Its closing line marks its words from there for the editor (exitEnscribeClosingLine).
+  const words = typeof token._enscribeWords === 'function' ? token._enscribeWords() : token._enscribeWords ?? []
+  if (words.some(({ text }) => text.length > 0)) Object.defineProperty(node, '_wordsStart', { value: { ...words[0].start }, configurable: true })
+}
 
 /**
  * A long form read as a container (long-form-container.js) takes the usual shape of a long form when it ends: its words
@@ -893,7 +918,8 @@ function exitEnscribeClosingLine(token) {
   const at = (i) => ({ ...point(token.start), column: token.start.column + i, offset: token.start.offset + i })
   if (node.position) node.position.end = at(close + 1)
   if (!node.constructs) return
-  if (node.contentPlaces?.length && node.content) node.constructs.push({ kind: 'words', start: placeAt(node.contentPlaces, 0), end: at(open) })
+  const wordsStart = node.contentPlaces?.length && node.content ? placeAt(node.contentPlaces, 0) : node._wordsStart
+  if (wordsStart) node.constructs.push({ kind: 'words', start: wordsStart, end: at(open) })
   node.constructs.push(
     { kind: 'bracket', start: at(open), end: at(open + 2) },
     { kind: 'tag-name', start: at(open + 2), end: at(close) },

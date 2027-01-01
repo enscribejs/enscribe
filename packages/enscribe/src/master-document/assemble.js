@@ -217,13 +217,14 @@ export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc 
 // it (note-placement.js; master-document.md, "Notes and endnotes").
 const DEFERRED_MARKERS = new Set(['toc']);
 // A child's <meta> is the master's to declare (its <meta type> picks the document class), so it is taken out of a
-// child, which gives only its title. A child's <config> is shown as typed in a part's own file (loadFileBody), and is
-// the main file's in a file an <include> of the main file brings in. A child's <data> is NOT stripped — it is HOISTED
-// so its <library> sources join the project-wide citation registry (#190).
+// child, which gives only its title. A child's <config> is shown as typed (loadFileBody): a file the main file brings
+// in holds no settings. A child's <data> is NOT stripped — it is HOISTED so its <library> sources join the
+// project-wide citation registry (#190).
 const CHILD_STRIP_APPARATUS = new Set(['meta']);
 
-// What the run says of a <config> in a part's own file (master-document.md, §<config>): a run warning at its line.
-const CONFIG_IN_A_PART = "A part's own file holds no settings: a document's settings go in its main file. This <config> is not used, and the page shows it as typed.";
+// What the run says of a <config> in a file the main file brings in, a part's own or an include's (master-document.md,
+// §<config>): a run warning at its line.
+const CONFIG_IN_A_PART = "A file brought into a document holds no settings: a document's settings go in its main file. This <config> is not used, and the page shows it as typed.";
 
 /**
  * Assemble a master document into a single flat mdast tree (the document-class
@@ -261,7 +262,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
 
   for (const node of blocksAtTheTop(master)) {
     if (isSourceEntry(node)) {
-      out.push(...spliceSource(node, '', rootChain, ctx, false));
+      out.push(...spliceSource(node, '', rootChain, ctx));
       continue;
     }
 
@@ -287,8 +288,8 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
 /**
  * Load a file and prepare its top-level body for splicing (#190 structural children,
  * #424 includes — one loader, so the sugar and the primitive cannot diverge):
- * take out the file's own <meta> (the master's to declare; its title is kept), keep its <config>, whose settings are
- * the file's (master-document.md, §<config>), hoist its <data>, and resolve its own source entries
+ * take out the file's own <meta> (the master's to declare; its title is kept), show its <config> as typed (a file
+ * brought in holds no settings: master-document.md, §<config>), hoist its <data>, and resolve its own source entries
  * recursively (paths composed file-relative — §Path resolution). Every place of
  * what was read says the file's one name (#619; §The files assembly reads), so a
  * message about any of it names the file, and a reader of a name it writes reads it
@@ -301,12 +302,9 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  *   it gives none; and what makes its title as the page shows it typed, for a part whose entry titles it too
  *   (spliceSource)
  */
-function loadFileBody(src, chain, ctx, structural, inPart) {
+function loadFileBody(src, chain, ctx, structural) {
   const text = ctx.readFile(ctx.resolve(src));
   const tree = ctx.parse(text);
-  // Whether this file is a part's own, or stands in one (a file an <include> of a part's file brings in, as if typed
-  // there): a document's settings are its main file's (master-document.md, §<config>), so a <config> here means nothing.
-  const inAPart = structural || inPart;
   // #619: each place says the file it stands in, written once, as the file is read.
   const kids = placesInFile(blocksAtTheTop(tree), src);
   const meta = titleBlockOf({ children: kids });
@@ -314,31 +312,19 @@ function loadFileBody(src, chain, ctx, structural, inPart) {
 
   const body = [];
   for (const c of kids) {
-    // A <config> in a part's own file (Ariel, 31 December 2026): a book is one document, whose settings are its main
-    // file's. It has no meaning here, so it is shown as typed where it stands, and the run says so at its line; none of
-    // its settings is read (master-document.md, §<config>).
-    if (isEnscribeTag(c, 'config') && inAPart) {
+    // A <config> in a file the main file brings in, a part's own (Ariel, 31 December 2026: a book is one document) or
+    // an include's (1 January 2027: "I1. Agree no. An include should not override a master document."): a document's
+    // settings are its main file's, so it has no meaning here. It is shown as typed where the file's words are placed,
+    // and the run says so at its line; none of its settings is read, `strict-mode` included, which the main file's
+    // reading has settled before assembly (master-document.md, §<config>; strict-mode.md, "A child cannot override").
+    if (isEnscribeTag(c, 'config')) {
       ctx.warn(CONFIG_IN_A_PART, c.position, 'assembly:config-in-a-part');
       body.push(shownAsTypedNode(c, text));
       continue;
     }
-    // #460: a child's own <config strict-mode> cannot override the master's DOCUMENT-WIDE setting.
-    // Doctrine, not silent strip: a visible flag where the declaration stood + a paired warn on the
-    // CLI/console, so both channels say the master governs. It does not set the register (the register was
-    // applied at assembly, in readPage), so it leaves the child's <config>. Such a child is a file an <include> of the
-    // main file brings in (a part's own file's <config> is shown as typed, above): its other settings are the main
-    // file's, as if typed there (master-document.md, §<config>), and stay.
-    if (isEnscribeTag(c, 'config') && c.kwargs && c.kwargs['strict-mode'] != null) {
-      const childMode = String(c.kwargs['strict-mode']);
-      ctx.warn(`strict-mode is document-wide: child "${src}" declares strict-mode="${childMode}", which is ignored — the master's <config strict-mode> governs (a child cannot override)`);
-      body.push(strictChildOverrideNode(src, childMode));
-      const { 'strict-mode': _mode, ...others } = c.kwargs;
-      if (Object.keys(others).length || Object.keys(c.booleans ?? {}).length) body.push({ ...c, kwargs: others });
-      continue;
-    }
     if (isEnscribeTag(c) && CHILD_STRIP_APPARATUS.has(c.tagname)) continue;
     if (isSourceEntry(c)) {
-      body.push(...spliceSource(c, src, chain, ctx, inAPart));
+      body.push(...spliceSource(c, src, chain, ctx));
       continue;
     }
     let node = c;
@@ -382,9 +368,13 @@ function loadFileBody(src, chain, ctx, structural, inPart) {
 function fileTitle(meta, ctx) {
   // `title="…"`: the <meta> that holds it, as typed, is the title as the page shows it typed.
   if (meta?.kwargs.title != null) return { words: meta.kwargs.title, typed: (text) => shownAsTypedNode(meta, text) };
-  if (typeof meta?.content !== 'string') return null;
-  // The words are the <meta>'s, read as its words are: it names the tags written there (a <date> beside the title).
-  const title = titleOfMeta({ content: ctx.parse(meta.content, ['meta']).children });
+  // The words are the <meta>'s, read as its words are: it names the tags written there (a <date> beside the title). A
+  // <meta> written over lines was read once, with its words (shorthand-syntax.md, "What is read is kept"); one written
+  // in a line still holds them as a string, read here as its words are.
+  const words = meta?.contentRead && Array.isArray(meta.content) ? meta.content
+    : typeof meta?.content === 'string' ? ctx.parse(meta.content, ['meta']).children : null;
+  if (!words) return null;
+  const title = titleOfMeta({ content: words });
   if (!title) return null;
   // A <title> in the <meta>: the tag itself, marked to be shown as typed (its words are still as typed here), at the
   // <meta>'s place in the file, on a line of its own.
@@ -411,7 +401,7 @@ const chainLink = (name, ctx) => ({ name, file: ctx.here == null ? name : pathFr
 // kinds occur in any loaded file and share one ancestor chain. Only the splice can fail: on a cycle or
 // an unreadable file it becomes the flagged box, and a structural entry's element still opens with
 // its title and number (master-document.md §Recursion and cycles).
-function spliceSource(node, baseSrc, chain, ctx, inPart) {
+function spliceSource(node, baseSrc, chain, ctx) {
   const composed = composeRel(baseSrc, node.kwargs.src);
   const structural = isMasterSrcEntry(node);
 
@@ -444,7 +434,7 @@ function spliceSource(node, baseSrc, chain, ctx, inPart) {
   } else {
     if (ctx.onRead) ctx.onRead(composed, baseSrc, structural);
     try {
-      ({ body, metaTitle, typedTitle } = loadFileBody(composed, [...chain, link], ctx, structural, inPart));
+      ({ body, metaTitle, typedTitle } = loadFileBody(composed, [...chain, link], ctx, structural));
     } catch (err) {
       // One wording for both kinds of entry, the same on the page and in the message (#620): the tag
       // and path as the author wrote them, the path they resolved to inside the document when that
@@ -552,22 +542,12 @@ function placementPlaceholderNode(message) {
   return { type: 'enscribeTag', tagname: '__placement-placeholder', kwargs: { message }, content: null };
 }
 
-// #460: strict-mode is DOCUMENT-WIDE — only the master's <config strict-mode> governs. A child that
-// declares its own strict-mode gets the doctrine treatment, never a silent strip: a visible flag node
-// (rendered by strictChildOverrideHandler in the error family's voice — no new CSS) left where the
-// declaration stood, paired with the assembler's warn() so both the page and the CLI/console say the
-// same thing. The master's setting still governs; the child's declaration has no effect on the register.
 // A tag that has no meaning where it stands, shown as its characters (Ariel, 31 December 2026: "Tags are printed in plain
 // text possibly with a warning."): the text of the file it was read from, from its first character to its last, and its
 // place. The page shows it as a paragraph, as typed (shownAsTypedHandler); an export writes its words.
 function shownAsTypedNode(node, text) {
   const typed = text.slice(node.position?.start?.offset ?? 0, node.position?.end?.offset ?? 0);
   return { type: 'enscribeTag', tagname: '__shown-as-typed', kwargs: {}, content: [{ type: 'text', value: typed }], position: node.position };
-}
-
-function strictChildOverrideNode(src, mode) {
-  const message = `child "${src}" declares strict-mode="${mode}", but strict-mode is document-wide — the master's <config strict-mode> governs (a child cannot override)`;
-  return { type: 'enscribeTag', tagname: '__strict-child-override', kwargs: { src: src ?? '', mode: mode ?? '', message }, content: null };
 }
 
 function stripSrc(kwargs) {

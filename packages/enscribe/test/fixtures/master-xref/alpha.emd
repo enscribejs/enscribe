@@ -1,4 +1,6 @@
-<meta title="Alpha" />
+<meta>
+<title | Alpha>
+</meta>
 
 The first section, authored in its own child file. It carries the first
 figure of the whole document.

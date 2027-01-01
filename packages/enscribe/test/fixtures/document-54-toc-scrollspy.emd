@@ -1,4 +1,5 @@
-<meta type=article title="Scroll-spy in the ToC sidebar (#20)">
+<meta type=article>
+<title | Scroll-spy in the ToC sidebar (#20)>
 </meta>
 
 <config +toc toc-location=left />

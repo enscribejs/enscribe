@@ -15,12 +15,13 @@ html_output:
 enscribe_attributes:
   positional:
     - name: language
-      summary: "The language the code is written in; `enscribe` or `emd` shows Enscribe's own source in the editor's colours."
+      summary: "The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours."
       kind: word
       role: language
       notes: |
-        The language of the code, emitted as a `language-X` class. `enscribe` (or `emd`) is
-        Enscribe's own source, shown in the editor's colours.
+        The language of the code, emitted as a `language-X` class. `enscribe` is Enscribe's
+        own source, shown in the editor's colours (`emd` is its retired spelling:
+        retired_spellings, below).
   id:
     maps_to: id
     notes: |
@@ -29,6 +30,10 @@ enscribe_attributes:
     maps_to: class
     notes: |
       Added to <code> alongside any language class.
+retired_spellings:
+  - written: language=emd
+    now: language=enscribe
+    until: 0.7.0
 content:
   shape:
     contains: [opaque]

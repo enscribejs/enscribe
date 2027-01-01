@@ -29,7 +29,6 @@ import { keepsWhole } from './keeps-whole.js';
 import { APPARATUS_TAGS } from '../interpreter/lib/apparatus-allowlists.js';
 import { BACK_MATTER_TAGS, listStandsInBody } from '../interpreter/lib/back-matter.js';
 import { shorthandExpandsIn, isKnownBoolean } from '../interpreter/plugins/normalize-to-canonical.js';
-import { notePlaceInOneForm } from '../interpreter/lib/note-place.js';
 
 // Rule 3 (ehtml-spelling.md, "Names"): a tag Enscribe acts on is written with this prefix.
 const OWN = 'emd-';
@@ -309,15 +308,9 @@ function readElement(el, reader) {
   if (key === 'p') return [made({ type: 'paragraph', children: trimEdges(readWords(el.children, reader)) }, el, reader)];
   // A section, a book part or a titled list: its title, then its body after it, as the shorthand's short form writes it.
   if (isOutline(el)) return readOutline(el, named, reader);
+  // A retired spelling and a note's place are written in their one form by the gate, which every tag read here meets
+  // (normalize-to-canonical.js, `settingsInOneForm`), so the reader keeps the settings as written.
   const settings = settingsOf(el, named, reader);
-  // A note's place in its one form, as the gate writes it for the shorthand (lib/note-place.js): a step after the reader
-  // reads `position` alone. What it says has the kind it has in the shorthand, at the element's place.
-  if (key === 'note') {
-    notePlaceInOneForm(settings, (words, _node, origin) => {
-      const [source, ruleId] = origin.split(':');
-      reader.file?.message(words, { place: el.position, source, ruleId });
-    });
-  }
   const handler = getContentHandler(key);
   if (handler !== 'default') return [readKept(el, key, settings, handler, reader)];
 

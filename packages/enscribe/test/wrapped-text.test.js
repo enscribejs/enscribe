@@ -19,8 +19,8 @@ const OPTIONS = { embedResources: false, hoverPreviewMode: 'link', dslMode: 'liv
 const OUTLINE = new Set(['book-part', 'section', 'sub-section', 'sub-sub-section', 'glossary']);
 const RULE = 'structure:closed-in-shorthand';
 
-const BOOK = '<meta type=book title="Ponds" />\n\n';
-const ARTICLE = '<meta type=article title="Ponds" />\n\n';
+const BOOK = '<meta type=book>\n<title | Ponds>\n</meta>\n\n';
+const ARTICLE = '<meta type=article>\n<title | Ponds>\n</meta>\n\n';
 const INPUTS = {
   a: ARTICLE + '<section>\nFrogs sing at dusk.\n\nHerons wait at dawn.\n</section>\n',
   b: BOOK + '<chapter>\nFrogs sing at dusk.\n\nHerons wait at dawn.\n</chapter>\n',

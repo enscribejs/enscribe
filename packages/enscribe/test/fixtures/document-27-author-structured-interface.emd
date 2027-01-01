@@ -1,4 +1,5 @@
-<meta type=article title="Structured-author interface fixture">
+<meta type=article>
+<title | Structured-author interface fixture>
 <author name="Jane Roe" orcid="0000-0000-0000-0000" affiliation="University A" +corresponding />
 <author>
 <name | Jane Roe>

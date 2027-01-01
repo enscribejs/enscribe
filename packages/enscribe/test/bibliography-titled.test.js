@@ -108,7 +108,7 @@ export function run() {
   {
     // In a chapter's own text, a titled list is a section of the chapter. (A list at the end of the book's last chapter
     // closes the book and is the book's list, a rule kept until the book's part of design-list-title-2.md.)
-    const h = html('<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography | Cited Works>\n\n<chapter | Two>\n\nHerons fish.');
+    const h = html('<meta type=book>\n<title | B>\n</meta>\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography | Cited Works>\n\n<chapter | Two>\n\nHerons fish.');
     const o = outline(h);
     assert.ok(o.includes('  LIST "Cited Works" h3 otter2020'), `in a chapter, a titled list is a section of the chapter: ${JSON.stringify(o)}`);
     console.log('PASS: a titled list in a chapter\'s own text is a section of the chapter');
@@ -116,7 +116,7 @@ export function run() {
   {
     // At a book's own level (here before the first part), a titled list is a part of its own, of the type bibliography,
     // titled by the list. (After the last chapter of a book in one file, it is that chapter's text: a section of it.)
-    const h = html('<meta type=book title=B />\n\n<bibliography | Cited Works>\n\nWords after the list.\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2021>.');
+    const h = html('<meta type=book>\n<title | B>\n</meta>\n\n<bibliography | Cited Works>\n\nWords after the list.\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2021>.');
     assert.match(h, /<book-part book-part-type="bibliography"[^>]*>\s*<title-block>\s*<book-part-title>\s*<h2>Cited Works<\/h2>/,
       `the book's list stands in a part of the type bibliography, titled Cited Works: ${(h.match(/<book-part book-part-type="[^"]*"[\s\S]{0,200}/) ?? [''])[0]}`);
     console.log('PASS: a titled list at a book\'s own level is a part of its own, of the type bibliography, titled by the list');

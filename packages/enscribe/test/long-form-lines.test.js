@@ -59,7 +59,7 @@ check('the ruling: text after the opener, the closer on a line of its own after 
 check('the glossary of #482: text after the opener; it stands in the back matter, holding its entry', () => {
   // The book's foot links set aside (`-page-navigation`): a book written as one file shows its lists, and this check is
   // about what its chapter holds.
-  const src = L('<meta type=book title="B" />', '', '<config -page-navigation />', '', '<chapter | One>', '', 'Text.', '',
+  const src = L('<meta type=book>\n<title | B>\n</meta>', '', '<config -page-navigation />', '', '<chapter | One>', '', 'Text.', '',
     '<glossary #gl:terms>Terms of Art', '<glossary-entry #term:alpha>', '<dt | Alpha>', '<dd | The first letter.>', '</glossary-entry>', '</glossary>');
   const html = squash(render(src));
   ok(/<book-back><book-part id="gl:terms" book-part-type="glossary">[\s\S]*<glossary-entry id="term:alpha">/.test(html), `the glossary is in the back matter, with its entry: ${html.slice(html.indexOf('<book-body>'))}`);

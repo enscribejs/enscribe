@@ -20,7 +20,7 @@
 //     wrapper), enscribeNotes (register-only), enscribeNumbering
 //     (register-only), an anonymous enscribeApplyNumbers plugin that calls
 //     numberRegistry() and fillNumbering, enscribeXrefResolution,
-//     enscribeCiteResolution, enscribeNotePlacement, enscribeBibliography.
+//     enscribeCiteResolution, enscribeNotePlacement, enscribeBibliography, enscribeXrefNames.
 //   - A custom compiler that converts the final mdast → hast → HTML string
 //     via mdast-util-to-hast (with the enscribeTag custom handler),
 //     conditional asset injection, and hast-util-to-html.
@@ -158,7 +158,7 @@ import { enscribeNotePlacement } from './plugins/note-placement.js';
 import { buildCitationIndex, collectDataNodes, enscribeLibraryLoad } from './plugins/library-load.js';
 import { buildAssetIndex, enscribeAssetResolution } from './plugins/asset-load.js';
 import { enscribeNumbering, fillNumbering, numberSections } from './plugins/numbering.js';
-import { enscribeXrefResolution } from './plugins/xref-resolution.js';
+import { enscribeXrefResolution, enscribeXrefNames } from './plugins/xref-resolution.js';
 import { enscribeMinipageGuard } from './plugins/minipage-guard.js';
 import { projectMinipageBody, walkMinipageNodes, MAX_MINIPAGE_DEPTH, minipageDepthErrorNode, qualifyScopeIds, minipageScopeSlug } from './lib/minipage.js';
 import { uniqueId } from './lib/slugs.js';
@@ -1044,6 +1044,11 @@ export function enscribeRendering(options = {}) {
 
   // 12. Bibliography: render the bibliography and inject into article-back.
   this.use(enscribeBibliography);
+
+  // 12.5. The words of the references that say what their target is called, read now that the references and the
+  //    citations in each name are resolved and worded (steps 9, 10 and 12; #1138): step 9 set them aside. Before the
+  //    suppression, which must see what it says.
+  this.use(enscribeXrefNames);
 
   // 13 (#281). Page-scoped warning suppression. A document carrying <config quiet />
   //     suppresses ITS OWN authoring warnings — the vfile `file.messages` stream

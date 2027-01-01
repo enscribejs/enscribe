@@ -45,13 +45,6 @@ shorthand_examples:
     notes: |
       Comma-separated keyword list — the simpler and more common
       authoring form. The exporter splits on commas when emitting JATS.
-  - source: '<meta keywords="elephants, conservation, climate" />'
-    ehtml: |
-      <title-block>
-        <keywords>elephants, conservation, climate</keywords>
-      </title-block>
-    notes: |
-      Kwarg-form authoring lifts to the child-tag form at the gate.
 interpreter_strategy: schema
 ---
 
@@ -65,7 +58,7 @@ The document's keywords. A comma-separated list of terms that describe what the 
 
 ## Authoring
 
-Two equivalent forms:
+Inside `<meta>`:
 
 ```
 <meta>
@@ -73,11 +66,7 @@ Two equivalent forms:
 </meta>
 ```
 
-or:
-
-```
-<meta keywords="elephants, conservation, climate, carbon storage" />
-```
+The setting on the `<meta>` tag itself, `<meta keywords="elephants, conservation, climate, carbon storage" />`, is a retired spelling (Ariel, 1 January 2027; reply 40-122): Enscribe 0.6 reads it as the tag, with a run warning, and 0.7.0 will not read it.
 
 The content is a comma-separated list as text. Whitespace around commas is permitted; the exporter normalizes it.
 

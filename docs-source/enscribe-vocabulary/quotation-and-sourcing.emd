@@ -164,10 +164,11 @@ Registers:
 | `style` | kwarg | `author-year` `numbered` `footnote` `custom` | Not used yet: a citation style for this list alone. |
 | `sort` | kwarg | `alpha` `citation-order` `year` `none` (default `alpha`) | Not used yet: the order of the list's works. |
 | `references-from` | kwarg | (default `anywhere`) | Which works the list shows: every work the document cites, those cited in one labelled chapter or section, or every work of the libraries. |
-| `type` | kwarg | `cited-only` `full` (default `cited-only`) | The older spelling of `references-from`: `full` lists every work of the libraries. |
 | `+numbered` / `-numbered` | flag | default off | Whether a titled list's heading is numbered like a section's; a list with no title has no heading. |
 | `+listed` / `-listed` | flag | default on | Whether a titled list's heading appears in the contents; `-listed` keeps it out. |
 </table>
+
+Enscribe reads the old spelling <`type=full`> as <`references-from=library`>, with a run warning, until 0.7.0, which no longer reads it. Enscribe reads the old spelling <`type=cited-only`> as <`references-from=anywhere`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <# #sec:sh-blockquote | <`<blockquote>`> #>
 
@@ -390,18 +391,6 @@ Registers:
 
 <i | Bare DOI as the typical authoring form.>
 
-<code #code:sh-doi-2 language=enscribe>
-<meta doi="10.5555/test" />
-</code>
-
-<minipage #mp:sh-doi-2 -numbered>
-<meta doi="10.5555/test" />
-</minipage>
-
-<i | Kwarg-form authoring lifts to the child-tag form at the
-normalize-to-canonical gate (per the apparatus-tag reconciliation,
-DESIGN.md §"Apparatus-tag positioning").>
-
 <# #sec:sh-q | <`<q>`> #>
 
 <## General Usage ##>
@@ -522,6 +511,8 @@ deliberate exception — it teaches the error form on purpose.>
 | `+preview` / `-preview` | flag | default on | Whether resting the pointer on the reference shows a preview of what it points to. |
 | `+title` / `-title` | flag | default on | Not used yet: writing it changes nothing. |
 </table>
+
+Enscribe reads the old spelling <`target=`> as <`@`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <## The word each kind prints ##>
 

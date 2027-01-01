@@ -61,9 +61,9 @@ export function run_tests() {
 
     block('#576: a book split across files exports each chapter with its title and its text', () => {
       const master = write('two-file-book.emd',
-        '<meta type=book title="Two-File Book" />\n\n<chapter src=otters.emd />\n<chapter src=herons.emd />\n');
-      write('otters.emd', '<meta title="Otter Chapter" />\n\nThe first chapter speaks of otters.\n');
-      write('herons.emd', '<meta title="Heron Chapter" />\n\nThe second chapter speaks of herons.\n');
+        '<meta type=book>\n<title | Two-File Book>\n</meta>\n\n<chapter src=otters.emd />\n<chapter src=herons.emd />\n');
+      write('otters.emd', '<meta>\n<title | Otter Chapter>\n</meta>\n\nThe first chapter speaks of otters.\n');
+      write('herons.emd', '<meta>\n<title | Heron Chapter>\n</meta>\n\nThe second chapter speaks of herons.\n');
       const j = invoke(['export-jats', master]);
       assert.equal(j.code, 0, `export-jats exits 0 — stderr:\n${j.err}`);
       const x = squash(j.out);
@@ -76,8 +76,8 @@ export function run_tests() {
 
     block('#576: a multi-file article exports its sections and an included file, and reports a missing one', () => {
       const master = write('split-article.emd',
-        '<meta type=article title="Split Article" />\n\n<section src=kestrel.emd />\n\n<include src=voles.emd />\n\n<section src=absent.emd />\n');
-      write('kestrel.emd', '<meta title="Kestrel Section" />\n\nKestrels hover.\n');
+        '<meta type=article>\n<title | Split Article>\n</meta>\n\n<section src=kestrel.emd />\n\n<include src=voles.emd />\n\n<section src=absent.emd />\n');
+      write('kestrel.emd', '<meta>\n<title | Kestrel Section>\n</meta>\n\nKestrels hover.\n');
       write('voles.emd', 'Included words about voles.\n');
       const j = invoke(['export-jats', master]);
       assert.equal(j.code, 0, `export-jats exits 0 — stderr:\n${j.err}`);
@@ -172,7 +172,7 @@ export function run_tests() {
     };
 
     block('#578: a book whose only back matter is a settings block exports valid BITS, with no back region', () => {
-      const p = write('settings-book.emd', '<meta type=book title="Settings Book" />\n\n<config +number-sections />\n\n<chapter | Otters>\n\nOtters swim.\n');
+      const p = write('settings-book.emd', '<meta type=book>\n<title | Settings Book>\n</meta>\n\n<config +number-sections />\n\n<chapter | Otters>\n\nOtters swim.\n');
       const r = invoke(['render', p, '--fragment', '--no-embed', '--quiet']);
       const j = invoke(['export-jats', p, '--quiet']);
       assert.equal(j.code, 0);
@@ -184,7 +184,7 @@ export function run_tests() {
     });
 
     block('#578: an article whose only back matter is a settings block has no back region', () => {
-      const p = write('settings-article.emd', '<meta type=article title="Settings Article" />\n\n<config +number-sections />\n\n# Herons\n\nHerons wade.\n');
+      const p = write('settings-article.emd', '<meta type=article>\n<title | Settings Article>\n</meta>\n\n<config +number-sections />\n\n# Herons\n\nHerons wade.\n');
       const r = invoke(['render', p, '--fragment', '--no-embed', '--quiet']);
       const j = invoke(['export-jats', p, '--quiet']);
       assert.ok(!/<back>/.test(j.out), `no <back>:\n${squash(j.out)}`);
@@ -196,7 +196,7 @@ export function run_tests() {
 
     block('#578: a settings block written inside a book chapter does not end the chapter', () => {
       const p = write('settings-mid.emd',
-        '<meta type=book title="Probe Book" />\n\n<chapter | Otters>\n\nOtters swim.\n\n<config +number-sections />\n\nOtters also dive.\n\n<chapter | Voles>\n\nVoles dig.\n');
+        '<meta type=book>\n<title | Probe Book>\n</meta>\n\n<chapter | Otters>\n\nOtters swim.\n\n<config +number-sections />\n\nOtters also dive.\n\n<chapter | Voles>\n\nVoles dig.\n');
       const r = squash(invoke(['render', p, '--fragment', '--no-embed', '--quiet']).out);
       const j = invoke(['export-jats', p, '--quiet']);
       const chapter1 = (r.match(/<book-part book-part-type="chapter" id="sec:otters">.*?<\/book-part>/) ?? [''])[0];
@@ -267,9 +267,9 @@ export function run_tests() {
     block('#496: a chapter kept as its own file exports as a BITS <book-part-wrapper>, with its title and its text', () => {
       const CASES = [
         // [name, source, the element the part is written as, its title, its text]
-        ['chapter-file', '<meta type=book-part title="First Chapter" />\n\nSome words of the chapter.\n', '<book-part book-part-type="chapter"', 'First Chapter', 'Some words of the chapter.'],
-        ['appendix-file', '<meta type=book-part book-part-type=appendix title="Notation" />\n\nSymbols used.\n', '<book-part book-part-type="appendix"', 'Notation', 'Symbols used.'],
-        ['preface-file', '<meta type=book-part book-part-type=preface title="A Preface" />\n\nWhy this book.\n', '<preface', 'A Preface', 'Why this book.'],
+        ['chapter-file', '<meta type=book-part>\n<title | First Chapter>\n</meta>\n\nSome words of the chapter.\n', '<book-part book-part-type="chapter"', 'First Chapter', 'Some words of the chapter.'],
+        ['appendix-file', '<meta type=book-part book-part-type=appendix>\n<title | Notation>\n</meta>\n\nSymbols used.\n', '<book-part book-part-type="appendix"', 'Notation', 'Symbols used.'],
+        ['preface-file', '<meta type=book-part book-part-type=preface>\n<title | A Preface>\n</meta>\n\nWhy this book.\n', '<preface', 'A Preface', 'Why this book.'],
         ['untitled-file', '<meta type=book-part />\n\nWords with no title.\n', '<book-part book-part-type="chapter"', '', 'Words with no title.'],
       ];
       for (const [name, src, part, title, text] of CASES) {
@@ -297,7 +297,7 @@ export function run_tests() {
     });
 
     block('#496: a chapter kept as its own file keeps its notes, in its part\'s <back>', () => {
-      const p = write('chapter-notes.emd', '<meta type=book-part title="Heron Chapter" />\n\nHerons wade<note | A heron note.> and herons fish<note | A second note.>.\n');
+      const p = write('chapter-notes.emd', '<meta type=book-part>\n<title | Heron Chapter>\n</meta>\n\nHerons wade<note | A heron note.> and herons fish<note | A second note.>.\n');
       const j = invoke(['export-jats', p, '--quiet']);
       assert.equal(j.code, 0);
       const x = squash(j.out);
@@ -331,8 +331,8 @@ export function run_tests() {
       const body = '<fig src=a.png | A caption.>\n\nA link to <a href="https://example.org" | a site>.\n';
       const CASES = [
         ['ns-article', body, '<article '],
-        ['ns-book', '<meta type=book title="B" />\n\n<chapter | One>\n\n' + body, '<book '],
-        ['ns-chapter-file', '<meta type=book-part title="One" />\n\n' + body, '<book-part-wrapper '],
+        ['ns-book', '<meta type=book>\n<title | B>\n</meta>\n\n<chapter | One>\n\n' + body, '<book '],
+        ['ns-chapter-file', '<meta type=book-part>\n<title | One>\n</meta>\n\n' + body, '<book-part-wrapper '],
       ];
       for (const [name, src, root] of CASES) {
         const j = invoke(['export-jats', write(`${name}.emd`, src), '--quiet']);

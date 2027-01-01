@@ -89,7 +89,7 @@ export async function run_tests() {
   await block('The title block\'s title is read wherever the <meta> writes it', () => {
     const dir = folderOf({
       'line.emd': '<meta type=article>\n<title | Origins> <author | Ann>\n</meta>\n\n<aside title="A box" | Words.>\n',
-      'kw.emd': '<meta type=article title="Kept as a setting" />\n\n<aside title="A box" | Words.>\n',
+      'kw.emd': '<meta type=article>\n<title | Kept as a setting>\n</meta>\n\n<aside title="A box" | Words.>\n',
       'part.emd': '<meta>\n<book-part-title | Its Own Title>\n</meta>\n\nWords of the chapter.\n',
       'mixed.emd': '<meta type=article>\n<title | Origins> <date | 2024>\n<author | Ann>\n</meta>\n\nWords.\n',
     });
@@ -118,7 +118,7 @@ export async function run_tests() {
       'second.emd': '<meta type=article>\n<title | First Title>\n</meta>\n\nWords.\n\n<title | Second Title>\n\nMore words.\n',
       'twice.emd': '<meta type=article>\n<title | First Title>\n<title | Second Title>\n</meta>\n\nWords.\n',
       'book.emd': '<meta type=book>\n</meta>\n\n<title | A Book Title>\n\n<chapter | One>\n\nWords.\n',
-      'kept.emd': '<meta type=book title="Kept Book" />\n\n<chapter src=mixed-chapter.emd />\n',
+      'kept.emd': '<meta type=book>\n<title | Kept Book>\n</meta>\n\n<chapter src=mixed-chapter.emd />\n',
       'mixed-chapter.emd': '<meta>\n<title | Origins> <date | 2024>\n</meta>\n\nWords of the chapter.\n',
     });
     try {
@@ -404,11 +404,11 @@ export async function run_tests() {
 
   await block('A list names a part with no number and no title by its own file, never by the file it is written in', () => {
     const dir = folderOf({
-      'book.emd': '<meta type=book title="Probe" />\n\n<chapter | Opening>\n\nOpen.\n\n<part src=notes.emd />\n',
+      'book.emd': '<meta type=book>\n<title | Probe>\n</meta>\n\n<chapter | Opening>\n\nOpen.\n\n<part src=notes.emd />\n',
       'notes.emd': '<chapter />\n\nWords of one.\n\n<chapter />\n\nWords of two.\n',
-      'listed.emd': '<meta type=book title="Probe" />\n\n<config toc=true />\n\n<chapter src=thefile.emd />\n\n<chapter | Second>\n\nMore.\n',
+      'listed.emd': '<meta type=book>\n<title | Probe>\n</meta>\n\n<config toc=true />\n\n<chapter src=thefile.emd />\n\n<chapter | Second>\n\nMore.\n',
       'thefile.emd': 'Words of a chapter kept in its own file.\n',
-      'article.emd': '<meta type=article title="Probe Article" />\n\n<section src=thefile.emd />\n\n<section | Second>\n\nMore.\n',
+      'article.emd': '<meta type=article>\n<title | Probe Article>\n</meta>\n\n<section src=thefile.emd />\n\n<section | Second>\n\nMore.\n',
     });
     try {
       // A book shows its lists with no option; an article's list is the contents list, `--toc=true`.

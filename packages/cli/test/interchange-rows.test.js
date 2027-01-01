@@ -308,7 +308,6 @@ const ATTRIBUTE_REASONS = {
   A6: 'its element is built by part 2 of pandoc-export (#536); until then the export stops on it',
   A7: 'no effect on the page (reserved), or a behaviour of the page that no file the export writes has',
   A8: 'decided by the render\'s own run, which a case reads (whether it numbered the node)',
-  A9: 'an older spelling the gate writes as another attribute, so no canonical tree holds it (`type=full` is `references-from=library`; a note\'s `placement` is its `position`)',
   A10: 'read by the assembler, which puts the file\'s words in the part\'s place before the engine runs, so no canonical tree holds it (master-document.md, "Structure")',
   A11: 'on a tag no author writes: the structuring makes an `<article>` or a `<book>` from the `<meta>`, and one the author writes is shown as typed, its settings unread (article.md, "An `<article>` the author writes"; book.md)',
 };
@@ -325,7 +324,6 @@ const ATTRIBUTES_WITHOUT_ROW = {
   'xref.preview': 'A7', 'xref.title': 'A7', 'table.type': 'A7', 'bibliography.style': 'A7', 'bibliography.sort': 'A7',
   'list.reversed': 'A7',
   'display-math.numbered': 'A8', 'fig.numbered': 'A8', 'svg.numbered': 'A8', 'diagram.numbered': 'A8', 'table.numbered': 'A8',
-  'bibliography.type': 'A9', 'note.placement': 'A9',
   'book-part.src': 'A10', 'section.src': 'A10', 'sub-section.src': 'A10', 'sub-sub-section.src': 'A10',
   'article.numbering-style': 'A11', 'article.note-position': 'A11', 'book.numbering-style': 'A11', 'book.note-position': 'A11',
 };
@@ -339,6 +337,9 @@ function checkExportAttributes(table) {
   for (const [name, entry] of Object.entries(VOCABULARY)) {
     if (seen.has(entry)) continue;
     seen.add(entry);
+    // An element whose own name is retired is read as the element it became, and takes its rows (check 5 of the tables;
+    // packages/ehtml/SPEC.md, "A spelling that is retired").
+    if ((entry.retired_spellings ?? []).some((r) => r?.written === `<${name}>`)) continue;
     const a = entry.enscribe_attributes ?? {};
     const rows = (table.export ?? []).filter((r) => key(r.selectors.from.name) === name);
     // A `to` test reads the node's attribute of its name only where it is a presence test (`[target]`);

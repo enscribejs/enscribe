@@ -96,6 +96,10 @@ export const ENSCRIBE_XREF_REGISTRY      = 'enscribeXrefRegistry';
 // or null outside every one (a book's cover): where a note's way back leads (#793). Learned by harvestXrefRegistry in the
 // walk that gives each note's own entry the same chapter (#999; spec-internal-links.md, "What is not a place").
 export const ENSCRIBE_NOTE_MARKS         = 'enscribeNoteMarks';
+// The references that say what their target is called (no words of their own, a target with no number), each marker →
+// its target: set by enscribeXrefResolution, read and taken off by enscribeXrefNames once the page's citations are
+// worded (after the bibliography step), so a name that holds a reference or a citation is said whole (xref-resolution.js; #1138).
+export const ENSCRIBE_XREF_NAMES         = 'enscribeXrefNames';
 // S1 (#246): the website navigation model — the ordered page/group tree built by
 // enscribeWebsiteStructuring from the master's <nav> (the Quarto-style tree that is
 // BOTH the site's page set and its menu). Shape: { entries: [...] } where each entry is

@@ -57,11 +57,8 @@ import {
   titleName,
   settlePageNames,
   pageFileStem,
-  rewriteCrossPageHrefs,
-  siteOwnerOf,
+  siteLinks,
   footerFolderOf,
-  ownerOfPlace,
-  sitePlacesOf,
   routesToAddresses,
   fileOfChapter,
   notFoundViewHtml,
@@ -71,7 +68,7 @@ import {
   EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -583,6 +580,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const pageData = [];                 // [{ page, resolved, source, slug, at }] in nav order
   const failedPages = [];              // #405: [{ slug, title, reason, at }] — each ships an error page at its place
   const pageInfo = new Map();          // slug → { title, isDerived, src }
+  const failedPageInfo = new Map();    // slug → { title }: a page that is not read, which a link by its name leads to
   // Each page read and named, and its place (readSitePages, shared with pageAddresses, #829). #404, #1124: `not-found` is
   // the site's, the lazy not-found page's route, on both sites, so a page titled "Not Found" is named `not-found-2`. The
   // not-found page itself emits at `not-found/index.html`; a page whose file stands there would meet it, which the check
@@ -614,6 +612,10 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         : `could not load "${page.src}": ${FILE_NOT_FOUND}`);
       warnings.push(`${reason} — its address ships the failed-page view`);
       failedPages.push({ slug: page.slug, title: pageTabName(page.ownTitle, page), reason, at });   // its tab: the page's name
+      // A link to it by its name leads to its address, its failed page; with no words of its own, it shows the page's
+      // name where a name is needed, as on the live site. Its name is not said to be made from a title. It is no page of
+      // the site's references (pageInfo), which a one-file copy and an editor are made from.
+      failedPageInfo.set(slug, { title: pageTitle });
       continue;
     }
     pageInfo.set(slug, { title: pageTitle, isDerived: !pinned, src: page.src });
@@ -636,22 +638,16 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const isPage = (slug) => site.placeOfPage.has(slug);
 
   // Links are path URLs RELATIVE to the current page's depth: a folder's page by its folder (`guide/`), a page's file by
-  // its name (`notes/intro.html`). Two link layers:
-  //   - the chrome's `?page=slug` (live-SPA router form) → the target's address (staticize, PASS 2);
-  //   - an authored `<a {slug}>` internal link, the <a> handler's `<a data-page-slug="X">` marker
-  //     → the target's address, auto-labelled with the target's TITLE when the link has no text
-  //     (makePageLinkResolver, injected on file.data per page in PHASE 2 — the engine resolves the marker
-  //     IN-TREE at render time via resolvePageSlugLinksInTree, so a nested-element/link label is walked
-  //     structurally, never regex-captured, and no HTML is re-parsed: 1-G / #318).
-  // ALWAYS-RENDERS (1-G / 2-C, the always-render decision): a `<a {slug}>` to a missing page DEGRADES —
-  // the label text stays, the live href is dropped, and the `xref-error` marker class flags it — and the
-  // build COMPLETES with a warning, never a thrown build. A link to a DERIVED (un-pinned) slug warns.
+  // its name (`notes/intro.html`). Every link to another page is first written as the live site's route, `?page=…`:
+  // the chrome's, an authored `<a {slug}>` and a place on another page (siteLinks, the one link layer of every surface,
+  // PHASE 2; website.md, "One link layer, every surface"). Then each page's routes are written as the addresses of the
+  // built site's files from the page's depth (staticize, the framing pass).
 
   // The way up from a page at `outPath` to the dist root (`''` at the top, `../` one folder down).
   const upFrom = (outPath) => '../'.repeat((outPath.match(/\//g) || []).length);
   // The depth-relative path from a page at `outPath` to a target slug's address, or to one of its book's chapter pages
-  // (`stem`), which stand in its folder. Shared by the `?page=` chrome rewrite (staticize) and the `<a {slug}>` resolver,
-  // so the dist-root walk has one home.
+  // (`stem`), which stand in its folder: how the built site writes a route as an address (staticize), and the address of
+  // the home page from the not-found and failed pages, so the dist-root walk has one home.
   const relToFor = (outPath) => {
     const up = upFrom(outPath);
     return (slug, stem = null) => {
@@ -661,39 +657,20 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     };
   };
 
-  // Build the authored `<a {slug}>` internal-link resolver for a page rendered at `outPath` (#318). It is
-  // INJECTED on the page's file.data (ENSCRIBE_PAGE_LINK_RESOLVER) and the engine runs it over the in-memory
-  // hast `<a data-page-slug>` markers at render time — no post-serialize re-parse. A resolvable slug → its
-  // depth-relative URL (+ the target's title when the authored label is empty); a missing slug → DEGRADE
-  // (the engine drops the href + flags `xref-error`, the label stays); a derived (un-pinned) slug → warn.
-  // `<a page#place>` (spec-internal-links.md, "A link to a place"): the page's URL with `#place` after it, or the
-  // chapter page of a book that holds the place; the engine says a place the page does not hold.
-  const makePageLinkResolver = (outPath, currentSlug, say = (m) => warnings.push(m)) => {
-    const relTo = relToFor(outPath);
-    return (slug, { empty, place = null }) => {
-      if (!isPage(slug)) {
-        say(`"${currentSlug}": <a ${slug}> → no page has slug "${slug}" — link rendered inert (always-renders)`);
-        return { broken: true, label: empty ? slug : undefined };
-      }
-      const info = pageInfo.get(slug);
-      if (info?.isDerived) {
-        say(
-          `"${currentSlug}": <a ${slug}> resolves to a DERIVED slug (from "${info.src}"'s title) — pin ` +
-          `<meta slug="${slug}"> there so a title rename does not silently break the link`,
-        );
-      }
-      const owner = place != null ? ownerOfPlace(sitePlacesOf(places), place, slug) : undefined;
-      const href = place == null ? relTo(slug)
-        : owner != null && owner !== slug ? crossPageHref(outPath)(owner, place) : `${relTo(slug)}#${place}`;
-      return { href, label: empty ? (info?.title ?? slug) : undefined };
-    };
-  };
-
-  // The chrome's `?page=slug` router links → depth-relative pretty URLs (PASS 2, on the composed page).
-  // Only a link that begins with the route is one (routesToAddresses).
+  // A page's `?page=` routes → depth-relative pretty URLs (the framing pass, on the composed page): the chrome's, its
+  // links to pages by their names and its places on other pages (siteLinks). The route of the site's "page not found"
+  // page is its folder, `not-found/`, which the build writes when a link led there (below). Only a link that begins with
+  // the route is one (routesToAddresses).
+  // A book's chapter route leads to that book's chapter page by its owner (`slug::<stem>.html`, chapterPage): where two
+  // pages share a pinned name, the name leads to the later page, and the chapter to its own book.
   const staticize = (html, outPath) => {
     const relTo = relToFor(outPath);
-    return routesToAddresses(html, (slug, stem) => (isPage(slug) ? relTo(slug, stem || null) : null));
+    return routesToAddresses(html, (slug, stem) => {
+      const chapter = stem ? chapterPage.get(`${slug}::${stem}.html`) : undefined;
+      if (chapter != null) return `${upFrom(outPath)}${addressOfPath(chapter)}`;
+      if (isPage(slug)) return relTo(slug, stem || null);
+      return slug === NOT_FOUND_SLUG && links.ledToNotFound() ? `${upFrom(outPath)}${NOT_FOUND_SLUG}/` : null;
+    });
   };
 
   // 4. The top bar (cross-site nav) is built once; its `?page=` links are relativized PER PAGE below.
@@ -757,9 +734,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     // Its folder, as the main file names it ('' at the site's top), where the built site holds its files: the same as the
     // live copy reads it (browser.js).
     const folder = footerFolderOf(src);
-    // What it says, it says once, under its name: its own messages and its links' warnings.
+    // What it says, it says once, under its name: its own messages, its links' among them (its first run's, `ran`).
     const said = new Set();
-    const sayOnce = (m) => { if (!said.has(m)) { said.add(m); warnings.push(m); } };
     const sayNotShown = (sentence) => { if (!said.has(sentence)) { said.add(sentence); record.message(sentence, undefined, FOOTER_NOT_SHOWN); } };
     let first = true;
     // Its HTML depends only on the page's depth, so it is rendered once for each depth a page stands at.
@@ -773,20 +749,12 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
           name: basename(footerPath), here: fromTheProjectTop(masterDir, footerDir), path: footerPath,
           reader: pageReader(footerDir),
           pipelineFor: () => buildDocumentPipeline({ assetsDir: footerDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' }),
-          data: {
-            // What a page's run has of the site (below, PASS 2), as the footer's own: it is no page.
-            ...seedRegistry(),
-            ...givenFiles,
-            [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, 'the footer', sayOnce),
-            [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places),
-            [ENSCRIBE_SITE_LOOK]: look,
-            [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` },
-          },
+          // What a page's run has of the site (siteLinks, below), as the footer's own: it is no page. What its links say,
+          // its run says, once (`ran`).
+          data: { ...links.data(null), ...givenFiles, [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` } },
         }),
         // A cross-reference to a place on a page leads to that page, as a page's does.
-        finish: (written, file) => rewriteCrossPageHrefs(written, null, {
-          ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places) }, file.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
-        }),
+        finish: (written, file) => links.finish(written, null, file.data[ENSCRIBE_PLACES]),
         say: sayNotShown,
         ran: (file, made) => {
           if (first) { onRun?.(file); diagnostics?.report(file); }
@@ -844,7 +812,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // build the read-through SEED Phase 2 consumes. The composition is the BROWSER-PURE core
   // (master-document/compose-site.js, the live #300 step 1, #324) — this static build is now just one caller
   // of it; the live page is the other. The static side injects its read of a page (readOf: readPage with its reader of
-  // the disk) and keeps the static URL scheme via pageAt. Returned maps: idToOwner + ownerToUrl resolve a cross-page href; bookFnameOwner is the
+  // the disk) and where each page is written via pageAt (a book's cover by its file). Returned maps: idToOwner resolves a cross-page href's owner; bookFnameOwner is the
   // per-chapter-page "current owner" in Phase 2; seedRegistry() seeds each render's read-through over the merge;
   // linkedPlaces gives each page the places the site's links name on it (#915).
   // A page's read in Phase 2 (readSitePage), given the site's data: it tells the command's loop what its run missed.
@@ -855,7 +823,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // What each page's first read said is said once, here, under the page's name as the main file writes it (a book's, its
   // name), in the menu's order.
   for (const { page, slug } of pageData) for (const sentence of readBefore.get(page) ?? []) warnings.push(sentence(slug));
-  const { siteHarvest, idToOwner, ownerToUrl, bookFnameOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
+  const { siteHarvest, idToOwner, bookFnameOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
     // Each page with its Phase 1 run, read before the pages were named (readSitePages).
     pages: pageData.map((data) => ({ ...data, run: site.runs.get(data.page) })),
     pageAt: (page) => page.at,   // each page's own place (two pages may share a pinned slug)
@@ -864,32 +832,20 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // The records are kept: every Phase 1 run is let go, so no first reading of a page is held through Phase 2.
   site.runs.clear();
 
-  // #404 routing invariant: a cross-page cross-reference whose owner page is not among the emitted pages routes to
-  // the graceful NOT-FOUND view — never the old silent bare `#anchor` (point 3). `needsNotFound` triggers
-  // the lazy emission of one `not-found/` page after the render loop (so a healthy site — every owner
-  // emitted — is byte-identical, no not-found page written). The URL is a pure function of ownership +
-  // slug (point 2), so it is computed here without consulting the emitted output.
-  let needsNotFound = false;
-  // Static cross-page href resolver: ownerKey → its file, RELATIVE to the page being rendered. (LIVE keeps
-  // `?page=owner#anchor` via rewriteCrossPageHrefs's default — the scheme differs by design; see hrefFor.)
-  const crossPageHref = (currentOutPath) => (owner, anchor) => {
-    const target = ownerToUrl.get(owner);
-    if (target == null) {
-      // The owner's page is not in the emitted set (a page that failed to number/render, or an internal
-      // owner-map inconsistency). Route to the not-found view + warn — never a silent dead `#anchor`.
-      needsNotFound = true;
-      warnings.push(
-        `cross-page reference to "#${anchor}" — its owning page was not emitted; the link routes to the ` +
-        `not-found page. This usually means that page failed to build (see its warning).`,
-      );
-      return `${upFrom(currentOutPath)}${NOT_FOUND_SLUG}/`;
-    }
-    // A page at the site's top to the home page: `./`, not a bare `#anchor`, which would stay on its own page.
-    return `${`${upFrom(currentOutPath)}${target}` || './'}#${anchor}`;
-  };
+  // The one link layer of every surface (siteLinks; website.md, "One link layer, every surface"): the data each page's
+  // run starts from, its link to a page by its name and the address of a place on another page, written as routes
+  // (staticize writes them as addresses). #404 routing invariant: a place whose page is not a page of the site leads to
+  // the site's "page not found" page, which the build then writes (below), said once on the site's record. What a link
+  // by name says, the page's run says.
+  // Each book's chapter page by its owner, for its route's address (staticize).
+  const chapterPage = new Map([...bookFnameOwner].map(([outPath, owner]) => [owner, outPath]));
+  const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, look,
+    pageOf: (slug) => pageInfo.get(slug) ?? failedPageInfo.get(slug),
+    say: (sentence, kind) => record.message(sentence, undefined, kind) });
 
-  // PHASE 2 — render each page NATIVELY (book/article scope intact) with the read-through pre-seeded, then
-  // rewrite OUTBOUND cross-page cross-reference hrefs to the owning page's file. (Per-page render options stay at the
+  // PHASE 2 — render each page NATIVELY (book/article scope intact) with the read-through pre-seeded, then write
+  // OUTBOUND cross-page cross-reference hrefs as routes to the owning page (siteLinks), and the routes as the addresses
+  // of the built site's files (staticize). (Per-page render options stay at the
   // library default dslMode 'skip'; the page shell delivers the diagram runtime — #298.)
   const rendered = [];                 // [{ outPath, slug, title, content, editor } | { outPath, slug, page }]
   const files = new Map();             // #719: what is written beside the pages for their editors
@@ -911,22 +867,13 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     try {
       // Phase 2: the page read anew (readPage), its run given the site's data before it: the read-through seed, so that
       // its OUTBOUND cross-page cross-references resolve to native numbers; the authored `<a {slug}>` resolver (#318),
-      // which the engine runs in-tree (a book's chapters all stand at the book's depth, so one resolver built there
-      // serves them); the site's places (a link to a place is checked against them, a.js) and the places its links name
+      // which the engine runs in-tree and which writes a route, the same for every page (siteLinks); the site's places (a link to a place is checked against them, a.js) and the places its links name
       // here (#915); the site's look (`wide`, page-columns.md); the page's place (#625: a name from `/` is written from
       // there); and the files the command fetched. A page's pipeline skips the fragment's own font and KaTeX links (#296:
       // the page's head links each once); a book's chapters are written by publishBookPageBodies.
       const outPath = `${destPrefix}${pageFile}`;
       const got = readOf(data, {
-        site: {
-          ...seedRegistry(),
-          ...givenFiles,
-          [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, slug),
-          [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),
-          [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces.get(slug)),
-          [ENSCRIBE_SITE_LOOK]: look,
-          [ENSCRIBE_PAGE_PLACE]: { top: upFrom(outPath), ...(here ? { here } : {}) },
-        },
+        site: { ...links.data(slug), ...givenFiles, [ENSCRIBE_PAGE_PLACE]: { top: upFrom(outPath), ...(here ? { here } : {}) } },
         // #402: each page's run file is named by its source file (a page written in the menu has none, #417).
         path: page.src != null ? resolved.sourcePath : undefined,
         pipeOpts: (isBook) => (isBook
@@ -962,12 +909,11 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             rendered.push({ outPath, slug, at, page: entry.page });   // cover-OFF redirect — hosted as-is
           } else {
             // WITHIN-book cross-chapter hrefs are already `chapter.html#id` (publishBookPageBodies), so only
-            // OUTBOUND cross-page cross-references (still bare `#anchor`) rewrite; pass this chapter-page's own owner key
-            // so its OWN anchors stay intra-page. (Authored `<a {slug}>` links were already resolved in-tree
-            // during the stringify above — #318.)
-            const body = rewriteCrossPageHrefs(entry.body, bookFnameOwner.get(outPath), {
-              ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places, slug) }, file.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
-            });
+            // OUTBOUND cross-page cross-references (still bare `#anchor`) are written, as routes (siteLinks); this
+            // chapter-page's own owner key keeps its OWN anchors in the page. Its routes, those and its links by name
+            // (resolved in-tree during the stringify above, #318), are written as addresses here (staticize), so the
+            // editor's mark is taken of the page as it is published.
+            const body = staticize(links.finish(entry.body, slug, file.data[ENSCRIBE_PLACES], bookFnameOwner.get(outPath)), outPath);
             // A book chapter's static file is `<stem>.html` (its cover is `index.html`).
             const chapterStem = fname === 'index.html' ? null : fname.replace(/\.html$/, '');
             const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, entry.names, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
@@ -980,16 +926,15 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         }
       } else {
         // #402: each page renders on its own vfile, reported through the seam as it completes — channel 1's
-        // per-document granularity. #415: the page's own diagnostics ride the page as its recap script ('' when clean).
-        // The bare-`#anchor` cross-page cross-references rewrite after the render (a disjoint href set from the slug
-        // links, which carry a path URL).
+        // per-document granularity. #415: the page's own diagnostics ride the page as its recap script ('' when clean),
+        // what its links by name say among them. Its bare-`#anchor` cross-page cross-references are written as routes
+        // after the render (siteLinks), and its routes as addresses (staticize), so the editor's mark is taken of the
+        // page as it is published.
         const pageFile = got.file;
         pageFile.value = String(got.proc.stringify(got.tree, pageFile));
         onRun?.(pageFile);
         diagnostics?.report(pageFile);
-        const content = rewriteCrossPageHrefs(String(pageFile), slug, {
-          ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places, slug) }, pageFile.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
-        });
+        const content = staticize(links.finish(String(pageFile), slug, pageFile.data[ENSCRIBE_PLACES], slug), outPath);
         // A page written in the website's main file has no source of its own to show (#719).
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
@@ -1015,7 +960,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // live `?page=` router already renders (notFoundViewHtml, single-sourced). Added to `rendered` BEFORE
   // the framing pass, so it is framed in the universal shell like any other page. A healthy site (every
   // owner emitted) never sets the flag → no not-found page → byte-identical output.
-  if (needsNotFound) {
+  if (links.ledToNotFound()) {
     const outPath = `${NOT_FOUND_SLUG}/index.html`;
     rendered.push({
       outPath, slug: NOT_FOUND_SLUG, title: 'Page not found', home: false,
@@ -1067,7 +1012,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
 
   // FRAMING PASS — frame each rendered fragment in the universal shell, with the runtime of the diagrams
   // the page itself holds (#298, #717), then staticize its `?page=` chrome links for the page's depth. (The
-  // authored `<a {slug}>` content links were already resolved per fragment in PHASE 2.)
+  // fragment's own routes were written as addresses in PHASE 2; written again, they stay as they are.)
   for (const { outPath, slug, at, title, home, content, page, editor, themeCss = siteThemeCss } of rendered) {
     // A redirect stub (cover-OFF book root) is hosted as-is — no shell, no head, no CTA.
     if (page != null) { pageMap.set(outPath, staticize(page, outPath)); continue; }
@@ -1094,8 +1039,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   }
 
   // A broken `<a {slug}>` does NOT fail the build (always-renders, #289 → the always-render decision):
-  // PHASE 2's resolveSlugLinks already degraded each one to an inert `xref-error` marker and pushed a
-  // warning. The build completes; the warnings surface on the CLI (cli.js prints the returned `warnings`).
+  // PHASE 2's resolver already degraded each one to an inert `xref-error` marker, and the page's run said so at the
+  // link. The build completes; the run's messages surface on the CLI under the page's file.
   // What a page refers to in the others, and where each stands: what an editor needs of the rest of the site (#719), and
   // a one-file copy of a page (#824), with the source each page is written in (none for one written in the main file)
   // and the site's look.

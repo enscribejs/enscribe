@@ -3,7 +3,9 @@
 
 import assert from 'node:assert';
 import { toHtml } from 'hast-util-to-html';
-import { rewriteCrossPageHrefs, resolvePageSlugLinksInTree } from '../src/master-document/cross-page-links.js';
+import { rewriteCrossPageHrefs, resolvePageSlugLinksInTree, siteLinks } from '../src/master-document/cross-page-links.js';
+import { ENSCRIBE_PAGE_LINK_RESOLVER } from '../src/core/file-data-keys.js';
+import { VFile } from 'vfile';
 // the package's own re-export — the single home, what every other module imports through.
 import { rewriteCrossPageHrefs as exportedRewrite, resolvePageSlugLinksInTree as exportedResolve } from '../src/interpreter/index.js';
 
@@ -101,5 +103,36 @@ export function run() {
     assert.strictEqual(toHtml(tree), before, 'a tree with no page-slug markers is unchanged');
   }
 
-  console.log('PASS: cross-page-links — ONE rewriteCrossPageHrefs serves website + book (1-B); render-time in-tree <a {slug}> resolve/auto-label/nested/degrade, no re-parse (1-G/2-C/#318)');
+  // ── One link layer for every surface (siteLinks; website.md, "One link layer, every surface"; design-one-site-maker-1.md,
+  //    step 3): routes, which each surface writes its own address from; the sentences of a link by name said by the page's
+  //    run at the link; a place whose page is not a page of the site leads to the site's "page not found" page. ──
+  {
+    const said = [];
+    const pages = { b: { title: 'B Title', isDerived: true }, c: { title: 'C', isDerived: false } };
+    const links = siteLinks({
+      seedRegistry: () => ({}), idToOwner: new Map([['fig:b', 'b'], ['fig:gone', 'gone']]), places: new Map(), linkedPlaces: new Map(),
+      pageOf: (slug) => pages[slug], look: {}, say: (sentence, kind) => said.push([sentence, kind]),
+    });
+    const resolve = links.data('a')[ENSCRIBE_PAGE_LINK_RESOLVER];
+    // The link by name: a route, and what it says.
+    assert.deepStrictEqual(resolve('c', { empty: true }), { href: '?page=c', label: 'C' }, 'a pinned name: its route, its title, nothing said');
+    assert.deepStrictEqual(resolve('b', { empty: false }), { href: '?page=b', label: undefined, said: 'the link to the page `b` names it by a name made from its title: a new title would change the name, and the link would go nowhere. To keep the name, give that page `<meta slug="b">`.', kind: 'link:derived-name' },
+      'a name made from a title: its route, and its sentence');
+    assert.deepStrictEqual(resolve('nowhere', { empty: true }), { broken: true, label: 'nowhere', said: 'the link to the page `nowhere` goes nowhere: no page of the site has that name', kind: 'link:no-page' },
+      'a name no page has: broken, and its sentence');
+    // The page's run says it, at the link.
+    const file = new VFile({ path: 'home.emd' });
+    const tree = el('div', {}, [{ ...slugLink('nowhere', [text('gone')]), position: { start: { line: 3, column: 1 }, end: { line: 3, column: 20 } } }]);
+    resolvePageSlugLinksInTree(tree, resolve, file);
+    assert.deepStrictEqual(file.messages.map((m) => [m.reason, `${m.source}:${m.ruleId}`, m.line]), [['the link to the page `nowhere` goes nowhere: no page of the site has that name', 'link:no-page', 3]],
+      'the run says the sentence once, with its kind, at the link\'s line');
+    // The address of another page's place: a route; a place whose page is not a page of the site, the "page not found" page.
+    const html = links.finish('<a class="xref" href="#fig:b">1</a> <a class="xref" href="#fig:gone">2</a> <a class="xref" href="#fig:gone">3</a>', 'a');
+    assert.strictEqual(html, '<a class="xref" href="?page=b#fig:b">1</a> <a class="xref" href="?page=not-found#fig:gone">2</a> <a class="xref" href="?page=not-found#fig:gone">3</a>',
+      'a place on another page: its route; one whose page was not built: the "page not found" page');
+    assert.deepStrictEqual(said, [['a link to "#fig:gone" leads to a page that was not built: it leads to the site\'s "page not found" page instead', 'link:not-built']],
+      'said once, on the site\'s record');
+  }
+
+  console.log('PASS: cross-page-links — ONE rewriteCrossPageHrefs serves website + book (1-B); render-time in-tree <a {slug}> resolve/auto-label/nested/degrade, no re-parse (1-G/2-C/#318); one link layer for every surface, its sentences, the "page not found" page');
 }

@@ -157,9 +157,12 @@ export async function run_tests() {
     const linksRun = invoke(['build', join(links, 'site.emd'), '-o', join(links, 'out')]);
     assert.equal(linksRun.code, 0, linksRun.err);
     if (linksRun.err.includes("the site's footer holds")) faults.push(`a footer of a link to a page, a link to a file and a picture is said to hold a page's parts:\n${linksRun.err}`);
-    // The footer's own warnings are said once, under its name: its link to a page whose name was made from its title.
-    const tidesSaid = linksRun.err.split('\n').filter((l) => l.includes('<a tides>'));
-    if (tidesSaid.length !== 1 || !tidesSaid[0].includes('"the footer"')) faults.push(`the footer's warning about its link to tides is said ${tidesSaid.length} times, not once under the footer's name:\n${tidesSaid.join('\n')}`);
+    // The footer's own warnings are said once, under its file, by its run (website.md, "What a link by name says"): its
+    // link to a page whose name was made from its title.
+    const lines = linksRun.err.split('\n');
+    const tidesAt = lines.flatMap((l, i) => (l.includes('the link to the page `tides` names it by a name made from its title') ? [i] : []));
+    const heading = tidesAt.length === 1 ? lines.slice(0, tidesAt[0]).reverse().find((l) => l && !/^\s/.test(l) && !/^\d+:\d+/.test(l)) : null;
+    if (tidesAt.length !== 1 || !heading?.trim().endsWith('footer.emd')) faults.push(`the footer's warning about its link to tides is said ${tidesAt.length} times, not once under the footer's file (${heading}):\n${tidesAt.map((i) => lines[i]).join('\n')}`);
     const linksOut = join(links, 'out');
     const linksPages = pagesOf(linksOut);
     const tidesPage = linksPages.find((q) => readFileSync(join(linksOut, q), 'utf8').includes('Words about the tides.'));

@@ -247,8 +247,7 @@ export function pageErrorViewHtml(label, reason, homeHref) {
 }
 
 /** The not-found view for an unknown `?page=` slug — the live SPA's router renders it (with a
- *  `{ homeSlug }` model, homePage's) when `?page=` names no known page. Delegates to the shared body so the
- *  static build emits byte-identical markup. */
+ *  `{ homeSlug }` model, homePage's) when `?page=` names no known page, with the shared body (notFoundViewHtml). */
 export function renderNotFoundView(slug, model) {
   const home = model.homeSlug;
   return notFoundViewHtml(slug, home ? `?page=${home}` : '');

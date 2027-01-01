@@ -130,6 +130,12 @@ function checkBuild(dir, kind) {
   // Clause 2 (all): every emitted navigation cross-reference href resolves to an existing anchor on its target page.
   for (const [rel, ids] of idsByRel) {
     for (const { href } of navXrefs(readFileSync(join(dir, rel), 'utf8'))) {
+      // A route the build did not write as an address (staticize): its page is no page of the site, which a place's page
+      // always is (website.md, "One link layer, every surface").
+      if (href.startsWith('?page=')) {
+        violations.push(`${rel}: cross-reference "${href}" — still a route: its page is no page of the site`);
+        continue;
+      }
       if (isExternal(href)) continue;
       const [path, anchor] = href.split('#');
       if (!anchor) continue; // a bare page link (no anchor) — the slug-link layer's concern, not a cross-reference

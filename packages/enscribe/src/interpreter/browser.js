@@ -261,7 +261,7 @@ function goToId(id) {
 /**
  * Bring the place the address names into sight, or the page's top where it names nothing on the page: what a live page
  * does once it stands, since the browser looked for the place before it did (website.md, "The routing invariant", point
- * 4; delivery-modes.md, "A live page opens at the place its address names"; #734). With the control of a page that can
+ * 3; delivery-modes.md, "A live page opens at the place its address names"; #734). With the control of a page that can
  * be edited, the control's way: it keeps the place until the page comes into sight.
  *
  * @param {{ goTo: (id: string|null) => void }|null} [control]
@@ -1360,7 +1360,7 @@ function liveBook({
       if (tabOf && typeof document !== 'undefined') document.title = tabOf(null, model?.bookTitle ?? '', { notFound: true });
       current = 'not found';
       shown = control?.show({});
-      goToAddress(control);   // another view: it starts at its top (website.md, "The routing invariant", 4)
+      goToAddress(control);   // another view: it starts at its top (website.md, "The routing invariant", point 3)
       return shown;
     }
     const stem = dest.cover ? COVER_STEM : model.parts[dest.index].stem;
@@ -2298,7 +2298,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
         contentRegion.innerHTML = dest.notFound ? renderNotFoundView(slug, { homeSlug })
           : slug == null ? ''
             : pageErrorViewHtml(slug, pd.errorReason, homeSlug ? `?page=${homeSlug}` : '');
-        // The tab, as the built site's not-found page and failed page have it.
+        // The tab: the live site's "page not found" view's, or a failed page's, as the built site's failed page has it.
         if (slug != null && typeof document !== 'undefined') {
           document.title = dest.notFound ? siteTab(NOT_FOUND_TAB, siteTitle, false) : pageTab(pd, pd.p.ownTitle, true);
         }

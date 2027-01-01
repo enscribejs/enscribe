@@ -170,12 +170,12 @@ alike, and asks `nameWhereNeeded` for each name; the first phase then keeps what
 page written in the menu, and a page that cannot be read, is named by its menu entry's words: it has no run that gives a name. No
 page is read a second time for its name (before, each site lifted each page's file once more to name it).
 
-**The name `not-found` is the site's.** The name `not-found` is kept for the site's "page not found" view on both
-sites, so a page that would take it, from its title or its menu entry's words, is named `not-found-2`, and the site says
-so. A live reader who types `?page=not-found` sees that view (before, the live site gave the name to the page, and
-`<a not-found>` led to it live and nowhere on the built site; #1124). The built site writes no page at that name: it
-wrote one only for a link to a place whose page was not the site's, a rule taken out on 31 December ("One link layer,
-every surface", below).
+**The name `not-found` is the site's.** No page takes the name `not-found`, on either site: a page that would take it,
+from its title or its menu entry's words, is named `not-found-2`, and the site says so. So a live reader who types
+`?page=not-found` sees the live router's "page not found" view, as for any name no page has (before, the live site gave
+the name to the page, and `<a not-found>` led to it live and nowhere on the built site; #1124). The name was kept because
+the built site wrote its "page not found" page at it. It writes none now: it wrote one only for a link to a place whose
+page was not the site's, a rule taken out on 31 December ("One link layer, every surface", below).
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
 do"): the words in lower case, the letters and digits of every script kept (a vowel sign or an accent belongs to its
@@ -256,7 +256,8 @@ it is the menu's first page.** One function answers which page is home, `homePag
   the home page"), and its list of pages marks it (`pageAddresses`), from which the README's words and links are made
   (`documentation.md`, "The README's words");
 - the live site shows the home page at its own address, with no `?page=`;
-- both link the site's name in the top bar to it, and the link on the not-found and failed pages.
+- both link the site's name in the top bar to it, and the link on a failed page and on the live site's "page not found"
+  view.
 
 An example. A menu lists Blog, About and Welcome, and Welcome's item is `<item +homepage src=welcome.emd | Welcome>`. A
 visitor at the site's own address sees Welcome. The menu still lists Blog, About and Welcome, in that order. Blog and
@@ -561,7 +562,8 @@ navigation-safe:
    `packages/cli/test/live-chapter-top.test.js`, in a real browser, not by the routing gate.
 
 An address no page has, which a reader can type (`?page=`, `?chapter=`), shows the live router's "page not found" view,
-with a link to the home page; the built site is a folder of files, and the web server answers such an address itself.
+with a link back: to the site's home page, or, for a chapter, to its book's cover. The built site is a folder of files,
+and the web server answers such an address itself.
 (A third point said that a link to a page not written leads to that view. It was taken out on 31 December: no link an
 author writes reaches it, "One link layer, every surface".)
 

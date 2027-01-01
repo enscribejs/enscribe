@@ -977,7 +977,6 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     if (chapter) chapterAt.add(path);
   };
   for (const { outPath, slug, at } of rendered) {
-    if (!at) { claim(outPath, 'the page shown for a page that is not found'); continue; }
     const src = site.pages.find((p) => p.at === at)?.page.src;
     const page = `the page ${slug} (${src == null ? 'written in the menu' : src})`;
     const chapter = outPath !== `${at.folder}${at.file}`;

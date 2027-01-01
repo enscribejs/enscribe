@@ -17,7 +17,8 @@ import { enscribeTableCellParse } from '../../src/interpreter/plugins/table-cell
 /** A minimal VFile mock: collects warnings, holds file.data. (Same shape as library-load.test.js.) */
 function makeFile() {
   const warnings = [];
-  return { data: {}, message: (msg) => warnings.push(String(msg)), _warnings: warnings };
+  // As a run's file: `message` keeps the words and gives back a message, as VFile's does.
+  return { data: {}, message: (msg) => { warnings.push(String(msg)); return {}; }, _warnings: warnings };
 }
 
 const embeddedFig = (id, fmt, base64) => makeTag('fig', [{ type: 'text', value: base64 }], { id, positional: [fmt] });

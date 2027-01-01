@@ -18,6 +18,12 @@ function parse(src) {
   return unified().use(remarkParse).use(remarkEnscribe).parse(src)
 }
 
+// A prose tag's words are read in the one reading (recursive-content-spec.md, "A tag's words are read once"): one
+// paragraph, whose words are these (its first spaces are no words of it, as Markdown's paragraph reads them).
+const wordsOf = (tag) => (tag.content?.length === 1 && tag.content[0].type === 'paragraph'
+  ? tag.content[0].children.map((n) => n.value ?? '').join('')
+  : tag.content)
+
 function findInlineTag(tree) {
   for (const child of tree.children) {
     if (child.type === 'paragraph' && child.children) {
@@ -39,7 +45,7 @@ function findInlineTag(tree) {
   const tag = para.children.find((n) => n.type === 'enscribeTag')
   assert.ok(tag, 'inline enscribeTag found inside paragraph')
   assert.equal(tag.tagname, 'note')
-  assert.equal(tag.content, ' line one\nline two.')
+  assert.equal(wordsOf(tag), 'line one\nline two.')
   console.log('PASS: multi-line named-tag content inside paragraph')
 }
 
@@ -55,7 +61,7 @@ function findInlineTag(tree) {
   const tag = para.children.find((n) => n.type === 'enscribeTag')
   assert.ok(tag, 'inline enscribeTag found inside paragraph')
   assert.equal(tag.tagname, 'note')
-  assert.equal(tag.content, '\nDeferred note.')
+  assert.equal(wordsOf(tag), 'Deferred note.')
   console.log('PASS: named-tag content beginning after pipe on next line')
 }
 
@@ -68,7 +74,7 @@ function findInlineTag(tree) {
   const tagIdx = para.children.findIndex((n) => n.type === 'enscribeTag')
   assert.ok(tagIdx > 0, 'text before tag')
   assert.ok(tagIdx < para.children.length - 1, 'text after tag')
-  assert.equal(para.children[tagIdx].content, ' prose\ncontinued')
+  assert.equal(wordsOf(para.children[tagIdx]), 'prose\ncontinued')
   console.log('PASS: multi-line named tag with sibling text nodes')
 }
 
@@ -79,7 +85,7 @@ function findInlineTag(tree) {
   const para = tree.children.find((n) => n.type === 'paragraph')
   const tag = para?.children?.find((n) => n.type === 'enscribeTag')
   assert.ok(tag, 'inline enscribeTag found')
-  assert.equal(tag.content, ' line one\nline two\nline three.')
+  assert.equal(wordsOf(tag), 'line one\nline two\nline three.')
   console.log('PASS: multi-line named-tag content spanning three lines')
 }
 
@@ -146,7 +152,7 @@ console.log('\nAll Issue 1 (named-tag multi-line) tests passed.')
   const tag = para?.children?.find((n) => n.type === 'enscribeTag')
   assert.ok(tag, 'inline enscribeTag found')
   assert.equal(tag.tagname, '#')
-  assert.equal(tag.content, ' heading\ncontinued ')
+  assert.equal(wordsOf(tag), 'heading\ncontinued')
   console.log('PASS: multi-line hash sigil in paragraph')
 }
 

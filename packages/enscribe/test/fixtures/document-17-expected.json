@@ -354,7 +354,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "value": "A deliberate parse error: an unknown escape sequence in named-tag content\nproduces an ",
+                      "value": "A deliberate parse error: an empty shortcut in named-tag content\nproduces an ",
                       "position": {
                         "start": {
                           "line": 19,
@@ -364,7 +364,7 @@
                         "end": {
                           "line": 20,
                           "column": 13,
-                          "offset": 608
+                          "offset": 599
                         }
                       }
                     },
@@ -381,17 +381,17 @@
                     },
                     {
                       "type": "text",
-                      "value": " node. The always-renders guarantee\nrequires it to render visibly at its source location, not fall through\nsilently.",
+                      "value": " node. The always-renders guarantee\nrequires it to render visibly at its source location, not fall through\nsilently. (A backslash before a letter is no error: it is a backslash.)",
                       "position": {
                         "start": {
                           "line": 20,
                           "column": 33,
-                          "offset": 628
+                          "offset": 619
                         },
                         "end": {
                           "line": 22,
-                          "column": 10,
-                          "offset": 744
+                          "column": 72,
+                          "offset": 797
                         }
                       }
                     }
@@ -404,8 +404,8 @@
                     },
                     "end": {
                       "line": 22,
-                      "column": 10,
-                      "offset": 744
+                      "column": 72,
+                      "offset": 797
                     }
                   }
                 },
@@ -425,17 +425,17 @@
                       "children": [
                         {
                           "type": "text",
-                          "value": "This aside has an unknown escape: ",
+                          "value": "This aside has an empty shortcut: ",
                           "position": {
                             "start": {
                               "line": 24,
                               "column": 10,
-                              "offset": 755
+                              "offset": 808
                             },
                             "end": {
                               "line": 24,
-                              "column": 43,
-                              "offset": 788
+                              "column": 44,
+                              "offset": 842
                             }
                           }
                         },
@@ -446,7 +446,7 @@
                           "children": [
                             {
                               "type": "text",
-                              "value": "??parse: unknown-escape-sequence \"\\\\z\"??",
+                              "value": "??parse: empty-shortcut \"^{}\"??",
                               "data": {
                                 "verbatim": true
                               }
@@ -456,12 +456,12 @@
                             "start": {
                               "line": 24,
                               "column": 44,
-                              "offset": 789
+                              "offset": 842
                             },
                             "end": {
                               "line": 24,
-                              "column": 46,
-                              "offset": 791
+                              "column": 47,
+                              "offset": 845
                             }
                           }
                         },
@@ -472,16 +472,28 @@
                             "start": {
                               "line": 24,
                               "column": 47,
-                              "offset": 792
+                              "offset": 845
                             },
                             "end": {
                               "line": 24,
-                              "column": 67,
-                              "offset": 812
+                              "column": 68,
+                              "offset": 866
                             }
                           }
                         }
-                      ]
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 24,
+                          "column": 10,
+                          "offset": 808
+                        },
+                        "end": {
+                          "line": 24,
+                          "column": 68,
+                          "offset": 866
+                        }
+                      }
                     }
                   ]
                 },
@@ -497,12 +509,12 @@
                         "start": {
                           "line": 26,
                           "column": 1,
-                          "offset": 815
+                          "offset": 869
                         },
                         "end": {
                           "line": 27,
                           "column": 15,
-                          "offset": 904
+                          "offset": 958
                         }
                       }
                     }
@@ -511,12 +523,12 @@
                     "start": {
                       "line": 26,
                       "column": 1,
-                      "offset": 815
+                      "offset": 869
                     },
                     "end": {
                       "line": 27,
                       "column": 15,
-                      "offset": 904
+                      "offset": 958
                     }
                   }
                 }
@@ -539,7 +551,7 @@
     "end": {
       "line": 28,
       "column": 1,
-      "offset": 905
+      "offset": 959
     }
   }
 }

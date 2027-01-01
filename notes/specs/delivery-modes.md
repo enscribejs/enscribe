@@ -198,8 +198,26 @@ message said before the page is written.
   folder, a picture in PDF of several pages or one that cannot be read (the command makes each SVG before it writes the
   page). Its kind is `files:` and what happened, such as `files:not-found`. The files are written beside the page after
   it. A page written to standard output says a file that is not there too.
-- What a website's build says of the whole site, about no one page, goes on a record of the site's main file. The
-  command prints that record once the site is written, before it says what it wrote.
+- What a website says of the whole site, about no one page, goes on a record of the site's main file, on both sites
+  (`website.md`, "What a site says of itself"): the built site's on the command's record of the site, which the command
+  prints once the site is written, before it says what it wrote; the live site's on the main file's run, which the page
+  prints to the browser's console as it says it. Each such fact has one sentence and one kind, made by the function
+  that finds it (the engine's, for a fact both sites find), and both sites say it at the same place (the menu's item it
+  is about, or none). The website's
+  build hands back no list of sentences of its own (before, its `warnings`, which the command put on the record as one
+  kind, `website:build`).
+- What a website says of one page's assembly (a file it includes that is not there) goes on that page's run, on both
+  sites, and the built page's record holds it, as a page `render` makes does. Before, the website's build said it on the
+  site's record, begun with `page "…":`. So is a file a page shows that is not there: the built website says it on the
+  page's run, in the sentence every build says (`notThere`, `lib/output-files.js`): `home.emd names gone.png: file not found;
+  the page shows it missing`, which names no folder of the computer, and the built page's record holds it (channel 3,
+  below; the project manager's call, reply 42-107, question 1: "The main thing is no fragile or local rules."). The
+  site's icon that is not there is said on the site's record in the same form, each build ending it with what it does without it (`iconNotThere`): `site.emd names the icon logo.svg: file
+  not found; the top bar shows none`. Before, both were said on the site's record in sentences of their own, which named
+  the folder they were looked for in (`… not found under /home/you/site — the emitted page will 404 it`). A file a page
+  shows that would stand outside the built site is still said on the site's record, begun with `page "…"`. A file the
+  site's footer shows that is not there is said on the footer's run, once, as it is read for its first page; no page's
+  record holds it. A page's one-file copy (`--one-file`) does not say it again. A name written from `/` adds where it was looked for, as every run adds it to `file not found`.
 - What a live folder's build and a one-file page's build say of the files they hold goes on the build's own record. The
   command prints it with the note of each address it fetched. The page says its run's own messages when it is opened.
 - What a command says of what it wrote ("Wrote …", "Copied …") is its result, on standard output. It is not a message.
@@ -236,6 +254,16 @@ message said before the page is written.
    `[enscribe] file:line:col — message [kind]` (console.error when fatal, console.info for a note, a
    message with no `fatal`, and console.warn otherwise). **Zero messages ⇒ zero bytes** (no empty script blocks). Escape-safe: every `<`
    in the JSON payload is emitted as `\u003c`, so `</script>`/`<!--` cannot occur in the block.
+
+   **One printer in a browser** (review 4, row 15-D). A record is printed to a browser's console by one function,
+   `printRecord` in `core/console-record.js`, with one line for a message, `recordLine`; the entries it prints are made
+   by one function, `recordEntry`, from a message and the channel's namer of its file. A built page carries the text of
+   the two functions in its recap script, and a live page calls them (`routeMessagesToConsole`), so a message prints
+   the same line, at the same level, on a built page and a live one. A message's level has one rule, `consoleLevel`: an
+   error for a fatal message, a note for a message with no `fatal` (what `file.info` makes), a warning otherwise, as
+   the terminal labels them `error`, `info` and `warning`. The library of documents written in HTML prints its own line
+   (the tag and the element, `ehtml-spelling.md`, "Messages") at the same level. Before, the three printers each worked
+   out the level, and a live page printed a note as a warning.
    A `--fragment` output carries no script (shell furniture belongs to the host page), and neither does
    the built file of a document written in HTML, which a browser shows with no JavaScript
    (`ehtml-spelling.md`, "A built file"): its messages reach the terminal and the summary. In a
@@ -314,10 +342,10 @@ given with no name is named by the place's one name alone ("Live surfaces", belo
 **A message names no issue** (ruled 2026-12-13, replies 32-13 and 32-15). An author reading a run,
 a build or the browser's console does not know one; an issue number goes in a comment beside the
 code that makes the message. This holds for every message the engine and the builders print,
-including a website's build warnings and the live site's console warning, and for a placeholder's
+including what a website says of itself on both sites, and for a placeholder's
 words on the page. No one place refuses such a message, as check 8 of the table compiler refuses
 one in a table: the messages are made in code at many places and reach the author two ways (this
-seam, which prints a website's build's warnings too, and the live site's console), so the test that provokes a message
+seam, which prints what a website's build says too, and the live site's console), so the test that provokes a message
 holds it. A pattern over the source cannot tell a message from a stylesheet's colour or a comment
 inside generated HTML. A thrown error the package makes only when its own code has drifted (a
 vocabulary or a dependency changed under it) may name the issue: it is a developer's message, and a
@@ -326,8 +354,8 @@ working package never prints it.
 **Live surfaces.** A live/single-file document renders client-side, so its channel-3 equivalent
 is direct: the engine's public render façades (`render`, `renderAsync`, `renderInto`,
 `renderIntoAsync`, `renderMasterAsync`, `renderMasterIntoAsync`) route the completed run's
-messages to the browser console in the same one-line shape
-(`lib/diagnostics-format.js`), a document of several files as one of a single file: each run is given a
+messages to the browser console with the one printer (channel 3, "One printer in a browser"), a document of several
+files as one of a single file: each run is given a
 run file of its own (a `VFile`), so the messages on it are the ones the run made (#973). (A minipage
 is read in a run whose file is thrown away on purpose: its page warnings show on the page, #427.) A live page
 prints the messages of the run that loads it, once: an article's, a split one's included, after the page is
@@ -346,6 +374,11 @@ file it is about. The menu's run does not read a page written in the site's main
 after an item: that text is its page's, and its page's run says its messages once, each naming the site's
 main file and its line (#974, #1082; `website.md`, "One reading of a page"), on the built site too. The menu's
 run takes that text out before its first step that reads words, so no step of it says a message about it (#1104).
+The live page says nothing to the console beside a run's record (review 4, row 15-C): what it says of the site goes on
+the main file's run ("Diagnostics", above), and what the assembly of a document of several
+files says goes on its run. A fault of the code in the browser, not of a document (the editor could not be loaded, a
+save failed, a page could not be drawn again, a page could not be mounted), is said to the console as an error where
+it is met: a live page says a failure its own way for now (`principles.md`, #928).
 The live-shell **router/edit-loop** paths (chapter routers, the
 debounced editor re-render) are deliberately not yet wired: a per-keystroke re-render would
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out

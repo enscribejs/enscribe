@@ -5,23 +5,21 @@
 // beside the body. Each heading already has its address (plugins/heading-levels.js,
 // #643); a list only reads it.
 //
-// Two shapes, chosen by document class (applyToc branches on docEl.tagName):
-//   - ARTICLE: a single nested <nav class="enscribe-toc"> sidebar — chapters/sections
-//     to full depth.
-//   - BOOK (Slice C): a three-column reading interface — a LEFT chapter rail
-//     (chapters only, region-grouped front/body/back, roster-numbered), the reading
-//     column in the middle with per-chapter prev/next links at each chapter foot,
-//     and a RIGHT "on this page" rail of the current chapter's sections. The book
-//     renders as ONE scrolling document; scroll-spy (left) and the on-this-page
-//     script (right) are the post-render highlighters.
+// Two kinds of list:
+//   - A book written as one file (applyBookLists; book-navigation.md, "A book built as one file"): a three-column
+//     reading interface — a LEFT chapter rail (chapters only, region-grouped front/body/back, roster-numbered), the
+//     reading column in the middle with per-chapter prev/next links and arrows at each chapter foot, and a RIGHT "on
+//     this page" rail of the current chapter's sections, by the book's settings. The paging script shows one chapter
+//     at a time (`one-chapter-at-a-time`); scroll-spy (left) and the on-this-page script (right) are the post-render
+//     highlighters.
+//   - The contents listing a `<config toc>` asks for (applyConfigToc): in the body, or a sidebar beside it.
 //
 // Every list names an entry by one rule (entryLabel). Every contents list writes it in one
 // form (entryLink): a number and its title in their own elements, "1 Introduction", never
 // "1Introduction" (toc-and-numbering.md, "Scope and links"; #965). The links at a chapter's
 // foot (chapterLink) write the same two elements beside their arrow.
 //
-// applyToc is a strict no-op unless the ToC is enabled AND (in 'auto') the threshold is
-// met. The page's layout is lib/page-layout.js's, and default.css lays it out
+// The page's layout is lib/page-layout.js's, and default.css lays it out
 // (notes/specs/page-columns.md); the ToC's own look is scoped to `.enscribe-toc` (and
 // `.enscribe-layout--book` for the book chrome).
 
@@ -45,8 +43,7 @@ const isNavSection = (el) => NAV_SECTIONS.has(el.tagName)
 
 // The hast tagnames whose nested `<section>`s no list names (toc-and-numbering.md, "Scope and links": "A heading
 // inside a box or an abstract is not listed"). collectEntries does not descend into them, so no list it feeds — the
-// book ToC, the article's sidebar, the `<config toc>` listing, the "on this page" rail — names their headings, and
-// `toc: 'auto'` does not count them. Three cases:
+// book ToC, the `<config toc>` listing and its sidebar, the "on this page" rail — names their headings. Three cases:
 //   • DEMO boxes (#223/#246) — a `<frame>`/`<aside>` showing a live-rendered `<section>` (e.g. a
 //     Documentation catalog's live-render box): the heading is illustration, not structure.
 //   • SEALED sub-documents — a `<minipage>` (#115), whose internal sections are private to
@@ -191,20 +188,6 @@ export function buildList(entries, content, hrefFor = (e) => `#${e.id}`) {
       : el('a', { href: hrefFor(e) }, content(e)),
     ...(e.children.length ? [buildList(e.children, content, hrefFor)] : []),
   ])));
-}
-
-/**
- * Build the article ToC `<nav>`. The links work with no JavaScript; a `<details>`
- * (open by default) gives a native, JS-free collapse on narrow viewports, while
- * the desktop CSS hides the `<summary>` and shows it as an always-open sidebar.
- */
-function buildNav(entries) {
-  return el('nav', { className: ['enscribe-toc'], ariaLabel: 'Table of contents' }, [
-    el('details', { className: ['enscribe-toc-details'], open: true }, [
-      el('summary', { className: ['enscribe-toc-summary'] }, [text('Contents')]),
-      buildList(entries, entryLink),
-    ]),
-  ]);
 }
 
 // ─── Book reading interface (Slice C) ───────────────────────────────────────────
@@ -537,28 +520,33 @@ export function chapterNavArrows(parts, i, chapterHref = (p) => `#${p.id}`) {
 /** Append a static prev/next chapter bar to the foot of each book-part, computed
  *  from chapter order (the one-scroll reading aid that replaces the old paging
  *  nav's runtime bar). Static markup → byte-identical static≡live. */
-function appendChapterNav(parts) {
+function appendChapterNav(parts, { paged }) {
   parts.forEach((p, i) => {
     const bar = chapterNavBar(parts, i);
     if (!bar) return;
+    // Each part's arrows to the parts before and after it, drawn by the code that draws them on a book's pages
+    // (chapterNavArrows, from the same targets as the bar): the part shown one at a time keeps them (book-navigation.md,
+    // "A book built as one file"; reply 39-123). A book read as one scroll has none: a page holds nothing its settings
+    // say it does not show (reply 39-127).
+    const arrows = paged ? chapterNavArrows(parts, i) : null;
     // A part's bar ends its own text, before the first chapter it holds (#684).
     const kids = p.el.children ?? [];
     const first = kids.findIndex((c) => c.type === 'element' && c.tagName === 'book-part');
-    p.el.children = first < 0 ? [...kids, bar] : [...kids.slice(0, first), bar, ...kids.slice(first)];
+    const foot = arrows ? [bar, arrows] : [bar];
+    p.el.children = first < 0 ? [...kids, ...foot] : [...kids.slice(0, first), ...foot, ...kids.slice(first)];
   });
 }
 
 /** Build the book's three-column reading interface in place. */
-function applyBookToc(hast, docIdx, bookEl, toc, bookNav = {}) {
+function applyBookToc(hast, docIdx, bookEl, bookNav = {}) {
   const parts = collectBookParts(bookEl);
   if (parts.length === 0) return null;
-  if (toc === 'auto' && parts.length <= 3) return null;
 
   // #454: the single-scroll interface now honors the SAME book-nav config the separate-pages / live
   // shapes do (resolveBookNavConfig, threaded from injectToc). Defaults match resolveBookNavConfig so a
   // book with no <config> is byte-identical to before (chapter rail on, depth 1, prev/next on,
   // on-this-page on).
-  const { chapterNav = true, chapterNavDepth = 1, pageNavigation = true, onThisPage: onThisPageEnabled = true } = bookNav ?? {};
+  const { chapterNav = true, chapterNavDepth = 1, pageNavigation = true, oneChapterAtATime = true, onThisPage: onThisPageEnabled = true } = bookNav ?? {};
 
   // #459 part 2: the combined expanding nav absorbs BOTH the chapter rail and the on-this-page rail
   // into one panel. On this single scroll there is no per-page "current" chapter, so the FIRST chapter
@@ -579,8 +567,8 @@ function applyBookToc(hast, docIdx, bookEl, toc, bookNav = {}) {
     onThisPage = onThisPageEnabled ? buildOnThisPage(parts) : null;
   }
   // page-navigation (#221): the foot prev/next chapter bar (in-page anchors on a single scroll) —
-  // appended only when on.
-  if (pageNavigation) appendChapterNav(parts);
+  // appended only when on; the arrows with it only where the book shows one chapter at a time.
+  if (pageNavigation) appendChapterNav(parts, { paged: oneChapterAtATime });
 
   // Every page of a book is the page's layout (notes/specs/page-columns.md; book-navigation.md, "The columns"), built
   // here as composeBookBody builds it for the other three surfaces (resolveBookPlacement and bookListSides are the ONE
@@ -597,40 +585,21 @@ function applyBookToc(hast, docIdx, bookEl, toc, bookNav = {}) {
 }
 
 /**
- * Apply the table-of-contents to a compiled hast tree, in place. No-op unless
- * `toc` is `true` or (`'auto'` with more than three top-level sections).
+ * A book's lists, by its settings, on a book written as one file (book-navigation.md, "A book built as one file"): the
+ * chapter rail, the on-this-page rail, the foot links and arrows, around the text. A page of a book built as pages
+ * gets its lists from its frame, so the compiler does not call this there.
  *
- * @param {import('hast').Root} hast  the compiled document hast (children hold the
- *   `<article>` / `<book>` element; assets are injected by the caller afterwards).
- * @param {boolean|'auto'} toc
- * @param {object} [bookNav={}] #454 — the resolved book-navigation config (resolveBookNavConfig
- *   output: {chapterNav, chapterNavDepth, pageNavigation, onThisPage, …}) the single-scroll book
- *   interface gates its rail / depth / prev-next / on-this-page on. Ignored for articles; defaults
- *   inside applyBookToc match resolveBookNavConfig so an unconfigured book is byte-identical.
- * @returns {'article'|'book'|null} the document type when a ToC was applied (so the
- *   caller can gate book-only render assets — the on-this-page script — on it), or
- *   null when nothing was done.
+ * @param {import('hast').Root} hast  the compiled document hast (its children hold the `<book>` element; assets are
+ *   injected by the caller afterwards).
+ * @param {object} [bookNav={}] the book's settings (resolveBookNavConfig): {chapterNav, chapterNavDepth,
+ *   pageNavigation, onThisPage, …}; defaults inside applyBookToc match resolveBookNavConfig.
+ * @returns {'book'|null} 'book' when the lists were written (so the caller can gate the book's scripts on it), or null
+ *   for a document that is no book, or a book with no part.
  */
-export function applyToc(hast, toc, bookNav = {}) {
-  if (toc !== true && toc !== 'auto') return null;
-
-  const docIdx = (hast.children ?? []).findIndex(
-    (c) => c.type === 'element' && (c.tagName === 'article' || c.tagName === 'book'),
-  );
+export function applyBookLists(hast, bookNav = {}) {
+  const docIdx = (hast.children ?? []).findIndex((c) => c.type === 'element' && c.tagName === 'book');
   if (docIdx === -1) return null;
-  const docEl = hast.children[docIdx];
-
-  // Book: the three-column reading interface (Slice C).
-  if (docEl.tagName === 'book') return applyBookToc(hast, docIdx, docEl, toc, bookNav);
-
-  // Article: the single nested sidebar, in the left margin's box (page-columns.md).
-  const entries = collectEntries(docEl);
-  if (entries.length === 0) return null;
-  // 'auto': only worth a sidebar past a few top-level sections.
-  if (toc === 'auto' && entries.length <= 3) return null;
-
-  hast.children[docIdx] = pageLayout({ text: textElement(docEl), left: [buildNav(entries)], kinds: ['enscribe-layout--toc'] });
-  return docEl.tagName;
+  return applyBookToc(hast, docIdx, hast.children[docIdx], bookNav);
 }
 
 // ─── Config-driven contents listing (#218; notes/specs/toc-and-numbering.md) ──────
@@ -638,7 +607,7 @@ export function applyToc(hast, toc, bookNav = {}) {
 // The NEW, config-driven table of contents — read from `<config toc …>` in the SHARED
 // compiler, so the static build and the live render honor it identically (the property
 // the docs site's live-ToC parity fix depends on, #207). It is a contents LISTING (book
-// navigation — chapter rail, prev/next — is the legacy applyToc above and a sibling
+// navigation — chapter rail, prev/next — is applyBookLists above and a sibling
 // spec); for a book the listing reflects the assembled whole-book structure (book-parts
 // + their sections). Default OFF: with no `<config toc>` this is never invoked, so a
 // non-ToC document is byte-identical.
@@ -798,8 +767,7 @@ function insertBodyListing(docEl, nav) {
 /**
  * Apply the config-driven contents listing to a compiled hast tree, in place. Called by
  * the compiler ONLY when `readTocConfig` returned settings (i.e. `<config toc>` is on);
- * mutually exclusive with the legacy `applyToc` (the build-passed option), so output is
- * byte-identical when no `<config toc>` is present.
+ * in place of a book's lists (applyBookLists), so output is byte-identical when no `<config toc>` is present.
  *
  * @param {import('hast').Root} hast - the compiled document hast.
  * @param {{ depth:number, title:string, location:'body'|'left'|'right', expand:number }} cfg

@@ -226,7 +226,8 @@ Otters fish at night <cite @otter2020>.
 ```
 
 `references-from=@ch:field` names the place by the label its author wrote: the list holds the works cited inside it,
-its sections included, numbered from 1 in that list, wherever the list stands. A library is named the same way,
+its sections included, numbered from 1 in that list, wherever the list stands. A citation in a note counts where the
+note's mark stands, wherever the page collects the note. A library is named the same way,
 `references-from=@special-list` for `<library #special-list>`: every work of that library.
 
 A document may hold several `<bibliography>`: each shows a list where it is written, holding what its `references-from`

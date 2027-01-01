@@ -149,32 +149,8 @@
     return parts
   }
 
-  // ─── Where a piece built out of a tag's words stands (#524) ───────────────
-  // recursive-content-spec.md, "Where a node stands": a piece the grammar builds out of a tag's words (an
-  // escape error; a `^{…}` / `_{…}` is kept as typed, #799) stands where the rule read it, and the tag's rule counts that place in
-  // the tag's words (processContentItems): line 1, column 1, offset 0 is their first character. The reading
-  // of the words moves it into the file with the rest (core/content-places.js).
-
-  /** The piece, standing where `loc` (Peggy's location()) says the rule read it. */
-  function placed(node, loc) {
-    node.position = { start: point(loc.start), end: point(loc.end) }
-    return node
-  }
   function point(p) {
     return { line: p.line, column: p.column, offset: p.offset }
-  }
-  /** A point of the source the grammar reads, counted in words that begin at the point `at`. */
-  function inWords(p, at) {
-    return {
-      line: p.line - at.line + 1,
-      column: p.line === at.line ? p.column - at.column + 1 : p.column,
-      offset: p.offset - at.offset,
-    }
-  }
-  /** A piece of words that begin at `at`: its place, counted in those words. */
-  function intoWords(piece, at) {
-    if (piece.position) piece.position = { start: inWords(piece.position.start, at), end: inWords(piece.position.end, at) }
-    return piece
   }
 
   // A setting written twice in one opener keeps the first (shorthand-syntax.md, "Attribute forms"; Ariel, 31 December
@@ -206,28 +182,6 @@
     if (again.length) result.writtenTwice = again
     return result
   }
-
-  // Collapse an array of content items (strings | enscribeParseError objects)
-  // into the canonical content value:
-  //   - No errors → join all strings into one string (backward-compatible)
-  //   - Has errors → array with consecutive strings merged, errors in position
-  function processContentItems(items, at) {
-    const hasErrors = items.some(item => typeof item !== 'string')
-    if (!hasErrors) return items.join('')
-    const result = []
-    let text = ''
-    for (const item of items) {
-      if (typeof item === 'string') {
-        text += item
-      } else {
-        if (text) { result.push(text); text = '' }
-        // The piece stands in the words, which begin at `at` (#524).
-        result.push(intoWords(item, at))
-      }
-    }
-    if (text) result.push(text)
-    return result
-  }
 }}
 
 // ─── Top-level rule ────────────────────────────────────────────────────────
@@ -255,42 +209,42 @@ EnscribeConstruct
 // rather than overriding it to true.
 
 SigilTag3
-  = "<" "###" attrs:Attributes "|" at:Here content:HashSigilBodyItem3* "###>" {
+  = "<" "###" attrs:Attributes "|" at:Here content:$(HashSigilBodyItem3*) "###>" {
       const node = makeNode("###")
       Object.assign(node, attrs)
-      node.content = processContentItems(content, at)
+      node.content = content
       node.contentAt = at
       node.constructs = tagConstructs(location(), { sign: "<###", attrs, at, close: "###>" })
       return node
     }
-  / "<" "###" at:Here content:HashSigilBodyItem3* "###>" {
-      return makeNode("###", { content: processContentItems(content, at), contentAt: at, constructs: tagConstructs(location(), { sign: "<###", close: "###>" }) })
+  / "<" "###" at:Here content:$(HashSigilBodyItem3*) "###>" {
+      return makeNode("###", { content, contentAt: at, constructs: tagConstructs(location(), { sign: "<###", close: "###>" }) })
     }
 
 SigilTag2
-  = "<" "##" attrs:Attributes "|" at:Here content:HashSigilBodyItem2* "##>" {
+  = "<" "##" attrs:Attributes "|" at:Here content:$(HashSigilBodyItem2*) "##>" {
       const node = makeNode("##")
       Object.assign(node, attrs)
-      node.content = processContentItems(content, at)
+      node.content = content
       node.contentAt = at
       node.constructs = tagConstructs(location(), { sign: "<##", attrs, at, close: "##>" })
       return node
     }
-  / "<" "##" at:Here content:HashSigilBodyItem2* "##>" {
-      return makeNode("##", { content: processContentItems(content, at), contentAt: at, constructs: tagConstructs(location(), { sign: "<##", close: "##>" }) })
+  / "<" "##" at:Here content:$(HashSigilBodyItem2*) "##>" {
+      return makeNode("##", { content, contentAt: at, constructs: tagConstructs(location(), { sign: "<##", close: "##>" }) })
     }
 
 SigilTag1
-  = "<" "#" attrs:Attributes "|" at:Here content:HashSigilBodyItem1* "#>" {
+  = "<" "#" attrs:Attributes "|" at:Here content:$(HashSigilBodyItem1*) "#>" {
       const node = makeNode("#")
       Object.assign(node, attrs)
-      node.content = processContentItems(content, at)
+      node.content = content
       node.contentAt = at
       node.constructs = tagConstructs(location(), { sign: "<#", attrs, at, close: "#>" })
       return node
     }
-  / "<" "#" at:Here content:HashSigilBodyItem1* "#>" {
-      return makeNode("#", { content: processContentItems(content, at), contentAt: at, constructs: tagConstructs(location(), { sign: "<#", close: "#>" }) })
+  / "<" "#" at:Here content:$(HashSigilBodyItem1*) "#>" {
+      return makeNode("#", { content, contentAt: at, constructs: tagConstructs(location(), { sign: "<#", close: "#>" }) })
     }
 
 // ─── Hash sigil body items: the named-tag content rule, up to the sign's closer ─────────
@@ -391,8 +345,7 @@ NamedTag
   = "<" name:TagName attrs:Attributes "|" at:Here content:PipeContent ">" {
       const node = makeNode(name, { isOpaqueContent: true })
       Object.assign(node, attrs)
-      node.content = processContentItems(content.items, at)
-      node.typedContent = content.typed
+      node.content = content
       node.contentAt = at
       node.constructs = tagConstructs(location(), { name, attrs, at, close: ">" })
       return node
@@ -426,19 +379,18 @@ Here = "" { return location().start }
 //     on its line, its content opaque (#812); not where its `<` stands in backticks (in-backticks.js);
 //   - any other `<` + letter / # / $ / ` / ^ / / opens a nested construct, which a `>` closes.
 //
-// An escape is read ONCE (#482, Q4; #553). In prose content the parse that reads the content as
-// prose (the recursive-content pass: remark + Enscribe's extension) reads it, so the grammar keeps
-// `\X` as written; it flags an X that is not ASCII punctuation. The content is handed over as typed
-// too (`typedContent`): that is what a tag whose content is not prose keeps (`<code | …>`,
-// `<table md | …>`; from-markdown.js), where a `\` is a `\` (#482, Q6). A `^{…}` / `_{…}` is kept as typed
-// the same way: the prose reading makes it, with the words on both sides of it (#799).
+// The grammar keeps a tag's words as typed, every character, an escape as one unit (#482, Q4; #553): it reads them
+// only to agree with the finder on where they end. A tag whose words are prose has them read in the one reading of the
+// file, where a backslash is read by CommonMark's rule, as every word's is (recursive-content-spec.md, "A tag's words are
+// read once"; escape-rules-spec.md); the tree builder gives the grammar no words of such a tag (from-markdown.js,
+// keepReadWords). A tag whose words are not prose keeps them as typed (`<code | …>`, `<table md | …>`), where a `\` is a
+// `\` (#482, Q6).
 
-PipeContent = items:ContentItem* { return { items, typed: text() } }
+PipeContent = $(ContentItem*)
 
 ContentItem
-  = "\\" c:[!-/:-@\[-`{-~]              { return "\\" + c }
-  / "\\" c:[^\n]                       { return placed({ type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" + c }, location()) }
-  / "\\"                               { return placed({ type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" }, location()) }
+  = $("\\" [^\n])
+  / "\\"
   / NestedSigil
   / NestedLongForm
   / $("<" [a-zA-Z#$`/^] ContentChar* ">")

@@ -8,27 +8,21 @@
 // the CLI's embedded recap script prints, so an author sees one format whether the
 // document was rendered at build time or live.
 
-import { messageFile, messageWords } from '../../core/message-file.js';
+import { messageFile } from '../../core/message-file.js';
+import { recordEntry, recordLine, printRecord } from '../../core/console-record.js';
 
-/** One console line for a vfile message: "[enscribe] file:line:col — message [kind]". The file is the one the message
- *  is about (core/message-file.js; #619): a chapter's or an included file's own. */
+/** One console line for a vfile message: "[enscribe] file:line:col — message [kind]", the one line a built page's record
+ *  prints too (core/console-record.js). The file is the one the message is about (core/message-file.js; #619): a
+ *  chapter's or an included file's own, as the page read it. */
 export function formatDiagnostic(m) {
-  const file = messageFile(m);
-  const where = file
-    ? String(file) + (m.line != null ? `:${m.line}${m.column != null ? `:${m.column}` : ''}` : '') + ' — '
-    : '';
-  const kind = m.source ? (m.ruleId ? `${m.source}:${m.ruleId}` : m.source) : m.ruleId;
-  // Another place the words name is named as this line names the message's own file (#1074).
-  return `[enscribe] ${where}${messageWords(m, messageFile)}${kind ? ` [${kind}]` : ''}`;
+  return recordLine(recordEntry(m, messageFile));
 }
 
 /**
- * Route a completed run's messages to the console (console.error for a fatal message,
- * console.warn otherwise). A no-op for a clean run. Returns the file for chaining.
+ * Route a completed run's messages to the console with the one printer (core/console-record.js): console.error for a
+ * fatal message, console.info for a note, console.warn otherwise. A no-op for a clean run. Returns the file for chaining.
  */
 export function routeMessagesToConsole(file) {
-  for (const m of file?.messages ?? []) {
-    (m.fatal ? console.error : console.warn)(formatDiagnostic(m));
-  }
+  printRecord((file?.messages ?? []).map((m) => recordEntry(m, messageFile)), recordLine);
   return file;
 }

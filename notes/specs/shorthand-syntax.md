@@ -234,12 +234,18 @@ below). The settings panel writes a switch with its sign (`settings.md`).
 **A positional word's named spelling.** A vocabulary entry's `positional` item names the setting its word gives
 (`name`), and the word is that setting's short spelling: `<table csv>` is `<table format=csv>`, and `<list ordered>` is
 `<list type=ordered>`. Both spellings stay (Ariel, 31 December: "Keep both. Same as booleans"; reply 36-9;
-`principles.md`, principle 10). The gate reads the named spelling as the word, by one rule for every tag. `lift` writes the
-word. A value the item does not list is read as the word too, so the word's own check says so: `<table format=xml>` is
+`principles.md`, principle 10). The gate reads the named spelling as the word, by one rule for every item whose `kind` is
+`word`, one with no list of values included: `<code-block language=python>` is `<code-block python>` (#1143). A link's
+first word is an address, not a word: its one form is `href=`, which the link's own step makes ("A link's address as its
+first word", `lift-lower-round-trip.md`). `lift` writes the word. A value the item does not list is read as the word too, so the word's own check says so: `<table format=xml>` is
 said as `<table xml>` is. A word of such an item is not a switch, signed or with `=true|false`: `<list
 +ordered>` and `<list ordered=true>` set nothing, and one warning says to write `<list ordered>` or `<list type=ordered>`;
-`<list -ordered>`'s says to write `<list>`, the item's `default`. A word written already wins over the named spelling,
-and the item's `default` word is not kept (`<list unordered>` is `<list>`). A shorthand has no entry of its own, so its
+`<list -ordered>`'s says to write `<list>`, the item's `default`. A word written both ways with two values is one
+setting given twice: the one written first stands, and one warning says the other is not used (`<code-block python
+language=r>`: "`<code-block>` gives `language=` twice; the first, `python`, stands, and `language=r` is not used."), as
+for any setting given twice (Ariel, 31 December 2026, 16:35: the first one stands, and the later is said). Written both
+ways with one value, it is one word, and nothing is said. The item's `default` word is not kept (`<list unordered>` is
+`<list>`). A shorthand has no entry of its own, so its
 words are its own: `<csv format=tsv>` is not read as `<table csv tsv>`.
 
 The **default is chosen independently of the name** (naming ≠ default). A positively-named switch may default *on* — `listed`, `numbered` on a `<section>` (opt out with `-listed`/`-numbered`) — or *off* — `numbered` on a `<proof>`, `open` on `<details>` (opt in with `+numbered`/`+open`). The name records the axis; the vocabulary entry's `default` records the resting value. In the archival eHTML, a switch records the value only when it **deviates from that default**: a deviating `true` is the bare presence form (`<details open>`), a deviating `false` is the transparent valued form (`<section listed="false">`) — so what the author types corresponds to what the eHTML carries.
@@ -1216,7 +1222,7 @@ These were open questions that were settled during implementation.
 
 - **Tag name normalization.** The parser preserves case as written. Whether the interpreter normalizes is a downstream decision.
 
-- **Content shape: homogeneous `Node[]` with text as a node type.** Named-tag content is always an array of child nodes after the recursive-content pass, never a bare string. Plain text in content becomes `{ type: 'text', value: '...' }`. This matches mdast and hast conventions and means downstream consumers (interpreter, JATS exporter, any future plugin) treat content uniformly without type-checking. (At the @enscribejs/enscribe/parser parser layer, `content` is still a raw string; the homogeneous array shape is produced by the recursive-content plugin, which runs in the interpreter pipeline.)
+- **Content shape: homogeneous `Node[]` with text as a node type.** Named-tag content is always an array of child nodes after the recursive-content pass, never a bare string. Plain text in content becomes `{ type: 'text', value: '...' }`. This matches mdast and hast conventions and means downstream consumers (interpreter, JATS exporter, any future plugin) treat content uniformly without type-checking. (At the @enscribejs/enscribe/parser parser layer, a tag whose words are prose already holds the children the one reading made of them (`recursive-content-spec.md`, "A tag's words are read once"), and a tag whose words are kept as typed holds them as a string; the recursive-content plugin, which runs in the interpreter pipeline, applies the paragraph rule and reads what is still a string.)
 
 - **`|` in short-form content: subsequent `|` characters are literal.** The "exactly one `|` per construct" rule means only the first `|` separates attributes from content. Any further `|` characters in the content section are stored as literal content; no escaping is needed. Example: `<aside | first | second>` produces `content: " first | second"`. A sign whose body is all content has no separating `|`: in a math sign, and in an inline code sign with a space after its back-tick, every `|` is literal (§"Short form").
 
@@ -1243,7 +1249,7 @@ Two short-form constructs sit alongside the tag shorthand, both for the common c
 
 **Escapes.** `\^` and `\_` produce literal `^` and `_` (suppressing the shortcut even before a `{`); `\{` and `\}` produce literal braces. The four characters are in the enscribe-significant escape class, and each escape is read once, by the parse that reads the text as prose (see `escape-rules-spec.md`).
 
-**One reading, where prose is read** (#799). A shortcut is read where the words around it are read as prose: in a paragraph by the parser's own tokenizer, and in a tag's pipe content or a heading sign's title by the same tokenizer, when that content is read as prose (the recursive-content pass, `recursive-content-spec.md`). The grammar keeps a shortcut there as typed, as it keeps an escape (#482, Q4), so the words on both sides of it are read together: `<note | see <i>H_{2}O</i>>` holds its italic, as `<note>see <i>H_{2}O</i></note>` does. The same shortcut works whether the author writes `<aside | H_{2}O>`, `<# H_{2}O #>` or `H_{2}O` in a bare paragraph. A `>` still ends a tag's pipe content inside an open `^{` (§"Closing rules — Short form"), and a sign's closer ends its title there; what is left open is an unterminated shortcut where the prose is read.
+**One reading, where prose is read** (#799). A shortcut is read where the words around it are read as prose: in a paragraph by the parser's own tokenizer, and in a tag's pipe content or a heading sign's title by the same tokenizer, in the one reading of the file (`recursive-content-spec.md`, "A tag's words are read once"). The finder keeps a shortcut there as one piece of the tag's words, as it keeps an escape (#482, Q4), so the words on both sides of it are read together: `<note | see <i>H_{2}O</i>>` holds its italic, as `<note>see <i>H_{2}O</i></note>` does. The same shortcut works whether the author writes `<aside | H_{2}O>`, `<# H_{2}O #>` or `H_{2}O` in a bare paragraph. A `>` still ends a tag's pipe content inside an open `^{` (§"Closing rules — Short form"), and a sign's closer ends its title there; what is left open is an unterminated shortcut where the prose is read.
 
 **One line.** A shortcut's braces close on the line they open, in a paragraph as in a tag's content or a sign's title: one whose `}` is on a later line is an unterminated shortcut (`syntax.js`, the shortcut tokenizer). Until #799 the grammar read a shortcut in pipe content across a line break; it is now read by the one rule.
 

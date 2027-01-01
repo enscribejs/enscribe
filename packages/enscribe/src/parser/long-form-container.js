@@ -42,6 +42,25 @@ function containersOf(parser) {
 }
 
 /**
+ * The tags whose words this reading reads as a document (words-as-content.js), each `{ at, end, name }`: the offsets where
+ * its words begin and where its closer begins, and its name. A tag holds the places of its words, as a box holds its
+ * lines, and its words are a tag's words, where indented code is off (one list per parse, in the order the finder read
+ * the tags).
+ */
+function tagWordsOf(parser) {
+  return (parser._enscribeWords ??= [])
+}
+
+/**
+ * Record a tag whose words this reading reads as a document (words-as-content.js, when it marks them), once: the held
+ * paragraph's reading of a paragraph's lines (held-paragraph.js) meets the same tag before the paragraph's own reading.
+ */
+export function recordWords(parser, span) {
+  const words = tagWordsOf(parser)
+  if (!words.some((known) => known.at === span.at && known.end === span.end)) words.push(span)
+}
+
+/**
  * Whether Markdown's indented code is read at the line being read (shorthand-syntax.md, "A long form whose closer starts
  * a later line": it is on at the top of a file, and off in a tag's words). A tag's words are off whether they are read
  * again from a string, by a reader that leaves indented code out, or read once, as a box's lines (design-one-reading-1.md,
@@ -63,6 +82,8 @@ const readerLeavesOut = (parser) => (parser._enscribeLeftOut ?? parser.construct
 function boxHoldsWords(parser, at) {
   let inner = null
   for (const box of containersOf(parser)) if (box.at < at.offset && !box.endedBefore(at.line) && (box.line === at.line || box.lines.has(at.line)) && (!inner || box.at > inner.at)) inner = box
+  // A tag's words read as a document (words-as-content.js) are a tag's words too.
+  for (const words of tagWordsOf(parser)) if (words.at <= at.offset && at.offset < words.end && (!inner || words.at > inner.at)) inner = words
   return inner !== null && !inner.ownRun
 }
 
@@ -82,7 +103,7 @@ function answerByPlace(parser) {
   const byPlace = [...left]
   byPlace.includes = function includes(name, from) {
     if (name === 'codeIndented') {
-      const document = parser._enscribeDocument
+      const document = documentOf(parser)
       const flow = document && lastFlow(document)
       return Boolean(flow && boxHoldsWords(parser, flow.now()))
     }
@@ -134,8 +155,15 @@ export function itemsOf(parser) {
   return (parser._enscribeItems ??= [])
 }
 
-/** The document reader of this parse, which a construct of the document records (`recordDocument`, below). */
+/**
+ * The document reader reading now, which a construct of the document records (`recordDocument`, below): the file's, or,
+ * once the file is read, one that reads a tag's words (words-as-content.js), which micromark writes whole, one after
+ * another.
+ */
 const documentOf = (parser) => parser._enscribeDocument
+
+/** Every document reader of this parse: the file's first, then those of tags' words, in the order they began. */
+const documentsOf = (parser) => parser._enscribeDocuments ?? []
 
 /**
  * What stands open in the box's flow, read now: whether it is inside code, and the names of the tags open in it that
@@ -206,6 +234,7 @@ function heldOnLine(self, reading, before, document = documentOf(self.parser)) {
     if (box.at < before && !box.endedBefore(line) && (box.line === line || box.lines.has(line))) found.push({ order: box.lineAt.get(line) ?? box.at, at: box.at, name: box.name })
   }
   for (const item of itemsOf(self.parser)) if (item.at < before && item.end === null) found.push({ order: item.at, at: item.at, name: 'li' })
+  for (const words of tagWordsOf(self.parser)) if (words.at <= before && before < words.end) found.push({ order: words.at, at: words.at, name: words.name })
   if (document) {
     for (let index = document.events.length - 1; index >= 0; index--) {
       const [kind, token] = document.events[index]
@@ -221,11 +250,14 @@ function heldOnLine(self, reading, before, document = documentOf(self.parser)) {
 
 /** The spans of this parse's containers, each with the one around it, sorted by where they start (built once, at need). */
 function spansOf(parser) {
-  if (parser._enscribeSpans) return parser._enscribeSpans
+  // Built again when this reading has found more: a box, a tag's words or a document that reads them (words-as-content.js).
+  const documents = documentsOf(parser)
+  const key = `${containersOf(parser).length}/${tagWordsOf(parser).length}/${documents.length}/${documents.reduce((n, d) => n + d.events.length, 0)}`
+  if (parser._enscribeSpans && parser._enscribeSpansKey === key) return parser._enscribeSpans
   const spans = []
   for (const box of containersOf(parser)) spans.push({ start: box.at, end: box.end ?? Infinity, name: box.name })
-  const document = documentOf(parser)
-  for (const [kind, token] of document?.events ?? []) {
+  for (const words of tagWordsOf(parser)) spans.push({ start: words.at, end: words.end, name: words.name })
+  for (const [kind, token] of documentsOf(parser).flatMap((document) => document.events)) {
     if (kind !== 'enter') continue
     if (token.type === 'blockQuote') spans.push({ start: token.start.offset, end: token.end?.offset ?? Infinity, name: MARKDOWN_QUOTATION })
     else if (token.type === 'listOrdered' || token.type === 'listUnordered') spans.push({ start: token.start.offset, end: token.end?.offset ?? Infinity, name: MARKDOWN_ITEM })
@@ -239,6 +271,7 @@ function spansOf(parser) {
     open.push(span)
   }
   parser._enscribeSpans = spans
+  parser._enscribeSpansKey = key
   return spans
 }
 
@@ -1123,7 +1156,10 @@ export function makeTypedTagFlow({ places, reading, paragraph }) {
 export const recordDocument = {
   name: 'enscribeRecordDocument',
   tokenize(effects, ok, nok) {
-    this.parser._enscribeDocument ??= this
+    if (this.parser._enscribeDocument !== this) {
+      this.parser._enscribeDocument = this
+      if (!documentsOf(this.parser).includes(this)) (this.parser._enscribeDocuments ??= []).push(this)
+    }
     answerByPlace(this.parser)
     return nok
   },

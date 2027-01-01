@@ -150,6 +150,8 @@ export const CONFIG_OPTIONS_DOC = [
     description: 'The scrollable expanding combined nav (#459, bookdown/Quarto style): ONE panel absorbs the chapter rail + on-this-page rail, with the current chapter expanded to its sections. It stands in the margin of chapter-nav-side (default left, leaving the right margin to the notes); on-this-page toggles whether the current chapter expands; on-this-page-side is inert. Off = the two separate navs.' },
   { key: 'split-by', family: 'Book navigation', type: 'valued', values: 'chapter | section | none', default: 'chapter', scope: 'book-only',
     description: 'The pagination unit. Only chapter is built; section and none are specified but deferred.' },
+  { key: 'one-chapter-at-a-time', family: 'Book navigation', type: 'boolean', values: null, default: 'on', scope: 'book-only',
+    description: 'A book built as one file shows one chapter at a time, with its chapter list, "Show whole book", and the links and arrows to the chapters before and after it. Off shows the whole book as one scroll. A book built as pages shows one chapter on each page either way.' },
 
   // ── Website navigation (website-only) ────────────────────────────────────────
   { key: 'sidebar', family: 'Website navigation', type: 'boolean', values: null, default: 'off', scope: 'website-only', sitewide: true,

@@ -41,7 +41,7 @@ import {
   SECTION_TAGNAMES, titleOfMeta, titlesOutsideMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, secondTitleOfAPart, SECOND_TITLE_OF_A_PART_RULE,
 } from '../interpreter/lib/section-kinds.js';
 import { markAsTyped, typedParagraphNode } from '../core/as-typed.js';
-import { typedWords, wordsNotReadSentence, WORDS_NOT_READ_RULE } from '../core/words-not-read.js';
+import { typedWordsOf, wordsNotReadSentence, WORDS_NOT_READ_RULE } from '../core/words-not-read.js';
 import { titleBlockOf } from '../interpreter/lib/classify-doc-type.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
 
@@ -266,7 +266,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
 
   for (const node of blocksAtTheTop(master)) {
     if (isSourceEntry(node)) {
-      out.push(...spliceSource(node, '', rootChain, ctx));
+      out.push(...spliceSource(node, '', rootChain, ctx, source));
       continue;
     }
 
@@ -328,7 +328,7 @@ function loadFileBody(src, chain, ctx, structural) {
     }
     if (isEnscribeTag(c) && CHILD_STRIP_APPARATUS.has(c.tagname)) continue;
     if (isSourceEntry(c)) {
-      body.push(...spliceSource(c, src, chain, ctx));
+      body.push(...spliceSource(c, src, chain, ctx, text));
       continue;
     }
     let node = c;
@@ -405,7 +405,7 @@ const chainLink = (name, ctx) => ({ name, file: ctx.here == null ? name : pathFr
 // kinds occur in any loaded file and share one ancestor chain. Only the splice can fail: on a cycle or
 // an unreadable file it becomes the flagged box, and a structural entry's element still opens with
 // its title and number (master-document.md §Recursion and cycles).
-function spliceSource(node, baseSrc, chain, ctx) {
+function spliceSource(node, baseSrc, chain, ctx, text) {
   const composed = composeRel(baseSrc, node.kwargs.src);
   const structural = isMasterSrcEntry(node);
 
@@ -455,9 +455,8 @@ function spliceSource(node, baseSrc, chain, ctx) {
   }
   // Words after an <include>'s bar (#695): an <include> brings its file in where it stands and takes no words, so the
   // words are not read. They are shown as typed after what it brought, and the run says so (principles.md, "Words a tag
-  // does not read are shown as typed"). Here they are still the string the file has (recursive-content reads a tag's
-  // words after assembly).
-  const words = structural ? '' : typedWords(node.content);
+  // does not read are shown as typed"). They are read where the file has them (`text`, the file the include stands in).
+  const words = structural ? '' : typedWordsOf(node, text);
   if (words) {
     ctx.warn(wordsNotReadSentence(node.tagname, INCLUDE_TAKES_NO_WORDS), node.position, `assembly:${WORDS_NOT_READ_RULE}`);
     body = [...body, typedParagraphNode(words, node.position)];

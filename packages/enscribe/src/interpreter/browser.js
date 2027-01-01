@@ -556,7 +556,9 @@ export function getPipeline(options = {}) {
 export function render(source, options = {}) {
   // #402: a live render's diagnostics channel is the console — route the run's
   // messages when it completes (the browser half of the CLI's reporting seam).
-  return String(routeMessagesToConsole(getPipeline(options).processSync(source)));
+  // The document goes into another program's page: a book there is one scroll (book-navigation.md, "A book in another
+  // page"). So do renderAsync's and renderMasterAsync's, and the functions that write into an element.
+  return String(routeMessagesToConsole(getPipeline({ ...options, intoAnotherPage: true }).processSync(source)));
 }
 
 /**
@@ -601,7 +603,7 @@ function fetchReader() {
  * @returns {Promise<string>} Serialized HTML.
  */
 export async function renderAsync(source, options = {}) {
-  return (await readDocument(source, options)).html;
+  return (await readDocument(source, { ...options, intoAnotherPage: true })).html;
 }
 
 /** renderAsync, and the files it read (the library's public render; the live mounts read through readPage). */
@@ -750,7 +752,7 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
  * @returns {Promise<string>} Serialized HTML of the assembled document.
  */
 export async function renderMasterAsync(source, options = {}) {
-  return (await readMaster(source, options)).html;
+  return (await readMaster(source, { ...options, intoAnotherPage: true })).html;
 }
 
 /** renderMasterAsync, and the files it read (as readDocument; the library's public render). */

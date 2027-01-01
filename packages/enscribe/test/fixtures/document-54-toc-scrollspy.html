@@ -40,7 +40,9 @@
     });
     if (!targets.length) return;
 
-    function visible(el) { return el.offsetParent !== null; } // false for display:none (e.g. a chapter-nav-hidden chapter)
+    // False for display:none, and inside a part the paging script hides until found (content-visibility: hidden keeps
+    // a box of no height, so offsetParent alone would count it; book-navigation.md, "A book built as one file").
+    function visible(el) { return el.offsetParent !== null && !(el.closest && el.closest('[hidden="until-found"]')); }
 
     function directLink(li) {
       for (var i = 0; i < li.children.length; i++) {
@@ -117,28 +119,89 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();</script>
-<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc">
+<style>/* page-parts/toc-config.css — the contents list that config's `toc` asks for (#218; notes/specs/toc-and-numbering.md).
+ * A page carries it only when such a list is written (interpreter/index.js, injectToc). It reads default.css's
+ * `--enscribe-*` tokens, and its page's columns (notes/specs/page-columns.md) for where a sidebar stands.
+ *
+ * Three places:
+ *   - body (the default): `.enscribe-contents`, a block at the top of the text, shown in full. Not a `.enscribe-toc`,
+ *     so the sidebar's rules never touch it.
+ *   - left, right: the list stands in the box of that margin (applyConfigToc), which default.css lays out and keeps in
+ *     place. Such a list is `.enscribe-toc--collapsible`: its nested details elements give toc-expand its first collapse,
+ *     set when the page is built. */
+
+/* Body listing — an in-flow contents block, after the title block, shown in full. */
+.enscribe-contents {
+  font-family: var(--enscribe-font-sans);
+  font-size: var(--enscribe-text-sm);
+  line-height: var(--enscribe-line-height-tight);
+  margin: 0 0 var(--enscribe-space-8);
+  padding-bottom: var(--enscribe-space-6);
+  border-bottom: 1px solid var(--enscribe-border);
+}
+.enscribe-contents-heading {
+  margin: 0 0 var(--enscribe-space-2);
+  font-family: var(--enscribe-font-sans);
+  font-size: var(--enscribe-text-base);
+  font-weight: 700;
+  color: var(--enscribe-text-primary);
+}
+.enscribe-contents ul {
+  list-style: none;
+  margin: 0;
+  padding-left: var(--enscribe-space-4);
+}
+.enscribe-contents > ul { padding-left: 0; }
+.enscribe-contents li { margin: 0; }
+.enscribe-contents a {
+  color: var(--enscribe-text-secondary);
+  text-decoration: none;
+  padding: var(--enscribe-space-1) 0;
+}
+.enscribe-contents a:hover { color: var(--enscribe-link); }
+
+/* Collapsible sidebar (toc-expand): the per-parent nested <details> stay interactive on
+ * desktop — their summaries keep the native disclosure marker, unlike the always-open top
+ * summary (hidden on desktop). The initial open/closed state is baked at build time from
+ * toc-expand; the reader can toggle deeper levels. The summary holds the link (click the
+ * marker to expand, the link to navigate). */
+.enscribe-toc--collapsible .enscribe-toc-sub > summary.enscribe-toc-sub-summary {
+  cursor: pointer;
+  list-style-position: outside;
+}
+.enscribe-toc--collapsible .enscribe-toc-sub-summary a { display: inline; }
+</style>
+<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc enscribe-layout--toc-left">
   <div class="enscribe-margin-box enscribe-margin-box--left">
-    <nav class="enscribe-toc" aria-label="Table of contents">
+    <nav class="enscribe-toc enscribe-toc--collapsible" aria-label="Contents">
       <details class="enscribe-toc-details" open>
         <summary class="enscribe-toc-summary">Contents</summary>
         <ul>
           <li><a href="#sec:introduction">Introduction</a></li>
-          <li><a href="#sec:methods">Methods</a>
-            <ul>
-              <li><a href="#sec:data">Data</a></li>
-              <li><a href="#sec:analysis">Analysis</a>
-                <ul>
-                  <li><a href="#sec:regression">Regression</a></li>
-                  <li><a href="#sec:validation">Validation</a></li>
-                </ul>
-              </li>
-            </ul>
+          <li>
+            <details class="enscribe-toc-sub">
+              <summary class="enscribe-toc-sub-summary"><a href="#sec:methods">Methods</a></summary>
+              <ul>
+                <li><a href="#sec:data">Data</a></li>
+                <li>
+                  <details class="enscribe-toc-sub">
+                    <summary class="enscribe-toc-sub-summary"><a href="#sec:analysis">Analysis</a></summary>
+                    <ul>
+                      <li><a href="#sec:regression">Regression</a></li>
+                      <li><a href="#sec:validation">Validation</a></li>
+                    </ul>
+                  </details>
+                </li>
+              </ul>
+            </details>
           </li>
-          <li><a href="#sec:results">Results</a>
-            <ul>
-              <li><a href="#sec:findings">Findings</a></li>
-            </ul>
+          <li>
+            <details class="enscribe-toc-sub">
+              <summary class="enscribe-toc-sub-summary"><a href="#sec:results">Results</a></summary>
+              <ul>
+                <li><a href="#sec:findings">Findings</a></li>
+              </ul>
+            </details>
           </li>
           <li><a href="#sec:conclusion">Conclusion</a></li>
         </ul>
@@ -156,7 +219,7 @@
       </article-front>
       <article-body>
         <p>
-          This article renders with the table-of-contents sidebar on (<code>toc: true</code>), so the
+          This article asks for the table of contents beside it (<code>toc-location=left</code>), so the
           build injects the scroll-spy script and the ToC entries gain the active-state
           hook as the reader scrolls. The nested sections below exercise the ancestor-trail
           highlight (an active <code>3.1.2</code>-style entry lights up along with its parents).

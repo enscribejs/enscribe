@@ -110,7 +110,9 @@ export async function run() {
   // ── a one-level book: each chapter parsed once; its bibliography never parsed as a document ──
   {
     const { fetched, restore } = installDom(FLAT);
-    const proc = getPipeline({});
+    // The pipeline renderMasterAsync renders with: it writes into another page (book-navigation.md, "A book in another
+    // page").
+    const proc = getPipeline({ intoAnotherPage: true });
     const origParse = proc.parse;
     const parsedTexts = [];
     proc.parse = function (s, ...rest) { parsedTexts.push(String(s)); return origParse.call(this, s, ...rest); };

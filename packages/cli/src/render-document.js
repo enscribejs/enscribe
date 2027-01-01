@@ -12,7 +12,7 @@
 // Options are the caller's to set. The pipeline options object is passed STRAIGHT THROUGH to
 // buildEnscribePipeline — no whitelisting, no defaults injected here — so a caller gets exactly what
 // an inline `buildEnscribePipeline(pipeOpts)` gave it. A standalone build passes the full set
-// (embedResources / dslMode / toc / theme / chapterNav / assetsDir); a website page passes
+// (embedResources / dslMode / settings / assetsDir); a website page passes
 // `assetsDir`, `projectDir` (the site's folder, #625) and, for an article page, the head's fonts and KaTeX skipped
 // (`documentFontsCss`, `katexCss`: the page's head links each once, #296); its other options stay at the library
 // defaults — by design (a 45-page site does not inline ~260 KB of KaTeX CSS into every page).

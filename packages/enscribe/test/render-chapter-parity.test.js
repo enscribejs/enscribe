@@ -17,6 +17,7 @@
 // text the full render bakes (e.g. fig:transect -> "1.1", and chapter 2's cross-
 // chapter <xref> renders "figure 1.1").
 
+import { ENSCRIBE_BOOK_PAGE } from '../src/core/file-data-keys.js';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -135,7 +136,10 @@ export async function run() {
       const n = p.runSync(make(p), f);
       // The part, by its type.
       const lists = collectBookParts(n).filter((part) => part.kwargs?.type === 'bibliography');
+      // Written as the book's pages are (ENSCRIBE_BOOK_PAGE): a page's lists stand in its frame (written-book-parts.mjs).
+      f.data[ENSCRIBE_BOOK_PAGE] = true;
       const full = String(p.stringify(n, f)).match(/<book-part book-part-type="bibliography"[\s\S]*?<\/book-part>/g) ?? [];
+      delete f.data[ENSCRIBE_BOOK_PAGE];
       assert.strictEqual(lists.length, 1, `${label}: one part of the type bibliography`);
       assert.strictEqual(renderChapter(lists[0], harvestXrefRegistry(n, f), { proc: p, file: f, numbered: n }), full[0], `${label}: the part's fragment is its slice of the full render`);
     }

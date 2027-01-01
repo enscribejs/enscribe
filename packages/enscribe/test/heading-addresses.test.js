@@ -47,7 +47,7 @@ export function run() {
     ['a list of every level', '+toc', {}],
     ['a list one level deep', '+toc toc-depth=1', {}],
     ['a list at the side, numbered', '+toc toc-location=right +number-sections', {}],
-    ['the list the build asks for, numbered', '+number-sections', { toc: true }],
+    ['a list at the left, numbered', '+toc toc-location=left +number-sections', {}],
     ['numbered, no list', '+number-sections', {}],
   ];
   for (const [what, config, options] of ROWS) {
@@ -123,7 +123,7 @@ export function run() {
     const WANT = ['sec:first', 'sec:introduction', 'sec:the-value-of-k-0', 'sec:introduction-2', 'sec:introduction-3', 'ch:own', 'sec:résumé', 'sec:chapter'];
     const ids = (html) => headings(html).map(([, id]) => id);
     for (const config of ['', '+number-sections', '+toc']) assert.deepEqual(ids(page(book(BODY, config))), WANT, `a book on one page (${config || 'plain'})`);
-    assert.deepEqual(ids(page(book(BODY), { toc: true })), WANT, 'a book on one page, with the reading interface');
+    assert.deepEqual(ids(page(book(BODY))), WANT, 'a book on one page, with the reading interface');
     const pages = [...cut(book(BODY)).entries()].filter(([name]) => name !== 'index.html').map(([, html]) => html);
     assert.deepEqual(pages.flatMap(ids), WANT, 'the same book cut into pages: the same addresses, mathematics included');
     const { model, ctx } = live(book(BODY));
@@ -145,13 +145,14 @@ export function run() {
     assert.deepEqual(off('+combined-nav on-this-page=false chapter-nav-depth=3'), chaptersOnly, 'the signs off, the combined list of chapters alone, whatever its depth says');
     assert.deepEqual(off('+combined-nav chapter-nav=false'), chaptersOnly, 'the signs off, the combined list turned off');
     // One page with the reading interface: its script and its lists know each chapter by its address.
-    for (const config of ['chapter-nav=false page-navigation=false', 'chapter-nav=false on-this-page=false', 'on-this-page=false']) {
-      const html = page(book(BODY, `heading-links=false ${config}`), { toc: true });
+    // A book written as one file always has its reading interface (book-navigation.md, "A book built as one file"), every
+    // list off included.
+    for (const config of ['chapter-nav=false page-navigation=false', 'chapter-nav=false on-this-page=false', 'on-this-page=false', 'chapter-nav=false on-this-page=false page-navigation=false']) {
+      const html = page(book(BODY, `heading-links=false ${config}`));
       const kept = headings(html).map(([, id]) => id);
       assert.deepEqual(kept.filter((_, i) => chaptersOnly[i]), chaptersOnly.filter(Boolean), `the signs off, one page read chapter by chapter (${config}): each chapter keeps its address`);
       for (const g of doc(html).querySelectorAll('[data-chapter]')) assert.ok(doc(html).getElementById(g.getAttribute('data-chapter')), `${config}: a group of "On this page" finds its chapter`);
     }
-    assert.deepEqual(ids(page(book(BODY, 'heading-links=false'))).filter(Boolean), ['ch:own'], 'the signs off, one page and no list: only the id the author wrote');
     const { model: m2, ctx: c2 } = live(book(BODY, 'heading-links=false on-this-page=false'));
     assert.deepEqual(m2.parts.flatMap((_, i) => ids(renderLiveChapterView(m2, i, c2))), chaptersOnly, 'and the same live');
   }

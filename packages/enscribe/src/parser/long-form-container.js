@@ -229,6 +229,8 @@ function pageOf(parser, place, at) {
  * part that holder names (an item, a group) begins a page there.
  */
 function notePage(self, places, tag, at, held) {
+  // With no facts of the vocabulary, every tag is recognized and none is allowed once (declined, secondInPlace).
+  if (!places) return
   const place = onceIn(places, held)
   if (!place.pages || !places.names(places.entry(readsAs(place.holder))).has(places.entry(tag))) return
   const starts = pagesOf(self.parser).get(place.key) ?? []

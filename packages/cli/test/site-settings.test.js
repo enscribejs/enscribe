@@ -10,14 +10,17 @@
 //       `citation-style` names is in it.
 //   (5) The four settings that hold for the whole website only (`sidebar`, `repo`, `editable`, `theme-variant`): a
 //       page that sets one is told, at its tag, and its value is not used.
+//   (6) A file a setting names is looked for from the folder of the file the setting is written in (reply 39-119): the
+//       main file's `citation-style=house.csl` is the `house.csl` beside the main file, for a page in a folder of its
+//       own too, read as a name from the project's top (`/house.csl`); a page's own names a file beside the page.
 //
 // The built site, through the build's own function (no browser). The live site, a one-file copy and the editor on a
 // built page take the same settings: one-site-both-ways.test.js and editable-website.test.js.
 // Every input below was written for this test.
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { buildStaticWebsite } from '../src/static-website.js';
 import { readLiveDocument } from '../src/build-live.js';
@@ -37,7 +40,7 @@ function build(files) {
 /** The files in a folder of their own; the folder. */
 function write(files) {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-site-settings-'));
-  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  for (const [name, text] of Object.entries(files)) { mkdirSync(dirname(join(dir, name)), { recursive: true }); writeFileSync(join(dir, name), text); }
   return dir;
 }
 
@@ -84,7 +87,7 @@ export async function run_tests() {
       'house.csl': '<?xml version="1.0" encoding="utf-8"?>\n<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0"></style>\n',
     });
     const read = readLiveDocument(join(dir, 'index.emd'));
-    assert.ok(read.pages.get(join(dir, 'home.emd')).read.includes('house.csl'), `the live folder holds the main file's style file: ${read.pages.get(join(dir, 'home.emd')).read.join(', ')}`);
+    assert.ok(read.pages.get(join(dir, 'home.emd')).read.includes('/house.csl'), `the live folder holds the main file's style file, named from the project's top: ${read.pages.get(join(dir, 'home.emd')).read.join(', ')}`);
     console.log('PASS: site-settings — the live folder\'s list holds a file the main file\'s setting names');
   }
 
@@ -107,5 +110,30 @@ export async function run_tests() {
     assert.ok(!bold.includes('<script data-enscribe-page-editor>'), 'the page has no editor of its own');
     assert.ok(bold.includes('<nav class="enscribe-contents"'), 'the page\'s own settings still hold (+toc)');
     console.log('PASS: site-settings — a page\'s sidebar, repo, editable and theme-variant are said, and not used');
+  }
+
+  // (6) The main file's style file, for a page in a folder of its own; a page's own style file, beside the page.
+  {
+    const style = (word) => `<?xml version="1.0" encoding="utf-8"?>\n<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0">\n`
+      + `<info><title>${word}</title><id>http://example.org/styles/${word.toLowerCase()}</id><updated>2027-01-01T00:00:00+00:00</updated></info>\n`
+      + `<citation><layout prefix="[" suffix="]"><text value="${word}"/></layout></citation>\n<bibliography><layout><text variable="title"/></layout></bibliography>\n</style>\n`;
+    const cites = 'Moss grows slowly <cite @fern>.\n\n<bibliography>\n</bibliography>\n\n<data>\n<library bibtex |\n@book{fern, author = {Ada Fern}, title = {Mosses of the north}, year = {1901}}\n>\n</data>';
+    const files = {
+      'index.emd': '<meta type=website>\n<title | Ferns and mosses>\n</meta>\n\n<config citation-style=house.csl />\n\n<nav>\n<item src="pages/moss.emd" +homepage | Mosses>\n<item src="pages/fern.emd" | Ferns>\n</nav>\n',
+      'house.csl': style('HOUSE'),
+      'pages/moss.emd': page('moss', cites),
+      'pages/fern.emd': page('fern', `<config citation-style=own.csl />\n\n${cites}`),
+      'pages/own.csl': style('OWN'),
+      'pages/house.csl': style('WRONG'),   // a file of the same name beside the page, which the main file does not name
+    };
+    const { html, said } = build(files);
+    assert.ok(html('home').includes('[HOUSE]'), `a page in a folder of its own takes the style beside the main file: ${html('home').match(/\[[A-Z]+\]|\([^)]*1901\)/)?.[0]}`);
+    assert.ok(html('pages/fern').includes('[OWN]'), 'a page\'s own setting names the file beside the page');
+    assert.deepEqual(said.filter((m) => m.ruleId === 'style-file').map(String), [], 'no style file is missing');
+    const read = readLiveDocument(join(write(files), 'index.emd'));
+    const lists = [...read.pages.values()].map((p) => p.read);
+    assert.ok(lists.some((list) => list.includes('/house.csl')) && lists.some((list) => list.includes('own.csl')),
+      `the live folder's lists hold the main file's style, from the top, and the page's own: ${JSON.stringify(lists)}`);
+    console.log('PASS: site-settings — a file the main file\'s setting names is the one beside the main file, for every page');
   }
 }

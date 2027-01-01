@@ -12,7 +12,7 @@ footnote<note | An abstract-level footnote.>.
 A paragraph that references <xref @sec:intro> itself, plus
 <xref @fig:elephant>, <xref @eqn:euler>, <xref @tab:demo>, and
 <xref @thm:pyth>. It also has a foot-placed footnote
-here<note placement=foot |A foot-placed footnote in body text.> which collects
+here<note position=foot |A foot-placed footnote in body text.> which collects
 per-section, plus an endnote<note | A regular endnote.>.
 
 <section #sec:figs | Figures and tables>

@@ -158,11 +158,11 @@ export async function run() {
 
   check('a book across files: a part\'s file holds its chapters, and so does a chapter the master names after it', () => {
     const files = {
-      'opening.emd': '<meta type=book-part book-part-type=introduction title="Opening" />\n\nText before any part.\n',
-      'rivers.emd': '<meta type=book-part book-part-type=part title="Rivers" />\n\nWords the part holds.\n\n<chapter | Sources>\n\nText one.\n\n<chapter | Deltas>\n\nText two.\n',
-      'ridges.emd': '<meta type=book-part title="Ridges" />\n\nText three.\n',
+      'opening.emd': '<meta type=book-part book-part-type=introduction>\n<title | Opening>\n</meta>\n\nText before any part.\n',
+      'rivers.emd': '<meta type=book-part book-part-type=part>\n<title | Rivers>\n</meta>\n\nWords the part holds.\n\n<chapter | Sources>\n\nText one.\n\n<chapter | Deltas>\n\nText two.\n',
+      'ridges.emd': '<meta type=book-part>\n<title | Ridges>\n</meta>\n\nText three.\n',
     };
-    const master = '<meta type=book title="Waters and Heights" />\n\n<config +number-sections />\n\n'
+    const master = '<meta type=book>\n<title | Waters and Heights>\n</meta>\n\n<config +number-sections />\n\n'
       + '<introduction src=opening.emd />\n\n<part src=rivers.emd />\n\n<chapter src=ridges.emd />\n';
     const proc = buildEnscribePipeline({});
     const file = new VFile({ path: 'master.emd' });
@@ -173,7 +173,7 @@ export async function run() {
   });
 
   check('a part\'s file built alone: each chapter holds the text after it', () => {
-    const { numbered } = run1('<meta type=book-part book-part-type=part title="Rivers" />\n\nWords the part holds.\n\n'
+    const { numbered } = run1('<meta type=book-part book-part-type=part>\n<title | Rivers>\n</meta>\n\nWords the part holds.\n\n'
       + '<chapter | Sources>\n\nText one.\n\n<chapter | Deltas>\n\nText two.\n', 'rivers.emd');
     const part = numbered.children.find((c) => isEnscribeTag(c, 'book-part'));
     const text = (node) => (node.content ?? []).filter((c) => c.type === 'paragraph').map((c) => c.children.map((t) => t.value).join(''));
@@ -200,7 +200,7 @@ export async function run() {
 
   // The review of the branch: what else reads a book part as a unit.
   check('a section in a part\'s own text ends where the part\'s first chapter begins', () => {
-    const source = '<meta type=book title="Waters" />\n\n<config +number-sections />\n\n<part | Rivers>\n\n<section | Overview>\n\nWords.\n\n'
+    const source = '<meta type=book>\n<title | Waters>\n</meta>\n\n<config +number-sections />\n\n<part | Rivers>\n\n<section | Overview>\n\nWords.\n\n'
       + '<chapter | Sources>\n\nText.\n\n<chapter | Deltas>\n\nText.\n';
     const s = run1(source);
     const rivers = partsIn(regionOf(s.numbered, 'book-body'))[0];
@@ -212,7 +212,7 @@ export async function run() {
   });
 
   check('each chapter of a part collects its own notes, and the part its own', () => {
-    const source = '<meta type=book title="Waters" />\n\n<part | Rivers>\n\nPart words.<^ A note of the part.>\n\n'
+    const source = '<meta type=book>\n<title | Waters>\n</meta>\n\n<part | Rivers>\n\nPart words.<^ A note of the part.>\n\n'
       + '<chapter | One>\n\nText one.<^ Note one.>\n\n<chapter | Two>\n\nText two.<^ Note two.>\n';
     const s = run1(source);
     const rivers = partsIn(regionOf(s.numbered, 'book-body'))[0];
@@ -228,7 +228,7 @@ export async function run() {
 
   // With a note's way back (#793, #999): the page that marks a note is the innermost part's, the part's own or a chapter's.
   check('with the notes in one chapter, a note leads back to the page of the part or chapter that marks it', () => {
-    const source = '<meta type=book title="Waters" />\n\n<config note-scope=document />\n\n<chapter | Opening>\n\nSee <xref @note:count>.\n\n'
+    const source = '<meta type=book>\n<title | Waters>\n</meta>\n\n<config note-scope=document />\n\n<chapter | Opening>\n\nSee <xref @note:count>.\n\n'
       + '<part | Rivers>\n\nPart words.<note | A note of the part.>\n\n<chapter | One>\n\nText one.<note | Note one.>\n\n'
       + '<chapter | Two>\n\nText two.<note #note:count | Note two.>\n\n<chapter | Notes>\n\n<endnotes />\n';
     const arrows = (html) => [...String(html).matchAll(/<a href="([^"]*)" class="note-backref"/g)].map((m) => m[1]);
@@ -251,10 +251,10 @@ export async function run() {
       + '@book{cedar2003, author={Cedar, Cy}, title={Springs}, publisher={P}, year={2003}}\n'
       + '</library>\n</data>\n';
     const files = {
-      'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @ash2001> and <cite @cedar2003>.\n\n<bibliography references-from=@ch:one />\n',
-      'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @birch2002>.\n\n<bibliography references-from=@ch:two />\n',
+      'c1.emd': '<meta type=book-part>\n<title | One>\n</meta>\n\nCites <cite @ash2001> and <cite @cedar2003>.\n\n<bibliography references-from=@ch:one />\n',
+      'c2.emd': '<meta type=book-part>\n<title | Two>\n</meta>\n\nCites <cite @birch2002>.\n\n<bibliography references-from=@ch:two />\n',
     };
-    const master = `<meta type=book title="Waters" />\n\n<config citation-style=vancouver />\n\n<part | Rivers>\n\n<chapter #ch:one src=c1.emd />\n<chapter #ch:two src=c2.emd />\n\n${library}`;
+    const master = `<meta type=book>\n<title | Waters>\n</meta>\n\n<config citation-style=vancouver />\n\n<part | Rivers>\n\n<chapter #ch:one src=c1.emd />\n<chapter #ch:two src=c2.emd />\n\n${library}`;
     const proc = buildEnscribePipeline({});
     const file = new VFile({ path: 'master.emd' });
     const tree = assembleMasterDocument({ source: master, readFile: (p) => files[p], resolve: (r) => r, parse: (src) => proc.parse(src) });
@@ -276,7 +276,7 @@ export async function run() {
   const worksIn = (h) => [...h.matchAll(/<bibliography[\s\S]*?<\/bibliography>/g)].map((m) => words(m[0]).match(/\b(Ash|Birch|Cedar)\b/g) ?? []);
 
   check('a list naming a part holds the works its own text and its chapters cite; a chapter with no list gets none', () => {
-    const book = '<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<part #part:rivers | Rivers>\n\nThe part cites <cite @ash2001>.\n\n'
+    const book = '<meta type=book>\n<title | Waters>\n</meta>\n\n<config citation-style=apa />\n\n<part #part:rivers | Rivers>\n\nThe part cites <cite @ash2001>.\n\n'
       + '<bibliography references-from=@part:rivers />\n\n<chapter #ch:one | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography references-from=@ch:one />\n\n<chapter | Two>\n\nTwo cites <cite @cedar2003>.\n\n' + LIBRARY;
     const html = pageOf(book);
     const [, part, one, two] = html.split(/<book-part[ >]/);
@@ -288,7 +288,7 @@ export async function run() {
   });
 
   check('a chapter\'s list has no heading, in a part or outside every part (reply 39-85); the chapters keep their levels', () => {
-    const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<chapter | Opening>\n\nIt cites <cite @ash2001>.\n\n<bibliography />\n\n'
+    const html = pageOf('<meta type=book>\n<title | Waters>\n</meta>\n\n<config citation-style=apa />\n\n<chapter | Opening>\n\nIt cites <cite @ash2001>.\n\n<bibliography />\n\n'
       + '<part | Rivers>\n\n<chapter | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography />\n\n<chapter | Two>\n\nTwo cites <cite @cedar2003>.\n\n' + LIBRARY);
     const [, opening, , one, two] = html.split(/<book-part[ >]/);
     const listLevel = (h) => Number(/<bibliography[^>]*>\s*<h(\d)/.exec(h)?.[1] ?? 0);
@@ -303,7 +303,7 @@ export async function run() {
       + '@book{quill2020a, author={Quill, John}, title={Floods}, publisher={P}, year={2020}}\n'
       + '@book{quill2020b, author={Quill, John}, title={Rains}, publisher={P}, year={2020}}\n'
       + '</library>\n</data>\n';
-    const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<part | Rivers>\n\nThe part cites <cite @quill2020a>.\n\n'
+    const html = pageOf('<meta type=book>\n<title | Waters>\n</meta>\n\n<config citation-style=apa />\n\n<part | Rivers>\n\nThe part cites <cite @quill2020a>.\n\n'
       + '<bibliography references-from=library />\n\n<chapter #ch:one | One>\n\nOne cites <cite @quill2020a>.\n\n<bibliography references-from=@ch:one />\n\n' + library);
     const [, part, one] = html.split(/<book-part[ >]/);
     const citesOf = (h) => [...h.matchAll(/<cite class="cite"[^>]*>([\s\S]*?)<\/cite>/g)].map((m) => words(m[1]));
@@ -313,7 +313,7 @@ export async function run() {
   });
 
   check('a list on the last line of a part\'s last chapter stands in that chapter and holds every work the book cites', () => {
-    const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<chapter | Opening>\n\nIt cites <cite @ash2001>.\n\n'
+    const html = pageOf('<meta type=book>\n<title | Waters>\n</meta>\n\n<config citation-style=apa />\n\n<chapter | Opening>\n\nIt cites <cite @ash2001>.\n\n'
       + '<part | Rivers>\n\n<chapter | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography />\n\n' + LIBRARY);
     const one = html.slice(html.lastIndexOf('<book-part '));
     assert.deepEqual(worksIn(one), [['Ash', 'Birch']], 'the list, in chapter One, holds every work');
@@ -321,7 +321,7 @@ export async function run() {
   });
 
   check('in a part\'s file built alone, a chapter keeps the list written in it, and the text after the list', () => {
-    const { numbered } = run1('<meta type=book-part book-part-type=part title="Rivers" />\n\nWords the part holds.\n\n'
+    const { numbered } = run1('<meta type=book-part book-part-type=part>\n<title | Rivers>\n</meta>\n\nWords the part holds.\n\n'
       + '<chapter | Sources>\n\nText one.\n\n<bibliography />\n\nText after the list.\n\n<chapter | Deltas>\n\nText two.\n\n' + LIBRARY, 'rivers.emd');
     const part = numbered.children.find((c) => isEnscribeTag(c, 'book-part'));
     const [sources] = partsIn(part);

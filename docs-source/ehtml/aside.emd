@@ -133,9 +133,10 @@ In HTML: <`<emd-endnotes>`>. Enscribe makes what it holds.
 | attribute | kind | values / default | notes |
 |---|---|---|---|
 | `position` | kwarg | `end` `foot` `margin` (default `end`) | Where the note's words are shown: gathered at the end, gathered as footnotes, or in the margin beside its number. |
-| `placement` | kwarg | `end` `foot` `margin` | Another name for `position`, read as it: `<note placement=foot>` is `<note position=foot>`. |
 | `type` | kwarg | `substantive` `technical` `editorial` `translator` `other` (default `substantive`) | The note's role; most notes are the author's own comments. |
 </table>
+
+Enscribe reads the old spelling <`placement=`> as <`position=`>, with a run warning, until 0.7.0, which no longer reads it. Enscribe reads the old spelling <`position=side`> as <`position=margin`>, with a run warning, until 0.7.0, which no longer reads it.
 
 Produced by: canonical <`<note>`>.
 

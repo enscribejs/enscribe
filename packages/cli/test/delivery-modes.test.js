@@ -156,7 +156,7 @@ export async function run_tests() {
   // offline guarantee covers text + math + fonts, NOT external-DSL diagrams. We pin the render-time fact
   // (rendering a diagram references the mermaid CDN) — this is exactly what the offline fixture avoids.
   {
-    const src = '<meta type=article title="Diagram" />\n\n<section | S>\n\n<diagram mermaid | graph TD; A-->B>\n';
+    const src = '<meta type=article>\n<title | Diagram>\n</meta>\n\n<section | S>\n\n<diagram mermaid | graph TD; A-->B>\n';
     const rendered = String(buildEnscribePipeline({ dslMode: 'live-link' }).processSync(src));
     assert.ok(/cdn\.jsdelivr\.net\/npm\/mermaid@[^/]+\/dist\/mermaid(\.min)?\.js/.test(rendered),
       'a rendered mermaid diagram references the mermaid CDN (live-link) — the diagram lib is not bundled, so inlined/offline does NOT cover diagrams (the documented exception the offline fixture omits)');

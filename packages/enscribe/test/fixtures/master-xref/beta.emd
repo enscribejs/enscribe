@@ -1,4 +1,6 @@
-<meta title="Beta" />
+<meta>
+<title | Beta>
+</meta>
 
 The second section, in a second child file. A backward cross-file reference
 points at the first section's figure: <xref @fig:alpha>. A cross-file section

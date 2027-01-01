@@ -156,12 +156,13 @@ function linkedOn(pageLinks, pagePlaces, idToOwner) {
 export function seedOf(siteHarvest) {
   // The read-through PARENT — a page's own numbering shadows; a CROSS-page anchor reads through to here for
   // its target's NATIVE number. `number` is the harvested native-number string and `scope: undefined` makes
-  // formatScopedNumber return it verbatim; `title` is the unnumbered-target fallback. (findByLabel is the
+  // formatScopedNumber return it verbatim; `name` is the unnumbered-target fallback: the words the target's page's
+  // run read from its name (harvestXrefRegistry), as the one node a name is (targetName; #1138). (findByLabel is the
   // only method a read-through calls on its parent.)
   const siteParent = {
     findByLabel: (id) => {
       const e = siteHarvest.get(id);
-      return e ? { number: e.number, type: e.type, data: { title: e.title, scope: undefined } } : null;
+      return e ? { number: e.number, type: e.type, data: { ...(e.title ? { name: { type: 'text', value: e.title } } : {}), scope: undefined } } : null;
     },
   };
   // A FRESH read-through per render, so the page's own numbering writes locally and only cross-page lookups

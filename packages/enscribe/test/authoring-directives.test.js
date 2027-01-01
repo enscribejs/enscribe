@@ -36,7 +36,7 @@ function readThrough(files, name = 'master.emd') {
 }
 
 const count = (hay, needle) => hay.split(needle).length - 1;
-const page = (body) => `<meta type=article title="Directives" />\n\n${body}`;
+const page = (body) => `<meta type=article>\n<title | Directives>\n</meta>\n\n${body}`;
 
 export async function run() {
   let passed = 0;
@@ -87,7 +87,7 @@ export async function run() {
     assert.ok(html.includes('&#x3C;include src=part.emd>'), `the include is shown as typed\n${html}`);
     assert.ok(!/enscribe-include-error|tag-error/.test(html), 'no box and no flag: the reader does not read it there');
     const said = file.messages.map((m) => `${m.line}:${m.column} ${m.reason}`);
-    assert.deepEqual(said, ['8:1 include — not read inside <aside>; shown as typed. An <include> stands at the top of a file.'],
+    assert.deepEqual(said, ['10:1 include — not read inside <aside>; shown as typed. An <include> stands at the top of a file.'],
       `the reader's run warning, once, at its line: ${JSON.stringify(said)}`);
     console.log("PASS: an open include in a box is shown as typed, with the reader's run warning at its line; its file is not read");
     passed++;

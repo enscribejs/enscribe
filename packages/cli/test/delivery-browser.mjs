@@ -440,7 +440,7 @@ export async function runBrowserTier({ FIXTURE, buildSingleFile, buildLiveFolder
     if (buildLiveFolder) {
       const liveSrc = join(dir, 'reload');
       mkdirSync(liveSrc, { recursive: true });
-      writeFileSync(join(liveSrc, 'paper.emd'), '<meta type=article title="R" />\n\nTea cools by convection.\n');
+      writeFileSync(join(liveSrc, 'paper.emd'), '<meta type=article>\n<title | R>\n</meta>\n\nTea cools by convection.\n');
       const out = join(dir, 'reload-live');
       buildLiveFolder({ master: join(liveSrc, 'paper.emd'), outDir: out, delivery: 'inlined' });
       const twoHoursAgo = new Date(Date.now() - 2 * 3600 * 1000);
@@ -461,7 +461,7 @@ export async function runBrowserTier({ FIXTURE, buildSingleFile, buildLiveFolder
         const page = await browser.page(/* offline */ false);
         await page.goto(url);
         await page.waitFor('p', 8000);
-        writeFileSync(join(out, 'paper.emd'), '<meta type=article title="R" />\n\nTea cools mostly by convection.\n');
+        writeFileSync(join(out, 'paper.emd'), '<meta type=article>\n<title | R>\n</meta>\n\nTea cools mostly by convection.\n');
         await page.reload();
         await page.waitFor('p', 8000);
         const shown = await page.eval(() => document.querySelector('p')?.textContent ?? '');

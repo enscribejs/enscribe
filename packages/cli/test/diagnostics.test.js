@@ -87,7 +87,7 @@ export async function run_tests() {
   // Pre-#427 the two cross-reference classes fell here (the `5 × message` line in the #426 build summary).
   {
     const src = [
-      '<meta title="Sweep" />',
+      '<meta>\n<title | Sweep>\n</meta>',
       '',
       '<xref />',                        // xref:no-id
       'See <xref @fig:ghost>.',          // xref:target-not-found
@@ -423,8 +423,8 @@ export async function run_tests() {
     try {
       mkdirSync(join(dir, 'book', 'parts'), { recursive: true });
       writeFileSync(join(dir, 'book', 'master.emd'), '<meta type=book>\n<title | Files>\n</meta>\n\n<chapter src=ch1.emd />\n\n<chapter src=parts/ch2.emd />\n');
-      writeFileSync(join(dir, 'book', 'ch1.emd'), '<meta title="One" />\n\nA missing reference <xref @fig:nowhere>.\n');
-      writeFileSync(join(dir, 'book', 'parts', 'ch2.emd'), '<meta title="Two" />\n\nWords.\n\nAnother <xref @eq:missing>.\n');
+      writeFileSync(join(dir, 'book', 'ch1.emd'), '<meta>\n<title | One>\n</meta>\n\nA missing reference <xref @fig:nowhere>.\n');
+      writeFileSync(join(dir, 'book', 'parts', 'ch2.emd'), '<meta>\n<title | Two>\n</meta>\n\nWords.\n\nAnother <xref @eq:missing>.\n');
       const given = join(dir, 'book', 'master.emd');
       const one = join(dir, 'book', 'ch1.emd');
       const two = join(dir, 'book', 'parts', 'ch2.emd');
@@ -433,15 +433,15 @@ export async function run_tests() {
       assert.equal(code, 0, '#619: the build exits 0');
       const lines = err.split('\n');
       const under = (name) => lines[lines.indexOf(name) + 1] ?? '';
-      assert.ok(lines.includes(one) && under(one).startsWith('3:21'), `#619: the terminal lists the first chapter's message under its file:\n${err}`);
-      assert.ok(lines.includes(two) && under(two).startsWith('5:9'), `#619: the terminal lists the second chapter's message under its file:\n${err}`);
+      assert.ok(lines.includes(one) && under(one).startsWith('5:21'), `#619: the terminal lists the first chapter's message under its file:\n${err}`);
+      assert.ok(lines.includes(two) && under(two).startsWith('7:9'), `#619: the terminal lists the second chapter's message under its file:\n${err}`);
       assert.ok(!lines.includes(given), `#619: no message is listed under the main file:\n${err}`);
       assert.ok(err.includes('2 messages in 2 files') && lines.includes(`  ${one}: 1`) && lines.includes(`  ${two}: 1`),
         `#619: the summary counts each file on its own line:\n${err}`);
       for (const page of readdirSync(outDir).filter((f) => f.endsWith('.html'))) {
         const html = readFileSync(join(outDir, page), 'utf8');
         // #574: the record writes each file from the folder of the file the run was given.
-        assert.ok(html.includes('"file":"ch1.emd","line":3') && html.includes('"file":"parts/ch2.emd","line":5') && !html.includes(dir),
+        assert.ok(html.includes('"file":"ch1.emd","line":5') && html.includes('"file":"parts/ch2.emd","line":7') && !html.includes(dir),
           `#619, #574: the page's record names each chapter's file, from the main file's folder (${page})`);
       }
       // The name follows the path as the command was given it.
@@ -861,7 +861,7 @@ export async function run_tests() {
       // record, said and counted under its main file.
       mkdirSync(join(dir, 'site'));
       writeFileSync(join(dir, 'site', 'site.emd'), '<meta type=website>\n<title | Otter notes>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="gone" | Gone>\n</nav>\n', 'utf8');
-      writeFileSync(join(dir, 'site', 'home.emd'), '<meta title="Home" />\n\nThe otters came back in May.\n', 'utf8');
+      writeFileSync(join(dir, 'site', 'home.emd'), '<meta>\n<title | Home>\n</meta>\n\nThe otters came back in May.\n', 'utf8');
       const site = onTheRun(['build', join(dir, 'site', 'site.emd'), '-o', join(dir, 'site-out')]);
       assert.equal(site.code, 0, site.err);
       assert.ok(site.err.includes('could not load "gone": file not found — its address ships the failed-page view')

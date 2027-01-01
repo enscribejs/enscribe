@@ -214,7 +214,11 @@ function readContentAttributes(node, processor, flowTagnames, inlineTags, given)
     const value = node.kwargs[attribute]
     if (child === undefined || typeof value !== 'string') continue
     delete node.kwargs[attribute]
-    read.push(readAsChild(child, value, processor, flowTagnames, inlineTags, given, node.valuePlaces?.[attribute]))
+    const tag = readAsChild(child, value, processor, flowTagnames, inlineTags, given, node.valuePlaces?.[attribute])
+    // The setting it came from, for the gate's reader of retired spellings, which says a retired one (`title=` on a
+    // <meta>) where the gate meets the tag (interpreter/lib/retired-spellings.js): the setting has left the tag by then.
+    tag.fromSetting = { name: attribute, value }
+    read.push(tag)
     // The record goes with the value it describes.
     if (node.valuePlaces) {
       delete node.valuePlaces[attribute]

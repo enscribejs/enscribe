@@ -121,13 +121,13 @@ export async function run() {
   {
     const LIB = '<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n'
       + '@book{heron2019, author = {Okafor, Ben}, title = {Herons by Day}, publisher = {Marsh Books}, year = {2019}}\n</library>\n</data>';
-    const files = { 'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n', 'c2.emd': '<meta type=book-part title="Two" />\n\nHerons wade <cite @heron2019>.\n' };
+    const files = { 'c1.emd': '<meta type=book-part>\n<title | One>\n</meta>\n\nOtters fish <cite @otter2020>.\n', 'c2.emd': '<meta type=book-part>\n<title | Two>\n</meta>\n\nHerons wade <cite @heron2019>.\n' };
     const books = {
       // The main file writes the book's titled list after the last chapter file (in a book in one file it would be the
       // last chapter's text).
-      'the book\'s list at the end': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n\n<bibliography | References>\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
-      'a list between two chapter files': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography | References>\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
-      'a list between two chapter files, with words after it': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography | References>\n\nA closing paragraph.\n\nAnd one more.\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
+      'the book\'s list at the end': (p) => assembleMasterDocument({ source: `<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n\n<bibliography | References>\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
+      'a list between two chapter files': (p) => assembleMasterDocument({ source: `<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=c1.emd />\n\n<bibliography | References>\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
+      'a list between two chapter files, with words after it': (p) => assembleMasterDocument({ source: `<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=c1.emd />\n\n<bibliography | References>\n\nA closing paragraph.\n\nAnd one more.\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
     };
     for (const [label, make] of Object.entries(books)) {
       const p = buildEnscribePipeline({});

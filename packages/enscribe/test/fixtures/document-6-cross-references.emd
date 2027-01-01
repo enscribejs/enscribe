@@ -58,7 +58,7 @@ Reference to numbered figure (renders "figure 1"): see <xref @fig:elephant>.
 
 <section | Notes>
 
-A labeled endnote<note #note:galton placement=foot | Galton coined the term "regression" in 1886 while studying the heights of parents and their adult children.> demonstrating a colon-id note.
+A labeled endnote<note #note:galton position=foot | Galton coined the term "regression" in 1886 while studying the heights of parents and their adult children.> demonstrating a colon-id note.
 
 An unlabeled note<note | This note has no id and cannot be cross-referenced.> demonstrating auto-id behavior.
 

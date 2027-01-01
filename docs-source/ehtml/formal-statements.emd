@@ -329,7 +329,9 @@ for its term and definition (the same shapes \<dl\> uses), wrapped
 in the entry's own envelope for cross-reference / styling.>
 
 <``` #code:eh-glossary-2 enscribe |
-<meta type=book title="A Book" />
+<meta type=book>
+<title | A Book>
+</meta>
 
 <chapter | Origins>
 

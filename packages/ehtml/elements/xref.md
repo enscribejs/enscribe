@@ -27,10 +27,11 @@ enscribe_attributes:
         The id of the element being referenced. The canonical form uses the
         @id prefix (@ is the reference sigil): <xref @eqn:model>. A #id prefix
         on an <xref> declares an id ON THE <xref> ELEMENT ITSELF (not a target),
-        so <xref #eqn:model> is a broken reference. A kwarg form is also
-        accepted as legacy: <xref target=eqn:model>, which the gate writes as
-        <xref @eqn:model>. Given both, naming two places, the @id is followed,
-        and the run says so.
+        so <xref #eqn:model> is a broken reference. In a document written in
+        HTML it is the attribute "target" (html_key). In the shorthand,
+        <xref target=eqn:model> is a retired spelling (retired_spellings,
+        below). Given both, naming two places, the @id is followed, and the
+        run says so.
         IMPORTANT (current implementation): only colon-ids (ids containing
         a colon, e.g., eqn:model, fig:scatter) are in the label index and
         can be resolved. Non-colon ids produce an unresolved error marker.
@@ -92,6 +93,10 @@ enscribe_attributes:
         Reserved / unimplemented. The original intent has not been
         recovered; deliberately set aside until that intent is
         articulated. Future work, not a current feature.
+retired_spellings:
+  - written: target=
+    now: '@'
+    until: 0.7.0
 content:
   excludes: [a, xref]
   shape:
@@ -207,7 +212,7 @@ The prefix word comes from the built-in prefix dictionary keyed by the id prefix
 
 **Labeled element that is not numbered.**
 
-If the target has no number, the rendered text is what the target is called, when it has a name: a section's or a book part's title while section numbering is off, or a front-matter part's such as a preface's (`<xref @sec:methods>  →  Methods`); an exhibit's title, the `title=` of a figure, a table or a box (`<fig #fig:cup title="The cup" -numbered | A cup of tea.>`: `<xref @fig:cup>  →  The cup`); a statement's name (`<remark #rem:u -numbered name="Uniqueness" | …>`: `<xref @rem:u>  →  Uniqueness`); a glossary entry's term. A caption is no name. Ariel ruled so on 31 December 2026, asked "Should a tag with no words always show what its target is called, where the target has a name?": "Yes" (#1123). The numbering keeps that name on the target's entry (`numbering.js`), and a reference on another page reads it from there too (`harvestXrefRegistry`), so a reference says the same on the target's page and on any other. Otherwise the reference has no words: a float with no title authored with `-numbered`, or of a kind whose numbers the document turns off; a statement with no name and no number; a formula; or a code listing. The page shows a blank link to the target, with a line under it:
+If the target has no number, the rendered text is what the target is called, when it has a name: a section's or a book part's title while section numbering is off, or a front-matter part's such as a preface's (`<xref @sec:methods>  →  Methods`); an exhibit's title, the `title=` of a figure, a table or a box (`<fig #fig:cup title="The cup" -numbered | A cup of tea.>`: `<xref @fig:cup>  →  The cup`); a statement's name (`<remark #rem:u -numbered name="Uniqueness" | …>`: `<xref @rem:u>  →  Uniqueness`); a glossary entry's term. A caption is no name. Ariel ruled so on 31 December 2026, asked "Should a tag with no words always show what its target is called, where the target has a name?": "Yes" (#1123). The numbering keeps the name itself on the target's entry (`numbering.js`), and its words are read where a reference uses them, once the references and citations in the name are resolved (#1138): to `<xref @sec:b>`, the heading `<section #sec:b | After <xref @fig:a>>` is "After figure 1", wherever the reference stands. A reference on another page reads the words the target's page read after its run (`harvestXrefRegistry`), so a reference says the same on the target's page and on any other. Otherwise the reference has no words: a float with no title authored with `-numbered`, or of a kind whose numbers the document turns off; a statement with no name and no number; a formula; or a code listing. The page shows a blank link to the target, with a line under it:
 
 ```
 <display-math #eqn:energy -numbered>H = T + V</display-math>

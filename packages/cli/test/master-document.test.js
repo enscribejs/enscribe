@@ -450,14 +450,14 @@ export function run_tests() {
     const work = (key) => `@book{${key}, author = {${key}, A}, title = {The ${key}}, year = {2001}}`;
     const files = {
       'master.emd': `<meta type=book>\n<title | B>\n</meta>\n\n<chapter src="one.emd" />\n\n<chapter src="two.emd" />\n\n<data>\n<library bibtex |\n${['ash', 'birch', 'cedar', 'yew'].map(work).join('\n')}\n>\n</data>\n`,
-      'one.emd': '<meta title="One" />\n\nText.<note | A note <cite @birch>.>\n\n<table md +parse-text caption="T" |\n| A |\n|---|\n| <cite @ash> |\n>\n\n<minipage | A box <cite @cedar>.>\n\n<bibliography />\n',
-      'two.emd': '<meta title="Two" />\n\nText <cite @ash>.\n\n<bibliography type=full />\n',
+      'one.emd': '<meta>\n<title | One>\n</meta>\n\nText.<note | A note <cite @birch>.>\n\n<table md +parse-text caption="T" |\n| A |\n|---|\n| <cite @ash> |\n>\n\n<minipage | A box <cite @cedar>.>\n\n<bibliography />\n',
+      'two.emd': '<meta>\n<title | Two>\n</meta>\n\nText <cite @ash>.\n\n<bibliography references-from=library />\n',
     };
     const proc = buildEnscribePipeline({ embedResources: false });
     const html = proc.stringify(proc.runSync(assembleMasterDocument({ source: files['master.emd'], readFile: (p) => files[p], resolve: (rel) => rel, parse: (s) => proc.parse(s), warn: () => {} })));
     const lists = [...html.matchAll(/<bibliography[^>]*>[\s\S]*?<\/bibliography>/g)].map((m) => [...m[0].matchAll(/data-csl-entry-id="([^"]+)"/g)].map((k) => k[1]).sort());
     assert.deepEqual(lists, [['ash', 'birch', 'cedar'], ['ash', 'birch', 'cedar', 'yew']], `a chapter's list: ${JSON.stringify(lists)}`);
-    console.log("PASS: #155 — a chapter's list holds the works its chapter cites, in a cell, a note and a box too; `type=full`, every work");
+    console.log("PASS: #155 — a chapter's list holds the works its chapter cites, in a cell, a note and a box too; `references-from=library`, every work");
   }
 
   // ── #190: the <endnotes> placement marker ───────────────────────────────────
@@ -612,9 +612,9 @@ export function run_tests() {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-unreadable-'));
     mkdirSync(join(dir, 'ch'));
     const masterPath = join(dir, 'book.emd');
-    const master = '<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n\n<chapter src=ch/absent.emd | Absent>\n';
+    const master = '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=ch/one.emd />\n\n<chapter src=ch/absent.emd | Absent>\n';
     writeFileSync(masterPath, master);
-    writeFileSync(join(dir, 'ch/one.emd'), '<meta title="One" />\n\nOne words.\n\n<section src=missing.emd | Missing>\n\nAfter missing.\n\n<include src=gone.emd />\n\nAfter gone.\n');
+    writeFileSync(join(dir, 'ch/one.emd'), '<meta>\n<title | One>\n</meta>\n\nOne words.\n\n<section src=missing.emd | Missing>\n\nAfter missing.\n\n<include src=gone.emd />\n\nAfter gone.\n');
     const file = renderArticleFile({ value: master, path: masterPath });
     const html = String(file);
     const messages = file.messages.map((m) => String(m.reason));
@@ -694,8 +694,8 @@ export function run_tests() {
       mkdirSync(join(dir, 'refs'));
       mkdirSync(join(dir, 'chapters'));
       writeFileSync(join(dir, 'refs', 'works.bib'), '@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n@book{heron2021, author = {Hale, Bo}, title = {Herons by Day}, publisher = {Marsh Press}, year = {2021}}\n');
-      writeFileSync(join(dir, 'chapters', 'one.emd'), '<meta type=book-part title="Otters" />\n\nOtters fish at night <cite @otter2020>.\n');
-      writeFileSync(join(dir, 'book.emd'), '<meta type=book title=Rivers />\n\n<chapter #ch:one src=chapters/one.emd />\n\n<chapter | Herons>\n\nHerons fish by day <cite @heron2021>.\n\n<bibliography references-from=@ch:one />\n\n<data>\n<library src=refs/works.bib />\n</data>\n');
+      writeFileSync(join(dir, 'chapters', 'one.emd'), '<meta type=book-part>\n<title | Otters>\n</meta>\n\nOtters fish at night <cite @otter2020>.\n');
+      writeFileSync(join(dir, 'book.emd'), '<meta type=book>\n<title | Rivers>\n</meta>\n\n<chapter #ch:one src=chapters/one.emd />\n\n<chapter | Herons>\n\nHerons fish by day <cite @heron2021>.\n\n<bibliography references-from=@ch:one />\n\n<data>\n<library src=refs/works.bib />\n</data>\n');
       const said = [];
       const code = run(['build', join(dir, 'book.emd'), '--single-page', '-o', join(dir, 'book.html')], { stdout: { write: (t) => said.push(t) }, stderr: { write: (t) => said.push(t) } });
       assert.equal(code, 0, said.join(''));

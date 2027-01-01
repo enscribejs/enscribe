@@ -280,6 +280,53 @@ the tag and the settings its expansion gives; the generator of the reference pag
 `test/data.test.js` holds each expansion to naming an entry, and to giving only bare words and settings that entry
 takes, with one of its values where it lists them.
 
+### A spelling that is retired (`retired_spellings`)
+
+When Ariel rules that one spelling of a thing stays, the others retire. A retired spelling keeps working for one more
+release: Enscribe reads it as the spelling it became, and the run says so, naming the spelling to write. The page shows
+no warning, since it is right. From the release the entry names, the old spelling is not read (Ariel, 1 January 2027:
+"X1: Agree", to "changes lead to warnings for the next N releases", with N one; reply 40-123). An entry lists its
+retired spellings under `retired_spellings`, each as an author wrote it (`written`), what to write now (`now`), and the
+first release that no longer reads it (`until`):
+
+```yaml
+retired_spellings:
+  - written: placement=
+    now: position=
+    until: 0.7.0
+  - written: position=side
+    now: position=margin
+    until: 0.7.0
+```
+
+`written` is a setting: `name=` stands for the setting with any value, and `name=value` for that one value. The name
+may be a tag's named word as well: a code box's language is a word with a name, so `language=emd` is read in `<``` emd
+| …```>` and in `<code-block language=emd>` alike. `written` may also be the entry's own name, `<publication-date>`, with
+the entry it is now as `now`, `<date>`: the node takes that name, and its settings and words are read by that entry's
+field. `now` is
+`name=`, which keeps the value the author gave; `name=value`; `@`, which makes the value the reference's sign, the
+`@id`; or `<name>`, a tag inside the tag, which holds the value (`<meta doi="10.1/x">` is `<doi | 10.1/x>` inside the
+`<meta>`). Entries compose: `<note placement=side>` is read as `position=margin`, and the run says it once.
+
+A setting retired to a tag inside is moved by the step that already makes that tag, and the reader only says it: the
+gate's structured lift for a plain field (`core/structured-elements.js`), and the reading for a setting that is
+content, such as `title=` (`parser/recursive-content.js`), which marks the child it makes with the setting it came from
+(`fromSetting`), since the setting has left the tag when the gate meets it. When the entry's release comes, the entry
+goes with the setting that step reads. The one sentence is `retiredWords` (`lib/retired-spellings.js`), which a reader
+of a tag's own words (a citation's) says too. A reader that reads a value before the gate writes it in its one form asks
+the field too (`todaysValue`), and keeps no list of old spellings of its own: `isEnscribeLanguage`
+(`core/dsl-registry.js`) reads `emd` as `enscribe` so, until the entry's release.
+
+The gate alone reads the field, in the step where it writes each tag's settings in their one form, before any step after
+it reads them (`retiredSpellingsInOneForm`, `normalize-to-canonical.js`). Its one sentence is the same for every retired
+spelling: "`placement=foot` on `<note>` is an old spelling, read as `position=foot`; write `position=foot`, since
+Enscribe 0.7.0 will not read it." Where the tag gives the thing twice, once in each spelling, the first one written
+stands, and the run says the other is not used; a reference's `@` counts as written before its settings. `enscribe lift`
+and `lower` write the spelling of today, since they write the gate's tree. The reference pages list each entry's retired
+spellings. `test/data.test.js` holds each entry to a `written` and a `now` of these forms, a `now` that names a setting
+the entry takes, with one of its values where it lists them, and an `until` later than the version of the package: an
+entry whose release has come fails the build, so a retired spelling is taken out when its release comes.
+
 ### Every thing written more than one way (`spellings.yaml`)
 
 `spellings.yaml`, beside the elements and the interchange tables, lists every thing an author can write in more than
@@ -290,8 +337,9 @@ when they cause a problem"). It stands here because what an author may write is 
 
 `packages/enscribe/test/spellings.test.js` holds it to the second spellings the vocabulary and the gate keep as data: a
 tag's short name or alias (the shorthands above, and the gate's `tagSpellings`), a sign (`core/tagname-sigil-map.js`),
-and a word's named spelling (a positional item with a `name`). Each has one key, `tag:<name>`, `sign:<sign>` or
-`word:<tag>.<name>`, which a row lists in `found`. A spelling found with no row fails the check, and so does a row whose
+a word's named spelling (a positional item with a `name`), and a retired spelling (`retired_spellings`, above). Each
+has one key, `tag:<name>`, `sign:<sign>`, `word:<tag>.<name>` or `retired:<tag>.<written>`, which a row lists in
+`found`. A spelling found with no row fails the check, and so does a row whose
 spelling is found no more. A second spelling written in code rather than data (a setting's other name, a value's other
 word) is a row held by hand, whose `where` names the code that reads it: the check cannot find a new one of its kind.
 

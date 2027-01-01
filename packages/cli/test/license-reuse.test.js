@@ -27,7 +27,7 @@ const CASES = {
   // The author writes the list: Enscribe adds none (reply 39-87).
   'a licence with its address': HEAD(`<license href="${CC}" | CC BY 4.0>`) + 'Words of the paper<note | A note.> and a citation <cite @farrow2024>.\n\n<bibliography />\n',
   'a licence with no address': HEAD('<license | All rights reserved>') + 'Words of the paper.\n',
-  'a licence written as an attribute': '<meta type=article title="Moths and lights" license="MIT License" />\n\nWords of the paper.\n',
+  'a licence written as an attribute': '<meta type=article>\n<title | Moths and lights>\n<license | MIT License>\n</meta>\n\nWords of the paper.\n',
   // The review: a note in the licence's name, and two licences.
   'a licence with a note': HEAD(`<license href="${CC}" | CC BY 4.0<note | See the terms.>>`) + 'Words of the paper.\n',
   'two licences': HEAD(`<license href="${CC}" | CC BY 4.0>\n<license | MIT License>`) + 'Words of the paper.\n',

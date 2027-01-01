@@ -26,6 +26,7 @@ import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@ensc
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugin';
+import { isShownAsTyped } from '@enscribejs/enscribe/core/as-typed';
 import { citationForm } from '@enscribejs/enscribe/interpreter/plugins/cite-resolution';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
@@ -398,14 +399,22 @@ const blocksOf = (n, at, tight = false) => asBlocks(mapNodes(contentOf(n, at), {
  * What a node holds, for its builder: its children; and for a `<xref>`, which holds none, the words
  * the render prints for it, or the mark the page shows for a target that does not exist.
  */
+/** Text written as typed (`literal`, which the typography leaves). */
+const typed = (value) => ({ type: 'text', value, literal: true });
+
+/**
+ * A tag as the page shows it typed, round what the parser did read of it: a tag the vocabulary does not hold, an item
+ * outside a list, or a tag marked to be shown as typed where it has no meaning (core/as-typed.js), as the page writes each
+ * (interpret-plugin.js, makeUnknownElement).
+ */
+function typedEcho(n) {
+  const echo = unknownTagEcho(n);
+  return echo.whole !== undefined ? [typed(echo.whole)] : [typed(echo.open), ...children(n), typed(echo.close)];
+}
+
 function contentOf(n, at) {
-  // What Enscribe could not read, as the page shows it: as typed (`literal`, which the typography
-  // leaves), round what the parser did read of it.
-  const typed = (value) => ({ type: 'text', value, literal: true });
-  if (n.type === 'enscribeTag' && !VOCABULARY[n.tagname]) {
-    const echo = unknownTagEcho(n);
-    return echo.whole !== undefined ? [typed(echo.whole)] : [typed(echo.open), ...children(n), typed(echo.close)];
-  }
+  // What Enscribe could not read, as the page shows it: as typed, round what the parser did read of it.
+  if (n.type === 'enscribeTag' && (!VOCABULARY[n.tagname] || isShownAsTyped(n))) return typedEcho(n);
   if (n.type === 'enscribeParseError') return [typed(String(n.source ?? ''))];
   // A loss mark's words are shown as typed on the page (handlers/lost.js).
   if (n.type === 'enscribeTag' && n.tagname === 'lost') return children(n).map((c) => (c.type === 'text' ? typed(c.value) : c));
@@ -1719,6 +1728,9 @@ function mapNode(n, at) {
     if (n.literal) for (const w of words) if (w.t === 'Str') at.doc.literal.add(w);
     return words;
   }
+  // A tag shown as typed where it has no meaning (core/as-typed.js): written as the page shows it, with what it holds;
+  // the run said why when it read the document.
+  if (isShownAsTyped(n)) return mapNodes(typedEcho(n), at);
   // In the flow after a part (an article's appendix, a book's chapter), a title, subtitle, author or <meta>
   // is the part's.
   if (at.doc.partOpen && !at.nested && !at.inMeta) refusePartMeta(n, at.doc.partOpen, at);
@@ -1746,10 +1758,8 @@ function mapNode(n, at) {
   // (handlers/li.js), the way a tag the vocabulary does not hold is written, and said.
   if (isTagNamed(n, 'li')) {
     at.doc.say('<li> stands only in a list: it is written as typed, as the page shows it.', n, 'item-outside-a-list');
-    const typed = (value) => ({ type: 'text', value, literal: true });
     if (n.form === 'item-marker') return mapNode(typed(`<${n.marker ?? 'li'}>`), at);
-    const echo = unknownTagEcho(n);
-    return mapNodes(echo.whole !== undefined ? [typed(echo.whole)] : [typed(echo.open), ...children(n), typed(echo.close)], at);
+    return mapNodes(typedEcho(n), at);
   }
   const taken = at.doc.rows.take(n, at);
   if (!taken) {

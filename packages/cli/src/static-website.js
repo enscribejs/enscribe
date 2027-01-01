@@ -39,8 +39,6 @@ import {
   notNumbered,
   flattenNavPages,
   menuPages,
-  nameWhereNeeded,
-  NO_FILE_TAB,
   buildWebsiteTopBar,
   buildWebsiteSidebar,
   buildShellActions,
@@ -56,6 +54,9 @@ import {
   buildWebsiteDslHead,
   titleName,
   settlePageNames,
+  pageTabName,
+  siteTab,
+  NOT_FOUND_TAB,
   pageFileStem,
   siteLinks,
   footerFolderOf,
@@ -123,10 +124,6 @@ function pagePlace({ page, resolved }, siteDir, home) {
  *  folder (`guide/`, '' at the top), a page's file by its name (`field%20notes.html`). */
 const addressAt = ({ folder, file }) => addressOfPath(file === 'index.html' ? folder : `${folder}${file}`);
 
-// A page's name in its tab, where a name is needed (title.md, "Names where they are needed"; reply 97): the title the
-// page shows (`title`: its run's, or what its book's page writer gave a book's page), else its menu label, else its own
-// file's name. Never empty, so a tab never begins with " — ".
-const pageTabName = (title, page) => nameWhereNeeded({ title, other: page.title, file: page.src, fixed: NO_FILE_TAB });
 
 /**
  * A website's menu: its master read through the document pipeline, which builds the nav model (#246). The
@@ -962,7 +959,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   if (links.ledToNotFound()) {
     const outPath = `${NOT_FOUND_SLUG}/index.html`;
     rendered.push({
-      outPath, slug: NOT_FOUND_SLUG, title: 'Page not found', home: false,
+      outPath, slug: NOT_FOUND_SLUG, title: NOT_FOUND_TAB, home: false,
       content: notFoundViewHtml('this page', relToFor(outPath)(homeSlug)),   // the home page's address from here
     });
   }
@@ -1019,7 +1016,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     // bare site name, not "Home — Enscribe"), a meta description from the page's first paragraph, favicon
     // links to the icons the site has (depth-relative to site/assets/), and OpenGraph/Twitter cards (#727).
     const up = '../'.repeat((outPath.match(/\//g) || []).length);
-    const pageTitle = home ? siteTitle || title : !siteTitle || title === siteTitle ? title : `${title} — ${siteTitle}`;
+    const pageTitle = siteTab(title, siteTitle, home);   // the page's tab, as the live site sets it too
     const headMeta = buildHeadMeta({
       up, description: firstParagraphText(content), ogTitle: pageTitle, siteName: siteTitle, icons, picture,
     });

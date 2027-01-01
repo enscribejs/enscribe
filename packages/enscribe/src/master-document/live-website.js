@@ -17,7 +17,7 @@
 // page now keeps BOOK numbering on both surfaces. There is now ONE composition path, no flatten.
 
 import { escapeHtmlAttr } from '../core/escape-html.js';
-import { nameWhereNeeded } from '../core/name-where-needed.js';
+import { nameWhereNeeded, NO_FILE_TAB } from '../core/name-where-needed.js';
 import { composeRel, fileStem } from '../core/paths.js';
 import { ENSCRIBE_SLUG, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { slugifyPage, titleName, tooLongForAName, uniqueId, wordsInASentence } from '../interpreter/lib/slugs.js';
@@ -181,6 +181,30 @@ const NOT_FOUND_PAGE = 'the site\'s "page not found" page';
 /** The one sentence of a `<meta slug>` written another way than a name keeps it (settlePageNames). */
 const nameWritten = (fixed, name) => `its <meta slug="${fixed}"> gives the name "${name}": a name keeps lower-case letters and `
   + `digits, with a hyphen between words. Link to the page as <a ${name}>.`;
+
+/**
+ * A website page's name in its tab, where a name is needed (title.md, "Names where they are needed"; reply 97): the title
+ * the page shows (`title`: its run's, or a book's page's tab, bookPageTab), else its menu label, else its own file's
+ * name; never empty, so a tab never begins with " — ". The built site and the live site ask it.
+ * @param {string} title
+ * @param {object} page - the page's menu entry
+ * @returns {string}
+ */
+export const pageTabName = (title, page) => nameWhereNeeded({ title, other: page.title, file: page.src, fixed: NO_FILE_TAB });
+
+/**
+ * A website page's tab (website.md, "Page head metadata"): the page's name, then the site's name; the home page's is the
+ * site's name, else the page's. The built page's `<title>`, and the live site's tab as the reader moves from page to page
+ * and from chapter to chapter (book-navigation.md, "One maker of a book's pages, built and live").
+ * @param {string} name - the page's name in its tab (pageTabName)
+ * @param {string|undefined} siteTitle - the site's main file's title
+ * @param {boolean} home - the page shown is the home page (a home book's cover only)
+ * @returns {string}
+ */
+export const siteTab = (name, siteTitle, home) => (home ? siteTitle || name : !siteTitle || name === siteTitle ? name : `${name} — ${siteTitle}`);
+
+/** The tab of the site's "page not found" page, built and live, before the site's name. */
+export const NOT_FOUND_TAB = 'Page not found';
 
 /**
  * The name a page's own file is built at, without `.html` (spec-internal-links.md, "Output URLs"): the home page's

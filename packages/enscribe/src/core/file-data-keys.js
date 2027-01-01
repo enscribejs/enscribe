@@ -153,12 +153,14 @@ export const ENSCRIBE_PLACES             = 'enscribePlaces';
 // address; a website's site pass reads them all, for the page each lands on (compose-site.js; #915).
 export const ENSCRIBE_LINKED_PLACES      = 'enscribeLinkedPlaces';
 export const ENSCRIBE_SITE_PLACES        = 'enscribeSitePlaces';
-// The look a website's main file sets, given to each of its pages' runs: `{ theme, variant, textWidth, wide }` (the
-// theme, the width and light or dark reach a page through its head; `wide` through its layout, page-columns.md, "The
-// text's width"). A website's build, built or live, gives it each page it renders (lib/document-tokens.js siteLook), and
-// a one-file copy of a page the same look it carries. Absent off a website: a document's own settings alone decide
-// (lib/page-layout.js readWide).
-export const ENSCRIBE_SITE_LOOK          = 'enscribeSiteLook';
+// The settings of a website's main file, given to each of its pages' runs (master-document.md, "A website's settings
+// reach its pages"): a Map as config discovery keeps a document's (ENSCRIBE_CONFIG). The one reader of settings asks it
+// after the page's own (lib/config-helpers.js settingAt); config discovery says a setting of the website's own the page
+// sets; the strict mode is read from it where the page has none (lib/strict-mode.js detectStrictMode, in the page's
+// reading and in the run). Every reading of a page is given it: a website's build, built or live, in both passes; a
+// book's rebuild in the live editor; the editor's colours; the live folder's and a one-file copy's list of files; and
+// the editor on a built page and a one-file copy of a page, from the settings they carry (siteLinks). Absent off a website.
+export const ENSCRIBE_SITE_SETTINGS      = 'enscribeSiteSettings';
 
 // #817: the tips the run has said in each file (core/markdown-forms.js, sayTipOnce): a Map from the file a tip's place
 // stands in ('' for the file the run was given; #619) to each kind's first message and its count, and the forms already

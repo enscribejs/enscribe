@@ -1,8 +1,8 @@
 // Every asset warning is said twice, in the same words: on the page and in the run (#862;
 // notes/specs/data-store.md, "All @id errors are visible"). One function makes the warning and writes its
 // message; no caller writes a message of its own beside it, so none is said twice in the run. The one
-// exception, an id declared twice, is said in the run alone (principles.md, "The same thing defined twice";
-// reply 40-113, Q6): its case follows the others.
+// exception, an id declared twice, is said in the run alone: the first declaration stands (principles.md, "The same
+// thing defined twice"; reply 40-117). Its case follows the others.
 //
 // One document for each caller of the warning. Two callers are not here: a table whose dataset names no
 // format (the table's own read says that, data-table-read.test.js), and a minipage's <data>, whose
@@ -71,7 +71,7 @@ export function run() {
   try {
     const file = buildEnscribePipeline({}).processSync(HEAD + TWICE);
     assert.deepEqual(warningsOnPage(String(file)), [], 'the page shows no warning');
-    const said = file.messages.filter((m) => /^duplicate data-store id "d" declared in more than one <data> block — last declaration wins$/.test(plain(m.reason)));
+    const said = file.messages.filter((m) => /^duplicate data-store id "d" — first declared at 6:1; the first stands, and this one is not used$/.test(plain(m.reason)));
     assert.equal(said.length, 1, `the run says it once (it says: ${file.messages.map((m) => m.reason).join(' | ') || 'nothing'})`);
     assert.equal(said[0].line, 12, 'the message is placed at the later declaration\'s line');
     console.log('PASS: #862 — dataset: an id declared twice: the run says it once, at the later one; the page shows no warning');

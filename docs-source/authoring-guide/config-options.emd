@@ -1,6 +1,6 @@
 <# #sec:config-options | All document <`<config>`> options #>
 
-The complete set of document-level <`<config>`> settings, grouped by concern — the reference behind the common keys the Declarations & metadata chapter teaches. It is generated from the config source, so it cannot drift. <`book-only`> keys apply to a <`<meta type=book>`> document, <`website-only`> keys to a <`<meta type=website>`> master; the rest apply to any document.
+The complete set of document-level <`<config>`> settings, grouped by concern — the reference behind the common keys the Declarations & metadata chapter teaches. It is generated from the config source, so it cannot drift. <`book-only`> keys apply to a <`<meta type=book>`> document, <`website-only`> keys to a <`<meta type=website>`> master; the rest apply to any document. A website's main file sets each setting for every page of the site that does not set its own. <`sidebar`>, <`repo`>, <`editable`> and <`theme-variant`> only the main file sets: a page that sets one is told so, and its setting is not used.
 
 <b | Numbering>
 
@@ -92,7 +92,7 @@ The complete set of document-level <`<config>`> settings, grouped by concern —
 | Option | Values | Default | Scope | Description |
 |---|---|---|---|---|
 | `theme` | default \| modern \| compact \| tufte | default | all | Inject a theme’s :root token overrides after the base stylesheet. default (or unset) injects nothing. In a book’s main file it sets every page; in a website’s main file, every page that does not set its own theme, where default is a page’s own choice too. |
-| `theme-variant` | light \| dark \| auto | auto | all | The document-tier light/dark default (#398). light/dark pin the variant (data-theme-variant on &lt;html&gt; in standalone builds); auto follows the OS via prefers-color-scheme. The reader-tier switch overrides locally. |
+| `theme-variant` | light \| dark \| auto | auto | all | The document-tier light/dark default (#398). light/dark pin the variant (data-theme-variant on &lt;html&gt; in standalone builds); auto follows the OS via prefers-color-scheme. The reader-tier switch overrides locally. On a website only its main file sets it, for every page; a page’s own is said and not used. |
 | `text-width` | a length in rem, px, em or ch | the theme’s | all | The width of a line of text, exactly: text-width=46rem gives lines 46rem wide wherever the window has room. The reader’s own text width still wins on the reader’s screen. In a book’s main file it sets every page; in a website’s main file, every page that sets no width of its own. |
 | `wide` | true \| false | off | all | The text also takes each margin in which no list and no margin note stands. In a book the margins are decided for the whole book, so the text keeps one width and one place on every page. Off, an empty margin stays empty. In a book’s main file it sets every page; in a website’s main file, every page that does not set it in its own &lt;config&gt;. |
 | `show-source` | true \| false | off | all | Reveal the authored DSL source behind a rendered diagram (mermaid / abc) in a native &lt;details&gt; disclosure. |

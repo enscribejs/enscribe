@@ -61,6 +61,7 @@ import { discover } from '../../core/walkers/discover.js';
 import { makeErrorNode, injectBodyErrors } from '../lib/error-injection.js';
 import { collectDataNodes } from './library-load.js';
 import { assetWarningWords } from '../handlers/asset.js';
+import { firstOnes, sayNotUsed } from '../../core/first-stands.js';
 
 // #190: the embedded-asset format flag → the image MIME type for the data: URI.
 // External assets are format-agnostic (the type follows from the path). Adding a
@@ -105,23 +106,9 @@ function collectAssetPayload(content) {
  * (#190, mirroring __library-error): an unresolved @id / unsupported format / empty
  * payload shows a visible block naming the reference, never a broken <img src="@…">.
  *
- * The one function that makes an asset warning: it says it in the run (`sayAssetWarning`) and gives the
- * node the page shows (#862; data-store.md). No caller writes a message of its own beside it.
- *
- * @param {string} ref     - the reference the warning names ('' when it names none)
- * @param {string} message - what is wrong
- * @param {object} [run]   - as `sayAssetWarning`'s
- */
-export function makeAssetError(ref, message, run = {}) {
-  sayAssetWarning(ref, message, run);
-  return makeErrorNode('__asset-error', 'ref', ref, message);
-}
-
-/**
- * The one function that writes an asset warning's message to the run, in the page's words (`assetWarningWords`), at
- * the tag it is about. Used alone for what the run says and the page does not show: an id given twice, where the
- * later declaration wins and nothing on the page needs fixing (principles.md, "The same thing defined twice"; reply
- * 40-113, Q6).
+ * The one function that makes an asset warning, and so the one that writes its message to the run, in
+ * the page's words (`assetWarningWords`), at the tag it is about (#862; data-store.md). No caller writes
+ * a message of its own beside it.
  *
  * @param {string} ref     - the reference the warning names ('' when it names none)
  * @param {string} message - what is wrong
@@ -130,8 +117,9 @@ export function makeAssetError(ref, message, run = {}) {
  * @param {object} [run.place] - the node the warning is about (its position places the message)
  * @param {string} [run.kind]  - the message's kind, `source:rule`
  */
-export function sayAssetWarning(ref, message, { file = null, place = null, kind = 'asset:unresolved' } = {}) {
+export function makeAssetError(ref, message, { file = null, place = null, kind = 'asset:unresolved' } = {}) {
   file?.message?.(assetWarningWords(ref, message), place ?? undefined, kind);
+  return makeErrorNode('__asset-error', 'ref', ref, message);
 }
 
 /**
@@ -204,6 +192,7 @@ function datasetPayload(content) {
 export function buildAssetIndex(tree, file, options = {}) {
   const dataNodes = options.dataNodes ?? collectDataNodes(tree.children ?? []);
   const assets = new Map();
+  const firsts = firstOnes();   // the first declaration of each id stands (core/first-stands.js)
   const errors = [];
 
   for (const dataNode of dataNodes) {
@@ -235,17 +224,15 @@ export function buildAssetIndex(tree, file, options = {}) {
         errors.push(makeAssetError('', `<${child.tagname}> in <data> has no #id — not registered in the data store`, { file, place: child, kind: 'asset:no-id' }));
         return true;                                          // malformed: leave it (inert), flagged
       }
-      if (assets.has(id)) {
-        // #190 cross-file merge: the same id declared in more than one <data>
-        // block (e.g. two chapters of an assembled book). dataNodes are in
-        // document order, so the set() below keeps the LAST declaration; the run
-        // says so, as library-load says a key defined twice, and the page shows no
-        // flag: nothing on it needs fixing (principles.md, "The same thing defined twice";
-        // reply 40-113, Q6). One id namespace across assets + datasets (#313), so a
-        // cross-kind clash is said too.
-        sayAssetWarning('', isDataset
-          ? `duplicate data-store id "${id}" declared in more than one <data> block — last declaration wins`
-          : `duplicate embedded-asset id "${id}" declared in more than one <data> block — last declaration wins`, { file, place: child, kind: 'asset:duplicate-id' });
+      // #190 cross-file merge: the same id declared again, in this <data> block or another (two chapters of an
+      // assembled book). The first stands: dataNodes are in document order, so a later declaration is not used,
+      // and the run says so; the page shows no warning, since nothing on it needs fixing (core/first-stands.js;
+      // principles.md, "The same thing defined twice"; reply 40-117). One id namespace across assets and datasets
+      // (#313), so a clash of the two kinds is said too.
+      const first = firsts.firstOf(id, child);
+      if (first) {
+        sayNotUsed(file, { what: isDataset ? 'data-store id' : 'embedded-asset id', key: id, node: child, first, rule: 'asset:duplicate-id' });
+        return false;                                         // strip the declaration: it is not used
       }
       if (isDataset) {
         // Pure opaque storage: the raw bytes + an optional format hint

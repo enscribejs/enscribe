@@ -1062,7 +1062,7 @@ These are processed by `enscribeConfigDiscovery` and stored in
 | *(other `xref-prefix-*` keys)* | string | `enscribeXrefResolution` | Override any prefix word |
 
 Config values are strings, except a switch (`<config +toc />`, `<config toc=true />`): the gate keeps it in the tag's
-`booleans`, and it is stored as the gate gave it, `true` or `false`, so every reader reads one form (`readConfigBool`;
+`booleans`, and it is stored as the gate gave it, `true` or `false`, so every reader reads one form (`readSettingBool`;
 cause 6 of review 4). A bare `<config toc />` sets nothing. How the `number-*` values are read is specified in `interpreter.md` §3.7.
 
 ---

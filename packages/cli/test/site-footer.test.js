@@ -44,8 +44,8 @@ const FOOTER_WORDS = 'The footer of the site, written once';
 const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const page = (title, body) => `<meta type=article title="${title}" />\n\n${body}\n`;
 /** A website in `dir`: a home page, a page with a contents list and a note, a book; its main file with or without a
- *  sidebar and with or without the footer line. */
-function writeSite(dir, { sidebar, footer, footerSource = `${FOOTER_WORDS}: <a https://example.org | a web address>, *emphasis* and \`code\`.\n` }) {
+ *  sidebar and with or without the footer line, written with its slash or without it. */
+function writeSite(dir, { sidebar, footer, footerLine = '<footer src="footer.emd" />', footerSource = `${FOOTER_WORDS}: <a https://example.org | a web address>, *emphasis* and \`code\`.\n` }) {
   for (const d of ['home', 'tides', 'book']) mkdirSync(join(dir, d), { recursive: true });
   writeFileSync(join(dir, 'home', 'index.emd'), page('Home', 'Words on the home page.'));
   writeFileSync(join(dir, 'tides', 'index.emd'), page('Tides', '<config +toc toc-location=left />\n\n<# One #>\n\nWords about the tides.<note | A note.>\n\n<# Two #>\n\nMore words.'));
@@ -53,7 +53,7 @@ function writeSite(dir, { sidebar, footer, footerSource = `${FOOTER_WORDS}: <a h
   if (footerSource != null) writeFileSync(join(dir, 'footer.emd'), footerSource);
   writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n' + (sidebar ? '<config +sidebar />\n\n' : '')
     + '<nav>\n<item src="home" +homepage | Home>\n<item src="tides" | Tides>\n<item src="book" | The book>\n</nav>\n'
-    + (footer ? '\n<footer src="footer.emd" />\n' : ''));
+    + (footer ? `\n${footerLine}\n` : ''));
 }
 const pagesOf = (dir) => { const out = []; (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html')) out.push(relative(dir, p)); } })(dir); return out.sort(); };
 const FOOTER = /<footer class="enscribe-site-footer">([\s\S]*?)<\/footer>/g;
@@ -113,6 +113,20 @@ export async function run_tests() {
         else if (withoutFooter(html) !== withoutFooter(readFileSync(plain, 'utf8'))) faults.push(`${kind}, ${p}: the page differs from the one built without the footer, besides the footer`);
       }
       if (!existsSync(join(withF, 'live', 'footer.emd'))) faults.push(`${kind}: the live build does not copy footer.emd`);
+    }
+
+    // The footer line written without its slash is the same footer (shorthand-syntax.md, "Authoring directives"): each
+    // page is the page the footer with its slash gives.
+    {
+      const open = join(dir, 'open');
+      writeSite(open, { sidebar: false, footer: true, footerLine: '<footer src="footer.emd">' });
+      const r = invoke(['build', join(open, 'site.emd'), '-o', join(open, 'out')]);
+      assert.equal(r.code, 0, r.err);
+      const slashed = join(dir, 'plain-with', 'out');
+      for (const p of pagesOf(slashed)) {
+        const there = join(open, 'out', p);
+        if (!existsSync(there) || readFileSync(there, 'utf8') !== readFileSync(join(slashed, p), 'utf8')) faults.push(`a footer written without its slash, ${p}: not the page the footer with its slash gives`);
+      }
     }
 
     // A footer that holds what belongs to a page, and one whose file is not there.

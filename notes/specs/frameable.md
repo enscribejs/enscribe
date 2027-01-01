@@ -57,7 +57,7 @@ Every exhibit carries the identical attribute set:
   exhibit's *body* — `<fig>` / `<frame>` — are **flow**, so a single-paragraph caption or body wraps
   in `<p>`, identically across the `<caption>` child / pipe-content / `caption=` kwarg authoring forms
   (#326). The words after the bar and a `<caption>` tag both stay (Ariel, 31 December: "Both."; reply 36-9;
-  `principles.md`, principle 10). The third spelling, the `caption=` setting, is not ruled yet. See the content-model states in `notes/specs/shape-tokens.md` §"Content model and
+  `principles.md`, principle 10). The third spelling, the `caption=` setting, goes (Ariel, 31 December, evening: "I think it's ok to have two ways to create a caption. At least for now."; reply 36-12). *Not yet:* it is still accepted. See the content-model states in `notes/specs/shape-tokens.md` §"Content model and
   single-paragraph wrapping". That is the tree. On the page, a caption of one paragraph stands on its
   label's line, its words with no `<p>` of their own ("Rendering and the build", below).)
 - **`border`** — optional outline box. `+border` / `-border` (or

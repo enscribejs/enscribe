@@ -75,7 +75,7 @@ export async function run() {
     console.log('PASS: #133 — inline <library> + <library src> merge into one registry');
   }
 
-  // ── key collision → deterministic last-wins, said in the run, no block on the page (reply 40-113, Q6) ──
+  // ── a key defined again → the first stands, said in the run, no block on the page (reply 40-117) ──
   {
     const dupA2 = '@article{KeyA, title={Title A SECOND}, author={Zed}, year={2099}, journal={J}}';
     const src =
@@ -84,9 +84,9 @@ export async function run() {
     const file = buildEnscribePipeline().processSync({ value: src, data: { [ENSCRIBE_LOADED_SOURCES]: { 'https://x/dup.bib': { content: dupA2 } } } });
     const out = String(file);
     assert.ok(!out.includes('enscribe-library-error'), 'the collision shows no block on the page');
-    assert.equal(file.messages.filter((m) => /duplicate citation key "KeyA" across <library> sources/.test(m.reason)).length, 1, 'the run says it once');
-    assert.ok(out.includes('Title A SECOND'), 'collision is deterministic last-wins');
-    console.log('PASS: #133 — duplicate key across sources → last-wins, said in the run, no block on the page');
+    assert.equal(file.messages.filter((m) => /^duplicate citation key "KeyA" in another <library> — first declared at /.test(m.reason)).length, 1, 'the run says it once');
+    assert.ok(out.includes('Title A') && !out.includes('Title A SECOND'), 'the first definition stands');
+    console.log('PASS: #133 — a key defined again in another source → the first stands, said in the run, no block on the page');
   }
 
   // ── unreachable / load error → visible inline error; document still renders ──

@@ -9,6 +9,8 @@
 import { DEFAULT_PREFIXES } from '../core/xref-prefixes.js';
 import { partNotRead, pathFromTheTop } from '../core/paths.js';
 import { readFailureReason } from '../core/read-failure.js';
+import { isEnscribeTag } from '../core/tag.js';
+import { DIRECTIVES } from '../core/directives.js';
 
 /** What a footer that is not shown shows in its place, on every surface (website.md; #405): one the site does not
  *  read, or whose file is not there, cannot be read or fails to render. */
@@ -25,14 +27,20 @@ export function footerFolderOf(src) {
   return String(src).replace(/^\/+/, '').replace(/^(?:\.\/)+/, '').replace(/[^/]*$/, '');
 }
 
+/** The directive a website's build reads as its footer. */
+const FOOTER_TAGNAME = 'footer';
+const FOOTER = DIRECTIVES[FOOTER_TAGNAME];
+
 /**
- * The footer's file, as the site's main file names it: the `src` of its `<footer>`, or null when it has none.
+ * The footer's file, as the site's main file names it: the setting of its `<footer>` that names its file, by the footer's
+ * row in the table of directives (core/directives.js; shorthand-syntax.md, "Authoring directives"), or null when it has
+ * none.
  * @param {Array<object>} masterChildren - the main file's top-level nodes, as the engine reads it
  * @returns {string|null}
  */
 export function siteFooterSource(masterChildren) {
-  const node = (masterChildren ?? []).find((n) => n?.type === 'enscribeTag' && n.tagname === 'footer' && n.kwargs?.src);
-  return node ? String(node.kwargs.src) : null;
+  const node = (masterChildren ?? []).find((n) => isEnscribeTag(n, FOOTER_TAGNAME) && n.kwargs?.[FOOTER.file]);
+  return node ? String(node.kwargs[FOOTER.file]) : null;
 }
 
 // What belongs to a page and not to the site, found in a footer's blocks, and what becomes of it there (master-document.md,
@@ -105,8 +113,8 @@ function whenIn(get, next, fail) {
 /**
  * The site's footer, made once for every surface (master-document.md, the footer's line): the built site, the live copy
  * and a one-file copy of a page. Each gives only what is its own: how it reads the footer's file and the files the
- * footer names (`readText`, `readWith`), how it writes the links of the footer for where it stands (`finish`), and where
- * a message goes (`say`, `ran`). A reader with every file in hand makes the footer at once; one that must fetch them
+ * footer names (`readText`, `readWith`, whose run's data writes the footer's links for where it stands, on its tree:
+ * siteLinks), and where a message goes (`say`, `ran`). A reader with every file in hand makes the footer at once; one that must fetch them
  * makes a promise of it.
  * @param {object} o
  * @param {string} o.src - the footer's file, as the site's main file names it
@@ -114,8 +122,6 @@ function whenIn(get, next, fail) {
  *   read
  * @param {(text: string) => object|Promise<object>} o.readWith - the one reading of that text (readPage, through the
  *   surface's reader): its run, `{ tree, file, proc }`
- * @param {(html: string, file: import('vfile').VFile) => string} o.finish - the footer's HTML with its links written for
- *   where it stands (`file.data` holds the run's own places)
  * @param {(sentence: string) => void} o.say - says a sentence of the footer not shown (its kind: FOOTER_NOT_SHOWN), on
  *   the record of whoever speaks of the footer
  * @param {(file: import('vfile').VFile, made: boolean) => void} o.ran - given the footer's run once it has run, whether
@@ -124,14 +130,14 @@ function whenIn(get, next, fail) {
  *   copies the pictures it shows)
  * @returns {string|Promise<string>} the footer's HTML, or its marker
  */
-export function makeFooter({ src, readText, readWith, finish, say, ran }) {
+export function makeFooter({ src, readText, readWith, say, ran }) {
   const notShown = (why) => { say(footerNotShown(src, why)); return FOOTER_ERROR_HTML; };
   const notRead = notAFooterFile(src);
   if (notRead) return notShown(notRead);
   return whenIn(() => readText(src), (text) => whenIn(() => readWith(text), (run) => {
     let footer = null;
     try {
-      footer = siteFooter(finish(String(run.proc.stringify(run.tree, run.file)), run.file));
+      footer = siteFooter(String(run.proc.stringify(run.tree, run.file)));
       if (footer.said) run.file.message(footer.said, undefined, 'footer:holds-a-page-part');
     } finally {
       ran(run.file, footer !== null);   // its messages are said whether or not its footer was made

@@ -783,7 +783,7 @@ styling), and the external DSLs (§9, which share the figure counter).
   stylesheet draws it light (`:is(figure.logo, .enscribe-site-brand.logo) img { filter:
   invert(1) }`: those two and no other; a `.logo` elsewhere, on a box of pictures say,
   turns nothing), keyed to the same
-  dark-mode setting as the dark palette: the root's `data-theme-variant="dark"`, or the
+  switch as the dark palette: the root's `data-theme-variant="dark"`, or the
   reader's dark setting (`prefers-color-scheme: dark`) when the root does not say
   `data-theme-variant="light"`. Those are the two scopes of the generated dark
   blocks; a filter is not a colour token, so the dark generator does not carry it,

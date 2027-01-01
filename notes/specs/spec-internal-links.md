@@ -23,7 +23,7 @@ supplied identity, a menu move would change the slug and break every link.
 > page's own `<meta>` (explicit `<meta slug=…>`, else the slugified `<meta>` title — full
 > order below). Both read every page once and name it from its run, through one function,
 > `settlePageNames` (`website.md`, "Page identity"), rather than keeping the nav-menu-title slug the
-> structuring pass first assigns. The nav `<item>` keeps `src` (which page) and the menu entry's words (display
+> structuring pass first assigns. The nav `<item>` keeps `src` (which page) and the menu label (display
 > text), which names a page only when the page gives no name of its own.
 
 ## Slug — the page's identity
@@ -149,6 +149,10 @@ on another.
   `<a>`.
 - **In a book**, a chapter is not a page with a slug: `<a page#place>` is a website's form. A book's author writes
   `<a href=#place>`, which lands both when the book is one page and when it is cut into pages.
+- **Inside a picture's own source** (an `<svg>` the author writes, a diagram drawn when the page is built), a link is
+  the author's markup, which Enscribe does not read: it stays as written, and leads to a place on the page it stands
+  on only. A link to a place on another page is written on the page's tree, where Enscribe made the link
+  (website.md, "One link layer, every surface"); before, a pass over the written page's text also changed such a link.
 
 ## Output URLs — a page stands where its file stands
 Ariel, 29 December 2026 (reply 79): "I think any rule that makes website layout more consistent and less fragile is
@@ -222,13 +226,14 @@ The builder, which already loads each page to render it:
    unresolved with a warning), never a build failure.
 2. **Places** each page where its file stands (`pageAddress`, above).
 3. **Resolves** every `<a {slug}>` to the target's path, made relative to the current page's
-   depth (`../…`).
+   depth (`../…`), and every link to a place on another page to that page's path and the place.
 4. **Writes** each page at its place.
 
 Because every URL is a real file at its path, a plain static host serves it directly — **no
 router**. This resolution now runs on **both** surfaces (#318): each harvests the `<meta>` slug
-map and resolves every `<a {slug}>` in-tree at render time (`resolvePageSlugLinksInTree`), the
-live router keying on the same `<meta>` slug as the static build. Static and live share the
+map and resolves every `<a {slug}>` in-tree at render time (`resolvePageSlugLinksInTree`), and
+every link to a place on another page beside it (`writePlaceLinksInTree`; `website.md`, "One link
+layer, every surface"), the live router keying on the same `<meta>` slug as the static build. Static and live share the
 authoring form and the slug map, differing only in how the URL is produced — the static
 dir-per-page path vs the live `?page=slug` route.
 

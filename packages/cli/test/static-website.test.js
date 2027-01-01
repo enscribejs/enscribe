@@ -145,7 +145,7 @@ export async function run_tests() {
     assert.ok(!/class="enscribe-site-sidebar"/.test(home), 'an article page has NO left site sidebar element');
     assert.ok(home.includes('<div class="content">'), 'the article fragment is hosted in the shell content region');
     assert.ok(home.includes('Welcome'), 'the home article body is rendered into the content region');
-    // The CHROME nav links carry no ?page= (a static site has no router — they staticize to pretty URLs).
+    // The CHROME nav links carry no ?page= (a static site has no router — they are written as pretty URLs for the page's depth).
     assert.ok(!/href="\?page=/.test(home), 'no ?page= chrome router links (a static site has no router)');
     assert.ok(!/href="[^"]*\/index\.html"/.test(home), 'no <navPath>/index.html link targets — pretty trailing-slash URLs');
     assert.ok(!/href="\/(?!\/)/.test(home), 'no absolute-path chrome links (href="/…")');

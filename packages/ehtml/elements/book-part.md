@@ -302,7 +302,7 @@ related_plugins:
   - name: enscribeBookStructuring
     runs_before: enscribeInterpreter
     purpose: |
-      Generates <book-part> from <meta type=book-part> or from book-part
+      Generates <book-part> from book-part
       shorthand expansions (<chapter>, <part>, <appendix>, etc.). Inside
       each <book-part>, <meta> and body content sit directly — no nested
       front/body/back wrappers. Promotes <title>/<subtitle> in <meta> to
@@ -463,7 +463,7 @@ A part is numbered on a count of its own, in Roman numerals, and its heading say
 
 ## Attributes
 
-`type` is required on a `<book-part>`. It is set automatically by the shorthand expansion; authors who write `<book-part>` directly specify it — `<book-part type="other">`. It renders to the HTML/BITS attribute `book-part-type` (the prefix, redundant inside a `<book-part>`, is dropped in authoring). For a **single-file book-part** (a standalone `<meta type=book-part>` document, rather than a `<book-part>` inside a book), the type is set with the **`book-part-type`** kwarg on `<meta>` — `<meta type=book-part book-part-type=appendix>` — because on `<meta>` plain `type` is the document class; `enscribeBookStructuring` reads it onto the generated wrapper's `type` (#176). It defaults to `chapter` when omitted, and an unknown value is diagnosed but still renders. See `meta.md`.
+`type` is required on a `<book-part>`. It is set automatically by the shorthand expansion; authors who write `<book-part>` directly specify it — `<book-part type="other">`. It renders to the HTML/BITS attribute `book-part-type` (the prefix, redundant inside a `<book-part>`, is dropped in authoring). A part kept in its own file takes its kind from the entry that brings it in, `<appendix src=app.emd | Notation>`, and its file says none (Ariel, 1 January 2027, X9; `meta.md`): built alone, the file is an article. Before, a standalone `<meta type=book-part book-part-type=appendix>` document was one part (#176).
 
 `numbering-style` overrides the book-level numbering style for this book-part. Common uses:
 

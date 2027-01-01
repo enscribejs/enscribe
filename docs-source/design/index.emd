@@ -363,8 +363,8 @@ side-by-side as Stage 3 (post-gate). For each document, exactly one
 of them transforms the tree:
 
 <list>
-<li> <b | <`enscribeBookStructuring`> runs first.> If <`<meta type=book>`> or
-<`<meta type=book-part>`> is at root, it wraps the children into
+<li> <b | <`enscribeBookStructuring`> runs first.> If <`<meta type=book>`>
+is at root, it wraps the children into
 <`<book>`> with <`<book-front>`> / <`<book-body>`> / <`<book-back>`>
 regions, routing each <`<book-part>`> to its appropriate region by
 <`book-part-type`> (chapter / part / introduction → body; preface /

@@ -718,11 +718,9 @@ that disables it).
 **An appendix at the root (#100, #618).** In an article, `<appendix>` lowers to a root
 `<book-part book-part-type="appendix">`, which this plugin structures into `<article-back>`; so
 the early check does not count such a book part as book-structuring's wrapper. That holds only
-in an article. In a book the root `<book>`, and in a book part the root `<book-part>`, is the
-wrapper book-structuring made, an appendix's too: an appendix kept as its own file
-(`<meta type=book-part book-part-type=appendix>`) is already wrapped, and the plugin skips it
-silently, as it skips a chapter's file. The document's class (`file.data`, resolved upstream)
-says which.
+in an article. In a book the root `<book>` is the wrapper book-structuring made, and the plugin
+skips it silently. The document's class (`file.data`, resolved upstream) says which. (A part kept
+in its own file says no kind: built alone, it is an article; `meta.md`.)
 
 ---
 
@@ -739,7 +737,7 @@ vocab entries declare.
 **Pipeline position:** runs BEFORE `enscribeArticleStructuring`. For
 `<meta type=article>` (or absent `type`) documents this plugin is a
 no-op and article-structuring does its work. For `<meta type=book>`
-or `<meta type=book-part>` documents this plugin transforms the tree;
+documents this plugin transforms the tree;
 the subsequent article-structuring detects the already-book-wrapped
 tree and skips.
 
@@ -753,15 +751,6 @@ tree and skips.
 | bibliography | where its titled list is written ("Book placement"): `<book-front>` before the first part of the body or the back, `<book-body>` between two body parts, else `<book-back>` |
 
 Per `book-part.md` §"Where book-parts appear".
-
-**Unknown `book-part-type` → warned, kept as typed (always-renders).** A
-`<meta type=book-part book-part-type=…>` whose value is outside the set above is
-not a hard error: book-structuring emits one `book-structuring:unknown-book-part-type`
-warning, and the part renders with the value as typed
-(`<book-part book-part-type="apendix">`). It gets no page warning. A book
-part's type is not a setting: a mistyped one is a mistake in the content
-(`principles.md`, "Always both channels"), so it is owed a page warning and a
-fall to `chapter`: #586.
 
 **Body absorption:** a book part's body is what follows its tag in the
 source, up to the next book part or back-matter tag (a titled list of references at the book's level opens a part of its
@@ -783,14 +772,12 @@ part of the front or the back (a preface, an appendix), a back-matter
 tag, or a part of the type `bibliography`: a titled list at the book's level opens
 one, and it stands beside the part, not in it (#994, "Book placement").
 What stands between the part's tag and its first chapter is the part's
-own text; what stands before the first part belongs to no part. A single-
-file `<meta type=book-part>` document keeps a list its own: it opens no
-part of the type `bibliography` (#617). A
+own text; what stands before the first part belongs to no part. A
 part written in its own file (`<part src>`) is its tag followed by the
-file's content (`master-document.md`), so the chapters in that file, and
-those the master names after it, are inside it by the same pass. A
-single-file `<meta type=book-part>` document is gathered by the same pass
-before it is wrapped, so a chapter written in it takes the text after it.
+file's content (`master-document.md`), as if typed there, so the chapters in
+that file, and those the master names after it, are inside it by the same
+pass; an `<appendix>` that a chapter's file begins with starts an appendix,
+as it does typed after a `<chapter />`, and the chapter before it is empty.
 This is the one place that decides which chapters a part holds
 (`groupParts`, book-structuring.js): the numbering, the lists, the pages
 and the Pandoc export read the tree it makes or its groups.
@@ -817,8 +804,7 @@ restructured with its part.
 `<preface>` / `<foreword>` / `<introduction>` / `<conclusion>` /
 `<glossary>` / `<dedication>` to `<book-part book-part-type="...">`
 before this plugin runs — but only when the document is a book
-context (signaled by `<meta type=book>` / `<meta type=book-part>` at
-root). The book-context flag disambiguates `<glossary>` (which has
+context (signaled by `<meta type=book>` at root). The book-context flag disambiguates `<glossary>` (which has
 two meanings: standalone vocab-glossary container in articles vs.
 appendix-shaped book-part in books).
 

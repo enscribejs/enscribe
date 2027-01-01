@@ -731,6 +731,7 @@ a new warning, or after which a script that calls the package must change.
 - What a website's build, or its live page, says of a page's name is one sentence on both, about the page's file: a name another page has already, a `<meta slug>` written another way, a name cut from a long title. Before, each said these in its own words, and the live page named no page.
 - The name `not-found` is the site's "page not found" page's on both sites, so a page titled "Not Found" is `not-found-2`, and the live site's `?page=not-found` shows the "page not found" page. Before, the live site named that page `not-found`.
 - A book kept in its own file whose chapter shares the file's name, `thesis.emd` with a chapter "Thesis", has that chapter at `thesis-2` on both sites, and a reference from another page leads to it. Before, the built site's reference led to the cover, and the live site named the chapter `thesis`.
+- What a link to a page by its name says is said at the link's line, under its page's file, by the built site, the live site and a one-file copy (a book's when its chapter is written): ``the link to the page `notes` goes nowhere: no page of the site has that name``, and a sentence for a link to a name made from a page's title. Before, the built site said these among the build's own warnings, and the live site and a one-file copy on the console, each in its own words, with no line.
 
 ### Tables
 ### Changed
@@ -1078,6 +1079,7 @@ a new warning, or after which a script that calls the package must change.
 - A program that reads the run's settings (`file.data.enscribeConfig`) gets an on/off setting as `true` or `false`, where it got the words `'true'` and `'false'`.
 - In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string, `book-part type="chapter"`. Every setting's entry has a `summary`, one sentence for an author, and `<config>`'s entry has no `kwargs`: its words are in `enscribe_attributes.notes`.
 - `resolvePageSlug` and `allocatePageSlug` are gone from `@enscribejs/enscribe`: `settlePageNames` names every page of a website from its run, for both sites, and `pageFileStem` gives the name a page's own file is built at. `composeSiteRegistry` takes each page's run (`page.run`) in place of a `read` function, and `buildStaticWebsite` says what it says of a page's name on its `record`.
+- `siteLinks`, now exported from `@enscribejs/enscribe`, is the one link layer a website's page takes on every surface: it writes a link to a page by its name, and the address of a place on another page, as `?page=` routes, which each surface writes as its own addresses. `composeSiteRegistry` no longer gives `ownerToUrl`, and `resolvePageSlugLinksInTree` takes the run's file, on which it says what the resolver says of a link.
 
 ## 0.5.1 — 2026-12-15
 

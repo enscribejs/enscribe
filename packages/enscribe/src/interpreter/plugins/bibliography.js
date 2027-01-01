@@ -268,6 +268,10 @@ export function citeMarkersWithin(unit) {
   return out;
 }
 
+/** A citation in the author's note, in a note style (#1079; cite.md, "A note style"): in the note's words, in
+ *  parentheses, without the full stop of its own, as Pandoc writes it. */
+const inParentheses = (html) => `(${html.replace(/\.((?:<\/[^>]+>)*)\s*$/, '$1')})`;
+
 /** The works of a group of the record, in citing order, each once. */
 const worksOf = (group) => [...new Set(group.flatMap((r) => r.keys))];
 
@@ -317,7 +321,11 @@ function formatGroup(file, { cite, style }, group, takes, uncited = []) {
     }
     const said = new Map();
     clusters.forEach((c, i) => { said.set(owner[i], [...(said.get(owner[i]) ?? []), words.get(c.citationID)]); });
-    for (const r of group) if (takes(r)) r.marker.kwargs.html = said.get(r).join(' ');
+    for (const r of group) {
+      if (!takes(r)) continue;
+      const html = said.get(r).join(' ');
+      r.marker.kwargs.html = r.inNote ? inParentheses(html) : html;
+    }
   } catch (err) {
     file?.message?.(`bibliography: the citations could not be formatted, so each shows its keys: ${err.message}`, group[0].marker, 'cite:format-error');
     for (const r of group) if (takes(r)) r.marker.kwargs.html = `??cite-error: ${String(r.marker.kwargs.keys).split(',').join(', ')}??`;

@@ -31,9 +31,10 @@
 // __cite-marker.keys = all keys (found+missing when mixed; found-only when all found).
 // __cite-error.keys  = only the missing keys (or all if all missing).
 
-import { makeInternalMarker, isEnscribeTag } from '../../core/tag.js';
+import { makeInternalMarker, makeTag, isEnscribeTag } from '../../core/tag.js';
 import { walkReplace } from '../../core/walkers/walk-replace.js';
-import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_MINIPAGE_SUBRUN } from '../../core/file-data-keys.js';
+import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_NOTES_PENDING } from '../../core/file-data-keys.js';
+import { citationFormOf } from '../lib/citation-styles.js';
 import { parseCiteInterior, mergeKwargLocators } from '../lib/cite-items.js';
 import { extractPlainText } from '../lib/ast-helpers.js';
 import { educateProse } from '../smart-typography.js';
@@ -111,6 +112,59 @@ function makeCiteError(keys) {
  *
  * @returns {(tree: import('mdast').Root, file: import('vfile').VFile) => void}
  */
+/** Whether the run's citation style is a note style (#1079): its category says `citation-format="note"`. */
+const isNoteStyle = (citations) => Boolean(citations) && citationFormOf(citations.style) === 'note';
+
+/** How many works a `<cite>` names, as the citation item grammar reads it (cite.md), for its form (citationForm). */
+function itemCount(node) {
+  if (typeof node.rawArgs === 'string' && node.rawArgs.trim() !== '') {
+    const parsed = parseCiteInterior(node.rawArgs);
+    return parsed.kind === 'legacy' ? parsed.keys.length : parsed.items.length;
+  }
+  return extractCiteKeys(node).length;
+}
+
+// What follows a citation and moves before its note's mark: the sentence's punctuation (Pandoc's
+// notes-after-punctuation; biblatex's autopunct).
+const MOVES_BEFORE_THE_MARK = /^[.,;:!?]+/;
+
+/**
+ * Step 5.9 (#1079; cite.md, "A note style"; pipeline-contract.md): in a document whose citation style is a note style,
+ * each citation that stands in no note becomes a note of its own, before the notes are registered and numbered (step
+ * 6+7), so that it is numbered with the author's notes, in reading order, and goes where they go. The punctuation that
+ * follows it moves before the note, and the space before it goes: "twice <cite @k>." reads "twice.¹". A narrative
+ * citation keeps a citation of its name in the sentence, and the note, marked right after the name, holds the rest
+ * (`data.notePart`; cite resolution words each part). A citation in the author's note stays in its words, since a note
+ * holds no note; a box's citations are its own run's. In any other style the step walks nothing.
+ *
+ * @returns {(tree: import('mdast').Root, file: import('vfile').VFile) => void}
+ */
+export function enscribeCitationNotes() {
+  return (tree, file) => {
+    if (!isNoteStyle(file?.data?.[ENSCRIBE_CITATIONS])) return;
+    walkReplace(tree.children, ['cite', 'note', 'minipage'], (node, siblings, index) =>
+      (isEnscribeTag(node, 'cite') ? citationAsNote(node, siblings, index) : [node]));
+  };
+}
+
+/** A citation in the text of a note style, as a note of its own (enscribeCitationNotes). */
+function citationAsNote(node, siblings, index) {
+  // The note the step makes is a citation's (`data.citationNote`): cite resolution words the citation in it as the note's
+  // words, where a citation in the author's note stands in parentheses.
+  const noteOf = (cite) => ({ ...makeTag('note', [cite]), ...(node.position ? { position: node.position } : {}), data: { citationNote: true } });
+  if (citationForm(node.kwargs?.style, itemCount(node)).form === 'narrative') {
+    // The name stands where its note stands, for citeproc: it names the note it is marked with (`data.note`).
+    const note = noteOf({ ...node, data: { ...node.data, notePart: 'rest' } });
+    return [{ ...node, data: { ...node.data, notePart: 'name', note } }, note];
+  }
+  const before = siblings[index - 1];
+  const after = siblings[index + 1];
+  if (before?.type === 'text') before.value = before.value.replace(/\s+$/, '');
+  const moved = after?.type === 'text' ? MOVES_BEFORE_THE_MARK.exec(after.value)?.[0] ?? '' : '';
+  if (moved) after.value = after.value.slice(moved.length);
+  return [...(moved ? [{ type: 'text', value: moved }] : []), noteOf(node)];
+}
+
 /**
  * The form a citation is written in (#418), from its `style=` and how many items it holds: one of
  * CITE_FORMS, the default (`parenthetical`) for a style it does not name (`unknown`), and
@@ -144,9 +198,18 @@ export function enscribeCiteResolution({ smartTypography = true } = {}) {
     // The run's citations, in citing order: each one's marker, its citeproc citations and the keys the library holds.
     // A note's counts where the note is marked, since the notes move later (step 11); a box's, where the box stands.
     const record = [];
-    const cluster = (citationItems) => ({ citationItems, properties: { noteIndex: 0 } });
+    // In a note style (#1079) each citation knows the note it stands in: its number, by which citeproc words it (first,
+    // subsequent), and whether the note is the author's, where its words stand in parentheses (the bibliography step).
+    // In any other style every citation's note is none (noteIndex 0), as before.
+    const noteStyle = isNoteStyle(citations);
+    const numberOf = new Map(noteStyle ? (file?.data?.[ENSCRIBE_NOTES_PENDING] ?? []).map(({ node, entry }) => [node, entry.number]) : []);
+    const IN_THE_TEXT = { noteIndex: 0, inAuthorsNote: false };
 
-    function processCite(node) {
+    function processCite(node, where = IN_THE_TEXT) {
+      // The name of a narrative citation in a note style stands where its note stands (step 5.9), so citeproc words both
+      // parts by one place, as Pandoc does: "Ward¹ says" after a first citation of Ward.
+      const noteIndex = node.data?.notePart === 'name' ? numberOf.get(node.data.note) ?? 0 : where.noteIndex;
+      const cluster = (citationItems) => ({ citationItems, properties: { noteIndex: noteStyle ? noteIndex : 0 } });
       // #409: the retired custom-text form — pipe/long content on <cite> was silently
       // read as a key list before; it now flags visibly (prefix/suffix carry the intent).
       const contentText = typeof node.content === 'string' ? node.content.trim()
@@ -265,14 +328,19 @@ export function enscribeCiteResolution({ smartTypography = true } = {}) {
         // no names, a numbered one, has the author part formatted there by the default style (#863).
         const suppress = form === 'suppress-author';
         const first = foundItems[0];
-        const clusters = form === 'narrative'
+        // A narrative citation in a note style is two citations (step 5.9): its name in the sentence, and the rest in
+        // its note, without the name (cite.md, "A note style").
+        const part = node.data?.notePart;
+        const clusters = part === 'name' ? [cluster([{ id: first.key, 'author-only': true, ...prefixOf(first) }])]
+          : part === 'rest' ? [cluster([itemProps({ ...first, prefix: '' }, { 'suppress-author': true })])]
+          : form === 'narrative'
           ? [
             cluster([{ id: first.key, 'author-only': true, ...prefixOf(first) }]),
             cluster([itemProps({ ...first, prefix: '' }, { 'suppress-author': true })]),
           ]
           : [cluster(foundItems.map((it) => itemProps(it, suppress ? { 'suppress-author': true } : {})))];
         const marker = makeCiteMarker(foundKeys, '', formAuthored ? form : null);
-        record.push({ marker, clusters, keys: foundKeys });
+        record.push({ marker, clusters, keys: foundKeys, ...(noteStyle && where.inAuthorsNote ? { inNote: true } : {}) });
         replacements.push(marker);
       }
 
@@ -291,7 +359,16 @@ export function enscribeCiteResolution({ smartTypography = true } = {}) {
     // A box met in the walk: its own run recorded its citations before its notes moved, and the walk takes that
     // record where the box stands; it does not descend the box, whose citations are markers already (#763).
     const takeBox = (box) => { record.push(...(box.minipageCitations ?? [])); return [box]; };
-    walkReplace(tree.children, ['cite', 'minipage'], (node) => (isEnscribeTag(node, 'minipage') ? takeBox(node) : processCite(node)));
+    // In a note style a note's citations are walked with the note they stand in, in reading order; in any other style a
+    // note is walked through as before, so no walk is added there.
+    const visit = (where) => (node) => {
+      if (isEnscribeTag(node, 'minipage')) return takeBox(node);
+      if (!isEnscribeTag(node, 'note')) return processCite(node, where);
+      const inside = { noteIndex: numberOf.get(node) ?? 0, inAuthorsNote: !node.data?.citationNote };
+      walkReplace(node.content ?? [], ['cite', 'minipage', 'note'], visit(inside));
+      return [node];
+    };
+    walkReplace(tree.children, noteStyle ? ['cite', 'minipage', 'note'] : ['cite', 'minipage'], visit(IN_THE_TEXT));
     if (file?.data) file.data[ENSCRIBE_CITING] = record;
     // The document's first-cited order, from the record. A box's run writes none: its citations join the order where
     // the box stands, when the document takes its record.

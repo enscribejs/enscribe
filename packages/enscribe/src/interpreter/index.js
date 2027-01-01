@@ -162,7 +162,7 @@ import { enscribeXrefResolution } from './plugins/xref-resolution.js';
 import { enscribeMinipageGuard } from './plugins/minipage-guard.js';
 import { projectMinipageBody, walkMinipageNodes, MAX_MINIPAGE_DEPTH, minipageDepthErrorNode, qualifyScopeIds, minipageScopeSlug } from './lib/minipage.js';
 import { uniqueId } from './lib/slugs.js';
-import { enscribeCiteResolution } from './plugins/cite-resolution.js';
+import { enscribeCiteResolution, enscribeCitationNotes } from './plugins/cite-resolution.js';
 import { enscribeBibliography } from './plugins/bibliography.js';
 import { placeLicense } from './lib/license-place.js';
 import { enscribeTagHandler, createEnscribeTagHandler, htmlNodeHandler } from './interpret-plugin.js';
@@ -874,6 +874,11 @@ export function enscribeRendering(options = {}) {
   //     so that an id the author wrote in a table cell counts; after 5.6, which makes a line of a heading that may not
   //     stand where it does; and after 5.7, so that the id a placed asset gives its figure counts.
   this.use(enscribeHeadingAddresses);
+
+  // 5.9 (#1079): in a note style, each citation that stands in no note becomes a note of its own, before the notes are
+  //     registered and numbered, so it is numbered with the author's in reading order (cite.md, "A note style"). A walk
+  //     of its own, and only in a note style: in any other document it walks nothing (pipeline-contract.md).
+  this.use(enscribeCitationNotes);
 
   // 6+7, ONE walk (wave-1 merge M6+M7): register note elements AND the numbered
   //    element/section families (both record-only; pending data stored for the

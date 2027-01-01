@@ -52,8 +52,9 @@ function render(style) {
   const html = String(out);
   const body = html.slice(html.indexOf('<article-body'), html.indexOf('</article-body>'));
   const paragraphs = [...body.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => words(m[1]));
-  const list = html.match(/<(?:ol|section)[^>]*class="[^"]*(?:endnotes|notes|footnotes)[^"]*"[\s\S]*?<\/(?:ol|section)>/)?.[0] ?? '';
-  const notes = [...list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => words(m[1]));
+  // The list of notes, each item's words without its number (`<sup>1</sup>`, read as ^1) and its way back.
+  const list = html.match(/<note-list[\s\S]*?<\/note-list>/)?.[0] ?? '';
+  const notes = [...list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => words(m[1]).replace(/^\^\d+\s*/, ''));
   return { paragraphs, notes, messages: out.messages.map((m) => String(m.reason)) };
 }
 

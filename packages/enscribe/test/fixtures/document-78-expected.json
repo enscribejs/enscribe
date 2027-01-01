@@ -2525,7 +2525,10 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "data": {
+                            "written": "E = m c^2"
+                          }
                         },
                         {
                           "type": "element",

@@ -337,7 +337,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "F = ma"
+                  }
                 },
                 {
                   "type": "element",
@@ -649,7 +652,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "E = mc^2"
+                  }
                 },
                 {
                   "type": "element",
@@ -918,7 +924,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "H = T + V"
+                  }
                 },
                 {
                   "type": "element",
@@ -1186,7 +1195,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "x + y = z"
+                  }
                 },
                 {
                   "type": "element",
@@ -1375,7 +1387,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "a = b"
+                  }
                 }
               ],
               "data": {
@@ -2690,7 +2705,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "x = y"
+                  }
                 },
                 {
                   "type": "element",

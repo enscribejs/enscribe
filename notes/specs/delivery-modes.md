@@ -949,7 +949,8 @@ will fetch a file named by a web address when it is opened, because the build co
 was not the file (#1050), needs the network for it, and the line names each: "It needs the network for the 1 file it
 names on the web and does not hold: https://…".
 The build knows it from the one render that lists the files a document names (§"What travels with a
-document"), by the marker every diagram carries in the page (`collectDslNames`), not from the source. For a
+document"), by the diagrams that render finds in the page's tree, which it records on the run
+(`enscribePageDiagrams`; `design-page-from-its-own-tree-1.md`, step 5), not from the source. For a
 website it knows it from the reading of each page and of the footer, which its live build makes to learn what
 to hold (#1066): a site says the exception when one of them draws a diagram.
 

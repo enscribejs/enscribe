@@ -691,7 +691,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "a^2 + b^2 = c^2"
+                      }
                     },
                     {
                       "type": "text",
@@ -1648,7 +1651,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}"
+                  }
                 }
               ],
               "data": {
@@ -1747,7 +1753,10 @@
                             }
                           ]
                         }
-                      ]
+                      ],
+                      "data": {
+                        "written": "\\invalid{syntax"
+                      }
                     },
                     {
                       "type": "text",

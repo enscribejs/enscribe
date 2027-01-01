@@ -65,7 +65,7 @@ const isCutName = (m) => m.source === 'page-name' && m.ruleId === 'cut';
 const sayCutNamesOnce = (file) => routeMessagesToConsole({ messages: (file?.messages ?? []).filter(isCutName) });
 import { serializeSavedFile, writeSavedFile, suggestedFileName } from '../master-document/save-single-file.js';
 import { COVER_STEM, editedText, renderLiveNotFoundView } from '../master-document/live-book.js';
-import { buildWebsiteDslHead, collectDslNames } from '../master-document/website-shell.js';
+import { buildWebsiteDslHead } from '../master-document/website-shell.js';
 import { bookPageTab } from '../master-document/publish-pages.js';
 import { fileOfChapter } from '../master-document/book-scaffold.js';
 import { TWO_COLUMNS } from '../master-document/live-edit-view.js';
@@ -74,7 +74,7 @@ import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
 import { makeFooter, siteFooterSource, footerFolderOf, FOOTER_NOT_SHOWN } from '../master-document/site-footer.js';   // a website's footer (#1052)
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_PAGE_PLACE, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { readSettingBool, readThemeVariant, settingAt } from './lib/config-helpers.js';
@@ -1221,8 +1221,8 @@ function editArticle({ region, file, changes, undrawn, render, reading = null, e
  * @param {string|null} [o.pageSlug] - the book's page, in a website; so are the next three
  * @param {() => object} [o.fileData] - what each run file carries besides (the site's numbers and links)
  * @param {object[]} [o.trailing] - content the site's main file adds to the last chapter (#433)
- * @param {(html: string) => string} [o.finish] - what the surface adds to each view it draws: a built page's editor, what
- *   draws its diagrams (editBuiltPage)
+ * @param {(html: string, diagrams: string[]) => string} [o.finish] - what the surface adds to each view it draws, given
+ *   the kinds of diagram the view draws: a built page's editor, what draws its diagrams (editBuiltPage)
  * @param {Function|null} [o.write] - how the surface writes where a link of the book leads, where it is not the route
  *   (buildLiveBook): a built page's editor writes the built site's address
  * @param {Map<string, string>} [o.addresses] - the chapters' addresses, where they are given already (assignSlugStems)
@@ -1253,7 +1253,10 @@ function liveBook({
   const viewOf = (stem) => {
     if (!views.has(stem)) {
       const before = ctx.file?.messages?.length ?? 0;
-      views.set(stem, finish(stem === COVER_STEM ? renderLiveCoverView(model, ctx) : renderLiveChapterView(model, model.stemToIndex.get(stem), ctx)));
+      const view = stem === COVER_STEM ? renderLiveCoverView(model, ctx) : renderLiveChapterView(model, model.stemToIndex.get(stem), ctx);
+      // The view is written by one compile on the book's run (chapterPage, frontPage), which records the kinds of diagram
+      // it draws there (ENSCRIBE_PAGE_DIAGRAMS).
+      views.set(stem, finish(view, ctx.file?.data?.[ENSCRIBE_PAGE_DIAGRAMS] ?? []));
       // What writing the view said, once a view: of the book as published.
       const made = ctx.file?.messages?.slice(before) ?? [];
       if (made.length > 0 && !changes.any()) said(made);
@@ -1592,9 +1595,9 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   if (kept) changes.texts.set(file, kept.text);
   const shown = { control, region, changes, undrawn: !!kept && kept.html === undefined, debounceMs: EDIT_DEBOUNCE_MS };   // the files a page shows stand beside it
   // Each draw is the built page's: what draws its diagrams comes after its words, as the website's shell brings it on the
-  // built page, by the diagrams the draw holds (#298, #717; render-quality.md, the static website's diagrams), for an
-  // article and for a view of a book alike.
-  const finish = (html) => html + buildWebsiteDslHead(collectDslNames(html));
+  // built page, by the kinds of diagram the draw's compile found (ENSCRIBE_PAGE_DIAGRAMS; #298, #717; render-quality.md,
+  // the static website's diagrams), for an article and for a view of a book alike.
+  const finish = (html, diagrams) => html + buildWebsiteDslHead(diagrams);
   if (page.chapter == null) {
     // Each draw reads the page by the one reading (readPage; website.md, "One reading of a page"), from the files the page
     // was published with and the menu's text after its item, and writes its links by its run's own places (#920).
@@ -1606,7 +1609,8 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
           data: { ...links.data(page.slug), [ENSCRIBE_LOADED_SOURCES]: loaded }, ...(book.trailing ? { trailing: book.trailing } : {}),
         });
         showRunLook(run.file);
-        return finish(String(run.proc.stringify(run.tree, run.file)));
+        const html = String(run.proc.stringify(run.tree, run.file));
+        return finish(html, run.file.data[ENSCRIBE_PAGE_DIAGRAMS] ?? []);
       },
     });
   } else {

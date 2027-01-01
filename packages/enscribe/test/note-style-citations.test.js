@@ -59,6 +59,13 @@ const doc2 = `<meta type=article>\n<title | Kilns>\n</meta>\n\n<config citation-
   + '<cite @nobody style=narrative> says nothing.\n\n'
   + `<bibliography />\n\n${LIBRARY}`;
 
+// Lists for one place (reply 29-169): a note's citation counts where the note's mark stands. The notes of a subsection
+// stand at the end of its section, outside it; the narrative citation's name stands in the text and its note in the notes.
+const doc4 = `<meta type=article>\n<title | Kilns>\n</meta>\n\n<config citation-style=kilns.csl />\n\n<# Kilns #>\n\n`
+  + '<## #sec:firing | Firing ##>\n\nThe kiln was fired twice <cite @potter1998>.\n\n'
+  + '<## #sec:cooling | Cooling ##>\n\n<cite @ward2010 style=narrative> says that the kiln must cool slowly. A note of mine.<note | As <cite @potter1998, p. 40> says.>\n\n'
+  + `<bibliography references-from=@sec:firing />\n\n<bibliography references-from=@sec:cooling />\n\n${LIBRARY}`;
+
 const words = (html) => html.replace(/<sup[^>]*>([\s\S]*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, '').replace(/↩/g, '').replace(/\s+/g, ' ').trim();
 
 function render(style, source = doc(style)) {
@@ -70,7 +77,9 @@ function render(style, source = doc(style)) {
   // The list of notes, each item's words without its number (`<sup>1</sup>`, read as ^1) and its way back.
   const list = html.match(/<note-list[\s\S]*?<\/note-list>/)?.[0] ?? '';
   const notes = [...list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => words(m[1]).replace(/^\^\d+\s*/, ''));
-  return { paragraphs, notes, messages: out.messages.map((m) => String(m.reason)) };
+  // Each list of references, as the keys of its entries.
+  const lists = [...html.matchAll(/<bibliography[\s>][\s\S]*?<\/bibliography>/g)].map((m) => [...m[0].matchAll(/data-csl-entry-id="([^"]+)"/g)].map((k) => k[1]));
+  return { paragraphs, notes, lists, messages: out.messages.map((m) => String(m.reason)) };
 }
 
 export async function run() {
@@ -91,7 +100,7 @@ export async function run() {
   ], `#1079: the notes hold the citations' words: in full the first time, short later; in the author's note in parentheses; a narrative one whole, with its name (got ${JSON.stringify(note.notes)})`);
   console.log('PASS: note-style-citations — in a note style each citation is a note, numbered with the author\'s in reading order, its mark after the full stop; in the author\'s note it is in parentheses; a narrative one keeps its name in the sentence');
 
-  // A first narrative citation: its note holds the work's full first form, without the name (as Pandoc writes it). A
+  // A first narrative citation: its note holds the work's full first form, the name included (reply 29-168). A
   // narrative citation inside the author's note is written whole, in the note's sentence, without its full stop.
   const more = render('kilns.csl', doc2);
   assert.deepEqual(more.paragraphs.slice(0, 1), [
@@ -115,6 +124,13 @@ export async function run() {
   assert.deepEqual(named.notes, ['B. Ward, Fire and Clay, (Kiln Books, 2010).', 'A. Potter, Glazes, (Clay Press, 1998).', 'Fire and Clay, 12.'],
     `#1079: the plain citation's note and the narrative one's hold the name; the suppress-author one's does not (got ${JSON.stringify(named.notes)})`);
   console.log('PASS: note-style-citations — a note holds the whole citation after a name typed by hand and for the narrative form; only suppress-author leaves the name out');
+
+  // A list for one place holds the works its notes cite, each note counted where its mark stands (reply 29-169).
+  const places = render('kilns.csl', doc4);
+  assert.deepEqual(places.lists, [['potter1998'], ['ward2010', 'potter1998']],
+    `a subsection's list holds the works of the notes marked in it (got ${JSON.stringify(places.lists)})`);
+  assert.deepEqual(places.messages.filter((m) => m.includes('placeholder')), [], `no list shows a placeholder (got ${JSON.stringify(places.messages)})`);
+  console.log('PASS: note-style-citations — a list for one place holds the works its notes cite, each note counted where its mark stands');
 
   // The same document in an author-date style: the citations stay in the sentences, and the author's notes are 1 and 2.
   const apa = render('apa');

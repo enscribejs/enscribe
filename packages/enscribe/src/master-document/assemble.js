@@ -365,13 +365,14 @@ function loadFileBody(src, chain, ctx, structural, inPart) {
  * '' when the file gives none. The `<meta>`'s content is still its text here: the pipeline reads it later, and the
  * assembler takes the `<meta>` out of the file (§"Transclusion"), so it reads the title itself.
  * @param {object|null} meta - the file's title block, its `<meta>` as parsed
- * @param {{ parse: (text: string) => object }} ctx
+ * @param {{ parse: (text: string, holders?: string[]) => object }} ctx
  * @returns {string|Array}
  */
 function fileTitle(meta, ctx) {
   if (meta?.kwargs.title != null) return meta.kwargs.title;
   if (typeof meta?.content !== 'string') return '';
-  return wordsOfTitle(titleOfMeta({ content: ctx.parse(meta.content).children })?.content);
+  // The words are the <meta>'s, read as its words are: it names the tags written there (a <date> beside the title).
+  return wordsOfTitle(titleOfMeta({ content: ctx.parse(meta.content, ['meta']).children })?.content);
 }
 
 // A title tag's words, as the pipe's are read: text with its ASCII ends trimmed (titleWords), or the list of text and the

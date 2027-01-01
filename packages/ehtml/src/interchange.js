@@ -20679,7 +20679,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The equation stays inside the wrapper, in the line, as display math.",
+          "note": "The wrapper is written in pieces around the equation, which stands in the line between them, as display math. A tag that holds only words reads no display in Enscribe's form, in any spelling (`shorthand-syntax.md`, \"A sign\"), so the tree an import gives and the `.emd` it writes read alike. A formula is not set in italics or bold, so the page is the one Pandoc's writers give.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -33117,7 +33117,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The equation stays inside the wrapper, in the line, as display math.",
+          "note": "The wrapper is written in pieces around the equation, which stands in the line between them, as display math. A tag that holds only words reads no display in Enscribe's form, in any spelling (`shorthand-syntax.md`, \"A sign\"), so the tree an import gives and the `.emd` it writes read alike. A formula is not set in italics or bold, so the page is the one Pandoc's writers give.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -44774,7 +44774,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The equation stays inside the wrapper, in the line, as display math.",
+          "note": "The wrapper is written in pieces around the equation, which stands in the line between them, as display math. A tag that holds only words reads no display in Enscribe's form, in any spelling (`shorthand-syntax.md`, \"A sign\"), so the tree an import gives and the `.emd` it writes read alike. A formula is not set in italics or bold, so the page is the one Pandoc's writers give.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -50059,7 +50059,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The equation stays inside the wrapper, in the line, as display math.",
+          "note": "The wrapper is written in pieces around the equation, which stands in the line between them, as display math. A tag that holds only words reads no display in Enscribe's form, in any spelling (`shorthand-syntax.md`, \"A sign\"), so the tree an import gives and the `.emd` it writes read alike. A formula is not set in italics or bold, so the page is the one Pandoc's writers give.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -55893,7 +55893,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The equation stays inside the wrapper, in the line, as display math.",
+          "note": "The wrapper is written in pieces around the equation, which stands in the line between them, as display math. A tag that holds only words reads no display in Enscribe's form, in any spelling (`shorthand-syntax.md`, \"A sign\"), so the tree an import gives and the `.emd` it writes read alike. A formula is not set in italics or bold, so the page is the one Pandoc's writers give.",
           "frame": "body",
           "selectors": {
             "from": {

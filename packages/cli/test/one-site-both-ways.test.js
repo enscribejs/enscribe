@@ -443,9 +443,11 @@ async function surfaces(site) {
     out.live = { ...got, said, visits: {} };
     // A name no page has shows the site's "page not found" view at its route, in its words; a cross-reference's route
     // shows its target.
+    // The view's words, then its tab (every site here is titled "A site").
     const viewWords = (doc) => {
       const view = doc.querySelector('.enscribe-website-notfound');
-      return view ? [...view.querySelectorAll('p')].map((p) => p.textContent.replace(/\s+/g, ' ').trim()).join(' ') : null;
+      if (!view) return null;
+      return `${[...view.querySelectorAll('p')].map((p) => p.textContent.replace(/\s+/g, ' ').trim()).join(' ')} | tab: ${doc.title}`;
     };
     for (const name of site.nowhere ?? []) {
       out.live.visits[`?page=${name}`] = (await mountAt(`?page=${encodeURIComponent(name)}`, viewWords)).got;
@@ -518,7 +520,7 @@ const ASPECTS = [
         for (const [surface, to] of Object.entries({ ...leads, live: got.live.names })) {
           if (to[name] !== null) faults.push(`${surface}: <a ${name}> leads to ${JSON.stringify(to[name])}, where no page has that name`);
         }
-        const view = `Page not found: ${name}. Go to the home page`;
+        const view = `Page not found: ${name}. Go to the home page | tab: Page not found — A site`;
         if (got.live.visits[`?page=${name}`] !== view) {
           faults.push(`live: ?page=${name} shows ${JSON.stringify(got.live.visits[`?page=${name}`])}, not the site's "page not found" view, ${JSON.stringify(view)}`);
         }

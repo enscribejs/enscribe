@@ -450,7 +450,9 @@ async function surfaces(site) {
     // A book's page shown at a chapter: its rails and arrows, and the browser's tab.
     if (site.bookPage) {
       const { got: page } = await mountAt(`?page=${site.bookPage.book}&chapter=${site.bookPage.chapter}`, (doc) => ({ navs: bookNavsOf(doc), tab: doc.title }));
-      Object.assign(out.live, { bookNavs: page.navs, bookTab: page.tab });
+      // And at a chapter it does not have: the live book's "not found" view names itself in the tab too.
+      const { got: missing } = await mountAt(`?page=${site.bookPage.book}&chapter=no-such-chapter`, (doc) => doc.title);
+      Object.assign(out.live, { bookNavs: page.navs, bookTab: page.tab, missingTab: missing });
     }
   }
   return out;
@@ -574,6 +576,7 @@ const ASPECTS = [
       if (!navs && (rails(built.bookNavs) || rails(got.live.bookNavs))) faults.push(`built shows ${rails(built.bookNavs)} rails and live ${rails(got.live.bookNavs)}, where it shows none`);
       if (navs && !rails(built.bookNavs)) faults.push('the built page shows no rail');
       for (const [surface, seen] of [['built', built.bookTab], ['live', got.live.bookTab]]) if (seen !== tab) faults.push(`${surface}'s tab says ${JSON.stringify(seen)}, not ${JSON.stringify(tab)}`);
+      if (got.live.missingTab !== 'Page not found — A site') faults.push(`live, at a chapter the book does not have, the tab says ${JSON.stringify(got.live.missingTab)}, not "Page not found — A site"`);
       return faults;
     },
   },

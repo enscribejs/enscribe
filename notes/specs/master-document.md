@@ -898,8 +898,16 @@ of the site's build, on the built site and the live one, in the editor on a buil
 page. Every reading of a page is given the main file's settings (`ENSCRIBE_SITE_SETTINGS`): its runs (through
 `siteLinks` in `master-document/cross-page-links.js`, and in the first pass through the page's reading), a book's
 rebuild in the live editor, the editor's colours, and the list of files the live folder and a one-file copy hold
-(`build-live.js` `documentFiles`). *Not yet:* a file that a setting of the main file names (`citation-style=house.csl`)
-is looked for in each page's own folder, not in the main file's.
+(`build-live.js` `documentFiles`).
+
+A file that a setting names is looked for from the folder of the file the setting is written in, as every name is
+(reply 39-119): `<config citation-style=house.csl />` in the website's main file names the `house.csl` beside the main
+file, on every page, whatever folder the page's own file stands in. The one reader says where a value came from
+(`settingFrom`, beside `settingAt`), and the one reader of a named file reads it from there (`readNamedFile`, its
+`from`). A website's main file stands at the project's top, so a name it gives is read as a name from `/`
+(`/house.csl`; `joinPath`), which every reader of a name from `/` follows: a page's run, the live folder's list of
+files and a one-file copy. A page's own setting names a file from the page's folder. *Not yet:* a name given on the
+command line (`--citation-style=house.csl`) is read from the document's folder, as a name the document writes.
 
 Four settings hold for the whole website and for no smaller part: `sidebar`, `repo`, `editable` and `theme-variant`
 (their entries in the list of settings say so, `sitewide`). A page of a website that sets one is told, by the run

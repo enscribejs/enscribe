@@ -913,7 +913,7 @@ function enterEnscribeTypedTag(token) {
   const why = token._enscribeNotRead
   this.enter({
     type: 'text', value: '',
-    data: { ...(why.silent ? {} : { enscribeWarning: { words: why.words, rule: why.closer ? 'no-opening-tag' : 'not-read' } }), shownAsTyped: true },
+    data: { ...(why.silent ? {} : { enscribeWarning: { words: why.words, rule: why.closer ? 'no-opening-tag' : why.reason === 'second' ? 'allowed-once' : 'not-read' } }), shownAsTyped: true },
     constructs: [{ kind: 'shown-as-typed', start: point(token.start), end: point(token.end) }],
   }, token)
 }

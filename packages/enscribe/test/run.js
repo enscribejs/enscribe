@@ -5,6 +5,7 @@
 
 import { run as runConfigDiscovery } from './plugins/config-discovery.test.js';
 import { run as runSettingTwice } from './setting-twice.test.js';
+import { run as runTagAllowedOnce } from './tag-allowed-once.test.js';
 import { run as runDocType } from './plugins/doc-type.test.js';
 import { run as runArticleStructuring } from './plugins/article-structuring.test.js';
 import { run as runWebsiteStructuring } from './plugins/website-structuring.test.js';
@@ -233,6 +234,7 @@ const suites = [
   ['plugins/doc-type',             runDocType],
   ['plugins/config-discovery',     runConfigDiscovery],
   ['setting-twice',                runSettingTwice],   // a setting written twice: the first stands (master-document.md, §<config>)
+  ['tag-allowed-once',             runTagAllowedOnce],   // a tag allowed once, found again, is shown as typed; a setting written twice in one tag keeps the first
   ['plugins/article-structuring',  runArticleStructuring],
   ['plugins/website-structuring',  runWebsiteStructuring],
   ['routing-invariant',            runRoutingInvariant],

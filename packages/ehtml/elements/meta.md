@@ -3,6 +3,7 @@ semantic_role: meta
 html_name: emd-meta
 category: structured-data-containers
 source_position: top
+occurs: once
 semantic_family: declarations-and-metadata
 html_output:
   element: title-block
@@ -379,8 +380,9 @@ A `<meta>` block is required for a title. What happens to a title written anothe
 - **A part's file that titles itself in its `<meta>`, named by an entry that titles it too**
   (`<chapter src=one.emd | One>`): the entry's title stands; the file's is shown as typed at the top of the part, and the
   run says so (`assembly:second-title`).
-- **Two `<title>`s in one `<meta>`:** the first is the title; each further one is shown under it, and the run says so
-  (`meta:second-title`).
+- **Two `<title>`s in one `<meta>`:** the first is the title; each further one is shown as typed, and the run says so
+  (`enscribe:allowed-once`; `title.md`). A `<title>` and a `<book-part-title>` in one `<meta>` still show the second
+  under the first, said (`meta:second-title`).
 - **No title:** the document is untitled. Nothing is said: an untitled draft is no mistake.
 
 ## Content
@@ -394,7 +396,7 @@ A `<meta>` block is required for a title. What happens to a title written anothe
 - `<date>` — date (multiple allowed; type kwarg distinguishes publication, submission, etc.).
 - `<doi>`, `<license>`, `<lang>`, `<version>`, `<keywords>` — additional document-descriptive metadata. The kwarg forms (`doi=`, `license=`, etc.) lift to these child tags at the gate; the child-tag forms are authored directly. (Vocabulary entries for the names without existing `.md` files in `packages/ehtml/elements/` are filed as findings in GitHub Issues.)
 
-**`<abstract>`** is its own tag, with its own entry (`abstract.md`): an author writes it at the top of the file or in the `<meta>`, which names it; a setting `abstract=` is not read. **Not in `<meta>`:** operational content (configuration, references) does not go in `<meta>`; it goes in `<config>` or `<data>` respectively.
+**`<abstract>`** is its own tag, with its own entry (`abstract.md`): an author writes it at the top of the file or in the `<meta>`, which names it; a setting `abstract=` is not read. **Not in `<meta>`:** operational content (configuration, references) does not go in `<meta>`; it goes in `<config>` or `<data>` respectively. A `<config>` or a `<data>` written inside a `<meta>` is not read: it is shown as typed, and the run says so at its line. **One `<meta>` in a file:** a second `<meta>` at the top of the file is shown as typed, and the run says so; the first one stands.
 
 ## What does NOT go in `<meta>`
 

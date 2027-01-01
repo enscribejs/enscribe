@@ -18,9 +18,9 @@
 // name from `/` that is not there is said with where it was looked for, and what the author can do.
 
 import { readFileAt } from './file-at.js';
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ } from '../../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_SITE_SETTINGS } from '../../core/file-data-keys.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../../core/read-failure.js';
-import { lookedForFromTheTop } from '../../core/paths.js';
+import { lookedForFromTheTop, joinPath } from '../../core/paths.js';
 import { isWebAddress, webAddressAnswer } from '../../core/web-address.js';
 
 /**
@@ -43,7 +43,7 @@ export function filesReadRecord(file) {
 /**
  * Read a file a document's data names, by its one name.
  *
- * @param {string} src - the file's one name (a URL is a name too).
+ * @param {string} written - the file's one name (a URL is a name too).
  * @param {object} [opts]
  * @param {object} [opts.file] - the run's file: its given files and its record.
  * @param {object} [opts.loaded] - the given files, when no run file carries them.
@@ -54,13 +54,18 @@ export function filesReadRecord(file) {
  *   caller's attribute (core/web-address.js `fileRole`): this reader reads the files a document uses, and a web address
  *   is fetched when the rule fetches that role (#1050). Any other role named with a web address is the caller's mistake,
  *   and throws.
+ * @param {string|null} [opts.from] - for a name a setting gives, the place the setting came from (config-helpers.js,
+ *   settingFrom). A name is looked for from the folder of the file it is written in (reply 39-119): a website's main
+ *   file stands at the project's top, so a name its setting gives is read as a name from `/` (`house.csl` is
+ *   `/house.csl`), on every page, and is recorded so. A name from any other place is read as written.
  * @returns {{ content: string } | { error: string, from: 'given'|'disk' } | { missing: true, url: boolean }}
  *   `error`: why it could not be read, in plain words, with no error code and no path (core/read-failure.js):
  *   `file not found` for a file that is not there, on the disk or on the web (#919).
  *   `missing`: nobody could read it here — not given, and no disk to read it from (a browser, before
  *   its fetch; a URL, before the command line fetches it).
  */
-export function readNamedFile(src, { file = null, loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null, assetsDir = null, projectDir = assetsDir, role } = {}) {
+export function readNamedFile(written, { file = null, loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null, assetsDir = null, projectDir = assetsDir, role, from = null } = {}) {
+  const src = from === ENSCRIBE_SITE_SETTINGS ? joinPath('/', written) : written;
   const record = filesReadRecord(file);
   if (record?.has(src)) return record.get(src);
   let result;

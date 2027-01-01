@@ -59,7 +59,6 @@ export function runArticleFile(source, pipeOpts = {}) {
     data: typeof source === 'object' ? source.data : undefined,
     // A website's page read on its own (a one-file copy's build) ends with the menu's text after its item.
     ...(typeof source === 'object' && source.trailing ? { trailing: source.trailing } : {}),
-    strictMode: pipeOpts.strictMode,
   });
 }
 
@@ -152,7 +151,6 @@ export function assembleAndNumber({ source, sourcePath, masterDir, pipeOpts = {}
     reader: diskReader(masterDir, top),
     pipelineFor: () => buildDocumentPipeline(pipeOpts),
     data: fileData,
-    strictMode: pipeOpts.strictMode,
   });
   return { numbered: tree, file, proc };
 }

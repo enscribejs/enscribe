@@ -9,8 +9,8 @@
 export const NOTE_PLACES = Object.freeze(['end', 'foot', 'margin']);
 
 /**
- * Check a note's place. A word that names no place is said, and kept, so `lower` writes it back; the note stands at the
- * end (#401).
+ * Check a note's place. A word that names no place is said, and kept, so `lower` writes it back; it sets nothing, and
+ * the note goes where the document's notes go (#401; reply 39-121), which the warning says.
  *
  * @param {object} node - a `note` tag
  * @param {(words: string, node: object, origin: string) => void} say - where a message goes: the run's file
@@ -18,6 +18,6 @@ export const NOTE_PLACES = Object.freeze(['end', 'foot', 'margin']);
 export function checkNotePlace(node, say) {
   const written = node.kwargs?.position;
   if (written === undefined || NOTE_PLACES.includes(String(written))) return;
-  say(`<note position="${written}">: unknown note placement — expected one of: ${NOTE_PLACES.join(', ')}. Placing at end.`,
-    node, 'note:invalid-placement');
+  say(`\`<note position=${written}>\`: \`${written}\` is not a place of a note (${NOTE_PLACES.join(', ')}), so it sets `
+    + `nothing: the note goes where the document's notes go.`, node, 'note:invalid-placement');
 }

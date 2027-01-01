@@ -3,6 +3,7 @@ semantic_role: title
 html_name: emd-title
 category: metadata
 source_position: named
+occurs: once
 semantic_family: declarations-and-metadata
 html_output:
   element: title

@@ -1,9 +1,13 @@
 // A setting written twice: the first stands (Ariel, 31 December 2026, 16:35: "Where only one is allowed, the first one
 // stands. A later one is not used, and the author is told." — "Yes. That's the new rule."; master-document.md, §<config>).
 //
-// Across the `<config>` tags of a document, the first setting of a name stands; a later one is not used, and a run
-// warning (`config:set-twice`) says so at its tag, naming the setting and the value that stands. A value that is no
-// setting (a word the setting does not take, a retired word) sets nothing, so it neither stands nor is said twice.
+// For the author, in one sentence: a file holds one `<config>`, and a setting keeps the first value it is given. So a
+// second `<config>` in a file is shown as typed, and none of its settings is used (the reader's run warning,
+// `allowed-once`; tag-allowed-once.test.js). A setting written twice in one `<config>` keeps the first (the gate's run
+// warning, `written-twice`). Across the `<config>` tags of the main file and the files it brings in, the first setting
+// of a name stands; a later one is not used, and a run warning (`config:set-twice`) says so at its tag, naming the
+// setting and the value that stands. A value that is no setting (a word the setting does not take, a retired word) sets
+// nothing, so it neither stands nor is said twice.
 
 import assert from 'node:assert/strict';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
@@ -17,30 +21,31 @@ function read(files, name = 'main.emd') {
   return { html: String(proc.stringify(got.tree, got.file)), messages: got.file.messages, settings: got.file.data[ENSCRIBE_CONFIG] };
 }
 const twice = (messages) => messages.filter((m) => `${m.source}:${m.ruleId}` === 'config:set-twice');
+const byRule = (messages, rule) => messages.filter((m) => m.ruleId === rule);
 const BODY = '<# Reeds #>\n\nWords.\n';
 
 export async function run() {
   let passed = 0;
 
-  // 1. A switch set in two <config> tags: the first stands, and the second is said at its line.
+  // 1. A switch set in a second <config> of the file: that <config> is shown as typed, so the first stands, and the reader
+  //    says so at its line; no setting is said as set twice.
   {
     const { html, messages, settings } = read({ 'main.emd': `<meta type=article title="T" />\n\n<config +toc />\n\n<config -toc />\n\n${BODY}` });
     assert.equal(settings.get('toc'), true, 'the first stands');
     assert.ok(html.includes('class="enscribe-contents"'), 'the contents list is shown');
-    const said = twice(messages);
-    assert.equal(said.length, 1, `said once: ${messages.map(String)}`);
-    assert.equal(said[0].line, 5, 'at the second <config>');
-    assert.ok(said[0].reason.includes('`toc`') && said[0].reason.includes('`true`'), `it names the setting and the value that stands: ${said[0].reason}`);
-    console.log('PASS: a switch set twice: the first stands, the second is said at its line');
+    assert.equal(twice(messages).length, 0, `no setting is said as set twice: ${messages.map(String)}`);
+    assert.deepEqual(byRule(messages, 'allowed-once').map((m) => m.line), [5], 'the second <config> is said, at its line');
+    console.log('PASS: a switch set in a second <config> of the file: that <config> is shown as typed, and the first stands');
     passed++;
   }
 
-  // 2. A setting with a value, set twice: the first value stands.
+  // 2. A setting with a value, written twice in one <config>: the first value stands, and the gate says so.
   {
-    const { settings, messages } = read({ 'main.emd': `<meta type=article title="T" />\n\n<config toc-title="Inside" />\n\n<config toc-title="Within" />\n\n${BODY}` });
+    const { settings, messages } = read({ 'main.emd': `<meta type=article title="T" />\n\n<config toc-title="Inside" toc-title="Within" />\n\n${BODY}` });
     assert.equal(settings.get('toc-title'), 'Inside');
-    assert.equal(twice(messages).length, 1);
-    console.log('PASS: a value set twice: the first stands');
+    assert.equal(byRule(messages, 'written-twice').length, 1);
+    assert.equal(twice(messages).length, 0);
+    console.log('PASS: a value written twice in one <config>: the first stands');
     passed++;
   }
 
@@ -57,28 +62,30 @@ export async function run() {
     passed++;
   }
 
-  // 4. A value that is no setting sets nothing: a later good value stands, and an earlier good one is not unset.
+  // 4. A value that is no setting sets nothing: a later good value, in a file brought in, stands, and an earlier good one
+  //    is not unset.
   {
-    const bad = read({ 'main.emd': `<meta type=article title="T" />\n\n<config toc=yes />\n\n<config +toc />\n\n${BODY}` });
+    const bad = read({ 'main.emd': `<meta type=article title="T" />\n\n<config toc=yes />\n\n<include src=more.emd />\n\n${BODY}`, 'more.emd': '<config +toc />\n' });
     assert.equal(bad.settings.get('toc'), true, 'the first setting is the later, good one');
     assert.equal(twice(bad.messages).length, 0, 'a bad value is not said as set twice');
     assert.equal(bad.messages.filter((m) => `${m.source}:${m.ruleId}` === 'config:invalid-value').length, 1, 'it is said as bad');
-    const kept = read({ 'main.emd': `<meta type=article title="T" />\n\n<config +toc />\n\n<config toc=yes />\n\n${BODY}` });
+    const kept = read({ 'main.emd': `<meta type=article title="T" />\n\n<config +toc />\n\n<include src=more.emd />\n\n${BODY}`, 'more.emd': '<config toc=yes />\n' });
     assert.equal(kept.settings.get('toc'), true, 'a later bad value does not unset the first');
     console.log('PASS: a value that is no setting sets nothing, and unsets nothing');
     passed++;
   }
 
-  // 5. A setting written once is not said.
+  // 5. A setting written once is not said: one in the main file's <config>, another in a file brought in.
   {
-    const { messages } = read({ 'main.emd': `<meta type=article title="T" />\n\n<config +toc />\n\n<config +number-sections />\n\n${BODY}` });
+    const { messages, settings } = read({ 'main.emd': `<meta type=article title="T" />\n\n<config +toc />\n\n<include src=more.emd />\n\n${BODY}`, 'more.emd': '<config +number-sections />\n' });
+    assert.equal(settings.get('number-sections'), true, "the file brought in adds its setting");
     assert.equal(twice(messages).length, 0, 'two settings, each once: nothing said');
     console.log('PASS: settings each written once are not said');
     passed++;
   }
 
   // 6. strict-mode, which chooses how the source is read (read from the parse tree before the run): the first mode
-  // stands too, and a word that is no mode sets nothing.
+  // stands too, since a second <config> of the file is shown as typed, and a word that is no mode sets nothing.
   {
     const sigilThenCanonical = read({ 'main.emd': `<meta type=article title="T" />\n\n<config strict-mode=sigil />\n\n<config strict-mode=canonical />\n\n${BODY}` });
     assert.ok(/<h2>Reeds<\/h2>/.test(sigilThenCanonical.html), 'read in sigil: the sign heading is a heading (canonical would show it as typed)');

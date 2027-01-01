@@ -60,14 +60,14 @@ left box stands above the text and the right box below it, and margin notes go t
 page's root: as wide as the window, less a classic scrollbar. On a website it is the box that holds the page
 (`.content`): as wide as the window, or, beside a sidebar, what the sidebar's column and the gap beside it leave of
 the site's frame (`master-document.md`). The stylesheet names each of these boxes the room
-(`container: enscribe-room / inline-size`), and the nearest one around a page is the one its switch reads (#987).
+(`container: enscribe-room / inline-size`), and the nearest one around a page is the one whose width decides where the page becomes one column (#987).
 Naming a box the room changes nothing else: the button back to the top still stands in the window, and the chapter
 arrows stand beside the text (`book-navigation.md`, "The columns"). The editor's frame around a page is not a room: in
 View it draws no box of its own, so the page stands in the room around it, and Side by side lays the page out in one
 column by rules of its own (`delivery-modes.md`, "One control: View, Edit, Side by side").
 
 A width in pixels in this spec is the width at the browser's default text size, 16 pixels. A reader who sets a larger
-text size in the browser's settings gets every width written in `rem`, and every switch, larger in step with the text
+text size in the browser's settings gets every width written in `rem`, the widths where a page becomes one column among them, larger in step with the text
 (`settings.md`, "The browser's own text size is the base"; #855).
 
 **The text's smallest width is 26.75rem, 428 pixels** (`--enscribe-text-min-width`). That holds 66 characters of the
@@ -81,24 +81,24 @@ Ariel ruled too narrow on 2026-12-24.
 **A page becomes one column where its text would be narrower than that**, so the width at which it does follows from
 the margins it keeps: the two margins it keeps ("The rule", above), the text's smallest width and the page's padding.
 A page that keeps no margin is one column at every width. A margin a page keeps counts whether a list stands in it or
-not, as a book keeps both. So the switch is right for every combination of lists and notes, and moves with a margin's
+not, as a book keeps both. So the width where a page becomes one column is right for every combination of lists and notes, and moves with a margin's
 width.
 
-The stylesheet holds one switch for each width a mix of kept margins gives, made by `scripts/gen-columns-switch.mjs`
+The stylesheet holds, for each mix of kept margins, the width where a page becomes one column, made by `scripts/gen-columns-switch.mjs`
 from the stylesheet itself: the widths, the rules that keep a margin, and the values of three columns
-(`--enscribe-three-*`), which a page takes from its switch up in place of the one-column values. The script writes the
+(`--enscribe-three-*`), which a page takes from that width up in place of the one-column values. The script writes the
 block between its `BEGIN generated` and `END` lines, as queries on the page's room (`@container enscribe-room`), in
-`rem`: the switch is the sum of the widths as the stylesheet writes them (46.75rem: 748 pixels at the default size,
+`rem`: the width where a page becomes one column is the sum of the widths as the stylesheet writes them (46.75rem: 748 pixels at the default size,
 and 1122 at 24 pixels). A `rem` is the page's root's text size in a query too, so the sum holds in any room, whatever
 text size the room's own box has: a website's `.content` has the body's. Its `--check` catches a block that no longer
 follows. A book's chapter arrows stand beside the text only while the page has its three columns (and from 61.5em up,
 the arrows' own width, 984 pixels at the default size); in one column the chapter's foot leads on.
 
-What the switch does not yet follow:
+What the width where a page becomes one column does not yet follow:
 
-- **A theme's own widths.** The switches are made from `default.css`; a theme that narrows the gap (`compact`) keeps
+- **A theme's own widths.** These widths are made from `default.css`; a theme that narrows the gap (`compact`) keeps
   narrower margins, so its pages become one column a little before their text needs to.
-- **The text size set in the page's gear.** The browser's own size moves the smallest width and every switch with the
+- **The text size set in the page's gear.** The browser's own size moves the smallest width and every width where a page becomes one column with the
   text, so the smallest width holds its 66 characters at any size the browser's settings give. The gear's size
   changes the text alone (`--enscribe-text-base`), not the widths, so with a larger size there the smallest width
   holds fewer characters.
@@ -108,9 +108,9 @@ What the switch does not yet follow:
   the smallest width, and a page with three columns has a text narrower than it: in `compact`, with the browser's
   text at 24 pixels, a text of 568 pixels against 642. One column would give the text the same width, so the
   reader loses nothing. Whether a text width should grow with the text is not decided.
-- **A browser without `:has()`** reads only the switches of a book; an article keeps one column there.
+- **A browser without `:has()`** reads only a book's widths where a page becomes one column; an article keeps one column there.
 - **A browser without queries on a box's size** (Chrome before 106, Firefox before 110, Safari before 16) reads no
-  switch: every page is one column there.
+  width where a page becomes one column: every page is one column there.
 
 ## The text's width: `text-width` and `wide`
 

@@ -1,15 +1,15 @@
-# Frameable elements
+# Exhibits
 
 A small, named set of eHTML elements share one capability: they sit
 **out of the text flow as a self-contained block**, and may carry an
 optional **title** (top), an optional **caption** (bottom), and an
 optional **border**. This is the semantic role HTML gives `<figure>` —
-generalized across several distinct elements. We call the capability
-**frameable**.
+generalized across several distinct elements. We call each such element an
+**exhibit**.
 
 This spec is the buildable definition of that capability: its members,
 its shared surface, the per-member defaults, and the JATS mapping. The
-*rationale* — why frameable is a shared capability rather than an
+*rationale* — why the exhibits share a capability rather than an
 umbrella `<figure>` element, and what it supersedes — lives in
 `DESIGN.md` §"Frameable elements: a shared capability" and is not
 repeated here. Parts of this capability ship today; the redesign deltas
@@ -20,13 +20,13 @@ Whether any given part is built is a STATUS / Issues question.
 
 ## The capability
 
-Frameable is a capability **shared by several distinct elements**, not an
+Being an exhibit is a capability **shared by several distinct elements**, not an
 umbrella element that wraps them. A figure is a `<figure>`; a table is a
 `<table>`; a callout is an `<aside>`. Each is a first-class element that
-*also* possesses the frameable capability — the same attribute surface
+*also* is an exhibit — the same attribute surface
 and the same rendering behavior — because the capability is shared.
-Authoring a frameable construct does not nest an inner content element
-inside an outer wrapper; the frameable element *is* the construct.
+Authoring an exhibit does not nest an inner content element
+inside an outer wrapper; the exhibit *is* the construct.
 
 The figure member's canonical eHTML element is the HTML-native
 `<figure>` (figures are HTML-shaped, #147). The name `<fig>` still
@@ -37,24 +37,24 @@ dispatch name remains `fig`; `<fig>` is also an accepted authoring alias
 for `<figure>`.
 
 Numbering ("Fig. 3", "Table 2") is **folded into the caption/title
-rendering** — it is not a separate authored field. A numbered frameable
+rendering** — it is not a separate authored field. A numbered exhibit
 gets its label prepended to the caption ("Figure 1. …"); one that is not
 numbered does not.
 
 ## The shared surface
 
-Every frameable element carries the identical attribute set:
+Every exhibit carries the identical attribute set:
 
 - **`id`** — cross-reference target. Optional; always carried through.
   An `<xref @id>` elsewhere resolves to the element's number (or, for a
-  target that is not numbered, a blank link: xref.md, "Labeled element that is
-  not numbered"; #843).
+  target that is not numbered, its title where it has one, else a blank link:
+  xref.md, "Labeled element that is not numbered"; #843, #1123).
 - **`title`** — optional title rendered at the top of the element.
 - **`caption`** — optional caption rendered at the foot of the element, and above the rows of a
   table (HTML's `<caption>`, first in the table; `default.css`), with the number-and-label prefix
   folded in when numbered.
   (`title` is **phrasing** content (a single-line heading, stays bare inline); `caption` and the
-  frameable *body* — `<fig>` / `<frame>` — are **flow**, so a single-paragraph caption or body wraps
+  exhibit's *body* — `<fig>` / `<frame>` — are **flow**, so a single-paragraph caption or body wraps
   in `<p>`, identically across the `<caption>` child / pipe-content / `caption=` kwarg authoring forms
   (#326). The words after the bar and a `<caption>` tag both stay (Ariel, 31 December: "Both."; reply 36-9;
   `principles.md`, principle 10). The third spelling, the `caption=` setting, is not ruled yet. See the content-model states in `notes/specs/shape-tokens.md` §"Content model and
@@ -75,7 +75,7 @@ Every frameable element carries the identical attribute set:
   float members a named look applies to the framed form, as `+border` does.)
 - **`numbered`** — `+numbered` / `-numbered` (or `numbered=true|false`). Whether a
   member is numbered is the one rule of every counted kind (`interpreter.md` §3.7):
-  its own flag, then the document's setting for its kind, then its label. No member
+  its own switch, then the document's setting for its kind, then whether it has an id. No member
   has a default of its own, and a caption plays no part.
 
 ### Caption and title are content, not strings
@@ -99,7 +99,7 @@ The theorem family's name follows the same rule outside this class (`name=` and
 
 ### What a frameable holds beside its caption
 
-Whatever a frameable holds beside its caption and its title is its
+Whatever an exhibit holds beside its caption and its title is its
 **body**, and the body stands **before the caption**, the same for every
 member and whichever form gave the caption: `<frame caption="C" | Words.>`,
 `<aside caption="C" | Words.>` and `<fig caption="C" | Words.>` each show
@@ -123,7 +123,7 @@ SVG), a diagram (`<diagram>`, `<mermaid>`, `<abc>`, its source) and a minipage
 Markdown on 2026-12-22); the others take it the same way, by the same step
 (ruled 2026-12-22, #676: "Why would we have different machinery for captions
 under different exhibits?"). These members are not listed again here: they
-are the frameable elements whose body the parser keeps as written
+are the exhibits whose body the parser keeps as written
 (`core/frameable-elements.js`, and the content handlers of
 `core/dsl-registry.js`). A member whose body is content (`<fig>`, `<frame>`,
 `<aside>`) holds a `<caption>` child as it holds its other children.
@@ -139,9 +139,9 @@ the document around the minipage, as one in `caption=` does.
 **One caption.** A member has one caption. With `caption=` written too, the
 attribute's is its caption. The `<caption>` that opens the body is taken out
 of the body all the same, so the body stays what it is, and it is set aside:
-it is not shown. The gate's frameable step, where every frameable's caption is
-settled (`settleFrameable`), flags it on both channels, as a Markdown table
-flags content beside its rows: a warning on the stream, and a mark where the
+it is not shown. The gate's exhibit step, where every exhibit's caption is
+settled (`settleFrameable`), gives it both warnings, as a Markdown table
+does content beside its rows: a run warning, and a page warning where the
 caption shows, which the shared caption step (`extractFrameableChildren`)
 places after the attribute's caption. Both say "the <caption> in its body is
 not shown: caption= already gives its caption" (`frameable:two-captions`).
@@ -199,7 +199,7 @@ argument (the traditional "figure", "table", "listing"):
 | `<mermaid>`, `<abc>`, and other DSL-registry block elements | DSL source | `<fig>` / `<graphic>` |
 | `<csv>`, `<tsv>` (standalone) | delimited data → table | `<table-wrap>` |
 
-**`<code>` / `<code-block>` is a future frameable member, not a built one.**
+**`<code>` / `<code-block>` is a future exhibit, not a built one.**
 Today it renders as a plain code element — `<code>` (inline) or `<pre><code>`
 (block), carrying only `id`, language, and classes — via `codeHandler` /
 `codeBlockHandler`, which do **not** call `renderFrameable` and accept no
@@ -207,13 +207,13 @@ Today it renders as a plain code element — `<code>` (inline) or `<pre><code>`
 block is kept in the source but not shown, and the run says so, and how to
 write one (rule id `code-block:caption-not-shown`; #857): a listing with a
 caption is a figure that holds its code, `<fig caption="…" | <code-block …>>`
-(#820). The full frameable surface for code (a title, a
+(#820). An exhibit's full surface for code (a title, a
 caption, a border) *and* its numbered "Listing N." (a `listing` counter,
 cross-referenceable) are **future work** — the runnable-/numbered-listing design
 that also resolves #158's numbering question. The code handler registers code
-`numbered: false`, so `<xref @code:...>` resolves by label, not a number;
+`numbered: false`, so `<xref @code:...>` resolves by its id, not a number;
 `interpreter.md` §3.7 records the exact change that would turn numbering on. Code
-is listed here because it is the frameable family's natural next member, not
+is listed here because it is the exhibits' natural next member, not
 because the surface ships today.
 
 **Boxed prose** — set-apart block content that is *not* a numbered float
@@ -228,30 +228,30 @@ by nature (the "callout", "sidebar", "methodology box"):
 main argument" — it is HTML-native and matches HTML5's `<aside>`).
 `<frame>` carries **no** semantic claim — it is the generic "draw a box
 around this" container, and its content is deliberately unrestricted (a
-framed list, a framed pair of paragraphs, a framed anything). When a
-non-frameable element needs a box or a caption, wrap it in a `<frame>`
+framed list, a framed pair of paragraphs, a framed anything). When an
+element that is not an exhibit needs a box or a caption, wrap it in a `<frame>`
 (see "What is not frameable" below).
 
 ## Per-member defaults
 
 `border` defaults by nature, and is always overridable. `numbered` has no per-member
 default: every member is numbered by the one rule of the counted kinds
-(`interpreter.md` §3.7, ruled 2026-12-17 on #836), its own flag, then the document's
-setting for its kind, then its label.
+(`interpreter.md` §3.7, ruled 2026-12-17 on #836), its own switch, then the document's
+setting for its kind, then whether it has an id.
 
 | Nature | Members | `border` default |
 |---|---|---|
 | Content float | `<fig>`, `<svg>`, `<mermaid>`, `<abc>`, DSL blocks | **off** |
 | Content float | `<table>`, `<csv>`, `<tsv>` | off |
-| Future member (surface unbuilt) | `<code>` / `<code-block>` | — *(no frameable surface or numbering today; both are future work)* |
+| Future member (surface unbuilt) | `<code>` / `<code-block>` | — *(neither an exhibit's surface nor numbering today; both are future work)* |
 | Boxed float | `<frame>`, `<minipage>` | **on** |
 | Boxed prose | `<aside>` | **on** |
 
-Floats start unframed and switch a border *on* when wanted; boxes are framed by
-default. (Before the one rule, #272 made "numbered by default" universal across the
-frameables but `<aside>`; that per-member default is gone.)
+Floats start unframed and switch a border *on* when wanted; a box, a frame and a minipage
+are framed by default. (Before the one rule, #272 made "numbered by default" universal across the
+exhibits but `<aside>`; that per-member default is gone.)
 
-Numbered frameables share the **`figure`** counter by default
+Numbered exhibits share the **`figure`** counter by default
 (`<fig>`/`<svg>`/`<mermaid>`/`<abc>`/`<frame>`), except `<table>`/`<csv>`/`<tsv>`
 (the `table` counter) and `<minipage>` (its own `minipage` counter, so a sealed
 sub-document never consumes document figure numbers — see `minipage.md`).
@@ -261,21 +261,21 @@ sub-document never consumes document figure numbers — see `minipage.md`).
 number code alongside figures and tables is anticipated but unbuilt.
 `interpreter.md` §3.7 records the exact change that would turn it on (add `code`
 to `NUMBERED_TAGNAMES`, flip `numbered: false`, add a config key). Until then,
-`<code>` renders as a plain code element with **no** frameable surface — the
+`<code>` renders as a plain code element with **none** of an exhibit's surface — the
 title / caption / border surface is future work too, not only the number.
 
-## What is not frameable (and the escape hatch)
+## What is not an exhibit (and the escape hatch)
 
-These block elements are deliberately **outside** the frameable class:
+These block elements are deliberately **outside** the exhibits:
 
 - **`<blockquote>`** — quoted content. It is semantically distinct
   (attributed speech, not a set-apart object), and maps to JATS
-  `<disp-quote>`, not `<boxed-text>`. It is not frameable.
+  `<disp-quote>`, not `<boxed-text>`. It is not an exhibit.
 - **Numbered math** — `<display-math>`, whatever its environment word
   (authored as `<$$ … $$>`, `<math>`, or a shorthand such as `<align>`).
   These are their own numbered family (`equation` counter,
   `<disp-formula>`); their "caption" is the equation number rendered
-  beside the formula, which is not the frameable title/caption surface.
+  beside the formula, which is not an exhibit's title/caption surface.
 - **The theorem family** — `<theorem>`, `<lemma>`, `<definition>`,
   `<proof>`, and siblings. These are their own numbered family
   (`<statement>`); the whole element *is* its label ("Theorem 3.2
@@ -283,9 +283,9 @@ These block elements are deliberately **outside** the frameable class:
 
 **The escape hatch:** any of these can be *placed inside a `<frame>`*
 when an author wants a border, a title, or a caption around it. The
-frame supplies the frameable surface; the inner element keeps its own
+frame supplies an exhibit's surface; the inner element keeps its own
 semantics and numbering. This is exactly what the generic `<frame>` is
-for, and it keeps the frameable class small and principled instead of
+for, and it keeps the family of exhibits small and principled instead of
 absorbing every block element that might occasionally want a box.
 
 ## Callouts and admonitions
@@ -301,7 +301,7 @@ There is **no separate callout or admonition element**. A callout is an
 The `type` taxonomy (`note`, `sidebar`, `callout`, `warning`, `tip`,
 `info`, `caution`) drives both the visual treatment (theme stylesheets
 target `aside[data-aside-type="warning"]`) and the JATS
-`content-type`. Promoting `<aside>` into the frameable class is what
+`content-type`. Making `<aside>` an exhibit is what
 gives these callouts an optional title and border; the admonition
 "vocabulary" is therefore styling and the `type` enumeration, not a new
 element. (This subsumes [issue #30](https://github.com/enscribejs/enscribe/issues/30).)
@@ -317,7 +317,7 @@ export. *Which* colors and glyphs a theme uses is the theme's business;
 the default theme defines them as `--enscribe-callout-*` custom
 properties an alternate theme can override.
 
-`<frame type=…>` exists alongside as the *non-semantic* box — same
+`<frame type=…>` exists alongside as the *non-semantic* frame — same
 visual outcome, but making no claim that the content is tangential.
 
 ## JATS mapping
@@ -330,7 +330,7 @@ visual outcome, but making no claim that the content is tangential.
 | `<svg>`, `<mermaid>`, `<abc>` | `<fig>` / `<graphic>` |
 | `<aside type=X>` | `<boxed-text content-type="X">` (default `content-type="aside"`) |
 | `<frame>` | `<boxed-text>` (numbered `<frame>` wraps in `<fig>` at export) |
-| a frameable `caption` | `<caption>`, its content as content |
+| an exhibit's `caption` | `<caption>`, its content as content |
 | a statement's name (`name=`, `<name>`) | the `<statement>`'s `<title>` |
 
 `<boxed-text>` is the round-trip counterpart for the boxed-prose
@@ -339,19 +339,19 @@ members: JATS import maps `<boxed-text>` back to `<aside>` (carrying
 
 ## Authoring examples
 
-**Figure (float; numbered by its label, unframed by default).**
+**Figure (float; numbered since it has an id, unframed by default).**
 
 ```
 <fig #fig:elephant src=elephant.jpg | An adult African elephant.>
 ```
 
-**Callout (boxed prose; framed by default, not numbered: it has no label).**
+**Callout (boxed prose; framed by default, not numbered: it has no id).**
 
 ```
 <aside type=warning | Calibrate before every run.>
 ```
 
-**Titled methodology box.**
+**Titled methodology frame.**
 
 ```
 <frame type=methodology title="Procedure" |
@@ -361,7 +361,7 @@ members: JATS import maps `<boxed-text>` back to `<aside>` (carrying
 >
 ```
 
-**Framing something that is not itself frameable** (a blockquote here):
+**Framing something that is not itself an exhibit** (a blockquote here):
 
 ```
 <frame title="Epigraph" |
@@ -369,7 +369,7 @@ members: JATS import maps `<boxed-text>` back to `<aside>` (carrying
 >
 ```
 
-**Numbered, cross-referenced frame** (numbered by its label, sharing the figure
+**Numbered, cross-referenced frame** (numbered since it has an id, sharing the figure
 counter):
 
 ```
@@ -379,11 +379,11 @@ counter):
 
 ## Rendering and the build
 
-All *built* frameable members render through the shared `renderFrameable` helper
+All *built* exhibits render through the shared `renderFrameable` helper
 with the surface, caption-and-title-as-content, and per-member defaults above —
-`<code>` / `<code-block>` excepted, since their frameable surface is future (per
+`<code>` / `<code-block>` excepted, since their surface as an exhibit is future (per
 the members note above); today they render as plain code elements. `<aside>` is
-a built frameable member: it carries `title` / `caption` / `border` (default on) /
+a built exhibit: it carries `title` / `caption` / `border` (default on) /
 `numbered` (by the one rule, the `box` series) alongside its `type` taxonomy and
 `<boxed-text>` export. Callouts/admonitions are `<aside type=…>` (no separate
 element), per "Callouts and admonitions" above.
@@ -439,7 +439,7 @@ the construct, never an inner element nested in an outer one:
 them (ruled 2026-12-21, reply 56). The label element is named after the
 exhibit's word in the label (`formatLabel`: "Figure" gives `<figure-label>`), and
 a stylesheet cannot pick elements by the end of their name. So the one rule in
-`default.css` is made from the words the frameable code labels with
+`default.css` is made from the words the exhibits' code labels with
 (`EXHIBIT_LABELS`, from `KIND_META`), by `scripts/gen-label-rule.mjs`, and the
 gate checks it (`check:labels`): an exhibit with a new word gets the look with no
 name added by hand. The same list tells the page formatter that these elements
@@ -465,17 +465,17 @@ These were the genuinely-undecided points; the #31 build resolved them:
   share the `figure` counter. It counts as every counted kind does: in a book
   numbered by chapter, within its chapter ("Box 2.1"; `interpreter.md`, "The
   chapter's number is the one its heading shows", #560). An `<aside>` is numbered by the one rule
-  (`interpreter.md` §3.7): a label, `+numbered`, or `number-boxes`. (Per-type callout numbering —
+  (`interpreter.md` §3.7): an id, `+numbered`, or `number-boxes`. (Per-type callout numbering —
   "Note 1" / "Tip 1" — is deferred; a numbered aside counts in the single `box`
   series regardless of `type`.)
-- **`<aside>` is handler-strategy.** Gaining the frameable surface moved
+- **`<aside>` is handler-strategy.** Gaining an exhibit's surface moved
   `<aside>` from `schema` to `handler`: `asideHandler` (mirroring
   `frameHandler`) calls the shared `renderFrameable` helper. The wrapper stays
   the semantic `<aside>` element (not `<figure>`); its title and caption render
   as `<p class="title">` (top) and `<p class="caption">` (bottom), since
   `<figcaption>` is invalid outside `<figure>` (a figure's title is a
   `<p class="title">` too, #992).
-- **`<svg>`-as-frameable owns framed inline SVG; `<fig svg>` is retired.**
+- **`<svg>`-as-exhibit owns framed inline SVG; `<fig svg>` is retired.**
   `<svg>` is a figure-wrapped content-float member (above): a captioned or
   numbered `<svg>` wraps in `<figure>` with its `<figcaption>`; a bare
   `<svg -numbered>` with no caption is a lone inline `<svg>` (`<svg>` is numbered
@@ -494,7 +494,7 @@ These were the genuinely-undecided points; the #31 build resolved them:
 - `notes/specs/recursive-content-spec.md` — how caption/`<frame>` content
   is recursively parsed.
 - GitHub issues [#31](https://github.com/enscribejs/enscribe/issues/31)
-  (frameable redesign — the tracking item),
+  (the exhibits' redesign — the tracking item),
   [#30](https://github.com/enscribejs/enscribe/issues/30) (callouts —
   folded in), [#9](https://github.com/enscribejs/enscribe/issues/9)
   (downstream: Authoring-Guide blockquotes → asides/callouts).

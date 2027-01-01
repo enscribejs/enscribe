@@ -288,7 +288,7 @@ This means:
 - Library blocks can use different formats (one in BibTeX, another in CSL-JSON).
 - Late additions are easy: add a new library block; the entries are immediately available for citations.
 
-If two entries register under the same id (e.g., both have key `goodall2024`), the later one wins. A visible flag and a build warning name the key, and say where the two definitions are: `duplicate citation key "goodall2024" within "refs.bib"` for one source, or `… across <library> sources` for two.
+If two entries register under the same id (e.g., both have key `goodall2024`), the later one wins. A warning in the run names the key and says where the two definitions are, and the page shows no mark: `duplicate citation key "goodall2024" within "refs.bib"` for one source, or `… across <library> sources` for two.
 
 ## Supported formats
 

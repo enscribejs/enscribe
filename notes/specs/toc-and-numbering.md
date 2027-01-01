@@ -30,14 +30,14 @@ default; LaTeX numbers automatically. Enscribe sides with the opt-in baseline.) 
 unnumbered, a cross-reference to it shows the heading's **title** ("see *Methods*") rather than a number,
 and a book's separate-pages chapter URLs are number-free regardless (so they are stable across the
 toggle). The numbering of figures, tables, equations, statements and boxes is another machine, with
-one rule for every kind: an element is numbered when it carries a label, unless the document's setting
-for its kind or its own flag says otherwise (`interpreter.md` §3.7). A label does not number a heading.
+one rule for every kind: an element is numbered when it carries an id, unless the document's setting
+for its kind or its own switch says otherwise (`interpreter.md` §3.7). An id does not number a heading.
 
 ## Table of contents
 
 | kwarg | type | default | meaning |
 |---|---|---|---|
-| `toc` | boolean | off | Generate a table of contents. |
+| `toc` | switch | off | Generate a table of contents. |
 | `toc-depth` | integer | `3` | Deepest heading level included in the listing (`3` = levels 1–3). |
 | `toc-title` | string | `"Contents"` | Heading shown above the listing. |
 | `toc-location` | `body` \| `left` \| `right` | `body` | Where the contents render. `body` = inline near the top; `left`/`right` = a sticky margin sidebar — a "floating" contents that follows the reader as they scroll. |
@@ -51,7 +51,7 @@ simply `toc-location: right` (or `left`): a sidebar location is sticky and scrol
 
 | kwarg | type | default | meaning |
 |---|---|---|---|
-| `number-sections` | boolean | off (all types) | Number the headings. An `<xref>` to an unnumbered heading shows its title. |
+| `number-sections` | switch | off (all types) | Number the headings. An `<xref>` to an unnumbered heading shows its title. |
 | `number-depth` | integer | all levels | Deepest heading level that receives a number. |
 
 ## Listing depth and numbering depth are independent
@@ -95,11 +95,11 @@ contents list on the right stands in that margin too, over the notes, which pass
 
 ## Per-heading overrides
 
-Two per-heading booleans override the global depths for that heading only. Both are **named in the
+Two per-heading switches override the global depths for that heading only. Both are **named in the
 positive and default on**; the opt-out is the `-` sign (see the boolean-naming rule in
 `shorthand-syntax.md`):
 
-| flag | effect |
+| switch | effect |
 |---|---|
 | `-listed` | Keep this heading out of the contents, regardless of `toc-depth`. |
 | `-numbered` | Skip this heading's number, regardless of `number-depth`. |
@@ -114,18 +114,18 @@ list carries `+numbered`. So that part has no number, and the contents list it, 
 lists its `references.qmd` and LaTeX's contents list biblatex's list with `heading=bibintoc`.
 
 **A titled list of references** (`<bibliography | Cited Works>`; `interpreter.md` §3.12, "A titled
-list") is a heading as a section is, with the same two flags and one default turned the other way:
+list") is a heading as a section is, with the same two switches and one default turned the other way:
 `numbered` is **off** unless its author writes `+numbered`, and `listed` is on unless its author writes
 `-listed` (design-list-title-2.md, point 5; reply 39-88). Off, its title has no number and does not
 advance the counter, as a `-numbered` section's does, and what it holds has no number either. A list
 written with no title is not a heading: it is neither listed nor numbered.
 
-The overrides are boolean attributes on the heading. `listed` and `numbered` default **on**, so the
+The overrides are switches on the heading. `listed` and `numbered` default **on**, so the
 meaningful authored form is the opt-out — `<section -listed | …>`,
 `<book-part type="appendix" -numbered | …>`. The `+flag` form sets the default (on) explicitly
-and is therefore redundant; a bare known boolean sets nothing and is warned about (`shorthand-syntax.md`,
+and is therefore redundant; a bare known switch sets nothing and is warned about (`shorthand-syntax.md`,
 "Boolean argument naming"), and a bare unknown name stays
-unrecognized, so a typo never becomes a phantom boolean. A sign is a spelling of its element, so
+unrecognized, so a typo never becomes a phantom switch. A sign is a spelling of its element, so
 it reads its words as the named tag does: a heading's `<## -listed | … ##>` is `<sub-section -listed | …>`, and a bare
 `listed` sets nothing in either ([#554](https://github.com/enscribejs/enscribe/issues/554)).
 
@@ -142,11 +142,11 @@ eHTML:  <config toc number-sections toc-depth="2" number-depth="3">
 
 Two consequences for the eHTML reference:
 
-- The per-heading overrides are **not** config — `listed`/`numbered` are boolean attributes on the
+- The per-heading overrides are **not** config — `listed`/`numbered` are switches on the
   sectioning elements themselves. Both default **on**, so a normal heading carries no attribute; an
   opted-out heading records the deviation in the transparent valued form (`<section listed="false">`,
   `<book-part type="appendix" numbered="false">`). So this touches two vocabulary entries: `<config>`
-  gains the contents/numbering attributes, and the sectioning elements gain the two override booleans.
+  gains the contents/numbering attributes, and the sectioning elements gain the two override switches.
 - eHTML stays **declarative** — it never holds the materialized contents listing or the stamped
   section numbers. Those are computable from the config plus the heading tree, so by Rule 2 they stay
   out of the source; the render generates the listing and stamps the numbers (the same destructive pass
@@ -172,7 +172,7 @@ heading's section or book part.
   book the whole book counts, so a heading has the same address on the page of its chapter as in the book on one page.
 - **A heading with no letter or digit in its title, or with no title,** is named by what it is (`sec:section`,
   `sec:chapter`, `sec:glossary`), after all the others, so it never takes the address of a heading that has words.
-- **A heading in a box has none** (a figure, a frame, an aside, a minipage): what stands there is an example or a
+- **A heading in an exhibit has none** (a figure, a frame, an aside, a minipage): what stands there is an example or a
   document of its own, and the contents list leaves it out for the same reason. Nor has a heading in an abstract,
   which no list names either (#600; "Scope and links").
 
@@ -181,7 +181,7 @@ heading's section or book part.
 depend on whether there is a contents list, how deep it goes, whether headings are numbered, or the switch below.
 
 **It belongs to the page, like the number.** It is not in the source: `lift`, `lower` and an import never write it. It
-is in no export. It is no label either: an `<xref>` reaches a heading by the id its author wrote. A heading whose words
+is in no export. It is no id either: an `<xref>` reaches a heading by the id its author wrote. A heading whose words
 change has another address; an author who wants a lasting one writes an id. And on a website, a link the author wrote
 to an id on another page goes there, also when a heading of its own page has the same address from its words
 (`website.md`, "Phase 2").
@@ -207,7 +207,7 @@ title, an export. A preview of a section leaves it out.
 
 | kwarg | type | default | meaning |
 |---|---|---|---|
-| `heading-links` | boolean | on | Show the sign, and give every heading its address on the page. |
+| `heading-links` | switch | on | Show the sign, and give every heading its address on the page. |
 
 With `<config heading-links=false />` there is no sign, and a heading has an `id` on the page only where the author
 wrote one, a list on the page links to it, or a link the author wrote names it (#915): on the same page
@@ -245,11 +245,11 @@ the live one share that pass.
   it. A heading written `A heading<note | …>` is listed as "A heading", without the note's number,
   wherever its note is placed. Every list above names it so.
 - **A heading inside a box or an abstract is not listed** (#223, #246; the abstract by Ariel's ruling of
-  2026-12-11, #600). A box is a figure, a frame, an aside or a minipage. Such a heading shows as a heading where it
+  2026-12-11, #600). An exhibit here is a figure, a frame, an aside or a minipage. Such a heading shows as a heading where it
   stands, and no list names it: not the contents listing, an article's sidebar, a book's rails, or a book's pages.
   Nor does it count toward the three sections past which `--toc=auto` shows the sidebar. A structured abstract's
   Background, Methods and Results are the abstract's own headings, not sections of the paper. A heading in an
-  abstract takes no number, as before. Like a box's heading, it has no address and no sign (§"A heading's
+  abstract takes no number, as before. Like an exhibit's heading, it has no address and no sign (§"A heading's
   address"), because the address is made for a heading that a list names. An id its author writes stays its id, so a
   reference reaches it.
 - `<config +toc>` produces the **contents listing** only — for an article or a book. The book
@@ -269,7 +269,7 @@ the live one share that pass.
 
 *Implementation status:* the **table-of-contents** half is wired (#218) — the config-driven contents
 listing, read in the shared compiler so the static build and the live render honor it identically.
-Authoring: valued kwargs take a value (`toc-depth=2 toc-location=right`); a boolean `<config>` kwarg
+Authoring: valued kwargs take a value (`toc-depth=2 toc-location=right`); a `<config>` switch
 takes `+flag` or, equivalently, `=true`, and `-flag` is `=false` (`shorthand-syntax.md`, "Boolean argument naming";
 [#977](https://github.com/enscribejs/enscribe/issues/977)); a bare `<config toc>` sets nothing and is warned about. The
 per-heading `listed` override defaults on, so its authored form is the opt-out `<section -listed | …>`.
@@ -284,7 +284,7 @@ for ALL types — #246/core) stamps hierarchical 1 / 1.1 / 1.1.1; `number-depth`
 **independent of `toc-depth`**; `<section -numbered>` puts a heading outside the sequence (no number,
 the counter does not advance, the subtree is unnumbered). Numbered headings show their numbers in the
 contents listing (the un-glue path). Gate-tested in `packages/enscribe/test/config-numbering.test.js`
-(+ `document-65`). Authoring: `<config +number-sections number-depth=2>` (the on/off setting with its
+(+ `document-65`). Authoring: `<config +number-sections number-depth=2>` (the switch with its
 sign, the valued one with `=`); the per-heading `numbered` override defaults on, so its authored form is the
 opt-out `<section -numbered | …>`.
 

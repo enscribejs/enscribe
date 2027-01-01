@@ -60,7 +60,7 @@ const GLOBAL_CONFIG_KEY = 'parse-data-tables';
  * @param {object} [options]
  * @param {string|null} [options.assetsDir] the folder a `src=` path is read from (Node only)
  * @param {string|null} [options.projectDir] the project's folder, where a name from `/` is read (#625; Node only)
- * @param {(text: string, file?: object, places?: Array<object>|null) => Array<object>} [options.readCell] the reader
+ * @param {(text: string, file?: object, places?: Array<object>|string|null) => Array<object>} [options.readCell] the reader
  *   of a cell's words, the one the rendering makes (makeCellReader, lib/parse-inline.js), which reads them as every
  *   tag's words are read (#531), and places them where it is given their record (placesOfWords; a table written in HTML)
  * @returns {(tree: object, file: object) => void}
@@ -223,7 +223,7 @@ function dataOf(node, word, src, { assets, assetsDir, projectDir, file }) {
   if (!named) return noFormat(path ?? `the dataset ${id}`);
   // A stored file is read from the folder of the file that declares it (`places`, its name's record; asset-load.js).
   if (path != null) return fromFile(path, nameWrittenIn(fileOfRecord(entry.places), path), named, { file, assetsDir, projectDir, role: fileRole('dataset', 'src') });
-  return { text: entry.content, format: named, from: `the dataset ${id}`, whose: 'dataset', standsIn: entry.standsIn ?? '' };
+  return { text: entry.content, format: named, from: `the dataset ${id}`, whose: 'dataset', standsIn: fileOfRecord(entry.places) };
 }
 
 /**

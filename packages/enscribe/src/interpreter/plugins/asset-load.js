@@ -58,7 +58,6 @@
 import { ENSCRIBE_ASSETS } from '../../core/file-data-keys.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { discover } from '../../core/walkers/discover.js';
-import { fileOf } from '../../core/content-places.js';
 import { makeErrorNode, injectBodyErrors } from '../lib/error-injection.js';
 import { collectDataNodes } from './library-load.js';
 import { assetWarningWords } from '../handlers/asset.js';
@@ -250,10 +249,10 @@ export function buildAssetIndex(tree, file, options = {}) {
           }
           assets.set(id, { format, file: child.kwargs.src, ...placesOfName(child) });
         } else {
-          // The file its words stand in, where it is not the main file's own text, as `places` is kept where it has
-          // one: a name in its rows is read from that file's folder (table-cell-parse.js, dataOf; #1087).
-          const standsIn = fileOf(child);
-          assets.set(id, { format, content: datasetPayload(child.content), ...(standsIn ? { standsIn } : {}) });
+          // With the record of where its words stand (`places`, where it has one), as a kept dataset's name has its
+          // own: a name in its rows is read from the folder of the file the record says (table-cell-parse.js, dataOf;
+          // #1087).
+          assets.set(id, { format, content: datasetPayload(child.content), ...placesOfWords(child) });
         }
       } else {
         // External (<fig #id src="path" />) vs embedded (<fig #id fmt>base64</fig>):
@@ -296,7 +295,8 @@ export function buildAssetIndex(tree, file, options = {}) {
  *   - `@id` found            → { ref, id, found: true, entry }
  *     `entry` is the raw, UNINTERPRETED store entry:
  *       { format, base64 } embedded image asset | { src } external asset | { format, content } dataset |
- *       { format, file } a dataset kept in a file.
+ *       { format, file } a dataset kept in a file; each with `places`, the record of where its name or its words stand,
+ *       where it has one.
  *
  * @param {*} src - the use-site `src` (only a string starting with `@` is an asset reference)
  * @param {Map<string,object>|null} assets - file.data.enscribeAssets
@@ -311,6 +311,8 @@ export function resolveAssetReference(src, assets) {
 
 // The record of where a declaration's `src` stands, for its store entry (`places`), where it has one.
 const placesOfName = (child) => (child.valuePlaces?.src?.length ? { places: child.valuePlaces.src } : {});
+// The record of where a dataset's words stand, for its store entry (`places`), where it has one.
+const placesOfWords = (child) => (child.contentPlaces?.length ? { places: child.contentPlaces } : {});
 
 /**
  * The `<fig>` CONSUMER's interpretation of an `@id` reference, in place. Calls the neutral

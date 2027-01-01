@@ -10,6 +10,7 @@
 // POSIX-style, no `node:path`: this module runs in the browser too.
 
 import { composeRel, fromTheTop, joinPath } from './paths.js';
+import { fileOf } from './content-places.js';
 
 /**
  * The file a place stands in, as the command was given its file: the place's one name joined to the folder of
@@ -59,10 +60,8 @@ export function messageFile(message, top) {
  * @returns {string|undefined}
  */
 export function messageName(message) {
-  const name = placeName(message?.place);
-  if (name) return name;
-  const carried = message?.ancestors?.[0]?.data?.file;
-  return carried ? String(carried) : undefined;
+  // The node a message is about is its last ancestor, as vfile-message takes it.
+  return placeName(message?.place) ?? (fileOf(message?.ancestors?.at(-1)) || undefined);
 }
 
 /**

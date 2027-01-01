@@ -48,10 +48,11 @@ function cellWords() {
  * the first time a cell of that mode is read. Where the reading says where the words stand (a Markdown table's cell:
  * `places`, the record it made of them, interpreter.md §3.1.5; a cell of a table written in HTML, the record its reader
  * made, #968), what is read from them stands there, before their tags' words are read (#524). A data table's reader
- * does not say where a cell stands (and its rows may be another file's): then what is read has no place.
+ * does not say where a cell stands (and its rows may be another file's): then what is read has no place, and it
+ * carries the file the cell's words stand in, where the reader gives it as `places` (a string; #1087).
  *
  * @param {object} words - remarkRecursiveContent's options (tagWordsOptions)
- * @returns {(text: string, file?: object, places?: Array<object>) => object} the root read from `text`
+ * @returns {(text: string, file?: object, places?: Array<object>|string) => object} the root read from `text`
  */
 export function cellWordsReaderOf(words) {
   const readWords = remarkRecursiveContent(words);

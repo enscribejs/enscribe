@@ -856,9 +856,11 @@ function liftInlineCode(node) {
 }
 
 // What the gate makes keeps the place of what it stands for: code and mathematics, so `lift` and `lower` name it
-// where no form holds them (#488), and a footnote's text, so a tip names its place (#817).
+// where no form holds them (#488), and a footnote's text, so a tip names its place (#817). In a data table's cell,
+// which has no place, it keeps the file the cell's words stand in (`data.file`; #1087), so a name in it is read there.
 function standingWhere(node, tag) {
   if (node.position) tag.position = node.position;
+  else if (node.data?.file) tag.data = { ...tag.data, file: node.data.file };
   return tag;
 }
 

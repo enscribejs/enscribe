@@ -28,7 +28,7 @@ import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { ENSCRIBE_LOADED_SOURCES } from '../src/core/file-data-keys.js';
-import { messageName } from '../src/core/message-file.js';
+import { messageName, messageFile, messageFileName } from '../src/core/message-file.js';
 
 const MAIN = '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src="ch/one.emd" | One>\n';
 
@@ -222,22 +222,30 @@ export function run() {
   }
 
   // ── #1087: a cell of a data table carries the file its words stand in ───────
-  // A data table's cell has no place (recursive-content-spec.md, "What is not placed"; #1098): it carries the file its
-  // words stand in, with no line. A name in it is read from that file's folder; a message about it names that file.
+  // A data table's cell has no place (recursive-content-spec.md, "What is not placed"; #1098): what is read from it
+  // carries the file its words stand in, with no line. A name in it is read from that file's folder; a message about it
+  // names that file. The data files stand in a folder of their own, so only the rows' own file can give their names.
   {
     // The main file's own data table, and the tables that read the chapter's datasets: the rows' file decides where a
     // name in them is read, not the table's.
-    const main = `${MAIN}\nThe main file's own:\n\n<table csv +parse-text |\nm,n\n5,<fig src=own.png />\n>\n\n<table +parse-text src="@kept" />\n\n<table +parse-text src="@written" />\n`;
+    // The book's front holds the first of an id a cell gives again.
+    const main = [
+      '<meta type=book>', '<title | B>', '</meta>', '', 'The main file\'s own: <span #dupe | first>.', '',
+      '<chapter src="ch/one.emd" | One>', '',
+      '<table csv +parse-text |', 'm,n', '5,<fig src=own.png />', '>', '',
+      '<table +parse-text src="@kept" />', '', '<table +parse-text src="@written" />', '',
+      '<table csv +parse-text src="https://example.com/d/far.csv" />', '',
+    ].join('\n');
     const chapter = [
       '<table csv +parse-text |',
       'a,b',
       '1,<fig src=cell.png /> <xref @in-the-tag>',
       '>',
       '',
-      '<table csv +parse-text src=data.csv />',
+      '<table csv +parse-text src=tables/data.csv />',
       '',
       '<data>',
-      '<dataset #kept src=rows.csv />',
+      '<dataset #kept src=tables/rows.csv />',
       '<dataset #written csv>',
       'p,q',
       '4,<fig src=written.png />',
@@ -246,20 +254,36 @@ export function run() {
       '',
     ].join('\n');
     const { html, said } = runBook({ 'main.emd': main, 'ch/one.emd': chapter }, {
-      given: { 'ch/data.csv': { content: 'x,y\n2,<fig src=file.png /> <xref @in-the-file>\n' }, 'ch/rows.csv': { content: 'r,s\n3,<fig src=kept.png />\n' } },
+      given: {
+        'ch/tables/data.csv': { content: 'x,y\n2,<fig src=file.png /> <xref @in-the-file> <a notes.pdf | the notes> <span #dupe | again>\n' },
+        'ch/tables/rows.csv': { content: 'r,s\n3,<fig src=kept.png /> <xref @in-the-rows>\n' },
+        'https://example.com/d/far.csv': { content: 'u,v\n6,<fig src=far.png />\n' },
+      },
     });
     const shown = pictures(html);
-    for (const [name, where] of [['ch/cell.png', 'a row written in the table, in ch/one.emd'], ['ch/file.png', 'a row of ch/data.csv'],
-      ['ch/kept.png', 'a row of ch/rows.csv, the file a dataset keeps'], ['ch/written.png', 'a row of a dataset written in ch/one.emd'], ['own.png', 'a row written in a table of the main file']]) {
-      assert.ok(shown.includes(name), `#1087: a name in ${where} is read from that file's folder: ${name} (got ${shown.join(', ')})`);
-    }
-    // A message about such a cell names the file its words stand in, with no line.
-    const about = (id) => said.find((m) => String(m.reason).includes(id));
-    for (const [id, file] of [['in-the-tag', 'ch/one.emd'], ['in-the-file', 'ch/data.csv']]) {
+    for (const [name, where] of [
+      ['ch/cell.png', 'a row written in the table, in ch/one.emd'],
+      ['ch/tables/file.png', 'a row of ch/tables/data.csv'],
+      ['ch/tables/kept.png', 'a row of ch/tables/rows.csv, the file a dataset keeps'],
+      ['ch/written.png', 'a row of a dataset written in ch/one.emd, read by a table of the main file'],
+      ['own.png', 'a row written in a table of the main file'],
+      ['https://example.com/d/far.png', 'a row of a data file read from a web address'],
+    ]) assert.ok(shown.includes(name), `#1087: a name in ${where} is read from that file's folder: ${name} (got ${shown.join(', ')})`);
+    // A link's file in a cell is read there too (hrefAsRead; #1086).
+    assert.ok(/href="ch\/tables\/notes\.pdf"/.test(html), `#1087: a link's file in a cell of ch/tables/data.csv is read from its folder (got ${(html.match(/href="[^"]*notes[^"]*"/g) ?? []).join(', ')})`);
+    // A message about such a cell names the file its words stand in, with no line, on every channel.
+    const about = (words) => said.find((m) => String(m.reason).includes(words));
+    for (const [id, file] of [['in-the-tag', 'ch/one.emd'], ['in-the-file', 'ch/tables/data.csv'], ['in-the-rows', 'ch/tables/rows.csv']]) {
       const m = about(id);
       assert.ok(m, `a message about the reference ${id} (got ${said.map((x) => x.reason).join(' | ')})`);
-      assert.deepEqual([messageName(m), m.line ?? null], [file, null], `#1087: a message about a cell names the file its words stand in, with no line: ${file}`);
+      assert.deepEqual([messageName(m), messageFile(m), messageFileName(m), m.line ?? null], [file, file, file, null],
+        `#1087: a message about a cell names the file its words stand in, with no line: ${file}`);
     }
+    // A duplicate id in a cell: the message names the cell's file, and its words name the first one's file with its line.
+    const twice = about('duplicate');
+    assert.ok(twice, `a message about the id given twice (got ${said.map((x) => x.reason).join(' | ')})`);
+    assert.equal(messageName(twice), 'ch/tables/data.csv', '#1087: the message about the id given again names the cell\'s file');
+    assert.match(String(twice.reason), /first declared at main\.emd:\d+:\d+/, `#1087: its words name the first one's file and line: ${twice.reason}`);
     console.log('PASS: #1087 — a cell of a data table carries the file its words stand in: a name in it is read from that file\'s folder, and a message about it names that file, with no line');
   }
 }

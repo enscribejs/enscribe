@@ -456,6 +456,8 @@ a new warning, or after which a script that calls the package must change.
   tag holds one of its own name, a `<dd>` holds a `<dl>`, an `<aside>` an `<aside>`, and a closing tag indented as its
   opening tag is its own; before, the first closing tag of the name closed the outer one. A tag written over lines
   shows its own closing tag in a code block, and one left open in a quotation or a list item ends with it.
+- The words of a box left open keep every character: where a line of them is only a `>` (the end of a tag's settings
+  written over lines), it is no longer taken as the mark of a Markdown quotation and lost.
 - In a line of text, a tag written with its opening and closing tags pairs with its own closing tag too:
   `<b>a <b>b</b> c</b>` is a bold inside a bold, and `` <b>see `</b>` here</b> `` is bold around a piece of code, since a
   closing tag written in backticks is words. Before, the first closing tag of the name closed the outer tag. A line of

@@ -16,6 +16,7 @@ import { run as runContentModel } from './plugins/content-model.test.js';
 import { run as runVocabularyPlaces } from './vocabulary-places.test.js';
 import { run as runReaderStatesLine } from './reader-states-line.test.js';
 import { run as runReaderStatesLines } from './reader-states-lines.test.js';
+import { run as runOneReading } from './one-reading.test.js';
 import { run as runReaderStatesPairs } from './reader-states-pairs.test.js';
 import { run as runListOneShape } from './list-one-shape.test.js';
 import { run as runNumbering } from './plugins/numbering.test.js';
@@ -249,6 +250,7 @@ const suites = [
   ['vocabulary-places',            runVocabularyPlaces],
   ['reader-states-line',           runReaderStatesLine],
   ['reader-states-lines',          runReaderStatesLines],
+  ['one-reading',                  runOneReading],   // a box keeps its children: its words are read once (design-one-reading-1.md, (A))
   ['reader-states-pairs',          runReaderStatesPairs],
   ['list-one-shape',               runListOneShape],
   ['plugins/numbering',            runNumbering],

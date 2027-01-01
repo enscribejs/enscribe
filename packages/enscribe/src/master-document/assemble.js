@@ -368,9 +368,13 @@ function loadFileBody(src, chain, ctx, structural) {
 function fileTitle(meta, ctx) {
   // `title="…"`: the <meta> that holds it, as typed, is the title as the page shows it typed.
   if (meta?.kwargs.title != null) return { words: meta.kwargs.title, typed: (text) => shownAsTypedNode(meta, text) };
-  if (typeof meta?.content !== 'string') return null;
-  // The words are the <meta>'s, read as its words are: it names the tags written there (a <date> beside the title).
-  const title = titleOfMeta({ content: ctx.parse(meta.content, ['meta']).children });
+  // The words are the <meta>'s, read as its words are: it names the tags written there (a <date> beside the title). A
+  // <meta> written over lines was read once, with its words (shorthand-syntax.md, "What is read is kept"); one written
+  // in a line still holds them as a string, read here as its words are.
+  const words = meta?.contentRead && Array.isArray(meta.content) ? meta.content
+    : typeof meta?.content === 'string' ? ctx.parse(meta.content, ['meta']).children : null;
+  if (!words) return null;
+  const title = titleOfMeta({ content: words });
   if (!title) return null;
   // A <title> in the <meta>: the tag itself, marked to be shown as typed (its words are still as typed here), at the
   // <meta>'s place in the file, on a line of its own.

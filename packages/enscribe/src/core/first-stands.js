@@ -7,7 +7,8 @@
 // its own book (the things of one kind), and each says a later one in the same words, so the rule is decided and
 // worded in one place.
 
-import { messageFileName, messageWords, placeName } from './message-file.js';
+import { messageFileName, messageWords } from './message-file.js';
+import { fileOf } from './content-places.js';
 
 /**
  * A book of the first one of each key. `firstOf(key, node)` gives the first node given that key, or null when this
@@ -48,7 +49,9 @@ export function sayNotUsed(file, { what, key, node = null, first = null, where =
   const before = `duplicate ${what} "${key}"${where} — first declared at `;
   const after = `; the first stands, and this one ${then}`;
   const start = first?.position?.start;
-  const words = start && placeName(first.position) !== placeName(node?.position) ? { before, place: first.position, after } : null;
+  // The first one's place is named with its file where the two stand in two files: a cell of a data table says its file
+  // with no place (fileOf; #1087).
+  const words = start && fileOf(first) !== fileOf(node) ? { before, place: first.position, after } : null;
   const reason = words ? messageWords({ words, file: file?.path }, messageFileName)
     : start ? `${before}${start.line}:${start.column}${after}`
       : `duplicate ${what} "${key}"${where} — the first stands, and this one ${then}`;

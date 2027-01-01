@@ -7,7 +7,7 @@ import { factorySpace } from 'micromark-factory-space'
 import { makeHeldParagraph } from './held-paragraph.js'
 import { SIGIL_TO_TAGNAME, TAGNAME_TO_SIGIL, FOOTNOTE_SIGN, ITEM_SIGNS, SHORTCUT_SIGNS, SHORTCUT_BRACES, longestSign } from '../core/tagname-sigil-map.js'
 import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
-import { VOID_ELEMENTS } from '../core/tag-forms.js'
+import { VOID_ELEMENTS, HOLDS_NOTHING } from '../core/tag-forms.js'
 import { keepsWordsAsWritten, holdsMathematics } from '../core/dsl-registry.js'
 import { standsInBackticks } from './in-backticks.js'
 import { quotedValue } from './quoted-value.js'
@@ -1571,18 +1571,19 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       // A tag with neither `|` nor `/` before `>` is unambiguously a
       // long-form opener. See DESIGN.md for the durable spec.
       //
-      // #275: a VOID element has no body content, so it is never a long-form opener — reject so
-      // the named-tag tokenizer claims its short form (bare `<hr>`, `<config toc>`, the `/>` slash
-      // form, kwargs). Done here, at name completion, BEFORE attr scanning, so a bare void tag does
-      // not greedily scan to EOF for a closer that cannot exist. Tag names are ASCII; lowercase to
-      // match the canonical (lowercase) vocabulary names.
+      // #275, #1119: a tag that holds nothing (a VOID element, an authoring directive) has no body
+      // content, so it is never a long-form opener — reject so the named-tag tokenizer claims its
+      // short form (bare `<hr>`, `<include src=part.emd>`, the `/>` slash form, kwargs). Done here,
+      // at name completion, BEFORE attr scanning, so a bare void tag does not greedily scan to EOF
+      // for a closer that cannot exist. Tag names are ASCII; lowercase to match the canonical
+      // (lowercase) vocabulary names.
       const tagName = String.fromCharCode(...tagNameCodes).toLowerCase()
       openName = String.fromCharCode(...tagNameCodes) // as written, for the decline (#483)
       // A box around it asks what is open in its lines: a tag whose words are kept as written holds every line up to its
       // own closer, as a fence does, and another tag holds a closing line of its name (long-form-container.js, flowOpen).
       tagToken._enscribeName = openName
       tagToken._enscribeKept = keepsWordsAsWritten(openName)
-      if (VOID_ELEMENTS.has(tagName)) return nok(code)
+      if (HOLDS_NOTHING.has(tagName)) return nok(code)
       // A tag that sits in a line of text is never a whole-line block, in any long-form shape (#483,
       // #596): the paragraph takes the line, and the text step reads the tag.
       if (multiLine && inlineTags.has(openName)) return nok(code)

@@ -34,6 +34,7 @@ import { run as runKatexCss } from './katex-css.test.js';
 import { run as runCaseTransformGuard } from './case-transform-guard.test.js';
 import { run as runInterpretPlugin } from './interpret-plugin.test.js';
 import { run as runRegistry } from './lib/registry.test.js';
+import { run as runFirstStands } from './lib/first-stands.test.js';
 import { run as runWalkNormalize } from './lib/walk-normalize.test.js';
 import { run as runAstHelpers } from './lib/ast-helpers.test.js';
 import { run as runConfigSourceEdit } from './lib/config-source-edit.test.js';
@@ -140,6 +141,7 @@ import { run as runSmartTypography } from './smart-typography.test.js';
 import { run as runBrowserMemo } from './browser-memo.test.js';
 import { run as runMasterDocumentBrowser } from './master-document-browser.test.js';
 import { run as runInclude } from './include.test.js';
+import { run as runAuthoringDirectives } from './authoring-directives.test.js';
 import { run as runIncludeLoops } from './include-loops.test.js';
 import { run as runNamesWhereTheyStand } from './names-where-they-stand.test.js';
 import { run as runPartSettings } from './part-settings.test.js';
@@ -158,6 +160,7 @@ import { run as runRenderChapterParity } from './render-chapter-parity.test.js';
 import { run as runPageFromTree } from './page-from-tree.test.js';
 import { run as runPageFilesOnce } from './page-files-once.test.js';
 import { run as runPreviewsAcrossPages } from './previews-across-pages.test.js';
+import { run as runLinksOnTree } from './links-on-tree.test.js';
 import { run_tests as runMarginBookParity } from './margin-book-parity.test.js';
 import { run_tests as runMarginBookConsumption } from './margin-book-consumption.test.js';
 import { run as runSeparatePagesParity } from './separate-pages-parity.test.js';
@@ -270,6 +273,7 @@ const suites = [
   ['lib/shorthand-expansions',     runShorthandExpansions],
   ['spellings',                    runSpellings],      // a row for every second spelling the vocabulary and the gate hold
   ['lib/registry',                 runRegistry],
+  ['lib/first-stands',             runFirstStands],
   ['lib/walk-normalize',           runWalkNormalize],
   ['lib/ast-helpers',              runAstHelpers],
   ['lib/config-source-edit',       runConfigSourceEdit],
@@ -374,6 +378,7 @@ const suites = [
   ['browser-memo',                 runBrowserMemo],
   ['master-document-browser',      runMasterDocumentBrowser],
   ['include',                  runInclude],
+  ['authoring-directives',     runAuthoringDirectives],   // the table of directives: include and a website's footer (#1119)
   ['include-loops',            runIncludeLoops],
   ['names-where-they-stand',   runNamesWhereTheyStand],   // #968, #979, #972: a name is read from the folder of its file
   ['part-settings',            runPartSettings],          // a part's own file keeps its settings (master-document.md, §`<config>`)
@@ -392,6 +397,7 @@ const suites = [
   ['page-from-tree',               runPageFromTree],
   ['page-files-once',              runPageFilesOnce],
   ['previews-across-pages',        runPreviewsAcrossPages],
+  ['links-on-tree',                runLinksOnTree],
   ['margin-book-parity',           runMarginBookParity],
   ['margin-book-consumption',      runMarginBookConsumption],
   ['separate-pages-parity',        runSeparatePagesParity],

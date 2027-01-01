@@ -3,11 +3,11 @@
 
 import assert from 'node:assert';
 import { toHtml } from 'hast-util-to-html';
-import { rewriteCrossPageHrefs, resolvePageSlugLinksInTree, siteLinks } from '../src/master-document/cross-page-links.js';
-import { ENSCRIBE_PAGE_LINK_RESOLVER } from '../src/core/file-data-keys.js';
+import { writePlaceLinksInTree, resolvePageSlugLinksInTree, siteLinks } from '../src/master-document/cross-page-links.js';
+import { ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS } from '../src/core/file-data-keys.js';
 import { VFile } from 'vfile';
 // the package's own re-export — the single home, what every other module imports through.
-import { rewriteCrossPageHrefs as exportedRewrite, resolvePageSlugLinksInTree as exportedResolve } from '../src/interpreter/index.js';
+import { writePlaceLinksInTree as exportedWrite, resolvePageSlugLinksInTree as exportedResolve } from '../src/interpreter/index.js';
 
 // Build hast by hand with the KEBAB `data-page-slug` key the <a> handler sets on the raw toHast node
 // (parse5/fromHtml would camelCase it to `dataPageSlug`, which the render-time walker does NOT read — the
@@ -19,18 +19,21 @@ const slugLink = (slug, children = []) => el('a', { 'data-page-slug': slug }, ch
 export function run() {
   // ── 1-B: ONE rewriter, the predicate/owner/href injected — serves BOTH call sites ─────────────────
   // Single home: the package re-export is the SAME function the module defines (no forked copy).
-  assert.strictEqual(exportedRewrite, rewriteCrossPageHrefs, 'rewriteCrossPageHrefs is re-exported as the one home (no fork)');
+  assert.strictEqual(exportedWrite, writePlaceLinksInTree, 'writePlaceLinksInTree is re-exported as the one home (no fork)');
   assert.strictEqual(exportedResolve, resolvePageSlugLinksInTree, 'resolvePageSlugLinksInTree is re-exported as the one home (no fork)');
+
+  // The page's links to places, written on its tree (design-page-from-its-own-tree-1.md, step 4): `hrefOf` gives each
+  // place's address, null for one that stays.
+  const onTree = (children, hrefOf) => { const tree = { type: 'root', children }; writePlaceLinksInTree(tree, hrefOf); return toHtml(tree); };
+  const link = (href, words, className) => el('a', { href, ...(className ? { className: [className] } : {}) }, [text(words)]);
 
   // WEBSITE / live-SPA mode: every same-document href is a candidate; the owner comes from a slug map.
   {
-    const html = '<a class="xref" href="#fig:x">Fig X</a> <a class="xref" href="#fig:self">self</a> <a href="#fn1">note</a>';
-    const out = rewriteCrossPageHrefs(html, 'page-a', {
-      ownerOf: (a) => ({ 'fig:x': 'page-b' })[a] ?? null,
-      hrefFor: (owner, anchor) => `../${owner}/#${anchor}`,
-    });
-    assert.match(out, /<a class="xref" href="\.\.\/page-b\/#fig:x">Fig X<\/a>/, 'website: a cross-page cross-reference → the depth-relative URL');
-    assert.match(out, /<a class="xref" href="#fig:self">self<\/a>/, 'website: an OWN-page anchor (no owner) stays in-page');
+    const owners = { 'fig:x': 'page-b' };
+    const out = onTree([link('#fig:x', 'Fig X', 'xref'), text(' '), link('#fig:self', 'self', 'xref'), text(' '), link('#fn1', 'note')],
+      (a) => (owners[a] ? `../${owners[a]}/#${a}` : null));
+    assert.match(out, /<a href="\.\.\/page-b\/#fig:x" class="xref">Fig X<\/a>/, 'website: a cross-page cross-reference → the depth-relative URL');
+    assert.match(out, /<a href="#fig:self" class="xref">self<\/a>/, 'website: an OWN-page anchor (no owner) stays in-page');
     assert.match(out, /<a href="#fn1">note<\/a>/, 'website: a non-owned anchor stays in-page');
   }
 
@@ -38,14 +41,12 @@ export function run() {
   // the place (an authored `<a href=#place>`, spec-internal-links.md), mapped to its `.html`. A note's link is no place:
   // its owner is null and it stays in-page, as it did when only `class="xref"` anchors were candidates.
   {
-    const html = '<a href="#fn1">note</a> <a href="#fig:2" class="xref">Fig 2</a> <a href="#fig:here" class="xref">here</a> <a href="#row-2">row</a>';
     const registry = new Map([['fig:2', { chapter: 'ch2' }], ['fig:here', { chapter: 'ch1' }]]);
     const places = new Map([['ch2', new Set(['row-2'])]]);
     const idToUrl = new Map([['ch2', 'ch2.html']]);
-    const out = rewriteCrossPageHrefs(html, 'ch1', {
-      ownerOf: (a) => registry.get(a)?.chapter ?? [...places].find(([, held]) => held.has(a))?.[0] ?? null,
-      hrefFor: (owner, anchor) => { const u = idToUrl.get(owner); return u ? `${u}#${anchor}` : null; },
-    });
+    const ownerOf = (a) => registry.get(a)?.chapter ?? [...places].find(([, held]) => held.has(a))?.[0] ?? null;
+    const out = onTree([link('#fn1', 'note'), text(' '), link('#fig:2', 'Fig 2', 'xref'), text(' '), link('#fig:here', 'here', 'xref'), text(' '), link('#row-2', 'row')],
+      (a) => { const owner = ownerOf(a); const u = owner && owner !== 'ch1' ? idToUrl.get(owner) : null; return u ? `${u}#${a}` : null; });
     assert.match(out, /<a href="ch2.html#fig:2" class="xref">Fig 2<\/a>/, 'book: a cross-chapter cross-reference → the chapter page');
     assert.match(out, /<a href="ch2.html#row-2">row<\/a>/, 'book: a link to a place in another chapter → the chapter page');
     assert.match(out, /<a href="#fn1">note<\/a>/, 'book: a note\'s link (no place, no owner) stays in-page');
@@ -126,9 +127,13 @@ export function run() {
     assert.deepStrictEqual(file.messages.map((m) => [m.reason, `${m.source}:${m.ruleId}`, m.line]), [['the link to the page `nowhere` goes nowhere: no page of the site has that name', 'link:no-page', 3]],
       'the run says the sentence once, with its kind, at the link\'s line');
     // The address of another page's place: its route.
-    const html = links.finish('<a class="xref" href="#fig:b">1</a>', 'a');
-    assert.strictEqual(html, '<a class="xref" href="?page=b#fig:b">1</a>', 'a place on another page: its route');
+    const hrefOf = links.data('a')[ENSCRIBE_PLACE_LINKS](new VFile());
+    assert.strictEqual(onTree([link('#fig:b', '1', 'xref')], hrefOf), '<a href="?page=b#fig:b" class="xref">1</a>', 'a place on another page: its route');
+    // A surface that writes its own address (a built site, siteLinks `write`) writes it for a link by name and for a place.
+    const built = links.data('a', (to) => `../${to.slug}/${to.place != null ? `#${to.place}` : ''}`);
+    assert.deepStrictEqual(built[ENSCRIBE_PAGE_LINK_RESOLVER]('c', { empty: false }), { href: '../c/', label: undefined }, 'a link by name, at the address the surface writes');
+    assert.equal(onTree([link('#fig:b', '1', 'xref')], built[ENSCRIBE_PLACE_LINKS](new VFile())), '<a href="../b/#fig:b" class="xref">1</a>', 'a place on another page, at the address the surface writes');
   }
 
-  console.log('PASS: cross-page-links — ONE rewriteCrossPageHrefs serves website + book (1-B); render-time in-tree <a {slug}> resolve/auto-label/nested/degrade, no re-parse (1-G/2-C/#318); one link layer for every surface, and its sentences');
+  console.log('PASS: cross-page-links — ONE writePlaceLinksInTree serves website + book, on the tree (1-B, step 4); render-time in-tree <a {slug}> resolve/auto-label/nested/degrade, no re-parse (1-G/2-C/#318); one link layer for every surface, and its sentences');
 }

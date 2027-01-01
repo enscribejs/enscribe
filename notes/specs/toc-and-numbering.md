@@ -261,7 +261,8 @@ the live one share that pass.
 
 ## Deferred (named, not in this spec)
 
-- Per-page override layering of book-wide settings.
+- Per-page override layering of book-wide settings ("not now", 31 December; meanwhile a `<config>` in a
+  part's own file is printed as typed, with a run warning: `principles.md`, principle 9).
 - The explicit `<toc>` placement marker.
 - Book navigation (chapter rail, prev/next, cover, back-to-top) — its own spec.
 

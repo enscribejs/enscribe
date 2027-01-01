@@ -1466,18 +1466,15 @@ found, and stores `{ node, entry }` pairs in `file.data.enscribeNotesPending`.
 so that any cross-references/cites inside note bodies are resolved before placement. Actual
 marker splicing and note-list injection are done by `enscribeNotePlacement` (step 11).
 
-**Placement modes:** Each note's place is its `position` kwarg. `placement` is another name for it, and `side`
-another word for `margin`: the gate, and the reader of a document written in HTML, write each in the one form
-(`lib/note-place.js`; cause 6 of review 4), so this step reads `position` alone. Where both names are given with two
-places, `placement` is followed, and the gate says so (`note:two-places`); a word that names no place sets nothing, and
-the note goes where the document's notes go (`note-position`: at the end, or in the margin); the gate says so, by the
-name written: "`<note position=top>`: `top` is not a place of a note (end, foot, margin), so it sets nothing: the note
-goes where the document's notes go." (`note:invalid-placement`; reply 39-121). The place is read here and stored in
-`entry.data.placement` for use by `enscribeNotePlacement`.
-
-A note's place is spelled `position`, and the margin is spelled `margin` (Ariel, 31 December: `position`, not
-`placement`; `margin`, not `side`; reply 36-9; `principles.md`, principle 10). *Not yet:* `placement` and `side` are
-accepted as above, and where a note gives both names, `placement` is followed.
+**Placement modes:** Each note's place is its `position` kwarg, and the margin is spelled `margin` (Ariel, 31 December:
+`position`, not `placement`; `margin`, not `side`; reply 36-9; `principles.md`, principle 10). `placement` and `side`
+are retired: the gate reads them as `position` and `margin` until 0.7.0, with a run warning, for a document written in
+HTML too (`lib/retired-spellings.js`; `packages/ehtml/SPEC.md`, "A spelling that is retired"), so this step reads `position` alone. Where both names are given
+with two places, the first written stands, and the gate says so (`normalize-to-canonical:given-twice`); a word that names
+no place sets nothing, and the note goes where the document's notes go (`note-position`: at the end, or in the margin);
+the gate says so: "`<note position=top>`: `top` is not a place of a note (end, foot, margin), so it sets nothing: the
+note goes where the document's notes go." (`note:invalid-placement`, `lib/note-place.js`; reply 39-121). The place is
+read here and stored in `entry.data.placement` for use by `enscribeNotePlacement`.
 
 Valid values:
 
@@ -1733,9 +1730,9 @@ elements have `computedNumber` set and their colon-ids are in the id index.
 **Target id extraction:**
 
 - `node.atRefs[0]` (`<xref @eqn:newton>`). What a cross-reference points to is written with `@` only (Ariel, 31
-  December: "@ form only"; reply 36-9; `principles.md`, principle 10). *Not yet:* the gate writes the legacy `<xref
-  target=eqn:newton>` as it; where both are given with two places, the `@id` is followed and the gate says so
-  (`normalize-to-canonical:xref-two-targets`).
+  December: "@ form only"; reply 36-9; `principles.md`, principle 10). `<xref target=eqn:newton>` is retired: the
+  gate reads it as `@eqn:newton` until 0.7.0, with a run warning (`packages/ehtml/SPEC.md`, "A spelling that is retired"); where both are
+  given with two places, the `@id` is followed and the gate says so (`normalize-to-canonical:given-twice`).
 - None → `__xref-error` with `targetId: '(none)'` and a `file.message()` warning.
 
 **Resolution:** Calls `registry.findByLabel(targetId)`. Only colon-ids (ids
@@ -1915,7 +1912,7 @@ until we implement paged output. Then notes can be collected at the bottom of a 
 - **The one list.** A single `__note-list` is prepended (`unshift`) to `article-back.content`. If no
   `<article-back>` exists, one is created. When the list holds notes of more than one place, the class
   on `<note-list>` falls back to `notes` (neutral).
-- **A note the author places `foot`** (`position=foot`, or its other name `placement=foot`) is the one
+- **A note the author places `foot`** (`position=foot`) is the one
   input that gives a list elsewhere. It is listed at the end of the top-level section it stands in,
   whether a `#` heading or a `<section>` tag made the section; a note in a deeper section joins the list
   of its top-level section. It keeps that list until Enscribe makes paged output (Ariel, 31 December,
@@ -1997,11 +1994,10 @@ the list names where its works come from, and no position decides it:
 - **`library`**: every work of every library, the cited ones first, as Pandoc's `nocite: "@*"` and LaTeX's
   `\nocite{*}`; the list carries `data-bibliography-type="full"` on the page. What a list holds is spelled
   `references-from` only (Ariel, 31 December: `references-from`, not `type=full`; reply 36-9; `principles.md`,
-  principle 10). *Not yet:* `type=full`, its older spelling, is accepted, and the gate writes it as
-  `references-from=library`; `type=cited-only` is written as the
-  default; `type=hybrid` is gone. Any other word of the older spelling (`type=hybrid`) gives every work cited, and
-  the run says so (`bibliography:unknown-type`): "type=hybrid is not a kind of list Enscribe has, so the list holds
-  every work cited. To list every work of the libraries, write references-from=library."
+  principle 10). `type=full` and `type=cited-only`, its older spellings, are retired: the gate reads them as
+  `references-from=library` and `references-from=anywhere` until 0.7.0, with a run warning
+  (`packages/ehtml/SPEC.md`, "A spelling that is retired"). Any other `type=` (`type=hybrid`, gone) is a setting
+  `<bibliography>` does not take: the run says so, as for any tag, and the list holds every work cited.
 - **An id that names nothing, or names something else** (a figure, a table): the run says so once, naming it
   (`bibliography:unknown-place`): "references-from=@fig:map names a figure, not a section, a chapter, a part or a
   library, so the list shows no work.", or "references-from=@sec:nowhere names nothing in this document, so the list

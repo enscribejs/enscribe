@@ -48,7 +48,7 @@
   status: ruled-one
   keep: 'position='
   ruling: 'Ariel, 31 December (reply 36-9).'
-  where: 'packages/enscribe/src/interpreter/lib/note-place.js, notePlaceInOneForm'
+  found: ['retired:note.placement=']
 
 - thing: a note in the margin
   spellings: ['position=margin', 'position=side']
@@ -56,7 +56,7 @@
   status: ruled-one
   keep: 'margin'
   ruling: 'Ariel, 31 December (reply 36-9).'
-  where: 'packages/enscribe/src/interpreter/lib/note-place.js, notePlaceInOneForm'
+  found: ['retired:note.position=side']
 
 - thing: a list of every work of the libraries
   spellings: ['references-from=library', 'type=full']
@@ -64,7 +64,7 @@
   status: ruled-one
   keep: 'references-from=library'
   ruling: 'Ariel, 31 December (reply 36-9).'
-  where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the rule for a <bibliography> with type='
+  found: ['retired:bibliography.type=full', 'retired:bibliography.type=cited-only']
 
 - thing: a date written as year, month and day
   spellings: ['format=ymd', 'format=iso']
@@ -72,7 +72,7 @@
   status: ruled-one
   keep: 'ymd'
   ruling: 'Ariel, 31 December: "ymd. It''s explicit." (reply 36-9).'
-  where: 'packages/ehtml/elements/date.md and publication-date.md, the values of format (no code reads the word)'
+  found: ['retired:date.format=iso', 'retired:publication-date.format=iso']
 
 - thing: what a cross-reference points to
   spellings: ['<xref @sec:a>', '<xref target=sec:a>']
@@ -80,7 +80,7 @@
   status: ruled-one
   keep: '@'
   ruling: 'Ariel, 31 December: "@ form only" (reply 36-9).'
-  where: 'packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js, the rule for an <xref> with target='
+  found: ['retired:xref.target=']
 
 - thing: a document's title
   spellings: ['<title | …> in <meta>', '<meta title="…">']

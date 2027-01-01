@@ -476,7 +476,7 @@ export function run_tests() {
   const captionOf = (html) => /<caption>([\s\S]*?)<\/caption>/.exec(html)?.[1]?.replace(/\s+/g, ' ').trim() ?? null;
   const reasons = (messages) => messages.map((m) => String(m.reason)).join(' | ');
   check('review', 'a note in a caption carried beside a table is listed with its section\'s notes, as a figure\'s is', () => {
-    const { html } = render('# One\n\n<table csv #tab:a caption="Data<note placement=foot | the table note>" |\na,b\n1,2\n>\n\n# Two\n\nText.\n');
+    const { html } = render('# One\n\n<table csv #tab:a caption="Data<note position=foot | the table note>" |\na,b\n1,2\n>\n\n# Two\n\nText.\n');
     const one = html.slice(html.indexOf('id="sec:one"'), html.indexOf('id="sec:two"'));
     assert.match(one, /<note-list[\s\S]*the table note/, one);
   });

@@ -149,8 +149,8 @@ export function run() {
     console.log('PASS: xref-resolution: cross-reference with no target id → __xref-error');
   }
 
-  // --- the target is the `@id` alone: the gate writes `<xref target=eqn:newton>` as `@eqn:newton`, and says which of
-  //     two it follows (normalize-to-canonical.test.js, "A setting in one form below the gate") ---
+  // --- the target is the `@id` alone: the gate reads the retired `<xref target=eqn:newton>` as `@eqn:newton`, and says
+  //     which of two it follows (lib/retired-spellings.test.js) ---
 
   // --- cross-reference inside a section content is found ---
   {

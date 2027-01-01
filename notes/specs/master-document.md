@@ -876,12 +876,17 @@ Whitespace-separated keyword arguments; never renders. Holds the document's sett
   `__shown-as-typed`, `assemble.js`), and the run warning `assembly:config-in-a-part` says at its line that settings
   go in the main file. None of its settings is read. The same holds for a file an `<include>` of a part's own file
   brings in.
-- A setting written twice: the first stands (Ariel, 31 December 2026, 16:35: "Where only one is allowed, the first
-  one stands. A later one is not used, and the author is told." — "Yes. That's the new rule."). Across the `<config>`
-  tags of the main file and the files it brings in, in reading order, the first setting of a name holds; a later one
-  is not used, and the run warning `config:set-twice` says so at its tag, naming the setting and the value that stands.
-  A value that is no setting (a word the setting does not take, a retired word) sets nothing, and unsets nothing.
-  *Not yet:* inside one tag, the parse keeps the last of a setting written twice (`<config +toc -toc />`).
+- One `<config>` in a file, and the first setting stands (Ariel, 31 December 2026, 16:35: "Where only one is allowed,
+  the first one stands. A later one is not used, and the author is told." — "Yes. That's the new rule."; the list of
+  tags allowed once, 21:15, "YEs"). For the author, in one sentence: **a file holds one `<config>`, and a setting keeps
+  the first value it is given.** So a second `<config>` in a file is shown as typed, and none of its settings is used,
+  with the reader's run warning (`shorthand-syntax.md`, "What each place reads"; `shape-tokens.md`, "How many a place
+  holds"); a page written in a website's menu is a place of its own, and holds its own. A setting written twice in
+  one `<config>` keeps the first, and the gate says so (`shorthand-syntax.md`, "Attribute forms"). A file brought in
+  with `<include>` is read on its own, so its `<config>` is its own tag: a setting it gives again, after the main
+  file's, is not used, and the run warning `config:set-twice` says so at its tag, naming the setting and the value
+  that stands. A value that is no setting (a word the setting does not take, a retired word) sets nothing, and unsets
+  nothing.
 - The nearer place still wins across places: a tag's own setting over its document's (a note's `position`,
   `numbered`); a page of a website over the website's main file; the command line over the files.
 

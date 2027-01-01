@@ -18,7 +18,7 @@ import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
 import { content as paragraph } from 'micromark-core-commonmark'
 import { HOLDS_NOTHING } from '../core/tag-forms.js'
 import { keepsWordsAsWritten } from '../core/dsl-registry.js'
-import { declined, MARKDOWN_QUOTATION, MARKDOWN_ITEM, LINE_OF_TEXT, notReadWords, noOpenerWords } from './reader-states.js'
+import { declined, onceIn, readsAs, MARKDOWN_QUOTATION, MARKDOWN_ITEM, LINE_OF_TEXT, notReadWords, noOpenerWords } from './reader-states.js'
 import { quotedValue } from './quoted-value.js'
 import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
 import { longestSign } from '../core/tagname-sigil-map.js'
@@ -119,23 +119,31 @@ const WATCHED = new Set(['codeFenced', 'codeIndented', 'htmlFlow', 'content', 'e
  * the line that does not go on in it, so the marks of the line say it, not its end.
  */
 function holdersOnLine(self, reading, before, document = documentOf(self.parser)) {
+  return heldOnLine(self, reading, before, document).map((held) => held.name)
+}
+
+/**
+ * The holders of the line being read, as holdersOnLine gives them, each with where it begins (`at`: a long form's
+ * opener, an item's marker, a Markdown container's mark on this line; null for the holders of this reading itself).
+ */
+function heldOnLine(self, reading, before, document = documentOf(self.parser)) {
   const line = self.now().line
   const found = []
   for (const box of containersOf(self.parser)) {
-    if (box.at < before && !box.endedBefore(line) && (box.line === line || box.lines.has(line))) found.push({ at: box.lineAt.get(line) ?? box.at, name: box.name })
+    if (box.at < before && !box.endedBefore(line) && (box.line === line || box.lines.has(line))) found.push({ order: box.lineAt.get(line) ?? box.at, at: box.at, name: box.name })
   }
-  for (const item of itemsOf(self.parser)) if (item.at < before && item.end === null) found.push({ at: item.at, name: 'li' })
+  for (const item of itemsOf(self.parser)) if (item.at < before && item.end === null) found.push({ order: item.at, at: item.at, name: 'li' })
   if (document) {
     for (let index = document.events.length - 1; index >= 0; index--) {
       const [kind, token] = document.events[index]
       if (token.start.line < line) break
       if (kind !== 'enter' || token.start.offset >= before) continue
-      if (token.type === 'blockQuotePrefix') found.push({ at: token.start.offset, name: MARKDOWN_QUOTATION })
-      else if (token.type === 'listItemPrefix' || token.type === 'listItemIndent') found.push({ at: token.start.offset, name: MARKDOWN_ITEM })
+      if (token.type === 'blockQuotePrefix') found.push({ order: token.start.offset, at: token.start.offset, name: MARKDOWN_QUOTATION })
+      else if (token.type === 'listItemPrefix' || token.type === 'listItemIndent') found.push({ order: token.start.offset, at: token.start.offset, name: MARKDOWN_ITEM })
     }
   }
-  found.sort((a, b) => a.at - b.at)
-  return [...reading.holders, ...found.map((f) => f.name)]
+  found.sort((a, b) => a.order - b.order)
+  return [...reading.holders.map((name) => ({ name, at: null })), ...found.map(({ name, at }) => ({ name, at }))]
 }
 
 /** The spans of this parse's containers, each with the one around it, sorted by where they start (built once, at need). */
@@ -163,6 +171,11 @@ function spansOf(parser) {
 
 /** The holders of a place in a line's words, read once the whole file is read: the spans that hold it, outermost first. */
 function holdersAt(self, reading, offset) {
+  return heldAt(self, reading, offset).map((held) => held.name)
+}
+
+/** The holders of a place in a line's words, as holdersAt gives them, each with where it begins (as heldOnLine). */
+function heldAt(self, reading, offset) {
   const spans = spansOf(self.parser)
   let low = 0
   let high = spans.length - 1
@@ -172,8 +185,67 @@ function holdersAt(self, reading, offset) {
     if (spans[middle].start < offset) { found = middle; low = middle + 1 } else high = middle - 1
   }
   const chain = []
-  for (let span = found >= 0 ? spans[found] : null; span; span = span.parent) if (span.end > offset) chain.unshift(span.name)
-  return [...reading.holders, ...chain]
+  for (let span = found >= 0 ? spans[found] : null; span; span = span.parent) if (span.end > offset) chain.unshift({ name: span.name, at: span.start })
+  return [...reading.holders.map((name) => ({ name, at: null })), ...chain]
+}
+
+// ── A tag allowed once ────────────────────────────────────────────────────────────────────────
+
+/** Where the first of each tag allowed once stands, by its place (one map per parse): place and tag → its offset. */
+const firstsOf = (parser) => (parser._enscribeFirsts ??= new Map())
+/** The tags allowed once that the flow found again and made a line of words (one map per parse): offset → why. The
+ *  reading of that line's words says the flow's reason, not the line's. */
+const secondsOf = (parser) => (parser._enscribeSeconds ??= new Map())
+/** Where each part of a document begins, at its top (one map per parse): the document's place → `{ at, entry }`, in order:
+ *  each page of a holder whose words are pages, else each part of the outline (noteRegion). */
+const partsOf = (parser) => (parser._enscribeParts ??= new Map())
+
+/**
+ * Why a tag allowed once is not read where it stands, or null (shorthand-syntax.md, "What each place reads", "A tag
+ * allowed once"): its place has read another of its name first, at another offset. The first is recorded when it is
+ * asked of, by its offset, so a construct tried twice at one place (micromark checks a construct, then attempts it)
+ * gets one answer. Asked only of a tag its place reads (`declined` says no).
+ */
+function secondInPlace(self, places, tag, at, held) {
+  const entry = places?.entry(tag)
+  if (!entry || !places.once(entry)) return null
+  const place = onceIn(places, held)
+  const part = place.top ? partAt(self.parser, places, place, entry, at) : null
+  const key = `${place.key}${part ? ` from ${part.at}` : ''}\u0000${entry}`
+  const firsts = firstsOf(self.parser)
+  const first = firsts.get(key)
+  if (first === undefined) { firsts.set(key, at); return null }
+  if (first === at) return null
+  // In a page of a menu the page is named; in a part of the outline, the part (`in this <chapter>`).
+  return { reason: 'second', holder: part && !place.pages ? part.name : place.holder, pages: place.pages, part: Boolean(part && !place.pages), tag: entry }
+}
+
+/**
+ * The part of a document that a tag allowed once at `at` stands in (`{ at, entry, name }`), or null for the document itself: the last
+ * page before it, where the document's words are pages; else the last part of the outline before it that names the tag
+ * (a chapter's own `<meta>` is the chapter's; a second `<config>`, which no part names, is the file's).
+ */
+function partAt(parser, places, place, entry, at) {
+  let begins = null
+  for (const part of partsOf(parser).get(place.key) ?? []) if (part.at < at && (place.pages || places.names(part.entry).has(entry))) begins = part
+  return begins
+}
+
+/**
+ * A tag its place reads, at the top of a document: where the document's words are pages (website.md, "One reading of a
+ * page"), a part the holder names (an item, a group) begins a page there; elsewhere a part of the outline (a section, a
+ * book's part, a glossary; a heading is a section) begins a part of the document (shape-tokens.md, "How many a place
+ * holds").
+ */
+function noteRegion(self, places, tag, at, held) {
+  // With no facts of the vocabulary, every tag is recognized and none is allowed once (declined, secondInPlace).
+  if (!places) return
+  const place = onceIn(places, held)
+  const entry = places.entry(tag)
+  if (!place.top || !entry) return
+  if (!(place.pages ? places.names(places.entry(readsAs(place.holder))).has(entry) : places.divides(entry))) return
+  const parts = partsOf(self.parser).get(place.key) ?? []
+  if (!parts.some((part) => part.at === at)) { parts.push({ at, entry, name: tag }); parts.sort((a, b) => a.at - b.at); partsOf(self.parser).set(place.key, parts) }
 }
 
 // ── The container ─────────────────────────────────────────────────────────────────────────────
@@ -224,7 +296,9 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
       const tagName = written.toLowerCase()
       if (HOLDS_NOTHING.has(tagName) || inlineTags.has(written) || keepsWordsAsWritten(written)) return nok(code)
       // The start is read by the document reader itself, which may not be recorded yet on the file's first line.
-      if (declined(places, written, holdersOnLine(self, reading, at, self))) return nok(code)
+      const held = heldOnLine(self, reading, at, self)
+      if (declined(places, written, held.map((h) => h.name)) || secondInPlace(self, places, written, at, held)) return nok(code)
+      noteRegion(self, places, written, at, held)
       return settings(code)
     }
     function settings(code) {
@@ -655,9 +729,13 @@ const inALine = (holders) => (holders[holders.length - 1] === LINE_OF_TEXT ? hol
 function whyTyped(self, reading, places, written, closer, offset, onLine, inLine = false) {
   if (!places?.entry(written)) return null
   if (closer) return { closer: true }
-  const holders = onLine ? holdersOnLine(self, reading, offset) : holdersAt(self, reading, offset)
+  // A tag allowed once that the flow found again at block position is words for that reason (typed flow, below).
+  const second = secondsOf(self.parser).get(offset)
+  if (second) return { ...second, closer: false }
+  const held = onLine ? heldOnLine(self, reading, offset) : heldAt(self, reading, offset)
+  const holders = held.map((h) => h.name)
   // A tag read in a line's words stands in a line of text (reader-states.js, LINE_OF_TEXT).
-  const why = declined(places, written, inLine ? inALine(holders) : holders)
+  const why = declined(places, written, inLine ? inALine(holders) : holders) ?? secondInPlace(self, places, written, offset, held)
   return why ? { ...why, closer: false } : null
 }
 
@@ -898,14 +976,29 @@ export function makeTypedTagFlow({ places, reading }) {
       return effects.check({ tokenize: tokenizeTagAhead, partial: true }, typed, nok)(code)
     }
     function heading(code) {
-      if (!declined(places, 'section', holdersOnLine(self, reading, at))) return nok(code)
+      const held = heldOnLine(self, reading, at)
+      if (!declined(places, 'section', held.map((h) => h.name))) {
+        // A heading is a section: at the top of a document it begins a part of it (noteRegion).
+        noteRegion(self, places, 'section', at, held)
+        return nok(code)
+      }
       return effects.attempt(paragraph, ok, nok)(code)
     }
     function typed(code) {
       if (sign) return heading(code)
       const written = String.fromCharCode(...name)
       if (!places.entry(written)) return nok(code)
-      if (!closer && !declined(places, written, holdersOnLine(self, reading, at))) return nok(code)
+      if (!closer) {
+        const held = heldOnLine(self, reading, at)
+        if (!declined(places, written, held.map((h) => h.name))) {
+          const second = secondInPlace(self, places, written, at, held)
+          if (!second) {
+            noteRegion(self, places, written, at, held)
+            return nok(code)
+          }
+          secondsOf(self.parser).set(at, second)
+        }
+      }
       // A line that would go on in a paragraph stays words of it, unless Markdown's HTML block would end the paragraph
       // there (an HTML block's name, as `</aside>`): then the typed tag begins a paragraph of its own instead.
       if (self.interrupt) {

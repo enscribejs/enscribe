@@ -19,19 +19,19 @@ export function run() {
     }
     console.log('PASS: config-source-edit — a setting goes in before a "/ >" closer, as before "/>"');
   }
-  // Two <config> carry one setting: the one that stands is the first whose value is a setting (master-document.md,
-  // §<config>), so the gear writes there, and the page shows what it writes; Default takes the setting out of both.
+  // A file holds one <config> (master-document.md, §<config>): a second is shown as typed, words and not a tag, so the
+  // gear writes into the first and leaves the typed one as the author wrote it; Default takes the setting out of the first.
   {
     const two = '<meta type=article>\n<title|T>\n</meta>\n\n<config theme=tufte />\n\n<config theme=modern />\n\n# H\n';
-    assert.equal(editConfigKwarg(proc, two, 'theme', 'compact'), two.replace('theme=tufte', 'theme=compact'), 'into the first, which stands');
+    assert.equal(editConfigKwarg(proc, two, 'theme', 'compact'), two.replace('theme=tufte', 'theme=compact'), 'into the first, the one <config>');
     const badFirst = '<meta type=article>\n<title|T>\n</meta>\n\n<config theme=sepia />\n\n<config theme=modern />\n\n# H\n';
-    assert.equal(editConfigKwarg(proc, badFirst, 'theme', 'compact'), badFirst.replace('theme=modern', 'theme=compact'),
-      'a value that is no setting does not stand: into the one that does');
+    assert.equal(editConfigKwarg(proc, badFirst, 'theme', 'compact'), badFirst.replace('theme=sepia', 'theme=compact'),
+      'a value that is no setting: the gear writes into the one <config>, over it');
     const none = editConfigKwarg(proc, two, 'theme', null);
-    assert.ok(!/theme=/.test(none), `Default takes it out of every <config>: ${JSON.stringify(none)}`);
+    assert.equal(none, two.replace('<config theme=tufte />', '<config />'), `Default takes it out of the one <config>: ${JSON.stringify(none)}`);
     const signs = '<meta type=article>\n<title|T>\n</meta>\n\n<config +toc />\n\n<config -toc />\n\n# H\n';
     assert.equal(editConfigKwarg(proc, signs, 'toc', 'false'), signs.replace('<config +toc />', '<config -toc />'), 'a switch, with its sign, into the first');
-    console.log('PASS: config-source-edit — two <config> carry a setting: the gear writes the one that stands; Default takes out both');
+    console.log('PASS: config-source-edit — a second <config> is shown as typed: the gear writes the one <config>, and leaves the typed one');
   }
   // set a kwarg the config does not yet carry → inserted INTO the existing <config> (not a new one).
   {

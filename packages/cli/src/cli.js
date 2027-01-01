@@ -574,6 +574,9 @@ function checkStandaloneFlags(opts) {
 // stay per-command: their defaults differ by command, unlike these presentation flags.)
 function applyPresentationFlags(pipeOpts, opts) {
   if (opts.settings?.size) pipeOpts.settings = opts.settings;
+  // A fragment is written into another page: a book there is one scroll with its lists, as the library's render gives it
+  // (the pipeline's option `intoAnotherPage`; book-navigation.md, "A book in another page").
+  if (opts.fragment) pipeOpts.intoAnotherPage = true;
   return pipeOpts;
 }
 

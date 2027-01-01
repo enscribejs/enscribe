@@ -14,7 +14,9 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { browserToUse, openBrowser } from './delivery-browser.mjs';
+import { render } from '../../enscribe/src/interpreter/browser.js';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'enscribe.js');
 const BOOK = (config) => '<meta type=book>\n<title | Field book>\n</meta>\n\n'
@@ -52,6 +54,31 @@ export async function run_tests() {
         { encoding: 'utf8', cwd: dir });
       assert.equal(r.status, 0, r.stderr);
     }
+    // A page holds nothing its settings say it does not show (reply 39-127): a book set to one scroll has no arrows
+    // written, nor their stylesheet; a paged book has both.
+    const body = (name) => { const html = readFileSync(join(dir, `${name}.html`), 'utf8'); return html.slice(html.indexOf('<body')); };
+    const arrowsIn = (html) => (html.match(/<nav class="enscribe-chapter-arrows"/g) ?? []).length;
+    assert.equal(arrowsIn(body('book')), 3, 'a paged book writes each chapter\'s arrows');
+    assert.equal(arrowsIn(body('scroll')), 0, 'a book set to one scroll writes no arrows');
+    // The arrows' stylesheet (page-parts/chapter-arrows.css) is the one that draws an arrow's chevron.
+    const ARROWS_CSS = '.enscribe-chapter-arrow-glyph {';
+    assert.ok(readFileSync(join(dir, 'book.html'), 'utf8').includes(ARROWS_CSS), 'a paged book carries the arrows\' stylesheet');
+    assert.ok(!readFileSync(join(dir, 'scroll.html'), 'utf8').includes(ARROWS_CSS), 'a book set to one scroll does not');
+    // A book in another page (book-navigation.md, "A book in another page"; reply 39-127): written by the library's
+    // render or with --fragment, it is one scroll with its lists, with no paging script and no arrows.
+    const PAGING = 'enscribe-chapter-showall';   // the paging script's "Show whole book", which no other part names
+    const paged = readFileSync(join(dir, 'book.html'), 'utf8');
+    assert.ok(paged.includes(PAGING), 'a book built as one file carries the paging script');
+    const library = render(BOOK(''));
+    assert.ok(library.includes('enscribe-chapter-rail'), 'the library\'s render writes the book\'s lists');
+    assert.ok(!library.includes(PAGING) && arrowsIn(library) === 0, 'and no paging script and no arrows');
+    const frag = spawnSync(process.execPath, [CLI, 'render', 'book.emd', '--fragment'], { encoding: 'utf8', cwd: dir });
+    assert.equal(frag.status, 0, frag.stderr);
+    assert.ok(frag.stdout.includes('enscribe-chapter-rail') && !frag.stdout.includes(PAGING) && arrowsIn(frag.stdout) === 0,
+      '--fragment writes the lists, with no paging script and no arrows');
+    const asked = spawnSync(process.execPath, [CLI, 'render', 'book.emd', '--fragment', '--one-chapter-at-a-time=true'], { encoding: 'utf8', cwd: dir });
+    assert.match(asked.stderr, /`one-chapter-at-a-time` is not used: this document is written into another page/, `asking for paging in a fragment is said: ${asked.stderr}`);
+    assert.ok(!asked.stdout.includes(PAGING), 'and not done');
     const use = await browserToUse();
     if (!use) {
       console.log('SKIP: chapter-nav-bar in a real browser — no browser to run in (#874).');

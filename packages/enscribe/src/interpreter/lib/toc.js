@@ -520,14 +520,15 @@ export function chapterNavArrows(parts, i, chapterHref = (p) => `#${p.id}`) {
 /** Append a static prev/next chapter bar to the foot of each book-part, computed
  *  from chapter order (the one-scroll reading aid that replaces the old paging
  *  nav's runtime bar). Static markup → byte-identical static≡live. */
-function appendChapterNav(parts) {
+function appendChapterNav(parts, { paged }) {
   parts.forEach((p, i) => {
     const bar = chapterNavBar(parts, i);
     if (!bar) return;
     // Each part's arrows to the parts before and after it, drawn by the code that draws them on a book's pages
     // (chapterNavArrows, from the same targets as the bar): the part shown one at a time keeps them (book-navigation.md,
-    // "A book built as one file"; reply 39-123).
-    const arrows = chapterNavArrows(parts, i);
+    // "A book built as one file"; reply 39-123). A book read as one scroll has none: a page holds nothing its settings
+    // say it does not show (reply 39-127).
+    const arrows = paged ? chapterNavArrows(parts, i) : null;
     // A part's bar ends its own text, before the first chapter it holds (#684).
     const kids = p.el.children ?? [];
     const first = kids.findIndex((c) => c.type === 'element' && c.tagName === 'book-part');
@@ -545,7 +546,7 @@ function applyBookToc(hast, docIdx, bookEl, bookNav = {}) {
   // shapes do (resolveBookNavConfig, threaded from injectToc). Defaults match resolveBookNavConfig so a
   // book with no <config> is byte-identical to before (chapter rail on, depth 1, prev/next on,
   // on-this-page on).
-  const { chapterNav = true, chapterNavDepth = 1, pageNavigation = true, onThisPage: onThisPageEnabled = true } = bookNav ?? {};
+  const { chapterNav = true, chapterNavDepth = 1, pageNavigation = true, oneChapterAtATime = true, onThisPage: onThisPageEnabled = true } = bookNav ?? {};
 
   // #459 part 2: the combined expanding nav absorbs BOTH the chapter rail and the on-this-page rail
   // into one panel. On this single scroll there is no per-page "current" chapter, so the FIRST chapter
@@ -566,8 +567,8 @@ function applyBookToc(hast, docIdx, bookEl, bookNav = {}) {
     onThisPage = onThisPageEnabled ? buildOnThisPage(parts) : null;
   }
   // page-navigation (#221): the foot prev/next chapter bar (in-page anchors on a single scroll) —
-  // appended only when on.
-  if (pageNavigation) appendChapterNav(parts);
+  // appended only when on; the arrows with it only where the book shows one chapter at a time.
+  if (pageNavigation) appendChapterNav(parts, { paged: oneChapterAtATime });
 
   // Every page of a book is the page's layout (notes/specs/page-columns.md; book-navigation.md, "The columns"), built
   // here as composeBookBody builds it for the other three surfaces (resolveBookPlacement and bookListSides are the ONE

@@ -587,6 +587,10 @@ function refuseOwnParser(processor) {
  *   'tufte', 'note-position': 'margin', 'strict-mode': 'sigil' }`), which win over every file for this run, as the command
  *   line's `--name=value` does (master-document.md, "The command line's settings"). Read by readRunSettings; what it finds
  *   wrong is said on the run's file.
+ * @param {boolean} [options.intoAnotherPage=false] The run's document is written into a page another program owns: the
+ *   library's `render` and the functions that write into an element, and the command's `--fragment`. A book there is one
+ *   scroll with its lists (book-navigation.md, "A book in another page"): the run's settings say
+ *   `one-chapter-at-a-time=false` (enscribeRunSettings).
  * @param {boolean} [options.smartTypography=true] Smart typography (#54): curly quotes, en/em dashes, and ellipses in prose display output. A display-projection on the HTML side only — never the canonical AST / `.emd` / JATS. `false` disables it.
  */
 /**
@@ -594,13 +598,18 @@ function refuseOwnParser(processor) {
  * `settings`, read once by readRunSettings, set before any step reads a setting. What the reading of them finds wrong is
  * said on each run's file. The reading and the rendering each begin with it, since a document written in HTML runs the
  * rendering alone; a file that has them keeps them.
- * @param {object} [options] - enscribeInterpreter's; it reads `settings`
+ * @param {object} [options] - enscribeInterpreter's; it reads `settings` and `intoAnotherPage`
  */
 function enscribeRunSettings(options = {}) {
-  if (options.settings == null) return undefined;
+  if (options.settings == null && !options.intoAnotherPage) return undefined;
   const said = [];
+  const say = (words) => said.push(words);
+  const read = () => {
+    const given = readRunSettings(options.settings, say);
+    return options.intoAnotherPage ? inAnotherPage(given, say) : given;
+  };
   // Read once for the pipeline: the rendering's step takes what the reading's read.
-  const settings = this.data(ENSCRIBE_RUN_SETTINGS) ?? readRunSettings(options.settings, (words) => said.push(words));
+  const settings = this.data(ENSCRIBE_RUN_SETTINGS) ?? read();
   // Kept with the pipeline too, for a step that reads before the run: a page's reading takes the run's strict mode
   // from it (lib/strict-mode.js resolveAssemblyStrict, runStrictMode).
   this.data(ENSCRIBE_RUN_SETTINGS, settings);
@@ -610,6 +619,22 @@ function enscribeRunSettings(options = {}) {
     file.data[ENSCRIBE_RUN_SETTINGS] = settings;
     for (const words of said) file.message(words, undefined, 'settings:not-used');
   };
+}
+
+/**
+ * The run's settings where its document is written into another page (the pipeline's option `intoAnotherPage`): a book
+ * there is one scroll with its lists (book-navigation.md, "A book in another page"; reply 39-127). Its paging would act
+ * on the keys, the clicks and the address of the whole page, so it is not written, whatever the book says: the run's
+ * settings say `one-chapter-at-a-time=false`. A run that asked for paging is told.
+ * @param {Map<string, *>} settings - the run's settings, read (readRunSettings)
+ * @param {(words: string) => void} say
+ * @returns {Map<string, *>}
+ */
+function inAnotherPage(settings, say) {
+  if (settings.get('one-chapter-at-a-time') === true) {
+    say('`one-chapter-at-a-time` is not used: this document is written into another page, where a book is one scroll with its lists, since its paging would act on the whole page');
+  }
+  return new Map([...settings, ['one-chapter-at-a-time', false]]);
 }
 
 export function enscribeInterpreter(options = {}) {
@@ -1112,8 +1137,9 @@ export function enscribeRendering(options = {}) {
       // pageShell injects for separate-pages) — only when the interface actually rendered as a book.
       if (tocType === 'book') {
         if (bookNav.chapterNavDepth >= 2 || (bookNav.combined && bookNav.onThisPage)) putFiles(hast, { name: 'book-nav-depth', serves: FRAME }, makeStyleElement(pagePart('book-nav-depth.css')));
-        // Each part's arrows (#293), drawn as on a book's pages, with the foot links they share a gate with.
-        if (bookNav.pageNavigation) putFiles(hast, { name: 'chapter-arrows', serves: FRAME }, makeStyleElement(pagePart('chapter-arrows.css')));
+        // Each part's arrows (#293), drawn as on a book's pages, with the foot links they share a gate with, where the
+        // book shows one chapter at a time.
+        if (bookNav.pageNavigation && bookNav.oneChapterAtATime) putFiles(hast, { name: 'chapter-arrows', serves: FRAME }, makeStyleElement(pagePart('chapter-arrows.css')));
         // #459 part 2: the combined expand/collapse layer. (Where each nav stands is default.css's book
         // columns, the same on every surface, #952: nothing to deliver for it here.)
         if (bookNav.combined) putFiles(hast, { name: 'combined-nav', serves: FRAME }, makeStyleElement(pagePart('combined-nav.css')));
@@ -1170,8 +1196,8 @@ export function enscribeRendering(options = {}) {
   // chapter-nav (one part at a time, the book's `one-chapter-at-a-time`, on by default), on-this-page (book right
   // rail), then scroll-spy (any ToC SIDEBAR — the book's rails OR a #218 config sidebar; a body listing needs none).
   // Pure progressive enhancements; articles inject none.
-  function injectBookScripts(hast, tocType, configTocShape, bookNav, file) {
-    if (tocType === 'book' && readSettingBool(file, 'one-chapter-at-a-time', null, true)) {
+  function injectBookScripts(hast, tocType, configTocShape, bookNav) {
+    if (tocType === 'book' && bookNav?.oneChapterAtATime) {
       putFiles(hast, { name: 'chapter-nav', serves: FRAME }, makeScriptElement(chapterNavJs()));
     }
     if (tocType === 'book') {
@@ -1357,7 +1383,7 @@ export function enscribeRendering(options = {}) {
 
     injectStrictFlag(hast, file);
 
-    injectBookScripts(hast, tocType, configTocShape, tocBookNav, file);
+    injectBookScripts(hast, tocType, configTocShape, tocBookNav);
 
     injectFonts(hast);
 

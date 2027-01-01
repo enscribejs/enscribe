@@ -40,7 +40,7 @@ const readNavSide = (file, key, dflt) => {
  *   book on one scroll) — so it passes `paginated:false` to suppress a warning that would be false there
  *   (#454; reconciles book-navigation.md's "split-by=none deferred" note with the single-page render).
  * @returns {{chapterNav:boolean, chapterNavDepth:number, chapterNavSide:string,
- *           pageNavigation:boolean, cover:boolean, backToTop:boolean, onThisPage:boolean,
+ *           pageNavigation:boolean, oneChapterAtATime:boolean, cover:boolean, backToTop:boolean, onThisPage:boolean,
  *           onThisPageSide:string, combined:boolean, wide:boolean, splitBy:string}}
  */
 export function resolveBookNavConfig(file, { paginated = true } = {}) {
@@ -68,6 +68,9 @@ export function resolveBookNavConfig(file, { paginated = true } = {}) {
     chapterNavDepth,
     chapterNavSide: readNavSide(file, 'chapter-nav-side', 'left'),   // #459 part 1
     pageNavigation: readSettingBool(file, 'page-navigation', null, true),
+    // A book written as one file shows one chapter at a time, and its arrows, by this setting (book-navigation.md, "A
+    // book built as one file"); a book built as pages has one chapter on each page.
+    oneChapterAtATime: readSettingBool(file, 'one-chapter-at-a-time', null, true),
     cover:          readSettingBool(file, 'cover', null, true),
     backToTop:      readSettingBool(file, 'back-to-top', null, false),
     onThisPage:     readSettingBool(file, 'on-this-page', null, true),

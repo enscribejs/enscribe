@@ -116,7 +116,8 @@ There are exactly two places a person changes display settings, and they are dif
   generates from, so the two cannot drift; no external docs link is used (the shipped chrome knows
   no docs-site URL, and the options page has no per-key anchors).
 - **The unseen-master exception:** a book's live loop edits its per-chapter `<chapter src>` files, not
-  the master where `<config>` lives; a website's loop edits the current page, not the master. So the
+  the master where `<config>` lives (a `<config>` in a chapter's own file holds no setting, and is shown as typed:
+  `master-document.md`, §`<config>`); a website's loop edits the current page, not the master. So the
   book document tier is not offered in the per-chapter loop, and the website document tier edits the
   *current page* (see precedence below). This is also why the **Book navigation family and the
   website-scope master options (`sidebar`, `repo`, `editable`) have no gear controls**: the master

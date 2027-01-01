@@ -171,25 +171,34 @@ export async function run() {
     } finally { await page.close(); }
   }
 
-  // ── serializeSavedFile is a byte-exact swap for the CDN vessel (editable) ────────────────────
+  // What Save is given: the page's tree as the browser holds it once the page is loaded (its root element), before
+  // anything is drawn in it; and what a page's file is, read the same way.
+  const loaded = (html) => new JSDOM(html).window.document.documentElement;
+  const asWritten = (html) => `<!DOCTYPE html>\n${loaded(html).outerHTML}`;
+  const sourceIn = (html) => new JSDOM(html).window.document.getElementById('enscribe-source').content.textContent;
+
+  // ── serializeSavedFile sets the source in a copy of the page's tree (CDN vessel, editable) ────────────────────
   {
     const vesselA = emitSingleFileShell({ source: SRC_A, title: 'Doc', editable: true });
     const vesselB = emitSingleFileShell({ source: SRC_B, title: 'Doc', editable: true });
-    const saved = serializeSavedFile(vesselA, SRC_B);
-    assert.strictEqual(saved, vesselB,
-      'saving vessel-A with source B == emitSingleFileShell(source B): only the embedded source changed');
+    const page = loaded(vesselA);
+    const saved = serializeSavedFile(page, SRC_B);
+    assert.strictEqual(saved, asWritten(vesselB),
+      'saving vessel-A with source B gives vessel-B as the browser holds it: only the embedded source changed');
     assert.ok(saved.includes(`<template id="enscribe-source">${escapeHtml(SRC_B)}</template>`),
       'the saved template carries the HTML-escaped edited source (the round-trip carrier)');
+    assert.strictEqual(sourceIn(saved), SRC_B, 'reopened, the saved page reads the edited source back');
     assert.ok(!saved.includes(escapeHtml(SRC_A)), 'the old source is gone from the saved file');
-    console.log('PASS: #351 — serializeSavedFile is a byte-exact source swap (CDN vessel, editable)');
+    assert.strictEqual(sourceIn(`<!DOCTYPE html>\n${page.outerHTML}`), SRC_A, 'the page Save was given is left as it was');
+    console.log('PASS: #351 — serializeSavedFile sets the source in a copy of the page\'s tree (CDN vessel, editable)');
   }
 
-  // ── byte-exact for the INLINED (offline) vessel: the inlined chrome is preserved untouched ───
+  // ── the INLINED (offline) vessel: the inlined chrome is preserved untouched ───
   {
     const vesselA = emitSingleFileShell({ source: SRC_A, title: 'Doc', editable: true, inline: INLINE });
     const vesselB = emitSingleFileShell({ source: SRC_B, title: 'Doc', editable: true, inline: INLINE });
-    const saved = serializeSavedFile(vesselA, SRC_B);
-    assert.strictEqual(saved, vesselB, 'inlined vessel: the save preserves the inlined chrome, swaps only the source');
+    const saved = serializeSavedFile(loaded(vesselA), SRC_B);
+    assert.strictEqual(saved, asWritten(vesselB), 'inlined vessel: the save preserves the inlined chrome, sets only the source');
     assert.ok(saved.includes(INLINE.engine) && saved.includes(INLINE.displayHead),
       'the inlined engine + display head survive the save (asset-delivery mode preserved: inlined stays inlined)');
     console.log('PASS: #351 — serializeSavedFile preserves the INLINED delivery mode (offline chrome intact)');
@@ -198,27 +207,41 @@ export async function run() {
   // ── the carrier is robust: entities / </template> / </script> / markup round-trip via escaping ─
   {
     const vesselA = emitSingleFileShell({ source: SRC_A, title: 'Doc', editable: true });
-    const saved = serializeSavedFile(vesselA, SRC_TRICKY);
-    assert.strictEqual(saved, emitSingleFileShell({ source: SRC_TRICKY, title: 'Doc', editable: true }),
-      'a source with </template>, entities, and markup swaps in exactly as emitSingleFileShell would embed it');
+    const saved = serializeSavedFile(loaded(vesselA), SRC_TRICKY);
+    assert.strictEqual(saved, asWritten(emitSingleFileShell({ source: SRC_TRICKY, title: 'Doc', editable: true })),
+      'a source with </template>, entities, and markup is set exactly as emitSingleFileShell would embed it');
     // The literal </template> in the source must be escaped so it cannot terminate the carrier early.
     assert.ok(!saved.includes('</template> </script>'), 'the raw </template> from the source is neutralized (escaped)');
     assert.ok(saved.includes(escapeHtml(SRC_TRICKY)), 'the tricky source is present, HTML-escaped, in the template');
+    assert.strictEqual(sourceIn(saved), SRC_TRICKY, 'reopened, the saved page reads the tricky source back');
     console.log('PASS: #351 — the embedded-source carrier is robust to </template>, </script>, and entities');
+  }
+
+  // ── the carrier is found by its place in the tree, also where a script stands before it ─
+  // (design-page-from-its-own-tree-1.md, step 7: before, Save searched the page's text before its first <script>.)
+  {
+    const vesselA = emitSingleFileShell({ source: SRC_A, title: 'Doc', editable: true });
+    const scripted = vesselA.replace('</head>', '<script>/* a script of the page\'s own, in its head */</script>\n</head>');
+    assert.ok(scripted !== vesselA && scripted.indexOf('<script') < scripted.indexOf('<template id="enscribe-source">'),
+      'the test\'s page holds a script before its template');
+    const saved = serializeSavedFile(loaded(scripted), SRC_B);
+    assert.strictEqual(sourceIn(saved), SRC_B, 'the edited source is saved in the template');
+    assert.ok(saved.includes('a script of the page\'s own, in its head'), 'the page\'s own script stays');
+    console.log('PASS: #351 — serializeSavedFile finds the template by its place, also behind a script in the head');
   }
 
   // ── a non-editable (render-only) single-file is still swappable structurally (guarded elsewhere) ─
   {
     const vesselA = emitSingleFileShell({ source: SRC_A, title: 'Doc', editable: false });
-    assert.strictEqual(serializeSavedFile(vesselA, SRC_B),
-      emitSingleFileShell({ source: SRC_B, title: 'Doc', editable: false }),
+    assert.strictEqual(serializeSavedFile(loaded(vesselA), SRC_B),
+      asWritten(emitSingleFileShell({ source: SRC_B, title: 'Doc', editable: false })),
       'the swap is structural — it does not depend on editability');
     console.log('PASS: #351 — serializeSavedFile swaps the source independent of the editability gate');
   }
 
   // ── a document with no embedded-source template is not a single-file vessel → a clear error ──
   {
-    assert.throws(() => serializeSavedFile('<!DOCTYPE html><html><body>no template</body></html>', SRC_B),
+    assert.throws(() => serializeSavedFile(loaded('<!DOCTYPE html><html><body>no template</body></html>'), SRC_B),
       /enscribe-source/, 'serializing a non-single-file document throws a clear error');
     console.log('PASS: #351 — serializeSavedFile rejects a document with no <template id="enscribe-source">');
   }

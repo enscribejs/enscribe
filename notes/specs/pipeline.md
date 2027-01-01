@@ -919,7 +919,10 @@ document → byte-identical). In call order:
 7. **KaTeX CSS** — see below.
 8. **Hover preview** — see below.
 9. **External-DSL assets** — mermaid / abc per used DSL; a `static` DSL is
-   collected and replaced *after* formatting.
+   collected and replaced *after* formatting. Its drawing program draws each diagram into a tree of its own, and the
+   drawing is marked there, on its `<svg>` element, before it is written: the DSL's static class, the diagram's id, and
+   a `viewBox` made from its width and height where it has none (#894). Nothing reads the written drawing back to mark
+   it (`design-page-from-its-own-tree-1.md`, step 7).
 
 The order is load-bearing (the compiler flags it "do NOT reorder"): ToC nav + its
 CSS first (asset CSS/JS sit outside the layout wrapper), CSS before JS, the book

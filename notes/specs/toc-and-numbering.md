@@ -229,7 +229,7 @@ the live one share that pass.
 - For a book, the contents reflect the assembled whole-book structure; for a single page, that page's
   headings. Settings declared in a book master apply book-wide. A numbered entry lists its number and
   title in separate elements, `<toc-num>` and `<toc-title>` — "1 Counting Elephants",
-  not "1Counting Elephants" — in every contents list (the contents listing, the sidebar `--toc` puts beside an
+  not "1Counting Elephants" — in every contents list (the contents listing, `<config +toc>`'s list beside an
   article (#965), and the book's two rails) and in the links at a chapter's foot. The number
   stands in a column of its own, so that short numbers' titles line up,
   and a space stands after it whatever its width: "1.1 Aerial Transects", not "1.1Aerial Transects" (#509).
@@ -247,7 +247,7 @@ the live one share that pass.
 - **A heading inside a box or an abstract is not listed** (#223, #246; the abstract by Ariel's ruling of
   2026-12-11, #600). An exhibit here is a figure, a frame, an aside or a minipage. Such a heading shows as a heading where it
   stands, and no list names it: not the contents listing, an article's sidebar, a book's rails, or a book's pages.
-  Nor does it count toward the three sections past which `--toc=auto` shows the sidebar. A structured abstract's
+  A structured abstract's
   Background, Methods and Results are the abstract's own headings, not sections of the paper. A heading in an
   abstract takes no number, as before. Like an exhibit's heading, it has no address and no sign (§"A heading's
   address"), because the address is made for a heading that a list names. An id its author writes stays its id, so a

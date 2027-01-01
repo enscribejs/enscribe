@@ -39,7 +39,8 @@
     // group (the static markup showed all groups for the no-JS case).
     rail.classList.add('enscribe-onthispage--spied');
 
-    function visible(el) { return el.offsetParent !== null; }
+    // False for display:none, and inside a part hidden until found (scroll-spy.js says why).
+    function visible(el) { return el.offsetParent !== null && !(el.closest && el.closest('[hidden="until-found"]')); }
     function lastAbove(list, marker) {
       var found = null;
       for (var i = 0; i < list.length; i++) {

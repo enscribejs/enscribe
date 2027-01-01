@@ -1,8 +1,9 @@
-// Table-of-contents sidebar (Phase 8 Slice 1).
+// Table-of-contents lists (Phase 8 Slice 1; the option `toc` of the pipeline went with book-lists-by-settings: an
+// article's sidebar is `<config +toc toc-location=left />`, and a book written as one file shows its lists by its
+// settings).
 //
-// Covers the output-neutral guarantee (no ToC → byte-identical), the generated
-// nav + layout wrapper, stable section-id assignment, nesting, the 'auto'
-// threshold, and the book (chapter) case.
+// Covers the output-neutral guarantee (no ToC → no list), the sidebar + layout wrapper, stable section-id assignment,
+// nesting, and the book (chapter) case.
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +14,8 @@ import { prevNextParts, chapterNavArrows, chapterNavBar } from '../../src/interp
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
 const render = (src, opts = {}) =>
   String(buildEnscribePipeline({ embedResources: false, ...opts }).processSync(src));
+
+const SIDEBAR = '<config +toc toc-location=left />\n\n';
 
 const ARTICLE = `<# #sec:intro | Introduction #>
 
@@ -31,22 +34,20 @@ Done.
 End.`;
 
 export async function run() {
-  // ── output-neutral: no ToC → byte-identical ─────────────────────────────────
+  // ── output-neutral: no ToC → no list ─────────────────────────────────────────
   {
     const base = render(ARTICLE);
-    assert.equal(render(ARTICLE, { toc: false }), base, 'toc:false is byte-identical to the default');
-    assert.equal(render(ARTICLE, {}), base, 'no toc option is byte-identical');
     // Every page stands in the page's layout (notes/specs/page-columns.md); a page with no ToC has no list and no box.
     assert.ok(!/enscribe-toc|enscribe-margin-box/.test(base) && /<div class="enscribe-layout enscribe-layout--columns">/.test(base),
       'no ToC markup leaks into a non-ToC render: the page\'s layout, with no box');
-    console.log('PASS: toc off → byte-identical, no ToC markup');
+    console.log('PASS: toc off → no ToC markup');
   }
 
-  // ── toc:true → nav, layout wrapper, ids ─────────────────────────────────────
+  // ── <config +toc toc-location=left> → nav, layout wrapper, ids ────────────────
   {
-    const html = render(ARTICLE, { toc: true });
-    assert.ok(/<nav class="enscribe-toc" aria-label="Table of contents">/.test(html), 'nav landmark with aria-label');
-    assert.ok(/<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc">\s*<div class="enscribe-margin-box enscribe-margin-box--left">\s*<nav class="enscribe-toc"/.test(html),
+    const html = render(SIDEBAR + ARTICLE);
+    assert.ok(/<nav class="enscribe-toc enscribe-toc--collapsible" aria-label="Contents">/.test(html), 'nav landmark with aria-label');
+    assert.ok(/<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc enscribe-layout--toc-left">\s*<div class="enscribe-margin-box enscribe-margin-box--left">\s*<nav class="enscribe-toc/.test(html),
       'the page\'s layout, the sidebar in the left margin\'s box (page-columns.md)');
     assert.ok(/<main class="enscribe-body">/.test(html), 'body wrapped in <main>');
     assert.ok(/<details class="enscribe-toc-details" open>[\s\S]*<summary/.test(html), 'collapsible <details> with summary (no-JS toggle)');
@@ -59,25 +60,16 @@ export async function run() {
     }
     // nesting: Data Collection (sub-section) nests under Introduction
     const flat = html.replace(/\n\s*/g, ' ');
-    assert.ok(/Introduction<\/a>\s*<ul>[\s\S]*?Data Collection/.test(flat), 'sub-section nested under its section');
-    console.log('PASS: toc:true → nav + layout + stable ids + nesting');
+    assert.ok(/Introduction<\/a>\s*<\/summary>\s*<ul>[\s\S]*?Data Collection/.test(flat), 'sub-section nested under its section (its fold)');
+    console.log('PASS: the sidebar → nav + layout + stable ids + nesting');
   }
 
   // ── id collision safety ─────────────────────────────────────────────────────
   {
     // two sections that slugify to the same base → second gets -2
-    const html = render(`<# Methods #>\n\nA.\n\n<# Methods #>\n\nB.\n\n<# Results #>\n\nC.\n\n<# End #>\n\nD.`, { toc: true });
+    const html = render(SIDEBAR + `<# Methods #>\n\nA.\n\n<# Methods #>\n\nB.\n\n<# Results #>\n\nC.\n\n<# End #>\n\nD.`);
     assert.ok(/id="sec:methods"/.test(html) && /id="sec:methods-2"/.test(html), 'colliding slugs de-duplicate (-2)');
     console.log('PASS: id collision → -2 suffix');
-  }
-
-  // ── 'auto' threshold (show only past three top-level sections) ───────────────
-  {
-    // ARTICLE has 3 top-level sections (intro, results, conclusion) → auto hides
-    assert.ok(!/enscribe-toc/.test(render(ARTICLE, { toc: 'auto' })), "'auto' hides at 3 top-level sections");
-    const four = ARTICLE + `\n\n<# Appendix #>\n\nMore.`;
-    assert.ok(/enscribe-toc/.test(render(four, { toc: 'auto' })), "'auto' shows past 3 top-level sections");
-    console.log("PASS: toc:'auto' threshold");
   }
 
   // ── #600: a heading inside an abstract is not listed, as a box's is not (ruled 2026-12-11; toc-and-numbering.md,
@@ -100,14 +92,13 @@ export async function run() {
         && !/enscribe-heading-link/.test(abstract), `#600 (${where}): the abstract's headings show in it, with no number, no made address and no sign: ${abstract.slice(0, 400)}`);
       assert.ok(/<h2><section-number>1<\/section-number>Wells<\/h2>/.test(html), `#600 (${where}): the body's first section is still 1`);
     }
-    // The sidebar beside the article; and `'auto'` counts the body's three sections only, so it shows none.
-    const sidebar = (render('<config +number-sections />\n\n' + ABSTRACT + BODY, { toc: true }).match(/<nav class="enscribe-toc"[\s\S]*?<\/nav>/) || [''])[0];
+    // The sidebar beside the article.
+    const sidebar = (render('<config +number-sections +toc toc-location=left />\n\n' + ABSTRACT + BODY).match(/<nav class="enscribe-toc[^"]*"[\s\S]*?<\/nav>/) || [''])[0];
     assert.deepEqual(hrefsOf(sidebar), BODY_HREFS, `#600: the sidebar names the body's sections only: ${hrefsOf(sidebar)}`);
-    assert.ok(!/enscribe-toc/.test(render(ABSTRACT + BODY, { toc: 'auto' })), "#600: 'auto' does not count the abstract's headings (3 sections: no sidebar)");
     // A book's chapter: its "on this page" rail.
     const BOOK = '<meta type=book>\n<title | Field book>\n</meta>\n\n<config +number-sections />\n\n<chapter | Wells>\n\n'
       + '<abstract>\nShort words.\n\n<## Background ##>\n\nWhy.\n</abstract>\n\nThe wells rise.\n\n## Deep wells\n\nLater.\n\n<chapter | Rain>\n\nRain falls.\n';
-    const right = (render(BOOK, { toc: true }).match(/<nav class="enscribe-onthispage"[\s\S]*?<\/nav>/) || [''])[0];
+    const right = (render(BOOK).match(/<nav class="enscribe-onthispage"[\s\S]*?<\/nav>/) || [''])[0];
     assert.deepEqual(hrefsOf(right), ['sec:deep-wells'], `#600: the "on this page" rail names the chapter's own section only: ${hrefsOf(right)}`);
     // The book's own <config +toc> listing.
     const bookListing = (render(BOOK.replace('<config +number-sections />', '<config +number-sections +toc />')).match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0];
@@ -117,7 +108,7 @@ export async function run() {
     assert.deepEqual(hrefsOf((inMeta.match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0]), BODY_HREFS, '#600: an abstract in <meta>: the listing names the body\'s sections only');
     // A reference reaches a heading in an abstract by the id its author wrote.
     assert.ok(/See <a href="#sec:own" class="xref">Methods<\/a>/.test(render(ABSTRACT + BODY + '\nSee <xref @sec:own>.\n')), '#600: a reference reaches the heading by its author\'s id');
-    console.log('PASS: #600 — a heading inside an abstract, in the text or in <meta>, is in no list (an article\'s listing and sidebar, a book\'s listing and "on this page"; not counted by \'auto\'); it shows where it stands, with no made address, as a box\'s heading');
+    console.log('PASS: #600 — a heading inside an abstract, in the text or in <meta>, is in no list (an article\'s listing and sidebar, a book\'s listing and "on this page"); it shows where it stands, with no made address, as a box\'s heading');
   }
 
   // ── book reading interface (Slice C): chapters become left-rail entries (titles
@@ -125,8 +116,7 @@ export async function run() {
   //    document with the three-column chrome (not the old paging view) ───────────
   {
     const src = readFileSync(join(FIXTURES, 'document-44-cross-feature-monograph.emd'), 'utf8');
-    assert.equal(render(src, { toc: false }), render(src), 'book toc:false byte-identical');
-    const html = render(src, { toc: true });
+    const html = render(src);
     // The book left rail is the chapter rail (nav.enscribe-toc.enscribe-chapter-rail).
     const nav = (html.match(/<nav class="enscribe-toc enscribe-chapter-rail"[\s\S]*?<\/nav>/) || [''])[0];
     assert.ok(nav, 'book renders a chapter rail (nav.enscribe-toc.enscribe-chapter-rail)');
@@ -134,9 +124,9 @@ export async function run() {
     assert.ok(!/<a href="#[^"]*"><\/a>/.test(nav), 'no empty-title rail links');
     // Slice C: the three-column book reading-interface layout (one scrolling doc).
     assert.ok(/enscribe-layout--book/.test(html), 'book gets the reading-interface layout');
-    assert.ok(!/class="chapter-hidden"/.test(html), 'no paging by default (book is one scrolling document)');
+    assert.ok(/function resolveHash/.test(html), 'one chapter at a time by default: the page carries the paging script');
     assert.ok(!/enscribeParseError|enscribeTagError/.test(html), 'no error nodes');
-    console.log('PASS: book → chapter rail entries, reading-interface layout, no paging');
+    console.log('PASS: book → chapter rail entries, reading-interface layout, one chapter at a time');
   }
 
   // ── book reading interface (Slice C): the three-column chrome ────────────────
@@ -166,7 +156,7 @@ Intro two.
 ## Gamma
 
 c`;
-    const html = render(BOOK, { toc: true });
+    const html = render(BOOK);
 
     // Left chapter rail: chapters only (no section nesting), un-glued numbers.
     const rail = (html.match(/<nav class="enscribe-toc enscribe-chapter-rail"[\s\S]*?<\/nav>/) || [''])[0];
@@ -262,8 +252,8 @@ c`;
     // The <config +toc> listing (built through entryLabel), with the note at the foot.
     const listing = (render('<config +toc />\n\n' + ARTICLE_NOTE).match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0];
     assert.ok(/<a href="#sec:one">A heading<\/a>/.test(listing), `#791: the <config +toc> listing names the heading by its title alone: ${listing.match(/#sec:one">[^<]*/)?.[0]}`);
-    for (const [what, opts] of [['a note at the foot', { toc: true }], ['a note in the margin', { toc: true, settings: { 'note-position': 'margin' } }]]) {
-      const html = render(ARTICLE_NOTE, opts);
+    for (const [what, opts] of [['a note at the foot', {}], ['a note in the margin', { settings: { 'note-position': 'margin' } }]]) {
+      const html = render(SIDEBAR + ARTICLE_NOTE, opts);
       const nav = (html.match(/<nav class="enscribe-toc[^"]*"[\s\S]*?<\/nav>/) || [''])[0];
       assert.ok(nav, `#791 (${what}): the contents listing is emitted`);
       assert.ok(/>A heading<\/a>/.test(nav), `#791 (${what}): the listing names the heading by its title alone: ${nav.match(/A heading[^<]*/)?.[0]}`);
@@ -283,7 +273,7 @@ a
 
 <chapter | Two>
 Intro two.`;
-    const html = render(BOOK_NOTE, { toc: true });
+    const html = render(BOOK_NOTE);
     const rail = (html.match(/<nav class="enscribe-toc enscribe-chapter-rail"[\s\S]*?<\/nav>/) || [''])[0];
     assert.ok(/<a href="#sec:one">One<\/a>/.test(rail) && !/One1|WORDSINNOTE/.test(rail), `#791: the chapter rail names the chapter by its title alone: ${rail.match(/#sec:one">[^<]*/)?.[0]}`);
     const right = (html.match(/<nav class="enscribe-onthispage"[\s\S]*?<\/nav>/) || [''])[0];
@@ -293,12 +283,12 @@ Intro two.`;
     console.log('PASS: #791 — a note in a heading is no word of its title: the <config +toc> listing, the sidebar (foot and margin), the chapter rail, the "on this page" rail, the prev link');
   }
 
-  // ── #965: an article's sidebar (`--toc`) lists a number and its title apart, as every list does ──
+  // ── #965: an article's sidebar (`<config +toc toc-location=left>`) lists a number and its title apart, as every list does ──
   // (toc-and-numbering.md, "Scope and links"). Input written for this test.
   {
     const NUMBERED = '<# Wells #>\n\nThe wells rise.\n\n<## Deep wells ##>\n\nLater.\n\n<# Rain #>\n\nIn autumn.';
     const linksOf = (nav) => [...nav.matchAll(/<a href="#([^"]+)">([\s\S]*?)<\/a>/g)].map((m) => [m[1], m[2]]);
-    const nav = (render('<config +number-sections />\n\n' + NUMBERED, { toc: true }).match(/<nav class="enscribe-toc"[\s\S]*?<\/nav>/) || [''])[0];
+    const nav = (render('<config +number-sections +toc toc-location=left />\n\n' + NUMBERED).match(/<nav class="enscribe-toc[^"]*"[\s\S]*?<\/nav>/) || [''])[0];
     const links = linksOf(nav);
     assert.deepEqual(links, [
       ['sec:wells', '<toc-num>1</toc-num><toc-title>Wells</toc-title>'],

@@ -3,7 +3,7 @@
 // each side its settings put a list on, empty on a page with nothing for it), and the text. default.css lays it out in three columns, left-margin | text | right-margin, and works each margin's width out
 // from what the page holds; nothing here decides a width.
 //
-// The compiler builds a page with these functions (applyBookToc, applyToc and applyConfigToc in toc.js; margin notes in
+// The compiler builds a page with these functions (applyBookToc and applyConfigToc in toc.js; margin notes in
 // sidenotes.js; ensurePageLayout for a plain document). A book's page composer (composeBookBody in
 // assets/book-nav-asset.js) writes the same markup as text, with the same class names.
 

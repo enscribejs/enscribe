@@ -1612,27 +1612,50 @@ body:has(.enscribe-layout--columns) {
   color: var(--enscribe-text-primary);
 }
 
-/* ─── Chapter prev/next + opt-in paging (Phase 8 Slice 3; Slice C) ───────────── */
+/* ─── Chapter prev/next + one chapter at a time (Phase 8 Slice 3; Slice C) ───────────── */
 
 /*
- * `.enscribe-chapter-nav` (prev/next at each chapter foot) is STATIC markup in the
- * one-scroll reading interface (built in lib/toc.js — see the book section below).
- * `.chapter-hidden` / `.enscribe-chapter-showall` are inert hooks used only by the
- * OPT-IN paging script (`chapterNav: true`); without it (the book default) and for
- * any article, nothing here paginates. Progressive enhancement throughout.
+ * `.enscribe-chapter-nav` (prev/next at each chapter foot) is STATIC markup in a book
+ * written as one file (built in lib/toc.js — see the book section below). The paging
+ * script (page-parts/chapter-nav.js; the book's `one-chapter-at-a-time`, on by default)
+ * shows one part at a time. Where the browser can search a hidden part's words it hides
+ * a part with hidden="until-found"; elsewhere with `.chapter-hidden`. With no script,
+ * and for any article, nothing here paginates. Progressive enhancement throughout.
  */
-.chapter-hidden {
-  display: none;
+/* On the screen only: printing prints the whole book (book-navigation.md, "A book built as one file"), so none of this
+ * reaches paper. */
+@media not print {
+  .chapter-hidden {
+    display: none;
+  }
+
+  /* A part hidden until found keeps no space: its words are skipped, and its top space goes with them. */
+  book-part[hidden="until-found"] {
+    margin-top: 0;
+  }
+
+  /* A part that holds the chapter the paging script shows (#684): the part stays, and only its own content (its
+   * heading and its own text) is hidden; the chapters it holds are shown or hidden each on its own. */
+  book-part.chapter-around > :not(book-part) {
+    display: none;
+  }
+
+  /* A part's arrows (#293) show while the page shows one part at a time: on one scroll each part's would stand under
+   * the one before. A book's own pages place theirs outside the part, and keep them. */
+  html:not(.enscribe-one-chapter) book-part > .enscribe-chapter-arrows {
+    display: none;
+  }
 }
 
-/* A part that holds the chapter the paging script shows (#684): the part stays, and only its own content (its heading
- * and its own text) is hidden; the chapters it holds are shown or hidden each on its own. */
-book-part.chapter-around > :not(book-part) {
-  display: none;
+/* Printing: a part hidden until found is printed too. */
+@media print {
+  book-part[hidden="until-found"] {
+    content-visibility: visible;
+  }
 }
 
 /* Prev / next chapter links at the foot of each chapter (static in the one-scroll
- * book; the opt-in paging script reuses the same bar). */
+ * book; the paging script keeps the same bar). */
 .enscribe-chapter-nav {
   display: flex;
   justify-content: space-between;
@@ -1671,7 +1694,7 @@ chapter-arrow {
   color: var(--enscribe-text-muted);
 }
 
-/* "Show whole book" toggle, appended to the ToC by the opt-in paging script. */
+/* "Show whole book" toggle, appended to the ToC by the paging script (one chapter at a time). */
 .enscribe-chapter-showall {
   display: block;
   width: 100%;
@@ -1710,7 +1733,7 @@ chapter-arrow {
 /* Number + title in a list link: a fixed number gutter so titles align ("1" / "2.1"
  * / "A" all start the title at the same x). These <toc-num> elements are written by
  * lib/toc.js entryLink, for every list (a book's lists, an article's <config toc> list and
- * its --toc sidebar; #965), and by chapterLink for the foot links. A space stands
+ * its sidebar; #965), and by chapterLink for the foot links. A space stands
  * after the number whatever its width (toc-and-numbering.md, "Scope and links"; #509): the
  * padding is inside the gutter, so a short number's title keeps its place, and a number
  * that fills the gutter widens it by the padding. */

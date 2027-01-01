@@ -177,7 +177,7 @@ export async function run_tests() {
         writeFileSync(join(folder, 'book.emd'), master(k.config), 'utf8');
       }
       build(book, ['book.emd', '-o', 'own']);
-      build(book, ['book.emd', '--single-page', '--toc', '-o', 'one.html']);
+      build(book, ['book.emd', '--single-page', '-o', 'one.html']);
       build(book, ['book.emd', '--live', '-o', 'live']);
       writeFileSync(join(bookSite, 'home.emd'), '<meta>\n<title | home>\n</meta>\n\nThe home page.\n', 'utf8');
       writeFileSync(join(bookSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<nav>\n'

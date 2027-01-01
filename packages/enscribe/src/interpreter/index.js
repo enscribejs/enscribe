@@ -162,7 +162,7 @@ import { enscribeXrefResolution, enscribeXrefNames } from './plugins/xref-resolu
 import { enscribeMinipageGuard } from './plugins/minipage-guard.js';
 import { projectMinipageBody, walkMinipageNodes, MAX_MINIPAGE_DEPTH, minipageDepthErrorNode, qualifyScopeIds, minipageScopeSlug } from './lib/minipage.js';
 import { uniqueId } from './lib/slugs.js';
-import { enscribeCiteResolution } from './plugins/cite-resolution.js';
+import { enscribeCiteResolution, enscribeCitationNotes } from './plugins/cite-resolution.js';
 import { enscribeBibliography } from './plugins/bibliography.js';
 import { placeLicense } from './lib/license-place.js';
 import { enscribeTagHandler, createEnscribeTagHandler, htmlNodeHandler } from './interpret-plugin.js';
@@ -591,6 +591,10 @@ function refuseOwnParser(processor) {
  *   line's `--name=value` does (master-document.md, "The command line's settings"). Read by readRunSettings; what it finds
  *   wrong is said on the run's file.
  * @param {boolean} [options.smartTypography=true] Smart typography (#54): curly quotes, en/em dashes, and ellipses in prose display output. A display-projection on the HTML side only — never the canonical AST / `.emd` / JATS. `false` disables it.
+ * @param {boolean} [options.citationNotes=true] Whether the run makes a note style's citations notes (step 5.9, #1079;
+ *   cite.md, "A note style"). The page does; the JATS export builds its pipeline with `false`, so the archive keeps each
+ *   citation in the text, where the author wrote it (pipeline.md, "The JATS branch"). Read here, where the step is
+ *   registered: the step itself checks nothing.
  */
 /**
  * The run's settings on each run's file (master-document.md, "The command line's settings"): the pipeline's option
@@ -874,6 +878,13 @@ export function enscribeRendering(options = {}) {
   //     so that an id the author wrote in a table cell counts; after 5.6, which makes a line of a heading that may not
   //     stand where it does; and after 5.7, so that the id a placed asset gives its figure counts.
   this.use(enscribeHeadingAddresses);
+
+  // 5.9 (#1079): in a note style, each citation that stands in no note becomes a note of its own, before the notes are
+  //     registered and numbered, so it is numbered with the author's in reading order (cite.md, "A note style"). A walk
+  //     of its own, and only in a note style: in any other document it walks nothing (pipeline-contract.md). It is the
+  //     page's: the JATS export builds the pipeline without it (`citationNotes: false`), so the archive keeps each
+  //     citation where the author wrote it (pipeline.md, "The JATS branch").
+  if (options.citationNotes !== false) this.use(enscribeCitationNotes);
 
   // 6+7, ONE walk (wave-1 merge M6+M7): register note elements AND the numbered
   //    element/section families (both record-only; pending data stored for the

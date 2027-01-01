@@ -639,9 +639,11 @@ that evening (Ariel, 31 December, 18:44 to 18:47; reply 36-13; `title.md`, "Sema
 The reading does so (`title.md`, "A title is written in one place"): a `<title>` outside `<meta>` and every `<article>`
 or `<book>` an author writes are shown as typed, and the run says so; `<meta book>` sets the kind.
 
+`<meta title="…">` and the other fields written as settings of the `<meta>` are retired: each is read as its tag, with
+a run warning, until 0.7.0 (`packages/ehtml/SPEC.md`, "A spelling that is retired"). The reading makes the `<title>`
+child and marks it with the setting it came from (`fromSetting`), so that the gate's reader of retired spellings says it.
+
 *Not yet:*
-- `<meta title="…">` is accepted, and gives the page its title, until the vocabulary's field for retired spellings takes
-  it.
 - A second `<title>` in the title block is shown under the first, as a second heading, with a run warning (whether the
   ruling on two places covers it is Ariel's to say; `title.md`).
 

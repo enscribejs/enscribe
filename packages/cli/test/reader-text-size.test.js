@@ -26,18 +26,18 @@ export async function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-text-size-'));
   let browser = null;
   try {
-    writeFileSync(join(dir, 'article.emd'), '<meta type=article title="Tide Tables" />\n\n<# A section #>\n\nWords about the tide tables.\n');
+    writeFileSync(join(dir, 'article.emd'), '<meta type=article>\n<title | Tide Tables>\n</meta>\n\n<# A section #>\n\nWords about the tide tables.\n');
     const rendered = invoke(['render', join(dir, 'article.emd')]);
     assert.equal(rendered.code, 0, rendered.err);
     writeFileSync(join(dir, 'article.html'), rendered.out);
-    writeFileSync(join(dir, 'compact.emd'), '<meta type=article title="Tide Tables" />\n\n<config theme=compact />\n\n<# A section #>\n\nWords about the tide tables.\n');
+    writeFileSync(join(dir, 'compact.emd'), '<meta type=article>\n<title | Tide Tables>\n</meta>\n\n<config theme=compact />\n\n<# A section #>\n\nWords about the tide tables.\n');
     const compact = invoke(['render', join(dir, 'compact.emd')]);
     assert.equal(compact.code, 0, compact.err);
     writeFileSync(join(dir, 'compact.html'), compact.out);
     const site = join(dir, 'site');
     mkdirSync(join(site, 'home'), { recursive: true });
     writeFileSync(join(site, 'index.emd'), '<meta type=website>\n<title | Field Notes>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n</nav>\n');
-    writeFileSync(join(site, 'home', 'index.emd'), '<meta type=article title="Home" />\n\nWords on the home page.\n');
+    writeFileSync(join(site, 'home', 'index.emd'), '<meta type=article>\n<title | Home>\n</meta>\n\nWords on the home page.\n');
     const built = invoke(['build', join(site, 'index.emd'), '-o', join(site, 'out')]);
     assert.equal(built.code, 0, built.err);
 

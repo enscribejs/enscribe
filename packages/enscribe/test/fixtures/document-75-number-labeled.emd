@@ -1,4 +1,5 @@
-<meta type=article title="Number only what is labelled (#499)">
+<meta type=article>
+<title | Number only what is labelled (#499)>
 </meta>
 
 <config number-equations=labeled number-figures=labeled number-tables=labeled number-theorems=labeled number-boxes=labeled />

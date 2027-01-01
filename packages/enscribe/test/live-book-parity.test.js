@@ -112,8 +112,8 @@ export async function run() {
     const live = buildEnscribePipeline({ dslMode: 'live-link' });
     const own = new VFile({ path: 'book.emd' });
     const tree = assembleMasterDocument({
-      source: '<meta type=book title="B" />\n\n<chapter src=tune.emd />\n\n<chapter src=plain.emd />\n',
-      readFile: (name) => ({ 'tune.emd': '<meta title="Tune" />\n\n<diagram abc |\nX:1\nK:C\nCDEF|\n>\n', 'plain.emd': '<meta title="Plain" />\n\nWords.\n' })[name],
+      source: '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src=tune.emd />\n\n<chapter src=plain.emd />\n',
+      readFile: (name) => ({ 'tune.emd': '<meta>\n<title | Tune>\n</meta>\n\n<diagram abc |\nX:1\nK:C\nCDEF|\n>\n', 'plain.emd': '<meta>\n<title | Plain>\n</meta>\n\nWords.\n' })[name],
       resolve: (rel) => rel, parse: (text) => live.parse(text),
     });
     const book = buildLiveBook({ numbered: live.runSync(tree, own), file: own });

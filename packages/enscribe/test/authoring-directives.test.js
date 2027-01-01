@@ -36,7 +36,7 @@ function readThrough(files, name = 'master.emd') {
 }
 
 const count = (hay, needle) => hay.split(needle).length - 1;
-const page = (body) => `<meta type=article title="Directives" />\n\n${body}`;
+const page = (body) => `<meta type=article>\n<title | Directives>\n</meta>\n\n${body}`;
 
 export async function run() {
   let passed = 0;

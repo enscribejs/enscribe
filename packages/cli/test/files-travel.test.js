@@ -413,7 +413,7 @@ export async function run_tests() {
     }
     writeTree(join(root, 'book'), {
       'atlas.emd': '<meta type=book>\n<title | Atlas>\n</meta>\n\nAtlas lead.\n\n<chapter src=maps/coast.emd />\n',
-      'maps/coast.emd': '<meta title="Coast" />\n\nCoast words.\n\n<include src=/atlas.emd />\n\nCoast end.\n',
+      'maps/coast.emd': '<meta>\n<title | Coast>\n</meta>\n\nCoast words.\n\n<include src=/atlas.emd />\n\nCoast end.\n',
     });
     const book = enscribe(join(root, 'book'), ['build', 'atlas.emd', '-o', join(root, 'book-out')]);
     assert.equal(book.code, 0, book.said);

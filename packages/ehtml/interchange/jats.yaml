@@ -677,21 +677,6 @@ export:
     back: keywords
     round-trip: maps
     note: JATS writes each keyword in a `<kwd>` of its own.
-  - id: keywords-kwarg
-    from: keywords
-    variant: written as a `keywords=` kwarg on `<meta>`
-    frame: whole
-    example: |
-      <meta type=article keywords="elephants, conservation">
-      <title | Probe>
-      </meta>
-
-      Alpha bravo.
-    disposition: maps
-    to: kwd-group
-    back: keywords
-    round-trip: maps
-    note: As for `<keywords>`.
   - id: lang
     from: lang
     frame: meta
@@ -1055,7 +1040,9 @@ export:
     variant: a chapter kept as its own file
     frame: whole
     example: |-
-      <meta type=book-part title="First Chapter" />
+      <meta type=book-part>
+      <title | First Chapter>
+      </meta>
 
       Some words of the chapter.
     disposition: maps

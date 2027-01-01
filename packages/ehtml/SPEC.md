@@ -289,8 +289,16 @@ retired_spellings:
 ```
 
 `written` is a setting: `name=` stands for the setting with any value, and `name=value` for that one value. `now` is
-`name=`, which keeps the value the author gave; `name=value`; or `@`, which makes the value the reference's sign, the
-`@id`. Entries compose: `<note placement=side>` is read as `position=margin`, and the run says it once.
+`name=`, which keeps the value the author gave; `name=value`; `@`, which makes the value the reference's sign, the
+`@id`; or `<name>`, a tag inside the tag, which holds the value (`<meta doi="10.1/x">` is `<doi | 10.1/x>` inside the
+`<meta>`). Entries compose: `<note placement=side>` is read as `position=margin`, and the run says it once.
+
+A setting retired to a tag inside is moved by the step that already makes that tag, and the reader only says it: the
+gate's structured lift for a plain field (`core/structured-elements.js`), and the reading for a setting that is
+content, such as `title=` (`parser/recursive-content.js`), which marks the child it makes with the setting it came from
+(`fromSetting`), since the setting has left the tag when the gate meets it. When the entry's release comes, the entry
+goes with the setting that step reads. The one sentence is `retiredWords` (`lib/retired-spellings.js`), which a reader
+of a tag's own words (a citation's) says too.
 
 The gate alone reads the field, in the step where it writes each tag's settings in their one form, before any step after
 it reads them (`retiredSpellingsInOneForm`, `normalize-to-canonical.js`). Its one sentence is the same for every retired

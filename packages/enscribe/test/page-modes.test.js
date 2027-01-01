@@ -25,17 +25,17 @@ const SERVED = {
   // A book, alone and as a page of the site: its first chapter points at the second, at another page, and has a
   // section of its own. One chapter's file is missing.
   'bk/index.emd': '<meta type=book slug=bk>\n<title | The Book>\n</meta>\n\n<config +back-to-top />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n',
-  'bk/c1.emd': '<meta title="First" />\n\nSee <xref @sec:second>, <xref @sec:far> and <a one | page one>.\n\n<section #sec:first | Alpha>\n\nChange me.\n',
-  'bk/c2.emd': '<meta title="Second" />\n\n<section #sec:second | Beta>\n\nText.\n',
+  'bk/c1.emd': '<meta>\n<title | First>\n</meta>\n\nSee <xref @sec:second>, <xref @sec:far> and <a one | page one>.\n\n<section #sec:first | Alpha>\n\nChange me.\n',
+  'bk/c2.emd': '<meta>\n<title | Second>\n</meta>\n\n<section #sec:second | Beta>\n\nText.\n',
   // A book with no lists beside the text but the one of a chapter's sections, which its first chapter lacks.
   'bare.emd': '<meta type=book>\n<title | Bare>\n</meta>\n\n<config chapter-nav=false />\n\n<chapter src=b1.emd />\n\n<chapter src=b2.emd />\n',
-  'b1.emd': '<meta title="Plain" />\n\nWords.\n',
-  'b2.emd': '<meta title="Other" />\n\nMore words.\n\n<section #sec:o | Part>\n\nText.\n',
+  'b1.emd': '<meta>\n<title | Plain>\n</meta>\n\nWords.\n',
+  'b2.emd': '<meta>\n<title | Other>\n</meta>\n\nMore words.\n\n<section #sec:o | Part>\n\nText.\n',
   'strict-site.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="strict" | Strict>\n<item src="strict-book" | Strict Book>\n</nav>\n',
   'strict/index.emd': '<meta type=article slug=strict>\n<title | Strict>\n</meta>\n\n<config strict-mode=sigil />\n\nWords.\n\n<include src="part.emd" />\n',
   'strict/part.emd': 'Included, *not emphasis*.\n',
   'strict-book/index.emd': '<meta type=book slug=strict-book>\n<title | Strict Book>\n</meta>\n\n<config strict-mode=sigil />\n\n<chapter src=only.emd />\n',
-  'strict-book/only.emd': '<meta title="Only" />\n\nWords, *not emphasis*.\n',
+  'strict-book/only.emd': '<meta>\n<title | Only>\n</meta>\n\nWords, *not emphasis*.\n',
   'gap.emd': '<meta type=book>\n<title | Gap>\n</meta>\n\n<chapter src=bk/c2.emd />\n\n<chapter src=gone.emd | Gone>\n',
 };
 

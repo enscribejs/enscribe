@@ -22,7 +22,7 @@ function render(body, library = LIBRARY) {
 const lists = (h) => [...h.matchAll(/<bibliography[\s>][\s\S]*?<\/bibliography>/g)].map((m) => [...m[0].matchAll(/data-csl-entry-id="([^"]+)"/g)].map((k) => k[1]));
 /** The citations' words in a stretch of the page. */
 const cites = (h) => [...h.matchAll(/<cite class="cite"[^>]*>([\s\S]*?)<\/cite>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
-const BOOK = '<meta type=book title=B />\n\n<config citation-style=vancouver />\n\n';
+const BOOK = '<meta type=book>\n<title | B>\n</meta>\n\n<config citation-style=vancouver />\n\n';
 
 export function run() {
   {

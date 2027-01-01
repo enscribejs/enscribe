@@ -360,7 +360,7 @@ export async function run() {
     assert.deepEqual(warnings('<meta type=article>\n</meta>\n\n<appendix | An appendix>\n'), [], 'an appendix is known in an article too');
     assert.deepEqual(warnings('<meta type=article>\n</meta>\n\n<glossary>\n<term | Otter>\nAn animal.\n</glossary>\n'), [], 'a glossary is a tag of its own in an article');
     // A book's chapter file has no <meta type> of its own: the page reads it as part of the book.
-    const chapterFile = '<meta title="One" />\n\n<chapter | Inside>\n';
+    const chapterFile = '<meta>\n<title | One>\n</meta>\n\n<chapter | Inside>\n';
     assert.deepEqual(warnings(chapterFile), ['warning:chapter'], 'read alone, a file with no type is an article');
     assert.deepEqual(warnings(chapterFile, { documentType: 'book' }), [], 'read as a book\'s chapter, as the page gives it');
     // A book part counts as a book, as the gate reads it (isBookDocType).

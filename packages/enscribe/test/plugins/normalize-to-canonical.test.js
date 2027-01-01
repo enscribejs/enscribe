@@ -732,7 +732,7 @@ export function run() {
     assert.equal(authorChild.content[0].content[0].value, 'Ariel', 'author content carried through, in its <name>');
     assert.equal(metaNode.kwargs.author, undefined, 'author kwarg removed after lift');
 
-    const meta = liftToCanonicalMdast('<meta title="The *Document*" author="Ariel" />\n').children.find((n) => n.tagname === 'meta');
+    const meta = liftToCanonicalMdast('<meta>\n<title | The *Document*>\n<author | Ariel>\n</meta>\n').children.find((n) => n.tagname === 'meta');
     assert.deepEqual(meta.content.map((n) => n.tagname), ['title', 'author'], 'the title stands first, then the field the gate lifts');
     assert.ok(meta.content[0].content.some((n) => n.tagname === 'i'), 'the title is read as content: its emphasis kept');
     assert.equal(meta.kwargs.title, undefined, 'title kwarg removed after it is read');

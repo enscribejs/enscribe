@@ -76,7 +76,7 @@ export function run() {
   // ── Positions: inside a tag's content, in a book, in a table cell, in a minipage ─────────────
   {
     flagsOnce('<aside>\nText <b | one\n\ntwo> end.\n</aside>\n', 'inside a long-form aside');
-    flagsOnce('<meta type=book title="B" />\n\n<chapter | One>\n\nA <b | x\n\ny> b.\n', 'in a book');
+    flagsOnce('<meta type=book>\n<title | B>\n</meta>\n\n<chapter | One>\n\nA <b | x\n\ny> b.\n', 'in a book');
     // In a table cell a heading sign is in a line of text, which the reader shows as typed, so the check meets nothing
     // there (shorthand-syntax.md, "What each place reads"): the reader's warning reaches the cell.
     const cell = readerShows('| Col |\n|---|\n| A *x <## H ##> y* b |\n', 'a heading sign in a table cell', '<i>x &#x3C;## H ##> y</i>', 'heading — not read in a line of text');

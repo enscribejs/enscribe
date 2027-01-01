@@ -35,9 +35,9 @@ function numbers(html) {
 
 const said = (messages, rule) => messages.filter((m) => `${m.source}:${m.ruleId}` === rule || m.ruleId === rule);
 
-const BOOK = (config = '') => `<meta type=book title="Birds" />\n\n${config ? `${config}\n\n` : ''}<chapter src=one.emd />\n<chapter src=two.emd />\n`;
-const ONE = (config = '', more = '') => `<meta title="Herons" />\n\n${config ? `${config}\n\n` : ''}<# Wading #>\n\nHerons wade.\n${more}`;
-const TWO = (more = '') => `<meta title="Owls" />\n\n<# Hunting #>\n\nOwls hunt at night.\n${more}`;
+const BOOK = (config = '') => `<meta type=book>\n<title | Birds>\n</meta>\n\n${config ? `${config}\n\n` : ''}<chapter src=one.emd />\n<chapter src=two.emd />\n`;
+const ONE = (config = '', more = '') => `<meta>\n<title | Herons>\n</meta>\n\n${config ? `${config}\n\n` : ''}<# Wading #>\n\nHerons wade.\n${more}`;
+const TWO = (more = '') => `<meta>\n<title | Owls>\n</meta>\n\n<# Hunting #>\n\nOwls hunt at night.\n${more}`;
 
 export async function run() {
   let passed = 0;
@@ -72,13 +72,13 @@ export async function run() {
   // include in a chapter's own file is typed there: its <config> is shown as typed, said in the included file.
   {
     const inMain = read({
-      'main.emd': '<meta type=book title="Birds" />\n\n<include src=settings.emd />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n',
+      'main.emd': '<meta type=book>\n<title | Birds>\n</meta>\n\n<include src=settings.emd />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n',
       'settings.emd': '<config +number-sections />\n', 'one.emd': ONE(), 'two.emd': TWO(),
     });
     assert.equal(numbers(inMain.html).Hunting, '2.1', 'an include in the main file sets the whole book');
     assert.deepEqual([shown(inMain.html), said(inMain.messages, RULE)], [[], []], 'nothing shown, nothing said');
     const inChapter = read({
-      'main.emd': BOOK(), 'one.emd': '<meta title="Herons" />\n\n<include src=one-settings.emd />\n\n<# Wading #>\n\nHerons wade.\n',
+      'main.emd': BOOK(), 'one.emd': '<meta>\n<title | Herons>\n</meta>\n\n<include src=one-settings.emd />\n\n<# Wading #>\n\nHerons wade.\n',
       'one-settings.emd': '<config +number-sections />\n', 'two.emd': TWO(),
     });
     assert.deepEqual(shown(inChapter.html), ['<config +number-sections />'], 'shown as typed');
@@ -91,7 +91,7 @@ export async function run() {
   // 4. A section's own file in an article is a part's own file too.
   {
     const { html, messages } = read({
-      'main.emd': '<meta type=article title="Wetlands" />\n\n<section src=s1.emd | Reeds>\n',
+      'main.emd': '<meta type=article>\n<title | Wetlands>\n</meta>\n\n<section src=s1.emd | Reeds>\n',
       's1.emd': '<config +number-sections />\n\n<## Roots ##>\n\nDeep.\n',
     });
     assert.deepEqual(shown(html), ['<config +number-sections />'], 'shown as typed');
@@ -117,7 +117,7 @@ export async function run() {
   // settled before assembly; the include's other settings are the main file's.
   {
     const { html } = read({
-      'main.emd': '<meta type=book title="Birds" />\n\n<include src=settings.emd />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n',
+      'main.emd': '<meta type=book>\n<title | Birds>\n</meta>\n\n<include src=settings.emd />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n',
       'settings.emd': '<config strict-mode=sigil +number-sections />\n', 'one.emd': ONE(), 'two.emd': TWO(),
     });
     assert.ok(html.includes('enscribe-strict-override-error'), "#460's mark");
@@ -130,8 +130,8 @@ export async function run() {
   {
     const { html, messages } = read({
       'main.emd': BOOK(),
-      'one.emd': '<meta title="Herons" />\n\n<include src=shared.emd />\n\n<# Wading #>\n\nMud.\n',
-      'two.emd': '<meta title="Owls" />\n\n<include src=shared.emd />\n\n<# Hunting #>\n\nMice.\n',
+      'one.emd': '<meta>\n<title | Herons>\n</meta>\n\n<include src=shared.emd />\n\n<# Wading #>\n\nMud.\n',
+      'two.emd': '<meta>\n<title | Owls>\n</meta>\n\n<include src=shared.emd />\n\n<# Hunting #>\n\nMice.\n',
       'shared.emd': '<config +number-sections />\n',
     });
     assert.equal(shown(html).length, 2, 'shown at each place');
@@ -142,7 +142,7 @@ export async function run() {
 
   // 8. A <config> written in the main file, under a chapter's heading, is the main file's: it holds for the whole book.
   {
-    const n = numbers(read({ 'main.emd': '<meta type=book title="Birds" />\n\n<chapter | Herons>\n\n<# Wading #>\n\nMud.\n\n<chapter | Owls>\n\n<config +number-sections />\n\n<# Hunting #>\n\nMice.\n' }).html);
+    const n = numbers(read({ 'main.emd': '<meta type=book>\n<title | Birds>\n</meta>\n\n<chapter | Herons>\n\n<# Wading #>\n\nMud.\n\n<chapter | Owls>\n\n<config +number-sections />\n\n<# Hunting #>\n\nMice.\n' }).html);
     assert.deepEqual([n.Wading, n.Hunting], ['1.1', '2.1'], `the main file's setting, wherever it stands in it: ${JSON.stringify(n)}`);
     console.log("PASS: a <config> under a chapter's heading in the main file holds for the whole book");
     passed++;

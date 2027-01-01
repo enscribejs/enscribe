@@ -115,7 +115,6 @@ export const KNOWN_FAILURES = {
   'jats export glossary': { valid: ['X1'], to: ['X2'], 'round trip': ['X2', 'M1'], back: ['X2', 'M1'] },
   'jats export glossary-entry': { valid: ['X1'], to: ['X2'], 'round trip': ['X2', 'M1'], back: ['X2', 'M1'] },
   'jats export keywords': { valid: ['X1'], 'round trip': ['X1', 'M1'], back: ['X1', 'M1'] },
-  'jats export keywords-kwarg': { valid: ['X1'], 'round trip': ['X1', 'M1'], back: ['X1', 'M1'] },
   'jats export lang': { valid: ['X1'], to: ['X1'], 'round trip': ['X1'] },
   'jats export license': { valid: ['X1'], 'round trip': ['X1', 'M1'], back: ['X1', 'M1'] },
   'jats export note-foot': { 'round trip': ['M1'] },

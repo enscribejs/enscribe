@@ -307,7 +307,7 @@ export function run_tests() {
     assert.ok(messages.some((m) => /^title — not read inside <theorem>/.test(String(m.reason))), messages.map((m) => m.reason).join(' | '));
   });
   check('reading', 'a document\'s title= is content', () => {
-    const { html } = render('<meta type=article title="On the $L^2$ *norm*" />\n\nBody.\n');
+    const { html } = render('<meta type=article>\n<title | On the $L^2$ *norm*>\n</meta>\n\nBody.\n');
     assert.ok(setsMaths(inner(html, ['h1']) ?? ''), html.slice(0, 300));
   });
 
@@ -329,7 +329,7 @@ export function run_tests() {
   });
   // The tab's title is read through the lift path (extractDocumentTitle), which reads attributes from the commit for lift.
   check('lift', 'the browser\'s tab is the document title\'s plain words', () => {
-    assert.strictEqual(extractDocumentTitle('<meta type=article title="On the $L^2$ *norm*" />\n'), 'On the L^2 norm');
+    assert.strictEqual(extractDocumentTitle('<meta type=article>\n<title | On the $L^2$ *norm*>\n</meta>\n'), 'On the L^2 norm');
   });
 
   // ── Condition 4 and lift: what is written back reads back ──
@@ -413,21 +413,21 @@ export function run_tests() {
   // ── The export through Pandoc ──
   // The export reads the lift tree: once it reads attributes as content, the LaTeX export writes content.
   check('lift', 'LaTeX: a table\'s caption and a theorem\'s name are written as LaTeX, their mathematics set', () => {
-    const { code, text, said } = exported(`<meta type=article title="T" />\n\n${tableWith('Cost in $\\alpha$ units')}\n<theorem #thm:b name="Bound on $x$" | Body.>\n`, 'latex');
+    const { code, text, said } = exported(`<meta type=article>\n<title | T>\n</meta>\n\n${tableWith('Cost in $\\alpha$ units')}\n<theorem #thm:b name="Bound on $x$" | Body.>\n`, 'latex');
     assert.strictEqual(code, 0, said);
     assert.match(text, /\\caption\{Cost in \\\(\\alpha\\\) units\}/, text);
     assert.match(text, /\\begin\{theorem\}\[Bound on \\\(x\\\)\]/, text);
   }, { pandoc: true });
   // The export reads the lift tree: a table's caption, read as content, is written as Quarto's Markdown.
   check('lift', 'Quarto: a table\'s caption is written as Markdown, its mathematics set', () => {
-    const { code, text, said } = exported(`<meta type=article title="T" />\n\n${tableWith('Cost in $\\alpha$ units')}\n`, 'quarto');
+    const { code, text, said } = exported(`<meta type=article>\n<title | T>\n</meta>\n\n${tableWith('Cost in $\\alpha$ units')}\n`, 'quarto');
     assert.strictEqual(code, 0, said);
     assert.match(text, /: Cost in \$\\alpha\$ units/, text);
   }, { pandoc: true });
   // A theorem's name is the block's first heading, which Quarto prints as its title, for every name (ruled 2026-12-18,
   // reply 55; interchange.md, "The Quarto table"), and the import reads it back as the name.
   check('export', 'Quarto: a theorem\'s name is the block\'s first heading, its mathematics written, and it reads back', () => {
-    const { code, text, said } = exported(`<meta type=article title="T" />\n\n<theorem #thm:b name="Bound on $x$" | Body.>\n`, 'quarto');
+    const { code, text, said } = exported(`<meta type=article>\n<title | T>\n</meta>\n\n<theorem #thm:b name="Bound on $x$" | Body.>\n`, 'quarto');
     assert.strictEqual(code, 0, said);
     assert.match(text, /::: \{#thm-b\}\s*## Bound on \$x\$\s/, text);
     assert.doesNotMatch(text, /name=/, text);

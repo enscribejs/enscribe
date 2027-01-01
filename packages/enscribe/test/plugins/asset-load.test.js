@@ -67,7 +67,8 @@ export function run() {
     console.log('PASS: asset-load (#395) — a <fig> with no #id renders a visible flag and is left in place');
   }
 
-  // 4. DUPLICATE id across two <data> blocks → LAST declaration wins + a visible __asset-error (#316/1-I).
+  // 4. DUPLICATE id across two <data> blocks → LAST declaration wins, said in the run once, with no __asset-error on the
+  //    page: nothing on it needs fixing (principles.md, "The same thing defined twice"; reply 40-113, Q6).
   {
     const tree = {
       type: 'root',
@@ -81,10 +82,10 @@ export function run() {
     assert.equal(file.data[ENSCRIBE_ASSETS].get('fig:dup').base64, 'SECOND',
       'last-wins: the LAST declaration is the one kept in the index');
     const flags = tree.children.filter((n) => n?.tagname === '__asset-error');
-    assert.equal(flags.length, 1, 'exactly one collision flag is injected (always-renders, never a silent overwrite)');
-    assert.match(flags[0].kwargs.message, /duplicate embedded-asset id "fig:dup".*last declaration wins/,
-      'the collision flag names the id and states last-wins');
-    console.log('PASS: asset-load (#316/1-I) — duplicate embedded-asset id: last-wins + a visible collision flag');
+    assert.equal(flags.length, 0, 'no collision flag on the page');
+    assert.equal(file._warnings.filter((w) => /duplicate embedded-asset id "fig:dup".*last declaration wins/.test(w)).length, 1,
+      'the run says it once, naming the id and that the last declaration wins');
+    console.log('PASS: asset-load (#316/1-I) — duplicate embedded-asset id: last-wins, said in the run, no flag on the page');
   }
 
   // 5. no <data> → no-op (the index key is never set).
@@ -159,7 +160,7 @@ export function run() {
     console.log('PASS: dataset (#395) — a <dataset> with no #id renders a visible flag and is left in place');
   }
 
-  // 11. DUPLICATE id (shared namespace) → LAST wins + a visible "data-store id" collision flag.
+  // 11. DUPLICATE id (shared namespace) → LAST wins, said in the run as a "data-store id", no flag on the page.
   {
     const tree = {
       type: 'root',
@@ -172,9 +173,10 @@ export function run() {
     buildAssetIndex(tree, file);
     assert.equal(file.data[ENSCRIBE_ASSETS].get('dup').content, 'SECOND', 'last-wins across <data> blocks');
     const flags = tree.children.filter((n) => n?.tagname === '__asset-error');
-    assert.equal(flags.length, 1, 'exactly one collision flag (always-renders)');
-    assert.match(flags[0].kwargs.message, /duplicate data-store id "dup".*last declaration wins/, 'the flag names the id + last-wins (dataset wording)');
-    console.log('PASS: dataset (#313) — duplicate data-store id: last-wins + a visible collision flag');
+    assert.equal(flags.length, 0, 'no collision flag on the page');
+    assert.equal(file._warnings.filter((w) => /duplicate data-store id "dup".*last declaration wins/.test(w)).length, 1,
+      'the run says it once, naming the id + last-wins (dataset wording)');
+    console.log('PASS: dataset (#313) — duplicate data-store id: last-wins, said in the run, no flag on the page');
   }
 
   // 12. END-TO-END through the FULL pipeline: the parser keeps the payload opaque (recursive-content skips a

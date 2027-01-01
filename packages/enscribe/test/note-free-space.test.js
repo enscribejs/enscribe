@@ -42,7 +42,7 @@ export function run() {
       'Its source rivers <note position=margin | Mostly at night.> end.',
     ];
     for (const src of spellings) assert.equal(before(html(src), 'rivers', 1), '', `#613: no space before the number for ${JSON.stringify(src)}`);
-    assert.equal(before(html('Its source rivers <^ Mostly at night.> end.', { notePosition: 'margin' }), 'rivers', 1), '', '#613: note-position=margin, the same');
+    assert.equal(before(html('Its source rivers <^ Mostly at night.> end.', { settings: { 'note-position': 'margin' } }), 'rivers', 1), '', '#613: note-position=margin, the same');
     console.log('PASS: #613 — every spelling (<^ …>, <note | …>, <note>…</note>, on the next line) and position (foot, end, margin)');
   }
 

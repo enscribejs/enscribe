@@ -108,7 +108,7 @@ deferred. Only `section` remains deferred.
 
 A chapter's page, built as a file of its own, shown in the live book or on a website, carries what the chapter's words
 need, as the book built as one page does (`design-page-from-its-own-tree-1.md`, step 2):
-- the theme the build is given (`--theme`), else the book's own (`<config theme>`), and its text width;
+- the theme the build is given (`--theme=name`), else the book's own (`<config theme>`), and its text width;
 - strict mode's style, in a book that sets `strict-mode`;
 - the hover preview, where the chapter holds a note, a cross-reference or a citation;
 - what draws its diagrams, where it holds one;

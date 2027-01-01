@@ -128,9 +128,9 @@ export function run_tests() {
   // ── render --theme → injected theme CSS ─────────────────────────────────────
   {
     const plain = invoke(['render', FIXTURE]);
-    const modern = invoke(['render', FIXTURE, '--theme', 'modern']);
-    assert.equal(modern.code, 0, 'render --theme modern exits 0');
-    assert.ok(modern.out.includes('Modern theme') && modern.out.includes('--enscribe-font-body'), '--theme modern injects modern.css');
+    const modern = invoke(['render', FIXTURE, '--theme=modern']);
+    assert.equal(modern.code, 0, 'render --theme=modern exits 0');
+    assert.ok(modern.out.includes('Modern theme') && modern.out.includes('--enscribe-font-body'), '--theme=modern injects modern.css');
     assert.ok(!plain.out.includes('Modern theme'), 'no --theme → no theme CSS');
     const compact = invoke(['render', FIXTURE, '--theme=compact']);
     assert.ok(compact.out.includes('Compact theme'), '--theme=compact injects compact.css');
@@ -822,11 +822,11 @@ export function run_tests() {
       const plain = invoke(['build', bookPath, '--single-page']);
       assert.equal(plain.code, 0, '#453: plain single-page book build exits 0');
 
-      // --theme tufte: the tufte theme <style> is injected (absent by default).
-      const themed = invoke(['build', bookPath, '--single-page', '--theme', 'tufte']);
+      // --theme=tufte: the tufte theme <style> is injected (absent by default).
+      const themed = invoke(['build', bookPath, '--single-page', '--theme=tufte']);
       assert.equal(themed.code, 0, '#453: --theme build exits 0');
       assert.ok(!plain.out.includes('tufte'), '#453: default build carries no tufte theme');
-      assert.ok(themed.out.includes('tufte'), '#453: --theme tufte injects the tufte theme (was silently dropped)');
+      assert.ok(themed.out.includes('tufte'), '#453: --theme=tufte injects the tufte theme (was silently dropped)');
 
       // --toc: the book reading interface (chapter rail) is rendered (absent by default). Match the
       // ToC nav ELEMENT, not the bare `enscribe-toc` class — #454 made --single-page inline default.css,

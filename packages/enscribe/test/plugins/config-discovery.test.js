@@ -6,8 +6,8 @@ import { dirname, join } from 'node:path';
 import { enscribeConfigDiscovery } from '../../src/interpreter/plugins/config-discovery.js';
 import * as numberingModule from '../../src/interpreter/plugins/numbering.js';
 import { buildEnscribePipeline } from '../../src/interpreter/index.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS } from '../../src/core/file-data-keys.js';
-import { settingAt } from '../../src/interpreter/lib/config-helpers.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS } from '../../src/core/file-data-keys.js';
+import { settingAt, readRunSettings } from '../../src/interpreter/lib/config-helpers.js';
 
 export function run() {
   // --- no config nodes → empty registry ---
@@ -89,6 +89,23 @@ export function run() {
     enscribeConfigDiscovery()(tree, alone);
     assert.equal(settingAt(alone, 'theme-variant'), 'dark');
     console.log('PASS: config-discovery a page of a website: the website\'s settings under its own, its own four said');
+  }
+
+  // --- the run's settings (master-document.md, "The command line's settings"): the command line's or a program's, read
+  //     by the check a <config> is read by, and asked first ---
+  {
+    const said = [];
+    const run = readRunSettings({ 'number-sections': 'true', theme: 'neon', flooble: '3', 'toc-depth': '2' }, (w) => said.push(w));
+    assert.deepEqual([...run], [['number-sections', true], ['toc-depth', '2']], 'a switch\'s word is read as the switch; a wrong value and an unknown name set nothing');
+    assert.equal(said.length, 2, `each is said: ${said.join(' | ')}`);
+    assert.ok(said.some((w) => /`theme` takes .*not `neon`/.test(w)) && said.some((w) => /`flooble` is not a setting/.test(w)));
+    const file = { data: { [ENSCRIBE_RUN_SETTINGS]: run, [ENSCRIBE_CONFIG]: new Map([['number-sections', false], ['toc-depth', '4']]), [ENSCRIBE_SITE_SETTINGS]: new Map([['toc-depth', '5'], ['theme', 'tufte']]) } };
+    assert.equal(settingAt(file, 'number-sections'), true, 'the run\'s wins over the page\'s own');
+    assert.equal(settingAt(file, 'toc-depth'), '2', 'and over the website\'s');
+    assert.equal(settingAt(file, 'theme'), 'tufte', 'a setting the run does not give is the page\'s, else the website\'s');
+    const html = String(buildEnscribePipeline({ settings: { 'number-sections': true } }).processSync('<config -number-sections />\n\n<# A part #>\n\nWords.\n'));
+    assert.ok(html.includes('<section-number>1</section-number>'), 'a program\'s settings reach the run, over the document\'s');
+    console.log('PASS: config-discovery the run\'s settings: read as a <config> is, and asked first');
   }
 
   // Note (2026-05-25, apparatus-tag reconciliation): kwarg validation and

@@ -112,12 +112,12 @@ export function run() {
       'a quoted <config> is not read: the edit writes one at the top and leaves the quotation as written');
   }
   {
-    const out = editConfigKwarg(proc, '<meta type=article title="T" />\n\n# H\n', 'theme', 'tufte');
-    assert.equal(out, '<meta type=article title="T" />\n\n<config theme=tufte />\n\n# H\n', 'a fresh <config> goes after a <meta> written as one tag');
+    const out = editConfigKwarg(proc, '<meta type=article>\n<title | T>\n</meta>\n\n# H\n', 'theme', 'tufte');
+    assert.equal(out, '<meta type=article>\n<title | T>\n</meta>\n\n<config theme=tufte />\n\n# H\n', 'a fresh <config> goes after a <meta> written as one tag');
     const fenced = '# H\n\n```\n</meta>\n```\n';
     assert.equal(editConfigKwarg(proc, fenced, 'theme', 'tufte'), `<config theme=tufte />\n\n${fenced}`,
       'a </meta> shown in a code block is no <meta>: the fresh <config> goes at the top');
-    const open = '<meta type=article title="T">\n\n# H\n';
+    const open = '<meta type=article>\n<title | T>\n\n# H\n';
     assert.equal(editConfigKwarg(proc, open, 'theme', 'tufte'), `<config theme=tufte />\n\n${open}`,
       'a <meta> the parse could not close is no <meta>: the fresh <config> goes at the top');
   }

@@ -142,6 +142,7 @@ a new warning, or after which a script that calls the package must change.
 | A heading inside an abstract was listed in the contents and had an address | It is not listed, and has no `#` link and no id unless you write one. | Give it an id if a link points to it. |
 | A DOI, a language, a version or another field of `<meta>` that names one thing, given twice: both were shown | The first is shown, and a run warning says the later is not used. | Remove the one you do not want. |
 | `<date format=iso \| 2024-03-15>` | The page writes `data-date-format="ymd"`, and a run warning says to write `format=ymd`. Enscribe 0.7.0 will not read `iso`. | Write `format=ymd`, or leave the setting out: it is the default. |
+| `<meta title="On fields" author="Ida Lark" doi="…">`: the fields written as settings of the `<meta>` | The same title block, and a run warning for each field says to write it as a tag inside the `<meta>`: `<title \| On fields>`, `<author \| Ida Lark>`. Enscribe 0.7.0 will not read them. | Write each field as a tag inside the `<meta>`. |
 | **Import and export** | | |
 | An export to Quarto or Pandoc wrote the list of references under a "References" heading | It writes the list's block with no heading. For a document with no `<bibliography />`, it writes `suppress-bibliography: true`. | Write `<bibliography \| References>` where the list should stand. |
 | An export to LaTeX wrote biblatex's `authoryear`, `ieee` or `numeric` | It writes the style the page shows: `apa` by default. A numbered CSL file goes out as `vancouver`, any other as `authoryear`, with a warning. | Set `citation-style` to the style you want. |
@@ -452,6 +453,7 @@ a new warning, or after which a script that calls the package must change.
 
 ### The title block
 
+- The fields of `<meta>` written as its settings, as in `<meta title="On fields" author="Ida Lark">`, are retired: Enscribe reads each as the tag inside the `<meta>` (`<title | On fields>`, `<author | Ida Lark>`), with a run warning, and 0.7.0 will not read them. The kind, `type=`, and the subtitle are not among them. In 0.5.1, both forms were read with no word.
 - A tag written where its place does not hold it is shown as you typed it, with a run warning that names the place and
   says where the tag stands: a `<config>`, `<meta>`, `<data>` or `<library>` in a box or a quotation ("A `<library>`
   stands only in a `<data>`"), a heading or a section in a note, a quotation, a list item, a bold or a theorem, a

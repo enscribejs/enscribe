@@ -566,16 +566,6 @@ Registers:
 <i | Comma-separated keyword list — the simpler and more common
 authoring form. The exporter splits on commas when emitting JATS.>
 
-<code #code:sh-keywords-2 language=enscribe>
-<meta keywords="elephants, conservation, climate" />
-</code>
-
-<minipage #mp:sh-keywords-2 -numbered>
-<meta keywords="elephants, conservation, climate" />
-</minipage>
-
-<i | Kwarg-form authoring lifts to the child-tag form at the gate.>
-
 <# #sec:sh-lang | <`<lang>`> #>
 
 <## General Usage ##>
@@ -604,16 +594,6 @@ Registers:
 child element of \<meta\>; downstream consumers (the JATS exporter,
 the render-mode lowering) project it where each format expects.>
 
-<code #code:sh-lang-2 language=enscribe>
-<meta lang="fr" />
-</code>
-
-<minipage #mp:sh-lang-2 -numbered>
-<meta lang="fr" />
-</minipage>
-
-<i | Kwarg-form authoring lifts to the child-tag form at the gate.>
-
 <# #sec:sh-license | <`<license>`> #>
 
 <## General Usage ##>
@@ -641,18 +621,6 @@ Registers:
 <i | License name with canonical URL. On the page the licence ends the
 back matter, under "Reuse", its name a link marked rel="license";
 the title block does not show it.>
-
-<code #code:sh-license-2 language=enscribe>
-<meta license="MIT License" />
-</code>
-
-<minipage #mp:sh-license-2 -numbered>
-<meta license="MIT License" />
-</minipage>
-
-<i | Kwarg-form authoring (license name only) lifts to the child-tag
-form at the normalize-to-canonical gate. With no href, the page
-shows the name alone, at the end of the back matter.>
 
 <## Arguments ##>
 
@@ -737,6 +705,8 @@ wrapper.>
 | `icon` | kwarg |  | The path or web address of the icon in a website's top bar; articles and books leave it out. |
 | `slug` | kwarg |  | The page's lasting name on a website, which makes its address and which links name; with none, it is made from the title. |
 </table>
+
+Enscribe reads the old spelling <`title=`> as <`<title>`>, with a run warning, until 0.7.0, which no longer reads it. Enscribe reads the old spelling <`author=`> as <`<author>`>, with a run warning, until 0.7.0, which no longer reads it. Enscribe reads the old spelling <`date=`> as <`<date>`>, with a run warning, until 0.7.0, which no longer reads it. Enscribe reads the old spelling <`doi=`> as <`<doi>`>, with a run warning, until 0.7.0, which no longer reads it. Enscribe reads the old spelling <`license=`> as <`<license>`>, with a run warning, until 0.7.0, which no longer reads it. Enscribe reads the old spelling <`lang=`> as <`<lang>`>, with a run warning, until 0.7.0, which no longer reads it. Enscribe reads the old spelling <`version=`> as <`<version>`>, with a run warning, until 0.7.0, which no longer reads it. Enscribe reads the old spelling <`keywords=`> as <`<keywords>`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <# #sec:sh-name | <`<name>`> #>
 
@@ -1100,13 +1070,3 @@ Registers:
 
 <i | Semantic version. Other formats are equally valid as a free-form
 string.>
-
-<code #code:sh-version-2 language=enscribe>
-<meta version="draft-2" />
-</code>
-
-<minipage #mp:sh-version-2 -numbered>
-<meta version="draft-2" />
-</minipage>
-
-<i | Kwarg-form authoring lifts to the child-tag form at the gate.>

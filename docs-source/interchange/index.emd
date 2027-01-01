@@ -420,7 +420,6 @@ One row for each construct both sides have. A cell says what the plain case does
 | `date[type=submission]` |  | `date[date-type=received]` | a known problem | `date[type=submission]` (maps); **not working yet (a known problem)** |
 | `publication-date` |  | `pub-date` | a known problem | `date` (degrades) |
 | `keywords` |  | `kwd-group` | a known problem | `keywords` (maps); **not working yet (a known problem)** |
-| `keywords` | written as a `keywords=` kwarg on `<meta>` | `kwd-group` | a known problem | `keywords` (maps); **not working yet (a known problem)** |
 | `lang` |  | `article[xml:lang=fr-CA]` | a known problem | `lang` (maps); **not working yet (a known problem)** |
 | `license` |  | `license` | a known problem | `license` (maps); **not working yet (a known problem)** |
 | `subject` |  | `subject` | a known problem | `subject` (maps); **not working yet (a known problem)** |

@@ -88,7 +88,7 @@
   status: ruled-one
   keep: '<title | …> in <meta>'
   ruling: 'Ariel, 31 December, 13:34: "Yes" (reply 36-10).'
-  where: 'packages/enscribe/src/core/structured-elements.js, the settings <meta> lifts to tags'
+  found: ['retired:meta.title=']
 
 - thing: a switch
   spellings: ['+toc', 'toc=true', '-toc', 'toc=false']
@@ -177,7 +177,7 @@
   status: ruled-one
   keep: '<author | Ida Lark> and <doi | …> in <meta>'
   ruling: 'design-single-spellings-1, section 1b, row 1. The settings on the <meta> tag itself go, as title= did. Ariel, 1 January, 01:15: "It''s interesting. If you count characters, title="the title" has three extra characters. And so does <title | the title> So the feeling that the first is somehow easier to type is an illusion. So yes." The kind word is not part of this row: <meta book> and <meta type=book> stay (reply 40-122).'
-  where: 'packages/enscribe/src/core/structured-elements.js, the settings <meta> lifts to tags'
+  found: ['retired:meta.author=', 'retired:meta.date=', 'retired:meta.doi=', 'retired:meta.license=', 'retired:meta.lang=', 'retired:meta.version=', 'retired:meta.keywords=']
 
 - thing: a statement's name
   spellings: ['<theorem name="Pythagoras" | …>', '<name | Pythagoras> inside']
@@ -291,3 +291,19 @@
   keep: '--theme=X'
   ruling: 'design-single-spellings-1, section 1b, row 19. Ariel, 31 December, 13:32: "Yes to the command line options.": every setting is --name=value (settled, reply 40-121).'
   where: 'packages/cli/src/cli.js'
+
+- thing: a document's subtitle
+  spellings: ['<subtitle | …> in <meta>', '<meta subtitle="…">']
+  kind: setting
+  status: open
+  lean: 'the tag, as the title: words that can hold a formula are not written as a setting in quotes (Ariel, 01:15)'
+  ruling: 'Found while building retired-meta-fields (1 January, session 40): no row and no ruling yet.'
+  where: 'packages/enscribe/src/parser/recursive-content.js, readContentAttributes (meta.md, subtitle: role content)'
+
+- thing: an author's name, affiliation, ORCID and email
+  spellings: ['<author name="Ida Lark" affiliation="…">', '<name | Ida Lark> and <affiliation | …> inside <author>']
+  kind: setting
+  status: open
+  lean: 'the tags, as for the fields of <meta>'
+  ruling: 'Found while building retired-meta-fields (1 January, session 40): no row and no ruling yet.'
+  where: 'packages/enscribe/src/core/structured-elements.js, the settings <author> lifts to tags'

@@ -46,16 +46,16 @@ const FILES = {
   'strict-parts/index.emd': '<meta type=article slug=strict-parts>\n<title | Strict Parts>\n</meta>\n\n<config strict-mode=sigil />\n\nChange me. *not emphasis*\n\n<include src="part.emd" />\n',
   'strict-parts/part.emd': 'Included, *not emphasis* either.\n',
   'strict-book/index.emd': '<meta type=book slug=strict-book>\n<title | Strict Book>\n</meta>\n\n<config strict-mode=sigil />\n\n<chapter src=only.emd />\n',
-  'strict-book/only.emd': '<meta title="Only" />\n\nChange me. *not emphasis*\n\n- not a list\n',
+  'strict-book/only.emd': '<meta>\n<title | Only>\n</meta>\n\nChange me. *not emphasis*\n\n- not a list\n',
   'own.emd': '<meta type=article slug=own>\n<title | Own>\n</meta>\n\n<config theme-variant=dark theme=tufte />\n\nChange me.\n',
   'lacks.emd': '<meta type=article slug=lacks>\n<title | Lacks>\n</meta>\n\nChange me.\n\n<include src="gone.emd" />\n\n<data>\n<library src="gone.bib" />\n</data>\n\n<bibliography>\n</bibliography>\n',
   'inbook/index.emd': '<meta type=book slug=inbook>\n<title | In Book>\n</meta>\n\n<!-- kept private -->\n\n<chapter | All here>\n\nWords.\n',
   'guide/index.emd': '<meta type=book slug=guide>\n<title | The Guide>\n</meta>\n\n<config +back-to-top />\n\n<chapter src=first.emd />\n\n<chapter src=second.emd />\n\n<chapter | Inline>\n\nWritten in the book\'s main file.\n',
-  'guide/first.emd': '<meta title="First" />\n\nSee <xref @sec:second-part>, <xref @sec:about-part> and <a about | about us>.\n\n<section #sec:first-part | Alpha>\n\nChange me.\n\n<fig #fig:one | src=pic.png caption="One.">\n\n<chapter #ch:extra | Extra>\n\nChange me. Written in the first chapter\'s file.\n',
+  'guide/first.emd': '<meta>\n<title | First>\n</meta>\n\nSee <xref @sec:second-part>, <xref @sec:about-part> and <a about | about us>.\n\n<section #sec:first-part | Alpha>\n\nChange me.\n\n<fig #fig:one | src=pic.png caption="One.">\n\n<chapter #ch:extra | Extra>\n\nChange me. Written in the first chapter\'s file.\n',
   // A page whose folder is two below the top and which the menu places one below it: each name it writes from `/` is
   // read from the site's folder and written from the page's place in the built site (#625, reply 57).
   'top/deep/index.emd': '<meta type=article slug=deep>\n<title | Deep>\n</meta>\n\nChange me. See <a /home/parts/more.emd | a file from the top>.\n\n<fig #fig:top src=/home/pic.png | From the top.>\n\n<fig #fig:declared src=@top | Declared in data.>\n\n<minipage #mp:deep>\n<fig #fig:boxed src=/guide/pic.png | In a box.>\n</minipage>\n\n<data>\n<fig #top src=/guide/pic.png />\n</data>\n',
-  'guide/second.emd': '<meta title="Second" />\n\n<section #sec:second-part | Beta>\n\nChange me. <xref @fig:one>.\n\n<section #sec:deep | Deep>\n\nText.\n',
+  'guide/second.emd': '<meta>\n<title | Second>\n</meta>\n\n<section #sec:second-part | Beta>\n\nChange me. <xref @fig:one>.\n\n<section #sec:deep | Deep>\n\nText.\n',
 };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
@@ -256,7 +256,7 @@ export async function run_tests() {
       let type;
       const html = built.pages.get('guide/second.html');
       await editBuiltPage({ page: told(html), source: JSON.parse(built.files.get(`guide/${SOURCE}`)), references, mode: 'edit', editorFactory: async () => ({ mount(el, { onChange }) { type = onChange; return {}; } }) });
-      type(FILES['guide/second.emd'].replace('"Second"', '"Renamed"'));
+      type(FILES['guide/second.emd'].replace('<title | Second>', '<title | Renamed>'));
       document.querySelector('button[data-enscribe-mode="view"]').click();
       const rail = [...document.querySelectorAll('nav.enscribe-chapter-rail a')].find((a) => a.textContent.includes('Renamed'));
       assert.equal(rail && new URL(rail.getAttribute('href'), document.location.href).pathname, '/site/guide/second.html', 'a chapter with a new title is still at the address it was built at');
@@ -497,7 +497,7 @@ async function besideItsSource(browser, base, out) {
   write('page/index.emd', `<meta type=article slug=page>\n<title | Page>\n</meta>\n\n<config +toc toc-location=left />\n\n${text('page')}\n`);
   for (const [book, config] of Object.entries(BOOKS)) {
     write(`${book}/index.emd`, `<meta type=book slug=${book}>\n<title | Book>\n</meta>\n\n<config ${config} />\n\n<chapter src=one.emd />\n\n<chapter src=two.emd />\n\n<chapter src=three.emd />\n`);
-    for (const c of ['one', 'two', 'three']) write(`${book}/${c}.emd`, `<meta title="${c}" />\n\n${text(`${book}-${c}`)}\n`);
+    for (const c of ['one', 'two', 'three']) write(`${book}/${c}.emd`, `<meta>\n<title | ${c}>\n</meta>\n\n${text(`${book}-${c}`)}\n`);
   }
   for (const args of [['index.emd', '-o', 'built'], ['page/index.emd', '--live', '-o', 'live-page'], ['lists/index.emd', '--live', '-o', 'live-lists'], ['no-lists/index.emd', '--live', '-o', 'live-no-lists']]) {
     const r = spawnSync(process.execPath, [CLI, 'build', join(src, args[0]), ...args.slice(1, -1), join(out, 'beside', args.at(-1))], { encoding: 'utf8' });

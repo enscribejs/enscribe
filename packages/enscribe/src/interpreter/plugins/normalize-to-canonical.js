@@ -85,7 +85,7 @@ import { readMarkdownCells } from '../lib/markdown-cells.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { tipText, sayTipOnce } from '../../core/markdown-forms.js';
 import { sayMarkdownTips } from '../lib/markdown-finder.js';
-import { sayLeftOpen } from './recover-unclosed-tags.js';
+import { sayWarnings } from './recover-unclosed-tags.js';
 import { wholeWithoutCloser } from '../../core/opener-shows.js';
 import { NO_CLOSING_TAG } from '../../parser/from-markdown.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
@@ -95,6 +95,7 @@ import { rowLengthFlags } from '../lib/table-rows.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { listKindWords, isListKindWord } from '../../core/list-kind.js';
 import { placeIn } from '../../core/content-places.js';
+import { aOrAn } from '../../core/a-or-an.js';
 import { notePlaceInOneForm } from '../lib/note-place.js';
 
 // F1/F14: "is this node a <config>?" derives from the vocab `category`, not a hand-coded
@@ -646,9 +647,10 @@ function readMarkdownRows(rows, run, places, file) {
   if (places) placeIn(tree.children, places);
   // Each cell's words are read by the one cell reader, as the reading reads a bare table's (#1077, #898).
   readMarkdownCells(tree, run.readCellWords, file);
-  // An HTML opener left open in a cell is said here, where the gate reads these rows, before it carries a cell that
-  // holds only words as its text (the document's own are said where the gate starts).
-  sayLeftOpen(tree, file);
+  // What a cell shows as typed (an HTML opener left open, a tag the cell does not read) is said here, where the gate reads
+  // these rows, before it carries a cell that holds only words as its text (the document's own are said where the gate
+  // starts).
+  sayWarnings(tree, file);
   return tree.children ?? [];
 }
 
@@ -1182,8 +1184,7 @@ function structuralNames(node) {
 }
 function readClosedStructuralTag(node, file) {
   const { kind, shorthand, html } = structuralNames(node);
-  const article = /^[aeiou]/.test(kind) ? 'An' : 'A';
-  file?.message?.(`${article} ${kind} is not closed in the shorthand, so its closing tag is ignored: what is written between `
+  file?.message?.(`${aOrAn(kind) === 'an' ? 'An' : 'A'} ${kind} is not closed in the shorthand, so its closing tag is ignored: what is written between `
     + `the two tags is the ${kind}'s text, and a <title> there is its title. Write <${shorthand} | Title>, then the text. A `
     + `closed ${kind} is how a document written in HTML spells it, as <${html}>.`, node, CLOSED_IN_SHORTHAND_RULE);
   const own = node.content;
@@ -2176,9 +2177,10 @@ export function enscribeNormalizeToCanonical(options = {}) {
     // so a thrown error doesn't leak the flag across documents.
     _bookContextFlag.isBook = isBookDocType(file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article');
     try {
-      // An HTML opener left open, shown as typed: its warning, from its words, before the rules carry a cell that holds
-      // only words as its text (#1063; shorthand-syntax.md, "An HTML opener left open").
-      sayLeftOpen(tree, file);
+      // What is shown as typed, said from its words, before the rules carry a cell that holds only words as its text: an
+      // HTML opener left open (#1063; shorthand-syntax.md, "An HTML opener left open"), a tag its place does not read
+      // ("What each place reads").
+      sayWarnings(tree, file);
       // #219 + the rule walk, ONE traversal (see the merge header above).
       walkNormalize(tree.children ?? [], needsGateVisit, (node) => promoteThenNormalize(node, file, run));
       // #85: validate host format words against their accept-sets. Runs AFTER

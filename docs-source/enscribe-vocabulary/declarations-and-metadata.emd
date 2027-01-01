@@ -373,12 +373,16 @@ Registers:
 <li> Canonical: <`<date>`>
 </list>
 
-<code #code:sh-date-1 language=enscribe>
-<date | 2024-03-15>
-</code>
+<``` #code:sh-date-1 enscribe |
+<meta>
+  <date | 2024-03-15>
+</meta>
+```>
 
 <minipage #mp:sh-date-1 -numbered>
-<date | 2024-03-15>
+<meta>
+  <date | 2024-03-15>
+</meta>
 </minipage>
 
 <i | A bare \<date\> is UNTYPED (no data-date-type) — an authoring date is
@@ -386,12 +390,16 @@ Registers:
 date (cf. Quarto/Pandoc/Bookdown preamble date slots). Use an explicit
 type= (e.g. \<date type=publication | …\>) for a typed date. (#325)>
 
-<code #code:sh-date-2 language=enscribe>
-<date type=submission | 2023-11-01>
-</code>
+<``` #code:sh-date-2 enscribe |
+<meta>
+  <date type=submission | 2023-11-01>
+</meta>
+```>
 
 <minipage #mp:sh-date-2 -numbered>
-<date type=submission | 2023-11-01>
+<meta>
+  <date type=submission | 2023-11-01>
+</meta>
 </minipage>
 
 <``` #code:sh-date-3 enscribe |
@@ -413,12 +421,16 @@ type= (e.g. \<date type=publication | …\>) for a typed date. (#325)>
 <i | Multiple dates of different types. The publication date is the
 primary; submission, acceptance, etc., go in JATS history.>
 
-<code #code:sh-date-4 language=enscribe>
-<date | March 15, 2024>
-</code>
+<``` #code:sh-date-4 enscribe |
+<meta>
+  <date | March 15, 2024>
+</meta>
+```>
 
 <minipage #mp:sh-date-4 -numbered>
-<date | March 15, 2024>
+<meta>
+  <date | March 15, 2024>
+</meta>
 </minipage>
 
 <i | Free-form date format. Acceptable but ISO 8601 is preferred for

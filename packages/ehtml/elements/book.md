@@ -30,6 +30,7 @@ enscribe_attributes:
         per-note `placement` kwarg plus `note-scope` (a book defaults to
         `note-scope=chapter`), not this attribute. See <note>.
 content:
+  becomes: document
   shape:
     - element: book-front
       required: false

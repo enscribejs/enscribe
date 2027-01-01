@@ -373,14 +373,15 @@ function loadFileBody(src, chain, ctx, structural, inPart) {
  * the file (§"Transclusion"), so it reads the title itself. Beside the words, what makes the title as the page shows it
  * typed (`typed(text)`, the file's text), for a part its entry titles too (spliceSource).
  * @param {object|null} meta - the file's title block, its `<meta>` as parsed
- * @param {{ parse: (text: string) => object }} ctx
+ * @param {{ parse: (text: string, holders?: string[]) => object }} ctx
  * @returns {{ words: string|Array, typed: (text: string) => object }|null} null when the file gives no title
  */
 function fileTitle(meta, ctx) {
   // `title="…"`: the <meta> that holds it, as typed, is the title as the page shows it typed.
   if (meta?.kwargs.title != null) return { words: meta.kwargs.title, typed: (text) => shownAsTypedNode(meta, text) };
   if (typeof meta?.content !== 'string') return null;
-  const title = titleOfMeta({ content: ctx.parse(meta.content).children });
+  // The words are the <meta>'s, read as its words are: it names the tags written there (a <date> beside the title).
+  const title = titleOfMeta({ content: ctx.parse(meta.content, ['meta']).children });
   if (!title) return null;
   // A <title> in the <meta>: the tag itself, marked to be shown as typed (its words are still as typed here), at the
   // <meta>'s place in the file, on a line of its own.

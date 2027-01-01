@@ -131,7 +131,11 @@ export function detectStrictMode(tree, option) {
  * browser, and every page of a built website is read through it (readPage). Its `parse` recovers each file it reads
  * with that file's own text (#1100).
  *
- * @returns {{ mode: string, parse: (source: string) => import('mdast').Root }}
+ * Its `parse` takes, beside the text, the tags whose words the text is (`holders`, outermost first; none for a file): the
+ * reader's states read them as those tags' words (shorthand-syntax.md, "What each place reads"), as a `<meta>`'s words
+ * are read for a part's title (assemble.js, fileTitle).
+ *
+ * @returns {{ mode: string, parse: (source: string, holders?: string[]) => import('mdast').Root }}
  */
 export function resolveAssemblyStrict(proc, masterTree, option, dataBag) {
   const mode = detectStrictMode(masterTree, option);
@@ -139,7 +143,17 @@ export function resolveAssemblyStrict(proc, masterTree, option, dataBag) {
   // (shorthand-syntax.md, "A tag that a blank line ends"; the pipeline keeps the one recovery, `enscribeRecoverText`).
   // A pipeline keeps it once its plugins have run: a book's pipeline may not have read anything yet.
   const recover = proc.freeze().data('enscribeRecoverText');
-  const read = (reader) => (s) => { const tree = reader.parse(s); recover(tree, s, mode); return tree; };
+  const read = (reader) => (s, holders = []) => {
+    const reading = reader.freeze().data('enscribeReading');
+    reading?.holders.push(...holders);
+    try {
+      const tree = reader.parse(s);
+      recover(tree, s, mode);
+      return tree;
+    } finally {
+      reading?.holders.splice(reading.holders.length - holders.length, holders.length);
+    }
+  };
   if (mode === 'off') return { mode, parse: read(proc) };
   if (dataBag) dataBag[ENSCRIBE_STRICT_ASSEMBLED] = mode;
   return { mode, parse: read(buildStrictOffProcessor(mode)) };

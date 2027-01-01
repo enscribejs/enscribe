@@ -236,13 +236,16 @@ block — rather than anywhere a search of the body might have to cover. It serv
 author the same way, by enforcing the organization it promises: sources live with the
 document's other stored data, not interleaved with prose.
 
-A `<library>` anywhere else is **not loaded**, and both the rendered page and the
-build warnings say so: a misplaced `<library>` — at body level, or inside
-`<config>`/`<meta>` — renders a visible misplacement flag naming where a library
-belongs, and the same sentence is a build warning. The body-level flag also
-counts the document's citations that cannot resolve against the unloaded library, so
-an author whose every `<cite>` shows a `??cite: …??` marker finds the true cause
-(placement, not keys) from the rendered page alone.
+A `<library>` anywhere else is **not loaded**, and the build warnings say so. One at
+body level renders a visible misplacement flag naming where a library belongs, and the
+same sentence is a build warning. That flag also counts the document's citations that
+cannot resolve against the unloaded library, so an author whose every `<cite>` shows a
+`??cite: …??` marker finds the true cause (placement, not keys) from the rendered page
+alone. One inside a tag that does not hold it (a `<config>`, a `<meta>`, a box) is not
+read as a tag at all: the reader shows it as typed, and its run warning says that a
+`<library>` stands only in a `<data>` (`notes/specs/shorthand-syntax.md`, "What each
+place reads"). A `<config>` and a `<meta>` show none of their words, so there the
+run warning alone says it.
 
 A `<library>` inside a **`<minipage>`** is likewise prohibited — in `<data>` or bare
 (#411, following LaTeX, which has one global cite-key namespace and no box-local

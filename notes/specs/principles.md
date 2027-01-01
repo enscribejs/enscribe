@@ -275,8 +275,8 @@ The rules that follow from it:
   (`library.md`), two assets with one id (`fig.md`) and two elements with one id (`interpreter.md`).
   *Not yet:* three specs keep the first. A `<fig>` with both `src=` and words of its own keeps `src`;
   the first page marked `+homepage` is the home page (`website.md`); a table's first caption is kept
-  (`table.md`). And `master-document.md` ("Citations and bibliographies") marks a key defined in two
-  files on the page.
+  (`table.md`). And the run says nothing of a setting given twice, in one tag or in two `<config>`
+  tags.
 
 - **Missing information → a flag.** A reference to something that isn't there (a missing format on a
   dataset→table, an unresolved `@id` / `<xref>` / `<cite>`, an unsupported format word) leaves a visible

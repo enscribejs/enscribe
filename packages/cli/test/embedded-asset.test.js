@@ -57,7 +57,7 @@ export function run_tests() {
 
   // 5. The run says the one warning the page shows, in its words, at its line (#862); nothing else.
   const warnings = (file.messages || []).map((m) => String(m));
-  assert.deepEqual(warnings, ['embedded-asset.emd:15:1-15:56: could not resolve asset reference @nonexistent: no asset declared with id "nonexistent"'],
+  assert.deepEqual(warnings, ['embedded-asset.emd:17:1-17:56: could not resolve asset reference @nonexistent: no asset declared with id "nonexistent"'],
     `only the asset warning is said, got: ${warnings.join('; ')}`);
 
   console.log('PASS: #190 — <data> embedded-png asset places a numbered figure via src="@id" (data: URI, cross-reference, always-renders error)');

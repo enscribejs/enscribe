@@ -59,6 +59,8 @@ but supports attributes.>
 | `src` | kwarg |  | Fills the code with a stored `<dataset>`, named `@id`, shown as written; a file's path is not read. |
 </table>
 
+Enscribe reads the old spelling <`language=emd`> as <`language=enscribe`>, with a run warning, until 0.7.0, which no longer reads it.
+
 <# #sec:sh-code-block | <`<code-block>`> #>
 
 <## General Usage ##>
@@ -151,6 +153,8 @@ extraction.>
 | `options` | kwarg |  | An imported Quarto or R Markdown cell's label and options, kept so that an export writes the cell back as it was. |
 | `src` | kwarg |  | Fills the code block with a stored `<dataset>`, named `@id`, keeping its lines and spaces exactly; a file's path is not read. |
 </table>
+
+Enscribe reads the old spelling <`language=emd`> as <`language=enscribe`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <# #sec:sh-display-math | <`<math>`> and <`<$$ … $$>`> #>
 
@@ -402,8 +406,10 @@ sigil's own closer. It is read as it stands up to its closing tag. (#488)>
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `language` | format-word |  | The language the code is written in; `enscribe` or `emd` shows Enscribe's own source in the editor's colours. |
+| `language` | format-word |  | The language the code is written in; `enscribe` shows Enscribe's own source in the editor's colours. |
 </table>
+
+Enscribe reads the old spelling <`language=emd`> as <`language=enscribe`>, with a run warning, until 0.7.0, which no longer reads it.
 
 <# #sec:sh-inline-math | <`<inline-math>`> #>
 

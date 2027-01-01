@@ -13,7 +13,7 @@ import { copyFileGuarded } from '../src/lib/safe-write.js';
 import { hasPandoc } from '../src/pandoc-import.js';
 
 const CLI = join(import.meta.dirname, '..', 'bin', 'enscribe.js');
-const PAPER = '<meta title="Tea" />\n\nGreen tea steeps for two minutes.\n';
+const PAPER = '<meta>\n<title | Tea>\n</meta>\n\nGreen tea steeps for two minutes.\n';
 const SITE = '<meta type=website>\n<title | Tea Room>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="absent.emd" | Absent>\n</nav>\n';
 
 function writeTree(dir, files) {
@@ -32,7 +32,7 @@ const filesUnder = (dir, at = '') => readdirSync(join(dir, at)).flatMap((n) => (
 export async function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-not-found-'));
   try {
-    writeTree(dir, { 'paper.emd': PAPER, 'site/index.emd': SITE, 'site/home.emd': '<meta title="Home" />\n\nWelcome to the tea room.\n' });
+    writeTree(dir, { 'paper.emd': PAPER, 'site/index.emd': SITE, 'site/home.emd': '<meta>\n<title | Home>\n</meta>\n\nWelcome to the tea room.\n' });
 
     // ── A file written into a folder that is not there ──
     {
@@ -79,7 +79,7 @@ export async function run_tests() {
     // ── A library named by its address: the web's answer is the reason, and the address is not said twice ──
     {
       const doc = join(dir, 'cited.emd');
-      writeFileSync(doc, '<meta title="Cited" />\n\nGreen tea <cite @Leaf2021>.\n\n<bibliography></bibliography>\n\n'
+      writeFileSync(doc, '<meta>\n<title | Cited>\n</meta>\n\nGreen tea <cite @Leaf2021>.\n\n<bibliography></bibliography>\n\n'
         + '<data>\n<library src="https://example.com/teas.bib" />\n<library src="https://example.com/cups.bib" />\n</data>\n');
       const origFetch = global.fetch;
       global.fetch = async (url) => (String(url).endsWith('teas.bib')

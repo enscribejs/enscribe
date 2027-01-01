@@ -28,7 +28,7 @@ export function run() {
   // --- a hand-authored raw-HTML table resolves inline cite / note / math ------
   {
     const src = [
-      '<meta type=article title="raw table">',
+      '<meta type=article>\n<title | raw table>',
       '</meta>',
       '',
       '<fig #fig:plot | A plot.>',

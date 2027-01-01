@@ -101,8 +101,8 @@ export async function run_tests() {
   {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-live-reads-'));
     writeTree(dir, {
-      'site.emd': '<meta type=website title="S" />\n\n<nav>\n<item src=about | About>\n</nav>\n',
-      'about.emd': '<meta title="About" />\n\nAbout words.\n\n<include src=part.emd />\n',
+      'site.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src=about | About>\n</nav>\n',
+      'about.emd': '<meta>\n<title | About>\n</meta>\n\nAbout words.\n\n<include src=part.emd />\n',
       'part.emd': 'Part words.\n\n<include src=about.emd />\n',
     });
     const out = join(dir, 'live');
@@ -125,7 +125,7 @@ export async function run_tests() {
       'sub/pic.png': 'not a real picture',
       'part.emd': 'Words at the top.\n',
       'a-book/master.emd': '<meta type=book>\n<title | A book>\n</meta>\n\n<chapter src=ch1.emd />\n',
-      'a-book/ch1.emd': '<meta title="One" />\n\nChapter one words.\n',
+      'a-book/ch1.emd': '<meta>\n<title | One>\n</meta>\n\nChapter one words.\n',
     });
     // Built.
     const { pages, said: warnings } = buildWebsiteSaying({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '' });
@@ -156,8 +156,8 @@ export async function run_tests() {
       'index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="about.emd" | About>\n<item src="home" | Home folder>\n<item src="sub/page" | Page>\n</nav>\n',
       'home.emd': 'Home words.\n',
       'about.emd': 'About words.\n\n<include src=/home.emd />\n',
-      'home/index.emd': '<meta title="Home folder" />\n\nWords of the folder home.\n',
-      'sub/page.emd': '<meta title="Page" />\n\nA picture: <fig src=pic.png />.\n',
+      'home/index.emd': '<meta>\n<title | Home folder>\n</meta>\n\nWords of the folder home.\n',
+      'sub/page.emd': '<meta>\n<title | Page>\n</meta>\n\nA picture: <fig src=pic.png />.\n',
       'sub/pic.png': 'not a real picture',
     });
     const out = join(dir, 'live');

@@ -39,6 +39,7 @@ export function foundSpellings() {
     seen.add(entry);
     const words = entry.enscribe_attributes?.positional;
     for (const word of Array.isArray(words) ? words : []) if (word?.name) keys.add(`word:${tagname}.${word.name}`);
+    for (const { written } of entry.retired_spellings ?? []) keys.add(`retired:${tagname}.${written}`);
   }
   return keys;
 }

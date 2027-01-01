@@ -1088,7 +1088,7 @@ chrome's corner, **View**, **Edit**, **Side by side**, the one in force filled i
 - **A tag left open is coloured as the page reads it** (`recursive-content-spec.md`, "Error recovery"): its opening is
   an error, and what follows is read as the page reads it, so it never takes the colour of a tag's words, and nothing
   below it changes colour while the author writes the tag to its end.
-- **An example of Enscribe inside a code box** marked `enscribe` (or `emd`) is coloured as Enscribe, as the page
+- **An example of Enscribe inside a code box** marked `enscribe` is coloured as Enscribe, as the page
   will show it (`source-constructs.md`, "Enscribe's source on a page"); a box with no word, or another language's,
   stays in the text colour, as code.
 - **The help that closes a tag** (`<b>` typed: `</b>` goes after the cursor) closes one only where its `<` starts a

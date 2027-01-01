@@ -1,4 +1,6 @@
-<meta type=article title="Equivalent metadata via kwarg form" author="Ariel Balter">
+<meta type=article>
+<title | Equivalent metadata via kwarg form>
+<author | Ariel Balter>
 </meta>
 
 <section | Convergence of kwarg and child-tag <meta> forms>

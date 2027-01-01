@@ -76,7 +76,7 @@ export async function run_tests() {
     // ── A fault on the path that fetches first (a library named by its address) is said the same way ──
     {
       const doc = join(dir, 'kettle-notes.emd');
-      writeFileSync(doc, '<meta title="Kettle notes" />\n\nThe kettle boils <cite @Leaf2021>.\n\n<bibliography></bibliography>\n\n'
+      writeFileSync(doc, '<meta>\n<title | Kettle notes>\n</meta>\n\nThe kettle boils <cite @Leaf2021>.\n\n<bibliography></bibliography>\n\n'
         + '<data>\n<library src="https://example.com/teas.bib" />\n</data>\n');
       const origFetch = global.fetch;
       global.fetch = async () => ({ ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => '@book{Leaf2021, title={Steeping}, author={Ada Leaf}, year={2021}}' });
@@ -110,11 +110,11 @@ export async function run_tests() {
           + '</book-title-group></book-meta><book-body><book-part book-part-type="chapter"><body><p>Tea keeps in a dry tin.</p></body></book-part></book-body></book>\n')],
           /^enscribe: JATS import: <book> \(BITS\) import is not yet supported \(article only\)$/],
         ['import: an ending that names no format', ['import', at('leaves.xyz', 'Tea leaves\n')], /^enscribe: cannot detect the input format from extension '\.xyz'\. /],
-        ['render --dsl-mode static: a diagram with no static drawing', ['render', at('kettle.emd', '<meta title="Kettle" />\n\nThe kettle boils.\n\n'
+        ['render --dsl-mode static: a diagram with no static drawing', ['render', at('kettle.emd', '<meta>\n<title | Kettle>\n</meta>\n\nThe kettle boils.\n\n'
           + '<mermaid #fig:kettle caption="From cold water to tea.">\ngraph LR\n  A[Cold water] --> B[Kettle]\n</mermaid>\n'), '--dsl-mode', 'static', '-o', join(dir, 'kettle.html')],
           /^enscribe: dslMode 'static' is not available for 'mermaid': it has no static renderer\. /],
         // A refusal from inside a book's separate pages is said with what could not be built.
-        ['build --separate-pages --dsl-mode static: a diagram with no static drawing', ['build', at('kettle-book.emd', '<meta type=book title="Kettle Book" />\n\n'
+        ['build --separate-pages --dsl-mode static: a diagram with no static drawing', ['build', at('kettle-book.emd', '<meta type=book>\n<title | Kettle Book>\n</meta>\n\n'
           + '<chapter | Boiling>\n\nThe kettle boils.\n\n<mermaid #fig:kettle caption="From cold water to tea.">\ngraph LR\n  A[Cold water] --> B[Kettle]\n</mermaid>\n'),
           '--separate-pages', '--dsl-mode', 'static', '-o', join(dir, 'kettle-pages')],
           /^enscribe: could not build the separate-pages book: dslMode 'static' is not available for 'mermaid': it has no static renderer\. /],
@@ -124,7 +124,7 @@ export async function run_tests() {
         ['build --single-file: no document', ['build', '--single-file'], /^enscribe: no input file given/],
         ['build --live: a document that is not there', ['build', join(dir, 'kettel.emd'), '--live', '-o', join(dir, 'kettle-live')], /^enscribe: input file not found: /],
         // A folder the command makes is made through the guarded writer: here a file stands where the pictures' folder goes.
-        ['export-jats --package: a file where the pictures\' folder goes', ['export-jats', at('pot.emd', '<meta title="Pot" />\n\nThe pot.\n\n<fig src=pot.png | A teapot>\n'),
+        ['export-jats --package: a file where the pictures\' folder goes', ['export-jats', at('pot.emd', '<meta>\n<title | Pot>\n</meta>\n\nThe pot.\n\n<fig src=pot.png | A teapot>\n'),
           '--package', '-o', join(at('package/assets', 'not a folder'), '..')], /^enscribe: (cannot|could not) create directory .*assets/],
       ];
       for (const [label, argv, said] of cases) {

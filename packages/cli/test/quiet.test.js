@@ -19,10 +19,10 @@ export function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-quiet-'));
   try {
     writeFileSync(join(dir, 'teas.bib'), '@article{ito2019, author = {Ito, Aya}, title = {Green tea}, journal = {Leaves}, year = {2019}}\n');
-    writeFileSync(join(dir, 'tea.emd'), '<meta title="Tea" />\n\n<data>\n<library src=teas.bib />\n</data>\n\n# Steeping\n\n'
+    writeFileSync(join(dir, 'tea.emd'), '<meta>\n<title | Tea>\n</meta>\n\n<data>\n<library src=teas.bib />\n</data>\n\n# Steeping\n\n'
       + 'Green tea steeps for two minutes <cite @ito2019>.\n\n<bibliography />\n');
     // Music drawn at build time loads jsdom, the other package that once brought an old copy of what asked for punycode.
-    writeFileSync(join(dir, 'tune.emd'), '<meta title="Tune" />\n\n# A tune\n\n<abc #music:tune>\nX:1\nT:Scale\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |\n</abc>\n');
+    writeFileSync(join(dir, 'tune.emd'), '<meta>\n<title | Tune>\n</meta>\n\n# A tune\n\n<abc #music:tune>\nX:1\nT:Scale\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |\n</abc>\n');
     const runs = [['--version'], ['render', join(dir, 'tea.emd'), '-o', join(dir, 'tea.html'), '--quiet'],
       ['render', join(dir, 'tune.emd'), '-o', join(dir, 'tune.html'), '--quiet', '--dsl-mode', 'static']];
     for (const argv of runs) {

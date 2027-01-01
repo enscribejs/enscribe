@@ -24,11 +24,17 @@
 // allowed, the first one stands. A later one is not used, and the author is told."; master-document.md, §<config>): a
 // later one is not used, and the run warning `config:set-twice` says so at its tag. Document-order traversal is
 // preserved, so "first" is first in reading order.
+//
+// On a page of a website (a run given its website's settings, ENSCRIBE_SITE_SETTINGS), a setting that holds for the
+// whole website only (`sitewide`, config-options-doc.js) is not the page's: the run warning `config:website-setting`
+// says at its tag that the website's main file sets it, and it is left out of the map, so the one reader of settings
+// gives the website's (master-document.md, "A website's settings reach its pages").
 
 import { isEnscribeTag } from '../../core/tag.js';
-import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_SETTINGS } from '../../core/file-data-keys.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { validateConfigValue, isRetiredConfigValue, isBooleanConfigKwarg } from '../lib/apparatus-allowlists.js';
+import { isSitewideSetting } from '../lib/config-options-doc.js';
 
 // #251: "is this a <config>?" derives from the vocab `configuration` category —
 // the single source the #232 capstone established (normalize-to-canonical.js's
@@ -63,6 +69,7 @@ function visitConfigs(nodes, visit) {
 export function enscribeConfigDiscovery() {
   return (tree, file) => {
     const config = new Map();
+    const onWebsite = file?.data?.[ENSCRIBE_SITE_SETTINGS] != null;   // a page of a website
 
     visitConfigs(tree.children ?? [], (node) => {
       // A flag is kept with the tag's flags (shorthand-syntax.md, "Boolean argument naming"), whichever way it was written
@@ -84,6 +91,8 @@ export function enscribeConfigDiscovery() {
         // free-valued keys pass untouched.
         const problem = validateConfigValue(key, value);
         if (problem) { file?.message?.(problem, node, 'config:invalid-value'); continue; }
+        // A setting of the whole website, on one of its pages: said where it stands, and not the page's.
+        if (onWebsite && isSitewideSetting(key)) { file?.message?.(websiteSettingWords(key), node, 'config:website-setting'); continue; }
         // The first setting of a key stands; a later one is said where it stands, and not used.
         if (config.has(key)) { file?.message?.(setTwiceWords(key, config.get(key)), node, 'config:set-twice'); continue; }
         config.set(key, value);
@@ -95,6 +104,12 @@ export function enscribeConfigDiscovery() {
       file.data[ENSCRIBE_CONFIG] = config;
     }
   };
+}
+
+/** What the run says of a setting of the whole website written on one of its pages (master-document.md, "A website's
+ *  settings reach its pages"). */
+function websiteSettingWords(key) {
+  return `\`${key}\` holds for the whole website, and is set in the website's main file. This page's setting is not used.`;
 }
 
 /** What the run says of a setting written again (master-document.md, §<config>): the setting and the value that stands. */

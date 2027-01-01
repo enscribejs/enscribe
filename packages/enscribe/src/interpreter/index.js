@@ -181,13 +181,12 @@ import {
 // KNOWN_THEMES + getThemeCss live in a swappable module pair (Node fs-read / browser build-inlined via
 // tsup `define`) so a live `<config theme=…>` render never fs-reads in the bundle (the C4 crash, #430).
 import { KNOWN_THEMES } from './assets/theme-css.js';
-import { lookTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
+import { documentTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
 // #452: re-exported for the CLI, a first-class consumer of the theme tokens, like composeWebsiteShellPage. The
-// static-website build reads the site MASTER's look (siteLook), gives each page's run that look (its `wide`), and writes
-// each page's own look (pageLook: the page's own theme and width, else the site's) in its head with lookTokensCss
-// (page-columns.md, "Where it is built").
+// static-website build writes each page's look in its head with it, from the page's run (its own theme and width, else
+// its website's: page-columns.md, "Where it is built").
 export { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
-export { documentTokensCss, siteLook, pageLook, lookTokensCss } from './lib/document-tokens.js';
+export { documentTokensCss } from './lib/document-tokens.js';
 // DSL render registry (internal): drives live-mode asset emission for external
 // DSLs (mermaid, abc). Distinct concern from @enscribejs/enscribe/core's vocabulary
 // registry imported immediately below.
@@ -231,7 +230,7 @@ import { readSettingBool, settingAt } from './lib/config-helpers.js';
 // layout when anything was relocated. The mdast tree (and thus JATS) is untouched. Its stylesheet,
 // page-parts/margin.css, is added only when the margin is actually used.
 import { applySidenotes, markMarginLayout } from './lib/sidenotes.js';
-import { ensurePageLayout, readWide } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
+import { ensurePageLayout } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
 // The stylesheets and scripts a page carries only when it holds their part, each a file in assets/page-parts/: the
 // margin's (above); #218's config-driven contents listing, added as a <style> only when a `<config toc>` listing is
 // rendered (the sidebar stands where default.css's page's columns put it); strict mode's marks; and the book's reading
@@ -1195,7 +1194,7 @@ export function enscribeRendering(options = {}) {
   // <config theme=…>. Unknown theme → warn + fall back to default (no silent drop, no injection of it).
   function injectTheme(hast, file) {
     const themeName = resolveOption(options, 'theme', file, 'theme', 'default');
-    const css = lookTokensCss({ theme: themeName, textWidth: settingAt(file, 'text-width') });
+    const css = documentTokensCss(file, themeName);
     if (css) putFiles(hast, { name: 'theme', serves: DOCUMENT }, makeStyleElement(css));
     if (themeName && themeName !== 'default' && !KNOWN_THEMES.has(themeName)) {
       // Unknown theme → fall back to default, no injection. Route the warning through the
@@ -1355,8 +1354,8 @@ export function enscribeRendering(options = {}) {
 
     // Every document stands in the page's layout (notes/specs/page-columns.md): the contents list or the margin notes
     // built it above; a plain document gets it here, with both margins at no width. AFTER both, so they built theirs.
-    // `<config wide>` marks it here, whoever built it ("The text's width").
-    ensurePageLayout(hast, { wide: readWide(file) });
+    // `<config wide>` marks it here, whoever built it ("The text's width"); on a page of a website, the website's too.
+    ensurePageLayout(hast, { wide: readSettingBool(file, 'wide', null, false) });
 
     injectStrictFlag(hast, file);
 

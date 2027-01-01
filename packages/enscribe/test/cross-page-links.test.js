@@ -110,7 +110,7 @@ export function run() {
     const pages = { b: { title: 'B Title', isDerived: true }, c: { title: 'C', isDerived: false } };
     const links = siteLinks({
       seedRegistry: () => ({}), idToOwner: new Map([['fig:b', 'b']]), places: new Map(), linkedPlaces: new Map(),
-      pageOf: (slug) => pages[slug], look: {},
+      pageOf: (slug) => pages[slug], settings: new Map(),
     });
     const resolve = links.data('a')[ENSCRIBE_PAGE_LINK_RESOLVER];
     // The link by name: a route, and what it says.

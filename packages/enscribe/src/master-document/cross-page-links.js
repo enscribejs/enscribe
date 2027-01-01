@@ -33,7 +33,7 @@
 import { visit } from 'unist-util-visit';
 import { TAGS } from '../core/html-tag.js';
 import { isPageTop, placeIn, spellingsOf } from '../interpreter/lib/places.js';
-import { ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
+import { ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
 
 /**
  * Rewrite a rendered fragment's CROSS-page anchor hrefs (`href="#anchor"` whose anchor is owned by
@@ -263,8 +263,8 @@ export function resolvePageSlugLinksInTree(tree, resolve, file) {
  *   linkedOn; #915), which a page with its heading signs off keeps
  * @param {(slug: string) => ({title: string, isDerived?: boolean}|undefined)} o.pageOf - a page of the site, by its name:
  *   the words a link to it with none of its own shows, and whether its name is made from its title
- * @param {object} o.look - the look the site's main file sets (`siteLook`, lib/document-tokens.js), which each page's
- *   run takes (page-columns.md, "The text's width")
+ * @param {Map<string, *>} o.settings - the website's main file's settings, which each page's run takes after its own
+ *   (master-document.md, "A website's settings reach its pages")
  * @param {(slug: string) => object} [o.placeOf] - where the page `slug` stands, which its page writer writes each name's
  *   address from (#625; core/paths.js pageAddressOf)
  * @returns {{ data: (slug: string) => object, finish: (html: string, slug: string|null, own?: object, current?: string|null) => string }}
@@ -272,7 +272,7 @@ export function resolvePageSlugLinksInTree(tree, resolve, file) {
  *   written as routes (`own`: the places the run holds, its own, #920; `current`: the page, or a book's chapter page,
  *   the HTML renders as, whose places stay)
  */
-export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf, look, placeOf = () => ({}) }) {
+export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf, settings, placeOf = () => ({}) }) {
   // A book's chapter page in a route: `&chapter=<stem>`, none for its cover.
   const chapterQueryOfOwner = (owner) => {
     const fname = String(owner).split('::')[1];
@@ -300,9 +300,10 @@ export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageO
   const routeTo = (owner, anchor) => `?page=${pageOfOwner(owner)}${chapterQueryOfOwner(owner)}#${anchor}`;
   return {
     // The places the site's links name on the page (compose-site.js; #915): kept there with the heading signs off. Where
-    // the page stands, for the addresses of the files it shows and links to (#625).
+    // the page stands, for the addresses of the files it shows and links to (#625). The website's settings, which the
+    // one reader of settings asks after the page's own.
     data: (slug) => ({ ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: linkByName, [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),
-      [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)), [ENSCRIBE_SITE_LOOK]: look, [ENSCRIBE_PAGE_PLACE]: placeOf(slug) }),
+      [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)), [ENSCRIBE_SITE_SETTINGS]: settings, [ENSCRIBE_PAGE_PLACE]: placeOf(slug) }),
     // `own`: the places the rendered run holds, its own (#920): a page's read through the one reading, and the site's
     // footer, a run that is no page (#1062), whose places stay where they are. Without them, what Phase 1 learned of it.
     finish: (html, slug, own, current = null) => rewriteCrossPageHrefs(html, current, {

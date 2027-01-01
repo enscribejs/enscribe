@@ -58,7 +58,7 @@ export function composeBookBody({ rail = '', content = '', prevNext = '', onThis
   // page-parts/margin.css to match (bookFrameStyles; a website's head holds it for every page).
   // `bookNav.margin` is set from isMarginBook where the numbered tree is available. Non-margin books
   // leave it falsy → BOOK_LAYOUT is byte-identical to before. `bookNav.wide` is the book's `<config wide>`, else its
-  // website's (resolveBookNavConfig → readWide), which the compiler's mark is stripped with too (page-columns.md, "The
+  // website's (resolveBookNavConfig, through the one reader of settings), which the compiler's mark is stripped with too (page-columns.md, "The
   // text's width").
   const layout = [BOOK_LAYOUT, bookNav.margin && 'enscribe-layout--margin', bookNav.wide && WIDE_LAYOUT_CLASS].filter(Boolean).join(' ');
 

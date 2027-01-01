@@ -363,6 +363,24 @@ const SEMANTIC_FAMILIES = new Set([
   check(`every setting has a summary of one line (missing: ${missing.join(', ') || 'none'})`, missing.length === 0);
 }
 
+// A setting not built yet says so in one field, `status: reserved`, which the gate reads (SPEC.md, "A setting not built
+// yet"), and its summary says it to the docs' reader: the two hold each other, so that neither is left when the
+// setting is built or taken out. `reserved` is the one status a setting writes.
+{
+  const apart = [];
+  for (const [key, entry] of Object.entries(VOCABULARY)) {
+    if (entry._sourceFile !== `${key}.md`) continue;
+    const attrs = entry.enscribe_attributes ?? {};
+    for (const [name, def] of [...Object.entries(attrs.kwargs ?? {}), ...Object.entries(attrs.booleans ?? {})]) {
+      if (def === null || typeof def !== 'object') continue;
+      const saysIt = /^(Not used yet|Not read on this tag):/.test(def.summary ?? '');
+      if (def.status !== undefined && def.status !== 'reserved') apart.push(`${key}: ${name} has status ${def.status}`);
+      else if (saysIt !== (def.status === 'reserved')) apart.push(`${key}: ${name}`);
+    }
+  }
+  check(`a setting whose summary says it is not used has status: reserved, and the other way round (apart: ${apart.join(', ') || 'none'})`, apart.length === 0);
+}
+
 // html_key and html_words (SPEC.md, "What an attribute or a tag's words hold in HTML"): each names a thing that
 // exists. html_key names a setting of the entry; html_words names what the entry's words are when a reader never
 // sees them as written: `arguments`, `source`, `note` or `data`.

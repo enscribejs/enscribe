@@ -45,4 +45,23 @@ export function run() {
     assert.match(String(said[0].reason), /^<config> received unknown kwarg 'zzz'\. Accepted <config> kwargs: .+, or any starting with xref-prefix-\.$/);
     console.log('PASS: unknown setting — <config> says it in the same words');
   }
+
+  // A setting the tag takes and no step reads yet (its entry's `status: reserved`; reply 39-121) is said in one wording,
+  // on every tag and on <config>, and stays where it is; a setting that is built is not said.
+  {
+    const notBuilt = (r) => r.said.filter((m) => m.source === 'normalize-to-canonical' && m.ruleId === 'not-built-yet').map((m) => String(m.reason));
+    const r = render('<config display-style=boxed bibliography-position=end />\n\n<# numbering-style=roman | Ferns #>\n\n<fig #fig:c src=frond.png width=50% | A frond.>\n\nSee <xref +title @fig:c>.\n\n<table #tab:a type=results csv>\na,b\n1,2\n</table>\n\n<bibliography sort=year />\n');
+    assert.deepEqual(notBuilt(r).sort(), [
+      '`<bibliography sort=year>`: `sort` is accepted, and not built yet: it changes nothing.',
+      '`<config bibliography-position=end>`: `bibliography-position` is accepted, and not built yet: it changes nothing.',
+      '`<config display-style=boxed>`: `display-style` is accepted, and not built yet: it changes nothing.',
+      '`<section numbering-style=roman>`: `numbering-style` is accepted, and not built yet: it changes nothing.',
+      '`<table type=results>`: `type` is accepted, and not built yet: it changes nothing.',
+      '`<xref +title>`: `title` is accepted, and not built yet: it changes nothing.',
+    ], `each setting not built yet is said once, and the built ones (src, width) are not: ${JSON.stringify(r.said.map((m) => String(m.reason)))}`);
+    assert.equal(r.said.filter((m) => /received unknown kwarg/.test(String(m.reason))).length, 0, 'none is said as unknown');
+    assert.ok(/data-table-type="results"/.test(r.html), 'the setting stays where it is: the table still carries it');
+    assert.ok(!/not built yet/.test(r.html.replace(/<script[\s\S]*?<\/script>/g, '')), 'the page shows no warning');
+    console.log('PASS: unknown setting — a setting not built yet is said in one wording on every tag and on <config>, and stays');
+  }
 }

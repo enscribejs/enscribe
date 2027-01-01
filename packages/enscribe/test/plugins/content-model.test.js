@@ -77,11 +77,13 @@ export function run() {
   {
     flagsOnce('<aside>\nText <b | one\n\ntwo> end.\n</aside>\n', 'inside a long-form aside');
     flagsOnce('<meta type=book title="B" />\n\n<chapter | One>\n\nA <b | x\n\ny> b.\n', 'in a book');
-    const cell = render('| Col |\n|---|\n| A *x <## H ##> y* b |\n');
-    assert.equal(marks(cell.html).length, 1, `in a table cell — ${cell.html}`);
+    // In a table cell a heading sign is in a line of text, which the reader shows as typed, so the check meets nothing
+    // there (shorthand-syntax.md, "What each place reads"): the reader's warning reaches the cell.
+    const cell = readerShows('| Col |\n|---|\n| A *x <## H ##> y* b |\n', 'a heading sign in a table cell', '<i>x &#x3C;## H ##> y</i>', 'heading — not read in a line of text');
+    assert.deepEqual(cell.marks, [], 'in a table cell the check meets nothing');
     const box = render('<minipage>\nA <b | one\n\ntwo> b.\n</minipage>\n');
     assert.equal(marks(box.html).length, 1, `inside a minipage the page is marked (the warning does not reach the stream yet, #583) — ${box.html}`);
-    console.log('PASS: content-model — flagged inside a tag\'s content, in a book, in a table cell and in a minipage');
+    console.log('PASS: content-model — flagged inside a tag\'s content, in a book and in a minipage; in a table cell the reader says it');
   }
   {
     // A data table's cells are parsed at step 5.5; the check runs after, so a cell is checked like body content.
@@ -91,8 +93,9 @@ export function run() {
     readerShows(src, 'a heading tag in an italic in a data cell', '<i>&#x3C;sub-section #sec:cell | Cell head></i>', 'sub-section — not read inside <i>');
     assert.deepEqual(note.marks, [], 'the check meets nothing in the cells');
     assert.ok(!/<sub-section/.test(note.html), 'no section survives in a data cell');
-    const r = render('<table csv +parse-text>\nTerm,Meaning\nA *x <## H ##> y* b,first\n</table>\n');
-    assert.equal(marks(r.html).length, 1, `a heading among an emphasis's words in a data cell is flagged — ${marks(r.html).join(' | ')}`);
+    // A heading sign among an emphasis's words in a data cell stands in a line of text: the reader shows it as typed.
+    const r = readerShows('<table csv +parse-text>\nTerm,Meaning\nA *x <## H ##> y* b,first\n</table>\n', 'a heading sign in an emphasis in a data cell', '&#x3C;## H ##>', 'heading — not read in a line of text');
+    assert.deepEqual(r.marks, [], 'the check meets nothing there');
     console.log('PASS: content-model — the cells of a data table that opted in to markup are checked, and read as every tag\'s words');
   }
   // ── What must not be flagged ───────────────────────────────────────────────────────────────
@@ -192,8 +195,11 @@ export function run() {
     console.log('PASS: content-model — the mark is the same for every form and layout; only a pipe form that ran on is told of a missing >');
   }
   {
-    const r = flagsOnce('Line one.\n\nSome *alpha <## Head h ##> beta* after.\n', 'emphasis holding a heading');
-    assert.ok(r.warnings[0].place && r.warnings[0].place.start.line === 3, `a tag with no range of its own is located at what it may not hold — ${JSON.stringify(r.warnings[0].place)}`);
+    // A heading sign among an emphasis's words stands in a line of text: the reader shows it as typed, and its warning is
+    // located where the sign stands (the emphasis has no range of its own).
+    const r = readerShows('Line one.\n\nSome *alpha <## Head h ##> beta* after.\n', 'a heading sign among an emphasis\'s words', '&#x3C;## Head h ##>', 'heading — not read in a line of text');
+    const said = r.messages.find((m) => m.ruleId === 'not-read');
+    assert.ok(said?.place && (said.place.start?.line ?? said.place.line) === 3, `the warning is located where the sign stands — ${JSON.stringify(said?.place)}`);
     readerShows('A<note | x\n\n##\n\ny> b.\n', 'a heading with no words in a note', '<p>##</p>', 'heading — not read inside <note>');
     console.log('PASS: content-model — a warning always has a place; a heading with no words in a note is shown as typed');
   }
@@ -208,20 +214,21 @@ export function run() {
     assert.ok(!/Untitled|Head h/.test(toc), `no contents entry — ${toc}`);
     assert.ok(r.html.includes('??xref: sec:inl??'), 'a <xref> to it is unresolved, not a number');
     readerShows('<theorem | Every bounded sequence <## Head in theorem ##> has a convergent subsequence.>\n', 'a heading in a theorem\'s sentence', '&#x3C;## Head in theorem ##>', 'heading — not read inside <theorem>');
-    // At the top level a heading may stand, so it is read, and a paragraph holds none (the check's).
-    const top = flagsOnce('Line one.\n\nThe paragraph says <sub-section | Head h> in a sentence.\n', 'a heading inside a paragraph at the top level');
-    assert.equal(top.warnings[0].reason, 'A paragraph may not hold a heading. "Head h" stays as words of the paragraph, with no number and no entry in the contents.');
-    assert.equal(`${top.warnings[0].place.start.line}:${top.warnings[0].place.start.column}`, '3:20', 'located at the heading, not the paragraph');
-    console.log('PASS: content-model — a heading inside a paragraph at the top level is flagged and stays as words; in a note or a theorem it is shown as typed');
+    // In a line of text no section begins, at the top level too (shorthand-syntax.md, "What each place reads"): the
+    // heading is shown as typed in its sentence, and the check meets nothing.
+    const top = readerShows('Line one.\n\nThe paragraph says <sub-section | Head h> in a sentence.\n', 'a heading inside a paragraph at the top level', 'The paragraph says &#x3C;sub-section | Head h> in a sentence.', 'sub-section — not read in a line of text');
+    const said = top.messages.find((m) => m.ruleId === 'not-read');
+    assert.equal(`${said.line}:${said.column}`, '3:20', 'located at the heading, not the paragraph');
+    assert.deepEqual(top.marks, [], 'the check meets nothing');
+    console.log('PASS: content-model — a heading inside a paragraph, at the top level, in a note or in a theorem, is shown as typed');
   }
   {
     readerShows('A <b | alpha <## Head h ##> beta> b.\n', 'a heading among the words of a bold', '<b>alpha &#x3C;## Head h ##> beta</b>', 'heading — not read inside <b>');
-    // An emphasis is Markdown's, not a tag: its paragraph is the top level's, where a heading is read, and the check
-    // marks the emphasis the gate makes of it.
-    const i = flagsOnce('Some *alpha <## Head h ##> beta* after.\n', 'a heading among the words of an emphasis');
-    assert.ok(!/<i>[^]*<p>[^]*<\/i>/.test(i.html), `no paragraph is made inside the italic — ${i.html}`);
-    assert.ok(i.warnings[0].reason.endsWith('"Head h" stays as words.'), i.warnings[0].reason);
-    console.log('PASS: content-model — among a bold\'s words a heading is shown as typed; among an emphasis\'s, its words stand in its place');
+    // An emphasis is Markdown's, not a tag: its words are its paragraph's, a line of text, where a heading sign is shown
+    // as typed.
+    const i = readerShows('Some *alpha <## Head h ##> beta* after.\n', 'a heading among the words of an emphasis', '<i>alpha &#x3C;## Head h ##> beta</i>', 'heading — not read in a line of text');
+    assert.deepEqual(i.marks, [], 'the check meets nothing');
+    console.log('PASS: content-model — among a bold\'s words and an emphasis\'s a heading is shown as typed');
   }
   {
     // A section in a note is not read, however it is written (the reader's): its tags are shown as typed, and its words

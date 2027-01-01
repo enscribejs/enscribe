@@ -909,10 +909,11 @@ function enterEnscribeTypedTag(token) {
   // Its warning, which the gate says where it stands (sayWarnings, recover-unclosed-tags.js). `shownAsTyped`: the page
   // shows its characters as they are, which no step of the display changes (curly quotes), and the editor colours them
   // as what Enscribe shows as typed (source-constructs.md, `shown-as-typed`).
+  // A later piece of words shown as typed over lines is silent: the first piece carries the one run warning.
   const why = token._enscribeNotRead
   this.enter({
     type: 'text', value: '',
-    data: { enscribeWarning: { words: why.words, rule: why.closer ? 'no-opening-tag' : 'not-read' }, shownAsTyped: true },
+    data: { ...(why.silent ? {} : { enscribeWarning: { words: why.words, rule: why.closer ? 'no-opening-tag' : 'not-read' } }), shownAsTyped: true },
     constructs: [{ kind: 'shown-as-typed', start: point(token.start), end: point(token.end) }],
   }, token)
 }

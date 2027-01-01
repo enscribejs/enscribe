@@ -502,8 +502,10 @@ completed with the source rows.)
 **What it does:** Descends the tree — both mdast `children` and
 `enscribeTag` `content` — so deeply-nested `<config>` blocks are read, not
 only root-level ones. For each `enscribeTag` with `tagname === 'config'`, it reads all
-kwargs and adds them to the config map. Later `<config>` blocks override
-earlier ones for the same key.
+kwargs and adds them to the config map. The first setting of a key stands: a
+later `<config>` that sets it again is not used, and the run warning
+`config:set-twice` says so at its tag, naming the setting and the value that
+stands (`master-document.md`, §`<config>`).
 
 **What it does not do:** It does not modify the tree. Config nodes remain in
 the tree (they will be collected into article-back by the structuring plugin,

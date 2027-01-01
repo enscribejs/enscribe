@@ -857,8 +857,12 @@ Whitespace-separated keyword arguments; never renders. Holds the document's sett
   `__shown-as-typed`, `assemble.js`), and the run warning `assembly:config-in-a-part` says at its line that settings
   go in the main file. None of its settings is read. The same holds for a file an `<include>` of a part's own file
   brings in.
-- Within one file, a later `<config>` replaces an earlier one, setting by setting (to become "the first stands",
-  by the same ruling, when the one reader of settings is built).
+- A setting written twice: the first stands (Ariel, 31 December 2026, 16:35: "Where only one is allowed, the first
+  one stands. A later one is not used, and the author is told." — "Yes. That's the new rule."). Across the `<config>`
+  tags of the main file and the files it brings in, in reading order, the first setting of a name holds; a later one
+  is not used, and the run warning `config:set-twice` says so at its tag, naming the setting and the value that stands.
+  A value that is no setting (a word the setting does not take, a retired word) sets nothing, and unsets nothing.
+  *Not yet:* inside one tag, the parse keeps the last of a setting written twice (`<config +toc -toc />`).
 - The nearer place still wins across places: a tag's own setting over its document's (a note's `position`,
   `numbered`); a page of a website over the website's main file; the command line over the files.
 

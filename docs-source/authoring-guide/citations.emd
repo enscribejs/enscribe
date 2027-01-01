@@ -134,8 +134,9 @@ Otters fish at night <cite @lark2020>.
 <bibliography references-from=@ch:otters />
 ```>
 
-That list holds only the works cited in the chapter Otters, and numbers them from 1. A section or a part works the
-same way: name its label. If the label names nothing, or names something else, such as a figure, the list shows no
+That list holds only the works cited in the chapter Otters, and numbers them from 1. A citation in a note counts in
+the chapter where the note's number stands, wherever the page puts the note. A section or a part works the same way:
+name its label. If the label names nothing, or names something else, such as a figure, the list shows no
 work, and Enscribe tells you so.
 
 A list with a title, written in the book's main file outside a chapter, stands in a chapter of its own, as in LaTeX and

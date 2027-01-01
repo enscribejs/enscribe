@@ -1855,8 +1855,8 @@ runs before note placement, 11), so the walk's order is the citing order.
 - **The document's order.** When the walk is done, the step writes the document's first-cited `order` from the
   record. A minipage's own run writes none.
 - **The words come later.** A marker's words are written by the bibliography step (§3.12, "The citations' words"),
-  from the same record. That step runs after the notes move, so it knows which list holds each citation, and it makes
-  each list and its citations' words from one group of the record.
+  from the same record. That step runs after the notes move, and it counts a citation in a note for a list where the
+  note's mark stands (§3.12, "The groups"); it makes each list and its citations' words from one group of the record.
 
 **CSL-driven ordering.** Multi-key citations are sorted by the CSL processor
 (usually alphabetically for author-date styles), not in the authored key
@@ -2040,11 +2040,18 @@ part, as LaTeX does, would mean Enscribe formatting its lists through citeproc i
 enscribeCiteResolution in citing order) and makes the lists from the same record, so a citation's number and its
 work's place in a list cannot disagree.
 
-- **The groups.** A place a list names (`references-from=@label`, "What a list holds") is a group: the records whose
-  markers stand inside it now, after the notes have moved, in citing order. Its numbering starts again with that list
+- **The groups.** A place a list names (`references-from=@label`, "What a list holds") is a group: the records of the
+  citations that stand inside it, in citing order. Its numbering starts again with that list
   (reply 39-100: "a narrowed list numbers its own works from 1, as a chapter's does today"), the citations inside it take
-  their words from it, and its list holds the group's works in that order. A note the page collects at the book's end
-  leaves its chapter, so its citation is in no chapter's group. The document's group is every record, and a citation in
+  their words from it, and its list holds the group's works in that order. **A citation in a note stands where the note's
+  mark stands** (reply 29-169), wherever the page collects the note: one rule for the author's notes and for the notes a
+  note style makes (`cite.md`, "A note style"). So a note at the end of its section, of the document or of the book counts
+  in the subsection, the section or the chapter of its mark, and notes gathered where a section writes `<endnotes>` count
+  in the sections of their marks, not in that section. The run's notes say which citations each note holds
+  (`file.data.enscribeNotesPending`: each note's words, the same the note's list item shows), and the place's walk meets
+  each note's mark (`__note-marker`), found by the address note placement gives the mark and the note's entry alike
+  (`refId`), which no id an author writes can take. A box's notes are its own run's: their citations stand in the box, where the box
+  stands. The document's group is every record, and a citation in
   no named place takes its words from it. Where two lists name places one inside the other, a citation takes its words
   and its link from the innermost, the deeper in the tree, whichever holds more citations. A list never walks the tree
   for its order.
@@ -2174,7 +2181,7 @@ when the libraries are: it needs no citation in the text.
   work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A list
   takes only the id its author gave its marker.
 - **Links** (reply 29-109, Q2). Each citation names, for each work it cites, the entry it goes to: the work's entry in
-  the first list named to the innermost place that holds the citation (where it stands once the notes have moved, #763)
+  the first list named to the innermost place that holds the citation (a citation in a note where the note's mark stands, "The groups")
   that holds the work; for a citation in no named place, in the first list of the whole document that holds it; else in
   the first list that holds the work in document order. The step that fills the lists
   knows both, so it writes the targets on the citation's marker (`refs`, aligned with `keys`), and the page writes them

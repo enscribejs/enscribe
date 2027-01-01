@@ -225,7 +225,7 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
   // What each place reads (shorthand-syntax.md, "What each place reads"): a tag its place does not recognize, and a
   // closing tag that pairs with no opener, are words, tried before every other construct at their character, and before
   // Markdown's HTML and heading, which the extension's constructs precede.
-  const typedFlow = makeTypedTagFlow({ places, reading, lines: heldParagraph.anywhere })
+  const typedFlow = makeTypedTagFlow({ places, reading, paragraph: heldParagraph.anywhere })
   const box = makeLongFormContainer({ inlineTags, places, reading })
   return {
     // A long form over lines is a container of lines, read in the one reading (design-reader-states-1.md, step 1).

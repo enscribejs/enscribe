@@ -15,7 +15,6 @@
 // lines.
 
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
-import { content as paragraph } from 'micromark-core-commonmark'
 import { HOLDS_NOTHING } from '../core/tag-forms.js'
 import { keepsWordsAsWritten, getContentHandler } from '../core/dsl-registry.js'
 import { declined, onceIn, readsAs, MARKDOWN_QUOTATION, MARKDOWN_ITEM, LINE_OF_TEXT, notReadWords, noOpenerWords } from './reader-states.js'
@@ -1037,14 +1036,12 @@ export function makeTypedHeadingText({ places, reading }) {
  * or a heading where its place holds no sections, is a paragraph's line, read as words (its tag marked in the line's
  * words, above). Tried before Markdown's HTML block and heading, which would otherwise take it.
  */
-export function makeTypedTagFlow({ places, reading, lines = paragraph }) {
+export function makeTypedTagFlow({ places, reading, paragraph }) {
   return { name: 'enscribeTypedTagFlow', tokenize }
   function tokenize(effects, ok, nok) {
     const self = this
-    // The paragraph the typed line begins. In a box, where indented code is not read, the reader's own (held-paragraph.js),
-    // which asks that at each later line (indentedCodeOn), as the words of a box read once must (design-one-reading-1.md,
-    // (A)); elsewhere micromark's, as before.
-    const lineParagraph = indentedCodeOn(self) ? paragraph : lines
+    // The paragraph the typed line begins: the reader's own, as every other paragraph is (held-paragraph.js, `anywhere`;
+    // given, since that file imports this one). It asks its place at each later line (indentedCodeOn).
     const name = []
     let closer = false
     let sign = false
@@ -1063,7 +1060,7 @@ export function makeTypedTagFlow({ places, reading, lines = paragraph }) {
         noteRegion(self, places, 'section', at, held)
         return nok(code)
       }
-      return effects.attempt(lineParagraph, ok, nok)(code)
+      return effects.attempt(paragraph, ok, nok)(code)
     }
     function typed(code) {
       if (sign) return heading(code)
@@ -1084,9 +1081,9 @@ export function makeTypedTagFlow({ places, reading, lines = paragraph }) {
       // there (an HTML block's name, as `</aside>`): then the typed tag begins a paragraph of its own instead.
       if (self.interrupt) {
         const html = (self.parser.constructs.flow[LT] ?? []).find((construct) => construct.name === 'htmlFlow')
-        return html ? effects.check(html, () => effects.attempt(lineParagraph, ok, nok)(code), nok)(code) : nok(code)
+        return html ? effects.check(html, () => effects.attempt(paragraph, ok, nok)(code), nok)(code) : nok(code)
       }
-      return effects.attempt(lineParagraph, ok, nok)(code)
+      return effects.attempt(paragraph, ok, nok)(code)
     }
     function tokenizeTagAhead(look, yes, no) {
       return lt

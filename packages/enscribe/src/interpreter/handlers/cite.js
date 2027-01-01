@@ -28,6 +28,7 @@
 
 import { fromHtml } from 'hast-util-from-html';
 import { stripPositions } from './math.js';
+import { emptyListChildren } from '../lib/empty-list.js';
 
 /**
  * Handler for __cite-marker nodes (resolved citations).
@@ -130,7 +131,8 @@ export function bibliographyHandler(state, node) {
   // block to the step that splits a paragraph around one, which reads elements only (lib/split-block-paragraphs.js,
   // #464), and a list written in a line stands between the paragraph's two halves (interpreter.md, "Placement").
   // Positions point into citation-js's string, not the document: stripped, as the math handler strips KaTeX's.
-  const works = stripPositions(fromHtml(node.kwargs.bibBodyHtml, { fragment: true }).children);
+  // A list that holds no work shows what lib/empty-list.js gives every empty list the author placed.
+  const works = node.kwargs.bibBodyHtml ? stripPositions(fromHtml(node.kwargs.bibBodyHtml, { fragment: true }).children) : emptyListChildren('bibliography');
   // A titled list (interpreter.md §3.12, "A titled list") holds its title element first, as a section does, then its
   // works, then what follows them up to the next heading of its depth; a list with no title holds its works alone.
   const content = Array.isArray(node.content) ? node.content : [];

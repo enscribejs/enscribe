@@ -472,6 +472,32 @@ resolves each marker against the site's slug → page map:
 The `<a {slug}>` form, the slug-source tiers, and the page warning of a degraded link are owned by
 `spec-internal-links.md`; this section describes the website path's use of them.
 
+**One link layer, every surface** (`siteLinks`, `master-document/cross-page-links.js`; design-one-site-maker-1.md,
+step 3). The link to a page by its name, and the address of a place on another page (a cross-reference, a link to a
+place), are each made by one function, for the built site, the live site, a built page's editor and a one-file copy.
+Each writes the live site's route, `?page=<name>[&chapter=<stem>][#place]`; then each surface writes its own address
+from a route, the one difference between them (row 9 of that design): the built site the address of the page's file
+from the page's depth (`staticize`), a one-file copy and a built page's editor the address on the published site, the
+live site the route itself. A place whose page is not a page of the site leads to `?page=not-found`, the site's "page
+not found" page, which the built site then writes, and the site says so once on its record (before, the built site
+did so and the live site led to the route of a page it did not have; design row 8). Its words: `a link to "#fig:x"
+leads to a page that was not built: it leads to the site's "page not found" page instead`, kind `link:not-built`. An
+author's input does not reach it: a page that cannot be read has no places, so a reference into it names no target
+(`xref:target-not-found`), and a page that fails later keeps its address.
+
+**What a link by name says** is the page's own: its run says it at the link's line (the built site's terminal lists it
+under the page's file, and the page's record holds it; the live site and a one-file copy print it to the console, a
+book's when its chapter is written, once), one sentence for each fact. An editor's draws say nothing, as an edited
+page's never do; a `<config quiet>` page says nothing either:
+
+| The fact | The sentence | Its kind |
+|---|---|---|
+| no page of the site has the name | ``the link to the page `nowhere` goes nowhere: no page of the site has that name`` | `link:no-page` |
+| the name is made from the page's title | ``the link to the page `field-notes` names it by a name made from its title: a new title would change the name, and the link would go nowhere. To keep the name, give that page `<meta slug="field-notes">`.`` | `link:derived-name` |
+
+Before, the built site said these among the build's own warnings, and the live site and a copy on the console, each in
+its own words, with no line.
+
 **Places** (`spec-internal-links.md`, "A link to a place"; reply 16 to session 41). Phase 1, which numbers every page,
 also harvests each page's places: the ids and the heading addresses of its numbered tree, which the run that numbers
 the page has learned (compose-site.js reads them; a book's are each on the chapter page that holds them, the cover's
@@ -594,8 +620,8 @@ and never halt rendering. The one boundary is structural rather than content: a 
   `data-page-slug` marker, but resolution moved UPSTREAM of serialization: a render-time hast tree-pass
   (`resolvePageSlugLinksInTree`) the compiler runs over the in-memory tree just before stringify, when the
   website builder injects a resolver on `file.data` (`ENSCRIBE_PAGE_LINK_RESOLVER`). So ONE mechanism serves
-  static and live — the URL scheme (`.html` path vs `?page=` route) is the injected resolver's, the same
-  scheme-hook seam as the cross-page `<xref>` rewriter. This removed the HTML re-parser the old string-pass
+  static and live; both write a `?page=` route, which each surface writes as its own address (§The internal link
+  layer, "One link layer, every surface"). This removed the HTML re-parser the old string-pass
   needed (parse5 was a browser-bundle hazard, #25) from the slug-link path entirely; cross-page `<xref>`s — a
   *different*, string-only resolver (`rewriteCrossPageHrefs`) — already resolve live, in every direction.
 - **The live edit surface is uniform across page types.** A page is rendered while editing as it is for reading:

@@ -62,7 +62,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A switch is written with a sign, `+toc` or `-toc`, and a bare name sets nothing (29 December; `shorthand-syntax.md`, "Boolean argument naming"). "Let's try to keep things boolean." (by 23 December; reply 39-40).
 - A list of references has a heading only when the author writes one (26 December; `interpreter.md` §3.12).
 - Which tags pair, and which may hold a tag of their own kind, is one rule for every tag: "The parsing rule shoudl apply to ALL tags everywhere." (30 December; reply 41-81; `shorthand-syntax.md`).
-- A thing with no title follows two rules everywhere: "We should try for a comprehensive principle." and "I agree with your rules for missing titles" (31 December; reply 42-97). On the page, nothing is invented: a thing with no title shows no title. Where a name is needed for something to work (a tab, a menu entry, a link's words, an arrow to the next page), one order is used everywhere: words the author wrote for that place, the thing's own title, another name the author gave it (its menu label, its number), its file's name, and one fixed word last. Their home is `title.md`, "Names where they are needed".
+- A thing with no title follows two rules everywhere: "We should try for a comprehensive principle." and "I agree with your rules for missing titles" (31 December; reply 42-97). On the page, nothing is invented: a thing with no title shows no title. Where a name is needed for something to work (a tab, a menu entry, a link's words, an arrow to the next page), one order is used everywhere: words the author wrote for that place, the thing's own title, another name the author gave it (its menu entry's words, its number), its file's name, and one fixed word last. Their home is `title.md`, "Names where they are needed".
 - When the same thing is defined twice, the later one wins (Q6: "Yes"; "The same thing defined twice", below).
 - Each thing has one name in the design, and the documents use that name only (Q7: "Yes"). What an author writes has one spelling too (principle 10).
 
@@ -277,8 +277,8 @@ The rules that follow from it:
   (`library.md`), two assets with one id (`fig.md`) and two elements with one id (`interpreter.md`).
   *Not yet:* three specs keep the first. A `<fig>` with both `src=` and words of its own keeps `src`;
   the first page marked `+homepage` is the home page (`website.md`); a table's first caption is kept
-  (`table.md`). And `master-document.md` ("Citations and bibliographies") gives a page warning to a key defined in two
-  files on the page.
+  (`table.md`). And the run says nothing of a setting given twice, in one tag or in two `<config>`
+  tags.
 
 - **Missing information → a page warning.** A reference to something that isn't there (a missing format on a
   dataset→table, an unresolved `@id` / `<xref>` / `<cite>`, an unsupported format word) leaves a visible
@@ -287,10 +287,12 @@ The rules that follow from it:
 - **A placement element that produces nothing → a visible placeholder.** A deferred master-scope
   `<toc>`, an authored `<bibliography>` that resolved no citations, or an authored `<endnotes>` in a
   document with no notes, leaves a small visible placeholder where it stood (+ the warning), rather
-  than vanishing (Ariel, 31 December, Q5: "Yes, and yes to placeholdr"; reply 36-8). A placeholder is
-  conceptually distinct from an *error* (produces-nothing vs a mistake), but it shares the error
-  family's page-warning **voice** — the wording ("deferred", "empty") distinguishes it. (Gated on the
-  element being *authored*: a document that wrote nothing still renders nothing.)
+  than vanishing (Ariel, 31 December, Q5: "Yes, and yes to placeholdr"; reply 36-8). An empty list's
+  placeholder is plain words, and both lists ask one place for them (`interpreter/lib/empty-list.js`:
+  "No citations resolved.", "No notes."): nothing is wrong, so the page does not look as if something
+  were (reply 40-114, B). A placement that is not built, the deferred `<toc>`, keeps the error family's
+  page-warning **voice**, and its word "deferred" says it is not a mistake. (Gated on the element
+  being *authored*: a document that wrote nothing still renders nothing.)
 
 - **Structure never fails the build.** A declared `<chapter/section/… src>` whose file is missing does
   **not** abort the build. The chapter **keeps its number** (the assembler preserves the numbered

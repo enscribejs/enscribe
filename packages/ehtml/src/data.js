@@ -3612,7 +3612,7 @@ const _endnotes = Object.freeze({
     "generated_by": [
       {
         "plugin": "enscribeNotePlacement",
-        "when": "The document has notes. The plugin collects notes (per-chapter in a book,\ndocument-level otherwise) and, when an <endnotes> marker is present, renders\nthe collected block at the marker instead of the default position.\n",
+        "when": "The document has notes, or the author wrote an <endnotes>. The plugin collects\nnotes (per-chapter in a book, document-level otherwise) and, when an <endnotes>\nmarker is present, renders the collected block at the marker instead of the\ndefault position. An <endnotes> with no notes to place becomes a block that\nshows \"No notes.\", and the run says so.\n",
       },
     ],
     "related_plugins": [
@@ -7978,7 +7978,7 @@ const _xref = Object.freeze({
             "default",
           ],
           "default": "default",
-          "notes": "`number` prints the target's number alone (`1`, `2.3`, `A`) for a\nsentence where the author writes the word, and `default` prints the\nword and the number (`equation 1`). \"Equation <xref @eqn:x\nformat=number>\" reads \"Equation 1\". A target with no number prints\nits title or its label's tail under either value, and with `number`\nraises one `xref:no-number` warning, unless the reference has words\nof its own, which it prints instead. Any other value gets one\n`xref:invalid-format` warning, prints the default text and writes no\n`data-xref-format`, as if no `format` were written; `name`, `full`\nand `label-only` are reserved (see \"Reserved values\" below).\n",
+          "notes": "`number` prints the target's number alone (`1`, `2.3`, `A`) for a\nsentence where the author writes the word, and `default` prints the\nword and the number (`equation 1`). \"Equation <xref @eqn:x\nformat=number>\" reads \"Equation 1\". A target with no number prints\nwhat it is called, or a blank link, under either value, and with `number`\nraises one `xref:no-number` warning, unless the reference has words\nof its own, which it prints instead. Any other value gets one\n`xref:invalid-format` warning, prints the default text and writes no\n`data-xref-format`, as if no `format` were written; `name`, `full`\nand `label-only` are reserved (see \"Reserved values\" below).\n",
         },
       },
       "booleans": {

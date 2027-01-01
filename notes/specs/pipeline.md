@@ -629,8 +629,8 @@ parse-data-tables>`. Must precede the registration walk (steps 4.5+4.6).
 
 #### 4.4.6 the #108 raw-HTML-grid branch (rides 4.4.5's walk)
 
-Since the wave-1 walk merge, `enscribeHtmlTableCells`' stamp (`stampHtmlTable`,
-still homed in `html-table-cells.js`) is the SECOND branch of 4.4.5's one `table`
+Since the wave-1 walk merge, the raw-HTML grid's stamp (`stampHtmlTable`,
+homed in `html-table-cells.js`) is the SECOND branch of 4.4.5's one `table`
 walk: it re-resolves Enscribe inline inside a no-format raw-HTML `<table>` (the
 escape-hatch grid) by parsing it and stamping `node._htmlTable` (the #106 shape) —
 closing the JATS-import → render round-trip for complex tables, and making a
@@ -783,7 +783,8 @@ in the id index.
 **Reference text:** Computed from the id prefix and the entry number. Known
 prefixes (`eqn`, `fig`, `note`, `tab`, `sec`, etc.) give the link's words a word before the number
 ("equation 3", "figure 1"). Unknown prefixes produce just the number. Unnumbered
-targets produce their title (a section or book part), else no words: a blank link
+targets produce what they are called, where they have a name (a heading's or an exhibit's title, a statement's
+name, a glossary entry's term; #1123), else no words: a blank link
 (xref.md, "Labeled element that is not numbered"; #843). Config
 key `xref-prefix-{prefix}` overrides. `format=number` produces the number alone
 (interpreter.md §3.9).

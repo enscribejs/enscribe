@@ -23,7 +23,7 @@ supplied identity, a menu move would change the slug and break every link.
 > page's own `<meta>` (explicit `<meta slug=…>`, else the slugified `<meta>` title — full
 > order below). Both read every page once and name it from its run, through one function,
 > `settlePageNames` (`website.md`, "Page identity"), rather than keeping the nav-menu-title slug the
-> structuring pass first assigns. The nav `<item>` keeps `src` (which page) and the menu label (display
+> structuring pass first assigns. The nav `<item>` keeps `src` (which page) and the menu entry's words (display
 > text), which names a page only when the page gives no name of its own.
 
 ## Slug — the page's identity
@@ -242,10 +242,12 @@ location *and* in the console / CLI log — and **none halts the build**:
 - `<a {slug}>` with no matching page → the link **degrades, text-preserving**: the link's words stay
   (so the sentence still reads as prose), the live `href` is dropped, and the link carries the
   unresolved-link styling — the `xref-error` class, shared with an unresolved `<xref>` — so it is
-  given a page warning. A **run warning** names the broken slug on the console / CLI; the **build completes**.
+  given a page warning. A **run warning** names the broken slug, said by the page's run at the link (`link:no-page`;
+  `website.md`, "What a link by name says"); the **build completes**.
   (The static builder previously hard-`throw`ed on a broken `<a {slug}>`; the always-render decision says
   it must not — a broken authored link is surfaced and degraded, never a failed build.)
-- `<a {slug}>` resolving to a *derived* (not declared) slug → **warning** (pin it before a rename bites).
+- `<a {slug}>` resolving to a *derived* (not declared) slug → **warning** (pin it before a rename bites), said the same
+  way (`link:derived-name`).
 
 ## Scope note
 This rides on the static website emitter (#246 / #278). It is engine + builder work: the engine

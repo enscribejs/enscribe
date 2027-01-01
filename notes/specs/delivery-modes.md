@@ -628,8 +628,8 @@ instead of fetch) and forecloses the server.
   the original vessel with a new embedded source — its asset-delivery mode is preserved by construction
   (inlined stays inlined, CDN stays CDN) and it self-renders when reopened; no re-build, no re-render. It
   writes via the **File System Access API** (Chromium/Edge — the reader picks the file, the one they opened
-  or another; its handle is kept for the session, so later saves go to it without asking) with a **download
-  fallback** everywhere else (Firefox/Safari — a fresh copy of the page); feature-detected, never
+  or another; its handle is kept for the session, so later saves go to it without asking, until a save to it
+  fails) with a **download fallback** everywhere else (Firefox/Safari — a fresh copy of the page); feature-detected, never
   hard-failing. Save is offered ONLY for the single-file vessel — a served/live document stays preview-only
   (there is no file to write back into) — and only when the page is editable. Save suggests the page's own
   file name (the last part of its address), so the reader replaces the file they opened; the document's
@@ -649,7 +649,14 @@ instead of fetch) and forecloses the server.
   download of a page with no edits holds the page's own text, so nothing is called old. The words never say
   that the change is in this page's own file, because the page cannot know it: the reader may have chosen
   another file. An edit made while a save is being written is not in what was written, so it stays
-  `unsaved`. The words are one table (`SAVE_STATUS`, `master-document/live-edit-view.js`).
+  `unsaved`. A save can fail: the file was moved, or the browser took back the right to write it. Then the status
+  says `Save failed` beside what it says of the text (#1111), whatever that is: `unsaved · Save failed`, or
+  `saved · Save failed` when the failed save held no new edit. The sentence behind it adds the browser's reason:
+  "The file could not be written: …". It stays until a save works. The page forgets the file it could not write.
+  So the next Save asks where to save, with the browser's file picker; the download fallback downloads again.
+  Closing the save picker is no failure: it writes nothing and changes nothing the status says. Only the picker's
+  own cancel counts as one (`writeSavedFile` answers `cancelled`): the same error from writing the file is a
+  failure. The words are one table (`SAVE_STATUS`, `master-document/live-edit-view.js`).
 - **An unsaved change is not lost without a question (#708).** While the status says `unsaved`, the page
   asks before it is left, with the browser's own question (`beforeunload`; its words are the browser's, it
   asks only after the reader has typed or clicked in the page, and a phone's browser may not ask at all).

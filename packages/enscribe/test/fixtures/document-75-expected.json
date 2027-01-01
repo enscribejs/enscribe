@@ -429,7 +429,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "E = mc^2"
+                  }
                 },
                 {
                   "type": "element",
@@ -1011,7 +1014,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "a^2 + b^2 = c^2"
+                  }
                 },
                 {
                   "type": "element",
@@ -1239,7 +1245,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "F = ma"
+                  }
                 }
               ],
               "data": {

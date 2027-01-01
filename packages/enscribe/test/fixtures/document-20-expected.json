@@ -541,7 +541,10 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "data": {
+                    "written": "F = ma"
+                  }
                 },
                 {
                   "type": "element",

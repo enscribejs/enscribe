@@ -203,9 +203,11 @@ function placeOf(tag) {
  * whose parts the top of a file recognizes (a `<meta>`'s fields, a section's subtitle, a glossary's entries, a
  * `<data>`'s library).
  */
+/** Each kind of a book's part that is an element of its own (a glossary). */
+const BOOK_PART_ELEMENTS = (VOCABULARY['book-part']?.enscribe_attributes?.kwargs?.type?.values ?? []).filter((kind) => VOCABULARY[kind]?._sourceFile === `${kind}.md`);
 const REGIONS = [
   ...Object.entries(VOCABULARY).filter(([name, spec]) => spec._sourceFile === `${name}.md` && ['structural-regions', 'document-containers', 'sections', 'storage-hosts'].includes(spec.category)).map(([name]) => name),
-  ...(VOCABULARY['book-part']?.enscribe_attributes?.kwargs?.type?.values ?? []).filter((kind) => VOCABULARY[kind]?._sourceFile === `${kind}.md`),
+  ...BOOK_PART_ELEMENTS,
 ];
 
 /** What a tag's words become, where they become a document of their own: a minipage's sealed sub-document, a website's
@@ -240,6 +242,9 @@ export const READER_PLACES = Object.freeze({
   namedAtTop: new Set([...REGIONS, ...REGIONS.flatMap((region) => [...partsNamedBy(VOCABULARY[region])])]),
   holdsWordsOnly: (holder) => { const kinds = allowedKinds(holder); return kinds !== null && !kinds.has('block'); },
   takesLabel: (tag) => Boolean(VOCABULARY[tag]?.id_prefix),
+  once: (tag) => VOCABULARY[tag]?.occurs === 'once',
+  divides: (tag) => placeOf(tag) === 'section' || BOOK_PART_ELEMENTS.includes(tag),
+  holdsPages: (holder) => VOCABULARY[holder]?.content?.becomes === 'pages',
 });
 
 // ─── The content-model check (#571, #590) ────────────────────────────────────────────────────

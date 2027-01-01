@@ -36,10 +36,10 @@ export async function run() {
     eq(META + '<config +toc />' + SX, META + '<config toc=true />' + SX, '<config +toc> ≡ <config toc=true>');
     eq(META + '<config +number-sections />' + SX, META + '<config number-sections=true />' + SX,
       '<config +number-sections> ≡ <config number-sections=true>');
-    eq(META + '<config +toc />\n\n<config -toc />' + SX, META + '<config +toc />\n\n<config toc=false />' + SX,
-      'a later <config -toc> ≡ a later <config toc=false>');
+    eq(META + '<config +toc -toc />' + SX, META + '<config +toc toc=false />' + SX,
+      'a later -toc ≡ a later toc=false, in one <config>');
     // A setting written twice: the first stands (master-document.md, §<config>), whichever form the later one takes.
-    assert.ok(/enscribe-contents/.test(R(META + '<config +toc />\n\n<config -toc />' + SX)), 'a later -toc does not turn the first +toc off');
+    assert.ok(/enscribe-contents/.test(R(META + '<config +toc -toc />' + SX)), 'a later -toc does not turn the first +toc off');
     // One reading on every tag: a signed flag wins over the same name written with `=`, and a bare name, which sets
     // nothing, leaves the `=` form standing.
     eq(META + '<config +toc toc=false />' + SX, META + '<config +toc />' + SX, 'a signed flag wins over the same setting written with =');

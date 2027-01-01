@@ -3,6 +3,7 @@ semantic_role: subtitle
 html_name: emd-subtitle
 category: metadata
 source_position: named
+occurs: once
 semantic_family: declarations-and-metadata
 html_output:
   element: subtitle

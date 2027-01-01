@@ -10,9 +10,10 @@ mechanics build toward*, and hold the mechanics themselves.
 A session reads this file first, with `notes/specs/principles.md` (`CLAUDE.md`). The principles say how
 Ariel decides; this file says what he has decided about the project. A ruling that settles one case is
 written in its spec instead (`principles.md`, "Where a ruling is written"). This file was brought up to
-31 December 2026: "The order of the work", "How far import and export go", "Rare cases and missing
-warnings" and "Executable code" are the decisions of December, and the website's page addresses follow
-the decision of 29 December.
+1 January 2027: "The order of the work", "How far import and export go", "Rare cases and missing
+warnings" and "Executable code" are the decisions of December, the website's page addresses follow
+the decision of 29 December, its settings the rule of 31 December, and "Settings and spellings ruled
+on 1 January 2027" holds Ariel's answers of that night.
 
 ## The order of the work (December 2026)
 
@@ -65,7 +66,11 @@ chapter rail (chapters, optionally nested to their sections), a right "on this
 page" rail of the current chapter's sections, prev/next links, and a cover. The
 **left chapter rail is the book's table of contents** — there is no separate
 front-matter contents page (that is a print-book artifact). Modeled on the
-Bookdown gitbook and Quarto book reading interfaces.
+Bookdown gitbook and Quarto book reading interfaces. A book built as one page shows these lists by its
+settings, as a book built as pages does, with no option of the command: "C1: Agree yes." (1 January
+2027, 01:08; reply 36-17). A book opens showing one chapter at a time: "The default view of a book
+should be one chapter at a time like bookdown, quarto, epub. I think if someone wants a long scroll
+instead of arrows, then that can be a setting." (01:21; reply 36-20).
 
 **Website — docs-site navigation, Quarto / Jekyll style.** A page tree read as a
 site. It reuses the book's navigation components — a persistent left nav tree (the
@@ -247,6 +252,33 @@ issue (#958), then close them. YES".
   above).
 - Whether to build support for an unusual combination is principle 6 of `notes/specs/principles.md`.
 
+## Settings and spellings ruled on 1 January 2027
+
+Ariel answered questions on settings and on spellings between 01:08 and 01:24 on 1 January (replies
+36-17 to 36-21). `principles.md` gathers each under its principle, with what the code does today. Two are
+above: a book built as one page ("Default views") and a file brought in ("Transclusion").
+
+A box's settings:
+- A `<config>` inside a minipage is shown as typed: "B1: Agree no."
+- A minipage carries its document's settings, and may have settings of its own, written on its tag:
+  "B2: Yes is fine." and "B2: Let's give a minipage the option to have it's own settings. By default it
+  carries the page's. I mean, why not? As long as it doesn't cause any problems."
+
+One spelling for each thing (principle 10):
+- The word `fig` stays in ids and settings (`#fig:cup`): "X2: Agree yes."
+- A document's author, date, DOI and the other fields are tags inside `<meta>`, not settings on it:
+  "… So the feeling that the first is somehow easier to type is an illusion. So yes."
+- A document's date is `<date>`: "X4: … <date> is enough. A publication date is truly something
+  determined by when a document is actually published, not when an author wrote it."
+- A citation's key is written with its `@`: "X5: Yes. Requires @."
+- A citation's page is written in its words, `<cite @lark2020, p. 42>`: "X7: Yes to the first only."
+- Enscribe's own code language is `enscribe`: "X8: Agree."
+- `<code>` is display code and `<inline-code>` code in a line, as `<math>` and `<inline-math>` are:
+  "`` <code> == ``` / <inline-code> == ` ``".
+- A retired spelling keeps working for one release, with a run warning that names the spelling to
+  write; the release after no longer reads it. Asked "should the old one keep working for one more
+  release, with a warning that names the new one?": "X1: Agree".
+
 ---
 
 ## The website — the third document class
@@ -266,6 +298,11 @@ site is not a scholarly document, so there is no JATS projection.
   and the sidebar/top bar render through the shared #226 list builder — not parser-level list reuse.
 - **Brand and chrome.** The top-bar name and the icon come from `<meta>` (title + icon) — no in-header
   `<title>`/`<icon>` tags. `<footer src>` is site-wide, set once in the master.
+- **Settings.** Each page of a website is its own document, and the website's main file reaches its
+  pages (31 December; reply 39-114). A setting of the main file holds on every page that does not set
+  it, and a page's own wins. Four settings hold for the whole website only: `sidebar`, `repo`,
+  `editable` and `theme-variant`. A page that sets one is told, and its value is not used
+  (`master-document.md`, "A website's settings reach its pages"; `principles.md`, principle 9).
 - **Routing.** Client-side `?page=slug`, with the browser's back/forward buttons working via history.
   Enscribe ships its **own small router** in this style; when attoweb's router is published as its own
   project, the website can lean on it.
@@ -589,6 +626,13 @@ definite home in the assembled tree. That single property dissolves #404's class
 multi-page renders become pure projections of one assembled structure (page ownership total and
 deterministic), rather than a partition that can strand resolved-but-unplaced content. It is also
 the LaTeX `\input` intuition, the model the emigrant audience already carries.
+
+**What a file brought in says (1 January 2027).** A file brought in is source placed where it is
+brought in, and it need not say what it is: "X9: The file doesn't need to say what kind of part it is.
+It just needs to be valid .emd. Maybe a book wants to use the include. Maybe an article wants to. It's
+just source code to place as if written." Its settings do not reach the document: "I1. Agree no. An
+include should not override a master document." (both 01:08; reply 36-17). So the `<config>` of a file
+brought in is the one thing of it not read as if typed where it is brought in.
 
 **Where it lands.** Normative text: `notes/specs/master-document.md` §"Transclusion — substitution
 before structure" (the model, path resolution, cycles, cross-boundary structure, block-level v1,

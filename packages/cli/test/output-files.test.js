@@ -277,7 +277,28 @@ kase('a picture a page shows that is not there is said, whatever another page li
   try {
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
     assert.equal(r.code, 0, r.err);
-    assert.match(r.err, /referenced asset "chart\.png" not found/, `the missing picture is said: ${r.err}`);
+    // In the sentence every build says, on the page's run (reply 42-107, question 1): it names no folder of the computer,
+    // so the built page's record holds it, as a page `render` makes does.
+    assert.match(r.err, /chart\.emd\n[^\n]*warning +chart\.emd names chart\.png: file not found; the page shows it missing/,
+      `the missing picture is said once, under the page's file: ${r.err}`);
+    assert.equal((r.err.match(/names chart\.png: file not found/g) ?? []).length, 1, `once: ${r.err}`);
+    assert.doesNotMatch(r.err, /not found under|will 404/, `in no sentence of its own: ${r.err}`);
+    const page = readFileSync(join(dir, 'out', 'chart.html'), 'utf8');
+    assert.match(page.match(/<script data-enscribe-diagnostics>([\s\S]*?)<\/script>/)?.[1] ?? '', /chart\.emd names chart\.png: file not found/,
+      'the built page\'s record holds it');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a website\'s icon that is not there is said in the sentence every build says (reply 42-107, question 1)', () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website icon="logo.svg">\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n</nav>\n',
+    'home.emd': 'Words of the home page.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    assert.match(r.err, /site\.emd names the icon logo\.svg: file not found; the top bar shows none/, `the icon is said: ${r.err}`);
+    assert.doesNotMatch(r.err, /not found under|renders without it/, `in no sentence of its own: ${r.err}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

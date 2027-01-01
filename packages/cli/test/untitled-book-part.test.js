@@ -492,6 +492,9 @@ export function run_tests() {
         // back): the chapter with neither and the glossary (a numbered part, and this article's numbered section, show
         // their number).
         if (c.named) assert.ok(b.toc.includes('>thefile<'), `${name}: the contents list names it by its file`);
+        // And the one written in the main file, in a book built as one file, is "Untitled" there (title.md, "Names where
+        // they are needed"; reply 42-115: the one place where having a file shows, on purpose).
+        if (c.named) assert.ok(a.toc.includes('>Untitled<'), `${name}: written in the main file, the contents list names it "Untitled"`);
         for (const key of ['document', 'toc', 'jats', 'said']) {
           assert.ok(!b[key].includes('Title Missing'), `${name}: nothing prints "Title Missing" (${key})`);
           assert.equal(unnamed(b[key]), a[key], `${name}: the ${key} surface of the part kept in its own file is the one written in the main file, named by its file`);

@@ -19,7 +19,7 @@
     ],
     [
       "RQ-FRM",
-      "Frameables"
+      "Exhibits"
     ],
     [
       "RQ-DSL",
@@ -83,7 +83,7 @@
       "id": "RQ-DOC-M5",
       "area": "RQ-DOC",
       "kind": "M",
-      "asserts": "a section or book part outside every box carries an `id`: the author's, or the address computed from its words (`notes/specs/toc-and-numbering.md`, \"A heading's address\"). Its title element ends with the sign, `<a class=\"enscribe-heading-link\" href=\"#…\" aria-label=\"Link to this heading: …\"></a>`: empty, and beside the native heading, not in it, so the heading's text and accessible name are its words alone. Both are DERIVED-DISPLAY artifacts, like the level and the number. Gated by `heading-links`, DEFAULT ON; off leaves no sign, and an `id` only where the author wrote one or a list on the page links to it."
+      "asserts": "a section or book part outside every exhibit carries an `id`: the author's, or the address computed from its words (`notes/specs/toc-and-numbering.md`, \"A heading's address\"). Its title element ends with the sign, `<a class=\"enscribe-heading-link\" href=\"#…\" aria-label=\"Link to this heading: …\"></a>`: empty, and beside the native heading, not in it, so the heading's text and accessible name are its words alone. Both are DERIVED-DISPLAY artifacts, like the level and the number. Gated by `heading-links`, DEFAULT ON; off leaves no sign, and an `id` only where the author wrote one or a list on the page links to it."
     },
     {
       "id": "RQ-DOC-S1",
@@ -149,7 +149,7 @@
       "id": "RQ-META-M2",
       "area": "RQ-META",
       "kind": "M",
-      "asserts": "a per-author `+corresponding` flag normalises to a bare boolean `corresponding` attribute on the `<author>` element (`<author corresponding>`), the idiomatic HTML boolean-attribute form."
+      "asserts": "a per-author `+corresponding` switch normalises to a bare boolean `corresponding` attribute on the `<author>` element (`<author corresponding>`), the idiomatic HTML boolean-attribute form."
     },
     {
       "id": "RQ-META-M4",
@@ -209,7 +209,7 @@
       "id": "RQ-BLK-M2",
       "area": "RQ-BLK",
       "kind": "M",
-      "asserts": "`details`, `summary`, `dl`, `dt`, `dd` pass through as the same HTML-native tags, with `data-*` attributes preserved. They render via browser defaults; the spec verifies pass-through, not appearance. (`aside` is **no longer** generic-implicit: it gained the frameable surface in #31 and is a specified boxed-prose frameable — see §8.)"
+      "asserts": "`details`, `summary`, `dl`, `dt`, `dd` pass through as the same HTML-native tags, with `data-*` attributes preserved. They render via browser defaults; the spec verifies pass-through, not appearance. (`aside` is **no longer** generic-implicit: it gained an exhibit's surface in #31 and is a specified boxed-prose exhibit — see §8.)"
     },
     {
       "id": "RQ-INL-M1",
@@ -263,13 +263,13 @@
       "id": "RQ-FRM-M4",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "a `frame` renders `<figure class=\"frameable-border\">` — a bordered callout reusing the shared frameable `<figure>` wrapper, not the deprecated HTML `<frame>` frameset element. A title renders as a leading `<p class=\"title\">`; a caption renders `<figcaption>`."
+      "asserts": "a `frame` renders `<figure class=\"frameable-border\">` — a bordered callout reusing the `<figure>` wrapper the exhibits share, not the deprecated HTML `<frame>` frameset element. A title renders as a leading `<p class=\"title\">`; a caption renders `<figcaption>`."
     },
     {
       "id": "RQ-FRM-M5",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "the `+border` flag adds the `frameable-border` class to the frameable's wrapper element; figures and tables share one figure/table counter respectively with the DSLs and `svg`."
+      "asserts": "the `+border` switch adds the `frameable-border` class to the exhibit's wrapper element; figures and tables share one figure/table counter respectively with the DSLs and `svg`."
     },
     {
       "id": "RQ-FRM-M6",
@@ -281,7 +281,7 @@
       "id": "RQ-FRM-M7",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "when a frameable is numbered but has no caption text, the caption element renders the label span **alone** — `<figcaption><figure-label>Figure N.</figure-label></figcaption>` — never an empty or absent caption. When the frameable is neither numbered nor captioned, no caption element is emitted at all."
+      "asserts": "when an exhibit is numbered but has no caption text, the caption element renders the label span **alone** — `<figcaption><figure-label>Figure N.</figure-label></figcaption>` — never an empty or absent caption. When the exhibit is neither numbered nor captioned, no caption element is emitted at all."
     },
     {
       "id": "RQ-FRM-M8",
@@ -293,7 +293,7 @@
       "id": "RQ-FRM-M9",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "a frameable adds its wrapper only when it carries something to frame. **`fig` and `frame` always wrap** in `<figure>` (the figure / bordered box is the construct itself). **`table` / `csv` / `tsv` always render** as `<table>`. **`svg`, `mermaid`, `abc` wrap only when captioned, titled, or numbered** — bare, they emit the lone `<svg>` / pass-through contract. Whether one is numbered is the one rule of the counted kinds (`interpreter.md` §3.7): a bare `<svg>` / `<mermaid>` / `<abc>` with no label is not numbered, so it is the lone form; a label or `+numbered` numbers it (sharing the figure counter), and it frames. (`frame` always wraps regardless of its number, because its border/box — not a number — is the point.)"
+      "asserts": "an exhibit adds its wrapper only when it carries something to frame. **`fig` and `frame` always wrap** in `<figure>` (the figure / bordered frame is the construct itself). **`table` / `csv` / `tsv` always render** as `<table>`. **`svg`, `mermaid`, `abc` wrap only when captioned, titled, or numbered** — bare, they emit the lone `<svg>` / pass-through contract. Whether one is numbered is the one rule of the counted kinds (`interpreter.md` §3.7): a bare `<svg>` / `<mermaid>` / `<abc>` with no id is not numbered, so it is the lone form; an id or `+numbered` numbers it (sharing the figure counter), and it frames. (`frame` always wraps regardless of its number, because its border/box — not a number — is the point.)"
     },
     {
       "id": "RQ-FRM-M10",
@@ -329,7 +329,7 @@
       "id": "RQ-FRM-S4",
       "area": "RQ-FRM",
       "kind": "S",
-      "asserts": "the `frameable-border` class renders a visible outline box around the frameable (a `border` on `.frameable-border`), setting the bordered callout off from the body text around it."
+      "asserts": "the `frameable-border` class renders a visible outline box around the exhibit (a `border` on `.frameable-border`), setting the bordered callout off from the body text around it."
     },
     {
       "id": "RQ-FRM-S5",
@@ -353,7 +353,7 @@
       "id": "RQ-FRM-S8",
       "area": "RQ-FRM",
       "kind": "S",
-      "asserts": "a picture marked `logo` is a one-colour mark: drawn in one dark colour on a clear ground, as a logo usually is. The class goes on the element that shows the picture: `<fig .logo src=… />` (the class lands on the `<figure>`), or a website's `<meta>` for the site's icon in its top bar (`master-document.md`, the website's chrome). On a dark page the stylesheet draws it light (`:is(figure.logo, .enscribe-site-brand.logo) img { filter: invert(1) }`: those two and no other; a `.logo` elsewhere, on a box of pictures say, turns nothing), keyed to the same switch as the dark palette: the root's `data-theme-variant=\"dark\"`, or the reader's dark setting (`prefers-color-scheme: dark`) when the root does not say `data-theme-variant=\"light\"`. Those are the two scopes of the generated dark blocks; a filter is not a colour token, so the dark generator does not carry it, and the rule restates the two scopes. One colour inverted is one colour, so a mark drawn so comes out exact; a picture in several colours is not marked, since its colours would be inverted too. Unmarked pictures are drawn as they are, in light and in dark."
+      "asserts": "a picture marked `logo` is a one-colour mark: drawn in one dark colour on a clear ground, as a logo usually is. The class goes on the element that shows the picture: `<fig .logo src=… />` (the class lands on the `<figure>`), or a website's `<meta>` for the site's icon in its top bar (`master-document.md`, the website's chrome). On a dark page the stylesheet draws it light (`:is(figure.logo, .enscribe-site-brand.logo) img { filter: invert(1) }`: those two and no other; a `.logo` elsewhere, on a box of pictures say, turns nothing), keyed to the same dark-mode setting as the dark palette: the root's `data-theme-variant=\"dark\"`, or the reader's dark setting (`prefers-color-scheme: dark`) when the root does not say `data-theme-variant=\"light\"`. Those are the two scopes of the generated dark blocks; a filter is not a colour token, so the dark generator does not carry it, and the rule restates the two scopes. One colour inverted is one colour, so a mark drawn so comes out exact; a picture in several colours is not marked, since its colours would be inverted too. Unmarked pictures are drawn as they are, in light and in dark."
     },
     {
       "id": "RQ-FRM-S9",
@@ -437,7 +437,7 @@
       "id": "RQ-DSL-SOURCE-S1",
       "area": "RQ-DSL",
       "kind": "S",
-      "asserts": "the default theme styles the disclosure so it reads as an intentional control: the `<summary>` is a small, button-like label (uppercase, muted, bordered, rounded — the same palette as the ToC summary and the frameable box / `<pre>`, no new tokens), and the inner `<pre>` keeps the base code-block look. Styling only; the markup is unchanged, so this is a pure embedded-`<style>` diff in the HTML fixtures (markup + JATS byte-identical)."
+      "asserts": "the default theme styles the disclosure so it reads as an intentional control: the `<summary>` is a small, button-like label (uppercase, muted, bordered, rounded — the same palette as the ToC summary and an exhibit's box / `<pre>`, no new tokens), and the inner `<pre>` keeps the base code-block look. Styling only; the markup is unchanged, so this is a pure embedded-`<style>` diff in the HTML fixtures (markup + JATS byte-identical)."
     },
     {
       "id": "RQ-MATH-M1",
@@ -509,7 +509,7 @@
       "id": "RQ-XREF-M1",
       "area": "RQ-XREF",
       "kind": "M",
-      "asserts": "a resolved ref renders `<a href=\"#id\" class=\"xref\">TEXT</a>`. The `-link` flag renders `<xref>TEXT</xref>` instead (no anchor)."
+      "asserts": "a resolved ref renders `<a href=\"#id\" class=\"xref\">TEXT</a>`. The `-link` switch renders `<xref>TEXT</xref>` instead (no anchor)."
     },
     {
       "id": "RQ-XREF-M2",

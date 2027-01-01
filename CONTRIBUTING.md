@@ -104,8 +104,8 @@ Each subsystem's blueprint:
   rules), `notes/specs/ehtml-spelling.md` (the HTML an author writes: names by
   rule 3, strict and loose, where Enscribe's added parts go, and what a document is
   one to one with), `notes/specs/shape-tokens.md` (content-shape machinery),
-  `notes/specs/frameable.md` (the out-of-flow frameable element family),
-  `notes/specs/minipage.md` (the `<minipage>` sealed frameable — a sub-document
+  `notes/specs/frameable.md` (the out-of-flow exhibits),
+  `notes/specs/minipage.md` (the `<minipage>` sealed exhibit — a sub-document
   processed in its own pipeline run with its own registry, #115),
   `notes/specs/lists.md` (the `<list>` / `<li>` marker model), and
   `notes/specs/appendices.md` (the `<appendix>` element's article + book

@@ -96,8 +96,10 @@ function getAbcStaticEnv() {
 
 /**
  * Render abc notation source to an SVG markup string at build time, via abcjs
- * under a jsdom shim. Synchronous. Returns abcjs's `<svg>` markup verbatim (with
- * no enscribe class / id — the emit path in src/index.js decorates it).
+ * under a jsdom shim. Synchronous. Returns abcjs's `<svg>` markup, marked on its own element in abcjs's tree before it
+ * is written (markDrawing; pipeline.md, step 9): the static class and the diagram's id (`mark`), and a `viewBox` from its
+ * width and height where it has none (#894). Nothing reads the written drawing back to mark it
+ * (design-page-from-its-own-tree-1.md, step 7).
  *
  * Fails explicitly (throws, naming the source) rather than degrading silently —
  * there is no fallback to skip mode:
@@ -109,9 +111,10 @@ function getAbcStaticEnv() {
  * than failing — so these guards catch renderer/argument faults, not bad music.
  *
  * @param {string} source  abc notation text
+ * @param {{ id?: string|null, className?: string|null }} [mark] - the diagram's id and the DSL's static class
  * @returns {string} SVG markup
  */
-export function renderAbcStatic(source) {
+export function renderAbcStatic(source, mark = {}) {
   const { window, abcjs } = getAbcStaticEnv();
   const prevDocument = globalThis.document;
   const prevWindow = globalThis.window;
@@ -122,6 +125,8 @@ export function renderAbcStatic(source) {
   try {
     const el = window.document.createElement('div');
     abcjs.renderAbc(el, source);
+    const svg = el.querySelector('svg');
+    if (svg) markDrawing(svg, mark);
     html = el.innerHTML;
   } catch (err) {
     throw new Error(
@@ -136,4 +141,28 @@ export function renderAbcStatic(source) {
     throw new Error(`abc static render produced no SVG for source:\n${String(source)}`);
   }
   return html;
+}
+
+/**
+ * Mark a drawing on its `<svg>` element, in the tree it was drawn in: the static class, the diagram's id, and a
+ * `viewBox` made from its width and height where it has none, so a figure can scale it to its column (default.css,
+ * `figure > svg`; #894). abcjs's root <svg> carries no class or id of its own (verified), so this adds attributes and
+ * merges none; were it to carry one, the mark's would stand, as it did when the mark was spliced before it. They stand
+ * first, before the attributes abcjs wrote, which keep their order and their case: the page writes the drawing as it
+ * always has.
+ * @param {Element} svg
+ * @param {{ id?: string|null, className?: string|null }} mark
+ */
+function markDrawing(svg, { id = null, className = null }) {
+  const own = [...svg.attributes].map((a) => [a.name, a.value]);
+  const number = (name) => (/^[\d.]+$/.test(svg.getAttribute(name) ?? '') ? svg.getAttribute(name) : null);
+  const width = number('width');
+  const height = number('height');
+  const viewBox = !svg.hasAttribute('viewBox') && width && height ? `0 0 ${width} ${height}` : null;
+  for (const [name] of own) svg.removeAttribute(name);
+  if (className) svg.setAttribute('class', className);
+  if (id != null) svg.setAttribute('id', String(id));
+  if (viewBox) svg.setAttribute('viewBox', viewBox);
+  // The mark stands: an attribute abcjs wrote under the same name (none today) does not take its place.
+  for (const [name, value] of own) if (!svg.hasAttribute(name)) svg.setAttribute(name, value);
 }

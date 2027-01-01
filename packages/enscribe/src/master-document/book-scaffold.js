@@ -31,12 +31,12 @@ import { chapterListDepth, readTocConfig } from '../interpreter/lib/toc.js';
 import { slugifyPage, titleName, tooLongForAName, uniqueId } from '../interpreter/lib/slugs.js';
 import { addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../interpreter/lib/section-kinds.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
-import { readConfigBool } from '../interpreter/lib/config-helpers.js';
+import { readSettingBool } from '../interpreter/lib/config-helpers.js';
 import { bookPartType } from '../interpreter/plugins/book-structuring.js';
 import { BOOK_REGIONS, bookPartsInOrder } from '../interpreter/lib/book-regions.js';
 import { isReferencesPart } from '../interpreter/lib/back-matter.js';
 import { escapeHtml } from '../core/escape-html.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_LINKED_PLACES, ENSCRIBE_LISTED_ADDRESSES } from '../core/file-data-keys.js';
+import { ENSCRIBE_LINKED_PLACES, ENSCRIBE_LISTED_ADDRESSES } from '../core/file-data-keys.js';
 import { nameWhereNeeded, UNTITLED } from '../core/name-where-needed.js';
 
 /** A section's / book-part's number, or '' when it has none. The numbering pass stamps the
@@ -213,9 +213,8 @@ export function fileOfChapter(kept, stem) {
  * author wrote names, in any chapter (#915).
  */
 export function tellListedAddresses(file, parts, bookNav) {
-  const config = file?.data?.[ENSCRIBE_CONFIG];
-  if (readConfigBool(config, 'heading-links', true)) return;
-  const contents = readTocConfig(config ?? null);
+  if (readSettingBool(file, 'heading-links', null, true)) return;
+  const contents = readTocConfig(file);
   const depth = Math.max(
     bookNav.onThisPage && !bookNav.combined ? Infinity : 0,
     chapterListDepth(bookNav) - 1,
@@ -302,11 +301,11 @@ export { resolveBookNavConfig } from '../interpreter/lib/book-nav-config.js';
  * `toc-location=left|right` emits a located non-fatal diagnostic (the chapter rail is the
  * book's sidebar table of contents) and the listing renders on the cover regardless.
  *
- * @param {object} file - the VFile carrying file.data[ENSCRIBE_CONFIG]
+ * @param {object} file - the run's file, whose settings settingAt reads
  * @returns {{depth:number,title:string,location:'body'|'left'|'right',expand:number}|null}
  */
 export function resolveBookContentsConfig(file) {
-  const cfg = readTocConfig(file?.data?.[ENSCRIBE_CONFIG] ?? null);
+  const cfg = readTocConfig(file);
   if (cfg && cfg.location !== 'body' && typeof file?.message === 'function') {
     file.message(
       `toc-location=${cfg.location} is not supported on a book — the chapter rail is the book's ` +
@@ -318,20 +317,3 @@ export function resolveBookContentsConfig(file) {
   return cfg;
 }
 
-/**
- * Resolve the book's document-tier light/dark DEFAULT — the `<config theme-variant=…>` on the book
- * master (#398/#431). A book has ONE config scope (unlike a website's per-page documents), so the
- * authored variant is the single default for every chapter page. Sibling of resolveBookNavConfig /
- * resolveBookContentsConfig: the book's config reads live together here. Returns the validated pin
- * ('light'/'dark') the separate-pages pageShell stamps on <html>, or undefined for auto/absent/invalid
- * (the OS follows via prefers-color-scheme) — the same light/dark-only gate the render path's
- * configThemeVariant applies. config-discovery already warned on an invalid value at the gate; this
- * just does not stamp it. The reader-tier switch overrides locally on top, unchanged.
- *
- * @param {object} file - the VFile carrying file.data[ENSCRIBE_CONFIG]
- * @returns {'light'|'dark'|undefined}
- */
-export function resolveBookThemeVariant(file) {
-  const v = file?.data?.[ENSCRIBE_CONFIG]?.get?.('theme-variant');
-  return v === 'light' || v === 'dark' ? v : undefined;
-}

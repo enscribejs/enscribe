@@ -220,23 +220,35 @@ Registers:
 <li> Canonical: <`<summary>`>
 </list>
 
-<code #code:sh-summary-1 language=enscribe>
+<``` #code:sh-summary-1 enscribe |
+<details>
 <summary | More background>
-</code>
+The words shown when the reader opens it.
+</details>
+```>
 
 <minipage #mp:sh-summary-1 -numbered>
+<details>
 <summary | More background>
+The words shown when the reader opens it.
+</details>
 </minipage>
 
-<i | The visible heading of a \<details\> disclosure. Appears as a
-child of \<details\>.>
+<i | The visible heading of a \<details\> disclosure. It stands only in
+a \<details\>.>
 
-<code #code:sh-summary-2 language=enscribe>
+<``` #code:sh-summary-2 enscribe |
+<details>
 <summary | Click to reveal the <em | hidden> details>
-</code>
+The hidden details.
+</details>
+```>
 
 <minipage #mp:sh-summary-2 -numbered>
+<details>
 <summary | Click to reveal the <em | hidden> details>
+The hidden details.
+</details>
 </minipage>
 
 <i | Inline markup in a summary. The recursive-content pass parses

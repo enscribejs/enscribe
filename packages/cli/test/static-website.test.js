@@ -75,8 +75,9 @@ export async function run_tests() {
     // pages on purpose), which each page's run says; a render failure or any other warning is a real problem. What the
     // build says itself, its warnings and its record, holds nothing.
     assert.deepEqual(sayings(built), [], 'the build says nothing of its own');
-    // (about.emd writes `<meta slug=about>` in a sentence, which its run says is a tag left open: the fixture's own.)
-    const others = reported.filter((m) => !(m.source === 'link' && m.ruleId === 'derived-name') && !/^meta — long-form tag has no closing tag$/.test(m.reason));
+    // (about.emd writes `<meta slug=about>` in a sentence, which a line of text does not read: its run says it is shown as
+    // typed, the fixture's own.)
+    const others = reported.filter((m) => !(m.source === 'link' && m.ruleId === 'derived-name') && !/^meta — not read in a line of text; shown as typed\. A <meta> stands at the top of a file\.$/.test(m.reason));
     assert.deepEqual(others.map((m) => m.reason), [], 'only derived-name link sentences, no render failures');
     assert.ok(reported.filter((m) => m.source === 'link').every((m) => m.line != null), 'each link sentence names its line');
     console.log('PASS: static-website — a page stands where its file stands (home→root, a grouped page at its file, book nested)');

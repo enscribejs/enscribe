@@ -4,17 +4,18 @@
 
 <section | A correctly-placed body section>
 
-The apparatus-tag positioning rule warns when `<meta>`/`<config>`/`<data>`/
-`<library>` appear inside another tag's content. This section is body
-content — no apparatus tags belong here. But the aside below deliberately
-places a `<config>` mid-body to trigger the diagnostic.
+A tag that stands at the top of a file, `<meta>`/`<config>`/`<data>`, or a
+`<library>` outside its `<data>`, is not read inside another tag's content:
+it is shown as typed, with a warning. This section is body content — no
+apparatus tags belong here. But the aside below deliberately places a
+`<config>` mid-body to trigger the warning.
 
 <aside | This aside contains a misplaced apparatus tag.
 
 <config citation-style="chicago" />
 
-The aside continues, but the misplaced <config> got a warning and is
-silently ignored at its mis-placed position (the document still renders
+The aside continues. The misplaced `<config>` above is shown as typed, its
+setting is not applied, and the run says so (the document still renders
 per the always-renders pattern).
 >
 

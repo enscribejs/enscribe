@@ -100,8 +100,10 @@ function contentAttributes() {
   return out;
 }
 /** The child `child` holding `words`, shaped by its own content model: read from a box that holds it. */
-function shapedChild(child, words) {
-  const node = find(liftToCanonicalMdast(`<frame>\n<${child} | ${words}>\n</frame>\n`), child);
+function shapedChild(child, words, tag) {
+  // Read in the tag that names it: a part such as a statement's <name> stands only there (shorthand-syntax.md, "What
+  // each place reads").
+  const node = find(liftToCanonicalMdast(`<${tag}>\n<${child} | ${words}>\n</${tag}>\n`), child);
   assert.ok(node, `a <${child}> holding the words can be read`);
   return node;
 }
@@ -140,7 +142,7 @@ function spellings({ tag, attr, child, entry }, words) {
   if (opaque(base.node)) return { attribute, child: null };
   const c = structuredClone(base.tree);
   const cn = c.children.find((n) => n.type === 'enscribeTag');
-  cn.content = [shapedChild(child, words), ...(Array.isArray(cn.content) ? cn.content : [])];
+  cn.content = [shapedChild(child, words, tag), ...(Array.isArray(cn.content) ? cn.content : [])];
   return { attribute, child: write(c) };
 }
 /** A figure's caption (or title) from the same words, as the child: what an attribute on a body kept as written must give. */
@@ -298,11 +300,11 @@ export function run_tests() {
     const { html } = render('<proof name="of *the* bound" | Body.>\n');
     assert.match(html, /<proof-label>Proof \(<proof-name>of <i>the<\/i> bound<\/proof-name>\)\.<\/proof-label>/, html);
   });
-  check('reading', 'a <title> written in a theorem is flagged on the page and in the run, not hidden', () => {
+  check('reading', 'a <title> written in a theorem is not read: shown as typed on the page, and said in the run', () => {
     const { html, messages } = render('<theorem #thm:b>\n<title | Bound on x>\nBody.\n</theorem>\n');
     assert.doesNotMatch(html, /<title>/, 'no HTML <title> in the page');
-    assert.match(html, /Bound on x/, 'its words are on the page');
-    assert.ok(messages.some((m) => /title/i.test(String(m.reason)) && /name/i.test(String(m.reason))), messages.map((m) => m.reason).join(' | '));
+    assert.match(html, /&#x3C;title \| Bound on x>/, 'it is shown as typed');
+    assert.ok(messages.some((m) => /^title — not read inside <theorem>/.test(String(m.reason))), messages.map((m) => m.reason).join(' | '));
   });
   check('reading', 'a document\'s title= is content', () => {
     const { html } = render('<meta type=article title="On the $L^2$ *norm*" />\n\nBody.\n');
@@ -482,9 +484,9 @@ export function run_tests() {
     const { html } = render('<fig #fig:a src="x.png" title="Top<note | t>" caption="Bottom<note | c>" />\n');
     assert.match(html, /Top<sup[^>]*><a href="#note-1">1</, html);
   });
-  check('review', 'a <title> in a statement\'s one-paragraph body is flagged, as in its long form', () => {
+  check('review', 'a <title> in a statement\'s one-paragraph body is not read, as in its long form', () => {
     const { html, messages } = render('<theorem #thm:a | <title | Foo> Body text.>\n');
-    assert.ok(messages.some((m) => /<title> written inside is not its name/.test(String(m.reason))), reasons(messages));
+    assert.ok(messages.some((m) => /^title — not read inside <theorem>/.test(String(m.reason))), reasons(messages));
     assert.doesNotMatch(html, /<title>Foo<\/title>/, html);
   });
   check('review', 'a statement named twice: the second name is not dropped in silence', () => {

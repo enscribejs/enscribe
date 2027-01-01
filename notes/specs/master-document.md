@@ -487,7 +487,9 @@ of its own after it is at the top, and is followed.
 bar, `<include src=part.emd | my own words>`, are not read. They are shown as typed after what it brings in, where the
 tag stands, and the run says so: "words — not read inside `<include>`; shown as typed. An `<include>` takes no words: it
 brings its file in where it stands." (`assembly:words-not-read`; #695; `principles.md`, "Words a tag does not read are
-shown as typed").
+shown as typed"). The words are taken where the file has them, by the place the reader gives them (the tag's `words`
+part), since the one reading keeps a tag's words as the children it read and no string of them (`core/words-not-read.js`,
+`typedWordsOf`). So Markdown in them shows as typed: `my *own* words`.
 
 Anywhere else, the include is not followed, and its file is not read:
 - inside a tag: a box, a `<blockquote>`, an `<li>`, a note, a minipage, a `<table md>`, a

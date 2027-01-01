@@ -28,3 +28,20 @@ export function wordsNotReadSentence(tagname, why) {
 export function typedWords(words) {
   return typeof words === 'string' ? words.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') : '';
 }
+
+/**
+ * A tag's words as the file has them. The one reading keeps a tag's words as the children it read, and no string of them
+ * (recursive-content-spec.md, "A tag's words are read once"), but it says where they stand: the tag's `words` part
+ * (from-markdown.js). So the words are read there, in the text of the file the tag was read from. A tag made by code, with
+ * no such part, gives its words where they are still a string.
+ * @param {object} node - the tag
+ * @param {string} [text] - the text of the file it was read from
+ * @returns {string} as `typedWords`
+ */
+export function typedWordsOf(node, text) {
+  const part = (node?.constructs ?? []).find((construct) => construct.kind === 'words');
+  const from = part?.start?.offset;
+  const to = part?.end?.offset;
+  if (typeof text === 'string' && typeof from === 'number' && typeof to === 'number') return typedWords(text.slice(from, to));
+  return typedWords(node?.content);
+}

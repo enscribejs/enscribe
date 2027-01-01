@@ -2426,7 +2426,7 @@ const _corollary = Object.freeze({
           "summary": "The corollary's name, shown in parentheses after \"Corollary 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
-          "notes": "The corollary's name, the \"(…)\" of \"Corollary 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<corollary-name>`,\ninside `<corollary-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
+          "notes": "The corollary's name, the \"(…)\" of \"Corollary 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<corollary-name>`,\ninside `<corollary-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.\n",
         },
       },
       "booleans": {
@@ -2823,7 +2823,7 @@ const _definition = Object.freeze({
           "summary": "The definition's name, shown in parentheses after \"Definition 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
-          "notes": "The definition's name, the \"(…)\" of \"Definition 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<definition-name>`,\ninside `<definition-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
+          "notes": "The definition's name, the \"(…)\" of \"Definition 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<definition-name>`,\ninside `<definition-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.\n",
         },
       },
       "booleans": {
@@ -2986,7 +2986,7 @@ const _diagram = Object.freeze({
           "summary": "The diagram's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too.",
           "role": "content",
           "lifts_to_child": "caption",
-          "notes": "The diagram's caption, rendered in a <figcaption>; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\"). Given\nas caption= or as a <caption> written first in its body, the source after it\n(ruled 2026-12-22, #676). The source is kept as written, and the caption is\ncarried beside it. A diagram has one caption: with caption= written too, a\n<caption> that opens the body is not shown, and is flagged.\n",
+          "notes": "The diagram's caption, rendered in a <figcaption>; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\"). Given\nas caption= or as a <caption> written first in its body, the source after it\n(ruled 2026-12-22, #676). The source is kept as written, and the caption is\ncarried beside it. A diagram has one caption: with caption= written too, a\n<caption> that opens the body is not shown, and is flagged.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.\n",
         },
         "title": {
           "summary": "The diagram's title, at its head; like the text, it can hold mathematics, links and citations.",
@@ -3700,7 +3700,7 @@ const _example = Object.freeze({
           "summary": "The example's name, shown in parentheses after \"Example 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
-          "notes": "The example's name, the \"(…)\" of \"Example 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<example-name>`,\ninside `<example-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
+          "notes": "The example's name, the \"(…)\" of \"Example 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<example-name>`,\ninside `<example-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.\n",
         },
       },
       "booleans": {
@@ -3830,7 +3830,7 @@ const _fig = Object.freeze({
           "summary": "The figure's caption; like the text, it can hold mathematics, links and citations. With none, the words after `|` are the caption.",
           "role": "content",
           "lifts_to_child": "caption",
-          "notes": "The figure's caption; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515).\n`caption=\"…\"` is read as the same words in a `<caption>` child are\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\"), so\n`caption=\"Cost in $\\alpha$ units\"` sets α. With a caption given either way,\nthe pipe content is the figure's body, placed after the `<img>` and before the\ncaption. With no caption given, the pipe content is the caption (the\nfigure-as-pipe-caption form).\n",
+          "notes": "The figure's caption; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515).\n`caption=\"…\"` is read as the same words in a `<caption>` child are\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\"), so\n`caption=\"Cost in $\\alpha$ units\"` sets α. With a caption given either way,\nthe pipe content is the figure's body, placed after the `<img>` and before the\ncaption. With no caption given, the pipe content is the caption (the\nfigure-as-pipe-caption form).\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.\n",
         },
         "title": {
           "summary": "The figure's title, at its head; like the text, it can hold mathematics, links and citations.",
@@ -3964,7 +3964,7 @@ const _frame = Object.freeze({
           "summary": "The caption at the foot of the frame; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "caption",
-          "notes": "The caption at the bottom of the frame (the frameable caption-bottom\nconvention); like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `caption=\"…\"` and a <caption> child are read alike\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
+          "notes": "The caption at the bottom of the frame (the frameable caption-bottom\nconvention); like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `caption=\"…\"` and a <caption> child are read alike\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\").\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.\n",
         },
         "type": {
           "summary": "What the frame holds, such as a note, a warning or a tip, so that a stylesheet can show each kind its own way.",
@@ -4671,7 +4671,7 @@ const _lemma = Object.freeze({
           "summary": "The lemma's name, shown in parentheses after \"Lemma 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
-          "notes": "The lemma's name, the \"(…)\" of \"Lemma 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<lemma-name>`,\ninside `<lemma-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
+          "notes": "The lemma's name, the \"(…)\" of \"Lemma 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<lemma-name>`,\ninside `<lemma-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.\n",
         },
       },
       "booleans": {
@@ -5393,7 +5393,7 @@ const _minipage = Object.freeze({
           "summary": "The caption at the foot of the minipage, after its number when it is numbered; a `<caption>` that opens the body sets it too.",
           "role": "content",
           "lifts_to_child": "caption",
-          "notes": "The caption at the bottom of the minipage (the frameable caption-bottom\nconvention), with the \"Minipage N.\" label folded in when numbered; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference,\nread as content (notes/specs/recursive-content-spec.md, \"Attributes that are content\"). Given as caption= or as a\n<caption> written first in the body, the box's own document after it (ruled 2026-12-22, #676). Either way it is\ncarried beside the body and is not a part of the box's document. A minipage has one caption: with caption=\nwritten too, a <caption> that opens the body is not shown, and is flagged.\n",
+          "notes": "The caption at the bottom of the minipage (the frameable caption-bottom\nconvention), with the \"Minipage N.\" label folded in when numbered; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference,\nread as content (notes/specs/recursive-content-spec.md, \"Attributes that are content\"). Given as caption= or as a\n<caption> written first in the body, the box's own document after it (ruled 2026-12-22, #676). Either way it is\ncarried beside the body and is not a part of the box's document. A minipage has one caption: with caption=\nwritten too, a <caption> that opens the body is not shown, and is flagged.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.\n",
         },
       },
       "booleans": {
@@ -6000,7 +6000,7 @@ const _proof = Object.freeze({
           "summary": "The proof's name, shown in parentheses after \"Proof\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
-          "notes": "The proof's name, the \"(…)\" of \"Proof (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<proof-name>`,\ninside `<proof-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
+          "notes": "The proof's name, the \"(…)\" of \"Proof (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<proof-name>`,\ninside `<proof-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.\n",
         },
       },
       "booleans": {
@@ -6078,7 +6078,7 @@ const _proposition = Object.freeze({
           "summary": "The proposition's name, shown in parentheses after \"Proposition 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
-          "notes": "The proposition's name, the \"(…)\" of \"Proposition 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<proposition-name>`,\ninside `<proposition-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
+          "notes": "The proposition's name, the \"(…)\" of \"Proposition 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<proposition-name>`,\ninside `<proposition-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.\n",
         },
       },
       "booleans": {
@@ -6275,7 +6275,7 @@ const _remark = Object.freeze({
           "summary": "The remark's name, shown in parentheses after \"Remark\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
-          "notes": "The remark's name, the \"(…)\" of \"Remark (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<remark-name>`,\ninside `<remark-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
+          "notes": "The remark's name, the \"(…)\" of \"Remark (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<remark-name>`,\ninside `<remark-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.\n",
         },
       },
       "booleans": {
@@ -7485,7 +7485,7 @@ const _svg = Object.freeze({
           "summary": "The drawing's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too.",
           "role": "content",
           "lifts_to_child": "caption",
-          "notes": "The drawing's caption, rendered in a <figcaption>; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\"). Given\nas caption= or as a <caption> written first in its body, the SVG after it\n(ruled 2026-12-22, #676). The SVG is kept as written, and the caption is\ncarried beside it. A drawing has one caption: with caption= written too, a\n<caption> that opens the body is not shown, and is flagged.\n",
+          "notes": "The drawing's caption, rendered in a <figcaption>; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\"). Given\nas caption= or as a <caption> written first in its body, the SVG after it\n(ruled 2026-12-22, #676). The SVG is kept as written, and the caption is\ncarried beside it. A drawing has one caption: with caption= written too, a\n<caption> that opens the body is not shown, and is flagged.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.\n",
         },
         "title": {
           "summary": "The drawing's title, at its head; like the text, it can hold mathematics, links and citations.",
@@ -7624,7 +7624,7 @@ const _table = Object.freeze({
           "summary": "The table's caption; like the text, it can hold mathematics, links and citations. A `<caption>` that opens the body sets it too.",
           "role": "content",
           "lifts_to_child": "caption",
-          "notes": "The table's caption; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515).\n`caption=\"Cost in $\\alpha$ units\"` sets α (notes/specs/recursive-content-spec.md, \"Attributes that are content\"). It renders as <caption> inside the table element; when\nnumbered, a \"Table N.\" label span is prepended. Every table also takes its\ncaption from a <caption> that opens its body, read the same way: a table\nwritten in HTML, a table of data (CSV, TSV, JSON, YAML) and a Markdown table\n(ruled 2026-12-22, #676). A table has one caption: with this attribute\nwritten too, a <caption> that opens the body is not shown, and is flagged.\n",
+          "notes": "The table's caption; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515).\n`caption=\"Cost in $\\alpha$ units\"` sets α (notes/specs/recursive-content-spec.md, \"Attributes that are content\"). It renders as <caption> inside the table element; when\nnumbered, a \"Table N.\" label span is prepended. Every table also takes its\ncaption from a <caption> that opens its body, read the same way: a table\nwritten in HTML, a table of data (CSV, TSV, JSON, YAML) and a Markdown table\n(ruled 2026-12-22, #676). A table has one caption: with this attribute\nwritten too, a <caption> that opens the body is not shown, and is flagged.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.\n",
         },
         "title": {
           "summary": "The table's title, at its head; like the text, it can hold mathematics, links and citations.",
@@ -7795,7 +7795,7 @@ const _theorem = Object.freeze({
           "summary": "The theorem's name, shown in parentheses after \"Theorem 1\"; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "name",
-          "notes": "The theorem's name, the \"(…)\" of \"Theorem 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<theorem-name>`,\ninside `<theorem-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\n",
+          "notes": "The theorem's name, the \"(…)\" of \"Theorem 1 (…)\"; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#850).\n`name=\"…\"` is read as the same words in a `<name>` child are (notes/specs/recursive-content-spec.md, \"Attributes that are content\"),\nso `name=\"Bound on $x$\"` sets x. It stands in the head as `<theorem-name>`,\ninside `<theorem-label>`, and is the `<statement>`'s `<title>` in JATS:\nnever a person's name. A `<title>` written inside is not its name: it is\nflagged, on the page and in the run; so is a second name (`name=` and a\n`<name>` child): the first is its name.\nIt is retired (Ariel, 1 January 2027, 09:47: \"I'm going with losing the quoted forms\"; retired_spellings, below): read as the <name> tag with a run warning until 0.7.0.\n",
         },
       },
       "booleans": {

@@ -122,15 +122,6 @@ export const BOOK_PART_SHORTHANDS = new Set(
     .map((entry) => entry.shorthand),
 );
 
-// Per-document book-context flag. Set by the gate's transformer at the
-// start of each invocation (single-threaded; unified pipeline is
-// sequential). Read by the book-part shorthand expansion predicate
-// (Group A1.7 in NORMALIZATIONS below). The flag exists so the
-// expansion fires ONLY in book documents — `<glossary>` (which has
-// both standalone-vocab and book-part-shorthand meanings) keeps its
-// standalone meaning in articles.
-const _bookContextFlag = { isBook: false };
-
 // Book context is a book's: a part kept in its own file says no kind (meta.md; Ariel, 1 January 2027, X9), so it is
 // read in its book's context, where it is placed. The document class is resolved once upstream (enscribeDocTypeResolve
 // → file.data[ENSCRIBE_DOC_TYPE]), so this no longer re-reads <meta type> from the tree.
@@ -553,7 +544,7 @@ function markdownTableCells(table, file, run, { hasHeaders = true } = {}) {
     // Same merged pair as the main walk (wave-1): pre-merge, the standalone promotion
     // walk reached these cell interiors through the raw mdast table's children BEFORE
     // this lift ran; with promotion riding the rule walk, the sub-walk must carry it.
-    walkNormalize(children, needsGateVisit, (n) => promoteThenNormalize(n, file, run));
+    walkNormalize(children, (n) => needsGateVisit(n, run), (n) => promoteThenNormalize(n, file, run));
     return aligned({ inline: children }, column);
   };
   // Rows in the order of the document: the header row (always the first row of a GFM
@@ -1511,8 +1502,8 @@ const NORMALIZATIONS = [
   // context, exactly as the former inline predicate did. This is what keeps
   // `<glossary>` resolving to its standalone vocab meaning in articles — the
   // predicate does not match there, so `.find()` moves on to glossary's other
-  // normalizations (book-part.md L68 vs glossary.md). `_bookContextFlag` is
-  // set per-document at the entry point below.
+  // normalizations (book-part.md L68 vs glossary.md). The kind of document is the run's (`run.kind`), read once from
+  // the run's file at the entry point below.
   //
   // #448: alias — a shorthand rewrites the tagname to its host (`csv`→`table`,
   // `mermaid`→`diagram`, book-part families→`book-part`), so the node is
@@ -1522,9 +1513,9 @@ const NORMALIZATIONS = [
   // re-dispatch keeps the shorthand and direct forms identical by construction.
   {
     alias: true,
-    predicate: (node) =>
+    predicate: (node, run) =>
       isEnscribeTag(node) &&
-      shorthandRegistry.matches(node, { isBook: _bookContextFlag.isBook }),
+      shorthandRegistry.matches(node, run.kind),
     normalize: (node) => shorthandRegistry.expand(node),
   },
 
@@ -1649,8 +1640,8 @@ const NORMALIZATIONS = [
 ];
 
 // Combined predicate: true if any entry handles this node.
-function isNormalizable(node) {
-  return NORMALIZATIONS.some((entry) => entry.predicate(node));
+function isNormalizable(node, run) {
+  return NORMALIZATIONS.some((entry) => entry.predicate(node, run));
 }
 
 // A cipher/alias rule only SUBSTITUTES the tagname (sigil→canonical, figure→fig,
@@ -1673,7 +1664,7 @@ function normalizeNode(node, file, run) {
   if (isEnscribeTag(node) && node.tagname.startsWith('__')) return node;
   let current = node;
   for (let hop = 0; hop < MAX_ALIAS_HOPS; hop++) {
-    const entry = NORMALIZATIONS.find((e) => e.predicate(current));
+    const entry = NORMALIZATIONS.find((e) => e.predicate(current, run));
     if (!entry) return current;        // no rule applies → already canonical (e.g. a plain <section>)
     current = entry.normalize(current, file, run);
     if (!entry.alias) return current;  // terminal normalization → done (runs exactly once)
@@ -1902,6 +1893,8 @@ const attributesAsWritten = (tagname) => VOCABULARY?.[elementAsWritten(tagname)]
 
 /** A document read as an article: the kind a reader of a tag gives when it knows no other. */
 const IN_AN_ARTICLE = Object.freeze({ isBook: false });
+/** A document read as a book, or a book's part: the kind the gate's run gives its rules there. */
+const IN_A_BOOK = Object.freeze({ isBook: true });
 
 /**
  * Is `name` one of `tagname`'s on/off settings? The one answer, which the gate, the walk of the source's parts, the
@@ -2078,7 +2071,7 @@ function writtenBeforeWord(node, name, n) {
 /**
  * Put a node's on/off settings in their one place, `node.booleans`, `true` or `false`, on every tag, a `<config>`'s
  * included (shorthand-syntax.md, "Boolean argument naming"; Ariel, 29 December 2026). A flag is a name the tag lists as
- * one (isKnownBoolean), by the tag the gate makes of it in this kind of document (`_bookContextFlag`): a shorthand's
+ * one (isKnownBoolean), by the tag the gate makes of it in this kind of document (`kind`, the run's): a shorthand's
  * host's (`<appendix numbered=false>`). `name=true` and `name=false` are the flag, and a sign written beside them wins. A bare word that
  * names one of the tag's flags is never the flag: it sets nothing, and one warning names the tag, its line and the
  * spelling to write. A signed name that is a value of one of the tag's positional words (`<list +ordered>`) is not a
@@ -2087,10 +2080,10 @@ function writtenBeforeWord(node, name, n) {
  * @param {object} node - an enscribeTag as written
  * @param {object} [file] - the run's file, whose messages these are
  */
-function promoteNodeBareBooleans(node, file) {
+function promoteNodeBareBooleans(node, file, kind) {
   for (const [name, value] of Object.entries(node.kwargs ?? {})) {
     if (value !== 'true' && value !== 'false' && typeof value !== 'boolean') continue;
-    if (!isKnownBoolean(node.tagname, name, _bookContextFlag)) continue;
+    if (!isKnownBoolean(node.tagname, name, kind)) continue;
     node.booleans = node.booleans ?? {};
     if (!Object.hasOwn(node.booleans, name)) node.booleans[name] = value === true || value === 'true';
     delete node.kwargs[name];
@@ -2103,7 +2096,7 @@ function promoteNodeBareBooleans(node, file) {
       .map(([name, value]) => ({ name, on: value === 'true', home: 'kwargs', written: `${name}=${value}` })),
   ];
   for (const { name, on, home, written } of asFlags) {
-    if (isKnownBoolean(node.tagname, name, _bookContextFlag)) continue;
+    if (isKnownBoolean(node.tagname, name, kind)) continue;
     const item = positionalItemListing(node.tagname, name);
     if (!item) continue;
     const tag = node.tagname;
@@ -2120,7 +2113,7 @@ function promoteNodeBareBooleans(node, file) {
   if (!Array.isArray(positional) || positional.length === 0) return;
   const remaining = [];
   for (const p of positional) {
-    if (isBareFlag(node, p, _bookContextFlag)) {
+    if (isBareFlag(node, p, kind)) {
       file?.message?.(`\`<${node.tagname} ${p}>\`: a bare \`${p}\` sets nothing; write \`+${p}\`, or \`${p}=true\`.`, node, 'normalize-to-canonical:bare-flag');
     } else {
       remaining.push(p);
@@ -2185,13 +2178,13 @@ function valuesOnOneLine(node, file) {
 /** Merged predicate: any node the gate must visit — an opener left without its closer (leftWithoutCloser), a tag whose
  *  flags and words it reads (an enscribeTag carrying words, flags or settings: promoteNodeBareBooleans), a value
  *  holding a line break, and/or a normalization rule. */
-function needsGateVisit(node) {
+function needsGateVisit(node, run) {
   return leftWithoutCloser(node)
     || (isEnscribeTag(node) && ((node.positional?.length ?? 0) > 0 || Object.keys(node.booleans ?? {}).length > 0
       || Object.keys(node.kwargs ?? {}).length > 0 || node.writtenTwice !== undefined))
     || (isAuthoredTag(node) && hasLineBreakInValue(node))
     || (isEnscribeTag(node) && hasRetiredName(canonicalTagname(node.tagname)))
-    || isNormalizable(node);
+    || isNormalizable(node, run);
 }
 
 /**
@@ -2243,10 +2236,10 @@ function promoteThenNormalize(node, file, run) {
   if (isAuthoredTag(node)) valuesOnOneLine(node, file);
   if (isEnscribeTag(node)) {
     sayWrittenTwice(node, file);
-    promoteNodeBareBooleans(node, file);
+    promoteNodeBareBooleans(node, file, run.kind);
     settingsInOneForm(node, file);
   }
-  return isNormalizable(node) ? normalizeNode(node, file, run) : node;
+  return isNormalizable(node, run) ? normalizeNode(node, file, run) : node;
 }
 
 /**
@@ -2266,46 +2259,42 @@ export function enscribeNormalizeToCanonical(options = {}) {
     readCellWords: options.readCellWords ?? null,
   };
   return function normalizeToCanonical(tree, file) {
-    // Phase 4 slice 4a (2026-05-29): set per-document book-context flag
-    // before the walk so the book-part shorthand expansion predicate
-    // (Group A1.7) fires only in book documents. Cleared in a finally
-    // so a thrown error doesn't leak the flag across documents.
-    _bookContextFlag.isBook = isBookDocType(file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article');
-    try {
-      // What is shown as typed, said from its words, before the rules carry a cell that holds only words as its text: an
-      // HTML opener left open (#1063; shorthand-syntax.md, "An HTML opener left open"), a tag its place does not read
-      // ("What each place reads").
-      sayWarnings(tree, file);
-      // #219 + the rule walk, ONE traversal (see the merge header above).
-      walkNormalize(tree.children ?? [], needsGateVisit, (node) => promoteThenNormalize(node, file, run));
-      // #85: validate host format words against their accept-sets. Runs AFTER
-      // canonicalization so gate shorthands (e.g. `<csv>` → `<table csv>`) have
-      // already injected their format positional. Observe-only — `discover`
-      // never mutates the tree, and host content is opaque so the walk does not
-      // descend into payloads.
-      const hostValidators = new Map([
-        ...FORMAT_WORD_HOSTS.map((host) => [host, (node) => validateHostAcceptSet(node, file)]),
-        // #832: a figure's width and align, checked in the same walk (a figure has no format word).
-        ['fig', (node) => validatePicturePlace(node, file)],
-        // A list's word is its kind; any other word is said.
-        ['list', (node) => validateListKind(node, file)],
-      ]);
-      // A setting a tag does not know, on every tag, in the same walk.
-      for (const tagname of SETTINGS.keys()) {
-        const before = hostValidators.get(tagname);
-        hostValidators.set(tagname, (node) => { before?.(node); validateSettings(node, file); });
-      }
-      // #817: a label typed inside the mathematics is not a label; the tip says so, in the same walk.
-      for (const math of ['display-math', 'inline-math']) {
-        const before = hostValidators.get(math);
-        hostValidators.set(math, (node) => { before?.(node); sayLabelInMath(node, file); });
-      }
-      discover(tree, hostValidators);
-      // #817: the tips for the Markdown forms no register reads, from the author's words as the gate leaves them.
-      sayMarkdownTips(tree, file);
-    } finally {
-      _bookContextFlag.isBook = false;
+    // What the rules are handed for this file: the plugin's own (`run`), and the kind of document, read once from the
+    // run's file, which enscribeDocTypeResolve set (cause 11 of review 4; design-kind-in-the-run-1.md). A book-part
+    // shorthand becomes a part only in a book (Group A1.7), and a tag's flags are those of the tag the gate makes of it
+    // in this kind of document. It is this run's alone: a run of the gate inside it (a reader it asks) reads its own.
+    const here = { ...run, kind: isBookDocType(file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article') ? IN_A_BOOK : IN_AN_ARTICLE };
+    // What is shown as typed, said from its words, before the rules carry a cell that holds only words as its text: an
+    // HTML opener left open (#1063; shorthand-syntax.md, "An HTML opener left open"), a tag its place does not read
+    // ("What each place reads").
+    sayWarnings(tree, file);
+    // #219 + the rule walk, ONE traversal (see the merge header above).
+    walkNormalize(tree.children ?? [], (node) => needsGateVisit(node, here), (node) => promoteThenNormalize(node, file, here));
+    // #85: validate host format words against their accept-sets. Runs AFTER
+    // canonicalization so gate shorthands (e.g. `<csv>` → `<table csv>`) have
+    // already injected their format positional. Observe-only — `discover`
+    // never mutates the tree, and host content is opaque so the walk does not
+    // descend into payloads.
+    const hostValidators = new Map([
+      ...FORMAT_WORD_HOSTS.map((host) => [host, (node) => validateHostAcceptSet(node, file)]),
+      // #832: a figure's width and align, checked in the same walk (a figure has no format word).
+      ['fig', (node) => validatePicturePlace(node, file)],
+      // A list's word is its kind; any other word is said.
+      ['list', (node) => validateListKind(node, file)],
+    ]);
+    // A setting a tag does not know, on every tag, in the same walk.
+    for (const tagname of SETTINGS.keys()) {
+      const before = hostValidators.get(tagname);
+      hostValidators.set(tagname, (node) => { before?.(node); validateSettings(node, file); });
     }
+    // #817: a label typed inside the mathematics is not a label; the tip says so, in the same walk.
+    for (const math of ['display-math', 'inline-math']) {
+      const before = hostValidators.get(math);
+      hostValidators.set(math, (node) => { before?.(node); sayLabelInMath(node, file); });
+    }
+    discover(tree, hostValidators);
+    // #817: the tips for the Markdown forms no register reads, from the author's words as the gate leaves them.
+    sayMarkdownTips(tree, file);
   };
 }
 

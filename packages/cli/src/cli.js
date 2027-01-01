@@ -1428,11 +1428,13 @@ function doBuild(opts, diag) {
 // run on one file; #576), to the post-pipeline tree (enscribeToJats consumes the tree, not HTML).
 // Returns the tree, the run's file (its messages go to the seam after the export; delivery-modes.md
 // §Diagnostics, "The JATS export") and the input dir (external asset srcs resolve against it,
-// exactly as the pipeline's assetsDir does).
+// exactly as the pipeline's assetsDir does). The one step the page has and the archive has not is left out: in a note
+// style the page makes each citation a note, and JATS keeps it in the text, where the author wrote it (#1079;
+// pipeline.md, "The JATS branch").
 function readForExport(opts, given = null) {
   const src = readInput(opts.input);
   const inputDir = dirname(resolve(opts.input));
-  const { tree, file } = runArticleFile({ value: src, path: opts.input, ...(given ? { data: givenData(given) } : {}) }, { assetsDir: inputDir });
+  const { tree, file } = runArticleFile({ value: src, path: opts.input, ...(given ? { data: givenData(given) } : {}) }, { assetsDir: inputDir, citationNotes: false });
   // What the exporter cannot export (a website, #246; a root that is none of article, book, book part,
   // #496) is refused in one line, by the exporter's own statement of it, before anything is written;
   // the run's messages are not reported (pipeline.md, Stage 4′, "the root").

@@ -198,6 +198,7 @@ Attributes can appear in any order. Multiple positional, multiple flags, multipl
 A boolean argument (an on/off setting) is always **named for its positive (on) sense**, and its value is written
 `name=true` or `name=false`; `+name` and `-name` are its short spellings, and `lift` writes the sign (Ariel, 29 December
 2026: "requiring a single character (+|-)" keeps the shorthand "as consistent as possible without being overbearing").
+Both spellings stay, `+toc` and `toc=true` (Ariel, 31 December: "keep both"; reply 36-9; `principles.md`, principle 10).
 **Never name a boolean for its off/exception state** (no `unlisted`, no `nohover`), and never an ad-hoc on/off spelling —
 one uniform rule across the whole vocabulary. Examples: `+numbered`/`-numbered`, `+listed`/`-listed`, `+border`/`-border`,
 `+open`/`-open`.
@@ -229,7 +230,8 @@ below). The settings panel writes a flag with its sign (`settings.md`).
 
 **A positional word's named spelling.** A vocabulary entry's `positional` item names the setting its word gives
 (`name`), and the word is that setting's short spelling: `<table csv>` is `<table format=csv>`, and `<list ordered>` is
-`<list type=ordered>`. The gate reads the named spelling as the word, by one rule for every tag. `lift` writes the
+`<list type=ordered>`. Both spellings stay (Ariel, 31 December: "Keep both. Same as booleans"; reply 36-9;
+`principles.md`, principle 10). The gate reads the named spelling as the word, by one rule for every tag. `lift` writes the
 word. A value the item does not list is read as the word too, so the word's own check says so: `<table format=xml>` is
 said as `<table xml>` is. A word of such an item is not an on/off setting, signed or with `=true|false`: `<list
 +ordered>` and `<list ordered=true>` set nothing, and one warning says to write `<list ordered>` or `<list type=ordered>`;

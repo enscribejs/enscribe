@@ -555,6 +555,7 @@ a new warning, or after which a script that calls the package must change.
 | `<fig src=cup.png \| A cup>` read "Figure 1."; tables, equations, theorems, definitions, examples and minipages were numbered with no label; a table with no caption read "Table 1." | An item is numbered only with a label (`#fig:cup`), with numbering on for its kind, or with `+numbered`. A theorem with no number reads "Theorem." | Add a label, or write `<config +number-figures +number-tables +number-equations +number-theorems +number-definitions +number-examples +number-minipages />`. |
 | A box, a remark or a proof with a label had no number, and a reference to it printed the end of its label ("one") | It is numbered, and a reference prints "remark 1". | Write `-numbered` on it to keep the 0.5.1 look. |
 | `<note placement=foot position=margin>`: one of the two was dropped without a word | It is placed by `placement`, and the run says that `position` was not used. | Write one place: `position=foot`. |
+| An `<endnotes />` with no notes to place showed nothing | It shows "No notes." where it stands, as a list of references that resolved no works shows "No citations resolved.", and the run warns once, at its line. | Take out an `<endnotes />` that has no notes to place. |
 | `<$$ #eq:mass \| E = mc^2 $$>` or `<$ .key \| x $>`, written by hand or by `lift` or `enscribe import` | `<display-math #eq:mass>E = mc^2</display-math>`, `<inline-math .key>x</inline-math>`: a sign takes no settings. The old form shows KaTeX's red error, and a reference to its label is said not found; nothing says why. | Search for `<$$ #`, `<$$ -` and `<$ .`, and rewrite each as the named tag. |
 | `$$x^2$$` in a sentence was a small formula in the line | It is a centred display, as `<$$x^2$$>` is. | Write `$x^2$` for a formula in the line. |
 | `<eqnarray>` set its rows in pairs of columns | It sets three columns, right, centre and left, as LaTeX does. | Nothing; check that the rows line up as you want. |
@@ -745,6 +746,7 @@ a new warning, or after which a script that calls the package must change.
 - What a website's build, or its live page, says of a page's name is one sentence on both, about the page's file: a name another page has already, a `<meta slug>` written another way, a name cut from a long title. Before, each said these in its own words, and the live page named no page.
 - The name `not-found` is the site's "page not found" page's on both sites, so a page titled "Not Found" is `not-found-2`, and the live site's `?page=not-found` shows the "page not found" page. Before, the live site named that page `not-found`.
 - A book kept in its own file whose chapter shares the file's name, `thesis.emd` with a chapter "Thesis", has that chapter at `thesis-2` on both sites, and a reference from another page leads to it. Before, the built site's reference led to the cover, and the live site named the chapter `thesis`.
+- What a link to a page by its name says is said at the link's line, under its page's file, by the built site, the live site and a one-file copy (a book's when its chapter is written): ``the link to the page `notes` goes nowhere: no page of the site has that name``, and a sentence for a link to a name made from a page's title. Before, the built site said these among the build's own warnings, and the live site and a one-file copy on the console, each in its own words, with no line.
 
 ### Tables
 ### Changed
@@ -876,6 +878,7 @@ a new warning, or after which a script that calls the package must change.
 - Every list you write is filled, so two lists show the works twice. A work in two lists has the address `ref-KEY` in the first and `ref-KEY-2` in the next; in 0.5.1, only the first list was filled.
 - `<bibliography type=hybrid>`, which did nothing, is gone, and the run says so: write `<bibliography />` and `<bibliography references-from=library />`. `<bibliography type=full>` lists every work, as `references-from=library` does.
 - A list of references written in a box shows as an empty example, and one written in a table's cell is not shown. The run says so for both.
+- The warning that a list of references resolved no works names the line of its `<bibliography />`; in 0.5.1, it named no line.
 - A cross-reference is written `<xref @fig:cup>`, and its label word is set with `xref-prefix-fig`. 0.5.1's `<ref @fig:cup>` and `ref-prefix-fig` now get the warnings for an unknown tag and an unknown setting.
 - A cross-reference with no words of its own, pointing to an unnumbered figure, table, equation, statement, box or listing, shows a short underlined blank that links to the target. Give it words: `<xref @fig:off | the cup>`; in 0.5.1, it showed the end of the label ("off").
 - `<xref @term:otter>` links to that glossary entry and shows its term, "Otter". In 0.5.1, it showed an error mark.
@@ -919,6 +922,7 @@ a new warning, or after which a script that calls the package must change.
 - A note's place is `position` (`end`, `foot` or `margin`), and `placement` is another name for it; `enscribe lift` and `lower` write `position`. A note given two places, `<note placement=foot position=margin>`, is placed by `placement`, and the run says which it used; in 0.5.1, the other was dropped without a word.
 - In the list of notes, each note's number, words and arrow back sit on one line, as in a printed footnote. A numbered list inside a note shows its numbers and its indent; in 0.5.1, it showed neither.
 - An `<endnotes />` written in a document's main file gathers the notes where it stands, with `enscribe build` as with `render`, live and on a website; in 0.5.1, the build showed a box there saying the placement was "deferred".
+- An `<endnotes />` with no notes to place shows "No notes." where it stands, and the run says so once, at its line, as a list of references that resolved no works shows "No citations resolved."; in 0.5.1, it showed nothing and the run said nothing. A document with no notes and no `<endnotes />` shows nothing.
 - The page sets an `<eqnarray>` (or `<math eqnarray>`) as LaTeX does, in three columns (right, centre, left), so the right-hand sides line up; in 0.5.1, it set the rows in pairs of columns.
 - A formula with a mistake is drawn in the theme's error colour, which reads well on a dark page; in 0.5.1, it was always dark red.
 - A box (`<aside>`, of any type) has space above and below it, as a figure has; in 0.5.1, the text after it touched the box.
@@ -1090,6 +1094,7 @@ a new warning, or after which a script that calls the package must change.
 - A program that reads the run's settings (`file.data.enscribeConfig`) gets an on/off setting as `true` or `false`, where it got the words `'true'` and `'false'`.
 - In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string, `book-part type="chapter"`. Every setting's entry has a `summary`, one sentence for an author, and `<config>`'s entry has no `kwargs`: its words are in `enscribe_attributes.notes`.
 - `resolvePageSlug` and `allocatePageSlug` are gone from `@enscribejs/enscribe`: `settlePageNames` names every page of a website from its run, for both sites, and `pageFileStem` gives the name a page's own file is built at. `composeSiteRegistry` takes each page's run (`page.run`) in place of a `read` function, and `buildStaticWebsite` says what it says of a page's name on its `record`.
+- `siteLinks`, now exported from `@enscribejs/enscribe`, is the one link layer a website's page takes on every surface: it writes a link to a page by its name, and the address of a place on another page, as `?page=` routes, which each surface writes as its own addresses. `composeSiteRegistry` no longer gives `ownerToUrl`, and `resolvePageSlugLinksInTree` takes the run's file, on which it says what the resolver says of a link.
 
 ## 0.5.1 — 2026-12-15
 

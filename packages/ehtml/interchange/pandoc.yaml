@@ -1658,32 +1658,6 @@ export:
     limit: format
     back: meta
     round-trip: degrades
-  - id: article-numbering
-    from: article[numbering-style]
-    frame: whole
-    example: |-
-      <article numbering-style=roman | Probe>
-
-      Alpha bravo.
-    disposition: degrades
-    to: Pandoc
-    message: "An article's numbering style is not written."
-    limit: format
-    back: article
-    round-trip: degrades
-  - id: article-note-position
-    from: article[note-position]
-    frame: whole
-    example: |-
-      <article note-position=end | Probe>
-
-      Alpha bravo.<note | A note.>
-    disposition: degrades
-    to: Pandoc
-    message: "An article's place for its notes is not written: each format places them itself."
-    limit: format
-    back: article
-    round-trip: degrades
   - id: title
     from: title
     example: |-

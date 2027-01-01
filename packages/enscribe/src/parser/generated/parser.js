@@ -145,17 +145,33 @@
     return piece
   }
 
+  // A setting written twice in one opener keeps the first (shorthand-syntax.md, "Attribute forms"; Ariel, 31 December
+  // 2026: "Repeated settings draw a warning.", and the first stands): the same keyword or switch twice, or a switch and
+  // a keyword of one name, and an id given twice. Each later one is recorded (`writtenTwice`: what it is, and the value
+  // that stands), and the gate says it where the tag stands; the grammar has no run to say it in.
   function applyAttributes(attrList) {
     const result = emptyAttrs()
     result.constructs = argumentConstructs(attrList)
+    const first = new Map()
+    const again = []
     for (const attr of attrList) {
-      if (attr.t === 'id')    result.id = attr.v
+      if (attr.t === 'id') {
+        if (result.id === null) result.id = attr.v
+        else again.push({ kind: 'id', standing: result.id })
+      }
       if (attr.t === 'class') result.classes.push(attr.v)
-      if (attr.t === 'bool')  result.booleans[attr.k] = attr.v
-      if (attr.t === 'kwarg') result.kwargs[attr.k] = attr.v
+      if (attr.t === 'bool' || attr.t === 'kwarg') {
+        if (first.has(attr.k)) again.push({ kind: 'setting', name: attr.k, standing: first.get(attr.k) })
+        else {
+          first.set(attr.k, attr.v)
+          if (attr.t === 'bool') result.booleans[attr.k] = attr.v
+          else result.kwargs[attr.k] = attr.v
+        }
+      }
       if (attr.t === 'pos')   result.positional.push(attr.v)
       if (attr.t === 'atref') result.atRefs.push(attr.v)
     }
+    if (again.length) result.writtenTwice = again
     return result
   }
 

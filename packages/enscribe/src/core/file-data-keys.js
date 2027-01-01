@@ -77,6 +77,11 @@ export const ENSCRIBE_PAGE_PLACE         = 'enscribePagePlace';
 // pdfs: Map<shown name, the PDF it is made of> }`, the files the page shows (each `src`) and links to (each `href`).
 // Set by the compiler as it writes the page (delivery-modes.md §"What travels with a document").
 export const ENSCRIBE_PAGE_NAMES         = 'enscribePageNames';
+// The kinds of diagram the written page draws (each a registered diagram notation's name, `mermaid`, `abc`, in the
+// registry's order), which the compiler finds once in the page's tree, draws by, and records here as it writes the page,
+// beside the page's names: whoever frames the page asks it (a website's shell brings each kind's program; the live
+// folder's build says whether a page needs the network to draw; design-page-from-its-own-tree-1.md, step 5).
+export const ENSCRIBE_PAGE_DIAGRAMS      = 'enscribePageDiagrams';
 export const ENSCRIBE_NOTES_PENDING      = 'enscribeNotesPending';
 export const ENSCRIBE_NUMBERING_PENDING  = 'enscribeNumberingPending';
 export const ENSCRIBE_COUNTER_RESET_SCOPE = 'enscribeCounterResetScope';

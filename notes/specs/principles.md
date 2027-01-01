@@ -141,7 +141,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 >
 > Q1, "When the same setting is given in two places, should the one written nearest to what it governs always win?": "Yes" (31 December).
 
-**What it asks of a session:** when one setting is given in two places, follow the one written nearest to what it governs. A setting on a tag wins over its document's, a website page's over its main file's, and anything written over Enscribe's default. A document's settings belong to the whole document: a chapter has none of its own.
+**What it asks of a session:** when one setting is given in two places, follow the one written nearest to what it governs. An option given on the command line wins over every file, a setting on a tag over its document's, a website page's over its main file's, and anything written over Enscribe's default. A document's settings belong to the whole document: a chapter has none of its own.
 
 **Beside the rule of one** ("Where only one is allowed, the first one stands", below). This principle is about one setting written in two places, the document and a tag, or a website and one of its pages: the nearer one wins. That rule is about two of one thing in one place, a setting written twice in one tag or two `<meta>` blocks: the first stands. Ariel drew the line himself: "It is different from the case where a later setting, such as a local one, overrides a global setting. But I think different in an intuitive way." (31 December, 16:26; reply 36-12).
 
@@ -151,11 +151,17 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A note's own place wins over its document's: `<note position=foot>` stays at the foot in a document with `note-position=margin` (`note.md`).
 - Each page of a website is its own document, and the website's main file reaches its pages (the project manager's rule from Ariel's rulings, reply 39-114). A setting of the main file holds on every page that does not set it, and a page's own wins (`master-document.md`, "A website's settings reach its pages").
 - Four settings hold for the whole website only: `sidebar`, `repo`, `editable` and `theme-variant`, the light or dark mode. A page that sets one is told, with a run warning, and its value is not used (`config:website-setting`).
+- A minipage takes its document's settings, and may have settings of its own, written on its tag: "B2: Yes is fine." (1 January, 01:08; reply 36-17) and "B2: Let's give a minipage the option to have it's own settings. By default it carries the page's. I mean, why not? As long as it doesn't cause any problems." (1 January, 01:15; reply 36-18). A `<config>` inside the box is shown as typed (the rule of one, below).
+- The command line is the nearest place: an option given for one build wins over every file, for that build ("S2: Yes", 31 December, 13:27; reply 39-112). A setting is written there as `--name=value`, with the same name, values and meaning as in `<config>`: "It should probably use the long form, like --toc=true. Let's think through what is maximally consistent." and, to that rule, "Yes to the command line options." (31 December, 13:27 and 13:32; reply 39-112).
+- A book built as one page shows its lists by its settings, as a book built as pages does, with no option of the command: "C1: Agree yes." (1 January, 01:08; reply 36-17).
+- A setting of the whole document is written in one place: "S7: I think those should be document-wide settings. So probably in meta or config. But one place." (31 December, 13:27; reply 39-112). So `note-position` and `numbering-style` come off `<article>` and `<book>`; on a part they stay, as its own setting (the project manager's reading, reply 39-112).
 - On import, an entry's setting wins over the document's (`interchange.md`).
 
 **Not yet:**
-- `numbering-style` does nothing on any tag, and `note-position` does nothing on `<article>` or `<book>` (#1121).
-- Where an option of the command stands in this order is not ruled. Today it wins for the theme and not for the contents list (`interpreter.md`; `toc-and-numbering.md`).
+- `note-position` and `numbering-style` are still taken on `<article>` and `<book>`. There, and on a part, they do nothing (#1121).
+- Nothing of the document's settings reaches into a minipage: a heading in one has no number in a document with `+number-sections` (#585). A minipage's tag takes no setting but `title`, `caption`, `numbered` and `border`; another is warned about and not used.
+- The command line takes no setting as `--name=value`: `--number-sections=true` is an unknown option, and the build stops. The command's own options win for the theme and not for the contents list (`interpreter.md`; `toc-and-numbering.md`).
+- A book built as one page shows none of its lists, the chapter rail, the links between chapters and "on this page", unless the command is given `--toc` (`book-navigation.md`).
 
 ### 10. One spelling for each thing
 
@@ -183,6 +189,12 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A document's title: "Title goes in `<meta>` and should be able to have whatever characters you want in it, math, etc." (`title.md`; `interpreter.md`, "Title promotion"). On the evening of 31 December a `<meta>` block became required for a title, and the kind of a document became the first word of `<meta>`, `<meta book>`, with `<meta type=book>` meaning the same; `<article | …>` goes (reply 36-13; `title.md`, "Semantic intent").
 - The `title="…"` setting on `<meta>` goes, and a title is always written as a `<title>` tag. To "Should the `title="…"` setting on `<meta>` be dropped, so that a title is always written as a `<title>` tag?", Ariel answered "Yes" (31 December, 13:34; reply 36-10).
 - A divider stays as it is: `<hr>` and its five words, `decorative` included. It is not a second spelling to take out. A semantic divider or break is planned for the vocabulary instead: "A proper semantic divider or break should become part of the vocabulary with necessary options." (31 December, 13:40; reply 36-10; #1139).
+- The word `fig` stays in ids and settings (`#fig:cup`, `+number-figures`): "X2: Agree yes." (1 January, 01:08; reply 36-17).
+- A document's author, date, DOI, licence, language, version and keywords are written as tags inside `<meta>`, `<author | Ida Lark>`, and the same fields written as settings on the `<meta>` tag go, as `title=` did. Asked whether the one-line form `<meta author="Ida Lark" doi="…">` should go: "… So the feeling that the first is somehow easier to type is an illusion. So yes." (1 January, 01:15; reply 36-18).
+- A document's date is `<date>`, not `<publication-date>`: "X4: … <date> is enough. A publication date is truly something determined by when a document is actually published, not when an author wrote it." (1 January, 01:08; reply 36-17).
+- A citation's key is written with its `@`, `<cite @lark2020>`: "X5: Yes. Requires @." (1 January, 01:08; reply 36-17).
+- A citation's page is written in its words, `<cite @lark2020, p. 42>`, not as `page=42`: "X7: Yes to the first only." (1 January, 01:08; reply 36-17).
+- Enscribe's own code language is `enscribe`, not `emd`: "X8: Agree." (1 January, 01:08; reply 36-17).
 
 **Not yet:**
 - The vocabulary's name for a figure is `fig`, and `<figure>` is an alias that the gate writes as `fig` (`fig.md`). The specs and the docs write `<fig>`.
@@ -191,7 +203,11 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - `iso` is the date's word, and `ymd` is an alias of it (`date.md`, `publication-date.md`).
 - `target=` is accepted on a cross-reference, and the gate writes it as `@` (`interpreter.md`; `xref.md`).
 - A title is also taken from two places outside `<meta>`, both ruled out on the evening of 31 December (`title.md`, "Semantic intent"): after the bar of `<article | …>`, which goes (`interpreter.md`, "Title-after-pipe"; its tab shows the file's name, #1136), and from a `<title>` at a file's top level, which is to be printed as typed, with a warning. `<meta book>` does not yet set the kind.
-- `<meta title="…">` is accepted, and gives the page its title (`tag-forms-reference.md`, the row of `<meta>`).
+- `<meta title="…">` is accepted, and gives the page its title (`tag-forms-reference.md`, the row of `<meta>`). So are the fields written as settings on `<meta>`: `<meta author="Ida Lark" doi="…">` shows the author and the DOI (`core/structured-elements.js`).
+- `<publication-date>` is accepted beside `<date>` (`publication-date.md`).
+- `<cite lark2020>`, with no `@`, is read as the same citation as `<cite @lark2020>` (`interpreter/lib/cite-items.js`).
+- `<cite @lark2020 page=42>` is read, and gives the same page as `<cite @lark2020, p. 42>`.
+- Code in the language `emd` is read as `enscribe` (`core/dsl-registry.js`).
 - The `caption=` setting is still accepted (`frameable.md`).
 
 ## How the older principles sit with Ariel's
@@ -307,7 +323,14 @@ The rules that follow from it:
     hold its own kind, inside one (principle 3), and a `<chapter>` outside a book.
   - A `<config>` stands at a file's top level, between its parts. One written inside `<meta>` is not
     read: it is shown as typed, with a run warning (the project manager's call of 31 December, so that
-    two branches agree, which Ariel can overrule; reply 36-14; `master-document.md`, §`<config>`).
+    two branches agree, which Ariel can overrule; reply 36-14; `master-document.md`, §`<config>`). So
+    is one written in an aside or a quotation, and one written in a minipage: "B1: Agree no."
+    (1 January, 01:08; reply 36-17). A minipage's own settings are written on its tag (principle 9).
+  - The `<config>` of a file brought in with `<include>` is not used: "I1. Agree no. An include should
+    not override a master document." (1 January, 01:08; reply 36-17).
+  - A file brought in need not say what it is: "X9: The file doesn't need to say what kind of part it
+    is. It just needs to be valid .emd. Maybe a book wants to use the include. Maybe an article wants
+    to. It's just source code to place as if written." (1 January, 01:08; reply 36-17).
   - A setting repeated in one tag draws a warning, and the first one stands. A second `<config>` is
     shown as typed (the list above), so none of its settings is read.
   - An id given to a second element: the second element is shown without the id, and the author is
@@ -335,6 +358,13 @@ The rules that follow from it:
   - A second `<summary>` in its `<details>` is written as a second summary, with no warning.
   - A second `<name>` in a statement is shown as a page warning followed by its words, with a run
     warning (`statement:named-twice`).
+  - A `<config>` in a minipage is read, and sets the numbering of the box's contents alone
+    (`minipage.md`, by the ruling of 11 December).
+  - The `<config>` of a file brought in with `<include>` is read, as if written where the `<include>`
+    stands: its `+number-sections` numbers the document's sections.
+  - A part kept in its own file may say what it is, `<meta type=book-part book-part-type=appendix>`
+    (`book-part.md`, `meta.md`). Brought in with `<chapter src>`, it is a chapter all the same, and
+    the run says nothing of its `appendix`.
   - A setting written twice in one tag says nothing, and the last one is kept (`<config +toc -toc />`).
 
 - **Missing information → a page warning.** A reference to something that isn't there (a missing format on a

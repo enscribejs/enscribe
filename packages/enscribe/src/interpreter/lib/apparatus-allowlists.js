@@ -119,9 +119,9 @@ export const CONFIG_KWARGS = new Map([
   ['note-scope',              valued('live', { enum: ['document', 'chapter', 'section'] })],    // note-placement.js
 
   // #19: reveal the authored DSL source behind a rendered DSL block in a native
-  // <details> disclosure. Document-level, default off. Read in index.js's
-  // compileToHtml and threaded to the diagram engine handlers (mermaid / abc).
-  ['show-source',             boolean()],   // index.js compileToHtml → handlers/{mermaid,abc}.js
+  // <details> disclosure. Default off. Read by the diagram handler at each diagram, as the file it is
+  // written in sets it (readSettingBool; master-document.md, §<config>).
+  ['show-source',             boolean()],   // handlers/diagram.js
 
   // #21: doc-wide default for whether DATA-format table cells (<table csv|json|…>)
   // parse their cells as Enscribe inline markup. Baseline OFF — data stays literal

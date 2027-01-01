@@ -1,9 +1,9 @@
-// A part's own file holds no settings (master-document.md, §<config>; Ariel, 31 December 2026: a book is one document).
+// A file the main file brings in holds no settings (master-document.md, §<config>; Ariel, 31 December 2026: a book is
+// one document; 1 January 2027: "I1. Agree no. An include should not override a master document.").
 //
-// A document's settings are its main file's. A `<config>` in a part's own file (a chapter's, a section's) has no meaning
-// there: it is shown as typed where it stands, the run says so at its line (`assembly:config-in-a-part`), and none of
-// its settings is read. A file an `<include>` brings in counts as typed where it stands: in the main file its settings
-// are the main file's; in a part's file its <config> is shown as typed. Every document here is read as every way of
+// A document's settings are its main file's. A `<config>` in a part's own file (a chapter's, a section's), or in a file
+// an `<include>` brings in, in the main file or in a part's, has no meaning there: it is shown as typed where the file's
+// words are placed, the run says so at its line (`assembly:config-in-a-part`), and none of its settings is read. Every document here is read as every way of
 // building reads it (readPage), and the browser's reading gives the same.
 
 import assert from 'node:assert/strict';
@@ -68,15 +68,16 @@ export async function run() {
     passed++;
   }
 
-  // 3. An include in the main file is the main file's, as typed there: its settings are read, and nothing is shown. An
-  // include in a chapter's own file is typed there: its <config> is shown as typed, said in the included file.
+  // 3. An include does not set the document's settings, in the main file or in a chapter's own file: its <config> is
+  // shown as typed where its words are placed, said in the included file, and not read.
   {
     const inMain = read({
       'main.emd': '<meta type=book title="Birds" />\n\n<include src=settings.emd />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n',
       'settings.emd': '<config +number-sections />\n', 'one.emd': ONE(), 'two.emd': TWO(),
     });
-    assert.equal(numbers(inMain.html).Hunting, '2.1', 'an include in the main file sets the whole book');
-    assert.deepEqual([shown(inMain.html), said(inMain.messages, RULE)], [[], []], 'nothing shown, nothing said');
+    assert.equal(numbers(inMain.html).Hunting, null, 'an include in the main file does not set the book');
+    assert.deepEqual(shown(inMain.html), ['<config +number-sections />'], 'shown as typed');
+    assert.deepEqual(said(inMain.messages, RULE).map((m) => placeName(m.place)), ['settings.emd'], 'said in the file it is written in');
     const inChapter = read({
       'main.emd': BOOK(), 'one.emd': '<meta title="Herons" />\n\n<include src=one-settings.emd />\n\n<# Wading #>\n\nHerons wade.\n',
       'one-settings.emd': '<config +number-sections />\n', 'two.emd': TWO(),
@@ -84,7 +85,7 @@ export async function run() {
     assert.deepEqual(shown(inChapter.html), ['<config +number-sections />'], 'shown as typed');
     assert.deepEqual(said(inChapter.messages, RULE).map((m) => placeName(m.place)), ['one-settings.emd'], 'said in the file it is written in');
     assert.equal(numbers(inChapter.html).Wading, null, 'not read');
-    console.log("PASS: an include is typed where it stands: the main file's settings in the main file, shown as typed in a chapter's");
+    console.log("PASS: an include's <config> is shown as typed, in the main file and in a chapter's, and not read");
     passed++;
   }
 
@@ -113,16 +114,35 @@ export async function run() {
     passed++;
   }
 
-  // 6. strict-mode in a file an include of the main file brings in keeps #460's mark and warning, since the register is
-  // settled before assembly; the include's other settings are the main file's.
+  // 6. strict-mode in a file an include of the main file brings in is shown as typed like any other setting there, with
+  // one warning (#460: a file brought in does not change the document's register); none of its settings is read.
   {
-    const { html } = read({
+    const { html, messages } = read({
       'main.emd': '<meta type=book title="Birds" />\n\n<include src=settings.emd />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n',
-      'settings.emd': '<config strict-mode=sigil +number-sections />\n', 'one.emd': ONE(), 'two.emd': TWO(),
+      'settings.emd': '<config strict-mode=sigil +number-sections />\n', 'one.emd': ONE('', '\nSome *stars*.\n'), 'two.emd': TWO(),
     });
-    assert.ok(html.includes('enscribe-strict-override-error'), "#460's mark");
-    assert.equal(numbers(html).Wading, '1.1', 'its other setting is the main file\'s');
-    console.log("PASS: strict-mode in an include of the main file keeps #460's mark; its other settings hold");
+    assert.deepEqual(shown(html), ['<config strict-mode=sigil +number-sections />'], 'shown as typed');
+    assert.equal(messages.filter((m) => String(m.reason).includes('strict-mode') || `${m.source}:${m.ruleId}` === RULE).length, 1, 'one warning');
+    assert.ok(/<i>stars<\/i>/.test(html), "the document's register reads the book: the include set none");
+    assert.equal(numbers(html).Wading, null, 'its other setting is not read either');
+    assert.ok(!html.includes('enscribe-strict-override-error'), 'no second mark: the tag shown as typed is the page\'s mark');
+    console.log("PASS: strict-mode in an include of the main file is shown as typed, with one warning, and not read");
+    passed++;
+  }
+
+  // 6b. The ruling's own case (reply 96 to session 41): the main file numbers its sections; the file it brings in says
+  // -number-sections +toc. The sections stay numbered, no contents list is shown, and no setting is said as set twice.
+  {
+    const { html, messages } = read({
+      'main.emd': '<meta type=article title="Herons" />\n\n<config +number-sections />\n\n<include src=more.emd />\n\n<# Wading #>\n\nMud.\n',
+      'more.emd': '<config -number-sections +toc />\n\nIncluded words.\n',
+    });
+    assert.equal(numbers(html).Wading, '1', 'the sections stay numbered');
+    assert.ok(!html.includes('enscribe-contents'), 'no contents list');
+    assert.ok(html.includes('Included words.'), 'the rest of the file is brought in');
+    assert.deepEqual(said(messages, 'config:set-twice'), [], 'no setting is said as set twice');
+    assert.deepEqual(said(messages, RULE).map((m) => placeName(m.place)), ['more.emd'], 'the include\'s <config> is said, in its file');
+    console.log("PASS: an include of an article's main file sets nothing: the main file's settings hold, and the include's <config> is said");
     passed++;
   }
 
@@ -157,6 +177,6 @@ export async function run() {
     passed++;
   }
 
-  console.log(`part-settings: ${passed}/9 passed`);
-  assert.equal(passed, 9, 'every case ran');
+  console.log(`part-settings: ${passed}/10 passed`);
+  assert.equal(passed, 10, 'every case ran');
 }

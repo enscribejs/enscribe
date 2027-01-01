@@ -180,7 +180,7 @@ Configuration declared anywhere — front, back, or in the middle of the body �
 
 ## One `<config>` in a file
 
-A file holds one `<config>`, and a setting keeps the first value it is given (`notes/specs/master-document.md`, §`<config>`). A second `<config>` in the same file is shown as typed, and none of its settings is used; the run says so at its line. A setting written twice in one `<config>` keeps the first, and the run says so. A page written in a website's menu holds its own `<config>`. A file brought in with `<include>` in the main file may hold its own `<config>`, which adds its settings, as if typed there; a setting it gives again keeps the main file's value, and the run says so.
+A file holds one `<config>`, and a setting keeps the first value it is given (`notes/specs/master-document.md`, §`<config>`). A second `<config>` in the same file is shown as typed, and none of its settings is used; the run says so at its line. A setting written twice in one `<config>` keeps the first, and the run says so. A page written in a website's menu holds its own `<config>`. A file brought in with `<include>`, like a part's own file, holds no settings: its `<config>` is shown as typed, and the run says that settings go in the main file.
 
 For most documents, a single `<config>` block at the back is the cleanest pattern.
 

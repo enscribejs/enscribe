@@ -141,17 +141,6 @@ const ABC_STATIC_FIXTURES = new Set([
 ]);
 
 /**
- * ToC-sidebar fixtures (#20). Rendered with `toc: true` so the table-of-contents
- * sidebar is emitted and the scroll-spy script is injected alongside it. Set per
- * fixture here rather than changing the interpreter default (`toc: false`), which
- * keeps every other fixture byte-identical.
- */
-const TOC_FIXTURES = new Set([
-  'document-54-toc-scrollspy',
-  'master-book',
-]);
-
-/**
  * Multi-file master documents (#190 / #194). A fixture that names `src` structure
  * children (`<section src>` for an article, `<chapter src>` / `<preface src>` / … for
  * a book) is a master entry point: it is assembled — its children resolved and
@@ -214,9 +203,6 @@ export function renderFixtureHtml(emdPath, build = buildEnscribePipeline) {
   }
   if (ABC_STATIC_FIXTURES.has(name)) {
     interpreterOptions.abcMode = 'static';
-  }
-  if (TOC_FIXTURES.has(name)) {
-    interpreterOptions.toc = true;
   }
 
   const processor = build(interpreterOptions);

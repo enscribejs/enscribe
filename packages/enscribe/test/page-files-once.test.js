@@ -125,7 +125,7 @@ export async function run() {
   // scripts once on each page, built, and its live view brings the lists' scripts once (the margin's style is in the
   // live page's head: injectBookNavStyles).
   {
-    const { proc, file, numbered } = read({ toc: true }, MARGIN_BOOK);
+    const { proc, file, numbered } = read({}, MARGIN_BOOK);
     const pages = publishBookPages({ numbered, file, proc, defaultCss: '' });
     for (const [name, html] of pages) {
       assert.equal(count(html, pagePart('margin.css')), 1, `${name}: the margin's style stands once on the page`);

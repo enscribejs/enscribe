@@ -2,7 +2,7 @@
 // links"; #509). In a real browser, on a chapter of a numbered book of the test's own: in the chapter list, the list
 // of the chapter's sections ("1.1" to "1.10") and the links to the next and previous chapters, the title starts at
 // least a space after the number's last character; and in an article's lists, its <config +toc> list and the sidebar
-// `--toc` puts beside it (#965). Skipped, by the one rule for a test with no browser (#874;
+// `--toc=true --toc-location=left` puts beside it (#965). Skipped, by the one rule for a test with no browser (#874;
 // delivery-browser.mjs, browserToUse).
 
 import assert from 'node:assert/strict';
@@ -39,10 +39,10 @@ export async function run_tests() {
         { encoding: 'utf8', cwd: dir });
       assert.equal(a.status, 0, a.stderr);
     }
-    // An article built with --toc: the sidebar beside it is its only list (#965).
+    // An article built with --toc=true --toc-location=left: the sidebar beside it is its only list (#965).
     writeFileSync(join(dir, 'article-sidebar.emd'), '<meta type=article>\n<title | A paper>\n</meta>\n\n'
       + '<config +number-sections />\n\n' + Array.from({ length: 10 }, (_, i) => section(i)).join('\n'));
-    const t = spawnSync(process.execPath, [CLI, 'build', 'article-sidebar.emd', '--toc', '-o', 'article-sidebar.html'],
+    const t = spawnSync(process.execPath, [CLI, 'build', 'article-sidebar.emd', '--toc=true', '--toc-location=left', '-o', 'article-sidebar.html'],
       { encoding: 'utf8', cwd: dir });
     assert.equal(t.status, 0, t.stderr);
     const r = spawnSync(process.execPath, [CLI, 'build', 'book.emd', '-o', 'out'], { encoding: 'utf8', cwd: dir });
@@ -90,7 +90,7 @@ export async function run_tests() {
     }
     assert.deepEqual(faults, [], `a list entry's number and its title:\n  ${faults.join('\n  ')}`);
     console.log('PASS: toc-num-gap — in the chapter list (a space each side of its dot), the list of a chapter\'s sections, '
-      + 'the foot links, an article\'s <config +toc> list and the sidebar --toc puts beside an article, a space stands after every number, "1.10" and "10" included (Tier 2)');
+      + 'the foot links, an article\'s <config +toc> list and the sidebar --toc=true --toc-location=left puts beside an article, a space stands after every number, "1.10" and "10" included (Tier 2)');
   } finally {
     if (browser) await browser.close();
     rmSync(dir, { recursive: true, force: true });

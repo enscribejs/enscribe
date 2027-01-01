@@ -101,8 +101,8 @@ export async function run() {
 
   // ── toc + margin combined: both classes co-mark the wrapper; CSS resolves ───
   {
-    const doc = '# A\n\nx<note position=margin | n>.\n\n# B\n\ny\n\n# C\n\nz\n\n# D\n\nw';
-    const h = html(doc, { toc: true });
+    const doc = '<config +toc toc-location=left />\n\n# A\n\nx<note position=margin | n>.\n\n# B\n\ny\n\n# C\n\nz\n\n# D\n\nw';
+    const h = html(doc);
     assert.ok(/enscribe-layout--toc[\s\S]{0,40}enscribe-layout--margin/.test(h),
       'a ToC + margin-note doc co-marks --toc and --margin on one wrapper');
     // One layout for every page (page-columns.md): the notes widen the right margin, and no grid of its own is needed.

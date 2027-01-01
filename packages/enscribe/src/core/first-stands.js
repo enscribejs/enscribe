@@ -31,7 +31,8 @@ export function firstOnes() {
  * `duplicate id "#fig:cup" — first declared at 5:1; the first stands, and this one is shown without it`. The words name
  * where the first one is: its line and column in the same file, or its file's name and place in another (#619, #1074:
  * each channel names that file as it names the message's own, and the message's own words hold no folder of the
- * computer).
+ * computer). The message carries what was given again as data, `notUsed: { what, key }`, for a reader that needs it
+ * (the comparison page's check reads the addresses "What Works Today" gives twice), so none takes it from the words.
  *
  * @param {object} file - the run's file
  * @param {object} said
@@ -52,6 +53,9 @@ export function sayNotUsed(file, { what, key, node = null, first = null, where =
     : start ? `${before}${start.line}:${start.column}${after}`
       : `duplicate ${what} "${key}"${where} — the first stands, and this one ${then}`;
   const message = file?.message?.(reason, node ?? undefined, rule);
-  if (message && words) message.words = words;
+  if (message) {
+    if (words) message.words = words;
+    message.notUsed = { what, key };   // what was given again, as data, so no reader takes it from the words
+  }
   return reason;
 }

@@ -33,8 +33,10 @@ export function run() {
     assert.equal(book.firstOf('j'), null, 'another key is a first of its own');
     assert.deepEqual(book.firstOf('j'), {}, 'a first kept with no node still marks the key as taken');
     const said = [];
-    const file = { message: (reason, node, rule) => { said.push({ reason, node, rule }); return {}; } };
+    const made = [];
+    const file = { message: (reason, node, rule) => { said.push({ reason, node, rule }); made.push({}); return made.at(-1); } };
     const words = sayNotUsed(file, { what: 'id', key: '#fig:cup', node: later, first, then: 'is shown without it', rule: 'ids:duplicate-id' });
+    assert.deepEqual(made[0].notUsed, { what: 'id', key: '#fig:cup' }, 'the message carries what was given again, as data');
     assert.equal(words, 'duplicate id "#fig:cup" — first declared at 3:1; the first stands, and this one is shown without it');
     assert.deepEqual(said, [{ reason: words, node: later, rule: 'ids:duplicate-id' }], 'said once, at the later one, with its kind');
     assert.equal(sayNotUsed(null, { what: 'citation key', key: 'k', where: ' within "refs.bib"', rule: 'x' }),

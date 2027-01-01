@@ -42,7 +42,10 @@ const FIXTURES = join(__dirname, 'fixtures');
 // settings put a list on, an empty one where the page has nothing for it (reply 75). An eighth: on the pages alone, a
 // chapter's page carries the files its words need (book-navigation.md, "What a chapter's page carries"; #1126, #1127):
 // a chapter that holds a cross-reference has the preview's style before it and its script at the page's end, one
-// `<style/>` and one `<script/>` here. Every other byte is as stored.
+// `<style/>` and one `<script/>` here. A ninth: on the pages alone, a book's cover is written from the book's front part,
+// its <meta> with it (book-navigation.md, "One maker of a book's pages, built and live"; design-page-from-its-own-tree-1.md,
+// step 6): its title, a bare <book-title>, is the compiler's title block inside the written <book-front>. Every other
+// byte is as stored.
 const TITLED_GOLDEN = join(FIXTURES, 'untitled-book-part', 'titled-surfaces.json');
 const GLOSSARY_GOLDEN = join(FIXTURES, 'untitled-book-part', 'glossary-main-surfaces.json');
 const WRITTEN_GOLDEN = join(FIXTURES, 'untitled-book-part', 'written-titles-main-surfaces.json');

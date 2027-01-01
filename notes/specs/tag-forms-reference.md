@@ -39,14 +39,14 @@ element with no body), that's noted in the per-row notes.
 
 ### Document containers
 
-These are the top-level wrappers a document is rooted in. Authored
-either directly (`<article>`, `<book>`) or implicitly via
-`<meta type=...>`.
+These are the top-level wrappers a document is rooted in. The
+structuring makes them from `<meta>`'s kind (`<meta book>`,
+`<meta type=book>`); an author does not write them.
 
 | Tag | Pipe | Slash | Long | Notes |
 |---|---|---|---|---|
-| `<article>` | · | — | ✓ | Pipe form valid as `<article | Title>` (title-after-pipe). Usually implicit via `<meta type=article>`. |
-| `<book>` | · | — | ✓ | Pipe form valid as `<book | Title>` (title-after-pipe). Usually implicit via `<meta type=book>`. |
+| `<article>` | — | — | — | Not written by an author (Ariel, 31 December 2026: there are no `<article>` or `<book>` blocks): every `<article>` written is shown as typed, with a warning that the kind is the `<meta>`'s. Made from `<meta article>` or `<meta type=article>`. |
+| `<book>` | — | — | — | Not written by an author (Ariel, 31 December 2026: there are no `<article>` or `<book>` blocks): every `<book>` written is shown as typed, with a warning that the kind is the `<meta>`'s. Made from `<meta book>` or `<meta type=book>`. |
 | `<book-part>` | · | · | · | Pipe form via shorthand expansion (`<chapter | Title>`, `<part | Title>`, etc.): the pipe content is the title. Slash form is the untitled book part (`<chapter />`). Long form encloses the title when it holds a phrase, as the pipe does (`<chapter>Title</chapter>`); the chapter's text follows the tag, it is not enclosed by it: text written between the tags is the chapter's text, its closing tag is ignored, and the run warns (#572) — except a glossary's long form holding its entries, which encloses them (a phrase alone is its title). See `interpreter.md` §3.4. |
 | `<frame>` | ✓ | — | ✓ | An exhibit; pipe form for short body, long form for multi-paragraph. |
 

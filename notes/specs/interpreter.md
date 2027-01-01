@@ -1121,7 +1121,8 @@ shows, from `<config citation-style>`, when the document declares a library.
   take a CSL file the same way.
   - The file is read by the one reader of named files (`lib/named-files.js`), as a library's `src` is. A path starts
     from the folder of the `.emd` the setting is written in: on a page of a website, the main file's setting names a
-    file beside the main file (`master-document.md`, "A website's settings reach its pages"; reply 39-119). A web address is fetched where a library's is: by every command that reads a
+    file beside the main file (`master-document.md`, "A website's settings reach its pages"; reply 39-119). Given on the
+    command line, it starts from the folder the command runs in (reply 39-125). A web address is fetched where a library's is: by every command that reads a
     document (`delivery-modes.md`, "Every command reads a file named by a web address"; a website's build too, #761)
     and by a run that fetches (`renderAsync`), before the run whose page they keep. The run's record holds the file, so a one-file page carries it and a
     moved document takes it (`delivery-modes.md`, "What travels with a document").

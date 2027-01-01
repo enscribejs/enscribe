@@ -11,7 +11,7 @@ import { VOID_ELEMENTS, HOLDS_NOTHING } from '../core/tag-forms.js'
 import { keepsWordsAsWritten, holdsMathematics } from '../core/dsl-registry.js'
 import { standsInBackticks } from './in-backticks.js'
 import { quotedValue } from './quoted-value.js'
-import { makeLongFormContainer, indentedContainer, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, makeTypedDollarsText, recordDocument, nonLazyLine } from './long-form-container.js'
+import { makeLongFormContainer, indentedContainer, indentedInBox, indentedCodeOn, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, makeTypedDollarsText, recordDocument, nonLazyLine } from './long-form-container.js'
 
 /**
  * The one close rule of every construct the finder claims: its source ends at its closer
@@ -225,13 +225,15 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
   // What each place reads (shorthand-syntax.md, "What each place reads"): a tag its place does not recognize, and a
   // closing tag that pairs with no opener, are words, tried before every other construct at their character, and before
   // Markdown's HTML and heading, which the extension's constructs precede.
-  const typedFlow = makeTypedTagFlow({ places, reading })
+  const typedFlow = makeTypedTagFlow({ places, reading, lines: heldParagraph.anywhere })
   const box = makeLongFormContainer({ inlineTags, places, reading })
   return {
     // A long form over lines is a container of lines, read in the one reading (design-reader-states-1.md, step 1).
     // At a line indented more than the three columns micromark gives every container, what is tried at a `<` is tried
     // after the indentation, where the line is not Markdown's indented code (long-form-container.js, indentedContainer).
     document: { [LT]: [makeItemContainer({ sigils }), box], [HORIZONTAL_TAB]: [indentedContainer], [VIRTUAL_SPACE]: [indentedContainer], [SPACE]: [indentedContainer], null: [recordDocument] },
+    // A line a box holds is a tag's words, where Markdown's indented code is off (long-form-container.js, indentedInBox).
+    flowInitial: { [HORIZONTAL_TAB]: [indentedInBox], [VIRTUAL_SPACE]: [indentedInBox], [SPACE]: [indentedInBox] },
     flow: { [LT]: [closingLine, typedFlow, ...flowConstructs], [HASH_CODE]: [typedFlow], null: [heldParagraph.firstLineHeld, heldParagraph.anywhere] },
     text: {
       [LT]: [makeTypedTagText({ places, reading, sigils }), ...textConstructs],
@@ -1019,7 +1021,10 @@ function makeNamedTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     /** @param {Code} code */
     function attrSection(code) {
       if (code === null) return nok(code)
-      // Both positions: emit a lineEnding sibling and go on (see makeSigilTagTokenizer's body()).
+      // Both positions: emit a lineEnding sibling and go on (see makeSigilTagTokenizer's body()). At block position the
+      // settings' lines are those the containers around the tag go on to, as its words' are (tagContent, nonLazyLine): a
+      // box's closing line is not a line of a tag opened in it (shorthand-syntax.md, "What is read is kept").
+      if (markdownLineEnding(code) && multiLine) return effects.check(nonLazyLine, (c) => lineEndingInRaw(effects, c, attrSection), nok)(code)
       if (markdownLineEnding(code)) return lineEndingInRaw(effects, code, attrSection)
       if (code === GT) {
         effects.consume(code)
@@ -1250,7 +1255,7 @@ function makeItemContainer({ sigils = true } = {}) {
    */
   function tokenizeItemContinuation(effects, ok, nok) {
     const self = this
-    const indent = self.parser.constructs.disable.null.includes('codeIndented') ? undefined : 4
+    const indent = indentedCodeOn(self) ? 4 : undefined
     const markerAhead = {
       tokenize: (e, onMarker, noMarker) => factorySpace(e, e.attempt(marker, onMarker, noMarker), 'linePrefix', indent),
       partial: true,

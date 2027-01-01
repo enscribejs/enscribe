@@ -156,7 +156,9 @@ export function placesWithin(inner, outer, from = 0, until = Infinity) {
  * of each tag, through the
  * children of what was read. A place read from those words gives its offset as an index into the text that was
  * read; its line and column are taken from the record. What a tag in it holds is not moved: its words, and the
- * pieces the grammar built from them, are counted in the tag's own words until they are read in turn.
+ * pieces the grammar built from them, are counted in the tag's own words until they are read in turn. A box read once
+ * is the exception: its children were read with the words around it (shorthand-syntax.md, "What is read is kept"), so
+ * they move with them.
  *
  * @param {Array<object>} nodes - what the reading made
  * @param {Array<{at: number, line: number, column: number, offset: number}>} places - the words' record
@@ -182,6 +184,7 @@ export function placeIn(nodes, places, from = 0) {
     // A node's parts are places too (#815; source-constructs.md).
     if (Array.isArray(node.constructs)) node.constructs = node.constructs.map((part) => ({ ...part, start: move(part.start), end: moveEnd(part.end) }));
     if (Array.isArray(node.children)) node.children.forEach(visit);
+    if (node.contentRead && Array.isArray(node.content)) node.content.forEach(visit);
   };
   nodes.forEach(visit);
 }

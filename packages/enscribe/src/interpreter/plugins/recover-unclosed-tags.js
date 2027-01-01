@@ -104,8 +104,17 @@ function isUnclosed(node) {
     && node.content.length > 0;
 }
 
+/**
+ * A closed box whose children the one reading read (shorthand-syntax.md, "What is read is kept"; design-one-reading-1.md,
+ * (A)): its children are blocks, where recovered flow is spliced in. A box left open gives its words as a string, read
+ * again here as every unclosed tag's are.
+ */
+function readBox(node) {
+  return node?.type === 'enscribeTag' && node.contentRead === true && Array.isArray(node.content);
+}
+
 /** The nodes whose children are blocks: only there can recovered flow be spliced in. */
-const FLOW_PARENTS = new Set(['root', 'blockquote', 'listItem', 'footnoteDefinition']);
+const FLOW_PARENTS = new Set(['root', 'blockquote', 'listItem', 'footnoteDefinition', 'box']);
 
 /** A blank line: what separates two paragraphs. */
 const BLANK_LINE = /\r?\n[ \t]*\r?\n/;
@@ -168,11 +177,15 @@ export function recoverUnclosed(tree, processor, source) {
       const words = line ?? [typed];
       tree.children.splice(i, 1, marker(child), ...words);
       i += words.length;
+    } else if (readBox(child)) {
+      // A box that kept its children: they are blocks, read once; an unclosed tag among them is recovered in place.
+      recoverUnclosed({ type: 'box', children: child.content }, processor);
     } else {
       recoverUnclosed(child, processor); // descend: a list holds list items, a list item blocks
     }
   }
 }
+
 
 /**
  * The swallowed content, read again as document flow, recovered in turn, placed in the document.

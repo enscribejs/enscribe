@@ -15,9 +15,10 @@
 // lines.
 
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
+import { factorySpace } from 'micromark-factory-space'
 import { content as paragraph } from 'micromark-core-commonmark'
 import { HOLDS_NOTHING } from '../core/tag-forms.js'
-import { keepsWordsAsWritten } from '../core/dsl-registry.js'
+import { keepsWordsAsWritten, getContentHandler } from '../core/dsl-registry.js'
 import { declined, onceIn, readsAs, MARKDOWN_QUOTATION, MARKDOWN_ITEM, LINE_OF_TEXT, notReadWords, noOpenerWords } from './reader-states.js'
 import { quotedValue } from './quoted-value.js'
 import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
@@ -40,6 +41,38 @@ const isNameChar = (code) => code !== null && (isAsciiAlpha(code) || (code >= 48
 /** The Enscribe long forms read as containers in this reading, in the order they opened (one list per parse). */
 function containersOf(parser) {
   return (parser._enscribeContainers ??= [])
+}
+
+/**
+ * Whether Markdown's indented code is read at the line being read (shorthand-syntax.md, "A long form whose closer starts
+ * a later line": it is on at the top of a file, and off in a tag's words). A tag's words are off whether they are read
+ * again from a string, by a reader that leaves indented code out, or read once, as a box's lines (design-one-reading-1.md,
+ * (A)): a line that a box holds is a tag's words, unless a run of their own reads the box's words (a minipage's).
+ * @param {import('micromark-util-types').TokenizeContext} self
+ */
+export function indentedCodeOn(self) {
+  if (self.parser.constructs.disable.null.includes('codeIndented')) return false
+  const line = self.now().line
+  const offset = self.now().offset
+  // The innermost box that holds the line decides: a box whose words a run of their own reads (a minipage's) is read as a
+  // file is; any other box's words are a tag's words.
+  let inner = null
+  for (const box of containersOf(self.parser)) if (box.at < offset && !box.endedBefore(line) && (box.line === line || box.lines.has(line)) && (!inner || box.at > inner.at)) inner = box
+  return inner === null || inner.ownRun
+}
+
+/**
+ * At an indented line that a box holds: its indentation is the line's prefix, not code, as in a tag's words
+ * (indentedCodeOn), so the line is read as an unindented line is. micromark tries its indented code first at such a line
+ * (`flowInitial`); this is tried before it, and reads the line the way the flow does once that fails.
+ */
+export const indentedInBox = {
+  name: 'enscribeIndentedInBox',
+  tokenize(effects, ok, nok) {
+    const self = this
+    if (indentedCodeOn(self) || self.parser.constructs.disable.null.includes('codeIndented')) return nok
+    return factorySpace(effects, effects.attempt(self.parser.constructs.flow, ok, effects.attempt(paragraph, ok)), 'linePrefix')
+  },
 }
 
 /**
@@ -354,6 +387,9 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
         // Its opener's indentation, which it takes off each of its lines, as a list item does: what is inside it is read
         // from its own margin.
         indentation,
+        // Whether its words are read in a run of their own (a minipage's, its handler not the default one): that run reads
+        // them as a file, where indented code is read; every other box's words are a tag's words (indentedCodeOn).
+        ownRun: getContentHandler(String.fromCharCode(...name)) !== 'default',
         end: null,
         closedAt: null,
         endedBefore(line) { return this.closedAt !== null && this.closedAt.line <= line },
@@ -396,7 +432,7 @@ export function makeLongFormContainer({ inlineTags, places, reading }) {
       // Any indentation before the closing tag, but where the line is Markdown's indented code: four columns where the
       // reading has indented code on and the line would begin indented code (nothing is open in the flow that it would go
       // on) or go on in it (#276).
-      const indentedCode = !self.parser.constructs.disable.null.includes('codeIndented') && (open.atBlock || open.indentedCode)
+      const indentedCode = indentedCodeOn(self) && (open.atBlock || open.indentedCode)
       return effects.check({ tokenize: tokenizeCloserLine(box.name, indentedCode ? 3 : Infinity), partial: true }, atCloser, goesOn)(code)
     }
     function atCloser(code) {
@@ -561,7 +597,7 @@ function tokenizeIndented(effects, ok, nok) {
   return start
   function start(code) {
     if (!markdownSpace(code)) return nok(code)
-    if (!self.parser.constructs.disable.null.includes('codeIndented') && lineIsCode(self)) return nok(code)
+    if (indentedCodeOn(self) && lineIsCode(self)) return nok(code)
     effects.enter('enscribeOpenIndent')
     return run(code)
   }
@@ -960,10 +996,14 @@ export function makeTypedHeadingText({ places, reading }) {
  * or a heading where its place holds no sections, is a paragraph's line, read as words (its tag marked in the line's
  * words, above). Tried before Markdown's HTML block and heading, which would otherwise take it.
  */
-export function makeTypedTagFlow({ places, reading }) {
+export function makeTypedTagFlow({ places, reading, lines = paragraph }) {
   return { name: 'enscribeTypedTagFlow', tokenize }
   function tokenize(effects, ok, nok) {
     const self = this
+    // The paragraph the typed line begins. In a box, where indented code is not read, the reader's own (held-paragraph.js),
+    // which asks that at each later line (indentedCodeOn), as the words of a box read once must (design-one-reading-1.md,
+    // (A)); elsewhere micromark's, as before.
+    const lineParagraph = indentedCodeOn(self) ? paragraph : lines
     const name = []
     let closer = false
     let sign = false
@@ -982,7 +1022,7 @@ export function makeTypedTagFlow({ places, reading }) {
         noteRegion(self, places, 'section', at, held)
         return nok(code)
       }
-      return effects.attempt(paragraph, ok, nok)(code)
+      return effects.attempt(lineParagraph, ok, nok)(code)
     }
     function typed(code) {
       if (sign) return heading(code)
@@ -1003,9 +1043,9 @@ export function makeTypedTagFlow({ places, reading }) {
       // there (an HTML block's name, as `</aside>`): then the typed tag begins a paragraph of its own instead.
       if (self.interrupt) {
         const html = (self.parser.constructs.flow[LT] ?? []).find((construct) => construct.name === 'htmlFlow')
-        return html ? effects.check(html, () => effects.attempt(paragraph, ok, nok)(code), nok)(code) : nok(code)
+        return html ? effects.check(html, () => effects.attempt(lineParagraph, ok, nok)(code), nok)(code) : nok(code)
       }
-      return effects.attempt(paragraph, ok, nok)(code)
+      return effects.attempt(lineParagraph, ok, nok)(code)
     }
     function tokenizeTagAhead(look, yes, no) {
       return lt

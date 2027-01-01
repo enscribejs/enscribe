@@ -94,15 +94,15 @@ export async function run() {
   // ── a website's menu: each page's text is a place of its own ──
   {
     const proc = buildEnscribePipeline({});
-    const source = '<meta type=website>\n<title | A site>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<config theme=tufte />\n<item src="about.emd" | About>\n<config theme=default />\n<nav-group title="More">\n<item src="one.emd" | One>\n<config +toc />\n<item src="two.emd" | Two>\n<config +toc />\n</nav-group>\n</nav>\n';
-    const file = new VFile({ path: 'site.emd', value: source });
-    const tree = proc.parse(source);
-    const configs = [];
-    (function walk(n) { if (n?.type === 'enscribeTag' && n.tagname === 'config') configs.push(n); for (const k of n?.children ?? []) walk(k); })(tree);
-    assert.equal(configs.length, 4, `each page's <config> is read as a tag: ${configs.length}`);
-    proc.runSync(tree, file);
-    assert.deepEqual(said(file.messages, 'allowed-once'), [], 'nothing is said');
-    console.log("PASS: a website's menu: the <config> after each page's item is read, in a group too");
+    const menu = (page2) => '<meta type=website>\n<title | A site>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<config theme=tufte />\n<item src="about.emd" | About>\n' + page2 + '<nav-group title="More">\n<item src="one.emd" | One>\n<config +toc />\n<item src="two.emd" | Two>\n<config +toc />\n</nav-group>\n</nav>\n';
+    const run = (source) => { const file = new VFile({ path: 'site.emd', value: source }); const html = String(proc.stringify(proc.runSync(proc.parse(source), file), file)); return { html, messages: file.messages }; };
+    const each = run(menu('<config theme=default />\n'));
+    assert.deepEqual(said(each.messages, 'allowed-once'), [], 'a <config> after each page\'s item, in a group too: nothing is said');
+    assert.ok(!each.html.includes('&#x3C;config'), 'and none is shown as typed');
+    const two = run(menu('<config theme=default />\n<config +toc />\n'));
+    assert.deepEqual(said(two.messages, 'allowed-once'), ['10:1 config — a second <config> in a page written in the menu; shown as typed. A page holds one <config>.'],
+      `two in one page: the second is shown as typed: ${two.messages.map(String).join(' | ')}`);
+    console.log("PASS: a website's menu: the <config> after each page's item is read, in a group too; a second in one page is shown as typed");
     passed++;
   }
 

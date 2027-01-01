@@ -28,12 +28,11 @@ discovery still works alongside the new recursive walk.
 Newton's second law is shown in <xref @eqn:newton> — this should render as
 "Eq. 1" (not "equation 1") because of the xref-prefix override above.
 
-<section | Nested config block is now read>
+<section | A second config block is shown as typed>
 
-A nested `<config>` block (formerly PG-9, "deeply-nested `<config>` not
-read") is now discovered by the recursive walk. The block below sits
-inside this section, not at root; before the fix its `xref-prefix-fig`
-override would be silently ignored. With the fix, a figure ref following
-it should render with "Fig." instead of "figure".
+A file holds one `<config>`. The block below is the second in this file,
+so it is shown as typed, and its `xref-prefix-fig` override is not used:
+a figure ref still renders with "Figure". The run says so at its line.
+Write every setting in the one `<config>` at the top.
 
 <config xref-prefix-fig="Fig." />

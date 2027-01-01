@@ -191,7 +191,7 @@ Sigil tags and named tags are distinguished by their first non-`<` character: if
 | Keyword (unquoted)| `align=right`                 | `kwargs.align = "right"`                                   |
 | Keyword (quoted)  | `caption="An elephant"`       | `kwargs.caption = "An elephant"`                           |
 
-Attributes can appear in any order. Multiple positional, multiple switches, multiple classes are all allowed. **A setting written twice in one opener keeps the first** (Ariel, 31 December 2026: "Repeated settings draw a warning."; the first stands): the same keyword twice, the same switch twice, or a switch and a keyword of one name (`+toc toc=false`), and so an id given twice. The grammar keeps the first, records each later one where it stands, and the gate says it at its place, once each (`setting:written-twice`): `1:9 config — toc is written twice in this tag; the first, true, stands, and this one is not used.` Before, the grammar kept the last, and nothing was said.
+Attributes can appear in any order. Multiple positional, multiple switches, multiple classes are all allowed. **A setting written twice in one opener keeps the first** (Ariel, 31 December 2026: "Repeated settings draw a warning."; the first stands): the same keyword twice, the same switch twice, or a switch and a keyword of one name (`+toc toc=false`), and so an id given twice. The grammar keeps the first, records each later one where it stands, and the gate says it at its place, once each (`setting:written-twice`): ``3:1 config — `toc` is written twice in this tag; the first, `true`, stands, and this one is not used.`` Before, the grammar kept the last, and nothing was said.
 
 ### Boolean argument naming (one rule)
 

@@ -240,6 +240,8 @@ export const READER_PLACES = Object.freeze({
   namedAtTop: new Set([...REGIONS, ...REGIONS.flatMap((region) => [...partsNamedBy(VOCABULARY[region])])]),
   holdsWordsOnly: (holder) => { const kinds = allowedKinds(holder); return kinds !== null && !kinds.has('block'); },
   takesLabel: (tag) => Boolean(VOCABULARY[tag]?.id_prefix),
+  once: (tag) => VOCABULARY[tag]?.occurs === 'once',
+  holdsPages: (holder) => VOCABULARY[holder]?.content?.becomes === 'pages',
 });
 
 // ─── The content-model check (#571, #590) ────────────────────────────────────────────────────

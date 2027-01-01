@@ -59,17 +59,17 @@
             “Eq. 1” (not “equation 1”) because of the xref-prefix override above.
           </p>
         </section>
-        <section id="sec:nested-config-block-is-now-read">
+        <section id="sec:a-second-config-block-is-shown-as-typed">
           <section-title>
-            <h2>Nested config block is now read</h2><a class="enscribe-heading-link" href="#sec:nested-config-block-is-now-read" aria-label="Link to this heading: Nested config block is now read"></a>
+            <h2>A second config block is shown as typed</h2><a class="enscribe-heading-link" href="#sec:a-second-config-block-is-shown-as-typed" aria-label="Link to this heading: A second config block is shown as typed"></a>
           </section-title>
           <p>
-            A nested <code>&#x3C;config></code> block (formerly PG-9, “deeply-nested <code>&#x3C;config></code> not
-            read”) is now discovered by the recursive walk. The block below sits
-            inside this section, not at root; before the fix its <code>xref-prefix-fig</code>
-            override would be silently ignored. With the fix, a figure ref following
-            it should render with “Fig.” instead of “figure”.
+            A file holds one <code>&#x3C;config></code>. The block below is the second in this file,
+            so it is shown as typed, and its <code>xref-prefix-fig</code> override is not used:
+            a figure ref still renders with “Figure”. The run says so at its line.
+            Write every setting in the one <code>&#x3C;config></code> at the top.
           </p>
+          <p>&#x3C;config xref-prefix-fig="Fig." /></p>
         </section>
       </article-body>
     </article>

@@ -212,9 +212,9 @@ export function run() {
     assert.deepEqual(said.filter((m) => m.includes('theme')), [], '<config theme=default /> is no unknown theme');
     assert.equal(run1('<config theme=default />\n\nWords.\n').data[ENSCRIBE_CONFIG].get('theme'), 'default', 'and it is the setting: the theme is default');
     // `default` is a setting that holds: written first, it stands over a later theme (a setting written twice, the first
-    // stands; master-document.md, §<config>).
-    assert.equal(String(run1('<config theme=default />\n\n<config theme=tufte />\n\nWords.\n')), String(run1('Words.\n')),
-      'a first <config theme=default /> stands: the default theme');
+    // stands; master-document.md, §<config>; a file holds one <config>, so twice in one tag).
+    assert.equal(String(run1('<config theme=default theme=tufte />\n\nWords.\n')), String(run1('Words.\n')),
+      'a first theme=default stands: the default theme');
     assert.notEqual(String(run1('<config theme=tufte />\n\nWords.\n')), String(run1('Words.\n')), 'tufte alone does change the page');
     console.log('PASS: config-discovery (#978) — default is a theme <config theme> takes');
   }

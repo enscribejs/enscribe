@@ -701,7 +701,7 @@
               "type": "element",
               "tagName": "section",
               "properties": {
-                "id": "sec:nested-config-block-is-now-read"
+                "id": "sec:a-second-config-block-is-shown-as-typed"
               },
               "children": [
                 {
@@ -716,7 +716,7 @@
                       "children": [
                         {
                           "type": "text",
-                          "value": "Nested config block is now read",
+                          "value": "A second config block is shown as typed",
                           "position": {
                             "start": {
                               "line": 31,
@@ -725,8 +725,8 @@
                             },
                             "end": {
                               "line": 31,
-                              "column": 43,
-                              "offset": 1140
+                              "column": 51,
+                              "offset": 1148
                             }
                           }
                         }
@@ -739,8 +739,8 @@
                         "className": [
                           "enscribe-heading-link"
                         ],
-                        "href": "#sec:nested-config-block-is-now-read",
-                        "ariaLabel": "Link to this heading: Nested config block is now read"
+                        "href": "#sec:a-second-config-block-is-shown-as-typed",
+                        "ariaLabel": "Link to this heading: A second config block is shown as typed"
                       },
                       "children": []
                     }
@@ -753,17 +753,17 @@
                   "children": [
                     {
                       "type": "text",
-                      "value": "A nested ",
+                      "value": "A file holds one ",
                       "position": {
                         "start": {
                           "line": 33,
                           "column": 1,
-                          "offset": 1143
+                          "offset": 1151
                         },
                         "end": {
                           "line": 33,
-                          "column": 10,
-                          "offset": 1152
+                          "column": 18,
+                          "offset": 1168
                         }
                       }
                     },
@@ -780,44 +780,17 @@
                     },
                     {
                       "type": "text",
-                      "value": " block (formerly PG-9, \"deeply-nested ",
+                      "value": ". The block below is the second in this file,\nso it is shown as typed, and its ",
                       "position": {
                         "start": {
                           "line": 33,
-                          "column": 20,
-                          "offset": 1162
+                          "column": 28,
+                          "offset": 1178
                         },
                         "end": {
-                          "line": 33,
-                          "column": 58,
-                          "offset": 1200
-                        }
-                      }
-                    },
-                    {
-                      "type": "element",
-                      "tagName": "code",
-                      "properties": {},
-                      "children": [
-                        {
-                          "type": "text",
-                          "value": "<config>"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "text",
-                      "value": " not\nread\") is now discovered by the recursive walk. The block below sits\ninside this section, not at root; before the fix its ",
-                      "position": {
-                        "start": {
-                          "line": 33,
-                          "column": 68,
-                          "offset": 1210
-                        },
-                        "end": {
-                          "line": 35,
-                          "column": 54,
-                          "offset": 1337
+                          "line": 34,
+                          "column": 34,
+                          "offset": 1257
                         }
                       }
                     },
@@ -834,17 +807,44 @@
                     },
                     {
                       "type": "text",
-                      "value": "\noverride would be silently ignored. With the fix, a figure ref following\nit should render with \"Fig.\" instead of \"figure\".",
+                      "value": " override is not used:\na figure ref still renders with \"Figure\". The run says so at its line.\nWrite every setting in the one ",
                       "position": {
                         "start": {
-                          "line": 35,
-                          "column": 71,
-                          "offset": 1354
+                          "line": 34,
+                          "column": 51,
+                          "offset": 1274
                         },
                         "end": {
-                          "line": 37,
-                          "column": 50,
-                          "offset": 1477
+                          "line": 36,
+                          "column": 32,
+                          "offset": 1399
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "code",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "<config>"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": " at the top.",
+                      "position": {
+                        "start": {
+                          "line": 36,
+                          "column": 42,
+                          "offset": 1409
+                        },
+                        "end": {
+                          "line": 36,
+                          "column": 54,
+                          "offset": 1421
                         }
                       }
                     }
@@ -853,12 +853,47 @@
                     "start": {
                       "line": 33,
                       "column": 1,
-                      "offset": 1143
+                      "offset": 1151
                     },
                     "end": {
-                      "line": 37,
-                      "column": 50,
-                      "offset": 1477
+                      "line": 36,
+                      "column": 54,
+                      "offset": 1421
+                    }
+                  }
+                },
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "<config xref-prefix-fig=\"Fig.\" />",
+                      "position": {
+                        "start": {
+                          "line": 38,
+                          "column": 1,
+                          "offset": 1423
+                        },
+                        "end": {
+                          "line": 38,
+                          "column": 34,
+                          "offset": 1456
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 38,
+                      "column": 1,
+                      "offset": 1423
+                    },
+                    "end": {
+                      "line": 38,
+                      "column": 34,
+                      "offset": 1456
                     }
                   }
                 }
@@ -879,9 +914,9 @@
       "offset": 0
     },
     "end": {
-      "line": 40,
+      "line": 39,
       "column": 1,
-      "offset": 1513
+      "offset": 1457
     }
   }
 }

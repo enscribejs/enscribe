@@ -2,7 +2,8 @@
 // whose category says `citation-format="note"`, each citation in the text becomes a note of its own, counted with the
 // author's notes in reading order; its mark stands after the punctuation that follows it; a citation inside the
 // author's note is written there in parentheses (a note holds no note); a narrative citation keeps its name in the
-// sentence, and its note leaves the name out. The same document in an author-date style is unchanged.
+// sentence, and its note holds the whole citation, the name included: the name is left out of a note only where the
+// author asks, with style=suppress-author (Ariel, reply 29-168). The same document in an author-date style is unchanged.
 //
 // Every input here is written for this test, the CSL style too.
 
@@ -44,6 +45,12 @@ const doc = (style) => `<meta type=article>\n<title | Kilns>\n</meta>\n\n<config
   + 'Glazes vary <cite @potter1998>. <cite @ward2010 style=narrative> says that the kiln must cool slowly.\n\n'
   + `<bibliography />\n\n${LIBRARY}`;
 
+// The three ways a sentence can name the author (reply 29-168): a plain citation after a name typed by hand, the
+// narrative form, and the suppress-author form, which alone leaves the name out of the note.
+const doc3 = `<meta type=article>\n<title | Kilns>\n</meta>\n\n<config citation-style=kilns.csl />\n\n`
+  + 'See Ward <cite @ward2010>. <cite @potter1998 style=narrative> says it too. Ward <cite style=suppress-author @ward2010, p. 12> says it again.\n\n'
+  + `<bibliography />\n\n${LIBRARY}`;
+
 // A first narrative citation of a work, a comma before the mark, a narrative citation inside the author's note, and a
 // narrative citation of a key the library lacks (its name part, a copy, says nothing of it).
 const doc2 = `<meta type=article>\n<title | Kilns>\n</meta>\n\n<config citation-style=kilns.csl />\n\n`
@@ -80,8 +87,8 @@ export async function run() {
     'B. Ward, Fire and Clay, (Kiln Books, 2010), 12.',
     'Only words.',
     'Potter, Glazes.',
-    'Fire and Clay.',
-  ], `#1079: the notes hold the citations' words: in full the first time, short later; in the author's note in parentheses; a narrative one without its name (got ${JSON.stringify(note.notes)})`);
+    'Ward, Fire and Clay.',
+  ], `#1079: the notes hold the citations' words: in full the first time, short later; in the author's note in parentheses; a narrative one whole, with its name (got ${JSON.stringify(note.notes)})`);
   console.log('PASS: note-style-citations — in a note style each citation is a note, numbered with the author\'s in reading order, its mark after the full stop; in the author\'s note it is in parentheses; a narrative one keeps its name in the sentence');
 
   // A first narrative citation: its note holds the work's full first form, without the name (as Pandoc writes it). A
@@ -92,14 +99,22 @@ export async function run() {
     'B. Ward^1 says that the kiln must cool slowly. Later, it is cited again.^2 A note of mine.^3 Glazes vary,^4 as shown.^5 says nothing.',
   ], `#1079: a first narrative citation keeps its name; a comma moves before the mark too (got ${JSON.stringify(more.paragraphs)})`);
   assert.deepEqual(more.notes, [
-    'Fire and Clay, (Kiln Books, 2010).',
+    'B. Ward, Fire and Clay, (Kiln Books, 2010).',
     'Ward, Fire and Clay.',
     'As A. Potter, Glazes, (Clay Press, 1998), 40 says, it is so.',
     'Potter, Glazes.',
     '??cite: nobody??',
-  ], `#1079: the first narrative citation's note is the full first form, and one in the author's note stands in its sentence (got ${JSON.stringify(more.notes)})`);
+  ], `#1079: the first narrative citation's note is the whole first form, and one in the author's note stands in its sentence (got ${JSON.stringify(more.notes)})`);
   assert.equal(more.messages.filter((m) => m.includes('"nobody"')).length, 1, `a key the library lacks is said once (got ${JSON.stringify(more.messages)})`);
   console.log('PASS: note-style-citations — a first narrative citation\'s note is the full first form, a comma moves before the mark, and a narrative citation in the author\'s note stands in its sentence');
+
+  // The three ways of naming the author: only suppress-author leaves the name out of the note.
+  const named = render('kilns.csl', doc3);
+  assert.deepEqual(named.paragraphs, ['See Ward.^1 A. Potter^2 says it too. Ward^3 says it again.'],
+    `#1079: the name typed by hand and the narrative form's name stand in the sentence (got ${JSON.stringify(named.paragraphs)})`);
+  assert.deepEqual(named.notes, ['B. Ward, Fire and Clay, (Kiln Books, 2010).', 'A. Potter, Glazes, (Clay Press, 1998).', 'Fire and Clay, 12.'],
+    `#1079: the plain citation's note and the narrative one's hold the name; the suppress-author one's does not (got ${JSON.stringify(named.notes)})`);
+  console.log('PASS: note-style-citations — a note holds the whole citation after a name typed by hand and for the narrative form; only suppress-author leaves the name out');
 
   // The same document in an author-date style: the citations stay in the sentences, and the author's notes are 1 and 2.
   const apa = render('apa');

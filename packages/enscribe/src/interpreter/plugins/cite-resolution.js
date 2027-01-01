@@ -139,8 +139,9 @@ const MOVES_BEFORE_THE_MARK = /^[.,;:!?]+/;
  * each citation that stands in no note becomes a note of its own, before the notes are registered and numbered (step
  * 6+7), so that it is numbered with the author's notes, in reading order, and goes where they go. The punctuation that
  * follows it moves before the note, and the space before it goes: "twice <cite @k>." reads "twice.¹". A narrative
- * citation keeps a citation of its name in the sentence, and the note, marked right after the name, holds the rest
- * (`data.notePart`; cite resolution words each part). A citation in the author's note stays in its words, since a note
+ * citation keeps a citation of its name in the sentence, and the note, marked right after the name, holds the citation
+ * whole, the name included: Enscribe leaves out nothing on its own, and an author who wants the name out of the note
+ * writes `style=suppress-author` (Ariel, reply 29-168; `data.notePart`, cite resolution words each part). A citation in the author's note stays in its words, since a note
  * holds no note; a box's citations are its own run's. In any other style the step walks nothing.
  *
  * @returns {(tree: import('mdast').Root, file: import('vfile').VFile) => void}
@@ -160,7 +161,7 @@ function citationAsNote(node, siblings, index) {
   const noteOf = (cite) => ({ ...makeTag('note', [cite]), ...(node.position ? { position: node.position } : {}), data: { citationNote: true } });
   if (citationForm(node.kwargs?.style, itemsOf(node).items.length).form === 'narrative') {
     // The name stands where its note stands, for citeproc: it names the note it is marked with (`data.note`).
-    const note = noteOf({ ...node, data: { ...node.data, notePart: 'rest' } });
+    const note = noteOf({ ...node, data: { ...node.data, notePart: 'whole' } });
     return [{ ...node, data: { ...node.data, notePart: 'name', note } }, note];
   }
   const before = siblings[index - 1];
@@ -341,12 +342,12 @@ export function enscribeCiteResolution({ smartTypography = true } = {}) {
         const yearPart = () => cluster([itemProps({ ...first, prefix: '' }, { 'suppress-author': true })]);
         const whole = () => cluster(foundItems.map((it) => itemProps(it, suppress ? { 'suppress-author': true } : {})));
         // In a note style (cite.md, "A note style"): a narrative citation in the text is two citations (step 5.9), its
-        // name in the sentence and the rest in its note, without the name; one in the author's note is written whole, in
-        // the note's sentence, as Pandoc writes it.
+        // name in the sentence and the citation whole in its note, the name included (its prefix stays with the name);
+        // one in the author's note is written whole, in the note's sentence, as Pandoc writes it.
         const part = node.data?.notePart;
         const inTheNotesWords = where.inAuthorsNote && form === 'narrative';
         const clusters = part === 'name' ? [authorPart('author-only')]
-          : part === 'rest' ? [yearPart()]
+          : part === 'whole' ? [cluster([itemProps({ ...first, prefix: '' })])]
           : inTheNotesWords ? [whole()]
           : form === 'narrative' ? [authorPart(), yearPart()]
           : [whole()];

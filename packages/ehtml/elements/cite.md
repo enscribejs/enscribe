@@ -409,11 +409,15 @@ Pandoc, Quarto and biblatex's note styles do (`design-note-style-citations-1.md`
 - A citation inside the author's note is no note of its own, since a note holds no note. It stands in the note's
   words, in parentheses, without the full stop of its own: "(Potter, *Glazes*, 40)". A narrative one stands in the
   note's sentence, whole and without its full stop: "As A. Potter, *Glazes*, (Clay Press, 1998), 40 says, …".
-- A citation that names its author in the sentence (`style=narrative`) keeps the name there. Its note, marked right
-  after the name, holds the rest of the citation, without the name, as Pandoc and Quarto write it: "B. Ward¹ says",
-  and the note "*Fire and Clay*, (Kiln Books, 2010)." The name is the style's form of a name alone, in full, also on a
-  later citation of the work, where Pandoc shortens it ("Ward"): citeproc's author-only mode. A key the library lacks
-  has no name to show: its note holds the error.
+- A citation's note holds the citation whole, the author's name included, whatever the sentence says: Enscribe leaves
+  out nothing on its own. A citation that names its author in the sentence (`style=narrative`) keeps the name there,
+  and its note, marked right after the name, holds the whole citation: "B. Ward¹ says", and the note "B. Ward, *Fire
+  and Clay*, (Kiln Books, 2010)." So does a plain citation after a name typed by hand. An author who wants the name out
+  of the note asks for it, with `style=suppress-author`. Ariel, 1 January 2027: "I'd rather do the explicit thing."
+  Here Enscribe differs from Pandoc and Quarto, which leave the name out of a narrative citation's note, and agrees with
+  biblatex, whose `\textcite` repeats the whole citation in its note.
+- The name is the style's form of a name alone, in full, also on a later citation of the work: citeproc's author-only
+  mode. A key the library lacks has no name to show: its note holds the error.
 - citeproc words each citation by the note it stands in: the first citation of a work in full, and a later one in the
   style's short form, where the style has one.
 

@@ -291,9 +291,9 @@ export function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageO
     // numbers and titles of other pages' targets; its link to a page by its name and its links to places on other pages,
     // each written on its tree, as `write` writes where it leads (the live site's route, siteRoute, unless the surface
     // gives its own address); the places the site's links name on the page (compose-site.js; #915), kept there with the
-    // heading signs off; the website's settings, which the one reader of settings asks after the page's own; where the page stands, for the addresses of the files it shows and links to
-    // (#625). A link to a place is written by the run's own places (#920): a page's read through the one reading, and
-    // the footer's, whose places stay where they are.
+    // heading signs off; the website's settings, which the one reader of settings asks after the page's own; where the
+    // page stands, for the addresses of the files it shows and links to (#625). A link to a place is written by the
+    // run's own places (#920): a page's read through the one reading, and the footer's, whose places stay where they are.
     data: (slug, write = siteRoute) => ({
       ...seedRegistry(),
       [ENSCRIBE_PAGE_LINK_RESOLVER]: (name, o) => { const { to, ...r } = linkByName(name, o); return to ? { href: write(to), ...r } : r; },

@@ -116,7 +116,7 @@ regardless of which page it sits on.
 > **mutates the tree in place**. So each phase MUST assemble a **fresh** tree from the page's (cached)
 > children; the two phases must never share one tree. Sharing it bakes Phase 1's results — including
 > its *unresolved* cross-page cross-references (Phase 1 runs with no seed) — into Phase 2, so a cross-page `<xref>`
-> renders as an unresolved marker even though the seed would have resolved it. A re-implementation must
+> renders unresolved, with a page warning, even though the seed would have resolved it. A re-implementation must
 > not "optimize away" the double assembly. Both surfaces keep it by reading each page anew in each
 > phase (`readPage`, above): the main file is parsed again, its files are put together again from the
 > files in hand, and the menu's text is copied into each read. (Before `readPage`, a page with no source
@@ -135,7 +135,7 @@ both load-bearing — a re-implementation must not reintroduce flattening:
    page's native scope precisely because each page is numbered on its own, before merging.
 2. **A page-isolated render cannot resolve cross-page references.** The failure mode that motivates the
    merged registry: rendering each page as a wholly separate pass (no shared registry) leaves a
-   cross-page `<xref>` with nothing to resolve against — it renders as an unresolved-reference marker.
+   cross-page `<xref>` with nothing to resolve against — it renders unresolved, with a page warning.
    The merged site registry + the read-through is what gives every page a view of every other page's
    anchors.
 
@@ -156,7 +156,7 @@ page supplies *what* it is. The slug is the first of these that yields a non-emp
 
 with two last resorts when none of the above applies: the `src` filename stem, then the literal
 `page`. This is the order of every name where a name is needed (`title.md`, "Names where they are needed"): the
-`<meta slug>` is the author's words for this place, then the page's title, its label in the menu, its file's name and
+`<meta slug>` is the author's words for this place, then the page's title, its menu entry's words, its file's name and
 one fixed word.
 
 **A page is named from its run.** Both sites read every page once, in the first phase, before they name any page
@@ -167,11 +167,11 @@ title is not the page's (#1117, #1118). A run follows an include at the top and 
 page's name follows the title the page shows, as its tab does. Then one function, `settlePageNames`
 (`master-document/live-website.js`), names every page in the menu's order, for the built site and the live site
 alike, and asks `nameWhereNeeded` for each name; the first phase then keeps what each run holds under those names. A
-page written in the menu, and a page that cannot be read, is named by its label: it has no run that gives a name. No
+page written in the menu, and a page that cannot be read, is named by its menu entry's words: it has no run that gives a name. No
 page is read a second time for its name (before, each site lifted each page's file once more to name it).
 
 **The name `not-found` is the site's.** The site's "page not found" page has the name `not-found` on both sites, so
-a page that would take it, from its title or its label, is named `not-found-2`, and the site says so. A live reader
+a page that would take it, from its title or its menu entry's words, is named `not-found-2`, and the site says so. A live reader
 who types `?page=not-found` sees the site's "page not found" view, as on the built site (before, the live site gave the
 name to the page, and `<a not-found>` led to it live and nowhere on the built site; #1124).
 
@@ -202,7 +202,7 @@ book's chapter page, a website's page named from its `<meta>` title or its menu 
 the reader sees the name, in the save picker or on the downloaded file, and can rename it.
 Two pages' names alike once cut take `-2`, `-3`, as two pages of one title do. The run says each name it cut, once, with the name it wrote (a live view, in
 the browser's console), and how to choose another: a shorter title, a `<meta slug>` for a page's own file, or a
-shorter label for a page written in the menu. A name the author gives, a `<meta slug>`, an id or a file's own name, is not cut:
+shorter menu entry's words for a page written in the menu. A name the author gives, a `<meta slug>`, an id or a file's own name, is not cut:
 if it is too long for a file, the run says so and stops. A heading's address stays whole, as Pandoc's and Quarto's do,
 since an address is no file (`toc-and-numbering.md`, "A heading's address"). lwarp, the one tool measured that names a
 page after its title, cuts at 80 characters; Pandoc's chunked HTML and tex4ht stop.
@@ -231,10 +231,10 @@ the menu, one that cannot be read) by its item's line in the main file, and says
 
 | The fact | The sentence | Its kind |
 |---|---|---|
-| a name another page has already | `the page "a.emd" has the name "same-title" already: this page is named "same-title-2". To choose another name, give it a <meta slug> or another title.` (a page named by its label: `give it another label in the menu`; the name `not-found`: `the site's "page not found" page has …`) | `page-name:taken` |
+| a name another page has already | `the page "a.emd" has the name "same-title" already: this page is named "same-title-2". To choose another name, give it a <meta slug> or another title.` (a page named by its menu entry's words: `give it another label in the menu`; the name `not-found`: `the site's "page not found" page has …`) | `page-name:taken` |
 | a `<meta slug>` another page has already | `the page "a.emd" has the name "same" already: a <meta slug> is never changed, so a link to "same" leads to this page alone. To choose another name, change its <meta slug>.` | `page-name:taken` |
 | a `<meta slug>` written another way | `its <meta slug="Foo_Bar"> gives the name "foo-bar": a name keeps lower-case letters and digits, with a hyphen between words. Link to the page as <a foo-bar>.` | `page-name:written` |
-| a title too long for a name | `"<its first 40 letters>…" is too long for a name: its page is named "<the name>". To choose another name, give the page a <meta slug>.` (a page named by its label: `shorten its label in the menu`), as a book's chapter says it | `page-name:cut` |
+| a title too long for a name | `"<its first 40 letters>…" is too long for a name: its page is named "<the name>". To choose another name, give the page a <meta slug>.` (a page named by its menu entry's words: `shorten its label in the menu`), as a book's chapter says it | `page-name:cut` |
 
 Before, the built site and the live site each said these in their own words, the live site naming no page (#1124's
 neighbours in `design-one-site-maker-1.md`, rows 2 to 4). The live folder's build names no page, as it runs none, so
@@ -260,7 +260,7 @@ An example. A menu lists Blog, About and Welcome, and Welcome's item is `<item +
 visitor at the site's own address sees Welcome. The menu still lists Blog, About and Welcome, in that order. Blog and
 About are built where their files stand (`blog.html`, `about.html`).
 
-- `homepage` is an on/off setting of `<item>` (`packages/ehtml/elements/item.md`; `shorthand-syntax.md`, "Boolean
+- `homepage` is a switch of `<item>` (`packages/ehtml/elements/item.md`; `shorthand-syntax.md`, "Boolean
   argument naming"). `+homepage` and `homepage=true` mark the page. `-homepage`, `homepage=false` and nothing mark
   nothing. A bare `homepage` sets nothing, and the gate says so.
 - With two items marked, the first marked is the home page. The builds say so once, naming each marked page.
@@ -385,14 +385,14 @@ of per-page discovery/social metadata so a shared link unfurls richly rather tha
 - a **`<title>` suffixed with the site name** — `"<page> — <site>"`, except the home page, which is
   the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`. `<page>` is the
   page's name where a name is needed (`title.md`, "Names where they are needed"): its title as the page's run read it
-  (`file.data.enscribeTitle`), an include's title among them, else its menu label, else its own file's name. A site
+  (`file.data.enscribeTitle`), an include's title among them, else its menu entry's words, else its own file's name. A site
   whose main file has no title has no name: its bar shows no title and no empty link, built and live (Ariel, 31
   December 2026); a page's tab is then the page's name alone, and the home page's too. Only a book's cover is its home
   page's page: the book's chapters, at the home page's place too, each have their own tab.
 - **a menu entry's words** are the item's name where a name is needed (`title.md`, "Names where they are needed"): the
-  label the menu writes for it, else the page's own title as the reading that names the page found it (`ownTitle`,
-  beside the label in the menu's model), else its file's name. A menu entry is never an empty link, and a group's
-  dropdown, opened by its words, says "Untitled" when the group has no `title=`; a group's label in the sidebar, which
+  words the menu writes for it, else the page's own title as the reading that names the page found it (`ownTitle`,
+  beside the menu entry's words in the menu's model), else its file's name. A menu entry is never an empty link, and a group's
+  dropdown, opened by its words, says "Untitled" when the group has no `title=`; a group's words in the sidebar, which
   no one clicks, shows only the title it was given. The built site and the live site ask the one function
   (`nameWhereNeeded`). The reading that names a page follows no include, so a page whose title an include brings in is
   named by its file in the menu while its tab says that title, until a page is named from its run (session 29's
@@ -461,15 +461,15 @@ marker; an external/absolute/fragment href is an ordinary anchor and untouched).
 resolves each marker against the site's slug → page map:
 
 - a **resolvable** slug becomes the target page's URL in the current surface's scheme; when the
-  authored label is empty the link is auto-labelled from the target page's title;
+  link's words are empty, its words are the target page's title;
 - a link to a **derived** (un-pinned) slug also resolves, but **warns** — a derived slug is
   title-coupled, so a title rename would silently break the link;
-- a **broken** slug (no page has it) **degrades, text-preserving**: the authored label text stays, the
-  live href is dropped, and the link is flagged with the unresolved-link marker (the `xref-error`
+- a **broken** slug (no page has it) **degrades, text-preserving**: the link's words stay, the
+  live href is dropped, and the link gets the page warning of an unresolved link (the `xref-error`
   styling shared with an unresolved `<xref>`). A warning naming the slug is emitted; the **build
   completes** — a broken authored link never throws.
 
-The `<a {slug}>` form, the slug-source tiers, and the degrade marker are owned by
+The `<a {slug}>` form, the slug-source tiers, and the page warning of a degraded link are owned by
 `spec-internal-links.md`; this section describes the website path's use of them.
 
 **One link layer, every surface** (`siteLinks`, `master-document/cross-page-links.js`; design-one-site-maker-1.md,
@@ -554,7 +554,7 @@ navigation-safe:
 3. **A link whose target page is not yet written routes to a graceful not-found view** — the same
    view the `?page=` router already has for unknown pages — never a bare dead in-page anchor, never
    a silent cover fallback, never silence. This is the navigation-layer analogue of the D1
-   resolution markers: every failure a reader can click has a visible, explicable landing.
+   page warnings of what does not resolve: every failure a reader can click has a visible, explicable landing.
 
 4. **A page a link opens starts at its top, or at the place its address names,** as a page of its own
    does in the static build: the live router scrolls there when it shows another page or chapter (an
@@ -575,7 +575,7 @@ navigation-safe:
 
 Every page **always renders**; no website-specific condition halts the build. In particular:
 
-- a **nav diagnostic** raised by the structurer (a pipe-labelled group, a malformed entry) surfaces as
+- a **nav diagnostic** raised by the structurer (a group with words after the bar, a malformed entry) surfaces as
   a build warning, not a failure;
 - a nav `<item src>` that **does not resolve** to a page body ships a visible **failed-page view at
   its own address**, with a warning (#405) — the nav link lands on a real, explicable page, never a
@@ -583,19 +583,19 @@ Every page **always renders**; no website-specific condition halts the build. In
   that is not there, on the built site and the live one alike: `could not load "absent.emd": file not
   found` (`principles.md`, #919);
 - a **slug collision** uniquifies-or-warns (above), never a build error;
-- a **broken cross-page reference** renders the unresolved-reference marker inline (its target page was
+- a **broken cross-page reference** renders the page warning of an unresolved reference inline (its target page was
   never produced), never a crash;
 - a **broken `<a {slug}>`** degrades text-preserving with a warning (above);
 - a page that **fails to number or render** ships that same visible failed-page view at its address,
   with a warning naming it (#405); the rest of the site still builds;
 - a site-wide **`<footer src>` that is not read** (not there, not readable, named by a web address, outside the
-  site's folder, or failing to render) degrades to a visible in-slot marker (`.enscribe-footer-error[role=alert]`,
+  site's folder, or failing to render) degrades to a page warning in the footer's slot (`.enscribe-footer-error[role=alert]`,
   "⚠ footer failed to load"), with one sentence, the same on every surface (`master-document.md`, the footer's line):
   on the site's record on the built site and in the live copy, on the build's own record in the live folder's build,
   and in a one-file copy on the copy's (#405, #1052); the footer slot shows the failure rather than vanishing, and the
   rest of the shell is untouched.
 
-All warnings are surfaced on the console / CLI (the CLI build prints the build's collected warnings)
+All run warnings are surfaced on the console / CLI (the CLI build prints the build's collected warnings)
 and never halt rendering. The one boundary is structural rather than content: a master that declares
 `<meta type=website>` but resolves to **zero pages** is a build error — there is no site to produce.
 
@@ -639,7 +639,7 @@ and never halt rendering. The one boundary is structural rather than content: a 
 - `notes/specs/master-document.md` — general multi-file assembly; its §Website summarizes this model
   and points here.
 - `notes/specs/spec-internal-links.md` — page-slug identity (the source tiers) and the `<a {slug}>`
-  internal-link form + degrade marker.
+  internal-link form + the page warning of a degraded link.
 - `notes/specs/render-parity.md` — the one-engine live/static invariant and the website parity seam
   (display number + scheme-normalized owner).
 - `notes/specs/delivery-modes.md` — the delivery-mode model (Static / Live / single-file packaging);

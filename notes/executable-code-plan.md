@@ -101,7 +101,7 @@ answering them.
 2. **Language surface.** Which languages, and how is the runtime selected/loaded (mirror the DSL registry's
    CDN/bundle machinery — mermaid/abc already load engines client-side)? #39 names JS + Arquero + Vega-Lite as
    the first targets.
-3. **The control convention.** #39's `+eval` / `+echo` / `+output` flags — what runs, what source is shown,
+3. **The control convention.** #39's `+eval` / `+echo` / `+output` switches — what runs, what source is shown,
    what output is shown. This needs a full definition (and how it reads in the Enscribe shorthand).
 4. **Output shaping.** Inline → substitute the value in place. Block → value / stdout / a rendered artifact
    (a table? a figure? an eHTML subtree?) shown below or beside the cell.

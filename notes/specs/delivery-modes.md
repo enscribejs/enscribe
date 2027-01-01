@@ -1027,7 +1027,7 @@ chrome's corner, **View**, **Edit**, **Side by side**, the one in force filled i
   In a book or on a website, that is the chapter's or the page's own file.
   - The text is the one the editor holds, so the parts' places are places in it. The editor keeps its own line
     endings (one character each), whatever the file's are, so a file whose lines end in CR LF is placed right.
-  - It is read in the strict mode the page reads it in: the file's own, or the page's `strictMode` option, or, for a
+  - It is read in the strict mode the page reads it in: the file's own, or the run's `strict-mode` setting, or, for a
     book's chapter, the book's main file's, as assembly reads every chapter (`resolveAssemblyStrict`).
   - It is read as part of the kind of document the page reads it in: the file's own (`<meta type>`), or, for a book's
     chapter, a book. So a tag is known, or not, as the page's run knows it: `<chapter>` is a book's part in a book, and

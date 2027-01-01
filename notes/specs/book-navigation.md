@@ -178,15 +178,29 @@ or `--one-chapter-at-a-time=false` on the command line, gives the whole book as 
   that part (`beforematch`). In a browser that cannot, the part is hidden by a class, and find-in-page finds the shown
   part's words only; the lists, the links, the arrows and the keys reach every part. A part that holds the shown chapter
   hides its own words (its heading, its own text) by the class in either browser (its title block has no box to hide
-  until found), so find-in-page does not find them while one of its chapters is shown. Printing prints the whole book:
+  until found), so find-in-page does not find them while one of its chapters is shown (#1145; the page Known rough
+  edges lists it). Printing prints the whole book:
   the hiding is for the screen only. With scripts off, the file is the whole book as one scroll, with its foot links.
 - **The arrows** stand beside the part shown while one part at a time is shown (the page is marked
-  `enscribe-one-chapter`); on one scroll, where each part's would stand under the one before, they do not show, and the
-  foot links lead on.
+  `enscribe-one-chapter`). A book set to one scroll (`-one-chapter-at-a-time`) has none written: a page holds nothing its
+  settings say it does not show (reply 39-127). A paged book's reader who presses "Show whole book" has them hidden
+  there, since that is the reader's choice on the page; each part's would stand under the one before, and the foot links
+  lead on.
 - With `page-navigation` off there are no foot links or arrows; the chapter rail, the ←/→ keys and "Show whole book"
   still lead on. A page with neither the rail nor the foot links (`chapter-nav=false` and `page-navigation=false`)
   offers no way to a hidden part, so the script does not page it: the book stays one scroll.
 - A book built as pages shows one part on each page, whatever the setting says.
+
+**A book in another page** (reply 39-127, the project manager's call on question B2; Ariel may overrule it). A program
+can write a document into a page of its own: the library's `render`, `renderAsync` and `renderMasterAsync`, and the
+functions that write into an element (`renderInto`, `renderIntoAsync`, `renderMasterIntoAsync`), and the command's
+`--fragment`. A book written so is one scroll, with its lists. Its paging script listens to the keys, the clicks and the
+address of the whole page, which is the other program's, so it is not written there, and neither are the arrows. Ariel,
+24 December 2026: "Whatever the author asks for unless it would cause an error." Each of those callers gives the
+pipeline the option `intoAnotherPage`, and the step that reads the run's settings (`enscribeRunSettings`) makes the
+run's `one-chapter-at-a-time` false, over what the book says. A run that asked for paging itself, on the command line
+or in the program's `settings`, is told that it is not used. The pages the library writes as its own, a live page and
+the editor's, keep the book's setting.
 
 ## The columns (#952)
 

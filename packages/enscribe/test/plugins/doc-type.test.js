@@ -26,12 +26,21 @@ function resolve(metaType, { hasMeta = true } = {}) {
 
 export function run() {
   // Declared types pass through unchanged, no warning.
-  for (const t of ['article', 'book', 'book-part', 'website']) {
+  for (const t of ['article', 'book', 'website']) {
     const { docType, messages } = resolve(t);
     assert.equal(docType, t, `<meta type=${t}> resolves to ${t}`);
     assert.equal(messages.length, 0, `<meta type=${t}> does not warn`);
   }
-  console.log('PASS: doc-type — declared types (article/book/book-part/website) resolve unchanged, no warning');
+  console.log('PASS: doc-type — declared types (article/book/website) resolve unchanged, no warning');
+
+  // A part of a book kept in its own file says no kind (meta.md; Ariel, 1 January 2027, X9): `book-part` is an unknown
+  // kind, said, and the document is an article.
+  {
+    const { docType, messages } = resolve('book-part');
+    assert.equal(docType, 'article', '<meta type=book-part> is read as an article');
+    assert.equal(messages.length, 1, 'and said once, as an unknown kind');
+    console.log('PASS: doc-type — type=book-part is no kind: an article, said once');
+  }
 
   // Explicit unknown → warn + fall back to article (the audit gap).
   {
@@ -64,11 +73,13 @@ export function run() {
       enscribeDocTypeResolve()(tree, file);
       return { docType: file.data[ENSCRIBE_DOC_TYPE], messages };
     };
-    for (const t of ['article', 'book', 'book-part', 'website']) {
+    for (const t of ['article', 'book', 'website']) {
       const { docType, messages } = word([t]);
       assert.equal(docType, t, `<meta ${t}> resolves to ${t}`);
       assert.equal(messages.length, 0, `<meta ${t}> does not warn`);
     }
+    const part = word(['book-part']);
+    assert.ok(part.docType === 'article' && part.messages.length === 1, '<meta book-part> is no kind since X9: an article, said once');
     assert.equal(word(['book'], { type: 'article' }).docType, 'book', 'a word written wins over type=');
     assert.equal(word(['draft'], { type: 'book' }).docType, 'book', 'a word that is no kind does not win over type=');
     const slides = word(['slides']);

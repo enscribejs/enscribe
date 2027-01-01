@@ -363,8 +363,9 @@ export async function run() {
     const chapterFile = '<meta>\n<title | One>\n</meta>\n\n<chapter | Inside>\n';
     assert.deepEqual(warnings(chapterFile), ['warning:chapter'], 'read alone, a file with no type is an article');
     assert.deepEqual(warnings(chapterFile, { documentType: 'book' }), [], 'read as a book\'s chapter, as the page gives it');
-    // A book part counts as a book, as the gate reads it (isBookDocType).
-    assert.deepEqual(warnings('<meta type=book-part>\n</meta>\n\n<chapter | A chapter>\n'), [], 'in a book part it is a book\'s part');
+    // A file that says it is a part of a book says no kind (meta.md; Ariel, 1 January 2027, X9): it is an article, as the
+    // gate reads it (isBookDocType), so its <chapter> is a tag Enscribe does not know there, as in any article.
+    assert.deepEqual(warnings('<meta type=book-part>\n</meta>\n\n<chapter | A chapter>\n'), ['warning:chapter'], 'type=book-part is no kind: an article');
     // A minipage's box is a document of its own, read in its own kind, as the page's run of the box reads it: in a
     // book, a <chapter> in a box with no <meta type=book> of its own is a tag Enscribe does not know.
     const boxed = '<meta type=book>\n</meta>\n\n<chapter | Outer>\n\nWords.\n\n<minipage>\n<chapter | Inside a box>\n\nBox words.\n</minipage>\n';

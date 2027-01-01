@@ -19,7 +19,7 @@
  * (light) token set and the engine derives the dark variant from it — so this file is
  * light-only by design.
  *
- * Cascade it AFTER default.css; the interpreter's theme:'tufte' option / <config theme=tufte>
+ * Cascade it AFTER default.css; <config theme=tufte> or the run's --theme=tufte
  * injects it for you.
  */
 

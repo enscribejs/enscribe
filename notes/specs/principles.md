@@ -2,12 +2,45 @@
 
 This document holds the principles that every design decision in Enscribe follows. A session reads it first, with `notes/decisions.md`, before it designs or builds anything (`CLAUDE.md`).
 
-It has two parts. "Ariel's principles" were gathered on 31 December 2026 from his rulings of December, and a new one is added when he states it. The older principles follow them, and each still holds; "How the older principles sit with Ariel's" says where each fits. The three decision lenses of `CLAUDE.md` are how a session weighs a choice. The principles are what Ariel has chosen.
+It opens with the three questions about a tag, the design principle Ariel asked to have written down on 1 January 2027. Then come two parts. "Ariel's principles" were gathered on 31 December 2026 from his rulings of December, and a new one is added when he states it. The older principles follow them, and each still holds; "How the older principles sit with Ariel's" says where each fits. The three decision lenses of `CLAUDE.md` are how a session weighs a choice. The principles are what Ariel has chosen.
 
 **Where a ruling is written.**
 - A ruling that holds everywhere is written here, as a principle or as a ruling a principle gathers.
 - A decision about the project, such as what import covers or what a release holds, is written in `notes/decisions.md`.
 - A ruling that settles one case is written in the spec of that case, beside it, with its date and where Ariel said it. Where it applies a principle, it may name the principle.
+
+## The three questions about a tag
+
+> "We need to document this three question ontology design principle in the repository and should also discuss it in the documentation. It should make it much easier for authors to figure out how different tags will work." (1 January 2027, 1:51 PM; reply 36-33)
+
+Every tag is described by its answers to three questions:
+
+1. **What does it carry?** Any of a **title**, a **caption** and a **label** (with its number). A tag that carries a title and a caption is an **exhibit**, and every exhibit also carries a label.
+2. **What is its body?** One of two. **Text**: ordinary Enscribe writing, part of the page. **Embedded**: the body is in a named format, and it is handed whole to the reader of that format. The format can be a picture, CSV, Markdown rows, Mermaid, LaTeX mathematics, a programming language, or Enscribe itself (the minipage: a document inside a document).
+3. **Where does the body come from?** It is written in the tag, read from a file or the data block, or computed by running code.
+
+What it is for, in Ariel's words: "I think implementing this idea should simplify a lot of things and lead to way fewer questions. We can modularize how tags and settings are parsed and processed." and "We are basically working out a better ontology of document elements that will help make the code better." (both 1:20 PM). For eHTML: "We are also going to apply this ontology to eHTML, right? Hopefully it will simplify the work we plan to do in v0.7. It should help us modularize the code for the custom HTML tags in eHTML as well as simplify the translation process from .emd" (1:42 PM).
+
+**What it asks of a session:** a setting or a piece of content belongs to an answer, not to a tag. Whatever is decided for exhibits holds for every exhibit; whatever is decided for an embedded body holds for every embedded body.
+
+**The code does not yet follow it everywhere.** Session 39's note `design-traits-1.md` is checking it against every tag. Nothing below is described as done that the code does not do.
+
+**Decided** (1 January 2027; reply 36-33):
+- "Exhibit" is the name for a tag that carries a title and a caption: "Exhibit is perfect, and we're already using it. A lot of discussion went into pinning down that name. It's good." (1:22 PM)
+- Every exhibit works the same way: "So, let's make every exhibit operate in a similar way and have the same settings and options." (1:05 PM). Which settings the exhibits share is a proposal Ariel is reading.
+- An aside is not an exhibit: "I think asides are different from exhibits. They don't need a title or caption, and probably not a label. Callouts are asides." (1:05 PM). The code still numbers an aside as an exhibit, "Box 1".
+- A Markdown table is embedded, and a minipage is an embedded document: "A <table> that contains markdown is only not-embedded by accident, since we happen to allow some kinds of markdown. I think it's reasonable to think of it the same way. Yes, <minipage> is recursive. But that just makes it an embedded document, right?" (1:32 PM)
+- The picture tag is renamed once, for 0.7: "Yup. We can rename <figure> for v0.7. Your recommendation." (1:37 PM). In 0.6, `<fig>` and `<figure>` both keep working. Ariel's lean for the new name: "I'm inclined to go with <image>. I feel like it's less ambiguous. And less likely for people to confuse with html <figure> or latex \fig." (1:36 PM)
+- Content and setting are the two design words for what a tag holds: "Why not just say settings vs content?" (1:02 PM; reply 36-32). Content is what a reader reads: a caption, a title, a name. A setting says how a tag behaves: a file, a size, a choice from a fixed list, an on/off switch.
+
+**Open** (said, and not yet ruled):
+- A code block as a full exhibit: "If we allow a code block to have a label and caption, then it fully fits." (1:32 PM)
+- A figure as a picture only: "Ah! Do we need <figure> to be able to hold a table if <table> is exhibit+labeled+embedded?" (1:29 PM)
+- The word "Figure" as a setting of an exhibit: "The way "Figure" is used in writing is really what we mean by "exhibit", so what we have is a default setting for the reference label for an exhibit being "Figure"." (1:34 PM)
+- A video tag: "Maybe at some point we will have <video> as well." (1:36 PM). In eHTML, the picture tag's name would be `<emd-image>`: "We can have <emd-image>, right?" (1:44 PM); yes.
+- Code and its output: "For code, we need to think about both code and code output. In addition, we will need to think about allowing code to create content like `r 2*side_length` or "The value is `r value` +/- `r range/2`."" (1:27 PM)
+- Whether a callout keeps an optional title.
+- The names "labeled" and "embedded" for two of the answers, which the project manager proposed: Ariel has not objected to them, and has not confirmed them.
 
 ## Ariel's principles
 
@@ -174,6 +207,23 @@ Each principle gives Ariel's words, with their date and the reply that records t
 **What it asks of a session:** give each thing an author writes one spelling, add no second one, and where you find two, ask Ariel which one stays. A short name and the archival name it stands for are not two spellings.
 
 **The list of spellings.** "We need to keep a list of alternate spellings so they can be reviewed at any point, rather than only when they cause a problem." (31 December, 16:26; reply 36-12). Every thing written more than one way has a row in `packages/ehtml/spellings.yaml`, with its ruling or the question it waits on. A check (`packages/enscribe/test/spellings.test.js`) holds the list to the second spellings that the vocabulary and the gate hold as data: a short name, a sign, a word's named spelling. A second spelling added there without a row fails the check. A second spelling written in code, not in data, is a row kept by hand, and the check cannot find a new one (`packages/ehtml/SPEC.md`).
+
+**The design's words.** The design documents give each thing one name, with one meaning (31 December, reply 36-10; 1 January, replies 36-32 and 36-33):
+- **label**: what a numbered thing prints, "Figure 1.";
+- **id**: what a reference points to, `#fig:cup`;
+- **caption**: an exhibit's content under or over it;
+- **the link's words**: what a link shows;
+- **box**: an `<aside>`, which is no exhibit (the code still numbers it as one, "Box 1");
+- **minipage**: a `<minipage>`, a document inside the page, whose body is embedded;
+- **exhibit**: a tag that carries a title and a caption, and so a label too ("The three questions about a tag");
+- **switch**: a setting that is on or off, `+toc`;
+- **page warning**: a warning the page shows where the mistake stands;
+- **run warning**: a warning the command line or the browser's console prints;
+- **option**: what a command takes, `--toc`;
+- **text**: a body of ordinary Enscribe writing, part of the page; also what an author writes inside a tag;
+- **embedded**: a body in a named format, handed whole to the reader of that format;
+- **content**: what a reader reads, a caption, a title, a name;
+- **setting**: what says how a tag behaves, written `name=value`: a file, a size, a choice from a fixed list, a switch.
 
 **A change of spelling.** A retired spelling keeps working for one release, with a run warning that names the spelling to write, and the release after no longer reads it. Asked "should the old one keep working for one more release, with a warning that names the new one?", Ariel answered "X1: Agree" (1 January, 01:21; reply 36-20). He had written at 01:08: "We could have a rule that changes lead to warnings for the next N releases."
 

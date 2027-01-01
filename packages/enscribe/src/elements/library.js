@@ -24,6 +24,7 @@ import { VFile } from 'vfile';
 import { buildRenderingPipeline, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL } from '../interpreter/index.js';
 import { ENSCRIBE_PAGE_TREE } from '../core/file-data-keys.js';
 import { messageFile, messageWords } from '../core/message-file.js';
+import { consoleLevel } from '../core/console-record.js';
 import { readElements, enscribeNames, rootNames } from './read-elements.js';
 import { compartmentsOf, compartmentStylesheets } from './compartments.js';
 
@@ -191,9 +192,11 @@ class Library {
       const el = link === undefined ? null : element(link);
       // Another place the words name is named as the browser's console names a file (messageFile; #1074). A document
       // written in HTML includes no file, so none of its messages names another place today.
+      // Each at its level, the one rule of every printer (core/console-record.js, consoleLevel).
       const words = messageWords(message, messageFile);
-      if (el?.nodeType === 1) console.warn(`${startTag(el)}: ${words}`, el);
-      else console.warn(words);
+      const say = console[consoleLevel(message)];
+      if (el?.nodeType === 1) say(`${startTag(el)}: ${words}`, el);
+      else say(words);
     }
   }
 

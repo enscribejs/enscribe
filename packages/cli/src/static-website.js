@@ -45,11 +45,18 @@ import {
   composeWebsiteShellPage,
   makeFooter,
   FOOTER_NOT_SHOWN,
+  FOOTER_OUTSIDE_THE_SITE,
   siteFooterSource,
   documentTokensCss,
   buildWebsiteDslHead,
   titleName,
   settlePageNames,
+  sayOnSite,
+  pageNotRead,
+  pageFailed,
+  PAGE_NOT_READ,
+  PAGE_NOT_MADE,
+  NOT_NUMBERED,
   pageTabName,
   siteTab,
   pageFileStem,
@@ -63,12 +70,12 @@ import {
   writeKeepingTree,
 } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
-import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
+import { pageAddressOf, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readSettingBool, settingAt, readThemeVariant } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { buildDocumentPipeline, fromTheProjectTop } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
-import { filesOfReading, fileOfTheSite } from './lib/output-files.js';
+import { filesOfReading, fileOfTheSite, notThere, iconNotThere } from './lib/output-files.js';
 import { landsOutside } from './lib/folder-names.js';
 import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
@@ -141,11 +148,11 @@ const fileReaderOf = (masterDir, pageDir, ran) => ({ readFile: (rel) => readFile
  * own folder, a name from `/` from the site's top (#625), its include chain from its main file's name (pageReading,
  * #1060). `site` is the run's data, given before the run (none in Phase 1, which is given the website's main file's
  * `settings` alone: master-document.md, "A website's settings reach its pages"); `ran` tells the command's loop what
- * the run missed, a read given the site's data only; `pipeOpts(isBook)` the pipeline's options for a page of that kind; `warn`
- * what its assembly says. The menu's text joins a page written in a file; a page written in the menu is that text alone
- * (#417). Both phases of the build read a page through it, and so does pageAddresses.
+ * the run missed, a read given the site's data only; `pipeOpts(isBook)` the pipeline's options for a page of that kind.
+ * What its assembly says goes on its run (readPage). The menu's text joins a page written in a file; a page written in
+ * the menu is that text alone (#417). Both phases of the build read a page through it, and so does pageAddresses.
  */
-function readSitePage(masterDir, { page, resolved, source }, { site = null, settings, ran = () => {}, path, pipeOpts, warn }) {
+function readSitePage(masterDir, { page, resolved, source }, { site = null, settings, ran = () => {}, path, pipeOpts }) {
   const { main, folder } = pageReading(masterDir, resolved);
   return readPage(page.src == null ? null : source, {
     name: main, here: folder, path,
@@ -153,7 +160,6 @@ function readSitePage(masterDir, { page, resolved, source }, { site = null, sett
     pipelineFor: (isBook) => buildDocumentPipeline(pipeOpts(isBook)),
     data: site ?? { [ENSCRIBE_SITE_SETTINGS]: settings },
     ...(page.src == null ? { body: page.body } : { trailing: page.body }),
-    warn,
   });
 }
 
@@ -166,21 +172,22 @@ function readSitePage(masterDir, { page, resolved, source }, { site = null, sett
  * Then each page's place is its file's (pagePlace), the home page (homePage) at the site's top where its text stands
  * there. The build reads its pages through this, and pageAddresses lists them through it, so the README's links to the
  * site's pages and the built site cannot disagree. An item that names a page's file again makes no page
- * (pagesNamedAgain): its link leads to the page, and what is said of it, that the text after it is not shown, is handed
- * back (`said`), with what is said of the home page.
+ * (pagesNamedAgain): its link leads to the page, and what is said of it, that the text after it is not shown, is said on
+ * the site's record, with what is said of the home page (menuPages).
  *
  * @param {Array} entries - the menu's nav model (its entries)
  * @param {string} masterDir - the site's folder
  * @param {(data: { page: object, resolved: object, source: string }) => { tree: object, file: object, isBook: boolean }|null} read
  *   a page's first-phase read: its run, or null for a read that failed (the caller says so)
- * @param {import('vfile').VFile|null} [record] - the site's record, which the namer says what it finds on (none: it says nothing)
- * @returns {{ pages: Array<{ page, resolved, source, failed, slug, pinned, pageTitle, at, home }>, runs: Map<object, object>, homeSlug: string, placeOfPage: Map<string, { folder: string, file: string }>, said: string[] }}
+ * @param {import('vfile').VFile|null} [record] - the site's record, which the menu's reading and the namer say what they
+ *   find on (none: they say nothing)
+ * @returns {{ pages: Array<{ page, resolved, source, failed, slug, pinned, pageTitle, at, home }>, runs: Map<object, object>, homeSlug: string, placeOfPage: Map<string, { folder: string, file: string }> }}
  *   `runs`: each page's first-phase run, by its menu entry, which the site's records are kept from (composeSiteRegistry);
  *   it is held on no page, so the build lets every run go once the records are kept
  */
 function readSitePages(entries, masterDir, read, record = null) {
   // An item that names a page's file again makes no page; it takes the page's name (settlePageNames).
-  const { items, resolvedOf, again, home, said } = menuItems(entries, masterDir);
+  const { items, resolvedOf, again, home } = menuItems(entries, masterDir, record);
   const runs = new Map();
   const ran = (data) => { runs.set(data.page, read(data)); return { ...data, failed: false }; };
   // A page that is not read has no run: it is named by its label, as the live page names it, so that no other page takes
@@ -208,25 +215,27 @@ function readSitePages(entries, masterDir, read, record = null) {
   // Each page's place (pagePlace), its own (`at`); and by its slug, for the links to it (a pinned slug two pages share
   // leads to the later one, website.md).
   const placed = pages.map((p) => ({ ...p, home: p.page === home, at: pagePlace(p, masterDir, p.page === home) }));
-  return { pages: placed, runs, homeSlug: home?.slug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])), said };
+  return { pages: placed, runs, homeSlug: home?.slug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])) };
 }
 
 /**
  * A website's menu items, in its order, each with its file, found once (resolvePageSource), and the menu read for its
  * pages (menuPages): the items that name a page's file again (spec-internal-links.md, "A file is one page"), the home
- * page (website.md, "The home page") and what both say. An item's file is the file of the site's folder it leads to, or,
+ * page (website.md, "The home page"), what both find said on the site's record when one is given. An item's file is the file of the site's folder it leads to, or,
  * for one that is not there, the name it writes, from the site's top; a page written in the menu (#417) and one named by
  * a web address (#1050) name none. The site's build reads its pages through it (readSitePages), and so does the live
  * folder's reading (build-live.js, readLiveDocument), so the two hold the same pages.
  * @param {Array} entries - the menu's nav model (its entries)
  * @param {string} masterDir - the site's folder
- * @returns {{ items: Array<object>, resolvedOf: Map<object, { sourcePath: string, pageDir: string }|null>, again: Map<object, { first: object, said: string|null }>, home: object|null, said: string[] }}
+ * @param {import('vfile').VFile|null} [record] - the site's record, which the menu's reading says what it finds on (none:
+ *   it says nothing; the live folder's reading, whose site says it itself)
+ * @returns {{ items: Array<object>, resolvedOf: Map<object, { sourcePath: string, pageDir: string }|null>, again: Map<object, { first: object, said: string|null }>, home: object|null }}
  */
-export function menuItems(entries, masterDir) {
+export function menuItems(entries, masterDir, record = null) {
   const items = flattenNavPages(entries);
   const resolvedOf = new Map(items.filter((page) => page.src != null && !page.refused).map((page) => [page, resolvePageSource(masterDir, page.src)]));
   const read = menuPages(items, (page) => (resolvedOf.has(page)
-    ? fromTheProjectTop(masterDir, resolvedOf.get(page)?.sourcePath ?? join(masterDir, page.src)) : null));
+    ? fromTheProjectTop(masterDir, resolvedOf.get(page)?.sourcePath ?? join(masterDir, page.src)) : null), { record });
   return { items, resolvedOf, ...read };
 }
 
@@ -337,20 +346,26 @@ function markOf(html, names, baseDir, siteDir) {
  * @param {string} baseDir - the page's folder
  * @param {string} siteDir - the site's folder, where a name from `/` is read
  * @param {string} destPrefix - the page's folder in the built site
- * @param {Set<string>} shipped - each place and file listed already: a file is listed once for a place, and said once
- * @param {string[]} warnings
+ * @param {Set<string>} shipped - each place and file listed already: a file is listed once for a place, and one outside
+ *   the built site said once (one not there is said by each page that shows it, sayMissing)
+ * @param {(sentence: string, kind: string) => void} say - what the build says of the site (sayOnSite)
  * @param {string} label - the page, as a warning names it
  * @param {string} by - the file that names them, from the site's folder
  * @param {Map<string, string>} pageOfSource - each page's source file → the place its page is built at
+ * @param {(sentence: string) => void} sayMissing - where a file shown that is not there is said: the run of the page
+ *   that shows it, in the sentence every build says (notThere; reply 42-107, question 1)
  * @returns {import('./lib/output-files.js').OutputFile[]}
  */
-function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, warnings, label, by, pageOfSource) {
+function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, say, label, by, pageOfSource, sayMissing) {
   const out = [];
   for (const f of filesOfReading(names, { dir: baseDir, top: siteDir, folder: destPrefix, by, kinds: ['shown', 'linked'] })) {
     // A name a page links to that is no file of the site's folder is left as it is: it may be a page's address, which the
     // build writes (`exhibit.html`, a book's chapter page; `paper/`, a page). So is a link to a page by its address where
     // that is its source's name too (a page written in HTML, `about.html`): the link is the page, not a file to copy.
     if (f.kind === 'linked' && (f.there !== 'file' || pageOfSource.get(f.from) === f.to)) continue;
+    // #408: a file shown that is not there is said, never a silent 404: on the run of each page that shows it, as a page
+    // `render` makes says it, whatever another page showed (a picture in PDF by its PDF, the file the checks read).
+    if (f.there !== 'file') { sayMissing(notThere(by, f.pdf ?? f.name)); continue; }
     // Each name is a web address (#625): read in the page's folder (the site's, for a name from `/`), and placed where a
     // browser asks for it, the name read in the page's place in the site (lib/folder-names.js). Null: a place outside the
     // built site. Two different files at one place stay two entries, so that the command stops on them (checkPlaces).
@@ -360,14 +375,10 @@ function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, warnings, lab
     const named = f.pdf ?? f.name;
     // A picture in PDF (#907, "A picture in PDF"): its SVG is made where the page is placed, of the PDF, and within the
     // site, as any file the page shows is placed.
-    // #408: a file shown that is not there is said, never a silent 404.
-    // One named from `/` is said with where it was looked for, and what the author can do (#625).
-    if (f.there !== 'file') {
-      warnings.push(`page "${label}": referenced asset "${named}" not found under ${fromTheTop(named) ? siteDir : baseDir}${lookedForFromTheTop(named)} — the emitted page will 404 ${f.pdf === undefined ? 'it' : 'its picture'}`);
     // A file whose place would stand outside the built site is said and not placed: a build writes only into its own
     // output (delivery-modes.md, "The files a static page shows travel beside it"; #910).
-    } else if (f.to === null) {
-      warnings.push(`page "${label}" names ${named}, which would stand outside the built site: ${f.pdf === undefined ? 'it is not copied' : 'its picture is not made'}`);
+    if (f.to === null) {
+      say(`page "${label}" names ${named}, which would stand outside the built site: ${f.pdf === undefined ? 'it is not copied' : 'its picture is not made'}`, 'files:outside-folder');
     } else out.push(f);
   }
   return out;
@@ -391,11 +402,12 @@ function filesToCopy(names, baseDir, siteDir, destPrefix, shipped, warnings, lab
  * @param {import('vfile').VFile} [opts.record] - the site's record (delivery-modes.md, "Diagnostics"): what the build says of
  *   the whole site goes on it, the footer not shown (makeFooter) and what is said of a page's name (settlePageNames)
  *   among it; a new one, named by the main file, if none
- * @returns {{ pages: Map<string,string>, files: Map<string,string>, editable: boolean, assets: import('./lib/output-files.js').OutputFile[], own: Map<string,string>, warnings: string[], record: import('vfile').VFile, site: object }}
+ * @returns {{ pages: Map<string,string>, files: Map<string,string>, editable: boolean, assets: import('./lib/output-files.js').OutputFile[], own: Map<string,string>, record: import('vfile').VFile, site: object }}
  *   pages: outputPath → HTML; editable: the author asks for an editor on the pages (#719), and files: what is written
  *   beside them for it, outputPath → text; assets: the files to copy, of the one list (the files the pages show and link
  *   to, the footer's, the icon); own: each place the build writes itself (a page, a chapter page, a file for the editors)
- *   → what it is, in words; warnings: non-fatal diagnostics, which the command puts on `record`; record: the site's record;
+ *   → what it is, in words; record: the site's record, what the build says of the whole site (website.md, "What a site
+ *   says of itself");
  *   site: what a one-file copy of a page carries of the site (#824): its references (each page's place and each
  *   target's), the source each page is written in, and the settings of its main file, which the copy reads the page with.
  */
@@ -498,19 +510,19 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // one reader of settings asks first, over each page's own and its main file's (master-document.md, "The command
   // line's settings"). Every pipeline of the site's build is made with them.
   const run = settings?.size ? { settings } : {};
-  // `record`: the site's record (delivery-modes.md, "Diagnostics"), what this build says of the whole site; the command
-  // gives its own and prints it. The footer not shown is said there (makeFooter), and what is said of a page's name
-  // (settlePageNames); the build's other sentences are still handed back as `warnings`, which the command puts on the
-  // same record.
+  // `record`: the site's record (delivery-modes.md, "Diagnostics"), what this build says of the whole site, each fact in
+  // its sentence and with its kind, as the live site says it (website.md, "What a site says of itself"); the command gives
+  // its own and prints it. What the build says of one page goes on the page's run.
   // The files the command fetched for the site, by address (#944, #761): every page's run reads with them, and the
   // menu's run. `onRun(file)` is called on each run's file once it has run, before its messages are said and before a
   // page lists them: the command adds its note of what it fetched there (cli.js, readFetching).
   // `reader` is the command's loop's (readFetching): each page's read tells it what the run missed (readPage).
   const givenFiles = given ? { [ENSCRIBE_LOADED_SOURCES]: given } : {};
-  const warnings = [];
+  // What the build says of the site (sayOnSite, as the live site says it): on the record, at the menu's item or at none.
+  const say = sayOnSite({ record });
   // #727: the icons the site has, and its shared picture only at the address the build was told.
   const siteAssets = readSiteAssets(masterDir);
-  if (siteAssets.said) warnings.push(siteAssets.said);
+  if (siteAssets.said) say(siteAssets.said, 'files:not-copied');
   const icons = SITE_ICONS.filter((icon) => siteAssets.files.has(icon.file));
   const picture = siteBaseUrl && siteAssets.files.has(SHARED_PICTURE) ? `${siteBaseUrl}assets/${SHARED_PICTURE}` : null;
 
@@ -518,18 +530,10 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   //    it just needs the structuring pass; it shares the one pipeline constructor all the same.)
   const { proc: navProc, file: navFile, entries } = readSiteMenu(masterSource, masterDir, given, masterName, run);
   onRun?.(navFile);
-  // Surface the nav-parse diagnostics — website-structuring raises real ones (a pipe-label nav-group,
-  // a zero-entry nav; a duplicate page slug is said below, where each page's slug is settled). They live on navFile.messages. Through the
-  // diagnostics seam when the caller passed one (#402 — this loop was the seam's one pre-existing
-  // ancestor, the audit's "one exception"); the legacy warnings[] account otherwise (callers and
-  // tests without a collector).
-  if (diagnostics) {
-    diagnostics.report(navFile);
-  } else {
-    for (const m of navFile.messages ?? []) {
-      warnings.push(m.ruleId ? `nav: ${m.ruleId}: ${m.reason}` : `nav: ${m.reason ?? m}`);
-    }
-  }
+  // The menu's run says what its reading finds (a pipe-label nav-group, a zero-entry nav; a duplicate page slug is said
+  // below, where each page's slug is settled), through the diagnostics seam (#402). A caller with no collector reads it
+  // on the run `onRun` is given.
+  diagnostics?.report(navFile);
   const pages = flattenNavPages(entries);
   if (pages.length === 0) throw new CliError('website master has a <meta type=website> but no nav pages');
   // The website's main file's settings, which every read of a page is given, in both phases, after the page's own
@@ -547,23 +551,21 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const failedPages = [];              // #405: [{ slug, title, reason, at }] — each ships an error page at its place
   const pageInfo = new Map();          // slug → { title, isDerived, src }
   const failedPageInfo = new Map();    // slug → { title }: a page that is not read, which a link by its name leads to
-  // Each page read and named, and its place (readSitePages, shared with pageAddresses, #829). What a page's first read
-  // says is said under its name, once the pages are named (`readBefore`, below).
-  const readBefore = new Map();        // a page's menu entry → what its first read said, or how it failed
+  // Each page read and named, and its place (readSitePages, shared with pageAddresses, #829). A first read that fails is
+  // said under the page's name, once the pages are named (`readBefore`, below).
+  const readBefore = new Map();        // a page's menu entry → how its first read failed
   const site = readSitePages(entries, masterDir, (data) => {
-    const said = [];
-    readBefore.set(data.page, said);
+    // What its assembly says stays on this first run, which nothing prints: the page's own read in Phase 2 says it on the
+    // page's run, as the live site's first draw of the page does (website.md, "What a site says of itself").
     try {
       return readSitePage(masterDir, data, { settings: siteSettings, path: data.resolved.sourcePath,
         // Every page of the site reads a name from `/` in the site's folder (#625).
-        pipeOpts: () => ({ assetsDir: data.resolved.pageDir, projectDir: masterDir, ...run }),
-        warn: (m, _file, isBook) => said.push((slug) => `page "${isBook ? slug : data.page.src}": ${m}`) });
+        pipeOpts: () => ({ assetsDir: data.resolved.pageDir, projectDir: masterDir, ...run }) });
     } catch (err) {
-      said.push((slug) => notNumbered(slug, err));
+      readBefore.set(data.page, err);
       return null;
     }
   }, record);
-  warnings.push(...site.said);   // an item that names a page's file again: the text after it is not shown; the home page
   for (const { page, resolved, source, failed, outside, slug, pinned, pageTitle, at } of site.pages) {
     if (page.src != null && failed) {
       // #405: the page cannot be read — it degrades to an ERROR PAGE AT ITS OWN ADDRESS
@@ -571,9 +573,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       // from the menu's title (readSitePages); the stub emits after the render loop.
       // The page's file is not there: the one wording, as the live site says it (principles.md; #919). A page named by
       // a web address says the rule's sentence instead (#1050), and one whose file stands outside the site's folder says so.
-      const reason = page.refused ?? (outside ? `could not load <item src=${page.src}>: its file stands outside the site's folder`
-        : `could not load "${page.src}": ${FILE_NOT_FOUND}`);
-      warnings.push(`${reason} — its address ships the failed-page view`);
+      const reason = page.refused ?? pageNotRead(page.src, outside ? FOOTER_OUTSIDE_THE_SITE : FILE_NOT_FOUND);
+      say(pageFailed(reason), PAGE_NOT_READ, { place: page.place });   // at its item, as the live site says it
       failedPages.push({ slug: page.slug, title: pageTabName(page.ownTitle, page), reason, at });   // its tab: the page's name
       // A link to it by its name leads to its address, its failed page; with no words of its own, it shows the page's
       // name where a name is needed, as on the live site. Its name is not said to be made from a title. It is no page of
@@ -670,14 +671,14 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     const iconFile = fileOfTheSite(icon, 'site', masterDir, masterName);
     if (iconFile.there === 'file') {
       if (iconFile.to === null) {
-        warnings.push(`<meta icon="${icon}"> would stand outside the built site: it is not copied, and the top bar renders without it`);
+        say(`<meta icon="${icon}"> would stand outside the built site: it is not copied, and the top bar renders without it`, 'files:outside-folder');
         return null;
       }
       assets.push(iconFile);
       return icon;
     }
     // #405: a missing icon is said; the top bar renders without it.
-    warnings.push(`<meta icon="${icon}"> not found under ${masterDir} — the top bar renders without it`);
+    say(iconNotThere(masterName, icon, 'the top bar shows none'), 'files:not-found');
     return null;
   })();
   // The site's footer (master-document.md, the footer's line; #1052), made by the one maker every surface asks
@@ -698,7 +699,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     const folder = footerFolderOf(src);
     // What it says, it says once, under its name: its own messages, its links' among them (its first run's, `ran`).
     const said = new Set();
-    const sayNotShown = (sentence) => { if (!said.has(sentence)) { said.add(sentence); record.message(sentence, undefined, FOOTER_NOT_SHOWN); } };
+    const sayNotShown = (sentence) => { if (!said.has(sentence)) { said.add(sentence); say(sentence, FOOTER_NOT_SHOWN); } };
     let first = true;
     // Its HTML depends only on the page's depth, so it is rendered once for each depth a page stands at.
     const byDepth = new Map();
@@ -717,9 +718,14 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         }),
         say: sayNotShown,
         ran: (file, made) => {
+          // Its files, checked before its run is said: one it shows that is not there is said on its run, once, with its
+          // first run (notThere); a later run, at another depth, places the same files.
+          const firstRun = first;
+          const files = made ? filesToCopy(file.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, say, 'the footer',
+            fromTheProjectTop(masterDir, footerPath), pageOfSource, (sentence) => { if (firstRun) file.message(sentence, undefined, 'files:not-found'); }) : [];
           if (first) { onRun?.(file); diagnostics?.report(file); }
           first = false;
-          if (made) assets.push(...filesToCopy(file.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer', fromTheProjectTop(masterDir, footerPath), pageOfSource));
+          assets.push(...files);
         },
       });
       // The disk answers at once (readFileAt, and readPage with the disk's reader): the command's loop reads the whole site
@@ -780,14 +786,13 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // and notes it (delivery-modes.md).
   const pageReader = (pageDir, ran = reader.ran) => fileReaderOf(masterDir, pageDir, ran);
   const readOf = (data, opts) => readSitePage(masterDir, data, { ...opts, ran: reader.ran });
-  // What each page's first read said is said once, here, under the page's name as the main file writes it (a book's, its
-  // name), in the menu's order.
-  for (const { page, slug } of pageData) for (const sentence of readBefore.get(page) ?? []) warnings.push(sentence(slug));
+  // A first read that failed is said once, here, under the page's name, in the menu's order, as the live site says it.
+  for (const { page, slug } of pageData) if (readBefore.has(page)) say(notNumbered(slug, readBefore.get(page)), NOT_NUMBERED);
   const { siteHarvest, idToOwner, bookFnameOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
     // Each page with its Phase 1 run, read before the pages were named (readSitePages).
     pages: pageData.map((data) => ({ ...data, run: site.runs.get(data.page) })),
     pageAt: (page) => page.at,   // each page's own place (two pages may share a pinned slug)
-    warn: (m) => warnings.push(m),
+    say,
   });
   // The records are kept: every Phase 1 run is let go, so no first reading of a page is held through Phase 2.
   site.runs.clear();
@@ -822,6 +827,11 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     const filesAt = here ?? destPrefix;
     // The file that names the page's files, from the site's folder: its own, or the main file for a page written in it.
     const by = page.src != null ? fromTheProjectTop(masterDir, resolved.sourcePath) : masterName;
+    // The page's run, once read, is said once: as the page is written, or when the page fails after its read, so that what
+    // it says (what its assembly says among it) is not lost with the page.
+    let got = null;
+    let runSaid = false;
+    const sayRun = (file) => { runSaid = true; onRun?.(file); diagnostics?.report(file); };
     try {
       // Phase 2: the page read anew (readPage), its run given the site's data before it: the read-through seed, so that
       // its OUTBOUND cross-page cross-references resolve to native numbers; the authored `<a {slug}>` resolver (#318),
@@ -831,15 +841,15 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
       // there); and the files the command fetched. A page's pipeline skips the fragment's own font and KaTeX links (#296:
       // the page's head links each once); a book's chapters are written by publishBookPageBodies.
       const outPath = `${destPrefix}${pageFile}`;
-      const got = readOf(data, {
+      got = readOf(data, {
         site: { ...links.data(slug, writeFrom(outPath)), ...givenFiles, [ENSCRIBE_PAGE_PLACE]: { top: upFrom(outPath), ...(here ? { here } : {}) } },
         // #402: each page's run file is named by its source file (a page written in the menu has none, #417).
         path: page.src != null ? resolved.sourcePath : undefined,
         pipeOpts: (isBook) => (isBook
           ? { assetsDir: resolved.pageDir, projectDir: masterDir, ...run }
           : { assetsDir: resolved.pageDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip', ...run }),
-        // What an article's assembly says was said in Phase 1. A book's is said on its run's file too, as it was (#405).
-        warn: (m, file, isBook) => { if (isBook) file.message(m); },
+        // What its assembly says goes on the page's run (readPage's own way), an article's as a book's (#405), as the live
+        // site's draw of the page says it.
       });
       const menuText = page.body?.length ? page.body : undefined;   // the menu's text, as an editor is given it (#719)
       if (got.isBook) {
@@ -848,11 +858,15 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         const addresses = new Map();
         const bookBodies = publishBookPageBodies({ numbered, file, proc, addresses, cover: pageFile,
           onUnowned: (anchor, owner) => file.message(`anchor "${anchor}" has no owning chapter — routed to ${owner}`, undefined, 'routing:unowned-anchor') });
+        // The files the book's pages show and link to (the run's list, every page's: publishBookPageBodies), checked once,
+        // before the book's run is said: one that is not there is said on the book's run (notThere), as `render` of the
+        // book says it, and every chapter page's record holds it.
+        assets.push(...filesToCopy(file.data[ENSCRIBE_PAGE_NAMES], resolved.pageDir, masterDir, filesAt, shippedAssetDests, say, slug, by,
+          pageOfSource, (sentence) => file.message(sentence, undefined, 'files:not-found')));
         // #405: the book's message stream reaches BOTH seam channels (it was dropped whole
         // before): the terminal per-document report, and the embedded recap on every chapter
         // page — any chapter is an entry point, mirroring the standalone separate-pages build.
-        onRun?.(file);
-        diagnostics?.report(file);
+        sayRun(file);
         const bookRecap = diagnosticsScript(file.messages);
         // Each of the book's pages has the book's look in its head (its own theme and width, else the site's).
         const bookThemeCss = documentTokensCss(file);
@@ -878,7 +892,6 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
             // page's name (pageTabName). Only the book's cover is the home page's page: each chapter has its own tab.
             rendered.push({ outPath, slug, at, title: pageTabName(entry.title, page), home: slug === homeSlug && fname === 'index.html',
               content: body + bookRecap, editor, themeCss: bookThemeCss, description: entry.description, diagrams: entry.diagrams });
-            assets.push(...filesToCopy(entry.names, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
           }
         }
       } else {
@@ -891,11 +904,14 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
         // "Page head metadata"), which it keeps (writeKeepingTree), as a book's page maker does.
         const written = writeKeepingTree(got.proc, got.tree, pageFile);
         pageFile.value = written.html;
-        onRun?.(pageFile);
-        diagnostics?.report(pageFile);
+        // The files the page shows and links to (#625), checked before its run is said: one it shows that is not there is
+        // said on its run (notThere), which the page's record holds, as a page `render` makes says it.
+        const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];
+        assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, say, slug, by, pageOfSource,
+          (sentence) => pageFile.message(sentence, undefined, 'files:not-found')));
+        sayRun(pageFile);
         const content = String(pageFile);
         // A page written in the website's main file has no source of its own to show (#719).
-        const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir), ...(here ? { here } : {}) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
         // The tab's title: the page's name (pageTabName), from the title the page's run read (ENSCRIBE_TITLE).
@@ -903,11 +919,11 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
           content: content + diagnosticsScript(pageFile.messages), editor,
           description: pageDescription(written.tree), diagrams: pageFile.data[ENSCRIBE_PAGE_DIAGRAMS] ?? [],
           themeCss: documentTokensCss(pageFile) });   // the page's look in its head
-        assets.push(...filesToCopy(pageNames, resolved.pageDir, masterDir, filesAt, shippedAssetDests, warnings, slug, by, pageOfSource));
       }
     } catch (err) {
-      // #405: a page that fails to parse/render degrades the same way — error page at its address.
-      warnings.push(`page "${slug}" failed to render: ${err.message} — its address ships the failed-page view`);
+      // #405: a page that fails to parse/render degrades the same way — error page at its address, said at its item.
+      if (got && !runSaid) sayRun(got.file);
+      say(pageFailed(`page "${slug}" failed to render: ${err.message}`), PAGE_NOT_MADE, { place: page.place });
       // What the page had added before it failed is taken back: its failed page stands at its place alone.
       rendered.length = renderedBefore;
       failedPages.push({ slug, title: pageTabName(page.ownTitle, page), reason: err.message, at });   // its tab: the page's name
@@ -929,7 +945,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   }
   if (failedPages.length > 0) {
     // #405: the count of failed pages, each shipped as the failed-page view.
-    warnings.push(`${failedPages.length} of ${pageData.length + failedPages.length} pages failed — each ships the failed-page view at its address`);
+    say(`${failedPages.length} of ${pageData.length + failedPages.length} pages failed — each ships the failed-page view at its address`, 'page:failed');
   }
 
   // One file at one place (spec-internal-links.md, "Output URLs"): two pages, chapter pages or files published for the
@@ -1012,5 +1028,5 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // menu's text after the page's item, and the site's footer, as the main file names it.
   const trailingOf = new Map(pageData.map((d) => [d.slug, d.page?.src != null && d.page.body?.length ? d.page.body : undefined]));
   const footer = siteFooterSource(masterChildren) ?? null;
-  return { pages: pageMap, files, editable: files.size > 0, assets, own: written, siteAssets: siteAssets.dir, warnings, record, site: { references, sourceOf, settings: carriedSettings, trailingOf, footer } };
+  return { pages: pageMap, files, editable: files.size > 0, assets, own: written, siteAssets: siteAssets.dir, record, site: { references, sourceOf, settings: carriedSettings, trailingOf, footer } };
 }

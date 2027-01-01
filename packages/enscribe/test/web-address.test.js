@@ -231,7 +231,7 @@ export async function run() {
       assert.doesNotMatch(text(root), /from the web\./i, 'neither the page nor the footer is shown');
       assert.ok(root.querySelector('.enscribe-footer-error'), 'the footer shows that it could not be loaded');
       assert.ok(warned.some((w) => w.includes(footerNotShown(`${WEB}footer.emd`, PART_NOT_READ))), `the console says why for the footer, in the one sentence: ${JSON.stringify(warned)}`);
-      assert.ok(warned.some((w) => /website page "from-the-web" failed to load: could not load <item src=/.test(w)), `and for the page: ${JSON.stringify(warned)}`);
+      assert.ok(warned.some((w) => /could not load <item src=[^;]*; its page says so \[page:not-read\]$/.test(w)), `and for the page: ${JSON.stringify(warned)}`);
     } finally { restore(); }
     console.log('PASS: #1050 — a live website reads neither a page nor a footer named by a web address, and says the rule for each');
   });

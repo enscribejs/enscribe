@@ -138,7 +138,10 @@ export function run() {
     const withWord = mathHandler(stubState, makeNode('display-math', body, { positional: ['align'] }));
     const byHand = mathHandler(stubState, makeNode('display-math', `\\begin{aligned}\n${body}\n\\end{aligned}`));
     assert.equal(withWord.tagName, 'display-math', 'a word does not change the element');
-    assert.deepEqual(withWord, byHand, 'align sets the body as aligned');
+    // What the page holds is the same; each element keeps the formula as its author wrote it (`data.written`), which differs.
+    const drawn = ({ data, ...element }) => element;
+    assert.deepEqual(drawn(withWord), drawn(byHand), 'align sets the body as aligned');
+    assert.equal(withWord.data.written, body, 'the element keeps the formula as written, the word left out');
     assert.ok(!JSON.stringify(withWord).includes('katex-error'), 'the rows set without an error');
     console.log('PASS: math handler: display math sets its body in the word\'s environment');
   }

@@ -156,6 +156,19 @@ const SEMANTIC_FAMILIES = new Set([
   check(`every inline-formatting element declares source_position: inline (missing: ${formattingWithout.join(', ') || 'none'})`, formattingWithout.length === 0);
 }
 
+// occurs (shape-tokens.md, "How many a place holds: `occurs`"): an element that stands at most once in the place that
+// holds it. One value, `once`, on the eight entries of Ariel's list (31 December 2026, 21:15, "YEs"; reply 93 to session
+// 41), each placed `top` or `named`, so the place it counts in is one its entry already gives.
+{
+  const LIST = ['abstract', 'caption', 'config', 'meta', 'name', 'subtitle', 'summary', 'title'];
+  const declaring = [...new Set(Object.values(VOCABULARY))].filter((e) => 'occurs' in e).map((e) => e._sourceFile.replace(/\.md$/, '')).sort();
+  check(`occurs is declared on the eight entries of the list and on no other (got: ${declaring.join(', ') || 'none'})`, JSON.stringify(declaring) === JSON.stringify(LIST));
+  const badValue = [...new Set(Object.values(VOCABULARY))].filter((e) => 'occurs' in e && e.occurs !== 'once').map((e) => e._sourceFile);
+  check(`occurs is once (bad: ${badValue.join(', ') || 'none'})`, badValue.length === 0);
+  const unplaced = LIST.filter((n) => !['top', 'named'].includes(VOCABULARY[n]?.source_position));
+  check(`each entry with occurs is placed top or named (unplaced: ${unplaced.join(', ') || 'none'})`, unplaced.length === 0);
+}
+
 // What a holder names (shape-tokens.md, "What a holder names"): the elements a `contains` list names beside the kinds,
 // a list of child elements, and the child an attribute that is content becomes (`lifts_to_child`). An element placed
 // `named` stands only where a holder names it, so some holder must name it; one placed `top` stands at the top of a

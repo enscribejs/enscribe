@@ -186,7 +186,7 @@ function renderPageBody(part, parts, registry, idToUrl, opts) {
   const { prevNext, arrows } = pageLinks(parts, part, opts);
 
   const body = withItsFiles(chapter.files, bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows), opts.frameScripts);
-  return { body, title: bookPageTab(part, bookTitle), names };
+  return { body, title: bookPageTab(part, bookTitle), names, description: chapter.description, diagrams: chapter.diagrams };
 }
 
 /** A chapter's and a section's addresses on the built pages, a book's pages' one difference from the live book's
@@ -246,7 +246,7 @@ function renderFrontLoose(nodes, { proc, file, registry, idToUrl, onUnowned, mar
   // such a link leads to the chapter's page while a place of the cover stays on it (bookLinks), written on the tree.
   const links = bookLinks(null, registry, idToUrl, onUnowned, file, marks, cover);
   const front = frontPage(nodes ?? [], { proc, file, numbered, links });
-  return { html: front.html, files: front.files, cited: front.cited };
+  return { html: front.html, files: front.files, cited: front.cited, description: front.description, diagrams: front.diagrams };
 }
 
 /** The landing/index page: the book title + the chapter rail linking to every chapter
@@ -254,7 +254,7 @@ function renderFrontLoose(nodes, { proc, file, registry, idToUrl, onUnowned, mar
  *  carries the same return-to-cover masthead as the chapter pages (here a self-link to
  *  the cover) so the chrome is uniform across every page. */
 function renderIndexBody(parts, opts) {
-  const { bookTitle, bookName, bookNav, file, frontHtml = '', frontFiles = NO_FILES, frontCited = '', frontNames = noNames() } = opts;
+  const { bookTitle, bookName, bookNav, file, frontHtml = '', frontFiles = NO_FILES, frontCited = '', frontNames = noNames(), frontDiagrams = [] } = opts;
   // `current: true` — on the cover the masthead is a self-link (index.html → itself), so
   // mark it aria-current="page" rather than presenting a 'home' link to the page you are
   // already on. Chapter pages omit it (their masthead points elsewhere).
@@ -280,7 +280,7 @@ function renderIndexBody(parts, opts) {
   // The entries the cover's words cite stand hidden after the cover (frontPage, citedEntries), for their previews.
   const cover = coverBodyHtml(bookTitle, contentsHtml, frontHtml, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }) + frontCited;
   const body = withItsFiles(frontFiles, bookBodyHtml(rail, cover, prevNext, '', bookNav, arrows), opts.frameScripts);
-  return { body, title: bookPageTab(null, bookTitle), names: frontNames };   // '' for a book with no title: each host names its tab
+  return { body, title: bookPageTab(null, bookTitle), names: frontNames, diagrams: frontDiagrams };   // '' for a book with no title: each host names its tab
 }
 
 /** The landing/index page wrapped in the standalone page shell. */
@@ -290,11 +290,12 @@ function renderIndex(parts, opts) {
   return { html: pageShell(body, tabTitle(title, opts.file?.path), opts.defaultCss, opts.bookNav, opts.themeVariant), names };
 }
 
-/** The cover's words written in front of the first part, the files its page carries, and the names of the files the
- *  words show and link to (#625). */
+/** The cover's words written in front of the first part, the files its page carries, the names of the files the
+ *  words show and link to (#625), and the words' description and the kinds of diagram they draw (frontPage). */
 function frontOf(frontLoose, run) {
   const front = renderFrontLoose(frontLoose, run);
-  return { frontHtml: front.html, frontFiles: front.files, frontCited: front.cited, frontNames: frontLoose.length > 0 ? run.file.data[ENSCRIBE_PAGE_NAMES] ?? noNames() : noNames() };
+  return { frontHtml: front.html, frontFiles: front.files, frontCited: front.cited, frontNames: frontLoose.length > 0 ? run.file.data[ENSCRIBE_PAGE_NAMES] ?? noNames() : noNames(),
+    frontDescription: front.description, frontDiagrams: front.diagrams };
 }
 
 /**
@@ -387,16 +388,20 @@ export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }
  */
 export function publishBookPageBodies({ numbered, file, proc, onUnowned, addresses, cover = INDEX_PAGE }) {
   const { parts, bookNav, bookTitle, bookName, registry, idToUrl, marks, homeHref, frontLoose } = prepareBook(numbered, file, addresses, cover);
-  const { frontHtml, frontFiles, frontCited, frontNames } = frontOf(frontLoose, { proc, file, registry, idToUrl, onUnowned, marks, cover, numbered });
-  const opts = { proc, file, numbered, bookTitle, bookName, bookNav, homeHref, frontHtml, frontFiles, frontCited, frontNames, onUnowned, marks, cover };
+  const { frontHtml, frontFiles, frontCited, frontNames, frontDescription, frontDiagrams } = frontOf(frontLoose, { proc, file, registry, idToUrl, onUnowned, marks, cover, numbered });
+  const opts = { proc, file, numbered, bookTitle, bookName, bookNav, homeHref, frontHtml, frontFiles, frontCited, frontNames, frontDiagrams, onUnowned, marks, cover };
   const pages = new Map();
   parts.forEach((part) => {
     pages.set(part.slug, renderPageBody(part, parts, registry, idToUrl, opts));
   });
+  // The cover is described by the first words of the book (website.md, "Page head metadata"): its own, else the first
+  // page's in reading order that has a paragraph.
+  const firstWords = [frontDescription, ...parts.map((part) => pages.get(part.slug).description)].find(Boolean) ?? '';
   pages.set(INDEX_PAGE, bookNav.cover
-    ? renderIndexBody(parts, opts)
+    ? { ...renderIndexBody(parts, opts), description: firstWords }
     : { page: redirectPage(parts[0].slug, tabTitle(bookTitle, file?.path)) });
-  // The run's list is then the files every page of the book shows and links to (#625).
+  // The run's list is then the files every page of the book shows and links to (#625). Each page's entry holds the kinds
+  // of diagram it draws (`diagrams`), which the website's shell asks.
   file.data[ENSCRIBE_PAGE_NAMES] = joinNames([...pages.values()].map((entry) => entry.names));
   return pages;
 }

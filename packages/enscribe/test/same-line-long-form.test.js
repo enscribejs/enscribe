@@ -12,8 +12,9 @@
 // Locked decisions (see notes/archive/phase-findings-2026-05/issue1-same-line-long-form-findings.md):
 //   A — additive: same-line close scan, empty-short-form fallback when absent.
 //   B — Enscribe's vocabulary wins over remark's HTML block (`<blockquote>`).
-//   C — same-name nesting is NOT depth-counted; the first `</tag>` closes the
-//       outer tag (documented limitation). Different-name nesting is free.
+//   C — same-name nesting pairs in order (#672, reader-states-line; shorthand-syntax.md, "Nested same-name tags"):
+//       a closing tag ends the innermost open long form of its name, as over lines. It was first-close-wins, a
+//       documented limitation. Different-name nesting is free.
 import assert from 'node:assert';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 
@@ -110,19 +111,14 @@ export function run() {
     console.log('PASS: <blockquote>…</blockquote> — Enscribe wins over remark HTML block (decision B)');
   }
 
-  // ── Same-name nesting limitation (decision C): first close wins ─────────────
+  // ── Same-name nesting (decision C): tags pair in order ─────────────
   {
-    // `<b>a<b>b</b>c</b>`: the first `</b>` closes the OUTER tag, so the
-    // captured content is `a<b>b`. Re-parsing that leaves the inner `<b>` with no
-    // closer of its own: it is left open, flagged with its warning (#1096), where
-    // it was an empty tag. This is the documented limitation — pinned here so a
-    // future same-name-nesting fix is findable.
+    // `<b>a<b>b</b>c</b>`: the inner `</b>` closes the inner tag, and the last `</b>` the outer one, as over lines
+    // (#672). Before, the first `</b>` closed the outer tag and the inner one was left open.
     const html = render('<b>a<b>b</b>c</b>');
-    assert.ok(
-      html.includes('??tag: b — long-form tag has no closing tag??'),
-      `same-name nesting: the inner <b> is left open (first </b> closed the outer) — ${html}`,
-    );
-    console.log('PASS: same-name nesting first-close-wins limitation (documented)');
+    assert.ok(html.includes('<b>a<b>b</b>c</b>'), `same-name nesting: the bold holds a bold — ${html}`);
+    assert.ok(!html.includes('<tag-error>'), `same-name nesting: nothing is flagged — ${html}`);
+    console.log('PASS: same-name nesting pairs in order (#672)');
   }
 
   // ── Multi-line long-form is byte-identical (regression guard) ──────────────

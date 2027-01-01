@@ -256,11 +256,12 @@ export async function run_tests() {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-tag-error-'));
     try {
       const path = join(dir, 'errors.emd');
-      writeFileSync(path, 'First <aside | She wrote \\q here.> and then.\n\nSecond <b | unclosed\n', 'utf8');
+      // An empty shortcut is a parse error; a backslash before a letter is none since one-reading (B) (reply 100 to session 41).
+      writeFileSync(path, 'First <aside | She wrote ^{} here.> and then.\n\nSecond <b | unclosed\n', 'utf8');
       const { code, out, err } = invoke(['render', path]);
       assert.equal(code, 0, 'a document with a tag error still renders, and exits 0 (always-renders)');
-      assert.ok(/1:26-1:28 +warning +unknown-escape-sequence "\\\\q" +parse-error +enscribe/.test(err),
-        `channel 1: the unknown escape, with its line and column:\n${err}`);
+      assert.ok(/1:26-1:29 +warning +empty-shortcut "\^\{\}" +parse-error +enscribe/.test(err),
+        `channel 1: the empty shortcut, with its line and column:\n${err}`);
       assert.ok(/3:8-3:12 +warning +<b \| — tag has no closing `>` +tag-error +enscribe/.test(err),
         `channel 1: the tag left open, with its line and column:\n${err}`);
       assert.ok(err.includes('1 × enscribe:parse-error') && err.includes('1 × enscribe:tag-error'), `channel 2: the summary counts both:\n${err}`);
@@ -268,7 +269,7 @@ export async function run_tests() {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-    console.log('PASS: diagnostics (#512) — a tag left open and an unknown escape: printed with their lines, counted, recorded on the page');
+    console.log('PASS: diagnostics (#512) — a tag left open and an empty shortcut: printed with their lines, counted, recorded on the page');
   }
 
   // ── CLI: build (separate-pages book) — assembler warn joins the stream; every page recaps ──

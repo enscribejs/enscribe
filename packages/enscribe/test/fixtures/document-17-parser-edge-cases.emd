@@ -16,12 +16,12 @@ Surrounding prose continues to render normally after the self-closing tag.
 
 <section | Visible parse-error rendering>
 
-A deliberate parse error: an unknown escape sequence in named-tag content
+A deliberate parse error: an empty shortcut in named-tag content
 produces an `enscribeParseError` node. The always-renders guarantee
 requires it to render visibly at its source location, not fall through
-silently.
+silently. (A backslash before a letter is no error: it is a backslash.)
 
-<aside | This aside has an unknown escape: \z and then more prose.>
+<aside | This aside has an empty shortcut: ^{} and then more prose.>
 
 Surrounding content continues to render normally — the error is bounded to
 its construct.

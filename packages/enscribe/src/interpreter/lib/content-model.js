@@ -184,6 +184,9 @@ function ownPartsNamedBy(spec) {
   return out;
 }
 
+/** The sections of every depth and a book's part: the outline's ladder. */
+const OUTLINE_LADDER = new Set(NAV_ITEM_TAGNAMES);
+
 /**
  * Where a tag may stand, by what its entry records: its own `source_position` (and `shows_as`; `none`, in no place, for a
  * tag Enscribe makes), else a section on the outline ladder; else null. The vocabulary records no kind yet for a tag with neither (a box, a figure, `<code>`, a
@@ -200,8 +203,8 @@ function placeOf(tag) {
 /**
  * The regions a document is built of, the markers of its outline (a section, a book's part, and each kind of a book's
  * part that is an element of its own, a glossary: their words follow the marker at the top of the file) and its stores,
- * whose parts the top of a file recognizes (a `<meta>`'s fields, a section's subtitle, a glossary's entries, a
- * `<data>`'s library).
+ * whose parts the top of a file recognizes (a `<meta>`'s fields, an `<author>` written after a chapter's tag, a glossary's
+ * entries, a `<data>`'s library; not a part a marker names once, NAMED_AT_TOP).
  */
 /** Each kind of a book's part that is an element of its own (a glossary). */
 const BOOK_PART_ELEMENTS = (VOCABULARY['book-part']?.enscribe_attributes?.kwargs?.type?.values ?? []).filter((kind) => VOCABULARY[kind]?._sourceFile === `${kind}.md`);
@@ -209,6 +212,13 @@ const REGIONS = [
   ...Object.entries(VOCABULARY).filter(([name, spec]) => spec._sourceFile === `${name}.md` && ['structural-regions', 'document-containers', 'sections', 'storage-hosts'].includes(spec.category)).map(([name]) => name),
   ...BOOK_PART_ELEMENTS,
 ];
+
+/** Whether a part is allowed once in its place, as the tag its entry counts it as (`counts_as`: a <book-part-title> is a
+ *  <title>). */
+const namedOnce = (part) => {
+  const entry = ENTRY_OF.get(part) ?? part;
+  return VOCABULARY[VOCABULARY[entry]?.counts_as ?? entry]?.occurs === 'once';
+};
 
 /** Whether a tag is a part of a document's outline, whose words follow it at the top of a file: a section, a book's part,
  *  a glossary. */
@@ -233,14 +243,14 @@ const HELD_BY = (() => {
 
 /**
  * The parts the top of a file reads (shorthand-syntax.md, "What each place reads"): the regions of a document, the markers
- * of its outline and its stores, and what each names, but a part allowed once that a marker names (a `<title>`, a
- * `<subtitle>`): that is the marker's title block's, written in its own `<meta>` (title.md, "A title is written in one
- * place"; reply 107 to session 42, question 3), so after the marker's tag at the top it is not read. In a marker's own
+ * of its outline and its stores, and what each names, but a part allowed once that a marker names, as itself or as the
+ * tag it counts as (a `<title>`, a `<subtitle>`, a `<book-part-title>`): that is the marker's title block's, written in
+ * its own `<meta>` (title.md, "A title is written in one place"; reply 107 to session 42, question 3), so after the
+ * marker's tag at the top it is not read. In a marker's own
  * words, written closed around them, the marker names it, and it is read there (#621).
  */
-let namedAtTop = null;
-const namedAtTopOnce = () => (namedAtTop ??= new Set([...REGIONS, ...REGIONS.flatMap((region) => [...partsNamedBy(VOCABULARY[region])]
-  .filter((part) => !(dividesTheOutline(region) && VOCABULARY[ENTRY_OF.get(part) ?? part]?.occurs === 'once')))]));
+const NAMED_AT_TOP = new Set([...REGIONS, ...REGIONS.flatMap((region) => [...partsNamedBy(VOCABULARY[region])]
+  .filter((part) => !(dividesTheOutline(region) && namedOnce(part))))]);
 
 /** The vocabulary's facts the reader's states read (parser/reader-states.js, ReaderPlaces), and each authoring
  *  directive's place from its table (core/directives.js; shorthand-syntax.md, "Authoring directives"): a directive is
@@ -253,8 +263,7 @@ export const READER_PLACES = Object.freeze({
   excludes: (holder) => new Set(VOCABULARY[holder]?.content?.excludes ?? []),
   heldBy: (tag) => HELD_BY.get(tag) ?? [],
   ownDocument: (holder) => WORDS_A_DOCUMENT.has(VOCABULARY[holder]?.content?.becomes),
-  // Made when first asked: the outline's markers are known further down this module.
-  get namedAtTop() { return namedAtTopOnce(); },
+  namedAtTop: NAMED_AT_TOP,
   holdsWordsOnly: (holder) => { const kinds = allowedKinds(holder); return kinds !== null && !kinds.has('block'); },
   takesLabel: (tag) => Boolean(VOCABULARY[tag]?.id_prefix),
   once: (tag) => VOCABULARY[tag]?.occurs === 'once',
@@ -290,8 +299,6 @@ export function allowedKinds(tagname) {
   if (allowed.has('block')) allowed.add('inline');
   return allowed;
 }
-
-const OUTLINE_LADDER = new Set(NAV_ITEM_TAGNAMES);
 
 /**
  * What kind a TAG is, or null when the vocabulary does not say. The one place the check asks.

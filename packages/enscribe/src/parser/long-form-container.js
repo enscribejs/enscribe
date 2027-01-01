@@ -8,7 +8,9 @@
 //   tag is then read where the line is read, outside the box (the closing line, below), so words after it on its line are
 //   the box's next sibling (#811). Tags pair in order: a closing line is the innermost open long form's of its name.
 // - the closing line: at block position, a line that begins with the closing tag of a box that ended on that line.
-// - the tags a place does not recognize, and closing tags that pair with no opener: shown as typed, each with a warning.
+// - the tags a place does not recognize, and closing tags that pair with no opener: shown as typed, each with a warning;
+//   a closing tag that pairs with an opener shown as typed, in its holder, says nothing of its own (recover-unclosed-tags.js,
+//   pairTypedTags).
 //
 // micromark's internals this reads, each named where it is read: the document reader's `events`, the child flow's
 // `currentConstruct` (as `blockStillOpen` in syntax.js reads it), the container's `containerState`, the parser's `lazy`
@@ -835,31 +837,6 @@ function tokenizeClosingLine(effects, ok, nok) {
 
 // ── Tags shown as typed ───────────────────────────────────────────────────────────────────────
 
-/** The openers this parse showed as typed, each waiting for its closer (one map per parse): tag → their offsets; and each
- *  closing tag's opener, once found: the closer's offset → the opener's, or null (shorthand-syntax.md, "What each place
- *  reads", "A closing tag that pairs with no opener"). Kept by offset, so a construct tried again gives the same answer. */
-const typedOpenersOf = (parser) => (parser._enscribeTypedOpeners ??= new Map())
-const typedPairsOf = (parser) => (parser._enscribeTypedPairs ??= new Map())
-
-/** Record an opener shown as typed: a tag written with no bar and not closed by its own `/>`, whose closer may come later. */
-function keepTypedOpener(parser, tag, at) {
-  const openers = typedOpenersOf(parser)
-  if (!openers.has(tag)) openers.set(tag, new Set())
-  openers.get(tag).add(at)
-}
-
-/** The opener shown as typed that a closing tag at `at` pairs with: the nearest one of its name before it that no other
- *  closer has taken; null when there is none. */
-function typedOpenerOf(parser, tag, at) {
-  const pairs = typedPairsOf(parser)
-  if (pairs.has(at)) return pairs.get(at)
-  const taken = new Set([...pairs.entries()].filter(([closer, opener]) => closer !== at && opener !== null).map(([, opener]) => opener))
-  const before = [...(typedOpenersOf(parser).get(tag) ?? [])].filter((offset) => offset < at && !taken.has(offset))
-  const opener = before.length ? Math.max(...before) : null
-  pairs.set(at, opener)
-  return opener
-}
-
 /** The holders of a place in a line's words: they end with the line, once (a table cell's words are read as a line). */
 const inALine = (holders) => (holders[holders.length - 1] === LINE_OF_TEXT ? holders : [...holders, LINE_OF_TEXT])
 
@@ -893,7 +870,7 @@ export function makeTypedTagText({ places, reading, sigils = true }) {
     let depth = 0
     let found = null
     // Whether the tag has a bar, ends with its own `/>`, and ends on its line: only an opener with none of the first two,
-    // ended by its `>`, waits for a closer (keepTypedOpener).
+    // ended by its `>`, may meet a closing tag (pairTypedTags).
     let bar = false
     let slash = false
     let ended = false
@@ -993,12 +970,13 @@ export function makeTypedTagText({ places, reading, sigils = true }) {
     function done(code) {
       const token = effects.exit('enscribeTypedTag')
       const name = found.heading ? 'heading' : found.name
-      const tag = found.heading || signLength || signed ? null : places.entry(found.name)
-      // A closing tag whose opener this reading showed as typed pairs with it, and says nothing of its own: the opener's
-      // warning covers both. An opener shown as typed waits for its closer.
-      const paired = found.closer && tag && typedOpenerOf(self.parser, tag, at) !== null
-      if (!found.closer && tag && ended && !bar && !slash) keepTypedOpener(self.parser, tag, at)
-      markPieces([...pieces, token], { ...found, name, words: found.closer ? noOpenerWords(found.name) : notReadWords(found, name, places), ...(paired ? { silent: true } : {}) })
+      // A tag's opener, written with no bar and not closed by its own `/>`, may meet its closing tag later, and a closing
+      // tag its opener: each is marked with its name, and the pass that says the reader's warnings pairs them in their
+      // holder, in the order of the file (recover-unclosed-tags.js, pairTypedTags).
+      const tag = found.heading || signLength || signed ? null
+        : found.closer ? { name: found.name, closer: true }
+          : ended && !bar && !slash ? { name: found.name, opener: true } : null
+      markPieces([...pieces, token], { ...found, name, words: found.closer ? noOpenerWords(found.name) : notReadWords(found, name, places), ...(tag ? { typedTag: tag } : {}) })
       return ok(code)
     }
   }

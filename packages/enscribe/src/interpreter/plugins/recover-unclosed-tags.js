@@ -665,6 +665,36 @@ function fencesLeftOpen(tree, text) {
 }
 
 /**
+ * A closing tag the reader showed as typed pairs with an opener it showed as typed: the nearest one before it, of its
+ * name, in the same holder (the top of the file, a tag's words, a Markdown quotation or list item), that no closing tag
+ * has taken. It says nothing of its own: the opener's warning covers both (shorthand-syntax.md, "What each place reads",
+ * "A closing tag that pairs with no opener"; design-typed-in-the-reader-1). Read on the tree, in the order of the file, so
+ * the order in which the reader read the file's parts does not matter; the names the reader marked them with go after.
+ * @param {object} tree
+ */
+export function pairTypedTags(tree) {
+  const walk = (node, place) => {
+    if (!node || typeof node !== 'object') return;
+    const typed = node.data?.typedTag;
+    if (typed) {
+      const open = place.get(typed.name) ?? [];
+      if (typed.opener) place.set(typed.name, [...open, node]);
+      else if (typed.closer && open.length) {
+        place.set(typed.name, open.slice(0, -1));
+        if (!node.data.enscribeWarningSaid) delete node.data.enscribeWarning;
+      }
+      delete node.data.typedTag;
+    }
+    // A tag's words, a quotation and a list item are holders of their own.
+    const own = node.type === 'enscribeTag' || node.type === 'blockquote' || node.type === 'listItem' ? new Map() : place;
+    for (const child of node.children ?? []) walk(child, own);
+    if (Array.isArray(node.content)) for (const child of node.content) walk(child, own);
+    descendCarried(node, (carried) => carried.forEach((child) => walk(child, new Map())));
+  };
+  walk(tree, new Map());
+}
+
+/**
  * Say each node that carries its warning (`data.enscribeWarning`), once, where it stands, by its own rule: an HTML
  * opener left open (`enscribe:html-left-open`), a fence left open (`enscribe:fence-left-open`), and, from the reader, a
  * tag its place does not read (`enscribe:not-read`) and a closing tag that pairs with no opening tag
@@ -675,6 +705,7 @@ function fencesLeftOpen(tree, text) {
  */
 export function sayWarnings(tree, file) {
   if (typeof file?.message !== 'function') return;
+  pairTypedTags(tree);
   const walk = (node) => {
     if (!node || typeof node !== 'object') return;
     const left = node.data?.enscribeWarning;

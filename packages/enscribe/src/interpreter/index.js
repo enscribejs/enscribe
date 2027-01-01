@@ -783,8 +783,7 @@ export function enscribeRendering(options = {}) {
   // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
   // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
   this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, readCellWords: makeCellWordsReader() });
-  // A <title> the author writes for the document stands in its title block, as the page shows it (title-block.js): after
-  // the gate, which has made each part a <book-part>.
+  // The title block's title, read after the gate (title-block.js); where a tag may stand the reader has said already.
   this.use(enscribeTitleBlock);
 
   // 2–4. Structural transformation.

@@ -723,13 +723,14 @@ skips it silently. The document's class (`file.data`, resolved upstream) says wh
 in its own file says no kind: built alone, it is an article; `meta.md`.)
 
 **A part other than an appendix in an article (reply 112 to session 42).** An article holds an appendix part and no
-other: a `<book-part>` of another kind at the root of an article (`<book-part type=chapter | K>`) is shown as typed where
-it stands, a text marked as the reader marks one (`shorthand-syntax.md`, "What each place reads"), and the run says so
-at the tag: `book-part — not read in an article; shown as typed. Only a book holds a chapter: <meta book>.` (kind
-`article-structuring:book-part-in-article`). The article is made as any article around it, and the words after the tag
-are its words. The plugin knows the document's kind, which the reader does not, so it is the place that answers this.
-Before, the plugin stopped on such a part, as it did to leave a part's own file's wrapper alone, and the page had no
-`<article>`, with no word (the review of `part-file-says-no-kind`).
+other. A `<book-part>` of another kind at the root of an article (`<book-part type=chapter | K>`) is not placed: it
+stands where it is written, in the article's body, with every word it holds and every word after it, and the run says so
+at the tag: `book-part — an article holds a part of a book only as an appendix, so this part is not placed: it stands
+where it is written. Write <meta book> if the document is a book.` (kind `article-structuring:book-part-in-article`). The
+article is made as any article. The plugin knows the document's kind, which the reader does not, so it is the place that
+answers this. Before, the plugin stopped on such a part, as it did to leave a part's own file's wrapper alone, and the
+page had no `<article>`, with no word (the review of `part-file-says-no-kind`). A rare combination: an author would write
+it by copying a book's parts into an article, so the smallest honest answer, said and with no word lost, is the rule.
 
 ---
 
@@ -2981,7 +2982,7 @@ it draws its page warning and says nothing, as every handler does.
 | `handler error [<x>]: …` | `enscribe:handler-error` | A handler threw an exception (at the tag) |
 | `title — not read at the top of the file; shown as typed. A <title> stands only in a tag that holds it.` | `enscribe:not-read` | A `<title>` at a file's top level outside its `<meta>`, said by the reader as it reads the file (at the tag; `title.md`, "A title is written in one place") |
 | `article — not read; shown as typed. Write <meta article> instead.` (`book`, `<meta book>`; a region: `article-body — not read; shown as typed. Enscribe makes <article-body> itself.`) | `enscribe:not-read` | An `<article>`, a `<book>` or a region an author writes, wherever it stands, said by the reader (`source_position: none`; at the tag) |
-| `book-part — not read in an article; shown as typed. Only a book holds a chapter: <meta book>.` | `article-structuring:book-part-in-article` | A `<book-part>` other than an appendix in an article (at the tag) |
+| `book-part — an article holds a part of a book only as an appendix, so this part is not placed: it stands where it is written. Write <meta book> if the document is a book.` | `article-structuring:book-part-in-article` | A `<book-part>` other than an appendix at the root of an article (at the tag) |
 | `this part's title is "One", from its entry, so the title its own file gives is shown as typed. …` | `assembly:second-title` | A part titled by its entry and by its own file's `<meta>` (at the file's `<meta>`) |
 | `document type "…" is not handled by enscribeArticleStructuring; skipping structural wrapping` | `article-structuring:doc-type-skipped` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3; at the `<meta>`) |
 

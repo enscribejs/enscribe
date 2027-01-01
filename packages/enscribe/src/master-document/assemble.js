@@ -301,7 +301,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  *   it gives none; and what makes its title as the page shows it typed, for a part whose entry titles it too
  *   (spliceSource)
  */
-function loadFileBody(src, chain, ctx, structural) {
+function loadFileBody(src, chain, ctx) {
   const text = ctx.readFile(ctx.resolve(src));
   const tree = ctx.parse(text);
   // #619: each place says the file it stands in, written once, as the file is read.
@@ -428,7 +428,7 @@ function spliceSource(node, baseSrc, chain, ctx) {
   } else {
     if (ctx.onRead) ctx.onRead(composed, baseSrc, structural);
     try {
-      ({ body, metaTitle, typedTitle } = loadFileBody(composed, [...chain, link], ctx, structural));
+      ({ body, metaTitle, typedTitle } = loadFileBody(composed, [...chain, link], ctx));
     } catch (err) {
       // One wording for both kinds of entry, the same on the page and in the message (#620): the tag
       // and path as the author wrote them, the path they resolved to inside the document when that

@@ -76,7 +76,18 @@ export async function run() {
     assert.ok(after.html.includes('&#x3C;title | Wading>'), `after a chapter's tag: shown as typed: ${after.html}`);
     assert.doesNotMatch(after.html, /<h2[^>]*>Wading/, 'it does not title the chapter');
     assert.deepEqual(sayingOf(after.messages, /title/), [titleSentence], `${after.messages}`);
-    console.log('PASS: a <title> at the top of a file, before a part\'s tag and after one, is shown as typed with the reader\'s sentence');
+    // So are the title block's other parts after a part's tag: a <subtitle>, and a <book-part-title>, which counts as a
+    // <title>; and a <subtitle> at the top of a file, outside the <meta>.
+    for (const [src, tag] of [
+      [lines('<meta book>', '<title | Herons>', '</meta>', '', '<chapter | Wading>', '', '<subtitle | In the shallows>', '', 'Herons wade.'), 'subtitle | In the shallows'],
+      [lines('<meta book>', '<title | Herons>', '</meta>', '', '<chapter />', '', '<book-part-title | Wading>', '', 'Herons wade.'), 'book-part-title | Wading'],
+      [lines('<meta article>', '<title | Tea>', '</meta>', '', '<subtitle | A leaf>', '', 'Words.'), 'subtitle | A leaf'],
+    ]) {
+      const { html, messages } = render(src);
+      assert.ok(html.includes(`&#x3C;${tag}>`), `<${tag}> is shown as typed: ${html}`);
+      assert.equal(sayingOf(messages, /not read at the top of the file/).length, 1, `and said: ${messages}`);
+    }
+    console.log('PASS: a <title> at the top of a file, before a part\'s tag and after one, is shown as typed with the reader\'s sentence; so are a <subtitle> and a <book-part-title> there');
   }
 
   // ── a <title> and a <book-part-title> in one <meta>: one title, the second shown as typed ──
@@ -98,6 +109,21 @@ export async function run() {
     console.log('PASS: a second <meta> and its closer: shown as typed, said once');
   }
 
+  // ── a closing tag pairs with an opener shown as typed only in the same holder, the nearest before it, in the order of
+  //    the file (the review of hand-over 1: pairing by the order the reader read the file's parts, or across holders, was
+  //    wrong) ──
+  {
+    const M = lines('<meta article>', '<title | Tea>', '</meta>', '', '');
+    const closerSaid = 'article — closing tag with no opening tag; shown as typed.';
+    const articleSaid = (src) => sayingOf(render(src).messages, /article/);
+    assert.ok(articleSaid(M + lines('<article>', '', 'An <em | x </article> y> here.', '')).includes(closerSaid), 'a closer in a tag\'s words is not the top\'s opener\'s');
+    assert.ok(articleSaid(M + lines('<aside>', '<article>', '</aside>', '', '</article>', '')).includes(closerSaid), 'a closer after the box its opener stood in is said');
+    assert.ok(articleSaid(M + lines('<minipage>', '<article>', '</minipage>', '', 'W', '', '</article>', '')).includes(closerSaid), 'and after a minipage');
+    assert.deepEqual(articleSaid(M + lines('# H <article>', '', 'x </article> y', '')), ['article — not read; shown as typed. Write <meta article> instead.'],
+      'a heading\'s opener pairs with a later closer at the top, whatever order the reader read them in');
+    console.log('PASS: a closing tag pairs with the opener shown as typed in its own holder, before it, and says nothing of its own');
+  }
+
   // ── an <article> in a box: shown as typed; its sentence is lost with the box's own run, as every sentence the reader says
   //    in a box is (#958, its line for a box: a <config> or a <caption> there is not said either) ──
   {
@@ -107,13 +133,23 @@ export async function run() {
     console.log('PASS: an <article> in a box is shown as typed (its sentence waits for #958)');
   }
 
-  // ── a <book-part> other than an appendix in an article: the article is made as any article, the part shown as typed and
-  //    said where it stands (reply 112); an appendix part stands in the article's back, as before (#100) ──
+  // ── a <book-part> other than an appendix in an article: the article is made as any article, and the part is said where
+  //    it stands (reply 112), keeping every word, in each of its forms; an appendix part stands in the article's back, as
+  //    before (#100) ──
   {
-    const { html, messages } = render(lines('<meta article>', '<title | Shores>', '</meta>', '', 'Opening.', '', '<book-part type=chapter | K>', '', 'More.'));
-    assert.match(html, /<article[\s>][\s\S]*<article-body>[\s\S]*Opening\.[\s\S]*&#x3C;book-part type=chapter \| K>[\s\S]*More\./, `the article is made, the part shown as typed: ${html}`);
-    assert.doesNotMatch(html, /<book-part[\s>]/, 'no part is made');
-    assert.deepEqual(sayingOf(messages, /book-part/), ['book-part — not read in an article; shown as typed. Only a book holds a chapter: <meta book>.'], `${messages}`);
+    const partSaid = 'book-part — an article holds a part of a book only as an appendix, so this part is not placed: it stands where it is written. Write <meta book> if the document is a book.';
+    const M = lines('<meta article>', '<title | Shores>', '</meta>', '', 'Opening.', '', '');
+    const forms = {
+      bar: [M + lines('<book-part type=chapter | Kelp forests>', '', 'More.'), ['Kelp forests', 'More.']],
+      long: [M + lines('<book-part type=chapter>', '', 'Para one.', '', 'Para two.', '', '</book-part>', '', 'After.'), ['Para one.', 'Para two.', 'After.']],
+      untyped: [M + lines('<book-part | Untyped>', '', 'More.'), ['Untyped', 'More.']],
+    };
+    for (const [form, [src, words]] of Object.entries(forms)) {
+      const { html, messages } = render(src);
+      assert.match(html, /<article[\s>][\s\S]*<article-body>[\s\S]*Opening\./, `${form}: the article is made: ${html}`);
+      for (const word of words) assert.equal(html.split(word).length - 1, 1, `${form}: "${word}" stands once: ${html}`);
+      assert.deepEqual(sayingOf(messages, /book-part —/), [partSaid], `${form}: ${messages}`);
+    }
     const appendix = render(lines('<meta article>', '<title | Shores>', '</meta>', '', 'Opening.', '', '<book-part type=appendix | K>', '', 'More.'));
     assert.match(appendix.html, /<article-back>[\s\S]*<book-part book-part-type="appendix"/, 'an appendix stands in the back');
     assert.deepEqual(sayingOf(appendix.messages, /book-part/), [], 'and nothing is said of it');

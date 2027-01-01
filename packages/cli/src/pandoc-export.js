@@ -1726,17 +1726,20 @@ const describe = (n) => (n.type === 'enscribeTag' ? `<${n.tagname}>` : `a Markdo
 function mapNode(n, at) {
   if (n.type === 'text') {
     const words = textInlines(n.value);
-    if (n.literal) for (const w of words) if (w.t === 'Str') at.doc.literal.add(w);
+    // A text the reader shows as typed (a tag it does not read where it stands) keeps its characters, as the page keeps
+    // them (index.js, the text handler: `verbatim`), and as a tag the vocabulary does not hold is written (typedEcho).
+    if (n.literal || n.data?.shownAsTyped) for (const w of words) if (w.t === 'Str') at.doc.literal.add(w);
     return words;
   }
   // In the flow after a part (an article's appendix, a book's chapter), a title, subtitle, author or <meta>
   // is the part's.
   if (at.doc.partOpen && !at.nested && !at.inMeta) refusePartMeta(n, at.doc.partOpen, at);
   // A part opens: what follows it is its own (sectionLevel), up to the next.
-  // A part of a book (`<book-part>`, or a name the vocabulary gives it, `<chapter>`) outside a book: the
-  // page does not read such a document as an article. An article's appendix is its own.
+  // A part of a book (`<book-part>`, or a name the vocabulary gives it, `<chapter>`) outside a book: an article holds one
+  // only as an appendix, so the page leaves it where it is written, and says so (article-structuring.js); Pandoc's tree
+  // has no such part, so the export stops. An article's appendix is its own.
   if (n.type === 'enscribeTag' && VOCABULARY[n.tagname] && VOCABULARY[n.tagname] === VOCABULARY['book-part'] && at.doc.documentType !== 'book' && !(n.tagname === 'book-part' && n.kwargs?.type === 'appendix')) {
-    throw new ExportRefusal(`export: a <${n.tagname === 'book-part' ? n.kwargs?.type ?? 'book-part' : n.tagname}> outside a book (a document whose <meta> says type=book) is not exported: the page does not read the document as an article.`);
+    throw new ExportRefusal(`export: a <${n.tagname === 'book-part' ? n.kwargs?.type ?? 'book-part' : n.tagname}> outside a book (a document whose <meta> says type=book) is not exported: an article holds a part of a book only as an appendix.`);
   }
   if (n.type === 'enscribeTag' && n.tagname === 'book-part') {
     // A title, a subtitle, an author or a <meta> written in the part's own words (its title) is its own.

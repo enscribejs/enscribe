@@ -58,7 +58,7 @@ export function run() {
   }
 
   // ── Repro 3: a canonical <book-part> at the root of an untyped document ──────
-  // (an article: the part is shown as typed and said, reply 42-112; the words it holds, and their note, stay)
+  // (an article: the part stands where it is written and is said, reply 42-112; the words it holds, and their note, stay)
   {
     const html = render('<book-part type=chapter>\n\nText with a note.<note | The note body content ECHO.>\n\n</book-part>\n');
     assertBodyHasHome(html, 'The note body content ECHO.', 1, '#406 repro-3 (root <book-part>)');

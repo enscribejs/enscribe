@@ -1172,6 +1172,10 @@ function stepTwoC() {
       const { tree } = exportOf(ARTICLE(typed), 'probe.emd', 'latex');
       assert.ok(nodesNamed(tree, 'Str').some((s) => s.c === last), `${typed}: its words are written, as typed: ${JSON.stringify(tree.blocks)}`);
     }
+    // A text the reader shows as typed keeps its characters, as the page keeps them: no curly quotes, no dash.
+    const quoted = exportOf(ARTICLE('<article | "Tea" -- x>'), 'probe.emd', 'latex');
+    assert.ok(nodesNamed(quoted.tree, 'Str').some((s) => s.c === '"Tea"') && nodesNamed(quoted.tree, 'Str').some((s) => s.c === '--'),
+      `a tag shown as typed is written as typed: ${JSON.stringify(quoted.tree.blocks)}`);
   });
 
   assert.equal(failures.length, 0, `${failures.length} of step 2c's cases fail:\n    - ${failures.join('\n    - ')}`);

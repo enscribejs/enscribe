@@ -222,6 +222,7 @@ export async function run_tests() {
     const KIND = (tag) => new RegExp(`${tag} — not read; shown as typed\\. Write <meta ${tag}> instead\\.`);
     const saidOnce = (r, tag, what) => {
       assert.equal((r.err.match(new RegExp(KIND(tag).source, 'g')) ?? []).length, 1, `${what}: the run says the kind once: ${r.err}`);
+      assert.match(r.err, /1 × enscribe:not-read/, `${what}: counted once, of the reader's kind: ${r.err}`);
       assert.doesNotMatch(r.err, /no closing tag|closing tag with no opening tag|title-outside|kind-outside|not the document's title/, `${what}: and says nothing else of the tag: ${r.err}`);
     };
     try {

@@ -386,16 +386,17 @@ title is written in one place"):
 
 A `<meta>` block is required for a title. What happens to a title written another way:
 
-- **A `<title>` outside `<meta>`**, at the top of the file, is shown as typed where it stands, and the run says that a
-  title goes in `<meta>` (`meta:title-outside`).
-- **`<article | My Title>`** gives no title: like every `<article>` and `<book>` an author writes, it is shown as
-  typed, and the run says that the kind is the `<meta>`'s (`meta:kind-outside`; `article.md`).
+- **A `<title>` outside `<meta>`**, at the top of the file, before a part's tag or after it, is not read there: the
+  reader shows it as typed where it stands, and the run says so (`enscribe:not-read`; `title.md`).
+- **`<article | My Title>`** gives no title: no place reads an `<article>` or a `<book>` an author writes
+  (`source_position: none`), so it is shown as typed, and the run says to write `<meta article>` instead
+  (`enscribe:not-read`; `article.md`).
 - **A part's file that titles itself in its `<meta>`, named by an entry that titles it too**
   (`<chapter src=one.emd | One>`): the entry's title stands; the file's is shown as typed at the top of the part, and the
   run says so (`assembly:second-title`).
 - **Two `<title>`s in one `<meta>`:** the first is the title; each further one is shown as typed, and the run says so
-  (`enscribe:allowed-once`; `title.md`). A `<title>` and a `<book-part-title>` in one `<meta>` still show the second
-  under the first, said (`meta:second-title`).
+  (`enscribe:allowed-once`; `title.md`). So do a `<title>` and a `<book-part-title>` in one `<meta>`: the second counts
+  as a title (its entry's `counts_as: title`), and is shown as typed.
 - **No title:** the document is untitled. Nothing is said: an untitled draft is no mistake.
 
 ## Content

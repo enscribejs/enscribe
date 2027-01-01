@@ -505,7 +505,12 @@ only root-level ones. For each `enscribeTag` with `tagname === 'config'`, it rea
 kwargs and adds them to the config map. The first setting of a key stands: a
 later `<config>` that sets it again is not used, and the run warning
 `config:set-twice` says so at its tag, naming the setting and the value that
-stands (`master-document.md`, §`<config>`).
+stands (`master-document.md`, §`<config>`). On a page of a website (a run given
+the website's main file's settings, `enscribeSiteSettings`), a setting that holds
+for the whole website only (`sitewide` in `config-options-doc.js`: `sidebar`,
+`repo`, `editable`, `theme-variant`) is not put in the map, and the run warning
+`config:website-setting` says at its tag that the website's main file sets it
+(`master-document.md`, "A website's settings reach its pages").
 
 **What it does not do:** It does not modify the tree. Config nodes remain in
 the tree (they will be collected into article-back by the structuring plugin,

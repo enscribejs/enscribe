@@ -68,9 +68,10 @@ accepted in reply 70 to session 42). A read:
    messages are its page's, said once (#1082, #1104). The run writes the main file's name into its places,
    so a message about it names the main file at its line (#974; `master-document.md`, "Each place says its
    file");
-4. runs the page once, with the data it is given before the run: none in Phase 1; in Phase 2 the
+4. runs the page once, with the data it is given before the run: in Phase 2 the
    read-through seed, the page-link resolver, the site's places and the places the site's links name
-   on the page (#915), its look, the page's place, and the files the command fetched;
+   on the page (#915), the page's place, and the files the command fetched; in both, the website's main file's
+   settings (`master-document.md`, "A website's settings reach its pages");
 5. tells its reader what the run asked for and did not have. A Phase 1 read, given no file the command
    fetched, tells it nothing: the page's Phase 2 read asks for the file, reads it and notes it.
 

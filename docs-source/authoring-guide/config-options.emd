@@ -74,6 +74,7 @@ The complete set of document-level <`<config>`> settings, grouped by concern —
 | `on-this-page-side` | left \| right | right | book-only | Which margin the on-this-page rail stands in (#459). Moving it moves the rail and nothing else: the text keeps its width and its place. Inert when on-this-page is off. |
 | `combined-nav` | true \| false | off | book-only | The scrollable expanding combined nav (#459, bookdown/Quarto style): ONE panel absorbs the chapter rail + on-this-page rail, with the current chapter expanded to its sections. It stands in the margin of chapter-nav-side (default left, leaving the right margin to the notes); on-this-page toggles whether the current chapter expands; on-this-page-side is inert. Off = the two separate navs. |
 | `split-by` | chapter \| section \| none | chapter | book-only | The pagination unit. Only chapter is built; section and none are specified but deferred. |
+| `one-chapter-at-a-time` | true \| false | on | book-only | A book built as one file shows one chapter at a time, with its chapter list, "Show whole book", and the links and arrows to the chapters before and after it. Off shows the whole book as one scroll. A book built as pages shows one chapter on each page either way. |
 </table>
 
 <b | Website navigation>

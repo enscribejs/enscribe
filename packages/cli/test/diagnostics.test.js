@@ -22,6 +22,7 @@ import { buildEnscribePipeline, canonicalizeTree } from '@enscribejs/enscribe';
 import { run, COMMAND_TARGETS, writeImported, lossAccount } from '../src/cli.js';
 import { convertPandoc } from '../src/pandoc-import.js';
 import { createDiagnostics, diagnosticsScript, messageKind } from '../src/diagnostics.js';
+import { routeMessagesToConsole } from '../../enscribe/src/interpreter/lib/diagnostics-format.js';
 import { importJats } from '../src/jats-import/index.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { findChromium, detectDriver, openBrowser } from './delivery-browser.mjs';
@@ -157,6 +158,29 @@ export async function run_tests() {
     assert.equal(closeAt, evil.trimEnd().length - '</script>'.length, 'the ONLY </script> is the block terminator');
     assert.ok(evil.includes('\\u003c/script'), 'every < in the payload is \\u003c-escaped');
     console.log('PASS: diagnostics — diagnosticsScript provenance, zero-bytes rule, escape safety');
+  }
+
+  // ── One printer in a browser (delivery-modes.md, channel 3; review 4, row 15-D): a built page's record and a live page
+  //    print the same messages as the same lines, each at its level — a warning, a note (file.info) and an error. ──
+  {
+    const file = new VFile({ path: 'doc.emd' });
+    const warning = file.message('key not found in library: "knuth1984"', { line: 5, column: 12 });
+    warning.source = 'cite-resolution'; warning.ruleId = 'missing-key';
+    file.info('read teas.bib from https://example.org/teas.bib', undefined, 'read:fetched');
+    file.message('the page could not be made').fatal = true;
+    const printed = (print) => {
+      const lines = [];
+      const kept = { error: console.error, warn: console.warn, info: console.info };
+      for (const level of Object.keys(kept)) console[level] = (...words) => lines.push([level, words.join(' ')]);
+      try { print(); } finally { Object.assign(console, kept); }
+      return lines;
+    };
+    const script = diagnosticsScript(file.messages);
+    const recap = printed(() => new Function(script.slice(script.indexOf('>') + 1, script.lastIndexOf('</script>')))());
+    const live = printed(() => routeMessagesToConsole(file));
+    assert.deepEqual(recap.map(([level]) => level), ['warn', 'info', 'error'], `the built page's record prints each at its level:\n${JSON.stringify(recap)}`);
+    assert.deepEqual(live, recap, `a live page prints what a built page's record prints:\n  live:  ${JSON.stringify(live)}\n  built: ${JSON.stringify(recap)}`);
+    console.log('PASS: diagnostics — one printer: a built page and a live page print a warning, a note and an error as the same lines, each at its level');
   }
 
   // ── #574: the page's record names no path the author did not write (delivery-modes.md, channel 3; reply 29-115). Each

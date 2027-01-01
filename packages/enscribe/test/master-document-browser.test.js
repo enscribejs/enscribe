@@ -134,6 +134,21 @@ export async function run() {
       console.log('PASS: #194 — a failed child fetch renders a visible inline error; document still renders');
     }
 
+    // ── what the assembly says goes on the run's record, printed as every message is (delivery-modes.md, "Live
+    //    surfaces"; review 4, row 15-C): one line, in the one shape, never a bare console line beside it ──
+    {
+      const lines = [];
+      const kept = { warn: console.warn, error: console.error, info: console.info };
+      for (const level of Object.keys(kept)) console[level] = (...words) => lines.push(words.join(' '));
+      try {
+        await renderMasterAsync('<meta type=article title="Err Demo" />\n\n<section src="nope.emd" />');
+      } finally { Object.assign(console, kept); }
+      const saying = lines.filter((line) => line.includes('could not load <section src=nope.emd>: file not found'));
+      assert.equal(saying.length, 1, `the assembly's sentence is printed once:\n${lines.join('\n')}`);
+      assert.ok(saying[0].startsWith('[enscribe] '), `it is printed as every message of a run is: ${saying[0]}`);
+      console.log('PASS: #194 — what the assembly of a live master says is printed once, from its run');
+    }
+
     // ── a source with no <section src> is not a master → falls back to a normal render
     {
       const PLAIN = `<meta type=article title="Plain" />\n\nJust an ordinary paragraph.`;

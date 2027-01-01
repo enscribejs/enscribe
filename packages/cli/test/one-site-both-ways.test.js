@@ -162,6 +162,36 @@ const SITES = [
     home: 'See <xref @fig:cup> and <xref @fig:plain>.',
     xrefWords: { 'fig:cup': 'The cup', 'fig:plain': '\u00a0'.repeat(6) },
   },
+  // Step 5: what a site says of itself (`siteSays`: each sentence said once, with its kind, of the site's main file, by the
+  // built site and the live site), and what a page says of itself (`pageSays`: of the page's own file).
+  {
+    name: "what the site's menu says of itself",
+    files: { 'notes.emd': page('Notes', 'Words of the notes.') },
+    navText: '<item src="notes.emd" +homepage | Notes>\n<item src="notes.emd" | Notes again>\n\nText written after the item.\n\n',
+    siteSays: [
+      { sentence: 'the site\'s menu marks two pages +homepage, "Home" and "Notes": the first, "Home", is the home page', kind: 'menu:home-page', file: 'site.emd' },
+      { sentence: 'the site\'s menu names notes.emd again ("Notes again"): the item leads to its page, and the text written after it is not shown', kind: 'menu:named-again', file: 'site.emd' },
+    ],
+  },
+  {
+    name: 'a page that cannot be read',
+    files: {},
+    navText: '<item src="absent.emd" | Absent>\n',
+    siteSays: [{ sentence: 'could not load "absent.emd": file not found; its page says so', kind: 'page:not-read', file: 'site.emd' }],
+  },
+  {
+    name: 'two pages that hold a place of one name',
+    files: { 'notes.emd': page('Notes', '<section #sec:cups | Cups>\n\nWords on cups.') },
+    nav: [['notes.emd', 'Notes']],
+    home: '<section #sec:cups | Cups at home>\n\nWords on cups at home.',
+    siteSays: [{ sentence: 'duplicate anchor "sec:cups": "notes" overrides "home"; cross-references between pages now resolve to the later page', kind: 'site-registry:duplicate-anchor', file: 'site.emd' }],
+  },
+  {
+    name: 'a page that includes a file that is not there',
+    files: {},
+    home: '<include src="gone.emd" />',
+    pageSays: [{ sentence: 'include: could not load <include src=gone.emd>: file not found', file: 'home.emd' }],
+  },
   // Step 4: a book's page (`bookPage`): its rails and its arrows, the same on the built chapter page and the live view
   // of that chapter, addresses apart; and its tab, the chapter's, framed by the site's name, on both.
   {
@@ -221,7 +251,8 @@ function writeSite(site) {
   writeFileSync(join(dir, 'deep', 'index.emd'), page('Deep', 'A page in a folder.'));
   writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n'
     + '<nav>\n<item src="home.emd" +homepage | Home>\n<item src="second.emd" | Second>\n<item src="deep" | Deep>\n'
-    + (site.nav ?? []).map(([src, label]) => (label == null ? `<item src="${src}" />\n` : `<item src="${src}" | ${label}>\n`)).join('') + '</nav>\n'
+    + (site.nav ?? []).map(([src, label]) => (label == null ? `<item src="${src}" />\n` : `<item src="${src}" | ${label}>\n`)).join('')
+    + (site.navText ?? '') + '</nav>\n'
     + (site.footer ? `\n<footer src="${site.footer}" />\n` : ''));
   return { dir, main: join(dir, 'site.emd') };
 }
@@ -303,6 +334,20 @@ function linesOfKind(said, source) {
   return out;
 }
 const nameLines = (said) => linesOfKind(said, 'page-name');
+/** The lines a surface says that hold `words`, and the file each is about (as linesOfKind reads it). */
+function linesSaying(said, words) {
+  const out = [];
+  let heading = null;
+  const message = /^\s*(?:\d+:\d+(?:-\d+:\d+)?\s+)?(?:warning|error|info)\s/;
+  for (const line of said.split('\n')) {
+    if (line && !/^\s/.test(line) && !message.test(line) && !line.startsWith('[enscribe]')) heading = line.trim();
+    if (!line.includes(words) || /^\s*\d+ × /.test(line)) continue;
+    const live = line.match(/^\[enscribe\] (.*?) — /);
+    out.push({ line: line.trim(), file: (live ? live[1] : heading)?.replace(/(?::\d+){1,2}(?:-\d+(?::\d+)?)?$/, '') });
+  }
+  return out;
+}
+const aboutFile = (seen, file) => seen === file || Boolean(seen?.endsWith(`/${file}`));
 
 /** A book's page's rails and arrows, each as written with its addresses taken out (each surface writes its own). */
 const bookNavsOf = (doc) => [...doc.querySelectorAll('nav.enscribe-toc, nav.enscribe-onthispage, nav.enscribe-chapter-nav, nav.enscribe-chapter-arrows')]
@@ -375,6 +420,8 @@ async function surfaces(site) {
     Object.assign(out['built index.html'], { bookNavs: bookNavsOf(doc), bookTab: doc.title });   // the chapter's page, read here
   }
   Object.assign(out['built index.html'], {
+    // The home page's record, the messages it carries (delivery-modes.md, channel 3), its `<` as the payload writes it.
+    recap: (builtHome.querySelector('script[data-enscribe-diagnostics]')?.textContent ?? '').replace(/\\u003c/g, '<'),
     words: xrefWordsOf(builtHome, worded),
     names: nameLinks(builtHome, names, (href) => builtFileOf(href).file),
     // The file each menu entry leads to, by its words.
@@ -534,6 +581,32 @@ const ASPECTS = [
       for (const { name, chapters } of site.copies ?? []) {
         const shown = got.copy.chapters[name] ?? [];
         if (JSON.stringify(shown) !== JSON.stringify(chapters)) faults.push(`the copy of ${name} names its chapters ${JSON.stringify(shown)}, not ${JSON.stringify(chapters)}`);
+      }
+      return faults;
+    },
+  },
+  {
+    name: 'what the site says of itself',
+    check(site, got) {
+      if (!site.siteSays && !site.pageSays) return [];
+      const faults = [];
+      // What the home page says of itself, its built page's record holds too.
+      for (const { sentence } of site.pageSays ?? []) {
+        if (!got['built index.html'].recap.includes(sentence)) faults.push(`the built home page's record does not hold: ${sentence}`);
+      }
+      // The built site and the live site each say every sentence once: what the site says with its kind, of the site's
+      // main file; what a page says, of the page's file. Neither says it in the words of before.
+      for (const [surface, { said }] of Object.entries(got)) {
+        if (said === null || !(surface.startsWith('built') || surface === 'live')) continue;
+        for (const { sentence, kind, file } of [...(site.siteSays ?? []), ...(site.pageSays ?? [])]) {
+          const saying = linesSaying(said, sentence);
+          if (saying.length !== 1) faults.push(`${surface} says ${saying.length} times, not once: ${sentence}\n${said}`);
+          else if (kind && !withKind(saying[0].line, kind)) faults.push(`${surface} says it with another kind than ${kind}: ${saying[0].line}`);
+          else if (!aboutFile(saying[0].file, file)) faults.push(`${surface} says it of ${saying[0].file}, not of ${file}: ${saying[0].line}`);
+        }
+        for (const old of ['enscribe website:', 'website:build', 'failed to load', 'its address ships the failed-page view', '(site-registry:duplicate-anchor)', 'site-registry: duplicate']) {
+          if (said.includes(old)) faults.push(`${surface} still says "${old}"`);
+        }
       }
       return faults;
     },

@@ -2,8 +2,8 @@
  *
  * Tighter spacing and smaller type for dense reading, reviewing, and drafting —
  * more content per screen. Overrides ONLY `--enscribe-*` custom properties (no
- * structural rules). Cascade it AFTER default.css; the interpreter's
- * `theme: 'compact'` option injects it for you.
+ * structural rules). Cascade it AFTER default.css; `<config theme=compact>`
+ * or the run's `--theme=compact` injects it for you.
  */
 :root {
   /* Smaller type. */

@@ -36,10 +36,10 @@ const wordsOf = (tree) => JSON.stringify(tree).match(/"Str","c":"[^"]*"/g)?.map(
 const CASES = [];
 const test = (name, fn) => CASES.push([name, fn]);
 
-test('lift writes a caption that opens the body, and fits an attribute, as caption=, and it reads back to the same page', () => {
+test('lift writes a caption that opens the body first in it, as <caption | …>, not as the retired caption= (reply 40-128), and it reads back to the same page', () => {
   const written = lift(CHILD);
-  assert.match(written, /caption="Yields from a file"/, written);
-  assert.doesNotMatch(written, /<caption/, written);
+  assert.match(written, /<table #tab:a csv>\n<caption \| Yields from a file>\nA,B/, written);
+  assert.doesNotMatch(written, /caption=/, written);
   assert.equal(page(written), page(CHILD));
 });
 

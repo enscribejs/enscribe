@@ -749,14 +749,15 @@ function inBody(node, part) {
   return !(node.setAside?.length);
 }
 /**
- * The child a body opens with, written back where the reading took it from (its long form), or ''. A child the reading
- * set aside, because an attribute gave one already (recursive-content-spec.md, "One of each"), opened the body too: it
- * is written back there, so that the document keeps what its author wrote, and reads back to the same page.
+ * The child a body opens with, written back where the reading took it from, as any tag is written (serializeTag: a
+ * caption of one line in its short form, `<caption | …>`), or ''. A child the reading set aside, because an attribute
+ * gave one already (recursive-content-spec.md, "One of each"), opened the body too: it is written back there, so that
+ * the document keeps what its author wrote, and reads back to the same page.
  */
 function bodyChildSource(node, inside) {
   // A child set aside is written as its author wrote it (`writtenAs`): the gate does not read a child no page shows.
   const children = [...(node.setAside ?? []), ...inside];
-  return children.map((child) => child.writtenAs ?? `<${child.tagname}>\n${serializeBlocks(child.content, PROSE)}\n</${child.tagname}>`).join('\n');
+  return children.map((child) => child.writtenAs ?? serializeTag(child, true)).join('\n');
 }
 
 const flag = (name, on) => ` ${flagSource(name, on)}`;

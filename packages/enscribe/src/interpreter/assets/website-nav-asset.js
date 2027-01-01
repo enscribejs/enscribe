@@ -105,22 +105,18 @@ export function injectWebsiteNavStyles(doc) {
   d.head.appendChild(style);
 }
 
-// One top-bar item: a page → a link; a <nav-group> → a NATIVE <details> disclosure dropdown (the panel
-// lists the group's child pages — the first cut is shallow, one level). <details>/<summary> OPEN on summary
+// One top-bar item: a page → a link; a <nav-group> → a NATIVE <details> disclosure dropdown, whose panel lists the
+// group's entries as the sidebar shows them (dropdownRows; #1108). <details>/<summary> OPEN on summary
 // click with no script (the CSS reveals the panel on `[open]`), so opening works identically on a static
 // page and in the live shell; the dropdown's small script (bindWebsiteDropdowns below: the hover, the outside
 // click and Escape) ships to both. data-less; the active mover keys on href. `write`: where a page's link leads, as the
 // surface writes it (siteLinks, `write`).
 function topItemHtml(entry, write) {
   if (entry.kind === 'group') {
-    const items = (entry.children || [])
-      .filter((c) => c.kind === 'page')
-      .map((c) => `<a class="enscribe-site-dropdown-item" href="${esc(write({ slug: c.slug }))}">${esc(menuName(c))}</a>`)
-      .join('');
     return (
       `<details class="enscribe-site-dropdown">` +
       `<summary class="enscribe-site-dropdown-toggle">${esc(menuName(entry))}</summary>` +
-      `<div class="enscribe-site-dropdown-panel">${items}</div></details>`
+      `<div class="enscribe-site-dropdown-panel">${dropdownRows(navToListEntries(entry.children), write)}</div></details>`
     );
   }
   return `<a class="enscribe-site-nav-link" href="${esc(write({ slug: entry.slug }))}">${esc(menuName(entry))}</a>`;
@@ -170,6 +166,19 @@ function navToListEntries(entries) {
       ? { id: null, clean: e.title, children: navToListEntries(e.children) }
       : { id: e.slug, clean: menuName(e), children: navToListEntries(e.children) },
   );
+}
+
+/** A group's list in the bar (master-document.md, "A group inside a group"; #1108): its entries as the sidebar shows
+ *  them, from the one reading of the menu's tree (navToListEntries), in their order and with their words. A page is a
+ *  link; a group inside it is a heading, its name, over its own entries, one step in for each level (website-nav.css),
+ *  named for a screen reader as a group. */
+function dropdownRows(entries, write) {
+  return entries.map((e) => {
+    if (e.id != null) return `<a class="enscribe-site-dropdown-item" href="${esc(write({ slug: e.id }))}">${esc(e.clean)}</a>`;
+    const named = e.clean ? ` aria-label="${esc(e.clean)}"` : '';
+    return `<div class="enscribe-site-dropdown-group" role="group"${named}>`
+      + `<span class="enscribe-site-dropdown-heading">${esc(e.clean)}</span>${dropdownRows(e.children, write)}</div>`;
+  }).join('');
 }
 
 /** The left sidebar: the FULL nav tree via the #226 buildList (a page → a link to it, written as the bar's are

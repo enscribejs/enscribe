@@ -91,6 +91,15 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 }
 .enscribe-site-dropdown-item:hover { background: var(--enscribe-bg-subtle); color: var(--enscribe-text-primary); }
 .enscribe-site-dropdown-item[aria-current="page"] { color: var(--enscribe-text-primary); font-weight: 600; }
+/* A group inside a group (master-document.md, "A group inside a group"; #1108): its name is a heading over its
+   entries, smaller and quieter than a link, as a heading in a list of Quarto's bar is. Its entries stand one step in
+   for each level: the group's margin adds up through the groups that hold it, and its heading stands back by one step,
+   at the level of the group's neighbours. */
+.enscribe-site-dropdown-group { margin-left: 0.75rem; }
+.enscribe-site-dropdown-heading {
+  display: block; margin-left: -0.75rem; padding: 0.45rem 0.9rem 0.2rem;
+  font-size: 0.8rem; font-weight: 600; color: var(--enscribe-text-muted); overflow-wrap: break-word;
+}
 /* The layout: nav bar + content. The PAGE owns its own layout (an article's config-toc, a book's
    3-col) from default.css + website-shell.css — the SAME .content model the static website shell uses.
    The shell imposes no on-this-page rail and no content-column grid. An opted-in config-sidebar sits

@@ -155,6 +155,11 @@ export function run() {
     ['a fenced code block shows the opening', '```enscribe\n<minipage>\n```\n'],
     ['a code tag shows the opening', '<code language=html>\n<minipage>\n</code>\n'],
     ['a code sign shows the opening', '<``` html |\n<minipage>\n```>\n'],
+    // Code begun at the start of a block holds a line that begins with the box's closing tag, in every spelling (#984).
+    ['a fenced code block shows the closing tag', '```\n</minipage>\n```\n'],
+    ['a code tag shows the closing tag', '<code>\n</minipage>\n</code>\n'],
+    ['a code sign shows the closing tag', '<```\n</minipage>\n```>\n'],
+    ['a code tag with a bar shows the closing tag', '<code |\n</minipage>\n>\n'],
   ];
   for (const [label, code] of codeCases) {
     check(label, () => {
@@ -308,6 +313,19 @@ export function run() {
     assert.ok(elements(r.tree).some(({ node }) => /^h[1-6]$/.test(node.tagName) && textOf(node).includes('A heading')), 'the heading after the note is a heading');
     assert.ok(holding(r.tree, 'Last.'), 'the paragraph after the heading is a paragraph');
   });
+  // A paragraph is read after its lines: a tag still open in it is cut by the box's closing line, as by the end of a
+  // quotation, and the words after that line are read after the box; none is lost (shorthand-syntax.md, "A container
+  // ends first").
+  for (const [label, opener] of [['a code tag', '<code |'], ['a bold', '<b |']]) {
+    check(`${label} open in a paragraph is cut by the box's closing line, and the words after it are read after the box`, () => {
+      const r = read(`<minipage #mp:outer>\nBox.\n\nText ${opener} a\n</minipage>\nb> more.\n\nAfter.\n`);
+      const outer = box(r.tree, 'mp:outer');
+      assert.ok(r.messages.some((m) => String(m.reason).startsWith(`${opener} — tag has no closing`)), `${label}: flagged as left open`);
+      const more = holding(r.tree, 'more.');
+      assert.ok(!isInside(more, outer), `${label}: the words after the closing line are on the page, after the box`);
+      assert.ok(!isInside(holding(r.tree, 'After.'), outer), `${label}: the words after the box are outside it`);
+    });
+  }
   check('words after an inner closing tag that open another of the name are counted (#811)', () => {
     const r = read('<aside #box:outer>\n<aside #box:a>\nA.\n</aside><aside #box:b>\nB.\n</aside>\nOuter.\n</aside>\n\nAfter.\n');
     clean(r, '#811');

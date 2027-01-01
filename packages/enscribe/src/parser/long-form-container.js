@@ -38,6 +38,17 @@ function containersOf(parser) {
 }
 
 /**
+ * Does a box end at this line, at its closing line? Its continuation said so when the document read the line's containers,
+ * before the flow reads the line: a paragraph held open by a tag (held-paragraph.js, `endsHere`) ends there, as it ends
+ * where a quotation or a list item ends (shorthand-syntax.md, "A container ends first").
+ * @param {any} parser
+ * @param {number} line
+ */
+export function boxEndsAt(parser, line) {
+  return containersOf(parser).some((box) => box.closedAt !== null && box.closedAt.line === line)
+}
+
+/**
  * The list items written with a marker (`<li>`, `<->`, `<*>`; syntax.js, makeItemContainer) open in this reading, in the
  * order they opened: each `{ at, end }`, `end` set when it ends. An item's words are an `<li>`'s.
  */
@@ -51,8 +62,10 @@ const documentOf = (parser) => parser._enscribeDocument
 /**
  * What stands open in the box's flow, read now: whether it is inside code, and the names of the tags open in it that
  * the finder reads (shorthand-syntax.md, "A long form whose closer starts a later line"). Code is a fence or an HTML
- * block it has begun (#984), or a tag whose words are kept as written, past its opener: nothing inside them is a tag,
- * so the line is theirs. A tag the finder reads, past its opener (a tag opened after a closing tag on its line, #811),
+ * block it has begun (#984), or a tag whose words are kept as written, past its opener (a long form, a sign, Markdown's
+ * `$$`, a tag over lines at the start of a block: `_enscribeKept`, syntax.js): nothing inside them is a tag, so the
+ * line is theirs. A code span or a kept tag in a paragraph is read with the paragraph's words, later: the box's closing
+ * line ends the paragraph first (held-paragraph.js, `endsHere`). A tag the finder reads, past its opener (a tag opened after a closing tag on its line, #811),
  * takes a closing line of its own name, as an inner box does: the innermost open long form of a name takes its closing
  * line. Read from the child flow's events. A flow that asks whether a line ends its paragraph tries an HTML block or a
  * table on that line and waits for the next line to decide; what it tries stands after the open paragraph, and is a
@@ -82,7 +95,7 @@ function flowOpen(document) {
     }
     const paragraph = open.findIndex((entry) => entry.token.type === 'content')
     const before = paragraph === -1 ? open : open.slice(0, paragraph)
-    const code = before.some(({ token: t, opened }) => t.type === 'codeFenced' || t.type === 'htmlFlow' || (t.type === 'enscribeLongFormTag' && opened && t._enscribeKept))
+    const code = before.some(({ token: t, opened }) => t.type === 'codeFenced' || t.type === 'htmlFlow' || (t.type === 'enscribeLongFormTag' && opened && t._enscribeKept) || (t.type === 'enscribeTag' && t._enscribeKept && t._enscribeContent))
     const names = before.filter(({ token: t, opened }) => t.type === 'enscribeLongFormTag' && opened && !t._enscribeKept).map(({ token: t }) => t._enscribeName)
     // Markdown's indented code goes on only at a line indented four columns: the line's indentation decides.
     const indentedCode = before.some(({ token: t }) => t.type === 'codeIndented')
@@ -90,7 +103,7 @@ function flowOpen(document) {
   }
   return { code: false, indentedCode: false, names: [], atBlock: true }
 }
-const WATCHED = new Set(['codeFenced', 'codeIndented', 'htmlFlow', 'content', 'enscribeLongFormTag'])
+const WATCHED = new Set(['codeFenced', 'codeIndented', 'htmlFlow', 'content', 'enscribeLongFormTag', 'enscribeTag'])
 
 // ── The place being read ──────────────────────────────────────────────────────────────────────
 

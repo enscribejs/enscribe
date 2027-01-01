@@ -700,6 +700,10 @@ function tagContent(effects, { close, eof, closer, context, start, block }) {
 //     asks whether a tag is open (held-paragraph.js); an attribute section is not content.
 //   _enscribeUnclosed — the input ended before the closer. from-markdown.js makes the error
 //     without the grammar, and keeps the content for the always-render recovery.
+//   _enscribeKept — the tag's words are kept as written (code, mathematics, data: `keepsWordsAsWritten`), so nothing
+//     in them is a tag: a box's closing line inside such a tag, open at the start of a block, is its words
+//     (long-form-container.js, `flowOpen`; #984). Set on a sign, on Markdown's `$$`, on a tag over lines at the start of
+//     a block, and on a long form.
 
 /**
  * @param {import('micromark-util-types').TokenizeContext} context
@@ -762,6 +766,7 @@ function makeSigilTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       // A sigil whose tag sits in a line of text is never a whole-line block (#483).
       if (multiLine && inlineTags.has(sigilTagname(sigilChar, sigilCount))) return nok(code)
       contentBegins(self, tagToken)
+      tagToken._enscribeKept = keepsWordsAsWritten(sigilTagname(sigilChar, sigilCount) ?? '')
       // A heading sign's body is prose, read by the named-tag content rule up to the sign's own
       // closer (#796); a math or code sign's body is opaque, read to its closer (`body`).
       if (sigilChar === HASH) {
@@ -895,6 +900,7 @@ function tokenizeDisplayDollars(effects, ok, nok) {
     tagToken = effects.enter('enscribeTag')
     tagToken._enscribeDollars = true
     tagToken._enscribeEndsAtBlankLine = true
+    tagToken._enscribeKept = keepsWordsAsWritten(sigilTagname(DOLLAR, 2) ?? '')
     effects.enter('enscribeTagRaw')
     effects.consume(code)
     return second
@@ -1004,6 +1010,7 @@ function makeNamedTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       // A tag that sits in a line of text is never a whole-line block (#483). The name is compared as
       // written: the vocabulary's names are lowercase, and the interpreter knows `<B>` as no tag.
       if (multiLine && inlineTags.has(String.fromCharCode(...nameCodes))) return nok(code)
+      if (multiLine) tagToken._enscribeKept = keepsWordsAsWritten(String.fromCharCode(...nameCodes))
       return attrSection(code)
     }
 

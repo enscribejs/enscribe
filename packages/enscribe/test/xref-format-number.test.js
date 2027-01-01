@@ -120,7 +120,7 @@ function everyKindPrintsItsNumberAlone() {
       { counter: 'section', id: 'sec:app', word: 'section', num: 'A.1' },
     ];
     const { html, messages } = render([
-      '<meta type=book title="A book">', '</meta>', '',
+      '<meta type=book>\n<title | A book>', '</meta>', '',
       '<config +number-sections />', '',
       '<chapter #chapter:one | First>', '',
       'Text.<note | The first note.>', '',
@@ -142,7 +142,7 @@ function everyKindPrintsItsNumberAlone() {
   {
     // A part: whatever number it takes (#560), format=number prints that number without the word.
     const { html } = render([
-      '<meta type=book title="A book">', '</meta>', '',
+      '<meta type=book>\n<title | A book>', '</meta>', '',
       '<config +number-sections />', '',
       '<part #part:one | Part One>', '',
       '<chapter #chapter:one | First>', '',

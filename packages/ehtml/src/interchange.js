@@ -1628,34 +1628,6 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "publication-date",
-          "from": "publication-date",
-          "frame": "meta",
-          "example": "<publication-date | 2024-03-15>",
-          "disposition": "maps",
-          "to": "pub-date",
-          "back": "date",
-          "round-trip": "degrades",
-          "note": "JATS splits a date into `<day>`, `<month>` and `<year>`.",
-          "selectors": {
-            "from": {
-              "name": "publication-date",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "pub-date",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "date",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "doi",
           "from": "doi",
           "frame": "meta",
@@ -1693,35 +1665,6 @@ export const INTERCHANGE = deepFreeze({
           "back": "keywords",
           "round-trip": "maps",
           "note": "JATS writes each keyword in a `<kwd>` of its own.",
-          "selectors": {
-            "from": {
-              "name": "keywords",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "kwd-group",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "keywords",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "keywords-kwarg",
-          "from": "keywords",
-          "variant": "written as a `keywords=` kwarg on `<meta>`",
-          "frame": "whole",
-          "example": "<meta type=article keywords=\"elephants, conservation\">\n<title | Probe>\n</meta>\n\nAlpha bravo.\n",
-          "disposition": "maps",
-          "to": "kwd-group",
-          "back": "keywords",
-          "round-trip": "maps",
-          "note": "As for `<keywords>`.",
           "selectors": {
             "from": {
               "name": "keywords",
@@ -12020,25 +11963,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "date-beside-publication-date",
-          "from": "date",
-          "variant": "beside a `<publication-date>`",
-          "frame": "meta",
-          "example": "<date | 2024-03-15>\n<publication-date | 2024-04-01>",
-          "disposition": "none",
-          "message": "A date beside a publication date is not written: Pandoc's metadata holds one date, and the publication date is the document's.",
-          "limit": "format",
-          "round-trip": "none",
-          "selectors": {
-            "from": {
-              "name": "date",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "date-type",
           "from": "date[type]",
           "frame": "meta",
@@ -12123,81 +12047,6 @@ export const INTERCHANGE = deepFreeze({
                   "op": "present",
                 },
               ],
-            },
-            "to": {
-              "name": "Meta",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "key",
-                  "op": "=",
-                  "value": "date",
-                },
-              ],
-            },
-            "back": {
-              "name": "date",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "publication-date-format",
-          "from": "publication-date[format]",
-          "frame": "meta",
-          "example": "<publication-date format=long | 2024-03-15>",
-          "disposition": "degrades",
-          "to": "Meta[key=date]",
-          "message": "A date's display format is not written.",
-          "limit": "format",
-          "back": "date",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "publication-date",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "format",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Meta",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "key",
-                  "op": "=",
-                  "value": "date",
-                },
-              ],
-            },
-            "back": {
-              "name": "date",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "publication-date",
-          "from": "publication-date",
-          "frame": "meta",
-          "example": "<publication-date | 2024-03-15>",
-          "disposition": "maps",
-          "to": "Meta[key=date]",
-          "back": "date",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "publication-date",
-              "classes": [],
-              "attrs": [],
             },
             "to": {
               "name": "Meta",
@@ -25028,24 +24877,6 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "date-beside-publication-date",
-          "from": "date",
-          "variant": "beside a `<publication-date>`",
-          "frame": "meta",
-          "example": "<date | 2024-03-15>\n<publication-date | 2024-04-01>",
-          "disposition": "none",
-          "message": "A date beside a publication date is not written: Pandoc's metadata holds one date, and the publication date is the document's.",
-          "limit": "format",
-          "round-trip": "none",
-          "selectors": {
-            "from": {
-              "name": "date",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "date-type",
           "from": "date[type]",
           "frame": "meta",
@@ -25128,79 +24959,6 @@ export const INTERCHANGE = deepFreeze({
                   "op": "present",
                 },
               ],
-            },
-            "to": {
-              "name": "Meta",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "key",
-                  "op": "=",
-                  "value": "date",
-                },
-              ],
-            },
-            "back": {
-              "name": "date",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "publication-date-format",
-          "from": "publication-date[format]",
-          "frame": "meta",
-          "example": "<publication-date format=long | 2024-03-15>",
-          "disposition": "degrades",
-          "to": "Meta[key=date]",
-          "message": "A date's display format is not written.",
-          "limit": "format",
-          "back": "date",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "publication-date",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "format",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Meta",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "key",
-                  "op": "=",
-                  "value": "date",
-                },
-              ],
-            },
-            "back": {
-              "name": "date",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "publication-date",
-          "from": "publication-date",
-          "frame": "meta",
-          "example": "<publication-date | 2024-03-15>",
-          "disposition": "maps",
-          "to": "Meta[key=date]",
-          "back": "date",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "publication-date",
-              "classes": [],
-              "attrs": [],
             },
             "to": {
               "name": "Meta",
@@ -35551,25 +35309,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "date-beside-publication-date",
-          "from": "date",
-          "variant": "beside a `<publication-date>`",
-          "frame": "meta",
-          "example": "<date | 2024-03-15>\n<publication-date | 2024-04-01>",
-          "disposition": "none",
-          "message": "A date beside a publication date is not written: Pandoc's metadata holds one date, and the publication date is the document's.",
-          "limit": "format",
-          "round-trip": "none",
-          "selectors": {
-            "from": {
-              "name": "date",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "date-type",
           "from": "date[type]",
           "frame": "meta",
@@ -35654,81 +35393,6 @@ export const INTERCHANGE = deepFreeze({
                   "op": "present",
                 },
               ],
-            },
-            "to": {
-              "name": "Meta",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "key",
-                  "op": "=",
-                  "value": "date",
-                },
-              ],
-            },
-            "back": {
-              "name": "date",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "publication-date-format",
-          "from": "publication-date[format]",
-          "frame": "meta",
-          "example": "<publication-date format=long | 2024-03-15>",
-          "disposition": "degrades",
-          "to": "Meta[key=date]",
-          "message": "A date's display format is not written.",
-          "limit": "format",
-          "back": "date",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "publication-date",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "format",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Meta",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "key",
-                  "op": "=",
-                  "value": "date",
-                },
-              ],
-            },
-            "back": {
-              "name": "date",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "publication-date",
-          "from": "publication-date",
-          "frame": "meta",
-          "example": "<publication-date | 2024-03-15>",
-          "disposition": "maps",
-          "to": "Meta[key=date]",
-          "back": "date",
-          "round-trip": "degrades",
-          "selectors": {
-            "from": {
-              "name": "publication-date",
-              "classes": [],
-              "attrs": [],
             },
             "to": {
               "name": "Meta",

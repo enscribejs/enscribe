@@ -141,7 +141,7 @@ test('a website\'s book: its list of references is a page of the book, and a lin
 });
 
 // A book: the same link lands on the same place built as one page and cut into pages (reply 16, condition 4).
-const BOOK = '<meta type=book title=B />\n\n<chapter | One>\n\nSee <a href=#fig:map | the map>, <a href=#row-two | the second row> and <a href=#nowhere | nowhere>.\n\nA note.<note | One\'s note.>\n\n' +
+const BOOK = '<meta type=book>\n<title | B>\n</meta>\n\n<chapter | One>\n\nSee <a href=#fig:map | the map>, <a href=#row-two | the second row> and <a href=#nowhere | nowhere>.\n\nA note.<note | One\'s note.>\n\n' +
   '<chapter | Two>\n\n<figure #fig:map src=x.png | A map.>\n\n| What | Today |\n|---|---|\n| <a #row-two />Two | Works. |\n\nA note.<note | Two\'s note.>\n';
 
 test('a book built as one page: every link to a place in another chapter stays on the page, where the place is', () => {

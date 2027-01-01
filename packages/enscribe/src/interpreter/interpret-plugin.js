@@ -41,7 +41,7 @@ import {
 import { xrefMarkerHandler, xrefErrorHandler } from './handlers/xref.js';
 import { citeMarkerHandler, citeErrorHandler, bibliographyHandler, libraryErrorHandler } from './handlers/cite.js';
 import { assetErrorHandler } from './handlers/asset.js';
-import { includeErrorHandler, masterSrcErrorHandler, placementPlaceholderHandler, strictChildOverrideHandler, shownAsTypedHandler } from './handlers/include.js';
+import { includeErrorHandler, masterSrcErrorHandler, placementPlaceholderHandler, shownAsTypedHandler } from './handlers/include.js';
 import { convertChildren } from './lib/ast-helpers.js';
 // resolveVocabKey is no longer needed at runtime: the normalize-to-canonical
 // gate (interpreter/plugins/normalize-to-canonical.js) rewrites
@@ -77,7 +77,6 @@ const INTERNAL_REGISTRY = new Map([
   ['__master-src-error', masterSrcErrorHandler], // #413 S1: missing structural child (<chapter/section/… src>)
   ['__placement-placeholder', placementPlaceholderHandler], // #413 S3: a produces-nothing placement marker
   ['__shown-as-typed', shownAsTypedHandler], // a tag with no meaning where it stands, as typed (a <config> in a part's own file)
-  ['__strict-child-override', strictChildOverrideHandler], // #460: a child that tried to override the master's document-wide strict-mode
 ]);
 
 // Wrap the build-time-generated VOCABULARY object as a Map at module load,

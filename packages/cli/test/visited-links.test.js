@@ -29,7 +29,7 @@ import { browserToUse, openBrowser } from './delivery-browser.mjs';
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'enscribe.js');
 const WIDTH = 1400, HEIGHT = 700;
 
-const page = (title) => `<meta title="${title}" />\n\nThe page called ${title}. ${'Some words of the page. '.repeat(30)}\n`;
+const page = (title) => `<meta>\n<title | ${title}>\n</meta>\n\nThe page called ${title}. ${'Some words of the page. '.repeat(30)}\n`;
 const NAV = '<nav>\n<item src="home" +homepage | Home>\n<item src="design" | Design>\n<item src="theming" | Theming>\n'
   + '<item src="guide" | Guide>\n<nav-group title="Reference">\n<item src="aside" | Aside>\n<item src="figure" | Figure>\n'
   + '</nav-group>\n</nav>\n';
@@ -67,7 +67,7 @@ export async function run_tests() {
       const site = join(dir, name);
       mkdirSync(site);
       for (const stem of ['home', 'design', 'theming', 'aside', 'figure']) writeFileSync(join(site, `${stem}.emd`), page(stem), 'utf8');
-      writeFileSync(join(site, 'guide.emd'), '<meta title="guide" />\n\nSee <a design | the design page>, in the text.\n', 'utf8');
+      writeFileSync(join(site, 'guide.emd'), '<meta>\n<title | guide>\n</meta>\n\nSee <a design | the design page>, in the text.\n', 'utf8');
       writeFileSync(join(site, 'site.emd'), `<meta type=website>\n<title | A site>\n</meta>\n\n${config}${NAV}`, 'utf8');
       build(site);
     }

@@ -109,10 +109,10 @@ export async function run_tests() {
       writeFileSync(join(dir, `${stem}.emd`), article, 'utf8');
       build(dir, [`${stem}.emd`, '-o', `${stem}.html`]);
       build(dir, [`${stem}.emd`, '--live', '-o', `${stem}-live`]);
-      writeFileSync(join(site, `${stem}.emd`), `<meta title="${name}" />\n\n${config ? `<config ${config} />\n\n` : ''}${body(config.includes('note-position'))}`, 'utf8');
+      writeFileSync(join(site, `${stem}.emd`), `<meta>\n<title | ${name}>\n</meta>\n\n${config ? `<config ${config} />\n\n` : ''}${body(config.includes('note-position'))}`, 'utf8');
       pages[name] = stem;
     }
-    writeFileSync(join(site, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
+    writeFileSync(join(site, 'home.emd'), '<meta>\n<title | home>\n</meta>\n\nThe home page.\n', 'utf8');
     writeFileSync(join(site, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n'
       + Object.values(pages).map((stem) => `<item src="${stem}" | ${stem}>`).join('\n') + '\n</nav>\n', 'utf8');
     build(site, ['site.emd', '-o', 'out']);

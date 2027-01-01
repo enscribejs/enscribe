@@ -117,7 +117,7 @@ export async function run_tests() {
       const k = KINDS[name], stem = k.file.replace(/\.emd$/, ''), site = join(dir, `site-${stem}`);
       mkdirSync(site);
       writeFileSync(join(site, k.file), k.source, 'utf8');
-      writeFileSync(join(site, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
+      writeFileSync(join(site, 'home.emd'), '<meta>\n<title | home>\n</meta>\n\nThe home page.\n', 'utf8');
       writeFileSync(join(site, 'site.emd'), siteSource(stem), 'utf8');
       for (const args of [['-o', 'out'], ['--live', '-o', 'live']]) {
         const r = spawnSync(process.execPath, [CLI, 'build', 'site.emd', ...args], { cwd: site, encoding: 'utf8' });

@@ -96,7 +96,8 @@ import { VOCABULARY } from '@enscribejs/ehtml';
 import { listKindWords, isListKindWord } from '../../core/list-kind.js';
 import { placeIn } from '../../core/content-places.js';
 import { aOrAn } from '../../core/a-or-an.js';
-import { notePlaceInOneForm } from '../lib/note-place.js';
+import { checkNotePlace } from '../lib/note-place.js';
+import { retiredSpellingsInOneForm, hasRetiredName } from '../lib/retired-spellings.js';
 
 // F1/F14: "is this node a <config>?" derives from the vocab `category`, not a hand-coded
 // tagname check — the one place category is read is lib/vocab-categories.js. Parity today:
@@ -370,8 +371,12 @@ if (_tableHandler !== 'table') {
  */
 function fencedCodeToCodeBlockTag(node, file, run) {
   const tag = makeOpaqueTag('code-block', textOfLines(node.value ?? ''), { contentHandler: getContentHandler('code-block') });
+  const made = standingWhere(node, Object.assign(tag, fenceOpener(node, file, run)));
+  // Its first line is read as the sign's opener, so its settings and words are written in their one form as the sign's
+  // are (a retired language word, `emd`; settingsInOneForm), where the fence stands.
+  settingsInOneForm(made, file);
   // The gate runs one rule a node: a fence's caption or title is said here, as a code block's is (flagCodeBlockCaption).
-  return flagCodeBlockCaption(standingWhere(node, Object.assign(tag, fenceOpener(node, file, run))), file);
+  return flagCodeBlockCaption(made, file);
 }
 
 /** The attributes a fence's first line is read with, by the reader of the sign's opener. */
@@ -1566,18 +1571,6 @@ const NORMALIZATIONS = [
     predicate: (node) => isEnscribeTag(node) && CONFIGURATION_TAGS.has(node.tagname),
     normalize: (node, file) => liftConfigKwargs(node, file),
   },
-  // A list of references' older spelling of what it holds (interpreter.md §3.12, "What a list holds"; reply 39-100):
-  // `type=full` is `references-from=library`, and `type=cited-only` the default, so the source a writer gives back says
-  // the setting by its one name ("Accept standard spellings").
-  {
-    predicate: (node) => isEnscribeTag(node, 'bibliography') && node.kwargs?.type != null && node.kwargs['references-from'] == null,
-    normalize: (node) => {
-      const { type, ...kwargs } = node.kwargs;
-      node.kwargs = String(type) === 'full' ? { ...kwargs, 'references-from': 'library' } : String(type) === 'cited-only' ? kwargs : node.kwargs;
-      return node;
-    },
-  },
-
   // ─── Group A2.5: frameable element kwarg → child-tag lift ─────────────
   //
   // Phase 3 slice 3c (2026-05-28). Implements caption-as-content
@@ -2169,6 +2162,7 @@ function needsGateVisit(node) {
     || (isEnscribeTag(node) && ((node.positional?.length ?? 0) > 0 || Object.keys(node.booleans ?? {}).length > 0
       || Object.keys(node.kwargs ?? {}).length > 0 || node.writtenTwice !== undefined))
     || (isAuthoredTag(node) && hasLineBreakInValue(node))
+    || (isEnscribeTag(node) && hasRetiredName(canonicalTagname(node.tagname)))
     || isNormalizable(node);
 }
 
@@ -2188,33 +2182,15 @@ function asLeftOpen(node) {
 }
 
 /**
- * A cross-reference's target in one form (cause 6 of review 4): `@id`, the reference sign (xref.md, `target`). `target=id`
- * is its old form, read as it. Both written, naming two places: the author asked for two, and a reference goes to one;
- * the `@id` is followed, as it always was, and the run says so.
- * @param {object} node - an `xref` tag
- * @param {(words: string, node: object, origin: string) => void} say
- */
-function xrefTargetInOneForm(node, say) {
-  const target = node.kwargs?.target;
-  if (target === undefined) return;
-  const at = node.atRefs?.[0];
-  if (at !== undefined && at !== target) {
-    say(`\`<xref @${at} target=${target}>\`: two places are given; the reference goes to \`@${at}\`, and \`target=${target}\` is not used.`,
-      node, 'normalize-to-canonical:xref-two-targets');
-  }
-  if (at === undefined) node.atRefs = [String(target)];
-  delete node.kwargs.target;
-}
-
-/**
  * The settings a tag reads in more than one form, written in their one form, so a step after the gate reads one (cause 6
- * of review 4): a note's place (lib/note-place.js) and a cross-reference's target. By the name the gate gives the tag.
+ * of review 4): every retired spelling, by the vocabulary's one field (lib/retired-spellings.js), then a note's place,
+ * whose word is checked (lib/note-place.js). By the name the gate gives the tag.
  */
 function settingsInOneForm(node, file) {
   const say = (words, at, origin) => file?.message?.(words, at, origin);
   const tag = canonicalTagname(node.tagname);
-  if (tag === 'note') notePlaceInOneForm(node, say);
-  else if (tag === 'xref') xrefTargetInOneForm(node, say);
+  retiredSpellingsInOneForm(node, tag, say);
+  if (tag === 'note') checkNotePlace(node, say);
 }
 
 /**

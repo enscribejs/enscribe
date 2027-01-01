@@ -1,4 +1,6 @@
-<meta type=book title="Routing Invariant — Front-Xref Book" />
+<meta type=book>
+<title | Routing Invariant — Front-Xref Book>
+</meta>
 
 This preamble is loose book content, before the first chapter — it lives in the
 book's FRONT region and renders on the cover (index.html).

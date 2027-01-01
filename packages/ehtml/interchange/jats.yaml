@@ -650,15 +650,6 @@ export:
     back: date[type=submission]
     round-trip: maps
     note: JATS writes a submission date as `<date date-type="received">` in `<history>`.
-  - id: publication-date
-    from: publication-date
-    frame: meta
-    example: <publication-date | 2024-03-15>
-    disposition: maps
-    to: pub-date
-    back: date
-    round-trip: degrades
-    note: JATS splits a date into `<day>`, `<month>` and `<year>`.
   - id: doi
     from: doi
     frame: meta
@@ -677,21 +668,6 @@ export:
     back: keywords
     round-trip: maps
     note: JATS writes each keyword in a `<kwd>` of its own.
-  - id: keywords-kwarg
-    from: keywords
-    variant: written as a `keywords=` kwarg on `<meta>`
-    frame: whole
-    example: |
-      <meta type=article keywords="elephants, conservation">
-      <title | Probe>
-      </meta>
-
-      Alpha bravo.
-    disposition: maps
-    to: kwd-group
-    back: keywords
-    round-trip: maps
-    note: As for `<keywords>`.
   - id: lang
     from: lang
     frame: meta

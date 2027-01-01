@@ -33,14 +33,14 @@
                           "value": "Structured-author interface fixture",
                           "position": {
                             "start": {
-                              "line": 1,
-                              "column": 27,
-                              "offset": 26
+                              "line": 2,
+                              "column": 10,
+                              "offset": 29
                             },
                             "end": {
-                              "line": 1,
-                              "column": 62,
-                              "offset": 61
+                              "line": 2,
+                              "column": 45,
+                              "offset": 64
                             }
                           }
                         }
@@ -105,14 +105,14 @@
                           "value": "Jane Roe",
                           "position": {
                             "start": {
-                              "line": 4,
+                              "line": 5,
                               "column": 9,
-                              "offset": 178
+                              "offset": 180
                             },
                             "end": {
-                              "line": 4,
+                              "line": 5,
                               "column": 17,
-                              "offset": 186
+                              "offset": 188
                             }
                           }
                         }
@@ -128,14 +128,14 @@
                           "value": "0000-0000-0000-0000",
                           "position": {
                             "start": {
-                              "line": 5,
+                              "line": 6,
                               "column": 10,
-                              "offset": 197
+                              "offset": 199
                             },
                             "end": {
-                              "line": 5,
+                              "line": 6,
                               "column": 29,
-                              "offset": 216
+                              "offset": 218
                             }
                           }
                         }
@@ -151,14 +151,14 @@
                           "value": "University A",
                           "position": {
                             "start": {
-                              "line": 6,
+                              "line": 7,
                               "column": 16,
-                              "offset": 233
+                              "offset": 235
                             },
                             "end": {
-                              "line": 6,
+                              "line": 7,
                               "column": 28,
-                              "offset": 245
+                              "offset": 247
                             }
                           }
                         }
@@ -181,14 +181,14 @@
                           "value": "Charles Darwin",
                           "position": {
                             "start": {
-                              "line": 8,
+                              "line": 9,
                               "column": 21,
-                              "offset": 277
+                              "offset": 279
                             },
                             "end": {
-                              "line": 8,
+                              "line": 9,
                               "column": 35,
-                              "offset": 291
+                              "offset": 293
                             }
                           }
                         }
@@ -227,14 +227,14 @@
                           "value": "Body",
                           "position": {
                             "start": {
-                              "line": 11,
+                              "line": 12,
                               "column": 12,
-                              "offset": 313
+                              "offset": 315
                             },
                             "end": {
-                              "line": 11,
+                              "line": 12,
                               "column": 16,
-                              "offset": 317
+                              "offset": 319
                             }
                           }
                         }
@@ -264,14 +264,14 @@
                       "value": "This fixture proves the ",
                       "position": {
                         "start": {
-                          "line": 13,
+                          "line": 14,
                           "column": 1,
-                          "offset": 320
+                          "offset": 322
                         },
                         "end": {
-                          "line": 13,
+                          "line": 14,
                           "column": 25,
-                          "offset": 344
+                          "offset": 346
                         }
                       }
                     },
@@ -291,14 +291,14 @@
                       "value": " structured interface. The first two\n",
                       "position": {
                         "start": {
-                          "line": 13,
+                          "line": 14,
                           "column": 35,
-                          "offset": 354
+                          "offset": 356
                         },
                         "end": {
-                          "line": 14,
+                          "line": 15,
                           "column": 1,
-                          "offset": 391
+                          "offset": 393
                         }
                       }
                     },
@@ -318,14 +318,14 @@
                       "value": " elements carry the ",
                       "position": {
                         "start": {
-                          "line": 14,
+                          "line": 15,
                           "column": 11,
-                          "offset": 401
+                          "offset": 403
                         },
                         "end": {
-                          "line": 14,
+                          "line": 15,
                           "column": 31,
-                          "offset": 421
+                          "offset": 423
                         }
                       }
                     },
@@ -339,14 +339,14 @@
                           "value": "same",
                           "position": {
                             "start": {
-                              "line": 14,
+                              "line": 15,
                               "column": 32,
-                              "offset": 422
+                              "offset": 424
                             },
                             "end": {
-                              "line": 14,
+                              "line": 15,
                               "column": 36,
-                              "offset": 426
+                              "offset": 428
                             }
                           }
                         }
@@ -357,28 +357,28 @@
                       "value": " information in two surface forms:",
                       "position": {
                         "start": {
-                          "line": 14,
+                          "line": 15,
                           "column": 37,
-                          "offset": 427
+                          "offset": 429
                         },
                         "end": {
-                          "line": 14,
+                          "line": 15,
                           "column": 71,
-                          "offset": 461
+                          "offset": 463
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 13,
+                      "line": 14,
                       "column": 1,
-                      "offset": 320
+                      "offset": 322
                     },
                     "end": {
-                      "line": 14,
+                      "line": 15,
                       "column": 71,
-                      "offset": 461
+                      "offset": 463
                     }
                   }
                 },
@@ -401,14 +401,14 @@
                           "value": "The ",
                           "position": {
                             "start": {
-                              "line": 16,
+                              "line": 17,
                               "column": 4,
-                              "offset": 466
+                              "offset": 468
                             },
                             "end": {
-                              "line": 16,
+                              "line": 17,
                               "column": 8,
-                              "offset": 470
+                              "offset": 472
                             }
                           }
                         },
@@ -422,14 +422,14 @@
                               "value": "kwarg form",
                               "position": {
                                 "start": {
-                                  "line": 16,
+                                  "line": 17,
                                   "column": 10,
-                                  "offset": 472
+                                  "offset": 474
                                 },
                                 "end": {
-                                  "line": 16,
+                                  "line": 17,
                                   "column": 20,
-                                  "offset": 482
+                                  "offset": 484
                                 }
                               }
                             }
@@ -440,14 +440,14 @@
                           "value": " — ",
                           "position": {
                             "start": {
-                              "line": 16,
+                              "line": 17,
                               "column": 22,
-                              "offset": 484
+                              "offset": 486
                             },
                             "end": {
-                              "line": 16,
+                              "line": 17,
                               "column": 25,
-                              "offset": 487
+                              "offset": 489
                             }
                           }
                         },
@@ -467,14 +467,14 @@
                           "value": ", ",
                           "position": {
                             "start": {
-                              "line": 16,
+                              "line": 17,
                               "column": 31,
-                              "offset": 493
+                              "offset": 495
                             },
                             "end": {
-                              "line": 16,
+                              "line": 17,
                               "column": 33,
-                              "offset": 495
+                              "offset": 497
                             }
                           }
                         },
@@ -494,14 +494,14 @@
                           "value": ", ",
                           "position": {
                             "start": {
-                              "line": 16,
+                              "line": 17,
                               "column": 40,
-                              "offset": 502
+                              "offset": 504
                             },
                             "end": {
-                              "line": 16,
+                              "line": 17,
                               "column": 42,
-                              "offset": 504
+                              "offset": 506
                             }
                           }
                         },
@@ -521,14 +521,14 @@
                           "value": " lift to child\ntags at the gate; ",
                           "position": {
                             "start": {
-                              "line": 16,
+                              "line": 17,
                               "column": 55,
-                              "offset": 517
+                              "offset": 519
                             },
                             "end": {
-                              "line": 17,
+                              "line": 18,
                               "column": 22,
-                              "offset": 553
+                              "offset": 555
                             }
                           }
                         },
@@ -548,14 +548,14 @@
                           "value": " stays as a boolean kwarg on the\ncanonical eHTML node. The kwarg form uses self-closing ",
                           "position": {
                             "start": {
-                              "line": 17,
+                              "line": 18,
                               "column": 38,
-                              "offset": 569
+                              "offset": 571
                             },
                             "end": {
-                              "line": 18,
+                              "line": 19,
                               "column": 59,
-                              "offset": 660
+                              "offset": 662
                             }
                           }
                         },
@@ -575,14 +575,14 @@
                           "value": " to\ndisambiguate from a long-form opener (the same constraint\n",
                           "position": {
                             "start": {
-                              "line": 18,
+                              "line": 19,
                               "column": 63,
-                              "offset": 664
+                              "offset": 666
                             },
                             "end": {
-                              "line": 20,
+                              "line": 21,
                               "column": 1,
-                              "offset": 729
+                              "offset": 731
                             }
                           }
                         },
@@ -602,14 +602,14 @@
                           "value": " follows — ",
                           "position": {
                             "start": {
-                              "line": 20,
+                              "line": 21,
                               "column": 15,
-                              "offset": 743
+                              "offset": 745
                             },
                             "end": {
-                              "line": 20,
+                              "line": 21,
                               "column": 26,
-                              "offset": 754
+                              "offset": 756
                             }
                           }
                         },
@@ -629,14 +629,14 @@
                           "value": " is now long-form-eligible, so a\nkwarg-only ",
                           "position": {
                             "start": {
-                              "line": 20,
+                              "line": 21,
                               "column": 36,
-                              "offset": 764
+                              "offset": 766
                             },
                             "end": {
-                              "line": 21,
+                              "line": 22,
                               "column": 15,
-                              "offset": 811
+                              "offset": 813
                             }
                           }
                         },
@@ -656,14 +656,14 @@
                           "value": " with no pipe and no ",
                           "position": {
                             "start": {
-                              "line": 21,
+                              "line": 22,
                               "column": 27,
-                              "offset": 823
+                              "offset": 825
                             },
                             "end": {
-                              "line": 21,
+                              "line": 22,
                               "column": 48,
-                              "offset": 844
+                              "offset": 846
                             }
                           }
                         },
@@ -683,28 +683,28 @@
                           "value": " would be claimed\nas a long-form opener).",
                           "position": {
                             "start": {
-                              "line": 21,
+                              "line": 22,
                               "column": 51,
-                              "offset": 847
+                              "offset": 849
                             },
                             "end": {
-                              "line": 22,
+                              "line": 23,
                               "column": 27,
-                              "offset": 891
+                              "offset": 893
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 16,
+                          "line": 17,
                           "column": 1,
-                          "offset": 463
+                          "offset": 465
                         },
                         "end": {
-                          "line": 22,
+                          "line": 23,
                           "column": 27,
-                          "offset": 891
+                          "offset": 893
                         }
                       }
                     },
@@ -722,14 +722,14 @@
                           "value": "The ",
                           "position": {
                             "start": {
-                              "line": 23,
+                              "line": 24,
                               "column": 4,
-                              "offset": 895
+                              "offset": 897
                             },
                             "end": {
-                              "line": 23,
+                              "line": 24,
                               "column": 8,
-                              "offset": 899
+                              "offset": 901
                             }
                           }
                         },
@@ -743,14 +743,14 @@
                               "value": "child-tag form",
                               "position": {
                                 "start": {
-                                  "line": 23,
+                                  "line": 24,
                                   "column": 10,
-                                  "offset": 901
+                                  "offset": 903
                                 },
                                 "end": {
-                                  "line": 23,
+                                  "line": 24,
                                   "column": 24,
-                                  "offset": 915
+                                  "offset": 917
                                 }
                               }
                             }
@@ -761,14 +761,14 @@
                           "value": " — the same fields authored directly as\n",
                           "position": {
                             "start": {
-                              "line": 23,
+                              "line": 24,
                               "column": 26,
-                              "offset": 917
+                              "offset": 919
                             },
                             "end": {
-                              "line": 24,
+                              "line": 25,
                               "column": 1,
-                              "offset": 957
+                              "offset": 959
                             }
                           }
                         },
@@ -788,14 +788,14 @@
                           "value": ", ",
                           "position": {
                             "start": {
-                              "line": 24,
+                              "line": 25,
                               "column": 12,
-                              "offset": 968
+                              "offset": 970
                             },
                             "end": {
-                              "line": 24,
+                              "line": 25,
                               "column": 14,
-                              "offset": 970
+                              "offset": 972
                             }
                           }
                         },
@@ -815,14 +815,14 @@
                           "value": ", ",
                           "position": {
                             "start": {
-                              "line": 24,
+                              "line": 25,
                               "column": 23,
-                              "offset": 979
+                              "offset": 981
                             },
                             "end": {
-                              "line": 24,
+                              "line": 25,
                               "column": 25,
-                              "offset": 981
+                              "offset": 983
                             }
                           }
                         },
@@ -842,14 +842,14 @@
                           "value": " children. Long-form\n",
                           "position": {
                             "start": {
-                              "line": 24,
+                              "line": 25,
                               "column": 40,
-                              "offset": 996
+                              "offset": 998
                             },
                             "end": {
-                              "line": 25,
+                              "line": 26,
                               "column": 1,
-                              "offset": 1017
+                              "offset": 1019
                             }
                           }
                         },
@@ -869,28 +869,28 @@
                           "value": " is the natural shape here.",
                           "position": {
                             "start": {
-                              "line": 25,
+                              "line": 26,
                               "column": 26,
-                              "offset": 1042
+                              "offset": 1044
                             },
                             "end": {
-                              "line": 25,
+                              "line": 26,
                               "column": 53,
-                              "offset": 1069
+                              "offset": 1071
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 23,
+                          "line": 24,
                           "column": 1,
-                          "offset": 892
+                          "offset": 894
                         },
                         "end": {
-                          "line": 25,
+                          "line": 26,
                           "column": 53,
-                          "offset": 1069
+                          "offset": 1071
                         }
                       }
                     },
@@ -901,14 +901,14 @@
                   ],
                   "position": {
                     "start": {
-                      "line": 16,
+                      "line": 17,
                       "column": 1,
-                      "offset": 463
+                      "offset": 465
                     },
                     "end": {
-                      "line": 25,
+                      "line": 26,
                       "column": 53,
-                      "offset": 1069
+                      "offset": 1071
                     }
                   }
                 },
@@ -922,14 +922,14 @@
                       "value": "Both reduce to equivalent eHTML structures (the kwarg-form variant\nalso carries ",
                       "position": {
                         "start": {
-                          "line": 27,
+                          "line": 28,
                           "column": 1,
-                          "offset": 1071
+                          "offset": 1073
                         },
                         "end": {
-                          "line": 28,
+                          "line": 29,
                           "column": 14,
-                          "offset": 1151
+                          "offset": 1153
                         }
                       }
                     },
@@ -949,28 +949,28 @@
                       "value": ", which is unique to it as the\ncorresponding-author marker).",
                       "position": {
                         "start": {
-                          "line": 28,
-                          "column": 30,
-                          "offset": 1167
-                        },
-                        "end": {
                           "line": 29,
                           "column": 30,
-                          "offset": 1227
+                          "offset": 1169
+                        },
+                        "end": {
+                          "line": 30,
+                          "column": 30,
+                          "offset": 1229
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 27,
+                      "line": 28,
                       "column": 1,
-                      "offset": 1071
+                      "offset": 1073
                     },
                     "end": {
-                      "line": 29,
+                      "line": 30,
                       "column": 30,
-                      "offset": 1227
+                      "offset": 1229
                     }
                   }
                 },
@@ -984,14 +984,14 @@
                       "value": "The third ",
                       "position": {
                         "start": {
-                          "line": 31,
+                          "line": 32,
                           "column": 1,
-                          "offset": 1229
+                          "offset": 1231
                         },
                         "end": {
-                          "line": 31,
+                          "line": 32,
                           "column": 11,
-                          "offset": 1239
+                          "offset": 1241
                         }
                       }
                     },
@@ -1011,14 +1011,14 @@
                       "value": " exercises the unknown-kwarg path: ",
                       "position": {
                         "start": {
-                          "line": 31,
+                          "line": 32,
                           "column": 21,
-                          "offset": 1249
+                          "offset": 1251
                         },
                         "end": {
-                          "line": 31,
+                          "line": 32,
                           "column": 56,
-                          "offset": 1284
+                          "offset": 1286
                         }
                       }
                     },
@@ -1038,14 +1038,14 @@
                       "value": " is\nnot in the allowlist and is dropped with an informative diagnostic;\nthe pipe content \"Charles Darwin\" sits as text content of the\ncanonical ",
                       "position": {
                         "start": {
-                          "line": 31,
+                          "line": 32,
                           "column": 65,
-                          "offset": 1293
+                          "offset": 1295
                         },
                         "end": {
-                          "line": 34,
+                          "line": 35,
                           "column": 11,
-                          "offset": 1437
+                          "offset": 1439
                         }
                       }
                     },
@@ -1065,28 +1065,28 @@
                       "value": " (the backward-compatible casual form — the pipe\nin the opener disambiguates from long-form).",
                       "position": {
                         "start": {
-                          "line": 34,
+                          "line": 35,
                           "column": 21,
-                          "offset": 1447
+                          "offset": 1449
                         },
                         "end": {
-                          "line": 35,
+                          "line": 36,
                           "column": 45,
-                          "offset": 1540
+                          "offset": 1542
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 31,
+                      "line": 32,
                       "column": 1,
-                      "offset": 1229
+                      "offset": 1231
                     },
                     "end": {
-                      "line": 35,
+                      "line": 36,
                       "column": 45,
-                      "offset": 1540
+                      "offset": 1542
                     }
                   }
                 },
@@ -1100,14 +1100,14 @@
                       "value": "Note on indentation: nested long-form close tags (",
                       "position": {
                         "start": {
-                          "line": 37,
+                          "line": 38,
                           "column": 1,
-                          "offset": 1542
+                          "offset": 1544
                         },
                         "end": {
-                          "line": 37,
+                          "line": 38,
                           "column": 51,
-                          "offset": 1592
+                          "offset": 1594
                         }
                       }
                     },
@@ -1127,14 +1127,14 @@
                       "value": " inside\n",
                       "position": {
                         "start": {
-                          "line": 37,
+                          "line": 38,
                           "column": 62,
-                          "offset": 1603
+                          "offset": 1605
                         },
                         "end": {
-                          "line": 38,
+                          "line": 39,
                           "column": 1,
-                          "offset": 1611
+                          "offset": 1613
                         }
                       }
                     },
@@ -1154,14 +1154,14 @@
                       "value": ") must sit at column 0 of their line — the long-form close\ntokenizer requires the ",
                       "position": {
                         "start": {
-                          "line": 38,
+                          "line": 39,
                           "column": 9,
-                          "offset": 1619
+                          "offset": 1621
                         },
                         "end": {
-                          "line": 39,
+                          "line": 40,
                           "column": 24,
-                          "offset": 1701
+                          "offset": 1703
                         }
                       }
                     },
@@ -1181,28 +1181,28 @@
                       "value": " immediately after the line ending. This is\na known parser constraint (same one all long-form-eligible nested\ntags follow); the fixture authors the body unindented to satisfy it.",
                       "position": {
                         "start": {
-                          "line": 39,
+                          "line": 40,
                           "column": 27,
-                          "offset": 1704
+                          "offset": 1706
                         },
                         "end": {
-                          "line": 41,
+                          "line": 42,
                           "column": 69,
-                          "offset": 1882
+                          "offset": 1884
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 37,
+                      "line": 38,
                       "column": 1,
-                      "offset": 1542
+                      "offset": 1544
                     },
                     "end": {
-                      "line": 41,
+                      "line": 42,
                       "column": 69,
-                      "offset": 1882
+                      "offset": 1884
                     }
                   }
                 }
@@ -1223,9 +1223,9 @@
       "offset": 0
     },
     "end": {
-      "line": 42,
+      "line": 43,
       "column": 1,
-      "offset": 1883
+      "offset": 1885
     }
   }
 }

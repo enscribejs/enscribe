@@ -24,14 +24,14 @@ const squash = (s) => s.replace(/>[ \t\r\n]+</g, '><').replace(/[ \t\r\n]+/g, ' 
 const tags = (nodes) => (nodes ?? []).map((n) => n.tagname ?? n.type);
 
 // A book whose settings block is written inside its first chapter, with text after it.
-const MID_BOOK = '<meta type=book title="Probe Book" />\n\n<chapter #ch:otters | Otters>\n\nOtters swim.\n\n'
+const MID_BOOK = '<meta type=book>\n<title | Probe Book>\n</meta>\n\n<chapter #ch:otters | Otters>\n\nOtters swim.\n\n'
   + '<config +number-sections />\n\nOtters also dive.\n\n<chapter #ch:voles | Voles>\n\nVoles dig.\n';
 
 export function run() {
   // ── the tree: in no region, at root after the document element ──
   {
     const proc = buildEnscribePipeline({});
-    const article = proc.runSync(proc.parse('<meta type=article title="A" />\n\n<config +number-sections />\n\n# Herons\n\nHerons wade.\n'), new VFile());
+    const article = proc.runSync(proc.parse('<meta type=article>\n<title | A>\n</meta>\n\n<config +number-sections />\n\n# Herons\n\nHerons wade.\n'), new VFile());
     assert.deepEqual(tags(article.children), ['article', 'config'], 'an article: <config> beside <article> at root');
     assert.deepEqual(tags(article.children[0].content), ['article-front', 'article-body'], 'an article: no <article-back> for a settings block alone');
 

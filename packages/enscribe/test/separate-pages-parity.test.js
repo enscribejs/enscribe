@@ -23,7 +23,9 @@ import {
 import { HEAD_ASSET_LINKS, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL } from '../src/interpreter/assets/font-loader.js';
 import { escapeHtml } from '../src/core/escape-html.js';
 import { addressOf } from '../src/interpreter/lib/section-kinds.js';
-import { BOOK_PAGES_CSS } from './render-fixtures.js';
+import { BOOK_PAGES_CSS, BOOK_PAGES_OPTIONS, bookPageAsWritten } from './render-fixtures.js';
+import { bookFrameScripts } from '../src/interpreter/assets/book-nav-asset.js';
+import { resolveBookNavConfig } from '../src/master-document/book-scaffold.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = join(__dirname, 'fixtures');
@@ -45,8 +47,8 @@ function collectBookParts(node, out = []) {
 
 export async function run() {
   // Same options render-fixtures.js generates the page goldens with, so the pages
-  // built here are byte-identical to the committed goldens (guarded below).
-  const proc = buildEnscribePipeline({ assetsDir: join(FIXTURES_DIR, 'assets') });
+  // built here are byte-identical to the committed goldens (guarded below), once their files are linked as there.
+  const proc = buildEnscribePipeline(BOOK_PAGES_OPTIONS);
   const file = new VFile({ path: 'master-book.emd' });
   const tree = assembleMasterDocument({
     source: readFileSync(join(BOOK_DIR, 'master-book.emd'), 'utf8'),
@@ -66,7 +68,7 @@ export async function run() {
   {
     for (const [name, html] of pages) {
       const golden = readFileSync(join(BOOK_DIR, 'pages', name), 'utf8');
-      assert.strictEqual(html, golden, `${name} is byte-identical to its committed golden (master-book/pages/${name})`);
+      assert.strictEqual(bookPageAsWritten(name, html), golden, `${name} is byte-identical to its committed golden (master-book/pages/${name})`);
     }
     console.log(`PASS: P1 — all ${pages.size} emitted pages are byte-identical to the committed master-book/pages/ goldens`);
   }
@@ -185,6 +187,7 @@ export async function run() {
       parse: (s) => proc.parse(s),
     }), file2);
     const bodies = publishBookPageBodies({ numbered: numbered2, file: file2, proc });
+    const frameScripts = bookFrameScripts(resolveBookNavConfig(file2), { backToTop: true }).map((js) => `\n<script>${js}</script>`).join('');
 
     assert.deepStrictEqual([...bodies.keys()].sort(), [...pages.keys()].sort(),
       'publishBookPageBodies emits the same filenames as publishBookPages');
@@ -195,8 +198,9 @@ export async function run() {
       assert.ok(typeof entry.title === 'string' && entry.title.length > 0, `${name}: the fragment carries a <title>`);
       assert.ok(!/<!DOCTYPE html>/i.test(entry.body) && !/<html[\s>]/.test(entry.body),
         `${name}: the body is a FRAGMENT (no <!DOCTYPE>/<html> shell)`);
-      assert.ok(pages.get(name).includes(entry.body),
-        `${name}: the standalone full page contains the body fragment verbatim (full page = pageShell(fragment))`);
+      // The page's own scripts stand at its end, after the frame's (withItsFiles), which a website's shell writes itself.
+      assert.ok(pages.get(name).replace(frameScripts, '').includes(entry.body),
+        `${name}: the standalone full page contains the body fragment verbatim, the frame's scripts aside (full page = pageShell(fragment))`);
     }
     console.log(`PASS: #295 — publishBookPageBodies returns the body half of each page (${bodies.size} fragments; same set; full page ⊇ fragment)`);
   }

@@ -55,7 +55,8 @@ import { routeMessagesToConsole, formatDiagnostic } from './lib/diagnostics-form
 const isCutName = (m) => m.source === 'page-name' && m.ruleId === 'cut';
 const sayCutNamesOnce = (file) => routeMessagesToConsole({ messages: (file?.messages ?? []).filter(isCutName) });
 import { serializeSavedFile, writeSavedFile, suggestedFileName } from '../master-document/save-single-file.js';
-import { COVER_STEM, diagramScripts, editedText } from '../master-document/live-book.js';
+import { COVER_STEM, editedText, renderLiveNotFoundView } from '../master-document/live-book.js';
+import { buildWebsiteDslHead, collectDslNames } from '../master-document/website-shell.js';
 import { fileOfChapter } from '../master-document/book-scaffold.js';
 import { TWO_COLUMNS } from '../master-document/live-edit-view.js';
 import { readFetching, readPreloadedChild, readPage } from '../master-document/read-page.js';   // the one loop (website.md, "One reading of a page")
@@ -77,7 +78,7 @@ import {
 } from './assets/website-nav-asset.js';
 import { bindSettingsPanel, buildDocumentTier, gearControlSpecs, readerVariant } from './assets/settings-panel.js';
 import { readersState, readersChange, sayStatus } from './assets/page-editor-asset.js';
-import { documentTokensCss, siteLook, pageLook, lookTokensCss } from './lib/document-tokens.js';
+import { siteLook, pageLook, lookTokensCss } from './lib/document-tokens.js';
 import { editConfigKwarg } from './lib/config-source-edit.js';
 import { isEnscribeTag } from '../core/tag.js';
 
@@ -329,17 +330,6 @@ const showVariant = (documentDefault) => stampRootVariant(readerVariant() ?? doc
 function applyDocumentThemeVariant(configMap) {
   if (typeof document === 'undefined' || !configMap) return;
   stampRootVariant(configMap.get?.('theme-variant'));
-}
-
-// #452: inject the document's `<config theme>` tokens into the head as an id'd <style> at mount. The
-// per-chapter book render (renderChapter, which keeps the chapter alone) leaves out the compiler's root-prepended theme
-// <style>, so a LIVE standalone book would render themeless; this re-injects it, mirroring the static
-// pageShell. Its `<config text-width>` rides with it (documentTokensCss; page-columns.md, "The text's
-// width"). Idempotent (one #enscribe-doc-theme node, replaced on re-apply); a document that sets neither
-// removes it. Called for a live standalone book; a website's pages, live or in a one-file copy, show their look
-// (pageLook) through showTokens, below. The live article keeps its theme from its own render (no extract).
-function applyDocumentTheme(configMap) {
-  showTokens(documentTokensCss(configMap));
 }
 
 /**
@@ -1309,10 +1299,13 @@ function liveBook({
       }
       own.replaceChildren(...fresh.childNodes);
       markUnbuiltPdfPictures(own);
-      // The lists' scripts are the view's own: they come with it, and run for all of it.
-      const scripts = (el) => [...el.children].filter((child) => child.tagName === 'SCRIPT');
-      for (const script of scripts(region)) script.remove();
-      region.append(...scripts(view));
+      // The view's files are its own, as it writes them (withItsFiles): its styles before it, and its scripts, the lists'
+      // and its words', after it. They come with each draw, so a style a change needs (a first note's preview) is there
+      // too, and the scripts run for all of it.
+      const filesOf = (el, tags) => [...el.children].filter((child) => tags.includes(child.tagName));
+      for (const file of filesOf(region, ['STYLE', 'LINK', 'SCRIPT'])) file.remove();
+      region.prepend(...filesOf(view, ['STYLE', 'LINK']));
+      region.append(...filesOf(view, ['SCRIPT']));
       executeAssets(region).catch(() => {});
       if (model.bookNav.backToTop) bindBackToTop();
       changes.drawn(src, viewOf(current));
@@ -1327,7 +1320,7 @@ function liveBook({
     if (dest == null) {
       // #404 routing invariant point 3: an unknown ?chapter= stem shows the graceful not-found view (the shared
       // body the website router uses) — never a silent stale view, never the cover. Home = the no-chapter route.
-      region.innerHTML = notFoundViewHtml(`chapter "${String(chapter)}"`, coverHref(pageSlug));
+      region.innerHTML = renderLiveNotFoundView(ctx, notFoundViewHtml(`chapter "${String(chapter)}"`, coverHref(pageSlug)));   // with the book's look
       current = 'not found';
       shown = control?.show({});
       goToAddress(control);   // another view: it starts at its top (website.md, "The routing invariant", 4)
@@ -1547,7 +1540,10 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   const changes = pageChanges(textsIn(loaded), { tab: readersChange(page.mark), gone });
   if (kept) changes.texts.set(file, kept.text);
   const shown = { control, region, changes, undrawn: !!kept && kept.html === undefined, debounceMs: EDIT_DEBOUNCE_MS };   // the files a page shows stand beside it
-  const finish = (html, own) => links.finish(html, page.slug, own);
+  // Each draw is the built page's: what draws its diagrams comes after its words, as the website's shell brings it on the
+  // built page, by the diagrams the draw holds (#298, #717; render-quality.md, the static website's diagrams), for an
+  // article and for a view of a book alike.
+  const finish = (html, own) => { const done = links.finish(html, page.slug, own); return done + buildWebsiteDslHead(collectDslNames(done)); };
   if (page.chapter == null) {
     // Opening the editor changes nothing of the page, so its own light or dark is not shown until the reader picks one.
     // Each draw reads the page by the one reading (readPage; website.md, "One reading of a page"), from the files the page
@@ -1560,8 +1556,7 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
           data: { ...links.data(page.slug), [ENSCRIBE_LOADED_SOURCES]: loaded }, ...(book.trailing ? { trailing: book.trailing } : {}),
         });
         showRunLook(run.file);
-        const html = finish(String(run.proc.stringify(run.tree, run.file)), run.file.data[ENSCRIBE_PLACES]);
-        return html + diagramScripts(html);   // what draws the diagrams comes after the words (#717), as a chapter's view has it
+        return finish(String(run.proc.stringify(run.tree, run.file)), run.file.data[ENSCRIBE_PLACES]);
       },
     });
   } else {
@@ -2372,9 +2367,8 @@ export async function mountLiveDocument(target, source, options = {}) {
   // theme-variant> default on the root (the live variant-drop fix) so the corner's bindSettingsPanel captures
   // it as the document default the reader tier falls back to.
   if (type !== 'website') {
-    // #452: a live standalone BOOK loses its `<config theme>` at renderChapter, which keeps the chapter alone, so
-    // inject the token theme into the head here (the static separate-pages book does the same in pageShell).
-    // Article-only surfaces keep their theme from their own render, so this is scoped to the book.
+    // A live standalone book's views, as an article's render, carry their theme themselves (chapterPage; book-navigation.md,
+    // "What a chapter's page carries").
     // #824: a one-file copy of a website's page looks as the page does on the site: the site's light or dark, and in the
     // head the page's look (pageLook): its own theme and width, else the site's (reply 77); its `wide` through the run
     // (linksOfCopy). An edit of an article's copy shows its look again at each draw (showRunLook).
@@ -2382,9 +2376,7 @@ export async function mountLiveDocument(target, source, options = {}) {
       stampRootVariant(site.look.variant);
       showTokens(lookTokensCss(pageLook(site.look, readMasterConfig(proc, source))));
     } else {
-      const own = readMasterConfig(proc, source);
-      applyDocumentThemeVariant(own);
-      if (type === 'book') applyDocumentTheme(own);
+      applyDocumentThemeVariant(readMasterConfig(proc, source));
     }
     // An article that can be edited gets its corner from its own mount, with the control (standaloneControl), and
     // so does a book; a page that cannot has the gear alone. The gear's document tier is an article's: a BOOK is

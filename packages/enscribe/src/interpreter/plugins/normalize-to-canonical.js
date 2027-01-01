@@ -130,11 +130,11 @@ export const BOOK_PART_SHORTHANDS = new Set(
 // standalone meaning in articles.
 const _bookContextFlag = { isBook: false };
 
-// Book context covers both book and book-part documents. The document class is
-// resolved once upstream (enscribeDocTypeResolve → file.data[ENSCRIBE_DOC_TYPE]), so
-// this no longer re-reads <meta type> from the tree.
+// Book context is a book's: a part kept in its own file says no kind (meta.md; Ariel, 1 January 2027, X9), so it is
+// read in its book's context, where it is placed. The document class is resolved once upstream (enscribeDocTypeResolve
+// → file.data[ENSCRIBE_DOC_TYPE]), so this no longer re-reads <meta type> from the tree.
 export function isBookDocType(docType) {
-  return docType === 'book' || docType === 'book-part';
+  return docType === 'book';
 }
 
 // ─── Shared shorthand-expansion registry (#22 slices 2–3) ───────────────────

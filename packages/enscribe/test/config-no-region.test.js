@@ -41,10 +41,7 @@ export function run() {
     const chapters = book.children[0].content[1].content;
     assert.deepEqual(tags(chapters), ['book-part', 'book-part'], 'nothing loose in <book-body>');
     assert.ok(JSON.stringify(chapters[0]).includes('Otters also dive.'), 'the text after the block stays in its chapter');
-
-    const part = proc.runSync(proc.parse('<meta type=book-part title="Kestrels" />\n\n<config +number-sections />\n\nKestrels hover.\n'), new VFile());
-    assert.deepEqual(tags(part.children), ['book-part', 'config'], 'a book-part document: <config> beside its <book-part> at root');
-    console.log('PASS: #578 — a root-level <config> is in no region: beside the document element, for an article, a book and a book-part document');
+    console.log('PASS: #578 — a root-level <config> is in no region: beside the document element, for an article and a book');
   }
 
   // ── the page writes nothing for it ──

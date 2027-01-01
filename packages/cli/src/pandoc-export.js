@@ -1925,7 +1925,7 @@ const placeOf = (n) => `${n.tagname}:${n.position?.start?.offset}:${n.position?.
 /** A node's span and its arguments as typed: where the render's run turned it into an error node in place (keeping them). */
 const spanAt = (n) => `${n.position?.start?.offset}:${n.position?.end?.offset}:${n.rawArgs ?? ''}`;
 
-const CLASS_WORDS = { book: 'a book', 'book-part': 'a chapter kept as its own file', website: 'a website' };
+const CLASS_WORDS = { book: 'a book', website: 'a website' };
 
 /**
  * An Enscribe document as Pandoc's tree: the first two steps of `enscribe export` (interchange.md,

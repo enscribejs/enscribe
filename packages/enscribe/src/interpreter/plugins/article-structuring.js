@@ -163,7 +163,7 @@ export function enscribeArticleStructuring() {
     // interpreter.md §3.3, "An appendix at the root"): the document's class,
     // resolved once upstream (enscribeDocTypeResolve → file.data), says which.
     const docType = file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article';
-    const bookDocument = docType === 'book' || docType === 'book-part';
+    const bookDocument = docType === 'book';
     // A <book> at the root is the one book-structuring made: every one an author wrote is shown as typed before it
     // runs (title-block.js).
     const bookRoot =

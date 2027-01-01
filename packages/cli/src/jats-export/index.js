@@ -75,13 +75,6 @@ const BITS_BOOK_DOCTYPE_DECL =
   '<!DOCTYPE book PUBLIC "-//NLM//DTD BITS Book Interchange DTD v2.0 20151225//EN" ' +
   '"https://jats.nlm.nih.gov/extensions/bits/2.0/BITS-book2.dtd">\n';
 
-// #496: a chapter kept as its own file (<meta type=book-part>) — BITS 2.0's root for a part exchanged
-// alone, <book-part-wrapper> (BITS-book-part-wrap2.ent), declared by the same BITS DTD.
-const BITS_BOOK_PART_DOCTYPE_DECL =
-  '<?xml version="1.0" encoding="UTF-8"?>\n' +
-  '<!DOCTYPE book-part-wrapper PUBLIC "-//NLM//DTD BITS Book Interchange DTD v2.0 20151225//EN" ' +
-  '"https://jats.nlm.nih.gov/extensions/bits/2.0/BITS-book2.dtd">\n';
-
 // Stage 5' (JATS) metadata default. An enscribe article title comes only from
 // <meta>; a document with no <meta> title is a valid authoring choice and has no
 // title. JATS, however, requires <article-title>, so on export a missing title is
@@ -146,8 +139,9 @@ function collectMarginNotes(tree) {
 }
 
 // The roots the exporter writes, each by the root the structural plugins made (pipeline.md, Stage 4′,
-// "the root").
-const ROOTS = ['book', 'article', 'book-part'];
+// "the root"). A chapter kept as its own file was a third (#496); it says no kind now, and built alone it is an
+// article (meta.md).
+const ROOTS = ['book', 'article'];
 
 // What the run sets at the root beside the document element, and nothing else may stand there:
 // an article's <data> (article-structuring), a <config> (#578), and the note list of a document with
@@ -166,8 +160,8 @@ const ROOT_NAMESPACES = ' xmlns:xlink="http://www.w3.org/1999/xlink"';
  * caller cannot write an empty file in silence either.
  *  - a website (#246): a site has no JATS/BITS projection. The shared classifier (1-C from #316) reads
  *    the first top-level <meta>; after structuring only a website keeps one there.
- *  - a root that is none of an article, a book and a book part (#496: before, the exporter wrote an
- *    empty <article> for it, which is how a chapter kept as its own file lost its title and text).
+ *  - a root that is neither an article nor a book (#496: before, the exporter wrote an empty <article>
+ *    for it).
  * @returns {string|null}
  */
 export function jatsRefusal(tree) {
@@ -175,16 +169,16 @@ export function jatsRefusal(tree) {
   const children = tree?.children ?? [];
   const documents = children.filter((c) => ROOTS.some((name) => isEnscribeTag(c, name)));
   if (documents.length === 0) {
-    return 'nothing to export: the document has no article, book or book part at its root';
+    return 'nothing to export: the document has no article or book at its root';
   }
   // The document's text must all be inside its one document element; what stands beside it would not
-  // be exported (a <book> or a book part written where structuring does not read it leaves the
-  // document's paragraphs at the root).
+  // be exported (a book part written where structuring does not read it leaves the document's
+  // paragraphs at the root).
   const beside = children.filter((c) => !(documents.length === 1 && c === documents[0])
     && !(isEnscribeTagNode(c) && ROOT_SIBLINGS.has(c.tagname)));
   if (beside.length > 0) {
     const names = [...new Set(beside.map((c) => (c.tagname ? `<${c.tagname}>` : c.type)))].join(', ');
-    return `the document's content is not all inside one article, book or book part (beside it: ${names}), so it would not all be exported`;
+    return `the document's content is not all inside one article or book (beside it: ${names}), so it would not all be exported`;
   }
   return null;
 }
@@ -213,13 +207,9 @@ export function enscribeToJats(tree, opts = {}) {
     return BITS_BOOK_DOCTYPE_DECL + emitBook(bookNode, bookType, lang, unlisted);
   }
 
+  // jatsRefusal leaves no other root than an article.
   const articleNode = findTagInChildren(tree.children, 'article');
-  if (articleNode) {
-    return JATS_ARTICLE_DOCTYPE_DECL + emitArticle(articleNode, articleType, lang, unlisted);
-  }
-
-  // #496: a chapter kept as its own file. jatsRefusal leaves no other root.
-  return BITS_BOOK_PART_DOCTYPE_DECL + emitBookPartWrapper(tree, lang, unlisted);
+  return JATS_ARTICLE_DOCTYPE_DECL + emitArticle(articleNode, articleType, lang, unlisted);
 }
 
 /**
@@ -680,29 +670,6 @@ function emitBookPart(bookPart, indent) {
   // list of references → <back>, in the order they stand.
   out += emitPartBack(back, indent);
   out += `${pad}</book-part>\n`;
-  return out;
-}
-
-/**
- * #496: a chapter kept as its own file → BITS 2.0's root for a part exchanged alone,
- * `<book-part-wrapper>` = (collection-meta*, book-meta, <a book part>) (BITS-book-part-wrap2.ent). Its
- * required <book-meta> is written empty: a chapter file holds none of the book's metadata, and every
- * child of <book-meta> is optional (BITS-book2.dtd, book-meta-model). The part is written as the book
- * path writes it: a front-matter part as its named element (emitNamedFrontPart), any other as a
- * <book-part> (emitBookPart) — both admitted directly in the wrapper's %book-parts-mix;. The part's
- * <back> holds the document's end notes (BITS-book-part2.ent:504, back-model admits fn-group).
- */
-function emitBookPartWrapper(tree, lang, unlisted = null) {
-  // Note placement puts the notes of a document with no back region at the document's end, beside the
-  // part (#406); for a part exchanged alone that end is the part's own <back>, where emitBookPart and
-  // emitNamedFrontPart write a __note-list. The list JATS writes for a page that shows none stands there too.
-  const found = findTagInChildren(tree.children, 'book-part');
-  const endNotes = [...tree.children.filter((c) => isEnscribeTag(c, '__note-list')), ...(unlisted ? [unlisted] : [])];
-  const part = endNotes.length > 0 ? { ...found, content: [...(found.content ?? []), ...endNotes] } : found;
-  let out = `<book-part-wrapper xml:lang="${lang}" dtd-version="2.0"${ROOT_NAMESPACES}>\n`;
-  out += `  <book-meta/>\n`;
-  out += BOOK_FRONT_PART_TYPES.has(part.kwargs?.type ?? 'other') ? emitNamedFrontPart(part, 2) : emitBookPart(part, 2);
-  out += `</book-part-wrapper>\n`;
   return out;
 }
 

@@ -33,7 +33,7 @@ export const DEFAULT_DOC_TYPE = META_TYPE.default ?? 'article';
 // EQUAL to the vocab-derived DOC_TYPES at load, both directions — so a vocab change that adds or drops a
 // class surfaces HERE as a build-time error (the place to decide whether the new class is handled) instead
 // of silently passing validation while no plugin handles it. (The section-kinds.js drift guard.)
-const HANDLED_DOC_TYPES = ['article', 'book', 'book-part', 'website'];
+const HANDLED_DOC_TYPES = ['article', 'book', 'website'];
 {
   const equal = DOC_TYPES.size === HANDLED_DOC_TYPES.length
     && HANDLED_DOC_TYPES.every((t) => DOC_TYPES.has(t));

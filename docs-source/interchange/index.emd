@@ -494,7 +494,6 @@ One row for each construct both sides have. A cell says what the plain case does
 | `book-part` | a dedication | `dedication` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part[type=bibliography]` |  | `book-part[book-part-type=bibliography]` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | an appendix of an article, with a reference to it | `app` |  | `book-part` (maps); **not working yet (a known problem)** |
-| `book-part` | a chapter kept as its own file | `book-part-wrapper` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `section` |  | `sec` |  | `section` (maps) |
 | `section[id]` |  | `sec[id]` |  | `section[id]` (maps) |
 | `section[numbered=false]` |  | `sec` |  | `section[numbered=false]` (maps); **not working yet (a known problem)** |

@@ -99,9 +99,6 @@ export const STRUCTURED_ELEMENTS = new Map([
         // routing (article / book / book-part) in article-structuring, not
         // descriptive document content.
         'type',
-        // `book-part-type` likewise routes structure (the single-file
-        // `<meta type=book-part>` case, #176); allowlisted, not lifted.
-        'book-part-type',
         // `slug` is the page's stable public identity (#289) — the tier-1
         // pinned slug the website builder reads (spec-internal-links.md;
         // #404 routing invariant: URLs are a pure function of ownership +

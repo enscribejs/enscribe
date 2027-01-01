@@ -7,7 +7,7 @@
 //   - restructureBookPart always leaves a book part with a <meta> holding its title: the one made
 //     from its own content, else a title tag written for it, else an EMPTY one — and it never
 //     throws on a part whose content is null (#510);
-//   - a nested book part (inside a single-file <meta type=book-part>) takes its title the same way;
+//   - a nested book part (a chapter a part holds) takes its title the same way;
 //   - the live book reads the same title element as the static build (number, label, page stem).
 //
 // The CLI-level surfaces (rails, pages, JATS, the four masters) are in
@@ -81,14 +81,15 @@ export function run() {
     assert.deepEqual(titles[0].content, [text('Written')], 'the written title');
   });
 
-  block('a nested chapter in a single-file book part keeps its title', () => {
-    const html = render('<meta type=book-part>\n<title | Outer>\n</meta>\n\n<chapter #ch:n | Nested>\n\nNested words.\n');
+  // (A part kept in its own file says no kind since X9, meta.md: these were single-file <meta type=book-part> parts.)
+  block('a chapter a part holds keeps its title', () => {
+    const html = render('<meta type=book>\n<title | B>\n</meta>\n\n<part | Outer>\n\n<chapter #ch:n | Nested>\n\nNested words.\n');
     assert.ok(html.includes(`<book-part id="ch:n" book-part-type="chapter"><${BLOCK}><book-part-title><h3>Nested</h3><a class="enscribe-heading-link" href="#ch:n" aria-label="Link to this heading: Nested"></a></book-part-title></${BLOCK}>`),
       `the nested chapter's title — got:\n${html.slice(html.indexOf('<book-part'), html.indexOf('<book-part') + 500)}`);
   });
 
-  block('a single-file book part with no title gets an empty one', () => {
-    const html = render('<meta type=book-part />\n\nOnly words.\n');
+  block('a chapter with no title gets an empty one', () => {
+    const html = render('<meta type=book>\n<title | B>\n</meta>\n\n<chapter />\n\nOnly words.\n');
     assert.ok(html.includes(`<book-part-title><h2></h2></book-part-title></${BLOCK}><p>Only words.</p>`),
       `an empty title in the part's <meta> — got:\n${html.slice(html.indexOf('<book-part'), html.indexOf('<book-part') + 400)}`);
   });

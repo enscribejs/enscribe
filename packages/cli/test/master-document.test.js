@@ -732,7 +732,8 @@ export function run_tests() {
       const fileKind = renderOf('file-kind.emd');
       assert.match(fileKind.html, /book-part-type="chapter"[^>]*>[\s\S]*?Units/, 'a file that says it is an appendix is the chapter its entry says');
       assert.doesNotMatch(fileKind.html, /book-part-type="appendix"/, 'its own kind is not read');
-      assert.match(fileKind.said, /unknown kwarg 'book-part-type'/, `in a book, its setting is said: ${fileKind.said}`);
+      // In a book a part's file's <meta> gives its title, and the assembler takes it out (CHILD_STRIP_APPARATUS): the
+      // rest of it is not read, with no word, as before (#958; the hand-over's question).
       const alone = renderOf('kind.emd');
       assert.ok(/<article[\s>]/.test(alone.html) && !/book-part-type=/.test(alone.html), 'built alone, the file is an article');
       assert.match(alone.said, /unknown document type/, `and its kind is said: ${alone.said}`);

@@ -1295,7 +1295,9 @@ Downstream citation plugins check for its presence before proceeding.
 (`.csv`, `.tsv`, `.json`, `.yaml`, `.yml`; the endings stand beside the format words in the table
 host's format map, `TABLE_LANGUAGES`, and `formatOfFile` there is the one function that reads an
 ending, for every tag that loads a data file). A Markdown table is not a data format: the gate read
-its cells (§3.1.5). A table with no format word and no file is the HTML escape hatch (§3.5.6).
+its cells (§3.1.5). A table with no format word and no file is the HTML escape hatch (§3.5.6). One that holds no
+rows (`<tr>`) draws its caption over an empty table, and the words of its body are shown as typed after it (#892;
+`table.md`, "A table with no format word and no rows").
 
 1. **The data:** the table's own words; or the file its `src=` names, through `readNamedFile`
    (`lib/named-files.js`, the run's given files, else the disk), which also records the file so that
@@ -1363,7 +1365,9 @@ written back. Both render channels read `_parsedCells`, so a parsed column parse
 **What it does:** Re-resolves Enscribe inline inside a **no-format raw-HTML
 `<table>`** (the escape-hatch table) by parsing its HTML grid and stamping
 `node._htmlTable` (#108) — the same shape #106 defines. A no-op for any table
-that is not a raw-HTML grid, so documents without one are byte-identical.
+that is not a raw-HTML grid, so documents without one are byte-identical, but one: a table with no format word, no
+file and no rows (`isTableWithNoRows`) that holds words gets them recorded (`_wordsNotRead`), for the handler to show
+as typed, and the run warning `table:words-not-read` (#892).
 
 **The round-trip it closes:** the JATS importer serializes a complex
 (HTML-layout) table to `.emd` as the no-format `<table>` escape hatch, whose

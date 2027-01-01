@@ -40,7 +40,8 @@ import { endsABookPart } from '../interpreter/lib/back-matter.js';
 import {
   SECTION_TAGNAMES, titleOfMeta, titlesOutsideMeta, TITLE_OUTSIDE, TITLE_OUTSIDE_RULE, secondTitleOfAPart, SECOND_TITLE_OF_A_PART_RULE,
 } from '../interpreter/lib/section-kinds.js';
-import { markAsTyped } from '../core/as-typed.js';
+import { markAsTyped, typedParagraphNode } from '../core/as-typed.js';
+import { typedWords, wordsNotReadSentence, WORDS_NOT_READ_RULE } from '../core/words-not-read.js';
 import { titleBlockOf } from '../interpreter/lib/classify-doc-type.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
 
@@ -221,6 +222,9 @@ const DEFERRED_MARKERS = new Set(['toc']);
 // the main file's in a file an <include> of the main file brings in. A child's <data> is NOT stripped — it is HOISTED
 // so its <library> sources join the project-wide citation registry (#190).
 const CHILD_STRIP_APPARATUS = new Set(['meta']);
+
+// Why an <include>'s words are not read (core/words-not-read.js): what it reads instead.
+const INCLUDE_TAKES_NO_WORDS = 'An <include> takes no words: it brings its file in where it stands.';
 
 // What the run says of a <config> in a part's own file (master-document.md, §<config>): a run warning at its line.
 const CONFIG_IN_A_PART = "A part's own file holds no settings: a document's settings go in its main file. This <config> is not used, and the page shows it as typed.";
@@ -459,6 +463,15 @@ function spliceSource(node, baseSrc, chain, ctx, inPart) {
       body = [entryBox(node, sentence)];
     }
   }
+  // Words after an <include>'s bar (#695): an <include> brings its file in where it stands and takes no words, so the
+  // words are not read. They are shown as typed after what it brought, and the run says so (principles.md, "Words a tag
+  // does not read are shown as typed"). Here they are still the string the file has (recursive-content reads a tag's
+  // words after assembly).
+  const words = structural ? '' : typedWords(node.content);
+  if (words) {
+    ctx.warn(wordsNotReadSentence(node.tagname, INCLUDE_TAKES_NO_WORDS), node.position, `assembly:${WORDS_NOT_READ_RULE}`);
+    body = [...body, typedParagraphNode(words, node.position)];
+  }
   if (!structural) return body;
 
   // Title precedence (spec): inline pipe override > the file's own title (fileTitle). With neither, the part has no title,
@@ -561,8 +574,7 @@ function placementPlaceholderNode(message) {
 // text possibly with a warning."): the text of the file it was read from, from its first character to its last, and its
 // place. The page shows it as a paragraph, as typed (shownAsTypedHandler); an export writes its words.
 function shownAsTypedNode(node, text) {
-  const typed = text.slice(node.position?.start?.offset ?? 0, node.position?.end?.offset ?? 0);
-  return { type: 'enscribeTag', tagname: '__shown-as-typed', kwargs: {}, content: [{ type: 'text', value: typed }], position: node.position };
+  return typedParagraphNode(text.slice(node.position?.start?.offset ?? 0, node.position?.end?.offset ?? 0), node.position);
 }
 
 function strictChildOverrideNode(src, mode) {

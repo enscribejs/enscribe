@@ -27,8 +27,10 @@ enscribe_attributes:
         spelling"). `md` is a
         Markdown pipe table: `<table md>…</table>` is the tagged spelling of the
         bare pipe table, and the two are one node. `csv`, `tsv`, `json` and
-        `yaml` are data formats. When absent, content is treated as raw HTML
-        pass-through (escape-hatch form), except that a table whose `src=` names
+        `yaml` are data formats. When absent, content is a table written in
+        HTML, its rows (`<tr>`) read by an HTML parser; a table with no rows
+        draws its caption over an empty table and shows its words as typed
+        (#892), except that a table whose `src=` names
         a file takes the format its file's ending names (`.csv`, `.tsv`, `.json`,
         `.yaml`, `.yml`; "Reading a data table" below). The endings each format
         word owns stand beside it in the table host's format map, the one place
@@ -144,7 +146,10 @@ content:
     an HTML parser reads its rows and cells, and says what it does not show
     (a `<caption>` it is not given, a cell written in Enscribe's own form,
     words outside a cell). Reading these tables with Enscribe's own reader is
-    a design of its own (#865).
+    a design of its own (#865). A table with no format word and no rows
+    (`<tr>`) is no table written in HTML: its caption and title are drawn
+    over an empty table, and the words of its body are shown as typed after
+    it, with the run warning `table:words-not-read` (#892).
     The JATS importer reuses this no-format path for complex (colspan / rowspan /
     multi-row-header) tables it can't express as a flat enscribe table (#106): it
     keeps the grid as an HTML layout but stamps `_htmlTable` with each cell's
@@ -604,6 +609,13 @@ Enscribe's own form, which an HTML parser reads as a cell with attributes and no
 Enscribe does not read a cell written as `<td | North>`. Write `<td>North</td>`."; words outside a
 cell: "Table: words outside a cell are not shown: " and the words. These messages go when such a
 table is read by Enscribe's own reader (#865's design).
+
+**A table with no format word and no rows** (no `<tr>`), such as one that holds only its caption while its rows are
+still to be written, is no table written in HTML, and no reader reads its words as rows. The page draws its caption and
+title over an empty table, with its number where it has one, as for any table. The words of its body, if it holds any,
+are shown as typed after it, and the run says so in the one sentence of words a tag does not read: "words — not read
+inside `<table>`; shown as typed. A `<table>` with no format word holds rows written in HTML (`<tr>`), and this one
+holds none." (`table:words-not-read`; #892; `principles.md`, "Words a tag does not read are shown as typed").
 
 ## JATS mapping
 

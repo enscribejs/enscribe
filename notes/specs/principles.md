@@ -295,6 +295,16 @@ The rules that follow from it:
   default, as the warning says. A document's type and a book part's type are not settings: they say what the
   document is, so a mistyped one is a mistake in the content and owes both channels (#586).
 
+- **Words a tag does not read are shown as typed.** A tag whose words are read as something else, and that is given
+  words it cannot read, keeps none of them from the page: they are shown as typed where the tag stands, and the run
+  says so in one sentence, the same for every such tag (`core/words-not-read.js`): "words — not read inside
+  `<include>`; shown as typed. An `<include>` takes no words: it brings its file in where it stands." The words after
+  an `<include>`'s bar (#695) and the words of a table with no format word and no rows (#892) are two such. The project
+  manager's answer for group F of #958, in the plan Ariel was told of (reply 36-24): "One answer for all: the words are
+  shown as typed, with the one sentence that they are not read there." *Not yet:* words typed inside a `<config>` or a
+  `<data>` block are not shown, and nothing says so (#1135). They are read where a tag's words over lines are read,
+  which a branch under way changes (session 41's `one-reading`), so they wait for it.
+
 - **Something a tag may not hold → a page warning, and nothing refused.** A tag given content its declaration
   does not allow keeps it: the content still renders, with one page warning where the first such thing
   begins and one run warning at the tag (`content-model:not-allowed`). The one thing not built as written

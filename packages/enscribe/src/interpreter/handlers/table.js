@@ -26,6 +26,8 @@ import yaml from 'js-yaml';
 import { parse as readCsvRecords } from 'csv-parse/browser/esm/sync';
 import { extractFrameableChildren, renderFrameable } from '../lib/frameable.js';
 import { convertChildren } from '../lib/ast-helpers.js';
+import { typedParagraphNode } from '../../core/as-typed.js';
+import { shownAsTypedHandler } from './include.js';
 import { opensWithTag } from '../../core/tag.js';
 import { markWithLink } from '../../core/emd-from.js';
 
@@ -654,11 +656,27 @@ export function tableHandler(state, node, _vocab) {
     });
   }
 
-  // No format word and no cells → raw HTML pass-through (escape-hatch form). Caption/title not rendered in this
-  // escape-hatch path (author wrote raw HTML and controls the entire output). Asked after the carried cells: a table
-  // that loads a file and names no format carries the cells its one read took, by the file's ending (#860).
+  // No format word and no rows (#892): no reader read its words as rows (isTableWithNoRows, html-table-cells.js). Its
+  // caption and title are drawn over an empty table, as any table's are, and the words of its body, which that reader
+  // said it does not read, are shown as typed after it (principles.md, "Words a tag does not read are shown as typed").
+  // Asked after the carried cells: a table that loads a file and names no format carries the cells its one read took,
+  // by the file's ending (#860); and one written in HTML carries its grid (above).
   if (!format) {
-    return { type: 'raw', value: rawTableHtml(node) };
+    // Rows written in HTML that no grid reader stamped (the handler run alone, a grid whose rows hold no cell): the raw
+    // escape hatch, as the author wrote it.
+    if (isHtmlGridTable(node)) return { type: 'raw', value: rawTableHtml(node) };
+    const empty = renderFrameable({
+      node,
+      kind: 'table',
+      bodyHast: [],
+      wrapperEl: 'table',
+      wrapperProps: tableProps,
+      captionHast,
+      titleHast,
+      computedNumber: node.computedNumber ?? null,
+      scope: node._scope ?? null,
+    });
+    return node._wordsNotRead ? [empty, shownAsTypedHandler(state, typedParagraphNode(node._wordsNotRead, node.position))] : empty;
   }
 
   // A data table always arrives carrying its cells, even one whose data could not be had (no rows, and its

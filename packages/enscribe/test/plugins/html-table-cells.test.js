@@ -72,14 +72,15 @@ export function run() {
     console.log('PASS: #108 — colspan/rowspan/multi-row header preserved with resolving cells');
   }
 
-  // --- a no-format <table> of NON-grid raw HTML stays raw passthrough ---------
+  // --- a no-format <table> that holds no rows: an empty table, and its words as typed after it (#892) ----------
+  // Before #892 its content passed through into the page's <table>, where a browser moves it out; words a tag does not
+  // read are shown as typed (principles.md, "Words a tag does not read are shown as typed").
   {
     const src = ['<table>', '<p>just a paragraph, no rows</p>', '</table>'].join('\n');
     const html = processHtml(src);
-    // No <tr> → plugin is a no-op; the raw escape hatch passes through unchanged.
-    assert.ok(html.includes('<p>just a paragraph, no rows</p>'), '#108: non-grid raw <table> content passes through');
-    assert.ok(!/<thead>|<tbody>/.test(html), '#108: non-grid raw <table> is not turned into a grid');
-    console.log('PASS: #108 — non-grid raw <table> is left as raw passthrough (no-op)');
+    assert.ok(/<table><\/table>\s*<p>&#x3C;p>just a paragraph, no rows&#x3C;\/p><\/p>/.test(html), `#892: an empty table, then its words as typed: ${html}`);
+    assert.ok(!/<thead>|<tbody>/.test(html), '#108: words that are no rows are not turned into a grid');
+    console.log('PASS: #892 — a <table> with no format word and no rows is drawn empty, and its words are shown as typed after it');
   }
 
   // --- a data-format <table csv> is untouched by this plugin ------------------

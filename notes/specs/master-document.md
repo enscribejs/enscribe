@@ -480,12 +480,22 @@ Anywhere else, the include is not followed, and its file is not read:
 - in a line of text, a table's cell included. Splicing into the middle of a sentence is out of
   scope: a deliberate restriction, not an oversight.
 
-There, the page shows the include's page warning (`__include-error`) where it stands, and the run says
-once, at the entry, the same sentence, wherever it stands:
+An include is an authoring directive, whose place is the top of a file (`shorthand-syntax.md`,
+"Authoring directives"). Where the reader's place does not read it (a tag's words, a Markdown
+quotation or list item, a line of text, a table's cell included; `shorthand-syntax.md`, "What each
+place reads"), it is shown as typed, with the run warning every such tag gets (reply 88 to session
+41):
+
+> `4:1 include — not read inside <aside>; shown as typed. An <include> stands at the top of a file.`
+
+Where the reader reads it and it still does not stand at the top of its file (in a minipage's words
+and in a page written in a website's menu, each a document of its own to the reader), the page shows
+the include's page warning (`__include-error`) where it stands, and the run says once, at the entry,
+one sentence:
 
 > `<include src=part.emd> stands inside a tag, a quotation, a list item or a line of text, so its file is not brought in: move it out to a line of its own.`
 
-A structural entry there keeps its element, with its heading as written. With none written, it has
+A structural entry the reader reads there keeps its element, with its heading as written. With none written, it has
 no title, as when its file gives none ("Title precedence", above; #587). Its own kind of page warning
 follows it (`__master-src-error`), as when its file cannot be read: the splice and the step that gives page warnings make
 both with the same functions (`entryElement`, `entryBox`). The page warning
@@ -495,7 +505,7 @@ line does (`lib/split-block-paragraphs.js`).
 Three places do not say the sentence yet. A minipage's own run keeps no messages (#958), so an
 include in a minipage is shown and not said. A `<table md>`'s words are read by the gate, after the
 step that gives page warnings: an include on a line of its own there is words beside the rows, which the table's own page warning
-says; one in a cell is shown as typed, with the warning that the tag is unknown. A reading that puts
+says; one in a cell is shown as typed, with the reader's run warning, as in any line of text. A reading that puts
 no file together, the library's `render()`, which reads no file, leaves an include at the top as it
 is, shown as typed with the same warning: there no sentence about its place would be true.
 
@@ -666,7 +676,8 @@ Site chrome is minimal and mostly metadata:
   drawn light on a dark page, with the same marking as a picture on a page (`render-quality.md`,
   `RQ-FRM-S8`; #829). One way to say "this is a one-colour mark".
 - `<footer src="footer.emd" />` is the **site-wide** footer, declared once in the master (like the nav, it is not
-  per-page). Every page of the built site and of the live copy shows it, below the page and in the page's room
+  per-page). It is an authoring directive (`shorthand-syntax.md`, "Authoring directives"), so written without its
+  slash, `<footer src="footer.emd">`, it is the same footer. Every page of the built site and of the live copy shows it, below the page and in the page's room
   (#1052): beside a sidebar it stands in the room the sidebar leaves, as the page does, at most 84rem wide in its
   middle (`.enscribe-site-footer`); where the sidebar stands above the page, in a narrower window, and on a site
   with no sidebar, the room is the window. So the frame holds the footer with the content: in the sidebar's frame it

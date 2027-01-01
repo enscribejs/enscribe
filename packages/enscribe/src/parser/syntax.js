@@ -5,13 +5,13 @@
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
 import { factorySpace } from 'micromark-factory-space'
 import { makeHeldParagraph } from './held-paragraph.js'
-import { SIGIL_TO_TAGNAME, TAGNAME_TO_SIGIL, FOOTNOTE_SIGN, ITEM_SIGNS, SHORTCUT_SIGNS, SHORTCUT_BRACES } from '../core/tagname-sigil-map.js'
+import { SIGIL_TO_TAGNAME, TAGNAME_TO_SIGIL, FOOTNOTE_SIGN, ITEM_SIGNS, SHORTCUT_SIGNS, SHORTCUT_BRACES, longestSign } from '../core/tagname-sigil-map.js'
 import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
 import { VOID_ELEMENTS } from '../core/tag-forms.js'
 import { keepsWordsAsWritten, holdsMathematics } from '../core/dsl-registry.js'
 import { standsInBackticks } from './in-backticks.js'
 import { quotedValue } from './quoted-value.js'
-import { makeLongFormContainer, indentedContainer, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, recordDocument, nonLazyLine } from './long-form-container.js'
+import { makeLongFormContainer, indentedContainer, itemsOf, closingLine, makeTypedTagText, makeTypedTagFlow, makeTypedHeadingText, makeTypedDollarsText, recordDocument, nonLazyLine } from './long-form-container.js'
 
 /**
  * The one close rule of every construct the finder claims: its source ends at its closer
@@ -71,11 +71,7 @@ const NO_TAGS = new Set()
  * @returns {string | undefined}
  */
 function sigilTagname(char, count) {
-  for (let n = count; n > 0; n--) {
-    const tagname = SIGIL_TO_TAGNAME[String.fromCharCode(char).repeat(n)]
-    if (tagname) return tagname
-  }
-  return undefined
+  return longestSign(char, count)?.tagname
 }
 
 const LT = 60         // <
@@ -238,13 +234,14 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDol
     document: { [LT]: [makeItemContainer({ sigils }), box], [HORIZONTAL_TAB]: [indentedContainer], [VIRTUAL_SPACE]: [indentedContainer], [SPACE]: [indentedContainer], null: [recordDocument] },
     flow: { [LT]: [closingLine, typedFlow, ...flowConstructs], [HASH_CODE]: [typedFlow], null: [heldParagraph.firstLineHeld, heldParagraph.anywhere] },
     text: {
-      [LT]: [makeTypedTagText({ places, reading }), ...textConstructs],
+      [LT]: [makeTypedTagText({ places, reading, sigils }), ...textConstructs],
       [HASH_CODE]: [makeTypedHeadingText({ places, reading })],
       // `^{}` / `_{}` sup/sub shortcuts stay live in EVERY mode (incl. canonical):
       // they are TeX shortcuts, not part of the sigil register (#36 design call).
       ...Object.fromEntries([...SHORTCUT_CHARS].map((char) => [char, [{ tokenize: tokenizeShortcutTag }]])),
       // Markdown's display `$$ … $$` (#1011): tried before remark-math's formula in the line, which keeps `$`.
-      ...(displayDollars ? { [DOLLAR]: [{ tokenize: tokenizeDisplayDollars }] } : {}),
+      // Asked of its place first, as the sign `<$$` is (long-form-container.js, makeTypedDollarsText).
+      ...(displayDollars ? { [DOLLAR]: [makeTypedDollarsText({ places, reading }), { tokenize: tokenizeDisplayDollars }] } : {}),
     },
   }
 }
@@ -481,10 +478,15 @@ const NESTED_GRAVE_1 = nestedSigil(GRAVE, 1)
  * makes it no long form, so the reading never looks past its line. Anything else steps back, and the `<` opens a
  * nested construct (`nestedConstruct`). The grammar reads the same (`NestedLongForm`).
  *
+ * The same reading serves a long form's words in a line (makeLongFormTokenizer, `sameLineContent`): `accepts` names the
+ * tag whose opener counts there, and `opensOnly` stops after its opener (shorthand-syntax.md, "Nested same-name tags").
+ *
  * @param {() => boolean} inBackticks - whether the `<` before the letter stands in backticks
+ * @param {{ accepts?: (name: string) => boolean, opensOnly?: boolean }} [which] - the names read (by default the tags
+ *   whose words are kept as written), and whether the construct is the opener alone
  * @returns {import('micromark-util-types').Construct}
  */
-function longFormInWords(inBackticks) {
+function longFormInWords(inBackticks, { accepts = keepsWordsAsWritten, opensOnly = false } = {}) {
   return { tokenize: tokenizeLongFormInWords, partial: true }
 
   /** @type {Tokenizer} */
@@ -500,7 +502,7 @@ function longFormInWords(inBackticks) {
         effects.consume(code)
         return readName
       }
-      return name.length > 0 && keepsWordsAsWritten(String.fromCharCode(...name)) && !inBackticks() ? opener(code) : nok(code)
+      return name.length > 0 && accepts(String.fromCharCode(...name)) && !inBackticks() ? opener(code) : nok(code)
     }
 
     /** @param {Code} code — in the opener's settings */
@@ -509,7 +511,7 @@ function longFormInWords(inBackticks) {
       if (code === GT) {
         if (prevWasSlash) return nok(code)
         effects.consume(code)
-        return content
+        return opensOnly ? ok : content
       }
       if (code === DQUOTE || code === SQUOTE) {
         effects.consume(code)
@@ -1498,6 +1500,20 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     // Whether a long form opened in a line has held words: a formula tag whose opener only ends its text (spaces at most
     // after it) holds nothing, and is a tag with no content, as any long form's opener that ends its text is (#1096).
     let heldWords = false
+    // A long form's words in a line are read by the short form's rule, with its closing tag for the `>`
+    // (shorthand-syntax.md, "Nested same-name tags"): a backslash and the character after it are one unit; a tag in
+    // backticks is words (in-backticks.js, over the tag's text before the `<`); the long form of a tag whose words are
+    // kept is read whole; and a long form of its own name opened in its words pairs with its own closing tag first, so
+    // its openers are counted. Not for a tag whose own words are kept: those are not read, and end at its first closer.
+    let sameName = 0
+    /** @type {import('micromark-util-types').Point} */ let ltAt
+    // The backtick runs are counted from the tag's `<`, or from the end of the last kept long form read whole: that is one
+    // unit, as a code span is, and a backtick in its words says nothing about the words after it.
+    /** @type {import('micromark-util-types').Point | undefined} */ let countFrom
+    const inBackticks = () => standsInBackticks(self.sliceSerialize({ start: countFrom ?? tagToken.start, end: ltAt }))
+    const KEPT_IN_WORDS = longFormInWords(inBackticks)
+    /** @type {import('micromark-util-types').Construct} */ let SAME_NAME_OPENER
+    /** @type {import('micromark-util-types').Construct} */ let SAME_NAME_CLOSER
 
     /** A formula tag opened in a line is open from its opener, and a blank line ends it, as it ends a `$$` (#967). */
     function holdsItsParagraph() {
@@ -1744,6 +1760,20 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     /** @param {Code} code — a char of same-line content */
     function sameLineContent(code) {
       if (code !== null && !markdownLineEnding(code) && !markdownSpace(code)) heldWords = true
+      if (!tagToken._enscribeKept && code === BACKSLASH) {
+        effects.consume(code)
+        return sameLineEscaped
+      }
+      if (!tagToken._enscribeKept && code === LT) {
+        ltAt = self.now()
+        // A tag in backticks is words about the tag: it neither closes nor counts.
+        if (inBackticks()) {
+          effects.consume(code)
+          return sameLineContent
+        }
+        // A closing tag of an inner long form of the name pays back its opener.
+        if (sameName > 0) return effects.attempt(sameNameCloser(), innerClosed, wordsLt)(code)
+      }
       if (code === null || markdownLineEnding(code)) {
         // No matching `</tagname>` on this line. At block position the content goes on to a closer at
         // the start of a later line, as the multi-line form's does; with none, the tag is unclosed (#596).
@@ -1790,6 +1820,79 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       return sameLineContent
     }
 
+    /** @param {Code} code — the char after a backslash in the words: one unit with it */
+    function sameLineEscaped(code) {
+      if (code === null || markdownLineEnding(code)) return sameLineContent(code)
+      effects.consume(code)
+      return sameLineContent
+    }
+
+    /** @param {Code} code — after the closing tag of an inner long form of the name */
+    function innerClosed(code) {
+      sameName--
+      return sameLineContent(code)
+    }
+
+    /** @param {Code} code — a `<` in the words that closes nothing: it may open a long form of the name, or of a tag whose words are kept */
+    function wordsLt(code) {
+      effects.consume(code)
+      return afterWordsLt
+    }
+
+    /** @param {Code} code — the char after that `<` */
+    function afterWordsLt(code) {
+      if (!isAsciiAlphaCode(code)) return sameLineContent(code)
+      return effects.attempt(sameNameOpener(), innerOpened, effects.attempt(KEPT_IN_WORDS, keptRead, sameLineContent))(code)
+    }
+
+    /** @param {Code} code — after a kept long form read whole */
+    function keptRead(code) {
+      countFrom = self.now()
+      return sameLineContent(code)
+    }
+
+    /** @param {Code} code — after the opener of an inner long form of the name */
+    function innerOpened(code) {
+      sameName++
+      return sameLineContent(code)
+    }
+
+    /** The opener of a long form of this tag's name, read as a long form's opener is, as the words' characters. */
+    function sameNameOpener() {
+      return (SAME_NAME_OPENER ??= longFormInWords(inBackticks, { accepts: (name) => name === openName, opensOnly: true }))
+    }
+
+    /** This tag's closing tag, `</name>`, read as the words' characters. */
+    function sameNameCloser() {
+      return (SAME_NAME_CLOSER ??= {
+        partial: true,
+        tokenize(closeEffects, closeOk, closeNok) {
+          let at = 0
+          return function lt(code) {
+            if (code !== LT) return closeNok(code)
+            closeEffects.consume(code)
+            return slash
+          }
+          function slash(code) {
+            if (code !== SLASH) return closeNok(code)
+            closeEffects.consume(code)
+            return letters
+          }
+          function letters(code) {
+            if (at < tagNameCodes.length) {
+              if (code !== tagNameCodes[at]) return closeNok(code)
+              closeEffects.consume(code)
+              at++
+              return letters
+            }
+            if (code !== GT) return closeNok(code)
+            closeEffects.consume(code)
+            return closeOk
+          }
+        },
+      })
+    }
+
     /** @param {Code} code — the first char of a later line of same-line content */
     function nextLineContent(code) {
       effects.enter('enscribeLongFormContent')
@@ -1806,10 +1909,10 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
 
     /** @param {Code} code — the `<` that did not begin a matching close */
     function sameLineNotClose(code) {
-      // The `<` did not open `</tagname>`. Resume content, consuming the `<`
-      // verbatim. Different-name nested tags (`<i>…</i>`) are part of content
-      // and re-parsed downstream; same-name nesting is not depth-counted.
+      // The `<` did not open `</tagname>`. Resume content. Different-name nested tags (`<i>…</i>`) are part of content
+      // and re-parsed downstream; a long form of the name opened here is counted (above), where the words are read.
       effects.enter('enscribeLongFormContent')
+      if (!tagToken._enscribeKept) return wordsLt(code)
       effects.consume(code)
       return sameLineContent
     }

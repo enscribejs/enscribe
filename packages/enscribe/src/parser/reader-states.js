@@ -56,6 +56,7 @@ export function declined(places, name, holders) {
     return place === 'named' && !named ? { holder: null, reason: 'named', tag } : null
   }
   const holderName = chain[chain.length - 1]
+  if (holderName === LINE_OF_TEXT) return lineDeclines(places, tag, place, chain, document, entryOf)
   const holder = entryOf(holderName)
   // A holder the vocabulary does not hold places nothing.
   if (!holder || places.names(holder).has(tag)) return null
@@ -66,9 +67,32 @@ export function declined(places, name, holders) {
   return null
 }
 
+/**
+ * What a line of text does not recognize (shorthand-syntax.md, "What each place reads"): a tag placed `top`, a part that
+ * the tag holding the line does not name, a section; and a display where that tag holds only words (a bold, a
+ * caption). A tag that sits in a line, and a tag whose kind the vocabulary does not record, it reads. At the top of a
+ * file the line's holder is no tag, so it names nothing; in a document of its own (a minipage's words, a menu's) the
+ * line names what that document names. The warning names the tag holding the line where it holds no sections or holds
+ * only words, as before; a line itself otherwise.
+ */
+function lineDeclines(places, tag, place, chain, document, entryOf) {
+  const ownName = chain.length > 1 ? chain[chain.length - 2] : null
+  const own = ownName === null ? null : entryOf(ownName)
+  // A holder the vocabulary does not hold places nothing.
+  if (ownName !== null && !own) return null
+  const namer = own ?? document
+  if (namer && places.names(namer).has(tag)) return null
+  if (place === 'top' || place === 'named') return { holder: ownName ?? LINE_OF_TEXT, reason: place, tag }
+  const kinds = own ? places.holds(own) : null
+  if (place === 'section') return { holder: kinds && !kinds.has('section') ? ownName : LINE_OF_TEXT, reason: 'kind', tag }
+  if (place === 'block' && own && places.holdsWordsOnly(own)) return { holder: ownName, reason: 'kind', tag }
+  return null
+}
+
 /** How a place is named in a warning: a tag by its name, Markdown's quotation and list item in words. */
 function placeName(holder, places) {
   if (holder === null) return 'at the top of the file'
+  if (holder === LINE_OF_TEXT) return 'in a line of text'
   if (holder === MARKDOWN_QUOTATION) return 'inside a quotation'
   if (holder === MARKDOWN_ITEM) return 'inside a list item'
   return `inside <${holder}>${places?.holdsWordsOnly(places.entry(readsAs(holder)) ?? holder) ? ', which holds only words' : ''}`
@@ -77,11 +101,14 @@ function placeName(holder, places) {
 /** Markdown's quotation and list item, as a place: they read as a `<blockquote>`'s and an `<li>`'s words do. */
 export const MARKDOWN_QUOTATION = '\u0000quotation'
 export const MARKDOWN_ITEM = '\u0000item'
+/** A line of text, the last holder of a tag read in a line's words: a paragraph's, a heading's, a table cell's. */
+export const LINE_OF_TEXT = '\u0000line'
 
 /** The tag a Markdown container reads as. */
 export function readsAs(holder) {
   if (holder === MARKDOWN_QUOTATION) return 'blockquote'
   if (holder === MARKDOWN_ITEM) return 'li'
+  if (holder === LINE_OF_TEXT) return 'p'
   return holder
 }
 

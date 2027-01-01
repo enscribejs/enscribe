@@ -17,11 +17,14 @@
   // Where the browser searches a part hidden until found (it fires `beforematch` on the words it finds there), a part is
   // hidden so; elsewhere it is hidden by a class, as before, and find-in-page finds the words of the part shown only.
   var untilFound = 'onbeforematch' in document.body;
-  function conceal(el, hide, cls) {
+  function conceal(part, hide) {
     if (untilFound) {
-      if (hide) el.setAttribute('hidden', 'until-found'); else if (el.getAttribute('hidden') === 'until-found') el.removeAttribute('hidden');
-    } else el.classList.toggle(cls, hide);
+      if (hide) part.setAttribute('hidden', 'until-found'); else if (part.getAttribute('hidden') === 'until-found') part.removeAttribute('hidden');
+    } else part.classList.toggle('chapter-hidden', hide);
   }
+  // While one part at a time is shown, the page says so: each part's arrows show then (default.css), and on one scroll,
+  // where the parts' arrows would stand one under the other, they do not.
+  function paging(on) { document.documentElement.classList.toggle('enscribe-one-chapter', on); }
 
   function indexOfId(id) { return ids.indexOf(id); }
   var shownIndex = 0;
@@ -40,15 +43,14 @@
     var idx = indexOfId(activeId);
     if (idx < 0) { idx = 0; activeId = ids[0]; }
     shownIndex = idx;
-    // A part that holds the shown chapter (#684) stays, with its own content hidden ('chapter-around'); every other
-    // book part but the shown one is hidden.
+    // A part that holds the shown chapter (#684) stays, with its own content hidden by the class ('chapter-around': its
+    // title block has no box that could be hidden until found); every other book part but the shown one is hidden.
     parts.forEach(function (p, i) {
       var around = i !== idx && p.contains(parts[idx]);
-      conceal(p, i !== idx && !around, 'chapter-hidden');
-      if (untilFound) {
-        Array.prototype.forEach.call(p.children, function (c) { if (c.tagName.toLowerCase() !== 'book-part') conceal(c, around); });
-      } else p.classList.toggle('chapter-around', around);
+      conceal(p, i !== idx && !around);
+      p.classList.toggle('chapter-around', around);
     });
+    paging(true);
     if (stay) return;   // the browser scrolls to what it found
     var el = scrollTarget ? document.getElementById(scrollTarget) : parts[idx];
     if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
@@ -58,6 +60,9 @@
     if (showAll) return;
     var part = enclosingPart(e.target);
     if (!part || !part.id) return;
+    // The browser reveals each hidden part around the words it found, in turn: a part that holds the one now shown is
+    // one of them, and shows it already.
+    if (part !== parts[shownIndex] && part.contains(parts[shownIndex])) return;
     if (history.replaceState) history.replaceState(null, '', '#' + part.id);
     apply(part.id, null, true);
   }, true);
@@ -117,11 +122,8 @@
       showAll = !showAll;
       btn.textContent = showAll ? 'Read by chapter' : 'Show whole book';
       if (showAll) {
-        parts.forEach(function (p) {
-          conceal(p, false, 'chapter-hidden');
-          if (untilFound) Array.prototype.forEach.call(p.children, function (c) { conceal(c, false); });
-          else p.classList.remove('chapter-around');
-        });
+        parts.forEach(function (p) { conceal(p, false); p.classList.remove('chapter-around'); });
+        paging(false);
       } else {
         resolveHash(true);
       }

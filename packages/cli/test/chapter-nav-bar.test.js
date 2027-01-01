@@ -72,12 +72,23 @@ export async function run_tests() {
       assert.deepEqual(got.arrows, links.map(([dir, n, title]) => `${dir === 'prev' ? 'Previous' : 'Next'} chapter: ${n} ${title}`),
         `and its own arrows, drawn as on a book's pages: ${JSON.stringify(got.arrows)}`);
     }
+    // The chapter list marks the chapter shown, not one the paging hides: each chapter is short, so a hidden chapter's
+    // place lies above the line where the list marks the last chapter it counts as shown. The list marks a first chapter
+    // before the paging script runs; it is read once it has settled, or after three seconds.
+    const marked = await at('book', 'sec:rain');
+    const current = await marked.eval(async () => {
+      const now = () => document.querySelector('.enscribe-chapter-rail a[aria-current="location"]')?.getAttribute('href') ?? null;
+      for (let i = 0; i < 150 && now() !== '#sec:rain'; i++) await new Promise((r) => setTimeout(r, 20));
+      return now();
+    });
+    assert.equal(current, '#sec:rain', `the chapter list marks the chapter shown: ${current}`);
     // Opened with no address: the first chapter, with "Show whole book", which shows every chapter.
     const opened = await at('book', '');
     assert.deepEqual((await opened.eval(shown)).chapter, ['sec:wells'], 'the file opens on its first chapter');
     assert.deepEqual((await opened.eval(shown)).whole, ['Show whole book'], 'beside the chapter list, "Show whole book"');
     await opened.click('.enscribe-chapter-showall');
     assert.deepEqual((await opened.eval(shown)).chapter, ['sec:wells', 'sec:rain', 'sec:sand'], '"Show whole book" shows every chapter');
+    assert.deepEqual((await opened.eval(shown)).arrows, [], 'and the arrows go: on one scroll each chapter\'s would stand under the one before');
     // No words are lost: find-in-page finds a hidden chapter's words and shows that chapter (a text fragment asks it as
     // the browser's find does); printing prints every chapter; with scripts off the book is one scroll.
     const found = await at('book', 'sec:wells:~:text=Sand%20dries');
@@ -96,7 +107,7 @@ export async function run_tests() {
     assert.deepEqual((await off.eval(shown)).chapter, ['sec:wells', 'sec:rain', 'sec:sand'], 'with scripts off the book is one scroll');
     // -one-chapter-at-a-time: one scroll, with no "Show whole book".
     const scroll = await (await at('scroll', '')).eval(shown);
-    assert.deepEqual([scroll.chapter, scroll.whole], [['sec:wells', 'sec:rain', 'sec:sand'], []], `--one-chapter-at-a-time=false gives one scroll: ${JSON.stringify(scroll)}`);
+    assert.deepEqual([scroll.chapter, scroll.whole, scroll.arrows], [['sec:wells', 'sec:rain', 'sec:sand'], [], []], `--one-chapter-at-a-time=false gives one scroll, with no arrows: ${JSON.stringify(scroll)}`);
     // Following the link to the next chapter shows it.
     const p = await at('book', 'sec:wells');
     await p.eval(() => [...document.querySelectorAll('a.enscribe-chapter-next')].find((a) => a.getClientRects().length).click());

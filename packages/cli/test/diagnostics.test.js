@@ -522,11 +522,11 @@ export async function run_tests() {
       const { code, err } = invoke(['build', join(dir, 'book.emd'), '--separate-pages', '-o', outDir]);
       assert.equal(code, 0, '#465: the build still completes (always-renders)');
       // Channel 1 + 2: the late split-by warning reaches stderr AND the summary (was swallowed).
-      assert.ok(/split-by=none renders the whole book on one scroll/.test(err), '#465: the late split-by warning reaches stderr (channel 1)');
+      assert.ok(/split-by=none makes the whole book one file/.test(err), '#465: the late split-by warning reaches stderr (channel 1)');
       assert.ok(/book-navigation:split-by-deferred/.test(err), '#465: the late warning is counted in the end-of-run summary (channel 2)');
       // Channel 3: it rides the per-page recap script too.
       const pages = readdirSync(outDir).filter((f) => f.endsWith('.html') && f !== 'index.html');
-      assert.ok(pages.length >= 1 && readFileSync(join(outDir, pages[0]), 'utf8').includes('split-by=none renders the whole book'),
+      assert.ok(pages.length >= 1 && readFileSync(join(outDir, pages[0]), 'utf8').includes('split-by=none makes the whole book one file'),
         '#465: the late warning also rides the in-page recap script (channel 3)');
       console.log('PASS: diagnostics (#465) — a late book-nav producer (split-by) now reaches all three channels');
     } finally {

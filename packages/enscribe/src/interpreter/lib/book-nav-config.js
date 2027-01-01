@@ -56,8 +56,8 @@ export function resolveBookNavConfig(file, { paginated = true } = {}) {
     // one still genuinely deferred. Both fall back to the implemented chapter unit on this surface; one
     // message id ('split-by-deferred') keys the whole "split-by not honored here → using chapter" family.
     const detail = splitBy === 'none'
-      ? 'split-by=none renders the whole book on one scroll — build it with `enscribe build --single-page`; ' +
-        'this paginated build renders split-by=chapter (the implemented pagination unit).'
+      ? 'split-by=none makes the whole book one file — build it with `enscribe build --single-page`, which shows one chapter ' +
+        'at a time (`-one-chapter-at-a-time` gives one scroll); this paginated build renders split-by=chapter (the implemented pagination unit).'
       : `split-by=${splitBy} is named in notes/specs/book-navigation.md but not yet built; ` +
         'rendering split-by=chapter (the implemented pagination unit).';
     file.message(detail, undefined, 'book-navigation:split-by-deferred');

@@ -146,11 +146,12 @@ export async function run_tests() {
     assert.match(auto.said, /`toc` takes true or false, not `auto`/, `--toc=auto is said: ${auto.said}`);
     const listed = invoke(['render', join(dir, 'a.emd'), '--toc=true']);
     assert.ok(/<nav class="enscribe-contents"/.test(listed.out), '--toc=true gives the contents listing, as <config +toc> does');
-    for (const word of ['--chapter-nav', '--no-chapter-nav']) {
-      const paging = invoke(['render', join(dir, 'a.emd'), word]);
-      assert.equal(paging.code, 0, `${word} does not stop the command: ${paging.said}`);
-      assert.match(paging.said, /--one-chapter-at-a-time/, `${word} is said with the setting that does what it did: ${paging.said}`);
+    for (const words of [['--chapter-nav'], ['--no-chapter-nav'], ['--chapter-nav', 'true']]) {
+      const paging = invoke(['render', join(dir, 'a.emd'), ...words]);
+      assert.equal(paging.code, 0, `${words.join(' ')} does not stop the command, nor is a word after it read as the input: ${paging.said}`);
+      assert.match(paging.said, /--one-chapter-at-a-time/, `${words.join(' ')} is said with the setting that does what it did: ${paging.said}`);
     }
+    assert.match(invoke(['render', join(dir, 'a.emd'), '--no-chapter-nav']).said, /`--no-chapter-nav` is gone/, '--no-chapter-nav, which asked for one scroll, is said so');
     console.log('PASS: command-line-settings — --toc and --chapter-nav are settings: a bare --toc, --toc=auto, --chapter-nav and --no-chapter-nav are said');
   }
 }

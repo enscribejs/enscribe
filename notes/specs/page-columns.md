@@ -29,7 +29,8 @@ column by its name, never by its place in the page's HTML.
 - **What a document keeps a margin for.** A book's page with its lists (its reading interface: separate pages, the
   live folder, a website, a book built as one file) keeps both margins, one for each of its lists: also for a list
   the author turned off, and on a page that has nothing for it (#952; the "three-column layout size"). Any other page
-  keeps a margin only for what it shows: an article, and a book built on one page without its lists. A book with
+  keeps a margin only for what it shows: an article, and a book built on one page whose `<config toc>` listing stands in
+  place of its lists. A book with
   `wide` keeps a margin only for what it shows too. That is the one difference between pages, and it is what a margin
   is kept for, not a second layout.
 - **Lists on one side stand in one box** (`enscribe-margin-box`), one above the other, the chapter rail first. The

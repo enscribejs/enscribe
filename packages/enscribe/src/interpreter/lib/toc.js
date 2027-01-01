@@ -43,8 +43,7 @@ const isNavSection = (el) => NAV_SECTIONS.has(el.tagName)
 
 // The hast tagnames whose nested `<section>`s no list names (toc-and-numbering.md, "Scope and links": "A heading
 // inside a box or an abstract is not listed"). collectEntries does not descend into them, so no list it feeds — the
-// book ToC, the article's sidebar, the `<config toc>` listing, the "on this page" rail — names their headings, and
-// `toc: 'auto'` does not count them. Three cases:
+// book ToC, the `<config toc>` listing and its sidebar, the "on this page" rail — names their headings. Three cases:
 //   • DEMO boxes (#223/#246) — a `<frame>`/`<aside>` showing a live-rendered `<section>` (e.g. a
 //     Documentation catalog's live-render box): the heading is illustration, not structure.
 //   • SEALED sub-documents — a `<minipage>` (#115), whose internal sections are private to

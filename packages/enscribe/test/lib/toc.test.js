@@ -34,13 +34,13 @@ Done.
 End.`;
 
 export async function run() {
-  // ── output-neutral: no ToC → byte-identical ─────────────────────────────────
+  // ── output-neutral: no ToC → no list ─────────────────────────────────────────
   {
     const base = render(ARTICLE);
     // Every page stands in the page's layout (notes/specs/page-columns.md); a page with no ToC has no list and no box.
     assert.ok(!/enscribe-toc|enscribe-margin-box/.test(base) && /<div class="enscribe-layout enscribe-layout--columns">/.test(base),
       'no ToC markup leaks into a non-ToC render: the page\'s layout, with no box');
-    console.log('PASS: toc off → byte-identical, no ToC markup');
+    console.log('PASS: toc off → no ToC markup');
   }
 
   // ── <config +toc toc-location=left> → nav, layout wrapper, ids ────────────────

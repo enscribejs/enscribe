@@ -98,10 +98,11 @@ write a chapter's or a section's address (`chapter.html#id` built, `?chapter=cha
   with no chapter still lands on its cover; where its words cite a work, its list is a page after the cover
   (principles.md, "Structure never fails the build").
 - `section` — split one level deeper, so each top-level section is its own unit.
-- `none` — the whole book is a single scroll, with the rail acting as in-page jump links.
+- `none` — the whole book is one file, with the rail acting as in-page jump links; it shows one chapter at a time by
+  default (`one-chapter-at-a-time`), one scroll with the setting off.
 
 `chapter` is the implemented paginated unit (the live render and the static separate-pages build).
-`none` — the whole book on one scroll — is realized by the static `build --single-page` (its reading
+`none` — the whole book in one file — is realized by the static `build --single-page` (its reading
 interface honors the same book-nav config; see "A book built as one file" below), so it is **not**
 deferred. Only `section` remains deferred.
 
@@ -172,10 +173,16 @@ or `--one-chapter-at-a-time=false` on the command line, gives the whole book as 
   another part, a cross-reference included, shows that part. The ←/→ keys lead on too. The script takes a plain click on
   such a link only; a click with Ctrl, Cmd, Shift or Alt held is the browser's (`website.md`, "URL schemes and the
   parity contract", the live surface; #1110).
-- **No words are lost.** A part the script hides is `hidden="until-found"`: the browser's find-in-page searches its
-  words, and when it finds one there, the script shows that part (`beforematch`). Printing prints the whole book: the
-  print stylesheet shows every part. With scripts off, the file is the whole book as one scroll, with its foot links and
-  arrows leading to each part's place.
+- **No words are lost**, where the browser can search a hidden part's words. There a part the script hides is
+  `hidden="until-found"`: the browser's find-in-page searches its words, and when it finds one there, the script shows
+  that part (`beforematch`). In a browser that cannot, the part is hidden by a class, and find-in-page finds the shown
+  part's words only; the lists, the links, the arrows and the keys reach every part. A part that holds the shown chapter
+  hides its own words (its heading, its own text) by the class in either browser (its title block has no box to hide
+  until found), so find-in-page does not find them while one of its chapters is shown. Printing prints the whole book:
+  the hiding is for the screen only. With scripts off, the file is the whole book as one scroll, with its foot links.
+- **The arrows** stand beside the part shown while one part at a time is shown (the page is marked
+  `enscribe-one-chapter`); on one scroll, where each part's would stand under the one before, they do not show, and the
+  foot links lead on.
 - With `page-navigation` off there are no foot links or arrows; the chapter rail, the ←/→ keys and "Show whole book"
   still lead on. A page with neither the rail nor the foot links (`chapter-nav=false` and `page-navigation=false`)
   offers no way to a hidden part, so the script does not page it: the book stays one scroll.

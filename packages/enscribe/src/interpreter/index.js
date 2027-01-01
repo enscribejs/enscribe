@@ -51,8 +51,8 @@
 //   The full option set, with type / default / effect, is documented on the
 //   enscribeInterpreter @param JSDoc below and in notes/specs/interpreter.md
 //   §12; the authoring-facing version is the Authoring Guide's "Rendering and
-//   output" chapter. The notes below detail the asset/DSL options; toc, theme,
-//   chapterNav, and assetsDir are documented on the @param.
+//   output" chapter. The notes below detail the asset/DSL options; settings and
+//   assetsDir are documented on the @param.
 //
 //   embedResources: boolean (default false)
 //     The global embed-vs-external switch for the two resources enscribe would
@@ -1082,8 +1082,8 @@ export function enscribeRendering(options = {}) {
   // formatHtml). Each closes over the resolved option config (options / fontsMode /
   // cssMode / hoverMode) and takes the per-compile hast.
 
-  // Table-of-contents. The #218 config-driven listing supersedes the legacy build-passed
-  // `toc` OPTION (mutually exclusive — no double ToC). Returns { tocType, configTocShape }
+  // Table-of-contents. The #218 config-driven listing stands in place of a book's lists (no double ToC); a book
+  // written whole shows its lists by its settings. Returns { tocType, configTocShape }
   // for the book-script gates. The contents-listing CSS rides only when a listing was
   // rendered → a non-ToC document stays byte-identical.
   function injectToc(hast, file) {

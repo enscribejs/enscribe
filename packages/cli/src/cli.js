@@ -405,10 +405,15 @@ function parseCommandArgs(args) {
     } else if (a === '--quiet') opts.quiet = true;
     else if (a === '--package') opts.package = true;
     else if (a === '--chapter-nav' || a === '--no-chapter-nav') {
-      // What these two asked for, one chapter at a time, is the setting `one-chapter-at-a-time`, on by default; the
-      // setting `chapter-nav` is the chapter list (book-navigation.md, "A book built as one file"; reply 39-122).
-      opts.said.push(`\`${a}\` no longer asks for one chapter at a time: a book built as one file shows one chapter at a time by `
-        + 'itself, and `--one-chapter-at-a-time=false` shows it as one scroll (`--chapter-nav=false` hides the chapter list)');
+      // What these two asked for, one chapter at a time or one scroll, is the setting `one-chapter-at-a-time`, on by
+      // default; the setting `chapter-nav` is the chapter list (book-navigation.md, "A book built as one file"; reply
+      // 39-122). A word after it that a switch takes is taken with it, as after any setting's name, not read as the input.
+      const spaced = args[i + 1] === 'true' || args[i + 1] === 'false' ? ` ${args[++i]}` : '';
+      opts.said.push(a === '--chapter-nav'
+        ? `\`${a}${spaced}\` no longer asks for one chapter at a time: a book built as one file shows one chapter at a time by itself, `
+          + 'and `--one-chapter-at-a-time=false` shows it as one scroll (`--chapter-nav=false` hides the chapter list)'
+        : `\`${a}${spaced}\` is gone: a book built as one file shows one chapter at a time, and \`--one-chapter-at-a-time=false\` `
+          + 'shows it as one scroll');
     } else if (a === '--fragment') opts.fragment = true;
     else if (a === '--css') {
       opts.css = args[++i];

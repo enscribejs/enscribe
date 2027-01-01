@@ -55,6 +55,7 @@
 // (the historical job), then the lift-direction cipher (group A), then mdast
 // lift rules (groups B/C).
 
+import { kindWritten } from '../lib/classify-doc-type.js';
 import { pictureWidth } from '../lib/picture-width.js';
 import { getContentHandler } from '../../core/dsl-registry.js';
 import { makeTag, makeOpaqueTag, isEnscribeTag } from '../../core/tag.js';
@@ -1959,6 +1960,24 @@ export function languageOf(node) {
 }
 
 /**
+ * The kind of a document written as its `<meta>`'s first word (meta.md, "Where `<meta>` appears"; Ariel, 31 December
+ * 2026): `<meta book>` is `<meta type=book>`, the word winning as a word written does (classifyDocType, which reads the
+ * kind before the gate, reads it so). The gate writes it as `type=`, so each step after it reads `type=`, and `enscribe
+ * lift` writes it.
+ * LIFESPAN: if `lift` is to write the word, as it writes `<table csv>` (a question for Ariel, reply 42-105's hand-over),
+ * meta.md takes a `positional` item named `type`, readPositionalNames writes `type=` as the word, and this goes.
+ * @param {object} node - an enscribeTag as written
+ */
+function kindWordAsType(node) {
+  if (node.tagname !== 'meta' || !Array.isArray(node.positional)) return;
+  const kind = kindWritten(node);   // the one reading of the kind a <meta> writes (classify-doc-type.js)
+  const at = node.positional.indexOf(kind);
+  if (at < 0) return;
+  node.kwargs = { ...(node.kwargs ?? {}), type: kind };
+  node.positional = node.positional.filter((_, i) => i !== at);
+}
+
+/**
  * The format word of a tag as written, as the gate reads it: after the bare names of its flags are set aside and its
  * words' named spellings read as words (promoteNodeBareBooleans, readPositionalNames), the first of its words that is
  * left (hostFormatWord). For a reader of the tag before the gate (the walk of the source's parts): `<table numbered md>`'s
@@ -2045,6 +2064,7 @@ function promoteNodeBareBooleans(node, file) {
     delete node[home][name];
   }
   readPositionalNames(node);
+  kindWordAsType(node);
   const positional = node.positional;
   if (!Array.isArray(positional) || positional.length === 0) return;
   const remaining = [];

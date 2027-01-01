@@ -258,8 +258,8 @@ document's References like any other citation.
 The canonical shape:
 
 ```
-<article | My Paper>
 <meta>
+  <title | My Paper>
   <author | The Author>
 </meta>
 

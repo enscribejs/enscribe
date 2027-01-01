@@ -18,7 +18,7 @@ import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
 import { content as paragraph } from 'micromark-core-commonmark'
 import { VOID_ELEMENTS } from '../core/tag-forms.js'
 import { keepsWordsAsWritten } from '../core/dsl-registry.js'
-import { declined, MARKDOWN_QUOTATION, MARKDOWN_ITEM, notReadWords, noOpenerWords } from './reader-states.js'
+import { declined, MARKDOWN_QUOTATION, MARKDOWN_ITEM, LINE_OF_TEXT, notReadWords, noOpenerWords } from './reader-states.js'
 import { quotedValue } from './quoted-value.js'
 
 const LT = 60
@@ -643,12 +643,16 @@ function tokenizeClosingLine(effects, ok, nok) {
 
 // ── Tags shown as typed ───────────────────────────────────────────────────────────────────────
 
+/** The holders of a place in a line's words: they end with the line, once (a table cell's words are read as a line). */
+const inALine = (holders) => (holders[holders.length - 1] === LINE_OF_TEXT ? holders : [...holders, LINE_OF_TEXT])
+
 /** Why a tag at a place in a line's words is shown as typed, or null: a closer always (it paired with nothing), an opener its place declines. */
-function whyTyped(self, reading, places, written, closer, offset, onLine) {
+function whyTyped(self, reading, places, written, closer, offset, onLine, inLine = false) {
   if (!places?.entry(written)) return null
   if (closer) return { closer: true }
   const holders = onLine ? holdersOnLine(self, reading, offset) : holdersAt(self, reading, offset)
-  const why = declined(places, written, holders)
+  // A tag read in a line's words stands in a line of text (reader-states.js, LINE_OF_TEXT).
+  const why = declined(places, written, inLine ? inALine(holders) : holders)
   return why ? { ...why, closer: false } : null
 }
 
@@ -685,8 +689,8 @@ export function makeTypedTagText({ places, reading }) {
     }
     function hashes(code) {
       if (code === HASH) { sign++; effects.consume(code); return hashes }
-      // A heading sign: a section, as a heading is.
-      const why = declined(places, 'section', holdersAt(self, reading, at))
+      // A heading sign: a section, as a heading is, in a line of text.
+      const why = declined(places, 'section', inALine(holdersAt(self, reading, at)))
       if (!why) return nok(code)
       found = { ...why, closer: false, heading: true }
       return rest(code)
@@ -694,7 +698,7 @@ export function makeTypedTagText({ places, reading }) {
     function letters(code) {
       if (isNameChar(code)) { name.push(code); effects.consume(code); return letters }
       const written = String.fromCharCode(...name)
-      const why = whyTyped(self, reading, places, written, closer, at, false)
+      const why = whyTyped(self, reading, places, written, closer, at, false, true)
       if (!why) return nok(code)
       found = { ...why, name: written }
       return rest(code)

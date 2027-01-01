@@ -20,6 +20,7 @@ import { languageParser } from './content-model.js';
 import { buildStrictOffProcessor } from './strict-mode.js';
 import { innerReader, tagWordsOptions } from './tag-words.js';
 import remarkRecursiveContent from '../../parser/recursive-content.js';
+import { LINE_OF_TEXT } from '../../parser/reader-states.js';
 import { enscribeNormalizeToCanonical } from '../plugins/normalize-to-canonical.js';
 import { unwrapSingleParagraph } from '../../core/paragraph-unwrap.js';
 import { placeIn, withoutPlaces } from '../../core/content-places.js';
@@ -62,7 +63,16 @@ export function cellWordsReaderOf(words) {
       readers.set(mode, reader.use(cellWords));
     }
     const reader = readers.get(mode);
-    const tree = reader.parse(text);
+    // A cell's words are a line of text, whatever they hold (shorthand-syntax.md, "What each place reads"): a tag alone in
+    // a cell is read as one in a sentence is, not as a line at the top of a file.
+    const reading = reader.freeze().data('enscribeReading');
+    reading?.holders.push(LINE_OF_TEXT);
+    let tree;
+    try {
+      tree = reader.parse(text);
+    } finally {
+      reading?.holders.pop();
+    }
     words.recover?.(tree, reader, text);
     if (places?.length) placeIn(tree.children ?? [], places);
     readWords(tree, file);

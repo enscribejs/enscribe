@@ -325,7 +325,7 @@ const suites = [
   ['ehtml-built-file',             runEhtmlBuiltFile],     // the built file: stored, its compartments written, read back to the author's tree, built again the same
   ['plugins/cite-resolution',      runCiteResolution],
   ['plugins/minipage-cites',       runMinipageCites],
-  ['plugins/minipage-config',      runMinipageConfig],
+  ['plugins/minipage-config',      runMinipageConfig], // a minipage's settings: the document's reach it, its tag's win for it (replies 39-120, 39-121)
   ['plugins/bibliography',         runBibliography],
   ['handlers/cite',                runCiteHandler],
   ['handlers/diagram-error',       runDiagramError],

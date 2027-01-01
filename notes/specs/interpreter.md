@@ -594,19 +594,17 @@ content (`principles.md`, "Always both channels"), so the page owes a page warni
 content are renamed to `<article-title>` and `<article-subtitle>` in place
 (the nodes stay inside `<meta>`).
 
-**Title-after-pipe:** If a bare `<article | Title Text>` tag appears at root
-level, its pipe content becomes `<article-title>` inside `<meta>`. If `<meta>`
-already has a `<title>` or `<article-title>`, that value wins and a warning
-is emitted; the pipe-supplied title is discarded.
+**No title after `<article>`'s bar:** `<article | Title Text>` gives no title (Ariel, 31 December 2026; `article.md`).
+It is shown as typed where it stands, and the run says that a title goes in `<meta>` (`meta:title-outside`). Before, its pipe
+content became `<article-title>`, and the tab showed the file's name (#1136).
 
 **Where a title is written.** "Title goes in `<meta>` and should be able to have whatever characters you want
 in it, math, etc." (Ariel, 31 December; reply 36-9; `principles.md`, principle 10). A title in `<meta>` holds
-a formula today: the heading shows it, and the tab shows its plain words. A title is also taken from after
-the bar of `<article | …>` (above; its tab shows the file's name, #1136) and from a `<title>` at a file's top
-level (`title.md`, "Semantic intent"). Whether each is a second spelling to take out, or a title the author
-wrote that the page must show (`principles.md`, principle 1), is not ruled yet. The `title="…"` setting on
-`<meta>` goes: a title is always written as a `<title>` tag (Ariel, 31 December: "Yes"; reply 36-10). *Not
-yet:* `<meta title="…">` is accepted, and gives the page its title.
+a formula: the heading shows it, and the tab shows its plain words. It is written there and only there (Ariel, 31
+December: "H1: Yes"; `title.md`, "A title is written in one place"): a `<title>` outside `<meta>` and `<article | …>` are
+shown as typed, and the run says so. The `title="…"` setting on `<meta>` goes: a title is always written as a `<title>`
+tag (Ariel, 31 December: "Yes"; reply 36-10). *Not yet:* `<meta title="…">` is accepted, and gives the page its title,
+until the vocabulary's field for retired spellings takes it.
 
 **Region classification:** Each root child is assigned to one of four buckets:
 

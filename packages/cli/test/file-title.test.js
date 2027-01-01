@@ -13,9 +13,11 @@
 //     or as a part's own `<book-part-title>`, which the page already shows as its heading; on a line with a `<date>`, the
 //     page shows it too, and so does a chapter whose file writes it so
 //   - the title block's `slug` is the page's name, and a quoted one with a space is read whole
-//   - a `<title>` the author writes is shown on the page, and the tab repeats it (replies 90 to 92; Ariel, 31 December
-//     2026): one at the top of the file outside any `<meta>`, one lower down at the top level, one at the top of a book;
-//     a second title is shown under the first, and the run says so, as for two in the `<meta>`
+//   - a title is written in the `<meta>` and only there (Ariel, 31 December 2026; reply 42-105): a `<title>` outside
+//     it, at the top of the file, lower down at the top level, at the top of a book, or brought there by an include, is
+//     shown as typed and said, and the tab does not repeat it; `<article | …>` and `<book | …>` give no title; a part
+//     titled by its entry and by its own file's `<meta>` keeps the entry's, and its file's is shown as typed and said;
+//     two titles in the `<meta>` are both shown, and the second is said
 //   - with no title the tab says the file's name without its ending, rendered alone, built live and on a built site; with
 //     no file, `Enscribe Document`; a website with no title shows no title in its bar, built and live
 //
@@ -108,7 +110,7 @@ export async function run_tests() {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  await block('A <title> the author writes is shown on the page, and the tab repeats it (replies 90 to 92)', () => {
+  await block('A <title> outside <meta> is shown as typed and said; the tab does not repeat it (reply 42-105)', () => {
     const dir = folderOf({
       'top.emd': '<title | Field Notes>\n\nWords.\n',
       'lower.emd': 'Words before.\n\n<title | Written lower down>\n\nWords after.\n',
@@ -126,27 +128,62 @@ export async function run_tests() {
       };
       const headings = (html) => [...html.matchAll(/<h1>([^<]*)<\/h1>/g)].map((m) => m[1]);
       const secondSaid = (said) => said.match(/second <title>/g)?.length ?? 0;
+      const outsideSaid = (said) => said.match(/a <title> outside <meta> is not the document's title, so it is shown as typed/g)?.length ?? 0;
+      const typed = (html, words) => html.includes(`&#x3C;title | ${words}>`);
       const top = page('top');
-      assert.deepEqual(headings(top.html), ['Field Notes'], 'a <title> at the top of the file, outside any <meta>: the page shows it');
-      assert.equal(tabOf(top.html), 'Field Notes', 'and the tab repeats it');
-      assert.equal(secondSaid(top.said), 0, 'one title: nothing is said of it');
+      assert.deepEqual(headings(top.html), [], 'a <title> at the top of the file, outside any <meta>: no title');
+      assert.ok(typed(top.html, 'Field Notes'), `it is shown as typed: ${top.html.match(/<p>[^]*?<\/p>/)?.[0]}`);
+      assert.equal(tabOf(top.html), 'top', 'the tab is the file\'s name');
+      assert.equal(outsideSaid(top.said), 1, `the run says it once: ${top.said}`);
       const lower = page('lower');
-      assert.deepEqual(headings(lower.html), ['Written lower down'], 'a <title> lower down at the top level is the document\'s: the page shows it as its title');
-      assert.equal(tabOf(lower.html), 'Written lower down', 'and the tab repeats it');
+      assert.deepEqual(headings(lower.html), [], 'a <title> lower down at the top level: no title');
+      assert.ok(typed(lower.html, 'Written lower down'), 'it is shown as typed');
+      assert.equal(tabOf(lower.html), 'lower', 'the tab is the file\'s name');
       const second = page('second');
-      assert.deepEqual(headings(second.html), ['First Title', 'Second Title'], 'a second title is shown, under the first');
-      assert.equal(tabOf(second.html), 'First Title', 'the tab repeats the first');
-      assert.equal(secondSaid(second.said), 1, `the run says the second title once: ${second.said}`);
-      assert.match(second.said, /First Title/, 'naming the document\'s title');
+      assert.deepEqual(headings(second.html), ['First Title'], 'the <meta>\'s title is the title');
+      assert.ok(typed(second.html, 'Second Title'), 'the <title> outside the <meta> is shown as typed');
+      assert.equal(tabOf(second.html), 'First Title', 'the tab repeats the title');
+      assert.equal(outsideSaid(second.said), 1, `the run says it once: ${second.said}`);
+      assert.equal(secondSaid(second.said), 0, 'it is no second title');
       const twice = page('twice');
       assert.deepEqual(headings(twice.html), ['First Title', 'Second Title'], 'two titles in the <meta> are both shown, as before');
-      assert.equal(secondSaid(twice.said), 1, `and the second is said, as one written outside it: ${twice.said}`);
+      assert.equal(secondSaid(twice.said), 1, `and the second is said: ${twice.said}`);
       const book = page('book');
-      assert.deepEqual(headings(book.html), ['A Book Title'], 'a <title> at the top of a book, before its first chapter: the page shows it');
-      assert.equal(tabOf(book.html), 'A Book Title', 'and the tab repeats it');
+      assert.deepEqual(headings(book.html), [], 'a <title> at the top of a book, outside its <meta>: no title');
+      assert.ok(typed(book.html, 'A Book Title'), 'it is shown as typed');
+      assert.equal(tabOf(book.html), 'book', 'the tab is the file\'s name');
       const kept = enscribe('render', join(dir, 'kept.emd'), '--fragment', '--no-embed');
       assert.match(kept.out, /<h2>Origins<\/h2>/, `a chapter whose file writes its <title> on a line with a <date> is headed by it: ${kept.out.match(/<h2>[^<]*<\/h2>/g)}`);
-      console.log('PASS: a <title> at the top, lower down at the top level, at the top of a book, and a chapter file\'s on a line with a <date> are shown; a second title is shown and said; the tab repeats the first');
+      console.log('PASS: a <title> outside <meta> (at the top, lower down, at the top of a book) is shown as typed and said; a chapter file\'s <meta> title on a line with a <date> heads it; two in the <meta> are both shown, the second said');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  await block('A title in one place: a part titled by its entry and its own file; <article | …> and <book | …> (reply 42-105)', () => {
+    const dir = folderOf({
+      'titled-twice.emd': '<meta type=book>\n<title | A Book>\n</meta>\n\n<chapter src=one.emd | One>\n\n<chapter src=two.emd />\n',
+      'one.emd': '<meta>\n<title | Uno>\n</meta>\n\nWords of the first chapter.\n',
+      'two.emd': '<meta>\n<title | Dos>\n</meta>\n\nWords of the second chapter.\n',
+      'article-bar.emd': '<article | Tea>\n\nWords about tea.\n',
+      'book-bar.emd': '<meta type=book>\n</meta>\n\n<book | Leaves>\n\n<chapter | One>\n\nWords.\n',
+    });
+    try {
+      const twice = enscribe('render', join(dir, 'titled-twice.emd'), '--fragment', '--no-embed');
+      assert.equal(twice.code, 0, `render exits 0: ${twice.err}`);
+      const heads = [...twice.out.replace(/\n\s*/g, '').matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => m[1]);
+      assert.deepEqual(heads, ['One', 'Dos'], 'the entry\'s title stands; a part whose entry gives none takes its file\'s');
+      assert.ok(twice.out.includes('&#x3C;title | Uno>'), 'the title its own file gives too is shown as typed');
+      assert.equal((twice.err.match(/this part's title is "One", from its entry in the main file, so the title its own file gives is shown as typed/g) ?? []).length, 1,
+        `and the run says so once: ${twice.err}`);
+      const article = enscribe('render', join(dir, 'article-bar.emd'), '-o', join(dir, 'article-bar.html'));
+      const html = readFileSync(join(dir, 'article-bar.html'), 'utf8');
+      assert.ok(!/<h1>/.test(html), '<article | Tea> gives no title');
+      assert.ok(html.includes('&#x3C;article | Tea>'), 'it is shown as typed');
+      assert.equal(tabOf(html), 'article-bar', 'the tab is the file\'s name');
+      assert.match(article.err, /the words after the bar of <article> are not the document's title, so the tag is shown as typed/, `and said: ${article.err}`);
+      const book = enscribe('render', join(dir, 'book-bar.emd'), '-o', join(dir, 'book-bar.html'));
+      assert.ok(readFileSync(join(dir, 'book-bar.html'), 'utf8').includes('&#x3C;book | Leaves>'), '<book | Leaves> is shown as typed');
+      assert.match(book.err, /the words after the bar of <book> are not the document's title, so the tag is shown as typed/, `and said: ${book.err}`);
+      console.log('PASS: a part titled in two places keeps its entry\'s title, its file\'s shown as typed and said; <article | …> and <book | …> give no title, shown as typed and said');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -162,9 +199,10 @@ export async function run_tests() {
       const main = enscribe('render', join(dir, 'main.emd'), '--fragment', '--no-embed');
       assert.equal(main.code, 0, `render exits 0: ${main.err}`);
       const heads = [...main.out.replace(/\n\s*/g, '').matchAll(/<h([12])>([^<]*)<\/h\1>/g)].map((m) => `h${m[1]} ${m[2]}`);
-      assert.deepEqual(heads, ['h1 Main Title', 'h2 Introduction', 'h2 Pipe Title'],
-        'a section kept in its file takes the <title> at the top of its file as its title; a pipe title wins, as over its <meta>\'s');
-      assert.ok(!/second <title>/.test(main.err), `nothing is said: ${main.err}`);
+      assert.deepEqual(heads, ['h1 Main Title', 'h2 Pipe Title'],
+        'a <title> at the top of a section\'s file is no title of the section: only the pipe title heads one');
+      assert.ok(main.out.includes('&#x3C;title | Introduction>'), 'it is shown as typed in the section');
+      assert.match(main.err, /a <title> outside <meta> is not the document's title, so it is shown as typed/, `and said: ${main.err}`);
       const cell = enscribe('render', join(dir, 'cell.emd'), '--fragment', '--no-embed');
       assert.ok(!/<td>[^]*<title-block/.test(cell.out.replace(/\n\s*/g, '')), 'a <title> in a table\'s cell is no document\'s title block');
       assert.ok(!/second <title>/.test(cell.err), `nothing is said of a second title: ${cell.err}`);
@@ -173,8 +211,8 @@ export async function run_tests() {
       const part = enscribe('render', join(dir, 'part-title.emd'), '-o', join(dir, 'part-title.html'));
       const html = readFileSync(join(dir, 'part-title.html'), 'utf8');
       assert.equal(tabOf(html), 'Own Part Title', 'a <book-part-title> in the <meta> stays the first title');
-      assert.match(part.err, /second <title>/, `a <title> after it is a second title, said: ${part.err}`);
-      console.log('PASS: a section\'s file gives its title; a cell is no document; lower keeps a line with no title; a <book-part-title> counts as the title');
+      assert.match(part.err, /a <title> outside <meta> is not the document's title/, `a <title> after it, outside the <meta>, is shown as typed and said: ${part.err}`);
+      console.log('PASS: a section\'s file titles it in its <meta> only; a cell is no document; lower keeps a line with no title; a <book-part-title> counts as the title');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -194,25 +232,25 @@ export async function run_tests() {
       const page = enscribe('render', join(dir, 'with-include.emd'), '-o', join(dir, 'with-include.html'));
       assert.equal(page.code, 0, `render exits 0: ${page.err}`);
       const html = readFileSync(join(dir, 'with-include.html'), 'utf8');
-      assert.match(html, /<h1>Introduction<\/h1>/, 'the page shows the title the include brings in');
-      assert.equal(tabOf(html), 'Introduction', 'rendered alone, the tab repeats it');
+      assert.ok(!/<h1>Introduction<\/h1>/.test(html) && html.includes('&#x3C;title | Introduction>'), 'a <title> an include brings to the top is no title: it is shown as typed');
+      assert.equal(tabOf(html), 'with-include', 'rendered alone, the tab is the file\'s name');
       const built = enscribe('build', join(dir, 'with-include.emd'), '-o', join(dir, 'built.html'));
       assert.equal(built.code, 0, `build exits 0: ${built.err}`);
-      assert.equal(tabOf(readFileSync(join(dir, 'built.html'), 'utf8')), 'Introduction', 'built, the same');
+      assert.equal(tabOf(readFileSync(join(dir, 'built.html'), 'utf8')), 'with-include', 'built, the same');
       const live = enscribe('build', join(dir, 'with-include.emd'), '--live', '-o', join(dir, 'live'));
       assert.equal(live.code, 0, `build --live exits 0: ${live.err}`);
-      assert.equal(tabOf(readFileSync(join(dir, 'live', 'index.html'), 'utf8')), 'Introduction', 'built live, the same');
+      assert.equal(tabOf(readFileSync(join(dir, 'live', 'index.html'), 'utf8')), 'with-include', 'built live, the same');
       const site = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
       assert.equal(site.code, 0, `build exits 0: ${site.err}`);
       const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
       assert.match(home, /<a class="enscribe-site-brand"[^>]*>Shore<\/a>/, 'the site with the comment left open: its bar shows its title, read by the run that reads its menu');
       assert.equal(tabOf(home), 'Shore', 'and its home page\'s tab');
-      assert.equal(tabOf(readFileSync(join(dir, 'out', 'birds.html'), 'utf8')), 'Shore Birds — Shore', 'a page\'s tab repeats the title its run read, one an include brings in too');
+      assert.equal(tabOf(readFileSync(join(dir, 'out', 'birds.html'), 'utf8')), 'Birds — Shore', 'a page whose include brings a <title> to its top has no title: its tab is its menu label');
       // With no title of its own, a page's tab takes its menu label (rule 2, step 3; title.md, "Names where they are needed").
       assert.equal(tabOf(readFileSync(join(dir, 'out', 'fish.html'), 'utf8')), 'Fish of the lake — Shore', 'a page with no title: its menu label, as before');
       // Not built live here: `build --live` tells the site's kind from a reading with no recovery, so it takes this site
       // for an article (review 4, shape 7; "Seen and left" of title-from-the-reading-1).
-      console.log('PASS: the tab and the site\'s name come from the run that shows the page: a title an include brings in, a title after a comment left open');
+      console.log('PASS: the tab and the site\'s name come from the run that shows the page: a title after a comment left open; a <title> an include brings in is no title');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 

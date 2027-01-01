@@ -45,8 +45,8 @@ either directly (`<article>`, `<book>`) or implicitly via
 
 | Tag | Pipe | Slash | Long | Notes |
 |---|---|---|---|---|
-| `<article>` | · | — | ✓ | Pipe form valid as `<article | Title>` (title-after-pipe). Usually implicit via `<meta type=article>`. |
-| `<book>` | · | — | ✓ | Pipe form valid as `<book | Title>` (title-after-pipe). Usually implicit via `<meta type=book>`. |
+| `<article>` | · | — | ✓ | The words after the bar give no title (Ariel, 31 December 2026): `<article | Title>` is shown as typed, with a warning; a title is written in `<meta>`. Usually implicit via `<meta type=article>`. |
+| `<book>` | · | — | ✓ | The words after the bar give no title (Ariel, 31 December 2026): `<book | Title>` is shown as typed, with a warning; a title is written in `<meta>`. Usually implicit via `<meta type=book>`. |
 | `<book-part>` | · | · | · | Pipe form via shorthand expansion (`<chapter | Title>`, `<part | Title>`, etc.): the pipe content is the title. Slash form is the untitled book part (`<chapter />`). Long form encloses the title when it holds a phrase, as the pipe does (`<chapter>Title</chapter>`); the chapter's text follows the tag, it is not enclosed by it: text written between the tags is the chapter's text, its closing tag is ignored, and the run warns (#572) — except a glossary's long form holding its entries, which encloses them (a phrase alone is its title). See `interpreter.md` §3.4. |
 | `<frame>` | ✓ | — | ✓ | An exhibit; pipe form for short body, long form for multi-paragraph. |
 

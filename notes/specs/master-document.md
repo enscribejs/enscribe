@@ -62,14 +62,21 @@ The same `src` / pipe-title forms apply to every structural element the document
 
 The elements that can name a file are exactly the structural ones: the sections at every depth (`<section>`, `<sub-section>`, `<sub-sub-section>`) and every book part, in its short spelling (`<chapter>`, `<preface>`, `<appendix>`, …) and in its full one (`<book-part type=chapter src=…>`). The set is the union of the two lists the rest of the system already keeps, the section tags and the book-part shorthands, plus `book-part` itself; there is no third list. They name a file the same way in the master and in any file the master names, at any depth (§Transclusion).
 
-Title precedence: an inline pipe title wins over the child file's title. The child file's title is its `<meta>`'s, in
-either spelling: `title="…"`, or a `<title>` written inside it, as `enscribe lift` writes it
+Title precedence: an inline pipe title wins over the child file's title. The child file's title is its `<meta>`'s: a
+`<title>` written inside it, as `enscribe lift` writes it, or its `title="…"` while that spelling is accepted
 (`recursive-content-spec.md`, "Attributes that are content"; the attribute first, as there). The `<meta>`'s tags are read
 as a part's own metadata is (`interpreter.md`, "The title rule"): on lines of their own or several to a line, and a
-`<book-part-title>` there names the title as a `<title>` does. With no title in its `<meta>`, the file's title is the first
-`<title>` written at its top level, before its first part, as a document's is (`title.md`, "Semantic intent"); the
-assembler takes it out of the file's body with the `<meta>`. Either is read as the pipe's
-words are, so `title="On *Loxodonta*"` keeps its emphasis. If neither is present, the part has no title: it is an
+`<book-part-title>` there names the title as a `<title>` does. It is read as the pipe's words are, so `title="On
+*Loxodonta*"` keeps its emphasis. A title is written in one place (`title.md`, "A title is written in one place"; Ariel,
+31 December 2026):
+- where the entry titles the part and the file's `<meta>` titles it too, the entry's stands, and the file's title is shown
+  as typed at the top of the part; the run says so, at the file's title (kind `assembly:second-title`). Before, the
+  file's title went with no word;
+- a `<title>` at the file's top level, outside its `<meta>`, is no title: it is shown as typed where it stands, and the run
+  says that a title goes in `<meta>` (kind `meta:title-outside`). Before, the file's first such `<title>` was its title
+  when its `<meta>` gave none.
+
+If neither the entry nor the file's `<meta>` gives a title, the part has no title: it is an
 untitled section or book part, as one written in the main file with no title is (`interpreter.md`, "The title rule"). Its
 number, where the document numbers it, stands alone; nothing stands in for its title, and nothing is said, since it is
 not a mistake (#587; Ariel, 11 December 2026: "Treat like any other"; 30 December 2026: "Allowed. It's what the author

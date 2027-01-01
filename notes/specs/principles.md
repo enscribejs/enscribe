@@ -175,6 +175,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - An ORCID keeps both spellings, its number and its web address: "Both." (`orcid.md`).
 - A document's title: "Title goes in `<meta>` and should be able to have whatever characters you want in it, math, etc." (`title.md`; `interpreter.md`, "Title promotion").
 - The `title="…"` setting on `<meta>` goes, and a title is always written as a `<title>` tag. To "Should the `title="…"` setting on `<meta>` be dropped, so that a title is always written as a `<title>` tag?", Ariel answered "Yes" (31 December, 13:34; reply 36-10).
+- A file's title is the `<title>` in its title block, its `<meta>`, and only there: "H1: Yes" (31 December, 18:44; reply 42-105). A `<meta>` block is required for a title: a `<title>` outside it is shown as typed, with a warning, and so is `<article | …>`. Where two places give a title, "The second title would appear as plain text and there would be a warning." The principle: "giving the author a choice between where to specify the title, but they can only choose one. So, when they choose both, they immediately see it, so can choose." (`title.md`, "A title is written in one place").
 - A divider stays as it is: `<hr>` and its five words, `decorative` included. It is not a second spelling to take out. A semantic divider or break is planned for the vocabulary instead: "A proper semantic divider or break should become part of the vocabulary with necessary options." (31 December, 13:40; reply 36-10; #1139).
 
 **Not yet:**
@@ -183,8 +184,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - `type=full` is accepted, and the gate writes it as `references-from=library` (`interpreter.md` §3.12; `bibliography.md`).
 - `iso` is the date's word, and `ymd` is an alias of it (`date.md`, `publication-date.md`).
 - `target=` is accepted on a cross-reference, and the gate writes it as `@` (`interpreter.md`; `xref.md`).
-- A title is also taken from two places outside `<meta>`: after the bar of `<article | …>` (`interpreter.md`, "Title-after-pipe"; its tab shows the file's name, #1136), and from a `<title>` at a file's top level (`title.md`, "Semantic intent"). The second was built on "If the author writes a title tag, then the rendering program must display a title. Period." (principle 1). Whether each is a second spelling to take out, or a title the author wrote that the page must show, is not ruled yet.
-- `<meta title="…">` is accepted, and gives the page its title (`tag-forms-reference.md`, the row of `<meta>`).
+- `<meta title="…">` is accepted, and gives the page its title (`tag-forms-reference.md`, the row of `<meta>`), until the vocabulary's field for retired spellings takes it.
 - A caption has a third spelling, the `caption=` setting (`frameable.md`), which no ruling covers yet.
 
 ## How the older principles sit with Ariel's

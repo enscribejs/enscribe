@@ -47,31 +47,6 @@ promoted to \<article-title\>; \<meta\> itself survives inside
 \<article-front\>.>
 
 <``` #code:sh-article-2 enscribe |
-<article | The Effect of Elephants on Climate>
-<meta>
-  <author | Jane Goodall>
-</meta>
-
-<section | Introduction>
-The paper begins here.
-```>
-
-<minipage #mp:sh-article-2 -numbered>
-<article | The Effect of Elephants on Climate>
-<meta>
-  <author | Jane Goodall>
-</meta>
-
-<section | Introduction>
-The paper begins here.
-</minipage>
-
-<i | Explicit-form escape hatch: \<article | Title\>. The structural plugin
-respects the explicit wrapper. Pipe content from \<article\> becomes
-\<article-title\>, placed as the first child of \<meta\> (creating
-\<meta\> if absent, or appending if present).>
-
-<``` #code:sh-article-3 enscribe |
 <section | Introduction>
 The introduction.
 
@@ -79,7 +54,7 @@ The introduction.
 The conclusion.
 ```>
 
-<minipage #mp:sh-article-3 -numbered>
+<minipage #mp:sh-article-2 -numbered>
 <section | Introduction>
 The introduction.
 

@@ -813,15 +813,16 @@ export async function run_tests() {
       return r;
     };
     try {
-      // An article given a title in <meta> and after `<article |`: the one in <meta> is used, and the warning names the
-      // file and the line of the <article> tag, is counted, and stands in the page's record.
+      // An article given a title in <meta> and words after `<article |`: the one in <meta> is the title, the <article> is
+      // shown as typed (title.md, "A title is written in one place"), and the warning names the file and the line of the
+      // <article> tag, is counted, and stands in the page's record.
       writeFileSync(join(dir, 'survey.emd'), '<meta>\n<title | River survey>\n</meta>\n\n<article | Lake survey>\n\nThe survey counted otters along the river.\n', 'utf8');
       const titled = onTheRun(['render', join(dir, 'survey.emd'), '-o', join(dir, 'survey.html')]);
       assert.equal(titled.code, 0, titled.err);
-      assert.ok(/5:1-5:\d+ +warning \[<article>\] both meta <title> and pipe-supplied title found; meta wins/.test(titled.err), `with its line:\n${titled.err}`);
-      assert.ok(/1 message in 1 file/.test(titled.err) && /1 × article-structuring:title-precedence/.test(titled.err), `counted:\n${titled.err}`);
+      assert.ok(/5:1-5:\d+ +warning +the words after the bar of <article> are not the document's title, so the tag is shown as typed/.test(titled.err), `with its line:\n${titled.err}`);
+      assert.ok(/1 message in 1 file/.test(titled.err) && /1 × meta:title-outside/.test(titled.err), `counted:\n${titled.err}`);
       assert.deepEqual(recordOf(readFileSync(join(dir, 'survey.html'), 'utf8')).map(({ file, line, kind }) => [file, line, kind]),
-        [['survey.emd', 5, 'article-structuring:title-precedence']], 'the page\'s record holds it, with its file and line');
+        [['survey.emd', 5, 'meta:title-outside']], 'the page\'s record holds it, with its file and line');
 
       // A page that shows a picture that is not there, and holds a tag Enscribe does not know.
       mkdirSync(join(dir, 'heron'));

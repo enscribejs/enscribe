@@ -88,34 +88,6 @@ shorthand_examples:
       promoted to <article-title>; <meta> itself survives inside
       <article-front>.
   - source: |
-      <article | The Effect of Elephants on Climate>
-      <meta>
-        <author | Jane Goodall>
-      </meta>
-
-      <section | Introduction>
-      The paper begins here.
-    ehtml: |
-      <article>
-        <article-front>
-          <title-block>
-            <article-title><h1>The Effect of Elephants on Climate</h1></article-title>
-            <author><name>Jane Goodall</name></author>
-          </title-block>
-        </article-front>
-        <article-body>
-          <section>
-            <section-title><h2>Introduction</h2></section-title>
-            <p>The paper begins here.</p>
-          </section>
-        </article-body>
-      </article>
-    notes: |
-      Explicit-form escape hatch: <article | Title>. The structural plugin
-      respects the explicit wrapper. Pipe content from <article> becomes
-      <article-title>, placed as the first child of <meta> (creating
-      <meta> if absent, or appending if present).
-  - source: |
       <section | Introduction>
       The introduction.
 
@@ -202,7 +174,7 @@ Authors can write `<article>` explicitly when they need fine control — for exa
 Body content.
 ```
 
-The structural plugin respects the explicit wrapper. The title-after-pipe shorthand works on explicit `<article>` too: `<article | The Title>` produces an `<article-title>` placed as the first child of `<meta>` (creating `<meta>` if absent).
+An `<article>` gives the document no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"; Ariel, 31 December 2026). An `<article>` written with words after its bar, `<article | The Title>`, is shown as typed where it stands, and the run says that a title goes in `<meta>` (kind `meta:title-outside`). Before, those words became the document's `<article-title>`, and its tab showed the file's name (#1136).
 
 ## Required structure
 
@@ -268,8 +240,9 @@ The preferred authoring path. `<meta type=article>` declares the document type; 
 **Article with explicit `<article>` and custom attributes.**
 
 ```
-<article #my-paper numbering-style=roman | Custom Numbering Paper>
+<article #my-paper numbering-style=roman>
 <meta>
+  <title | Custom Numbering Paper>
   <author | Author Name>
 </meta>
 <abstract | A brief summary of the paper.>
@@ -278,7 +251,7 @@ The preferred authoring path. `<meta type=article>` declares the document type; 
 Body content.
 ```
 
-Use the explicit form when you need a custom id or numbering style on the `<article>` element itself. The title-after-pipe shorthand still applies.
+Use the explicit form when you need a custom id or numbering style on the `<article>` element itself.
 
 **Fully explicit structure (escape hatch).**
 

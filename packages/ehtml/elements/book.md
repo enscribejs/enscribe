@@ -170,8 +170,9 @@ Unlike `<article>`, which has a default-on inference (no `<meta>` → still assu
 Authors can write `<book>` explicitly when they need attributes (id, classes, numbering-style) on the container, or full control over region placement:
 
 ```
-<book #my-book numbering-style=arabic | A Natural History of Elephants>
+<book #my-book numbering-style=arabic>
 <meta>
+  <title | A Natural History of Elephants>
   <author | Jane Goodall>
 </meta>
 
@@ -179,7 +180,7 @@ Authors can write `<book>` explicitly when they need attributes (id, classes, nu
 Content.
 ```
 
-The title-after-pipe shorthand works: pipe content becomes `<book-title>` inside `<meta>`.
+A `<book>` gives no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"; Ariel, 31 December 2026). A `<book>` written with words after its bar, `<book | A Natural History>`, is shown as typed where it stands, and the run says that a title goes in `<meta>` (kind `meta:title-outside`).
 
 ## Required structure
 
@@ -297,8 +298,8 @@ The appendix goes into `<book-back>` (its `book-part-type="appendix"` is a back-
 For books too long to comfortably author in a single file, the planned future feature is book-part import:
 
 ```
-<book | The Book>
-<meta>
+<meta type=book>
+  <title | The Book>
   <author | The Author>
 </meta>
 

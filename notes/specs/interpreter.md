@@ -599,6 +599,13 @@ level, its pipe content becomes `<article-title>` inside `<meta>`. If `<meta>`
 already has a `<title>` or `<article-title>`, that value wins and a warning
 is emitted; the pipe-supplied title is discarded.
 
+**Where a title is written.** "Title goes in `<meta>` and should be able to have whatever characters you want
+in it, math, etc." (Ariel, 31 December; reply 36-9; `principles.md`, principle 10). A title in `<meta>` holds
+a formula today: the heading shows it, and the tab shows its plain words. A title is also taken from after
+the bar of `<article | …>` (above; its tab shows the file's name, #1136) and from a `<title>` at a file's top
+level (`title.md`, "Semantic intent"). Whether each is a second spelling to take out, or a title the author
+wrote that the page must show (`principles.md`, principle 1), is not ruled yet.
+
 **Region classification:** Each root child is assigned to one of four buckets:
 
 | Bucket | Which nodes | Wrapping element |
@@ -1409,7 +1416,13 @@ another word for `margin`: the gate, and the reader of a document written in HTM
 (`lib/note-place.js`; cause 6 of review 4), so this step reads `position` alone. Where both names are given with two
 places, `placement` is followed, and the gate says so (`note:two-places`); a word that names no place is said by the name
 written (`note:invalid-placement`), and the note stands at the end. The place is read here and stored in
-`entry.data.placement` for use by `enscribeNotePlacement`. Valid values:
+`entry.data.placement` for use by `enscribeNotePlacement`.
+
+A note's place is spelled `position`, and the margin is spelled `margin` (Ariel, 31 December: `position`, not
+`placement`; `margin`, not `side`; reply 36-9; `principles.md`, principle 10). *Not yet:* `placement` and `side` are
+accepted as above, and where a note gives both names, `placement` is followed.
+
+Valid values:
 
 | Value | Class on `<note-list>` | `<li>` class |
 |-------|------------------------|--------------|
@@ -1668,8 +1681,10 @@ elements have `computedNumber` set and their colon-ids are in the label index.
 
 **Target id extraction:**
 
-- `node.atRefs[0]` (`<xref @eqn:newton>`). The gate writes the legacy `<xref target=eqn:newton>` as it; where both
-  are given with two places, the `@id` is followed and the gate says so (`normalize-to-canonical:xref-two-targets`).
+- `node.atRefs[0]` (`<xref @eqn:newton>`). What a cross-reference points to is written with `@` only (Ariel, 31
+  December: "@ form only"; reply 36-9; `principles.md`, principle 10). *Not yet:* the gate writes the legacy `<xref
+  target=eqn:newton>` as it; where both are given with two places, the `@id` is followed and the gate says so
+  (`normalize-to-canonical:xref-two-targets`).
 - None → `__xref-error` with `targetId: '(none)'` and a `file.message()` warning.
 
 **Resolution:** Calls `registry.findByLabel(targetId)`. Only colon-ids (ids
@@ -1928,8 +1943,10 @@ the list names where its works come from, and no position decides it:
   every work cited. A library the run could not read is no source: "references-from=@x names a library Enscribe could
   not read, so the list shows no work."
 - **`library`**: every work of every library, the cited ones first, as Pandoc's `nocite: "@*"` and LaTeX's
-  `\nocite{*}`; the list carries `data-bibliography-type="full"` on the page. `type=full` is its older spelling, which
-  the gate writes as `references-from=library` ("Accept standard spellings"); `type=cited-only` is written as the
+  `\nocite{*}`; the list carries `data-bibliography-type="full"` on the page. What a list holds is spelled
+  `references-from` only (Ariel, 31 December: `references-from`, not `type=full`; reply 36-9; `principles.md`,
+  principle 10). *Not yet:* `type=full`, its older spelling, is accepted, and the gate writes it as
+  `references-from=library`; `type=cited-only` is written as the
   default; `type=hybrid` is gone. Any other word of the older spelling (`type=hybrid`) gives every work cited, and
   the run says so (`bibliography:unknown-type`): "type=hybrid is not a kind of list Enscribe has, so the list holds
   every work cited. To list every work of the libraries, write references-from=library."

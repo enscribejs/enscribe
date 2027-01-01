@@ -417,8 +417,11 @@ article-vs-book defaults that diverge:
   none produces "Figure 3" (current article behavior).
 - **`<config note-scope>`** — `document` (single back-matter list)
   / `chapter` (book default; per-`<book-part>` collection at
-  chapter end) / `section` (article default; outermost-section
-  collection, per the `7001aaa` PG-1 behavior).
+  chapter end) / `section` (article default). An article's notes
+  are gathered in one list at its end; only a note the author
+  places `foot` is listed at the end of its outermost section
+  (`notes/specs/interpreter.md` §3.11; Ariel, 31 December: "Yes,
+  until we implement paged output.").
 
 The two shapes share everything below the structural wrapper. The
 frameable handlers, the theorem family, math, citations, and notes

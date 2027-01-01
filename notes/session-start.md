@@ -10,7 +10,7 @@ work, write and refine specs, review CC slice reports against intent, and author
 
 ## Read to orient — always (the lean core)
 From `raw.githubusercontent.com/enscribejs/enscribe/main/`:
-- `notes/specs/principles.md` — first: the principles every design decision follows, Ariel's nine in his words, with the rulings each gathers.
+- `notes/specs/principles.md` — first: the principles every design decision follows, Ariel's in his words, with the rulings each gathers.
 - `notes/decisions.md` — second: the decisions about the project, from the default views to the order of the work and the plan to 0.6 and 0.7.
 - `notes/reasoning-discipline.md` — how to reason about Enscribe without drifting: the spec defines it, the code follows.
 - `README.md` — what Enscribe is.

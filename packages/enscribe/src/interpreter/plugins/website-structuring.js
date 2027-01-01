@@ -23,7 +23,7 @@
 //     (the `<section | Title>` model). This is the only peer-close the walk does.
 //   - `<nav-group title="…"> … </nav-group>` is a long-form container; its `<item>`
 //     children are already parser-nested in its content. It carries a `title` kwarg and
-//     no src/body of its own. Recurse into its content (a group may, later, nest groups).
+//     no src/body of its own. Recurse into its content, where groups may stand too (#1108).
 //
 // SLUG (the page's public `?page=` id): each item is named here by its label, else its file's name, through the one
 // namer both sites ask (settlePageNames, master-document/live-website.js; website.md, "Page identity"), with no run and

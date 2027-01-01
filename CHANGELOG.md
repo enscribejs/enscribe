@@ -249,6 +249,7 @@ a new warning, or after which a script that calls the package must change.
 - A link whose address is one lower-case word in any script, such as `<a αρχή | …>`, links to the website's page of that name, as a word of the letters a to z does.
 - On a phone (a window under 900 pixels wide), the top bar is one row with a menu button, which shows the pages and groups in a column. In 0.5.1, the bar wrapped onto several rows, and a group's list could run past the window's edge.
 - In a wide window, a menu group's list opens when the pointer moves onto its name. A click keeps it open, and Escape closes it.
+- A menu group inside another group shows in the top bar. In its group's list, its name is a heading, with its own pages and groups under it. In 0.5.1, the bar left out the inner group and its pages, and said nothing; only the sidebar showed them.
 - On a website with a sidebar, in a wide window, the sidebar stands at the window's left edge, and the page takes the rest of the window. A page shows three columns only where the space beside the sidebar can hold them.
 - A heading reached by its address stands below the top bar, and in a narrow window the bar scrolls away. In 0.5.1, the bar could cover the heading.
 - A book on a website with its list of chapters turned off (`chapter-nav=false`) shows each chapter's text in the wide column, with its sections listed to the right.

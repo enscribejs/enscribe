@@ -400,7 +400,7 @@ Diagnostics, each on both channels (a page warning in the document and a located
 | Condition | In the document | Rule id |
 |---|---|---|
 | A row's cell count differs from the header row's (an unescaped pipe is the usual cause). Every cell is still rendered: the library drops none | the table renders; a page-warning row names the row | `table:row-cell-count` |
-| The tagged content holds something beside the one table (a prose paragraph, a second table, a `<caption>` below the rows; a `<caption>` that opens the body is the table's caption) | the table renders; a page-warning row says what was not rendered | `table:content-beside-rows` |
+| The tagged content holds something beside the one table (a prose paragraph, a second table, a `<caption>` below the rows; a `<caption>` that opens the body is the table's caption) | the table renders, and what stands beside its rows is shown as typed after it (`principles.md`, "Words a tag does not read are shown as typed"; reply 36-30); the run's sentence is the one of words a tag does not read: "words — not read inside `<table>`; shown as typed. A `<table md>` holds one Markdown table, and a caption comes first." | `table:words-not-read` |
 | The library reads no table from the tagged content (no delimiter row, empty content) | a table with no rows of its own and a page-warning row | `table:no-markdown-table` |
 | `src=` on a Markdown table | a table with no rows of its own and a page-warning row saying to put the whole table, its `<table md>` tag too, in the file, and bring it in with `<include src=…>` on a line of its own | `table:markdown-src` |
 | A `<dataset>` of Markdown rows pulled by `<table src="@id">` (the format word arrives with the dataset, after the gate) | asset resolution's own page warning (`__asset-error`), with the same words | `table:markdown-src` |
@@ -1287,7 +1287,9 @@ Downstream citation plugins check for its presence before proceeding.
 (`.csv`, `.tsv`, `.json`, `.yaml`, `.yml`; the endings stand beside the format words in the table
 host's format map, `TABLE_LANGUAGES`, and `formatOfFile` there is the one function that reads an
 ending, for every tag that loads a data file). A Markdown table is not a data format: the gate read
-its cells (§3.1.5). A table with no format word and no file is the HTML escape hatch (§3.5.6).
+its cells (§3.1.5). A table with no format word and no file is the HTML escape hatch (§3.5.6). One that holds no
+rows (`<tr>`) draws its caption over an empty table, and the words of its body are shown as typed after it (#892;
+`table.md`, "A table with no format word and no rows").
 
 1. **The data:** the table's own words; or the file its `src=` names, through `readNamedFile`
    (`lib/named-files.js`, the run's given files, else the disk), which also records the file so that
@@ -1355,7 +1357,9 @@ written back. Both render channels read `_parsedCells`, so a parsed column parse
 **What it does:** Re-resolves Enscribe inline inside a **no-format raw-HTML
 `<table>`** (the escape-hatch table) by parsing its HTML grid and stamping
 `node._htmlTable` (#108) — the same shape #106 defines. A no-op for any table
-that is not a raw-HTML grid, so documents without one are byte-identical.
+that is not a raw-HTML grid, so documents without one are byte-identical, but one: a table with no format word, no
+file and no rows (`isTableWithNoRows`) that holds words gets them recorded (`_wordsNotRead`), for the handler to show
+as typed, and the run warning `table:words-not-read` (#892).
 
 **The round-trip it closes:** the JATS importer serializes a complex
 (HTML-layout) table to `.emd` as the no-format `<table>` escape hatch, whose

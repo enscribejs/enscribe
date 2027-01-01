@@ -43,7 +43,7 @@
 // code (browser defaults never call them); tsup aliases both the node: and bare
 // forms to a throwing stub. See packages/enscribe/src/interpreter/tsup.config.js.
 import { Cite, plugins } from '../lib/citation-js.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS, ENSCRIBE_LOADED_SOURCES } from '../../core/file-data-keys.js';
+import { ENSCRIBE_CITATIONS, ENSCRIBE_LOADED_SOURCES } from '../../core/file-data-keys.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { makeErrorNode, injectBodyErrors } from '../lib/error-injection.js';
 import { DEFAULT_CITATION_STYLE, isCitationStyle, citationStyles, namesStyleFile, addStyleFile } from '../lib/citation-styles.js';
@@ -52,6 +52,7 @@ import { readNamedFile, unreachedReason } from '../lib/named-files.js';
 import { fileRole } from '../../core/web-address.js';
 import { settingFileRole } from '../lib/config-options-doc.js';
 import { placeAt, nameAsRead } from '../../core/content-places.js';
+import { settingAt } from '../lib/config-helpers.js';
 
 
 // C1 (#436): the citation-style vocabulary + default now live in lib/citation-styles.js — one
@@ -524,7 +525,7 @@ export function buildCitationIndex(tree, file, options = {}) {
       mergedCite = new Cite([]); // the index is still set: unset means "none declared" (#539)
       incomplete = true;
     }
-    const configured = file?.data?.[ENSCRIBE_CONFIG]?.get('citation-style');
+    const configured = settingAt(file, 'citation-style');
     // C1 (#436, #492): a style is one citation-js has (lib/citation-styles.js asks its register). A name it does not
     // have would make citation-js throw (since 0.8; before, it rendered the default with no word); it is warned through
     // the seam like every warned-default

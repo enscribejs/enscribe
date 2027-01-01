@@ -875,7 +875,9 @@ One function answers every reader of a setting: `settingAt` (`packages/enscribe/
 asked with the node the setting governs, and `readSettingBool` for a switch. The document is the one place it reads
 today; the nearer places (a tag's own setting, a website's main file for its pages, the command line) are asked there as
 they are built, so that no reader changes with them. No reader inside a run decides on its own where a setting comes
-from.
+from. *Not yet:* two readers still do: the website's look (`siteLook`, `pageLook`, `document-tokens.js`) combines a
+website's settings with a page's, and the compiler's options win over the document by `resolveOption`
+(`interpreter/index.js`); each becomes a place `settingAt` asks.
 
 ## Outputs
 

@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, existsSync, copyFileSync, cpSync, statSync
 import { dirname, resolve, join, basename, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, readNamedFile, readFetching as readFetchingLoop, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_TREE, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL, writeBuiltFile, publishBookPages, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText, tabTitle } from '@enscribejs/enscribe';
-import { ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
 import { VFile } from 'vfile';
@@ -44,6 +44,7 @@ import { picturesFolder, heldPictureNames } from './picture-files.js';
 import { detectFormat, tableFor, runPandoc, convertPandoc, pandocNodes, pandocSaid, writePandoc, requirePandocMinimum, PANDOC_WRITERS, PANDOC_LIMITS, LONGEST_TIME_LIMIT, isTimeLimit, isMemoryLimit } from './pandoc-import.js';
 import { readInFiles } from './latex-source.js';
 import { exportPandocTree, exportTableFor, writerOptions, LIBRARY_MARK } from './pandoc-export.js';
+import { settingAt } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -517,7 +518,7 @@ function standaloneDslMode(opts, embedResources) {
 // #398: the document-tier variant default, read off the rendered file's config map
 // (config-discovery validated the value at the gate; anything but light/dark → auto).
 function configThemeVariant(file) {
-  const v = file?.data?.[ENSCRIBE_CONFIG]?.get('theme-variant');
+  const v = settingAt(file, 'theme-variant');
   return v === 'light' || v === 'dark' ? v : undefined;
 }
 
@@ -1376,7 +1377,7 @@ function doBuild(opts, diag) {
       if (shaping.length) {
         throw new CliError(`${shaping.join(', ')} ${shaping.length === 1 ? 'does' : 'do'} not apply to the built file of an article written in HTML, which is the file as written: give --fragment for the page`);
       }
-      if ((file.data?.[ENSCRIBE_CONFIG]?.get('theme') ?? 'default') !== 'default') {
+      if ((settingAt(file, 'theme') ?? 'default') !== 'default') {
         file.message('the built file shows the default theme: a theme set in the document is not written into a built file yet', undefined, 'built-file:theme');
       }
       const built = writeBuiltFile({ hast: html.hast, nodes: html.nodes, page: file.data[ENSCRIBE_PAGE_TREE] },

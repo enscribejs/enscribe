@@ -48,19 +48,22 @@ export function readSettingBool(file, key, at, defaultValue) {
  * a defined array) — `?? []` matches the former and is a safe no-op for the latter.
  *
  * @param {Array} treeChildren  - the tree's root children (scanned for a `<book>`)
- * @param {Map|undefined} config - the config map (file.data[ENSCRIBE_CONFIG])
+ * @param {object} file         - the run's file, whose settings the one reader reads (settingAt)
  * @param {string} key          - the config kwarg name
  * @param {Set<string>} allowed - the accepted enum values
  * @param {string} bookDefault  - default when the document is a book
  * @param {string} articleDefault - default otherwise
  * @returns {string}
  */
-export function resolveConfigEnum(treeChildren, config, key, allowed, bookDefault, articleDefault) {
-  const value = config?.get?.(key);
+export function resolveConfigEnum(treeChildren, file, key, allowed, bookDefault, articleDefault) {
+  const value = settingAt(file, key);
   if (allowed.has(value)) return value;
   return findTag(treeChildren ?? [], 'book') ? bookDefault : articleDefault;
 }
 
+// LIFESPAN: read today only by the website's look (document-tokens.js, siteLook and pageLook), which combines a
+// website's settings with a page's itself. It goes when the website's main file is a place the one reader asks
+// (site-settings-reach-pages, branch 3 of the design on the nearest setting); every other reader asks settingAt.
 /**
  * Read a CONFIG-only boolean setting (audit F12 — the one place "is this config value
  * true?" is answered, for config-only readers). Returns `defaultValue` when the key is

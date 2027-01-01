@@ -71,7 +71,7 @@ import { TAGS } from '@enscribejs/enscribe/core/html-tag';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_TITLE } from '@enscribejs/enscribe/core/file-data-keys';
 import { pageAddressOf, fromTheTop, lookedForFromTheTop, addressOfPath, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
-import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
+import { readSettingBool, settingAt } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { buildDocumentPipeline, fromTheProjectTop } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
 import { filesOfReading, fileOfTheSite } from './lib/output-files.js';
@@ -680,9 +680,9 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   //    own chapter rail inside the book body fragment (untouched); the site sidebar is the cross-page nav
   //    tree, the top bar's opt-in second surface.
   const siteConfig = navFile.data?.[ENSCRIBE_CONFIG] ?? null;
-  const siteSidebar = readConfigBool(siteConfig, 'sidebar', false) ? buildWebsiteSidebar(entries) : '';
+  const siteSidebar = readSettingBool(navFile, 'sidebar', null, false) ? buildWebsiteSidebar(entries) : '';
   // #719: the author asks for an editor on the pages.
-  const editable = readConfigBool(siteConfig, 'editable', false);
+  const editable = readSettingBool(navFile, 'editable', null, false);
   const pageMap = new Map();
   const assets = [];
   const shippedAssetDests = new Set(); // #408: a file is listed once for a place, across pages (filesToCopy)
@@ -774,7 +774,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   })();
   // #392 chrome corner: the GitHub mark (`<config repo=…>` on the master) and the gear; before them the one control, on
   // a page that has an editor (#719).
-  const repoUrl = navFile.data?.[ENSCRIBE_CONFIG]?.get?.('repo') ?? null;
+  const repoUrl = settingAt(navFile, 'repo') ?? null;
   // #431: the site's document-tier light/dark DEFAULT — `<config theme-variant=…>` on the website
   // MASTER, read the SAME site-wide way as repo/editable/icon above (a website's chrome config is the
   // master's, uniform across every page — NOT per-page-document, which would flip appearance jarringly

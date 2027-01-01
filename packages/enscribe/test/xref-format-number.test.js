@@ -23,7 +23,6 @@ import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { NUMBERED_TAGNAMES } from '../src/interpreter/plugins/numbering.js';
 import { enscribeXrefResolution, referenceText } from '../src/interpreter/plugins/xref-resolution.js';
 import { liftToCanonicalMdast } from '../src/interpreter/index.js';
-import { ENSCRIBE_CONFIG } from '../src/core/file-data-keys.js';
 import { ensureRegistry } from '../src/core/registry.js';
 import { makeTag } from '../src/core/tag.js';
 
@@ -275,11 +274,10 @@ function theWordsAnExportWrites() {
   const file = buildEnscribePipeline({}).processSync(src);
   const html = String(file);
   const registry = ensureRegistry(file);
-  const config = file.data[ENSCRIBE_CONFIG];
   const xrefs = [];
   (function walk(n) { if (n?.type === 'enscribeTag' && n.tagname === 'xref') xrefs.push(n); for (const k of ['children', 'content']) if (Array.isArray(n?.[k])) n[k].forEach(walk); })(liftToCanonicalMdast(src));
   assert.equal(xrefs.length, 4, 'the canonical tree holds the four references');
-  const words = xrefs.map((r) => referenceText(r, registry, config));
+  const words = xrefs.map((r) => referenceText(r, registry, file));
   assert.deepEqual(words.slice(0, 2), [linkText(html, 'eqn:x', 'plain'), linkText(html, 'fig:a', 'number')],
     'the words of a reference are the words on the page, with the word <config> sets and with format=number');
   assert.equal(words[0], 'Eq. 1', 'xref-prefix-eqn sets the word');

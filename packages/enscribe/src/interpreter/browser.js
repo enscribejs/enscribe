@@ -67,7 +67,7 @@ import { makeFooter, siteFooterSource, footerFolderOf, FOOTER_NOT_SHOWN } from '
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_CONFIG, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES, ENSCRIBE_TITLE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf, pathFromTheTop, addressOfPath } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
-import { readConfigBool } from './lib/config-helpers.js';
+import { readSettingBool, settingAt } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
 import { isPlainClick } from './assets/plain-click.js';
 import { injectBookNavStyles, bindBackToTop } from './assets/book-nav-asset.js';
@@ -291,17 +291,18 @@ function standaloneControl({ editor = null, editorFactory, edit = !!editor }) {
   return createModeControl({ corner: document.getElementById('enscribe-shell-actions-floating'), editorFactory, mode: readersState().atLoad(edit), editor });
 }
 
-// #430: read the master's own <config> for the live variant stamp below. config-discovery populates
-// file.data[ENSCRIBE_CONFIG] during the transform (it needs the NORMALIZED tree — a raw parse has not yet
-// turned `<config …>` into a node with kwargs), so this runs the pipeline transform on a throwaway file.
-// One extra transform at mount (not per-render) — tolerant: any failure yields null (OS stays in charge).
-function readMasterConfig(proc, source) {
+// #430: read the master's own settings for the live variant stamp below. config-discovery gathers them
+// during the transform (it needs the NORMALIZED tree — a raw parse has not yet turned `<config …>` into a
+// node with kwargs), so this runs the pipeline transform on a throwaway file, whose settings the one reader
+// then answers from (settingAt). One extra transform at mount (not per-render) — tolerant: any failure
+// yields null (OS stays in charge).
+function readMasterRun(proc, source) {
   try {
     const file = new VFile({ data: {} });   // a run file of its own (delivery-modes.md, "Live surfaces"; #973)
     const tree = proc.parse(source);
     proc.data('enscribeRecoverText')(tree, source);   // recovered with its own text as it is read
     proc.runSync(tree, file);
-    return file.data[ENSCRIBE_CONFIG] || null;
+    return file;
   } catch { return null; }
 }
 
@@ -327,9 +328,9 @@ const showVariant = (documentDefault) => stampRootVariant(readerVariant() ?? doc
 // site-wide read-mode default, matching the STATIC website (static-website.js) so live≡static per
 // render-parity.md. (This closes the residual gap #431 left and #443 tracked.) The reader-tier switch is
 // the visitor's local override on top, either way.
-function applyDocumentThemeVariant(configMap) {
-  if (typeof document === 'undefined' || !configMap) return;
-  stampRootVariant(configMap.get?.('theme-variant'));
+function applyDocumentThemeVariant(file) {
+  if (typeof document === 'undefined' || !file) return;
+  stampRootVariant(settingAt(file, 'theme-variant'));
 }
 
 /**
@@ -407,14 +408,14 @@ function wireDocumentTier({ proc, getSource, setSource, siteVariant = null, show
   onToggle();
   // A source that does not hold the word sets nothing, and is not read for it.
   if (showOwnVariant && getSource().includes('theme-variant')) {
-    const pin = readMasterConfig(proc, getSource())?.get?.('theme-variant');
+    const pin = settingAt(readMasterRun(proc, getSource()), 'theme-variant');
     showVariant(pin === 'light' || pin === 'dark' ? pin : siteVariant);
   }
   return () => { gear.removeEventListener('toggle', onToggle); takeOut(); };
 }
 
 function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
-  const cfg = readMasterConfig(proc, getSource());
+  const run = readMasterRun(proc, getSource());
   // #445: one generic wire per gear control, from the SAME spec list the markup generated from. Read-back
   // reflects the source truthfully: a flag, written with its sign or `=`, is in the map as the gate gave it, true or false,
   // and the select shows its word,
@@ -426,11 +427,12 @@ function fillDocumentTier(panel, { proc, getSource, setSource, siteVariant }) {
   for (const spec of gearControlSpecs()) {
     const sel = panel.querySelector(`select[data-doc="${spec.key}"]`);
     if (!sel) continue;
-    const has = !!cfg?.has?.(spec.key);
-    const raw = has ? String(cfg.get(spec.key)) : null;
+    const setting = settingAt(run, spec.key);
+    const has = setting !== undefined;
+    const raw = has ? String(setting) : null;
     let value;
     if (!has) value = spec.gear.noUnset ? (sel.options[0]?.value ?? '') : '';
-    else if (spec.type === 'boolean') value = cfg.get(spec.key) === true ? 'true' : 'false';
+    else if (spec.type === 'boolean') value = setting === true ? 'true' : 'false';
     else value = raw;
     if (value !== '' && !Array.prototype.some.call(sel.options, (o) => o.value === value)) {
       const extra = document.createElement('option');
@@ -1831,7 +1833,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // #246 S1.5: the left sidebar is a master opt-in (<config sidebar>), default OFF. The top bar is the
   // website's primary nav; the sidebar is a second surface a larger site asks for. Read off the master's
   // config (config-discovery populated it during the pass-1 runSync above), like the book's nav config.
-  const showSidebar = readConfigBool(navFile.data[ENSCRIBE_CONFIG], 'sidebar', false);
+  const showSidebar = readSettingBool(navFile, 'sidebar', null, false);
   // #443: the master's `<config theme-variant>` is the site-wide READ-MODE default — stamp it on the root
   // at mount, exactly as the STATIC website does server-side (static-website.js), so live≡static. Captured
   // for reuse: leaving an edited page restores this default (leak-free), so its own pin never shows on the
@@ -1845,7 +1847,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // the shell's, not the theme's"), so the order changes nothing.
   const look = siteLook(masterConfigMap);
   const siteTokens = lookTokensCss(look);
-  applyDocumentThemeVariant(masterConfigMap);
+  applyDocumentThemeVariant(navFile);
   showTokens(siteTokens);
   const allPages = flattenNavPages(navModel.entries);
   // The menu read for its pages (menuPages), as the site's build reads it. A file is one page (spec-internal-links.md, "A
@@ -2078,7 +2080,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // #392 chrome corner (the live SPA): the one control (#718) when the site can be edited, the GitHub mark
   // when the master carries `<config repo=…>`, and the gear. The controls stand in the persistent chrome; each
   // page it shows has an editor or has none (control.show, below).
-  const repoUrl = navFile.data[ENSCRIBE_CONFIG]?.get?.('repo') ?? null;
+  const repoUrl = settingAt(navFile, 'repo') ?? null;
   root.innerHTML = composeWebsiteShell({
     topBar: buildWebsiteTopBar(brand, navModel.entries, buildShellActions({ modes: editable, repoUrl, settings: true })),
     sidebar: showSidebar ? buildWebsiteSidebar(navModel.entries) : '',
@@ -2185,7 +2187,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       if (!control) return undefined;
       // A page written inside the main file has no source of its own to show (#718).
       if (pd.inline) return control.show({});
-      const siteVariant = masterConfigMap?.get?.('theme-variant');
+      const siteVariant = settingAt(navFile, 'theme-variant');
       return showSiteArticle({
         control, region: contentRegion, proc, file, changes, render, reading, siteVariant, showOwnVariant: siteVariant !== undefined,
         debounceMs,
@@ -2374,9 +2376,9 @@ export async function mountLiveDocument(target, source, options = {}) {
     // (linksOfCopy). An edit of an article's copy shows its look again at each draw (showRunLook).
     if (site) {
       stampRootVariant(site.look.variant);
-      showTokens(lookTokensCss(pageLook(site.look, readMasterConfig(proc, source))));
+      showTokens(lookTokensCss(pageLook(site.look, readMasterRun(proc, source)?.data?.[ENSCRIBE_CONFIG])));
     } else {
-      applyDocumentThemeVariant(readMasterConfig(proc, source));
+      applyDocumentThemeVariant(readMasterRun(proc, source));
     }
     // An article that can be edited gets its corner from its own mount, with the control (standaloneControl), and
     // so does a book; a page that cannot has the gear alone. The gear's document tier is an article's: a BOOK is

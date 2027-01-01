@@ -20,8 +20,10 @@
 // value against its key (#401): what its key takes goes into the settings Map;
 // a retired word and a warned value are no setting (#836, #529).
 //
-// Multiple <config> blocks merge; later entries override earlier ones for
-// the same key. Document-order traversal is preserved.
+// Multiple <config> blocks merge. The first setting of a key stands (Ariel, 31 December 2026: "Where only one is
+// allowed, the first one stands. A later one is not used, and the author is told."; master-document.md, §<config>): a
+// later one is not used, and the run warning `config:set-twice` says so at its tag. Document-order traversal is
+// preserved, so "first" is first in reading order.
 
 import { isEnscribeTag } from '../../core/tag.js';
 import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
@@ -71,19 +73,19 @@ export function enscribeConfigDiscovery() {
       const kwargs = { ...(node.kwargs ?? {}), ...Object.fromEntries(flags) };
       for (const [key, value] of Object.entries(kwargs)) {
         // #836: a word the key once took and no longer means anything by (the numbering keys'
-        // `labeled` and its spelling `labelled`) is accepted, says nothing, and is no setting:
-        // like any later entry it replaces an earlier one, leaving the key unset. The tree is not
-        // touched, so lift / lower write it back.
-        if (isRetiredConfigValue(key, value)) { config.delete(key); continue; }
+        // `labeled` and its spelling `labelled`) is accepted, says nothing, and is no setting: it sets
+        // nothing and unsets nothing. The tree is not touched, so lift / lower write it back.
+        if (isRetiredConfigValue(key, value)) continue;
         // #401: value validation, at the one place config enters the system. A recognized
         // key with an unusable value is a WARNED default — the message rides the #402
         // seam with the authored position. #529: and it is no setting, as a retired word is,
-        // so every reader applies its own default, as the warning says, and no reader is
-        // ever given a value its key does not accept. Key validation stays at the normalize
-        // gate; xref-prefix-* wildcards and free-valued keys pass untouched.
+        // so it sets nothing and unsets nothing, and no reader is ever given a value its key does
+        // not accept. Key validation stays at the normalize gate; xref-prefix-* wildcards and
+        // free-valued keys pass untouched.
         const problem = validateConfigValue(key, value);
-        if (problem) { file?.message?.(problem, node, 'config:invalid-value'); config.delete(key); continue; }
-        // Later entries override earlier entries for the same key.
+        if (problem) { file?.message?.(problem, node, 'config:invalid-value'); continue; }
+        // The first setting of a key stands; a later one is said where it stands, and not used.
+        if (config.has(key)) { file?.message?.(setTwiceWords(key, config.get(key)), node, 'config:set-twice'); continue; }
         config.set(key, value);
       }
     });
@@ -93,4 +95,9 @@ export function enscribeConfigDiscovery() {
       file.data[ENSCRIBE_CONFIG] = config;
     }
   };
+}
+
+/** What the run says of a setting written again (master-document.md, §<config>): the setting and the value that stands. */
+function setTwiceWords(key, standing) {
+  return `\`${key}\` is already set, to \`${standing}\`, by an earlier <config>. The first setting stands: this one is not used.`;
 }

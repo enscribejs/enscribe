@@ -31,6 +31,7 @@ a new warning, or after which a script that calls the package must change.
 | `<config +toc />`: a signed setting inside `<config>` did nothing | It turns the setting on. | Take out a signed setting you do not want. |
 | `<config toc=yes />` turned the list on; `toc-location=Left` was read as `left`; a wrong `strict-mode` word kept an earlier mode | A setting given a value it does not take keeps its default (`toc=yes` gives no list), and the run warns. | Write a value the setting takes: `toc=true`, `toc-location=left`. |
 | `<appendix numbered=false \| Extra>`, and in a book `<chapter listed=false \| …>`: the setting was ignored | The setting works as `-numbered` and `-listed` do: the part leaves the numbering or the contents. | Remove the setting where the part should be numbered or listed. |
+| Two `<config>` tags set one setting, such as `<config +toc />` and later `<config -toc />`: the later held, and nothing was said | The first holds, and a run warning at the later one says it is not used. A value that is no setting, such as `toc=yes`, sets nothing and unsets nothing. | Keep the value you want in the first `<config>`, and take the other out. |
 | **Writing a book** | | |
 | `<part \| The First Part>` took a chapter's number ("2 The First Part"), and every chapter after it was one higher | A part holds the chapters after it, as in LaTeX. In a book that numbers its headings, its heading reads "Part I", and the chapters are numbered straight through the book. | Check text that names a chapter by its number. A reference to a part reads "part I". |
 | In a book numbered by chapter, an appendix's figure read "Figure 2.3", and the first box of chapter 2 read "Box 2.2" | Every numbered kind counts within its chapter: "Figure A.1" in an appendix, "Box 2.1". A chapter after a `-numbered` chapter keeps its own number. | Nothing. `<config counter-reset-scope=none />` gives one count through the book. |
@@ -318,6 +319,7 @@ a new warning, or after which a script that calls the package must change.
 - A `<config>` setting given a word it does not take keeps its default, as its warning says. In 0.5.1, `toc=yes` turned the contents list on, and `toc-location=Left` was read as `left`.
 - `<config text-width=46rem />` makes the lines of text exactly that wide (also in `px`, `em`, or `ch` for a count of characters); the reader's own text width still wins. `<config +wide />` lets the text take a margin that holds no list and no note, on every page of a book; in a website's main file, each sets every page of the site, and a page can set its own. In 0.5.1, only the theme or the author's own CSS set the width, and an empty margin stayed empty.
 - `<config theme=default />` gives the default theme with no warning. In 0.5.1, it was warned about as an unknown theme.
+- A setting written twice keeps its first value: of two `<config>` tags that set `toc`, the first holds, and a run warning at the second says it is not used. In 0.5.1, the later one held, and nothing was said.
 
 
 ### Figures, notes, mathematics and boxes
@@ -561,6 +563,7 @@ a new warning, or after which a script that calls the package must change.
 - In `@enscribejs/ehtml`, a shorthand's expansion (`shorthand_expansions[].expands_to`) is the tag and the words and settings it gives, `{ tagname: 'book-part', kwargs: { type: 'chapter' } }`, where it was a string, `book-part type="chapter"`. Every setting's entry has a `summary`, one sentence for an author, and `<config>`'s entry has no `kwargs`: its words are in `enscribe_attributes.notes`.
 - `resolvePageSlug` and `allocatePageSlug` are gone from `@enscribejs/enscribe`: `settlePageNames` names every page of a website from its run, for both sites, and `pageFileStem` gives the name a page's own file is built at. `composeSiteRegistry` takes each page's run (`page.run`) in place of a `read` function, and `buildStaticWebsite` says what it says of a page's name on its `record`.
 - `siteLinks`, now exported from `@enscribejs/enscribe`, is the one link layer a website's page takes on every surface: it writes a link to a page by its name, and the address of a place on another page, as `?page=` routes, which each surface writes as its own addresses. `composeSiteRegistry` no longer gives `ownerToUrl`, and `resolvePageSlugLinksInTree` takes the run's file, on which it says what the resolver says of a link.
+- A document's settings have one reader, `settingAt(file, key, node)`, and `readSettingBool` for a switch, in `@enscribejs/enscribe/interpreter/lib/config-helpers`. `resolveConfigEnum` there takes the run's file in place of the settings map, and so do `referenceText` and `referenceAroundNumber` (`…/interpreter/plugins/xref-resolution`).
 
 ## 0.5.1 — 2026-12-15
 

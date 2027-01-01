@@ -28,7 +28,7 @@
 import { NAV_ITEM_TAGNAMES } from './section-kinds.js';
 import { nameWhereNeeded, UNTITLED } from '../../core/name-where-needed.js';
 import { BOOK_REGIONS, PART_DIVISION_TYPE, bookPartsInOrder } from './book-regions.js';
-import { readConfigBool } from './config-helpers.js';
+import { readSettingBool, settingAt } from './config-helpers.js';
 import { placeOfHref, spellingsOf } from './places.js';
 import { resolveBookPlacement, bookListSides } from '../assets/book-nav-asset.js';   // #459 — the shared nav-placement rule (pure module, no cycle)
 import { pageLayout, textElement } from './page-layout.js';   // the page's layout (notes/specs/page-columns.md)
@@ -641,21 +641,21 @@ function tocExpand(v) {
 }
 
 /**
- * Resolve the ToC settings from the document's `<config>` map (file.data.enscribeConfig).
- * Returns null when `toc` is off (the default) — the signal to skip the config ToC entirely.
+ * Resolve the ToC settings of a document, as the one reader of settings gives them (settingAt; master-document.md,
+ * §<config>). Returns null when `toc` is off (the default) — the signal to skip the config ToC entirely.
  *
- * @param {Map<string,*>|undefined} configMap
+ * @param {object} file - the run's file, whose settings settingAt reads
  * @returns {{ depth:number, title:string, location:'body'|'left'|'right', expand:number }|null}
  */
-export function readTocConfig(configMap) {
-  if (!readConfigBool(configMap, 'toc', false)) return null;  // F12: config-only boolean reader (default off)
-  const locationRaw = String(configMap.get('toc-location') ?? 'body').toLowerCase();
+export function readTocConfig(file) {
+  if (!readSettingBool(file, 'toc', null, false)) return null;
+  const locationRaw = String(settingAt(file, 'toc-location') ?? 'body').toLowerCase();
   const location = locationRaw === 'left' || locationRaw === 'right' ? locationRaw : 'body';
   return {
-    depth: tocDepth(configMap.get('toc-depth')),
-    title: configMap.get('toc-title') ?? 'Contents',
+    depth: tocDepth(settingAt(file, 'toc-depth')),
+    title: settingAt(file, 'toc-title') ?? 'Contents',
     location,
-    expand: tocExpand(configMap.get('toc-expand')),
+    expand: tocExpand(settingAt(file, 'toc-expand')),
   };
 }
 

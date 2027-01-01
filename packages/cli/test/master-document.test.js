@@ -740,14 +740,14 @@ export function run_tests() {
       assert.match(alone.said, /unknown kwarg 'book-part-type'/, `and its setting: ${alone.said}`);
       // The same lines typed in the main file, or brought in from a file, make the same page: an empty chapter, then an
       // appendix, as with any chapter with no words and no title. One thing differs, by an older rule: where a book lists
-      // its chapters (its contents, its list of chapters), a part kept in its own file with no title is named by its file,
-      // and a typed one "Untitled" (#587, "Names where they are needed", title.md). So the file's page, its lists' name
-      // for the chapter aside, is the typed page.
+      // its chapters (its contents, the list beside its text), a part kept in its own file with no title is named by its
+      // file, and a typed one "Untitled" (#587, title.md, "Names where they are needed"). So the file's page, the lists'
+      // name for that chapter aside, is the typed page.
       const fromFile = renderOf('from-file.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, '');
       const typed = renderOf('typed.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, '');
-      const listed = (html, name) => (html.match(new RegExp(`<toc-title>${name}</toc-title>`, 'g')) ?? []).length;
-      assert.equal(listed(fromFile, 'app-tag'), listed(typed, 'Untitled'), 'where the typed page lists "Untitled", the file\'s page lists the file\'s name');
-      assert.equal(fromFile.replaceAll('<toc-title>app-tag</toc-title>', '<toc-title>Untitled</toc-title>'), typed,
+      const named = (html, name) => html.split(`>${name}<`).length - 1;
+      assert.equal(named(fromFile, 'app-tag'), named(typed, 'Untitled'), 'where the typed page names the chapter "Untitled", the file\'s page names it by its file');
+      assert.equal(fromFile.replaceAll('>app-tag<', '>Untitled<'), typed,
         'a file that begins with <appendix> gives the page its lines give typed after <chapter />, its lists\' name for the chapter aside (#587)');
     } finally {
       rmSync(dir, { recursive: true, force: true });

@@ -1734,6 +1734,11 @@ const NOT_BUILT = new Map([...SETTINGS.keys()].map((tagname) => {
   return [tagname, new Set(entries.filter(([, entry]) => entry?.status === 'reserved').map(([key]) => key))];
 }));
 
+/** The tags whose words are a sealed document of their own (a minipage): they take a document's settings on their tag,
+ *  which the box's step reads, and says where a setting holds for the whole document (config-helpers.js,
+ *  readBoxSettings; minipage.md, "What a minipage takes on its tag"). */
+const TAKES_DOCUMENT_SETTINGS = new Set([...SETTINGS.keys()].filter((tagname) => VOCABULARY[tagname].content?.becomes === 'sealed-subdocument'));
+
 /** Say each setting and each switch of a tag that its entry does not list, and each one it lists as not built yet
  *  (after the walk, so the tag is canonical). */
 function validateSettings(node, file) {
@@ -1742,6 +1747,7 @@ function validateSettings(node, file) {
   const kwargs = node.kwargs ?? {};
   const booleans = node.booleans ?? {};
   for (const key of [...Object.keys(kwargs), ...Object.keys(booleans)]) {
+    if (!known.has(key) && TAKES_DOCUMENT_SETTINGS.has(node.tagname) && isConfigKwarg(key)) continue;
     if (!known.has(key)) sayUnknownSetting(file, node, node.tagname, key, [...known]);
     else if (NOT_BUILT.get(node.tagname).has(key)) {
       sayNotBuiltYet(file, node, node.tagname, key, Object.hasOwn(kwargs, key) ? `${key}=${kwargs[key]}` : `${booleans[key] ? '+' : '-'}${key}`);

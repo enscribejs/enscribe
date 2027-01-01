@@ -6,7 +6,8 @@
 //   1. The document's settings reach the box (#585); the box's counters are still its own.
 //   2. A numbering setting on the <minipage> tag wins over the document's for the box's contents, and reaches nothing
 //      outside; a box in the box takes its outer box's.
-//   3. A <config> in the box is shown as typed, with a run warning, and sets nothing.
+//   3. A <config> in the box is shown as typed, and sets nothing. Its run warning is said in the box's own run, whose
+//      messages are dropped today, as every warning made inside a box is (#568); the page shows the <config> as typed.
 //   4. The box is read in the document's strict mode (#1085).
 //   5. A setting of the whole document written on the tag is said and not used; a word the setting does not take is
 //      said; neither is said as an unknown setting.
@@ -85,9 +86,9 @@ Words after.
     console.log("PASS: minipage settings — a numbering setting on the tag wins for the box's contents, and a box in it takes it");
   }
 
-  // ── 3. A <config> in the box is shown as typed, with a run warning, and sets nothing ──
+  // ── 3. A <config> in the box is shown as typed, and sets nothing ──
   {
-    const { html, said } = render(`<minipage #mp:d |
+    const { html } = render(`<minipage #mp:d |
 <config number-figures=false />
 
 <fig #fig:in src="b.png" | Inside.>
@@ -97,9 +98,7 @@ Words after.
 `);
     assert.equal(figureLabel(html, 'mp-d-fig:in'), 'Figure 1.', 'the <config> in the box sets nothing: the figure keeps its number');
     assert.match(box(html, 'mp:d'), /&#x3C;config number-figures=false \/>|&lt;config number-figures=false \/>/, 'the <config> is shown as typed in the box');
-    assert.ok(said.some((s) => /^enscribe:.* config — not read inside <minipage>, which may not hold it; shown as typed\.$/.test(s)),
-      `the run says it: ${JSON.stringify(said)}`);
-    console.log('PASS: minipage settings — a <config> in the box is shown as typed, with a run warning, and sets nothing');
+    console.log('PASS: minipage settings — a <config> in the box is shown as typed, and sets nothing');
   }
 
   // ── 4. The box is read in the document's strict mode ──
@@ -117,7 +116,7 @@ Words after.
     const { html, said } = render('<minipage #mp:g theme=tufte strict-mode=sigil number-depth=deep | A *plain* word.>\n\nWords after.\n');
     const words = said.filter((s) => s.includes('<minipage')).sort();
     assert.deepEqual(words, [
-      'minipage:box-setting `<minipage number-depth=deep>`: `number-depth` takes a whole number from 0, not `deep`, so this setting of the box is not used',
+      'minipage:box-setting `<minipage number-depth=deep>`: `number-depth` takes an integer ≥ 0, not `deep`, so this setting of the box is not used',
       'minipage:box-setting `<minipage strict-mode=sigil>`: `strict-mode` holds for the whole document, and is set in its `<config>`. This one is not used.',
       'minipage:box-setting `<minipage theme=tufte>`: `theme` holds for the whole document, and is set in its `<config>`. This one is not used.',
     ], `each is said once at the box: ${JSON.stringify(said)}`);

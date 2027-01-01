@@ -194,7 +194,7 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS } from '../core/file-data-keys.js';
+import { ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_PLACE_LINKS, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES, ENSCRIBE_PAGE_DIAGRAMS, ENSCRIBE_WRITTEN_TREE, ENSCRIBE_SITE_SETTINGS, ENSCRIBE_RUN_SETTINGS, ENSCRIBE_BOX_SETTINGS, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_CONFIG } from '../core/file-data-keys.js';
 import { writePageAddresses } from './lib/page-addresses.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
@@ -222,7 +222,7 @@ import { applyToc, readTocConfig, applyConfigToc, dropUnlistedAddresses } from '
 // on-this-page identically (it silently ignored the first three before). Lives in interpreter/lib
 // (not master-document) so importing it here is no cycle.
 import { resolveBookNavConfig } from './lib/book-nav-config.js';
-import { readSettingBool, settingAt, readRunSettings } from './lib/config-helpers.js';
+import { readSettingBool, settingAt, readRunSettings, readBoxSettings } from './lib/config-helpers.js';
 // #33 / #333: the margin column. applySidenotes relocates margin-note content into
 // the margin — every numbered note when note-position=margin, or just the per-note
 // `<note position=margin>` otherwise; markMarginLayout establishes the shared margin
@@ -244,7 +244,7 @@ import { putFiles, SHARED, FRAME, DOCUMENT } from './lib/page-files.js';
 // sigils off (via the sigil-less enscribeSyntax variant), leaving only canonical
 // named tags. flagStrictText + page-parts/strict-flag.css add the lint, added only when
 // non-`off` (the sidenote-injection model).
-import { resolveStrictMode, applyStrictModeReparse, disableMarkdownIdioms, flagStrictText, detectStrictMode, buildStrictOffProcessor } from './lib/strict-mode.js';
+import { resolveStrictMode, applyStrictModeReparse, disableMarkdownIdioms, flagStrictText, detectStrictMode, buildStrictOffProcessor, resolveAssemblyStrict } from './lib/strict-mode.js';
 import { createLazyAsset } from './lib/lazy-asset.js';
 // Phase 8 Slice 3: chapter-navigation client script, page-parts/chapter-nav.js. Now an OPT-IN paging
 // escape hatch (chapterNav:true), NOT the book default — see the one-scroll reading interface
@@ -953,7 +953,16 @@ export function enscribeRendering(options = {}) {
       // private — they never merge up, so inbound stays forbidden and numbering
       // stays private. See makeReadThroughRegistry.
       const parentRegistry = ensureRegistry(file);
+      // The settings a box's contents take from around them: its document's (a box in a box: its outer box's), which its
+      // tag's own numbering settings win over (minipage.md, "What a minipage takes on its tag"; replies 39-120, 39-121).
+      // In a box's run the box's own words hold no <config> (a minipage excludes it), so its box settings are the
+      // ones around it.
+      const around = new Map([...(file?.data?.[ENSCRIBE_BOX_SETTINGS] ?? []), ...(file?.data?.[ENSCRIBE_CONFIG] ?? [])]);
+      // A box is read in its document's strict mode, set once for the whole document (strict-mode.md, "A minipage is
+      // read in its document's mode"; #1085).
+      const mode = file?.data?.[ENSCRIBE_STRICT_MODE] ?? 'off';
       let proc = null; // built lazily; documents with no minipage build nothing
+      let readBox = null; // the reader of a box's words, in the document's mode, with the pipeline
       // The slugs given in this run, so that no two boxes share one: the later of two boxes whose ids give one slug gets
       // `-2`, by the rule of a heading's address (uniqueId; minipage.md, "DOM id namespace"; reply 126).
       const slugs = new Set();
@@ -970,7 +979,10 @@ export function enscribeRendering(options = {}) {
           return;
         }
         const bodySource = typeof node.content === 'string' ? node.content : '';
-        if (!proc) proc = buildEnscribePipeline(options);
+        if (!proc) {
+          proc = buildEnscribePipeline(options);
+          readBox = resolveAssemblyStrict(proc, { type: 'root', children: [] }, mode).parse;
+        }
         // Fresh VFile per body, but seeded with a read-through view of the parent
         // registry (set BEFORE the sub-run so ensureRegistry reuses it). The
         // subrun flag turns on the no-external guard; the depth bounds nesting.
@@ -1004,6 +1016,11 @@ export function enscribeRendering(options = {}) {
             ...(filesReadRecord(file) ? { [ENSCRIBE_FILES_READ]: filesReadRecord(file) } : {}),
             [ENSCRIBE_MINIPAGE_SUBRUN]: true,
             [ENSCRIBE_MINIPAGE_DEPTH]: depth + 1,
+            // The box's settings, asked by the one reader (settingAt), and on a page of a website its website's.
+            [ENSCRIBE_BOX_SETTINGS]: new Map([...around, ...readBoxSettings(node, (words) => file?.message?.(words, node, 'minipage:box-setting'))]),
+            ...(file?.data?.[ENSCRIBE_SITE_SETTINGS] ? { [ENSCRIBE_SITE_SETTINGS]: file.data[ENSCRIBE_SITE_SETTINGS] } : {}),
+            // The box's run records its document's mode, as a part of a book put together does (resolveStrictMode).
+            [ENSCRIBE_STRICT_ASSEMBLED]: mode,
           },
         };
         // The sub-run's diagnostics are DISCARDED by design — a sealed demo's messages belong to
@@ -1020,15 +1037,14 @@ export function enscribeRendering(options = {}) {
         // The box's words, read as a document, stand where they stand in the file (#524). They are read as the box's
         // words: a document of its own, which also recognizes the tags the box names, its caption and its title
         // (shorthand-syntax.md, "What each place reads").
+        // Read in the document's mode, and recovered with its own words, before it is placed in the file
+        // (shorthand-syntax.md, "A tag that a blank line ends"): its run has no text of its own to read again.
+        const body = readBox(bodySource, [node.tagname]);
+        if (node.contentPlaces) placeIn(body.children, node.contentPlaces);
         const reading = proc.freeze().data('enscribeReading');
         reading?.holders.push(node.tagname);
         let resolved;
         try {
-          const body = proc.parse(bodySource);
-          // Recovered with its own words, before it is placed in the file (shorthand-syntax.md, "A tag that a blank
-          // line ends"): its run has no text of its own to read again.
-          proc.data('enscribeRecoverText')(body, bodySource);
-          if (node.contentPlaces) placeIn(body.children, node.contentPlaces);
           resolved = proc.runSync(body, childFile);
         } finally {
           reading?.holders.pop();

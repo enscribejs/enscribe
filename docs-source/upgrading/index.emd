@@ -17,6 +17,7 @@ A version of Enscribe can change what a document written for the version before 
 | `<config +toc />`: a signed setting inside `<config>` did nothing | It turns the setting on. | Take out a signed setting you do not want. |
 | `<config toc=yes />` turned the list on; `toc-location=Left` was read as `left`; a wrong `strict-mode` word kept an earlier mode | A setting given a value it does not take keeps its default (`toc=yes` gives no list), and the run warns. | Write a value the setting takes: `toc=true`, `toc-location=left`. |
 | `<appendix numbered=false \| Extra>`, and in a book `<chapter listed=false \| …>`: the setting was ignored | The setting works as `-numbered` and `-listed` do: the part leaves the numbering or the contents. | Remove the setting where the part should be numbered or listed. |
+| `<fig src=cup.png widht=50%>`, or another tag given a setting it does not take: nothing was said | A run warning names the setting and the ones the tag takes; the page is the same. | Correct the setting's name, or take it out. |
 | Two `<config>` tags set one setting, such as `<config +toc />` and later `<config -toc />`: the later held, and nothing was said | The first holds, and a run warning at the later one says it is not used. A value that is no setting, such as `toc=yes`, sets nothing and unsets nothing. | Keep the value you want in the first `<config>`, and take the other out. |
 </table>
 
@@ -53,6 +54,7 @@ A version of Enscribe can change what a document written for the version before 
 | A page kept in a folder took every file of that folder into the built site | The build publishes only the files the pages show or link to, and the whole `assets/` folder. A table's data file, whose rows are written into the page, is not published. | Put a file that no page names, but that should be published, in `assets/`. |
 | Two pages, or a page and a file the build writes, landing at one place: one was written over the other, with no warning | The build stops before it writes anything, and names both. | Rename one of the two. |
 | A `<config>` after a page's item in the menu also set the site's settings | It sets that page's settings only. | Write the site's settings (`+editable`, `+sidebar`) above the menu. |
+| A website's main file's `<config>` set only the look of its pages (the theme, the text's width, `wide`, light or dark) | It sets every setting of every page that does not set its own: `<config +number-sections />` numbers the sections of every page, and `strict-mode=sigil` reads every page in that mode. | Move a setting meant for one page into that page, or give the pages that should differ their own value (`-number-sections`). |
 | A file the menu named twice was built twice | It is one page, and both items lead to it. Text written after the second item is not shown, and the build says so. | Move that text after the first item. |
 | A menu item naming a file outside the site's folder (`../notes/page.emd`) was built | It is not built. The page shows that it failed, and the build says why. | Move the file into the site's folder. |
 | A page named without its ending, `<item src="sub/page">`, read the files it names from the site's folder | It reads them from its own folder, `sub/`. | Name a file at the site's top from `/`: `/part.emd`. |
@@ -117,6 +119,7 @@ A version of Enscribe can change what a document written for the version before 
 <table md>
 | In 0.5.1 you wrote, or saw | In 0.6 | What to do |
 |---|---|---|
+| `<note position=foot \| …>` or `position=end`, in a document with `<config note-position=margin />`: the note stood in the margin with every other | It stays where it says, at the foot or the end. A note with no `position` still goes to the margin. | Write `position=margin` on it, or leave `position` out |
 | `<fig src=cup.png \| A cup>` read "Figure 1."; tables, equations, theorems, definitions, examples and minipages were numbered with no label; a table with no caption read "Table 1." | An item is numbered only with a label (`#fig:cup`), with numbering on for its kind, or with `+numbered`. A theorem with no number reads "Theorem." | Add a label, or write `<config +number-figures +number-tables +number-equations +number-theorems +number-definitions +number-examples +number-minipages />`. |
 | A box, a remark or a proof with a label had no number, and a reference to it printed the end of its label ("one") | It is numbered, and a reference prints "remark 1". | Write `-numbered` on it to keep the 0.5.1 look. |
 | `<note placement=foot position=margin>`: one of the two was dropped without a word | It is placed by `placement`, and the run says that `position` was not used. | Write one place: `position=foot`. |

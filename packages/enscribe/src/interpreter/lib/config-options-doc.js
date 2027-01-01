@@ -30,6 +30,10 @@
 //
 // `file` (#1050): a setting whose value can name a file says what that file is to the document, as an attribute of the
 // vocabulary does (`file: used`): core/web-address.js reads it to decide what a web address there gets.
+//
+// `sitewide` (master-document.md, "A website's settings reach its pages"): a setting that holds for a whole website and
+// for none of its pages alone. Set in a website's main file, it holds for every page; set on a page of a website, it is
+// said (config discovery, `config:website-setting`) and not used, and the gear offers no control for it there.
 
 import { KNOWN_THEMES } from '../assets/theme-css.js';
 import { DEFAULT_CITATION_STYLE, citationStyles } from './citation-styles.js';
@@ -46,8 +50,8 @@ export const CONFIG_FAMILIES = [
 ];
 
 /** One entry per <config> key. `type` mirrors CONFIG_KWARGS (the guard asserts equality);
- *  `values` is null for booleans; `scope` is 'all' or 'book-only'; `reserved` flags the
- *  no-consumer-yet keys. */
+ *  `values` is null for booleans; `scope` is 'all', 'book-only' or 'website-only'; `sitewide` marks a setting a page of
+ *  a website cannot hold (above); `reserved` flags the no-consumer-yet keys. */
 export const CONFIG_OPTIONS_DOC = [
   // ── Numbering ────────────────────────────────────────────────────────────────
   { key: 'number-equations', family: 'Numbering', type: 'boolean', values: null, default: 'those with a label', scope: 'all',
@@ -148,20 +152,20 @@ export const CONFIG_OPTIONS_DOC = [
     description: 'The pagination unit. Only chapter is built; section and none are specified but deferred.' },
 
   // ── Website navigation (website-only) ────────────────────────────────────────
-  { key: 'sidebar', family: 'Website navigation', type: 'boolean', values: null, default: 'off', scope: 'website-only',
+  { key: 'sidebar', family: 'Website navigation', type: 'boolean', values: null, default: 'off', scope: 'website-only', sitewide: true,
     description: 'The left navigation sidebar (the full nav tree). The sticky top bar is a website’s primary nav; the sidebar is an opt-in second surface — off by default, and the layout reflows to give the content the freed column.' },
-  { key: 'repo', family: 'Website navigation', type: 'valued', values: null, default: null, scope: 'website-only',
+  { key: 'repo', family: 'Website navigation', type: 'valued', values: null, default: null, scope: 'website-only', sitewide: true,
     description: 'The project-repository URL. The shell chrome’s top-bar corner renders the GitHub mark linking here, on both the static and live surfaces; absent, no mark renders and the chrome is unchanged (#392).' },
-  { key: 'editable', family: 'Website navigation', type: 'boolean', values: null, default: 'off', scope: 'website-only',
+  { key: 'editable', family: 'Website navigation', type: 'boolean', values: null, default: 'off', scope: 'website-only', sitewide: true,
     description: 'A reader can edit each page in the browser, to try it: the page has the buttons View, Edit and Side by side. A change stays in the reader’s browser tab, until the reader closes the tab or loads the page again. It shows on its own page only: the other chapters of a book keep the numbers they were published with. The source of each page is published beside it, with the files it reads, so everyone can read it, comments included. A book’s cover and a page written in the website’s main file have no buttons. The buttons work when the site comes from a web server, not from a folder on your computer.' },
 
   // ── Display / DSL / strict ───────────────────────────────────────────────────
   { key: 'theme', family: 'Display / DSL / strict', type: 'valued', values: 'default | modern | compact | tufte', default: 'default', scope: 'all',
     gear: { label: 'Theme', options: [...KNOWN_THEMES], optionLabels: { modern: 'Modern', compact: 'Compact', tufte: 'Tufte' } },
     description: 'Inject a theme’s :root token overrides after the base stylesheet. default (or unset) injects nothing. In a book’s main file it sets every page; in a website’s main file, every page that does not set its own theme, where default is a page’s own choice too.' },
-  { key: 'theme-variant', family: 'Display / DSL / strict', type: 'valued', values: 'light | dark | auto', default: 'auto', scope: 'all',
+  { key: 'theme-variant', family: 'Display / DSL / strict', type: 'valued', values: 'light | dark | auto', default: 'auto', scope: 'all', sitewide: true,
     gear: { label: 'Default appearance', options: ['auto', 'light', 'dark'], optionLabels: { auto: 'Auto (system)', light: 'Light', dark: 'Dark' }, noUnset: true },
-    description: 'The document-tier light/dark default (#398). light/dark pin the variant (data-theme-variant on <html> in standalone builds); auto follows the OS via prefers-color-scheme. The reader-tier switch overrides locally.' },
+    description: 'The document-tier light/dark default (#398). light/dark pin the variant (data-theme-variant on <html> in standalone builds); auto follows the OS via prefers-color-scheme. The reader-tier switch overrides locally. On a website only its main file sets it, for every page; a page’s own is said and not used.' },
   { key: 'text-width', family: 'Display / DSL / strict', type: 'valued', values: 'a length in rem, px, em or ch', default: 'the theme’s', scope: 'all',
     description: 'The width of a line of text, exactly: text-width=46rem gives lines 46rem wide wherever the window has room. The reader’s own text width still wins on the reader’s screen. In a book’s main file it sets every page; in a website’s main file, every page that sets no width of its own.' },
   { key: 'wide', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',
@@ -179,6 +183,9 @@ export const CONFIG_OPTIONS_DOC = [
   { key: 'quiet', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',
     description: 'Suppress THIS document’s authoring warnings (raw-HTML passthrough, mis-placed apparatus, …) from build/console output. Page-scoped — a quiet page hushes while other pages still warn. Gates emission only; rendering and the inline error markers are unchanged. The supported way to quiet teaching/demo pages that deliberately show warnings-worthy markup.' },
 ].filter((e) => !e.skip);
+
+/** Whether a setting holds for a whole website only (`sitewide`, above): on a page of a website it is said, and not used. */
+export const isSitewideSetting = (key) => CONFIG_OPTIONS_DOC.some((o) => o.key === key && o.sitewide === true);
 
 /** What the file a setting's value names is to the document (#1050; core/web-address.js), or null for a setting that names no file. */
 export const settingFileRole = (key) => CONFIG_OPTIONS_DOC.find((o) => o.key === key)?.file ?? null;

@@ -248,8 +248,8 @@ const asJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
 /**
  * The scripts of one page: `content` puts the first one before the page's content, and `open` ends the page. The
  * `</template>` behind the content closes what `putBack` opens; where it opened nothing, a browser passes over it.
- * @param {object} page - {slug, chapter, mark, up, look, files}: which page it is (browser.js editBuiltPage), the mark
- *   of what it shows, and where its files are
+ * @param {object} page - {slug, chapter, mark, up, settings, files}: which page it is (browser.js editBuiltPage), the mark
+ *   of what it shows, the settings of the website's main file, and where its files are
  */
 export function pageEditorScripts({ mark, ...page }) {
   const { nothing, opening, notLoaded, fromDisk, here, gone } = SAVE_STATUS;

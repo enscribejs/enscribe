@@ -1512,6 +1512,10 @@ const _book_part = Object.freeze({
         },
       },
       "kwargs": {
+        "src": {
+          "summary": "The file that holds the part's words, read into the document where the tag stands (master-document.md).",
+          "notes": "A part kept in its own file: `<chapter src=chapter_1.emd />` or `<section src=section_1.emd | Title>`.\nThe assembler reads the file and splices its words in before the engine runs, so no page carries the\nsetting; `enscribe lift` and `lower`, which read a file alone, keep it as written. The elements that\ncan name a file are exactly the structural ones (master-document.md, \"Structure\").\n",
+        },
         "type": {
           "summary": "The kind of part, such as a chapter or an appendix; writing `<chapter>`, `<appendix>` and the like sets it.",
           "maps_to": {
@@ -6425,6 +6429,10 @@ const _section = Object.freeze({
         },
       },
       "kwargs": {
+        "src": {
+          "summary": "The file that holds the part's words, read into the document where the tag stands (master-document.md).",
+          "notes": "A part kept in its own file: `<chapter src=chapter_1.emd />` or `<section src=section_1.emd | Title>`.\nThe assembler reads the file and splices its words in before the engine runs, so no page carries the\nsetting; `enscribe lift` and `lower`, which read a file alone, keep it as written. The elements that\ncan name a file are exactly the structural ones (master-document.md, \"Structure\").\n",
+        },
         "sec-type": {
           "summary": "The section's role in the paper, which the JATS export writes as the section's type.",
           "maps_to": {
@@ -6707,6 +6715,10 @@ const _sub_section = Object.freeze({
         },
       },
       "kwargs": {
+        "src": {
+          "summary": "The file that holds the part's words, read into the document where the tag stands (master-document.md).",
+          "notes": "A part kept in its own file: `<chapter src=chapter_1.emd />` or `<section src=section_1.emd | Title>`.\nThe assembler reads the file and splices its words in before the engine runs, so no page carries the\nsetting; `enscribe lift` and `lower`, which read a file alone, keep it as written. The elements that\ncan name a file are exactly the structural ones (master-document.md, \"Structure\").\n",
+        },
         "sec-type": {
           "summary": "The section's role in the paper, which the JATS export writes as the section's type.",
           "maps_to": {
@@ -6928,6 +6940,10 @@ const _sub_sub_section = Object.freeze({
         },
       },
       "kwargs": {
+        "src": {
+          "summary": "The file that holds the part's words, read into the document where the tag stands (master-document.md).",
+          "notes": "A part kept in its own file: `<chapter src=chapter_1.emd />` or `<section src=section_1.emd | Title>`.\nThe assembler reads the file and splices its words in before the engine runs, so no page carries the\nsetting; `enscribe lift` and `lower`, which read a file alone, keep it as written. The elements that\ncan name a file are exactly the structural ones (master-document.md, \"Structure\").\n",
+        },
         "sec-type": {
           "summary": "The section's role in the paper, which the JATS export writes as the section's type.",
           "maps_to": {

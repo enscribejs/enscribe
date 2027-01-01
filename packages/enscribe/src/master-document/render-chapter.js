@@ -29,6 +29,7 @@ import { ENSCRIBE_PLACE_LINKS, ENSCRIBE_PAGE_DIAGRAMS } from '../core/file-data-
 import { pageDescription } from '../interpreter/lib/page-description.js';
 import { settingAt } from '../interpreter/lib/config-helpers.js';
 import { findPageLayout } from '../interpreter/lib/page-layout.js';
+import { goesToMargin } from '../interpreter/lib/sidenotes.js';
 import { writePage, writeKeepingTree } from '../interpreter/lib/page-writer.js';
 import { documentFiles } from '../interpreter/lib/page-files.js';
 import { listWorks } from '../interpreter/handlers/cite.js';
@@ -76,16 +77,17 @@ export function withItsNotes(content, numbered) {
 /**
  * Does the FULL render mark this document's layout `.enscribe-layout--margin` (its right margin the notes')? The
  * layout itself it always writes (ensurePageLayout). True exactly when
- * applySidenotes copies ≥1 note into the margin: one that is set there (a `sidenote:true` list item), or any note
- * when the document sets them all (`note-position=margin`), whose marker stands where a margin is beside it: not
- * in a table's cell, which this walk does not enter.
+ * applySidenotes copies ≥1 note into the margin, by the one rule (goesToMargin, lib/sidenotes.js): one that is set
+ * there (a `sidenote:true` list item), or, when the document sets them all (`note-position=margin`), any note but one
+ * that says its own place; whose marker stands where a margin is beside it: not in a table's cell, which this walk
+ * does not enter.
  */
 export function isMarginBook(numbered, file) {
   const all = settingAt(file, 'note-position') === 'margin';
   const wanted = new Set();
   const marked = [];
   (function walk(node) {
-    if (node?.tagname === '__note-list-item' && (all || node.kwargs?.sidenote)) wanted.add(node.id);
+    if (node?.tagname === '__note-list-item' && goesToMargin(node.kwargs ?? {}, all)) wanted.add(node.id);
     if (node?.tagname === '__note-marker') marked.push(node.kwargs.noteId);
     for (const kids of [node?.children, node?.content, node?.minipageResolved]) if (Array.isArray(kids)) for (const kid of kids) walk(kid);
   })(numbered);

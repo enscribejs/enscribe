@@ -354,7 +354,7 @@ A figure without `src` whose caption is given apart: the table is its body, and 
 
 `+border` — opt-in frame outline box (the frameable surface). Off by default. When set, the rendered `<figure>` gains a `frameable-border` class.
 
-`+numbered` / `-numbered` — whether the figure is numbered. With neither flag nor a document setting (`number-figures`), a figure is numbered when it has a label (the one rule of every counted kind, `notes/specs/interpreter.md` §3.7: its own flag, then the document's setting, then its label).
+`+numbered` / `-numbered` — whether the figure is numbered. With neither flag nor a document setting (`number-figures`), a figure is numbered when it has a label (the one rule of every counted kind, `notes/specs/interpreter.md` §3.7: the command line's setting for one build, its own flag, then the document's setting, then its label).
 
 ## JATS mapping
 

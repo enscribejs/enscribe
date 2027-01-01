@@ -910,7 +910,26 @@ Whitespace-separated keyword arguments; never renders. Holds the document's sett
   that stands. A value that is no setting (a word the setting does not take, a retired word) sets nothing, and unsets
   nothing.
 - The nearer place still wins across places: a tag's own setting over its document's (a note's `position`,
-  `numbered`); a page of a website over the website's main file; the command line over the files.
+  `numbered`); a page of a website over the website's main file. The command line comes before them all.
+
+**One order, the command line first** (reply 39-126). Ariel, 1 January 2027, 09:34, asked whether a tag's own setting
+should win over the command line: "I think the opposite. I actually use that all the time with quarto. It's a quick way
+to experiment with settings or do something once without changing the file. Simples example: The output type is docx,
+but I run `quarto render` with `--to pdf` to generate a PDF." So a setting is looked for in this order, and the first
+place that gives it decides:
+1. the command line (or a program's `settings`), for that one build;
+2. the tag's own setting: a note's `position`, an element's `+numbered` or `-numbered`, a table's `+parse-text` or
+   `-parse-text`; then, in a minipage's contents, the minipage's own numbering settings (`minipage.md`, "What a
+   minipage takes on its tag");
+3. the document's `<config>`;
+4. on a page of a website, the website's main file.
+
+For the author, in one sentence: **a setting given on the command line holds for everything in that build, what a tag
+says of itself included.** `--note-position=margin` puts a `<note position=foot | …>` in the margin for that build, and
+`--number-figures=false` leaves a `<fig +numbered | …>`, and the figures of a `<minipage +number-figures | …>`, without a
+number. A section's `-numbered` is not a value of `number-sections`: `+numbered` does not number a section in a
+document that numbers none. It takes the section out of the numbers, whatever numbers the others, so the command line
+does not put it back (`toc-and-numbering.md`).
 
 **A website's settings reach its pages** (reply 39-114: "Each page of a website is its own document, and the
 website's main file reaches its pages."). A page of a website has its own settings, and, for every setting it does not
@@ -944,7 +963,8 @@ time?" It is not needed now; the fault the design review found was the silence, 
 **The command line's settings** (reply 39-112, S2 and S3: "S2: Yes", "Yes to the command line options."; reply
 39-119). Every document setting can be given for one build on the command line as `--name=value`, with the same name,
 values and meaning as in `<config>`: `enscribe render paper.emd --number-sections=true --theme=tufte`.
-- It wins over every file: a page's own setting, a book's main file's, a website's main file's.
+- It wins over everything the files say: a tag's own setting, a page's own, a book's main file's, a website's main
+  file's ("One order, the command line first", above).
 - Its value is checked as a file's is; a word the setting does not take is said, and not used.
 - A setting's name with no `=` (`--number-sections`) is said, and not used, as a bare name in a `<config>` is; so is
   `--theme tufte`, written with a space. The word after the name is taken with it, and not read as a file, only when it
@@ -963,13 +983,15 @@ values and meaning as in `<config>`: `enscribe render paper.emd --number-section
   any command but `render` and `build` (`lift`, `lower`, `export`, `import`), which says it does not use them.
 
 One function answers every reader of a setting: `settingAt` (`packages/enscribe/src/interpreter/lib/config-helpers.js`),
-asked with the node the setting governs, and `readSettingBool` for a switch. It asks, nearest first, the run's settings
-(the command line's or a program's, `ENSCRIBE_RUN_SETTINGS`), the document's own, in a minipage's contents the box's (its
-tag's own over its document's, `ENSCRIBE_BOX_SETTINGS`; `minipage.md`, "What a minipage takes on its tag"), then, on a
-page of a website, the website's main file's. The nearer place still to come, a tag's own setting, is asked there as it is built, so that no
-reader changes with it. No reader inside a run decides on its own where a setting comes from: a page's look (its theme
-and text width, in its head: `documentTokensCss`, `lib/document-tokens.js`), its `wide` and where its notes stand are
-read through it too. One reader reads the parse tree itself, by necessity: `strict-mode` chooses how the source is read,
+and `readSettingBool` for a switch. It asks, in the one order above, the run's settings (the command line's or a
+program's, `ENSCRIBE_RUN_SETTINGS`), the tag's own, the document's own, or in a minipage's contents the box's (its tag's
+own over its document's, `ENSCRIBE_BOX_SETTINGS`; `minipage.md`, "What a minipage takes on its tag"), then, on a page of
+a website, the website's main file's. The reader of a tag gives the tag's own settings, by the settings' names, since
+only it knows which of the tag's words is which setting: a note's `position` is its own `note-position` (`margin`, or
+`bottom` for `end` and `foot`; the note step, `note-placement.js`), an element's `numbered` its own `number-<kind>`, and
+a table's `parse-text` its own `parse-data-tables` (`readBoolKwarg`, `lib/bool-kwarg.js`). No reader inside a run
+decides on its own where a setting comes from: a page's look (its theme and text width, in its head:
+`documentTokensCss`, `lib/document-tokens.js`), its `wide` and where its notes stand are read through it too. One reader reads the parse tree itself, by necessity: `strict-mode` chooses how the source is read,
 so `detectStrictMode` (`lib/strict-mode.js`) reads it before the run, by the same order: the run's mode, else the
 document's own (the first mode stands), else on a page of a website the main file's (`resolveAssemblyStrict`, the
 page's one reading). A minipage's words are read in its document's mode: `resolveAssemblyStrict`, given that mode, reads

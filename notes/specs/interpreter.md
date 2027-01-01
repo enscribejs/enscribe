@@ -1319,8 +1319,9 @@ its cells (§3.1.5). A table with no format word and no file is the HTML escape 
    which the tests pin, so a newer version is taken with its tests.
 3. **The rows**, carried as `node._parsedCells = { headers, rows, flags }`, the shape a Markdown table
    carries. A cell is `{ text }` (literal) or `{ inline }` (parsed: the opt-in, `+parse-text`,
-   `parse-columns`, `<config +parse-data-tables>`; precedence per-table attribute > config >
-   literal). Header cells are parsed when every cell is (`+parse-text`, `<config +parse-data-tables>`),
+   `parse-columns`, `<config +parse-data-tables>`; precedence the command line's
+   `--parse-data-tables` > per-table attribute > config > literal, the one order of a setting,
+   `master-document.md`). Header cells are parsed when every cell is (`+parse-text`, `<config +parse-data-tables>`),
    and are `{ text }` otherwise: under `parse-columns` alone they stay as typed, since the author names
    each column there by the words of its heading (#516). Opted-in cells are parsed here, before the
    resolution passes, so a `<note>`, `<xref>` or `<cite>` in a cell resolves as in the body. They are
@@ -1586,20 +1587,28 @@ turned on for it locally. And, locally always wins. That way it has nothing to d
 what kind of object it is, or whether or not it has or doesn't have a caption."
 
 It is decided once, in this plugin's visitor, by `readBoolKwarg()`
-(`lib/bool-kwarg.js`), for every counted kind alike. Three steps, in order; the first
-that answers decides:
+(`lib/bool-kwarg.js`), for every counted kind alike, through the one reader of a setting
+(`settingAt`), in its order (`master-document.md`, "One order, the command line first").
+Four steps, in order; the first that answers decides:
 
-1. **The element's own switch**: `+numbered` / `-numbered` (`node.booleans.numbered`), or
+1. **The command line's setting for its kind**, `--number-<kind>=true` or `=false`, or a
+   program's `settings`: for one build, it decides for every element of the kind (Ariel,
+   1 January 2027, reply 39-126: "It's a quick way to experiment with settings or do
+   something once without changing the file.").
+2. **The element's own switch**: `+numbered` / `-numbered` (`node.booleans.numbered`), or
    the same written as a value, `numbered=true` / `numbered=false`.
-2. **The document's setting for its kind**, `<config number-<kind>=…>`: `true` (or
-   `+number-<kind>`) numbers every element of the kind; `false` numbers none.
-3. **Its id**: an element that has an id (below) is numbered; one that has none is not.
+3. **The document's setting for its kind**, `<config number-<kind>=…>`: `true` (or
+   `+number-<kind>`) numbers every element of the kind; `false` numbers none. In a
+   minipage's contents, the minipage's own setting comes first (`minipage.md`).
+4. **Its id**: an element that has an id (below) is numbered; one that has none is not.
 
-So the order is the element, then the document, then the id. **Locally always
-wins**, in both directions: `+numbered` numbers an element with no id in a document
+So the order is the command line, the element, the document, then the id. **Locally always
+wins** over the document, in both directions: `+numbered` numbers an element with no id in a document
 whose setting is `false`, and `-numbered` leaves an element with an id unnumbered. A
 document's `false` wins over an id (ruled 2026-12-17): an author who gives figures ids
-only to link to them writes `<config number-figures=false />` once.
+only to link to them writes `<config number-figures=false />` once. The command line wins
+over the element: `--number-figures=false` leaves a `<fig +numbered | …>` without a number
+for that build, and `--number-figures=true` numbers a `<fig -numbered | …>`.
 
 **No kind has a rule of its own**, and a caption plays no part. Whatever the kind, a
 figure, a table, a display, a theorem, a box, a remark, a proof, a minipage: with no
@@ -2829,9 +2838,9 @@ does not use its feature, so a default document stays byte-identical.
    listing was rendered. Returns the `tocType` / `configTocShape` the book
    scripts gate on.
 2. **`injectMarginLayout`** — the #33 / #333 margin column: its stylesheet (`page-parts/margin.css`) + margin
-   layout when a note is relocated into the margin — the document `note-position=margin`
-   relocating every numbered note but one that says its own place (`position=end` or `position=foot`, which wins:
-   `note.md`), or a per-note `<note position=margin>`.
+   layout when a note is relocated into the margin: each note whose `note-position` is `margin`, asked of the one
+   reader with the note's own place (`goesToMargin`; `note.md`): the command line's `--note-position`, then the
+   note's own `position` (`margin`; `end` and `foot` are `bottom`), then the document's `note-position`.
 3. **`injectStrictFlag`** — the CSS of strict mode's page warnings (#36), only on a non-`off` rung
    (`sigil`/`canonical`).
 4. **`injectBookScripts`** — the book reading-interface scripts in their

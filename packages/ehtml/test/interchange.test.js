@@ -687,6 +687,8 @@ const COUNTERPART_DIFFERS = new Set([
     seen.add(spec);
     const field = spec.jats_counterpart?.element;
     if (!field) continue;
+    // An element whose own name is retired is read as the one it became, and takes its rows (check 5 of the tables).
+    if ((spec.retired_spellings ?? []).some((r) => r?.written === `<${name}>`)) continue;
     const fieldName = field.split(/\s/)[0];
     const agrees = mainTo.get(name) === fieldName;
     if (COUNTERPART_DIFFERS.has(name)) { if (agrees) nowAgree.push(name); }

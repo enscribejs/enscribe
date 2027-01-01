@@ -65,7 +65,7 @@
 import { content as markdownContent } from 'micromark-core-commonmark'
 import { factorySpace } from 'micromark-factory-space'
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
-import { boxEndsAt } from './long-form-container.js'
+import { boxEndsAt, indentedCodeOn } from './long-form-container.js'
 
 const LT = 60
 const TAB_SIZE = 4 // micromark's `constants.tabSize`: the indent of an indented code line
@@ -331,7 +331,7 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow, displayDollars
           if (code === null || markdownLineEnding(code)) return nok(code)
           const tail = context.events[context.events.length - 1]
           if (
-            !context.parser.constructs.disable.null.includes('codeIndented') &&
+            indentedCodeOn(context) &&
             tail &&
             tail[1].type === 'linePrefix' &&
             tail[2].sliceSerialize(tail[1], true).length >= TAB_SIZE

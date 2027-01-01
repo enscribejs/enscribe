@@ -25,10 +25,10 @@ export async function run_tests() {
   try {
     writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A fish shop>\n</meta>\n\n<footer src="footer.emd" />\n\n<nav>\n'
       + '<item src="home" +homepage | Home>\n<item src="story/book.emd" | Our story>\n<item src="margin" | Margin>\n<item src="listed" | Listed>\n</nav>\n', 'utf8');
-    writeFileSync(join(dir, 'home.emd'), '<meta title="Home" />\n\n'
+    writeFileSync(join(dir, 'home.emd'), '<meta>\n<title | Home>\n</meta>\n\n'
       + 'Fish & chips cost < 5 pounds. The energy<note | Cooked in oil.> is <inline-math | E = mc^2>.\n', 'utf8');
-    writeFileSync(join(dir, 'margin.emd'), '<meta title="Margin" />\n<config note-position=margin />\n\nThe energy<note | In joules.> is high.\n', 'utf8');
-    writeFileSync(join(dir, 'listed.emd'), '<meta title="Listed" />\n<config +toc />\n\n## Nets\n\nA net is mended by hand.\n', 'utf8');
+    writeFileSync(join(dir, 'margin.emd'), '<meta>\n<title | Margin>\n</meta>\n<config note-position=margin />\n\nThe energy<note | In joules.> is high.\n', 'utf8');
+    writeFileSync(join(dir, 'listed.emd'), '<meta>\n<title | Listed>\n</meta>\n<config +toc />\n\n## Nets\n\nA net is mended by hand.\n', 'utf8');
     mkdirSync(join(dir, 'story'));
     writeFileSync(join(dir, 'story', 'book.emd'), '<meta type=book>\n<title | How the shop began>\n</meta>\n\n'
       + '<chapter | The first boat>\n\nThe shop began with one boat and a net.\n\n<chapter | The second boat>\n\nThen came a second boat.\n', 'utf8');

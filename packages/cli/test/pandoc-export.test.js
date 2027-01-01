@@ -640,11 +640,6 @@ function stepTwoA() {
     assert.deepEqual(first.map((b) => b.t), ['Plain'], JSON.stringify(first));
     assert.deepEqual(second.map((b) => b.t), ['Para', 'Para'], JSON.stringify(second));
   });
-  check('a date beside a publication date is left out and said; the publication date is the document\'s', () => {
-    const { tree, reports } = exportOf(ARTICLE('Alpha.', '<date | 2026-06-01>\n<publication-date | 2026-06-07>\n'), 'probe.emd');
-    assert.equal(textOf(tree.meta.date).trim(), '2026-06-07');
-    assert.ok(reports.includes(message('date-beside-publication-date')), JSON.stringify(reports));
-  });
 
   assert.equal(failures.length, 0, `${failures.length} of step 2a's cases fail:\n    - ${failures.join('\n    - ')}`);
   console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures; tables; drawings; pictures as files; citations and the library; code from a dataset; what the corpus run refused');
@@ -1759,12 +1754,12 @@ function sectionReferences() {
   console.log('PASS: pandoc-export — references to headings: LaTeX\'s \\ref where LaTeX numbers the heading as the page does, words otherwise; the headings the page does not number written unnumbered in LaTeX, as in Quarto');
 }
 
-/** #155: a list that asks for every work (`type=full`) is written with the format's own request (`nocite: "@*"`). */
+/** #155: a list that asks for every work (`references-from=library`) is written with the format's own request (`nocite: "@*"`). */
 function everyWork() {
   const LIBRARY = '<data>\n<library bibtex |\n@book{ash, author = {Ash, A}, title = {The Ash}, year = {2001}}\n@book{birch, author = {Birch, B}, title = {The Birch}, year = {2002}}\n>\n</data>';
   const request = (tree) => [...nodesOf(tree.meta.nocite ?? {})].filter((x) => x.t === 'Cite').flatMap((x) => x.c[0].map((it) => it.citationId));
   for (const table of ['pandoc', 'latex', 'quarto']) {
-    const full = exportOf(ARTICLE(`Read on.\n\n<bibliography type=full />\n\n${LIBRARY}`), 'probe.emd', table);
+    const full = exportOf(ARTICLE(`Read on.\n\n<bibliography references-from=library />\n\n${LIBRARY}`), 'probe.emd', table);
     assert.deepEqual(request(full.tree), ['*'], `${table}: the request, with no work cited`);
     // Nothing is lost of the request; in LaTeX, biblatex prints a heading of its own over the list, and the run says so.
     const said = table === 'latex' ? [INTERCHANGE.latex.export.find((r) => r.id === 'bibliography').message] : [];
@@ -1772,14 +1767,14 @@ function everyWork() {
     // biblatex's style is named for a reading list too, which cites nothing.
     if (table === 'latex') assert.ok(full.tree.meta['biblio-style'], 'latex: the citation style is named');
     // The page shows both lists (#989); the export writes one, the first, and its request is that list's: none here.
-    if (table !== 'latex') assert.deepEqual(request(exportOf(ARTICLE(`See <cite @ash>.\n\n<bibliography />\n\n<bibliography type=full />\n\n${LIBRARY}`), 'probe.emd', table).tree), [], `${table}: the export writes the first list`);
+    if (table !== 'latex') assert.deepEqual(request(exportOf(ARTICLE(`See <cite @ash>.\n\n<bibliography />\n\n<bibliography references-from=library />\n\n${LIBRARY}`), 'probe.emd', table).tree), [], `${table}: the export writes the first list`);
     const cited = exportOf(ARTICLE(`See <cite @ash>.\n\n<bibliography />\n\n${LIBRARY}`), 'probe.emd', table);
     assert.deepEqual(request(cited.tree), [], `${table}: a list of the works cited asks for nothing`);
   }
   // JATS writes one <ref-list>, the first list of the whole document, where the page shows two (#989; reply 29-109, Q4).
   const twice = enscribeToJats(buildEnscribePipeline({ target: 'jats' }).runSync(buildEnscribePipeline({ target: 'jats' }).parse(ARTICLE(`<section | A>\n\nSee <cite @ash>.\n\n<bibliography />\n\n<section | B>\n\nMore.\n\n<bibliography />\n\n${LIBRARY}`))));
   assert.equal((twice.match(/<ref-list[\s>]/g) ?? []).length, 1, `JATS: one <ref-list> for two lists:\n${twice.slice(0, 400)}`);
-  const jats = enscribeToJats(buildEnscribePipeline({ target: 'jats' }).runSync(buildEnscribePipeline({ target: 'jats' }).parse(ARTICLE(`See <cite @birch>.\n\n<bibliography type=full />\n\n${LIBRARY}`))));
+  const jats = enscribeToJats(buildEnscribePipeline({ target: 'jats' }).runSync(buildEnscribePipeline({ target: 'jats' }).parse(ARTICLE(`See <cite @birch>.\n\n<bibliography references-from=library />\n\n${LIBRARY}`))));
   assert.deepEqual([...jats.matchAll(/<ref id="ref-([^"]+)"/g)].map((m) => m[1]), ['birch', 'ash'], 'JATS: a <ref> for every work, the cited one first');
   console.log('PASS: pandoc-export (#155) — a list that asks for every work is written with the format\'s own request, and as every <ref> in JATS');
 }

@@ -55,15 +55,6 @@ enscribe_attributes:
         list carries data-bibliography-type="full". A label that names nothing,
         or something else, is said, and the list shows no work. The page
         writes the value as written, where it is not the default.
-    type:
-      summary: "The older spelling of `references-from`: `full` lists every work of the libraries."
-      maps_to: data-bibliography-type
-      values: [cited-only, full]
-      default: cited-only
-      notes: |
-        The older spelling of references-from. "full" is
-        references-from=library, and "cited-only" the default, anywhere; the
-        gate writes it as references-from.
   booleans:
     numbered:
       summary: "Whether a titled list's heading is numbered like a section's; a list with no title has no heading."
@@ -84,6 +75,13 @@ enscribe_attributes:
         Whether a titled list's title appears in the generated table of
         contents, as a section's does. On by default; -listed keeps it out
         (#218). A bare list has no title and is never listed.
+retired_spellings:
+  - written: type=full
+    now: references-from=library
+    until: 0.7.0
+  - written: type=cited-only
+    now: references-from=anywhere
+    until: 0.7.0
 content:
   shape:
     - element: bibliography-title
@@ -214,7 +212,8 @@ stays at the end, in the back matter (#521).
 
 A list holds every work the document cites. `references-from=library` asks for every work of the document's libraries
 instead, as LaTeX's `\nocite{*}` does: for a reading list, or a list of one's own publications. Such a list needs no
-citation in the text. `type=full` is its older spelling.
+citation in the text. `type=full`, its older spelling, is retired: it is read as `references-from=library` until
+0.7.0, with a run warning.
 
 **The works of one place.**
 
@@ -248,7 +247,7 @@ A book is no different: a chapter that cites works and writes no list gets none.
 the book's own level is a part of its own (interpreter.md, section 3.12).
 
 > **Status — `style` and `sort` are not yet implemented.** The interpreter reads
-> `references-from` (and `type`, its older spelling) and no other of these settings; a list
+> `references-from` and no other of these settings; a list
 > renders in the document's citation style and that style's order. What the sections below
 > say of `style` and `sort` is the *planned* behavior. Implementation is tracked separately.
 
@@ -265,7 +264,7 @@ the book's own level is a part of its own (interpreter.md, section 3.12).
 
 - `anywhere` (default) — every work the document cites, wherever the list stands.
 - `@label` — the works cited in the section, chapter or part with that label; or every work of the library with it.
-- `library` — every work of the document's libraries, cited or not (`type=full`, its older spelling).
+- `library` — every work of the document's libraries, cited or not.
 
 ## Style and rendering
 

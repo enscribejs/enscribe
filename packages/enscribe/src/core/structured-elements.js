@@ -5,7 +5,8 @@
 // LaTeX, CSV — and lives in dsl-registry.js); it is NOT prose-bearing body
 // content. Examples: <meta>, <author>.
 //
-// A structured-element tag accepts two authoring forms:
+// A structured-element tag accepts two authoring forms (on <meta>, the kwarg form is retired: each field is read as its
+// tag with a run warning until 0.7.0, packages/ehtml/SPEC.md, "A spelling that is retired"; lib/retired-spellings.js):
 //
 //   - kwarg form:     <meta title="X" author="Y">
 //                     <author name="Jane" orcid="0000-…" +corresponding>

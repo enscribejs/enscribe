@@ -12,7 +12,7 @@ import { buildEnscribePipeline, publishBookPages, buildLiveBook, renderLiveCover
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CSS = readFileSync(join(__dirname, '..', 'src', 'interpreter', 'assets', 'default.css'), 'utf8');
-const SHELF = (config) => `<meta type=book title="Tea Shelf" />\n\n${config ? `<config ${config} />\n\n` : ''}The shelf holds no chapters yet.\n`;
+const SHELF = (config) => `<meta type=book>\n<title | Tea Shelf>\n</meta>\n\n${config ? `<config ${config} />\n\n` : ''}The shelf holds no chapters yet.\n`;
 const LEDE_NONE = 'This book has no chapters yet.';
 const LEDE_CHOOSE = 'Select a chapter to begin reading.';
 const RAIL = '<nav class="enscribe-toc enscribe-chapter-rail"';
@@ -27,7 +27,7 @@ function numbered(config, source = SHELF(config)) {
 
 // #946 — a book with a preface or an appendix but no chapter. With the cover off, the words written before the first
 // part lead that part, right after its title: the page the book opens on. With the cover on, they stay on the cover.
-const NOTES = (part, config) => `<meta type=book title="Tea Notes" />\n\n${config ? `<config ${config} />\n\n` : ''}`
+const NOTES = (part, config) => `<meta type=book>\n<title | Tea Notes>\n</meta>\n\n${config ? `<config ${config} />\n\n` : ''}`
   + `These notes come before any part.\n\n<${part.tag} | ${part.title}>\n\nIts own words come here.\n`;
 const PARTS = [{ tag: 'preface', title: 'Preface', page: 'preface.html' },
   { tag: 'appendix', title: 'Water temperatures', page: 'water-temperatures.html' }];
@@ -63,7 +63,7 @@ function wordsBeforeTheFirstPart() {
 
   // ── A preface and an appendix: the front comes first (COVER_OFF_LEAD_REGIONS), and a figure in the words is numbered
   // as the preface's own figures are, before them ──
-  const both = numbered(null, '<meta type=book title="Tea Notes" />\n\n<config cover=false />\n\n'
+  const both = numbered(null, '<meta type=book>\n<title | Tea Notes>\n</meta>\n\n<config cover=false />\n\n'
     + `${LOOSE}\n\n<fig #fig:kettle src=kettle.png | A kettle.>\n\n<preface | Preface>\n\nWhy tea.\n\n`
     + '<fig #fig:cup src=cup.png | A cup.>\n\n<appendix | Water temperatures>\n\nNinety degrees.\n');
   const bothPages = publishBookPages({ numbered: both.numbered, file: both.file, proc: both.proc, defaultCss: DEFAULT_CSS });

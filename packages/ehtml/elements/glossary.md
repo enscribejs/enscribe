@@ -70,7 +70,9 @@ shorthand_examples:
       for its term and definition (the same shapes <dl> uses), wrapped
       in the entry's own envelope for cross-reference / styling.
   - source: |
-      <meta type=book title="A Book" />
+      <meta type=book>
+      <title | A Book>
+      </meta>
 
       <chapter | Origins>
 

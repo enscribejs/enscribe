@@ -94,7 +94,11 @@ function levels(source, seen) {
           if (typeof value === 'string' && value !== '') seen({ ...node, tagname: `${node.tagname} ${name}=` }, value, text, node.valuePlaces?.[name] && ((i) => placeOf(node.valuePlaces[name], i)), 'value');
         }
       }
-      if (holdsWords(node)) {
+      // A box read once keeps its children, each in its place (shorthand-syntax.md, "What is read is kept"): they are
+      // nodes of this level, walked as its children are, and their places are checked in the file below.
+      if (node.contentRead) {
+        for (const child of node.content) walk(child);
+      } else if (holdsWords(node)) {
         const record = node.contentPlaces;
         seen(node, wordsOf(node), text, record && ((i) => placeOf(record, i)));
         if (Array.isArray(node.content)) {

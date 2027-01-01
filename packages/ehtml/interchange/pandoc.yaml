@@ -1847,17 +1847,6 @@ export:
     to: Meta[key=date]
     back: date
     round-trip: maps
-  - id: date-beside-publication-date
-    from: date
-    variant: "beside a `<publication-date>`"
-    frame: meta
-    example: |-
-      <date | 2024-03-15>
-      <publication-date | 2024-04-01>
-    disposition: none
-    message: "A date beside a publication date is not written: Pandoc's metadata holds one date, and the publication date is the document's."
-    limit: format
-    round-trip: none
   - id: date-type
     from: date[type]
     frame: meta
@@ -1887,26 +1876,6 @@ export:
     to: Meta[key=date]
     message: "An element of the metadata keeps no id: Pandoc's metadata holds none."
     limit: format
-    back: date
-    round-trip: degrades
-  - id: publication-date-format
-    from: publication-date[format]
-    frame: meta
-    example: |-
-      <publication-date format=long | 2024-03-15>
-    disposition: degrades
-    to: Meta[key=date]
-    message: "A date's display format is not written."
-    limit: format
-    back: date
-    round-trip: degrades
-  - id: publication-date
-    from: publication-date
-    frame: meta
-    example: |-
-      <publication-date | 2024-03-15>
-    disposition: maps
-    to: Meta[key=date]
     back: date
     round-trip: degrades
   - id: doi

@@ -1,4 +1,7 @@
-<meta type=book title="External Asset Book" author="The Enscribe Project" />
+<meta type=book>
+<title | External Asset Book>
+<author | The Enscribe Project>
+</meta>
 
 <chapter src=parts/methods.emd />
 <chapter src=results.emd />

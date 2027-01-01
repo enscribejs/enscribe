@@ -169,7 +169,6 @@ const CASES = {
   'table-uncaptioned': (n, at) => !isHtmlTable(n, at) && at.doc.numbered(n) && !frameParts(n).hasCaption,
   // A library the render's loader read in a format other than BibTeX.
   'library-converted': (n, at) => at.doc.librarySource(n)?.bibtex === false,
-  'date-beside-publication-date': (n, at) => at.doc.publicationDate,
   // A figure whose picture is an SVG file: a path to one, or one the document holds.
   'fig-svg': (n, at) => /\.svg$|^data:image\/svg\+xml/i.test(String((at.doc.rendered(n) ?? n).kwargs?.src ?? '')),
   // A narrative citation the render writes narrative: one work (citationForm).
@@ -2060,7 +2059,6 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
       if (!this.media.has(file)) this.media.set(file, bytes);
       return file;
     },
-    publicationDate: (canonical.children ?? []).some((c) => c.type === 'enscribeTag' && c.tagname === 'meta' && children(c).some((x) => x.type === 'enscribeTag' && x.tagname === 'publication-date')),
     // The heading a list is printed under (#994): the part of a book's list, its title; a list has no heading of its own
     // (reply 39-85), so it names none.
     listTitleOf: (n) => (n.tagname === 'book-part' ? plainWords(children(n)) : null),

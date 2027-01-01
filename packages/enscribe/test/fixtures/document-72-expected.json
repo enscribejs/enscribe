@@ -33,14 +33,14 @@
                           "value": "Dataset consumers — one <data> store, three readers (#313)",
                           "position": {
                             "start": {
-                              "line": 1,
-                              "column": 27,
-                              "offset": 26
+                              "line": 2,
+                              "column": 8,
+                              "offset": 27
                             },
                             "end": {
-                              "line": 1,
-                              "column": 86,
-                              "offset": 85
+                              "line": 2,
+                              "column": 67,
+                              "offset": 86
                             }
                           }
                         }
@@ -79,14 +79,14 @@
                           "value": "One store, three readers",
                           "position": {
                             "start": {
-                              "line": 4,
+                              "line": 5,
                               "column": 12,
-                              "offset": 108
+                              "offset": 115
                             },
                             "end": {
-                              "line": 4,
+                              "line": 5,
                               "column": 36,
-                              "offset": 132
+                              "offset": 139
                             }
                           }
                         }
@@ -116,14 +116,14 @@
                       "value": "The ",
                       "position": {
                         "start": {
-                          "line": 6,
+                          "line": 7,
                           "column": 1,
-                          "offset": 135
+                          "offset": 142
                         },
                         "end": {
-                          "line": 6,
+                          "line": 7,
                           "column": 5,
-                          "offset": 139
+                          "offset": 146
                         }
                       }
                     },
@@ -143,14 +143,14 @@
                       "value": " block at the back of this document declares three ",
                       "position": {
                         "start": {
-                          "line": 6,
+                          "line": 7,
                           "column": 13,
-                          "offset": 147
+                          "offset": 154
                         },
                         "end": {
-                          "line": 6,
+                          "line": 7,
                           "column": 64,
-                          "offset": 198
+                          "offset": 205
                         }
                       }
                     },
@@ -170,14 +170,14 @@
                       "value": "\nstores — a CSV table, a Mermaid diagram source, and a Python snippet — as\nopaque bytes under shared ids. Each is consumed below by a different\nelement through the same neutral ",
                       "position": {
                         "start": {
-                          "line": 6,
+                          "line": 7,
                           "column": 75,
-                          "offset": 209
+                          "offset": 216
                         },
                         "end": {
-                          "line": 9,
+                          "line": 10,
                           "column": 34,
-                          "offset": 386
+                          "offset": 393
                         }
                       }
                     },
@@ -197,14 +197,14 @@
                       "value": " hand-off: storage is opaque, and\ninterpretation belongs to the consuming element (",
                       "position": {
                         "start": {
-                          "line": 9,
+                          "line": 10,
                           "column": 39,
-                          "offset": 391
+                          "offset": 398
                         },
                         "end": {
-                          "line": 10,
+                          "line": 11,
                           "column": 50,
-                          "offset": 474
+                          "offset": 481
                         }
                       }
                     },
@@ -224,28 +224,28 @@
                       "value": ").",
                       "position": {
                         "start": {
-                          "line": 10,
+                          "line": 11,
                           "column": 77,
-                          "offset": 501
+                          "offset": 508
                         },
                         "end": {
-                          "line": 10,
+                          "line": 11,
                           "column": 79,
-                          "offset": 503
+                          "offset": 510
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 6,
+                      "line": 7,
                       "column": 1,
-                      "offset": 135
+                      "offset": 142
                     },
                     "end": {
-                      "line": 10,
+                      "line": 11,
                       "column": 79,
-                      "offset": 503
+                      "offset": 510
                     }
                   }
                 },
@@ -271,14 +271,14 @@
                               "value": "A table from a CSV dataset",
                               "position": {
                                 "start": {
-                                  "line": 12,
+                                  "line": 13,
                                   "column": 16,
-                                  "offset": 520
+                                  "offset": 527
                                 },
                                 "end": {
-                                  "line": 12,
+                                  "line": 13,
                                   "column": 42,
-                                  "offset": 546
+                                  "offset": 553
                                 }
                               }
                             }
@@ -319,14 +319,14 @@
                           "value": " pulls the stored ",
                           "position": {
                             "start": {
-                              "line": 14,
+                              "line": 15,
                               "column": 23,
-                              "offset": 571
+                              "offset": 578
                             },
                             "end": {
-                              "line": 14,
+                              "line": 15,
                               "column": 41,
-                              "offset": 589
+                              "offset": 596
                             }
                           }
                         },
@@ -346,14 +346,14 @@
                           "value": "\nand renders it as a grid. The table names no format word, so the dataset's\n",
                           "position": {
                             "start": {
-                              "line": 14,
+                              "line": 15,
                               "column": 74,
-                              "offset": 622
+                              "offset": 629
                             },
                             "end": {
-                              "line": 16,
+                              "line": 17,
                               "column": 1,
-                              "offset": 698
+                              "offset": 705
                             }
                           }
                         },
@@ -373,28 +373,28 @@
                           "value": " hint applies.",
                           "position": {
                             "start": {
-                              "line": 16,
+                              "line": 17,
                               "column": 6,
-                              "offset": 703
+                              "offset": 710
                             },
                             "end": {
-                              "line": 16,
+                              "line": 17,
                               "column": 20,
-                              "offset": 717
+                              "offset": 724
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 14,
+                          "line": 15,
                           "column": 1,
-                          "offset": 549
+                          "offset": 556
                         },
                         "end": {
-                          "line": 16,
+                          "line": 17,
                           "column": 20,
-                          "offset": 717
+                          "offset": 724
                         }
                       }
                     },
@@ -586,14 +586,14 @@
                               "value": "A diagram from a Mermaid dataset",
                               "position": {
                                 "start": {
-                                  "line": 20,
+                                  "line": 21,
                                   "column": 16,
-                                  "offset": 769
+                                  "offset": 776
                                 },
                                 "end": {
-                                  "line": 20,
+                                  "line": 21,
                                   "column": 48,
-                                  "offset": 801
+                                  "offset": 808
                                 }
                               }
                             }
@@ -634,14 +634,14 @@
                           "value": " feeds the stored Mermaid source verbatim\ninto the engine wrapper. The dataset's ",
                           "position": {
                             "start": {
-                              "line": 22,
+                              "line": 23,
                               "column": 32,
-                              "offset": 835
+                              "offset": 842
                             },
                             "end": {
-                              "line": 23,
+                              "line": 24,
                               "column": 40,
-                              "offset": 916
+                              "offset": 923
                             }
                           }
                         },
@@ -661,14 +661,14 @@
                           "value": " format hint matches the\nnamed engine, so it is accepted; a hint that disagreed (a ",
                           "position": {
                             "start": {
-                              "line": 23,
+                              "line": 24,
                               "column": 49,
-                              "offset": 925
+                              "offset": 932
                             },
                             "end": {
-                              "line": 24,
+                              "line": 25,
                               "column": 59,
-                              "offset": 1008
+                              "offset": 1015
                             }
                           }
                         },
@@ -688,28 +688,28 @@
                           "value": " dataset,\nsay) would be a visible asset-error instead.",
                           "position": {
                             "start": {
-                              "line": 24,
+                              "line": 25,
                               "column": 64,
-                              "offset": 1013
+                              "offset": 1020
                             },
                             "end": {
-                              "line": 25,
+                              "line": 26,
                               "column": 45,
-                              "offset": 1067
+                              "offset": 1074
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 22,
+                          "line": 23,
                           "column": 1,
-                          "offset": 804
+                          "offset": 811
                         },
                         "end": {
-                          "line": 25,
+                          "line": 26,
                           "column": 45,
-                          "offset": 1067
+                          "offset": 1074
                         }
                       }
                     },
@@ -786,14 +786,14 @@
                               "value": "A code listing from a dataset",
                               "position": {
                                 "start": {
-                                  "line": 29,
+                                  "line": 30,
                                   "column": 16,
-                                  "offset": 1127
+                                  "offset": 1134
                                 },
                                 "end": {
-                                  "line": 29,
+                                  "line": 30,
                                   "column": 45,
-                                  "offset": 1156
+                                  "offset": 1163
                                 }
                               }
                             }
@@ -834,14 +834,14 @@
                           "value": " renders the stored bytes as a verbatim code body.\nThe dataset's ",
                           "position": {
                             "start": {
-                              "line": 31,
+                              "line": 32,
                               "column": 24,
-                              "offset": 1182
+                              "offset": 1189
                             },
                             "end": {
-                              "line": 32,
+                              "line": 33,
                               "column": 15,
-                              "offset": 1247
+                              "offset": 1254
                             }
                           }
                         },
@@ -861,14 +861,14 @@
                           "value": " hint seeds the ",
                           "position": {
                             "start": {
-                              "line": 32,
+                              "line": 33,
                               "column": 23,
-                              "offset": 1255
+                              "offset": 1262
                             },
                             "end": {
-                              "line": 32,
+                              "line": 33,
                               "column": 39,
-                              "offset": 1271
+                              "offset": 1278
                             }
                           }
                         },
@@ -888,14 +888,14 @@
                           "value": " highlight class; the\nbytes render verbatim (a ",
                           "position": {
                             "start": {
-                              "line": 32,
+                              "line": 33,
                               "column": 56,
-                              "offset": 1288
+                              "offset": 1295
                             },
                             "end": {
-                              "line": 33,
+                              "line": 34,
                               "column": 26,
-                              "offset": 1335
+                              "offset": 1342
                             }
                           }
                         },
@@ -915,14 +915,14 @@
                           "value": " or ",
                           "position": {
                             "start": {
-                              "line": 33,
+                              "line": 34,
                               "column": 29,
-                              "offset": 1338
+                              "offset": 1345
                             },
                             "end": {
-                              "line": 33,
+                              "line": 34,
                               "column": 33,
-                              "offset": 1342
+                              "offset": 1349
                             }
                           }
                         },
@@ -942,28 +942,28 @@
                           "value": " in the source is never markdown-parsed).",
                           "position": {
                             "start": {
-                              "line": 33,
+                              "line": 34,
                               "column": 36,
-                              "offset": 1345
+                              "offset": 1352
                             },
                             "end": {
-                              "line": 33,
+                              "line": 34,
                               "column": 77,
-                              "offset": 1386
+                              "offset": 1393
                             }
                           }
                         }
                       ],
                       "position": {
                         "start": {
-                          "line": 31,
+                          "line": 32,
                           "column": 1,
-                          "offset": 1159
+                          "offset": 1166
                         },
                         "end": {
-                          "line": 33,
+                          "line": 34,
                           "column": 77,
-                          "offset": 1386
+                          "offset": 1393
                         }
                       }
                     },
@@ -1004,9 +1004,9 @@
       "offset": 0
     },
     "end": {
-      "line": 56,
+      "line": 57,
       "column": 1,
-      "offset": 1710
+      "offset": 1717
     }
   }
 }

@@ -68,7 +68,9 @@ page" rail of the current chapter's sections, prev/next links, and a cover. The
 front-matter contents page (that is a print-book artifact). Modeled on the
 Bookdown gitbook and Quarto book reading interfaces. A book built as one page shows these lists by its
 settings, as a book built as pages does, with no option of the command: "C1: Agree yes." (1 January
-2027, 01:08; reply 36-17).
+2027, 01:08; reply 36-17). A book opens showing one chapter at a time: "The default view of a book
+should be one chapter at a time like bookdown, quarto, epub. I think if someone wants a long scroll
+instead of arrows, then that can be a setting." (01:21; reply 36-20).
 
 **Website — docs-site navigation, Quarto / Jekyll style.** A page tree read as a
 site. It reuses the book's navigation components — a persistent left nav tree (the
@@ -252,8 +254,8 @@ issue (#958), then close them. YES".
 
 ## Settings and spellings ruled on 1 January 2027
 
-Ariel answered questions on settings and on spellings at 01:08 and 01:15 on 1 January (replies 36-17
-and 36-18). `principles.md` gathers each under its principle, with what the code does today. Two are
+Ariel answered questions on settings and on spellings between 01:08 and 01:24 on 1 January (replies
+36-17 to 36-21). `principles.md` gathers each under its principle, with what the code does today. Two are
 above: a book built as one page ("Default views") and a file brought in ("Transclusion").
 
 A box's settings:
@@ -271,6 +273,11 @@ One spelling for each thing (principle 10):
 - A citation's key is written with its `@`: "X5: Yes. Requires @."
 - A citation's page is written in its words, `<cite @lark2020, p. 42>`: "X7: Yes to the first only."
 - Enscribe's own code language is `enscribe`: "X8: Agree."
+- `<code>` is display code and `<inline-code>` code in a line, as `<math>` and `<inline-math>` are:
+  "`` <code> == ``` / <inline-code> == ` ``".
+- A retired spelling keeps working for one release, with a run warning that names the spelling to
+  write; the release after no longer reads it. Asked "should the old one keep working for one more
+  release, with a warning that names the new one?": "X1: Agree".
 
 ---
 

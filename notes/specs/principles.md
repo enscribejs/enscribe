@@ -154,6 +154,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A minipage takes its document's settings, and may have settings of its own, written on its tag: "B2: Yes is fine." (1 January, 01:08; reply 36-17) and "B2: Let's give a minipage the option to have it's own settings. By default it carries the page's. I mean, why not? As long as it doesn't cause any problems." (1 January, 01:15; reply 36-18). A `<config>` inside the box is shown as typed (the rule of one, below).
 - The command line is the nearest place: an option given for one build wins over every file, for that build ("S2: Yes", 31 December, 13:27; reply 39-112). A setting is written there as `--name=value`, with the same name, values and meaning as in `<config>`: "It should probably use the long form, like --toc=true. Let's think through what is maximally consistent." and, to that rule, "Yes to the command line options." (31 December, 13:27 and 13:32; reply 39-112).
 - A book built as one page shows its lists by its settings, as a book built as pages does, with no option of the command: "C1: Agree yes." (1 January, 01:08; reply 36-17).
+- A book opens showing one chapter at a time, and the long scroll is a setting: "The default view of a book should be one chapter at a time like bookdown, quarto, epub. I think if someone wants a long scroll instead of arrows, then that can be a setting." (1 January, 01:21; reply 36-20).
 - A setting of the whole document is written in one place: "S7: I think those should be document-wide settings. So probably in meta or config. But one place." (31 December, 13:27; reply 39-112). So `note-position` and `numbering-style` come off `<article>` and `<book>`; on a part they stay, as its own setting (the project manager's reading, reply 39-112).
 - On import, an entry's setting wins over the document's (`interchange.md`).
 
@@ -162,6 +163,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - Nothing of the document's settings reaches into a minipage: a heading in one has no number in a document with `+number-sections` (#585). A minipage's tag takes no setting but `title`, `caption`, `numbered` and `border`; another is warned about and not used.
 - The command line takes no setting as `--name=value`: `--number-sections=true` is an unknown option, and the build stops. The command's own options win for the theme and not for the contents list (`interpreter.md`; `toc-and-numbering.md`).
 - A book built as one page shows none of its lists, the chapter rail, the links between chapters and "on this page", unless the command is given `--toc` (`book-navigation.md`).
+- A book built as one page shows the whole book, one chapter after another. It shows one chapter at a time only with `--toc --chapter-nav`, and no setting asks for it.
 
 ### 10. One spelling for each thing
 
@@ -172,6 +174,8 @@ Each principle gives Ariel's words, with their date and the reply that records t
 **What it asks of a session:** give each thing an author writes one spelling, add no second one, and where you find two, ask Ariel which one stays. A short name and the archival name it stands for are not two spellings.
 
 **The list of spellings.** "We need to keep a list of alternate spellings so they can be reviewed at any point, rather than only when they cause a problem." (31 December, 16:26; reply 36-12). Every thing written more than one way has a row in `packages/ehtml/spellings.yaml`, with its ruling or the question it waits on. A check (`packages/enscribe/test/spellings.test.js`) holds the list to the second spellings that the vocabulary and the gate hold as data: a short name, a sign, a word's named spelling. A second spelling added there without a row fails the check. A second spelling written in code, not in data, is a row kept by hand, and the check cannot find a new one (`packages/ehtml/SPEC.md`).
+
+**A change of spelling.** A retired spelling keeps working for one release, with a run warning that names the spelling to write, and the release after no longer reads it. Asked "should the old one keep working for one more release, with a warning that names the new one?", Ariel answered "X1: Agree" (1 January, 01:21; reply 36-20). He had written at 01:08: "We could have a rule that changes lead to warnings for the next N releases."
 
 "Accept standard spellings" (principle 5) does not keep a second spelling of a thing: where accepting one would give a thing two, Ariel decides, as for any other.
 
@@ -195,6 +199,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A citation's key is written with its `@`, `<cite @lark2020>`: "X5: Yes. Requires @." (1 January, 01:08; reply 36-17).
 - A citation's page is written in its words, `<cite @lark2020, p. 42>`, not as `page=42`: "X7: Yes to the first only." (1 January, 01:08; reply 36-17).
 - Enscribe's own code language is `enscribe`, not `emd`: "X8: Agree." (1 January, 01:08; reply 36-17).
+- `<code>` is display code, the tag that three backticks stand for, and `<inline-code>` is code in a line, the tag that one backtick stands for, as `<math>` and `<inline-math>` are: "`` <code> == ``` / <inline-code> == ` ``" (1 January, 01:24; reply 36-21).
 
 **Not yet:**
 - The vocabulary's name for a figure is `fig`, and `<figure>` is an alias that the gate writes as `fig` (`fig.md`). The specs and the docs write `<fig>`.
@@ -208,6 +213,8 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - `<cite lark2020>`, with no `@`, is read as the same citation as `<cite @lark2020>` (`interpreter/lib/cite-items.js`).
 - `<cite @lark2020 page=42>` is read, and gives the same page as `<cite @lark2020, p. 42>`.
 - Code in the language `emd` is read as `enscribe` (`core/dsl-registry.js`).
+- `<code>` is code in a line, as `<inline-code>` is, even written on lines of its own; display code is `<code-block>` (`code.md`, `code-block.md`).
+- No retired spelling warns yet: `<note placement=foot>` and `<bibliography type=full />` are read, and the run says nothing of the spelling to write.
 - The `caption=` setting is still accepted (`frameable.md`).
 
 ## How the older principles sit with Ariel's

@@ -375,6 +375,31 @@ export function chapterListDepth({ chapterNav, chapterNavDepth, combined, onThis
   return onThisPage ? Math.max(2, chapterNavDepth || 1) : 1;
 }
 
+/**
+ * A book's page's rails, the one maker for the built pages and the live book (book-navigation.md, "One maker of a book's
+ * pages, built and live"; design-one-site-maker-1.md, step 4): the chapter rail, or the combined nav, and the chapter's
+ * "on this page" rail. `active` is the chapter the page shows, null for the cover, which has no "on this page" rail; a
+ * book with no part draws no rail (#931). The two surfaces differ only in how they write a chapter's and a section's
+ * address (`addresses`): `chapter.html#id` built, `?chapter=chapter#id` live.
+ * @param {object[]} parts - the book's parts
+ * @param {object|null} active - the part the page shows, or null for the cover
+ * @param {object|null} home - the link back to the cover (buildChapterRail's `home`)
+ * @param {object} bookNav - the book's navigation settings (resolveBookNavConfig)
+ * @param {{ chapterHref: (p: object) => string, sectionHref: (p: object, s: object) => string }} addresses
+ * @returns {{ rail: object|null, onThisPage: object|null }} hast nodes, or null where there is none
+ */
+export function bookRails(parts, active, home, bookNav, { chapterHref, sectionHref }) {
+  const activeId = active?.id ?? null;
+  let rail = null;
+  if (parts.length > 0) {
+    // #459 part 2: the combined nav absorbs the "on this page" rail (none when chapter-nav is off).
+    if (bookNav.combined) rail = buildCombinedNav(parts, chapterHref, activeId, home, { sectionHref, bookNav });
+    else if (bookNav.chapterNav) rail = buildChapterRail(parts, chapterHref, activeId, home, bookNav.chapterNavDepth >= 2 ? { navDepth: bookNav.chapterNavDepth, sectionHref } : {});
+  }
+  const onThisPage = active && !bookNav.combined && bookNav.onThisPage ? buildOnThisPage([active]) : null;   // #248
+  return { rail, onThisPage };
+}
+
 /** The RIGHT "on this page" rail: one section group per chapter (those with
  *  sections), each tagged `data-chapter` with the chapter's id. The on-this-page
  *  script reveals the active chapter's group and highlights the in-view section;

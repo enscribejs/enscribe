@@ -45,7 +45,7 @@ A header cell is an ordinary cell, so header markup is kept as well (#478):
 
 A bare pipe table inside a named tag's pipe-content (inner processor path):
 
-<note placement=foot | Here is a note with a table:
+<note position=foot | Here is a note with a table:
 
 | Key | Value |
 | --- | ----- |

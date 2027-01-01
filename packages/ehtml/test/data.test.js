@@ -10,6 +10,7 @@
 // dropped (parseFrontmatter is now a build-time-only helper).
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { VOCABULARY, VOCABULARY_ERRORS } from '../src/data.js';
 
 let pass = 0;
@@ -328,6 +329,45 @@ const SEMANTIC_FAMILIES = new Set([
     }
   }
   check(`every shorthand's expansion is an entry's tag with words and settings it takes (bad: ${bad.join('; ') || 'none'})`, bad.length === 0);
+}
+
+// A spelling that is retired (SPEC.md, "A spelling that is retired"): `written` is a setting as an author wrote it
+// (`name=` or `name=value`), `now` what to write (`name=`, `name=value`, or `@`, the reference's sign), each a setting the
+// entry takes with one of its values where it lists them, and `until` the first release that does not read it, later than
+// this package's version: an entry whose release has come fails here, so it is taken out when its release comes.
+{
+  const SETTING = /^([a-z][a-z0-9-]*)=(.*)$/;
+  const FIELDS = new Set(['written', 'now', 'until']);
+  const RELEASE = /^(\d+)\.(\d+)\.(\d+)$/;
+  const later = (a, b) => { const [x, y] = [a, b].map((v) => RELEASE.exec(v).slice(1).map(Number)); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
+  const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+  const bad = [];
+  let count = 0;
+  for (const [key, entry] of Object.entries(VOCABULARY)) {
+    if (entry._sourceFile !== `${key}.md`) continue;
+    const kwargs = entry.enscribe_attributes?.kwargs ?? {};
+    const written = new Set();
+    for (const r of entry.retired_spellings ?? []) {
+      count += 1;
+      const name = `${key}: ${r?.written}`;
+      const stray = Object.keys(r ?? {}).filter((f) => !FIELDS.has(f));
+      if (stray.length) bad.push(`${name} has ${stray.join(', ')}`);
+      const old = SETTING.exec(String(r?.written));
+      if (!old) { bad.push(`${name}: written is not name= or name=value`); continue; }
+      if (written.has(r.written)) bad.push(`${name} is listed twice`);
+      written.add(r.written);
+      if (r.now !== '@') {
+        const now = SETTING.exec(String(r.now));
+        if (!now) bad.push(`${name}: now ${JSON.stringify(r.now)} is not name=, name=value or @`);
+        else if (!kwargs[now[1]]) bad.push(`${name}: now names ${now[1]}, which <${key}> does not take`);
+        else if (now[2] !== '' && kwargs[now[1]].values && !kwargs[now[1]].values.includes(now[2])) bad.push(`${name}: now gives ${now[1]}=${now[2]}, not one of its values`);
+        else if (now[2] === '' && old[2] !== '') bad.push(`${name}: a value written (${old[2]}) is retired to a setting with no value`);
+      } else if (!entry.html_key) bad.push(`${name}: now is @, but <${key}> is no reference`);
+      if (!RELEASE.test(String(r.until))) bad.push(`${name}: until ${JSON.stringify(r.until)} is not a release`);
+      else if (later(r.until, version) <= 0) bad.push(`${name}: its release ${r.until} has come (this is ${version}): take it out`);
+    }
+  }
+  check(`every retired spelling says what was written, what to write and the release that stops reading it (bad: ${bad.join('; ') || 'none'})`, bad.length === 0 && count > 0);
 }
 
 // Every setting an author writes has a summary (SPEC.md, "A setting's summary"): one sentence, on one line, that the

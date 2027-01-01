@@ -1,0 +1,104 @@
+// A spelling that is retired is read as the spelling it became, for one more release, and the run says so, in one
+// sentence for every retired spelling (packages/ehtml/SPEC.md, "A spelling that is retired"; Ariel, 1 January 2027:
+// "X1: Agree"; reply 40-123). The vocabulary lists them (`retired_spellings`), and one reader in the gate reads them
+// (lib/retired-spellings.js). These cases hold what it does with each spelling the field lists today, with two given at
+// once, with a document written in HTML, and what it leaves alone.
+
+import assert from 'node:assert/strict';
+import { buildEnscribePipeline, liftToCanonicalMdast } from '../../src/interpreter/index.js';
+
+/** The first tag of a name in the gate's tree, and what the run said, by kind. */
+function gate(source, tagname) {
+  const said = [];
+  const file = { data: {}, message: (reason, _node, origin) => said.push({ reason: String(reason), origin }) };
+  let found = null;
+  (function walk(n) {
+    if (!n || typeof n !== 'object' || found) return;
+    if (n.type === 'enscribeTag' && n.tagname === tagname) { found = n; return; }
+    for (const k of ['children', 'content']) if (Array.isArray(n[k])) n[k].forEach(walk);
+  })(liftToCanonicalMdast(source, { file }));
+  const of = (kind) => said.filter((m) => m.origin === kind).map((m) => m.reason);
+  return { node: found, retired: of('normalize-to-canonical:retired-spelling'), twice: of('normalize-to-canonical:given-twice'), said };
+}
+
+export function run() {
+  // A note's place: `placement` is `position`, and `side` is `margin`; the two compose, and are said once.
+  {
+    const foot = gate('A claim<note placement=foot | A footnote.>.', 'note');
+    assert.deepEqual(foot.node.kwargs, { position: 'foot' }, '`placement` is read as `position`');
+    assert.deepEqual(foot.retired, ['`placement=foot` on `<note>` is an old spelling, read as `position=foot`; write `position=foot`, since Enscribe 0.7.0 will not read it.']);
+    const side = gate('A claim<note position=side | A margin note.>.', 'note');
+    assert.deepEqual(side.node.kwargs, { position: 'margin' }, '`side` is read as `margin`');
+    assert.deepEqual(side.retired, ['`position=side` on `<note>` is an old spelling, read as `position=margin`; write `position=margin`, since Enscribe 0.7.0 will not read it.']);
+    const both = gate('A claim<note placement=side | A margin note.>.', 'note');
+    assert.deepEqual(both.node.kwargs, { position: 'margin' }, 'the other name and the old word at once');
+    assert.equal(both.retired.length, 1, 'said once, with the spelling of today');
+    assert.match(both.retired[0], /^`placement=side` on `<note>` is an old spelling, read as `position=margin`/);
+    const typo = gate('A claim<note placement=margn | A typo.>.', 'note');
+    assert.deepEqual(typo.node.kwargs, { position: 'margn' }, 'a word that names no place is kept, so lower writes it back');
+    assert.ok(typo.said.some((m) => m.reason.startsWith('<note position="margn">: unknown note placement')), 'and the note says it');
+    console.log('PASS: retired spellings — a note\'s `placement` and `side` are read as `position` and `margin`, said once each');
+  }
+
+  // Given twice, once in each spelling: with one value it is given once; with two, the first written stands, and the run
+  // says the other is not used. A reference's `@` counts as written before its settings.
+  {
+    const one = gate('A claim<note placement=foot position=foot | One place.>.', 'note');
+    assert.deepEqual([one.node.kwargs, one.twice], [{ position: 'foot' }, []], 'one place, twice: nothing more is said');
+    const two = gate('A claim<note placement=foot position=margin | Two places.>.', 'note');
+    assert.deepEqual(two.node.kwargs, { position: 'foot' }, 'the first written stands, as it always did');
+    assert.deepEqual(two.twice, ['`<note>` gives `position=` twice; the first, `placement=foot`, stands, and `position=margin` is not used.']);
+    const turned = gate('A claim<note position=margin placement=foot | Two places.>.', 'note');
+    assert.deepEqual(turned.node.kwargs, { position: 'margin' }, 'written the other way round, the other one stands');
+    const at = gate('See <xref @sec:a target=sec:b>.', 'xref');
+    assert.deepEqual([at.node.atRefs, at.node.kwargs.target], [['sec:a'], undefined], 'the `@` stands');
+    assert.deepEqual(at.twice, ['`<xref>` gives `@` twice; the first, `@sec:a`, stands, and `target=sec:b` is not used.']);
+    console.log('PASS: retired spellings — given twice in two spellings: the first stands, and the other is said not used');
+  }
+
+  // A reference's `target=`, a list's `type=` and a date's `iso`.
+  {
+    const ref = gate('See <xref target=sec:a>.', 'xref');
+    assert.deepEqual([ref.node.atRefs, ref.node.kwargs.target], [['sec:a'], undefined], '`target=` is read as `@`');
+    assert.deepEqual(ref.retired, ['`target=sec:a` on `<xref>` is an old spelling, read as `@sec:a`; write `@sec:a`, since Enscribe 0.7.0 will not read it.']);
+    const full = gate('<bibliography type=full />\n', 'bibliography');
+    assert.deepEqual(full.node.kwargs, { 'references-from': 'library' }, '`type=full` is `references-from=library`');
+    assert.equal(full.retired.length, 1);
+    const cited = gate('<bibliography type=cited-only />\n', 'bibliography');
+    assert.deepEqual(cited.node.kwargs, { 'references-from': 'anywhere' }, '`type=cited-only` is the default, written out');
+    const date = gate('<meta>\n<title | T>\n<date format=iso | 2024-03-15>\n</meta>\n\nWords.\n', 'date');
+    assert.equal(date.node.kwargs.format, 'ymd', '`format=iso` is `format=ymd`');
+    assert.deepEqual(date.retired, ['`format=iso` on `<date>` is an old spelling, read as `format=ymd`; write `format=ymd`, since Enscribe 0.7.0 will not read it.']);
+    console.log('PASS: retired spellings — a reference\'s `target=`, a list\'s `type=` and a date\'s `iso`, each read as today\'s and said');
+  }
+
+  // What the field does not reach: today's spellings say nothing, and a setting of the same name on another tag, whose
+  // entry retires nothing of that name, is not rewritten (the field is each entry's own).
+  {
+    const today = gate('A claim<note position=foot | A footnote.>. See <xref @sec:a>.', 'note');
+    assert.deepEqual([today.retired, today.twice], [[], []], 'the spellings of today: nothing is said');
+    const other = gate('<fig src=cup.png placement=foot | A cup.>\n', 'fig');
+    assert.equal(other.node.kwargs.placement, 'foot', 'a `placement` on a figure is not a note\'s: it is left as written');
+    assert.deepEqual(other.retired, [], 'and no retired spelling is said for it');
+    const value = gate('<bibliography type=foo />\n', 'bibliography');
+    assert.deepEqual([value.node.kwargs, value.retired], [{ type: 'foo' }, []], 'a value the field does not list is left as written');
+    console.log('PASS: retired spellings — today\'s spellings, and another entry\'s setting of the same name, are left alone');
+  }
+
+  // The whole run: the page is the one today's spelling gives, the run says it once, and a document written in HTML is
+  // read by the same step.
+  {
+    const page = (doc) => { const file = buildEnscribePipeline().processSync(doc); return { html: String(file), said: file.messages }; };
+    const old = page('A claim<note placement=foot | A footnote.>.\n');
+    const now = page('A claim<note position=foot | A footnote.>.\n');
+    assert.equal(old.html, now.html, 'the page is the one the spelling of today gives');
+    assert.equal(old.said.filter((m) => m.ruleId === 'retired-spelling').length, 1, 'the run says it once');
+    assert.doesNotMatch(old.html, /old spelling/, 'the page shows no warning');
+    const html = page('<emd-article><emd-article-body><p>A claim<emd-note placement="foot">A footnote.</emd-note>.</p></emd-article-body></emd-article>\n');
+    assert.match(html.html, /data-note-placement="foot"/, 'a note written in HTML with `placement` is placed at the foot');
+    assert.equal(html.said.filter((m) => m.ruleId === 'retired-spelling').length, 1, 'and the run says it, once');
+    console.log('PASS: retired spellings — the page is today\'s, the run says it once, and a document written in HTML is read alike');
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) run();

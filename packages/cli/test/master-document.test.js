@@ -451,13 +451,13 @@ export function run_tests() {
     const files = {
       'master.emd': `<meta type=book>\n<title | B>\n</meta>\n\n<chapter src="one.emd" />\n\n<chapter src="two.emd" />\n\n<data>\n<library bibtex |\n${['ash', 'birch', 'cedar', 'yew'].map(work).join('\n')}\n>\n</data>\n`,
       'one.emd': '<meta title="One" />\n\nText.<note | A note <cite @birch>.>\n\n<table md +parse-text caption="T" |\n| A |\n|---|\n| <cite @ash> |\n>\n\n<minipage | A box <cite @cedar>.>\n\n<bibliography />\n',
-      'two.emd': '<meta title="Two" />\n\nText <cite @ash>.\n\n<bibliography type=full />\n',
+      'two.emd': '<meta title="Two" />\n\nText <cite @ash>.\n\n<bibliography references-from=library />\n',
     };
     const proc = buildEnscribePipeline({ embedResources: false });
     const html = proc.stringify(proc.runSync(assembleMasterDocument({ source: files['master.emd'], readFile: (p) => files[p], resolve: (rel) => rel, parse: (s) => proc.parse(s), warn: () => {} })));
     const lists = [...html.matchAll(/<bibliography[^>]*>[\s\S]*?<\/bibliography>/g)].map((m) => [...m[0].matchAll(/data-csl-entry-id="([^"]+)"/g)].map((k) => k[1]).sort());
     assert.deepEqual(lists, [['ash', 'birch', 'cedar'], ['ash', 'birch', 'cedar', 'yew']], `a chapter's list: ${JSON.stringify(lists)}`);
-    console.log("PASS: #155 — a chapter's list holds the works its chapter cites, in a cell, a note and a box too; `type=full`, every work");
+    console.log("PASS: #155 — a chapter's list holds the works its chapter cites, in a cell, a note and a box too; `references-from=library`, every work");
   }
 
   // ── #190: the <endnotes> placement marker ───────────────────────────────────

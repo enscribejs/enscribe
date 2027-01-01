@@ -18,7 +18,7 @@ The basic linear model relates a single predictor to an outcome as:
 
 where <$ \beta_0 $> is the intercept (the expected value of <$ y $> when <$ x = 0 $>),
 <$ \beta_1 $> is the slope (the expected change in <$ y $> per unit increase in <$ x $>),
-and <$ \varepsilon $><note placement=side | The error term is typically assumed i.i.d. with 
+and <$ \varepsilon $><note position=margin | The error term is typically assumed i.i.d. with 
 mean zero: <$ \varepsilon \sim \mathcal{N}(0, \sigma^2) $>.> is the error term capturing 
 unexplained variation. The equivalent
 in Python notation is:
@@ -61,7 +61,7 @@ slope, intercept = model.coef_[0], model.intercept_ ```>
 
 <section | Goodness of Fit>
 The coefficient of determination <$ R^2 $> measures the proportion of variance in
-the outcome explained by the model:<note placement=foot | <$ R^2 $> can be negative when the model 
+the outcome explained by the model:<note position=foot | <$ R^2 $> can be negative when the model 
 fits worse than a horizontal line, e.g., when evaluated on a held-out test set.>
 
 <display-math #eqn:r2>R^2 = 1 - \frac{\text{SS}_{\text{res}}}{\text{SS}_{\text{tot}}}</display-math>

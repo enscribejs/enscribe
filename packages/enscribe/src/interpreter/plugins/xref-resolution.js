@@ -5,8 +5,8 @@
 // entries are already registered when this plugin walks the tree.
 //
 // For each <xref> node encountered:
-//   - The target id is taken from node.atRefs[0] (<xref @eqn:newton>); the gate writes the old form
-//     <xref target=eqn:newton> as it (normalize-to-canonical.js, settingsInOneForm).
+//   - The target id is taken from node.atRefs[0] (<xref @eqn:newton>); the gate reads the retired spelling
+//     <xref target=eqn:newton> as it (lib/retired-spellings.js).
 //   - If no target id: produces __xref-error and emits a file warning.
 //   - If target not found in label index: produces __xref-error + warning.
 //   - If found: produces __xref-marker with targetId and pre-computed text.

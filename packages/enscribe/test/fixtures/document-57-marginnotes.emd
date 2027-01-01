@@ -9,7 +9,7 @@ A margin note is a note positioned in the page margin — `<note position=margin
 
 The body of a margin note takes normal inline interpretation.<note position=margin | Inline markup works here: *emphasis*, `code`, and other inline elements all interpret normally.> So emphasis, code, citations, and cross-references all work inside it.
 
-Position is a per-note choice, independent of the document `note-position` default. A footnote collects to the foot of the document instead.<note placement=foot | This is an ordinary footnote — position=foot, numbered and collected at the foot of the document.> The two differ only in position; both are numbered notes.
+Position is a per-note choice, independent of the document `note-position` default. A footnote collects to the foot of the document instead.<note position=foot | This is an ordinary footnote — position=foot, numbered and collected at the foot of the document.> The two differ only in position; both are numbered notes.
 
 <section | On narrow screens>
 

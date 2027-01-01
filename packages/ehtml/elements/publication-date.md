@@ -17,10 +17,15 @@ enscribe_attributes:
     format:
       summary: "A hint for how the date is read and shown, with the same choices as `format` on `<date>`."
       maps_to: data-date-format
-      values: [iso, ymd, ymd-time, mdy, dmy, custom]
+      values: [ymd, ymd-time, mdy, dmy, custom]
       notes: |
         Optional hint about how the date should be parsed and formatted.
-        Default is iso (YYYY-MM-DD). Same set as <date>'s format kwarg.
+        Default is ymd (YYYY-MM-DD). Same set as <date>'s format kwarg; its
+        older word, iso, is retired (retired_spellings, below).
+retired_spellings:
+  - written: format=iso
+    now: format=ymd
+    until: 0.7.0
 content:
   shape:
     contains: [inline]

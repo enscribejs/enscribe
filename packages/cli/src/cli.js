@@ -1214,9 +1214,9 @@ function doBuild(opts, diag) {
     // file.message inside assembleAndNumber) instead of a bare console.warn — they reach all
     // three channels with the master's filename as provenance.
     // #453: thread the presentation flags (--theme/--toc/--chapter-nav) the same way `render`
-    // does — `build` dropped them silently before. (A separate-pages book's theme is still
-    // left out of each chapter by renderChapter, which keeps the chapter alone, tracked as #452; the website path threads its own
-    // theme, #452/#456. This closes the CLI-seam drop for the single-page book/article path.)
+    // does — `build` dropped them silently before. (Each page of a separate-pages book carries the theme its compile is
+    // given, `--theme` among them: book-navigation.md, "What a chapter's page carries"; the website path threads its own
+    // theme, #452/#456.)
     const pipeOpts = applyPresentationFlags(
       { embedResources, assetsDir: masterDir, dslMode: standaloneDslMode(opts, embedResources) },
       opts,

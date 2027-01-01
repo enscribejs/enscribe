@@ -63,7 +63,8 @@ import { routeMessagesToConsole, formatDiagnostic } from './lib/diagnostics-form
 const isCutName = (m) => m.source === 'page-name' && m.ruleId === 'cut';
 const sayCutNamesOnce = (file) => routeMessagesToConsole({ messages: (file?.messages ?? []).filter(isCutName) });
 import { serializeSavedFile, writeSavedFile, suggestedFileName } from '../master-document/save-single-file.js';
-import { COVER_STEM, diagramScripts, editedText } from '../master-document/live-book.js';
+import { COVER_STEM, editedText, renderLiveNotFoundView } from '../master-document/live-book.js';
+import { buildWebsiteDslHead, collectDslNames } from '../master-document/website-shell.js';
 import { bookPageTab } from '../master-document/publish-pages.js';
 import { fileOfChapter } from '../master-document/book-scaffold.js';
 import { TWO_COLUMNS } from '../master-document/live-edit-view.js';
@@ -86,7 +87,7 @@ import {
 } from './assets/website-nav-asset.js';
 import { bindSettingsPanel, buildDocumentTier, gearControlSpecs, readerVariant } from './assets/settings-panel.js';
 import { readersState, readersChange, sayStatus } from './assets/page-editor-asset.js';
-import { documentTokensCss, siteLook, pageLook, lookTokensCss } from './lib/document-tokens.js';
+import { siteLook, pageLook, lookTokensCss } from './lib/document-tokens.js';
 import { editConfigKwarg } from './lib/config-source-edit.js';
 import { isEnscribeTag } from '../core/tag.js';
 
@@ -250,7 +251,7 @@ function placeInAddress() {
 
 /**
  * Bring the element with this id into sight; with no id, the top of the page. Where a live router stands the reader
- * when it shows another page or chapter (notes/specs/website.md, "The routing invariant", point 4; #774).
+ * when it shows another page or chapter (notes/specs/website.md, "The routing invariant", point 3; #774).
  */
 function goToId(id) {
   if (!id) {
@@ -264,7 +265,7 @@ function goToId(id) {
 /**
  * Bring the place the address names into sight, or the page's top where it names nothing on the page: what a live page
  * does once it stands, since the browser looked for the place before it did (website.md, "The routing invariant", point
- * 4; delivery-modes.md, "A live page opens at the place its address names"; #734). With the control of a page that can
+ * 3; delivery-modes.md, "A live page opens at the place its address names"; #734). With the control of a page that can
  * be edited, the control's way: it keeps the place until the page comes into sight.
  *
  * @param {{ goTo: (id: string|null) => void }|null} [control]
@@ -280,7 +281,7 @@ function placeNamed() {
 }
 
 /**
- * Where a router goes on an address (website.md, "The routing invariant", point 4; #774, #963): to the place the address
+ * Where a router goes on an address (website.md, "The routing invariant", point 3; #774, #963): to the place the address
  * names, or the page's top, when it shows another page or chapter, or for a link it followed (bindRouteNav), as a built
  * page opens; else, on an address whose page and chapter stay (Back, Forward, a plain `#` link), it leaves the place to
  * the browser, which keeps each entry's place and scrolls to a section a link names, and only notes the place for a
@@ -362,17 +363,6 @@ const showVariant = (documentDefault) => stampRootVariant(readerVariant() ?? doc
 function applyDocumentThemeVariant(configMap) {
   if (typeof document === 'undefined' || !configMap) return;
   stampRootVariant(configMap.get?.('theme-variant'));
-}
-
-// #452: inject the document's `<config theme>` tokens into the head as an id'd <style> at mount. The
-// per-chapter book render (renderChapter, which keeps the chapter alone) leaves out the compiler's root-prepended theme
-// <style>, so a LIVE standalone book would render themeless; this re-injects it, mirroring the static
-// pageShell. Its `<config text-width>` rides with it (documentTokensCss; page-columns.md, "The text's
-// width"). Idempotent (one #enscribe-doc-theme node, replaced on re-apply); a document that sets neither
-// removes it. Called for a live standalone book; a website's pages, live or in a one-file copy, show their look
-// (pageLook) through showTokens, below. The live article keeps its theme from its own render (no extract).
-function applyDocumentTheme(configMap) {
-  showTokens(documentTokensCss(configMap));
 }
 
 /**
@@ -503,6 +493,11 @@ const BROWSER_DEFAULTS = {
   hoverPreviewMode: 'link',
   dslMode: 'live-link',
 };
+
+// How long the editor waits after the last key before it draws the page again, in milliseconds (`editDebounceMs` sets
+// another): a quarter of a second, long enough that typing a word does not redraw the page at each key, and short enough
+// that the page follows the words.
+const EDIT_DEBOUNCE_MS = 250;
 
 // #48: memoize the built pipeline. The pipeline build depends only on the
 // resolved options (the plugin set is fixed; options configure the interpreter),
@@ -878,7 +873,7 @@ function bindRouteNav(root, route, onNav) {
  *   editing surface (e.g. a CodeMirror 6 instance) and calls `onChange(newSource)` on edits.
  * @param {boolean} [options.edit] - open the page editing.
  * @param {object} [options.editor] - an adapter already built: the same as a factory for it, with `edit`.
- * @param {number} [options.editDebounceMs=250] - debounce (ms) before a rebuild on edit.
+ * @param {number} [options.editDebounceMs=EDIT_DEBOUNCE_MS] - debounce (ms) before a rebuild on edit.
  * @returns {Promise<Element>} the mounted element (after the initial view renders).
  */
 export async function mountLiveBook(target, source, options = {}) {
@@ -1238,7 +1233,7 @@ function editArticle({ region, file, changes, undrawn, render, reading = null, e
  *   standing chapter to the control
  */
 function liveBook({
-  region, proc, source, masterName, numbered = null, file = null, loaded, load = null, changes = pageChanges(textsIn(loaded)), control, debounceMs = 250,
+  region, proc, source, masterName, numbered = null, file = null, loaded, load = null, changes = pageChanges(textsIn(loaded)), control, debounceMs = EDIT_DEBOUNCE_MS,
   pageSlug = null, fileData = () => ({}), trailing, finish = (html) => html, addresses = new Map(), standing = null, undrawn = false,
   here = null, cover = undefined, said = () => {}, tabOf = null,
 }) {
@@ -1341,10 +1336,13 @@ function liveBook({
       }
       own.replaceChildren(...fresh.childNodes);
       markUnbuiltPdfPictures(own);
-      // The lists' scripts are the view's own: they come with it, and run for all of it.
-      const scripts = (el) => [...el.children].filter((child) => child.tagName === 'SCRIPT');
-      for (const script of scripts(region)) script.remove();
-      region.append(...scripts(view));
+      // The view's files are its own, as it writes them (withItsFiles): its styles before it, and its scripts, the lists'
+      // and its words', after it. They come with each draw, so a style a change needs (a first note's preview) is there
+      // too, and the scripts run for all of it.
+      const filesOf = (el, tags) => [...el.children].filter((child) => tags.includes(child.tagName));
+      for (const file of filesOf(region, ['STYLE', 'LINK', 'SCRIPT'])) file.remove();
+      region.prepend(...filesOf(view, ['STYLE', 'LINK']));
+      region.append(...filesOf(view, ['SCRIPT']));
       executeAssets(region).catch(() => {});
       if (model.bookNav.backToTop) bindBackToTop();
       changes.drawn(src, viewOf(current));
@@ -1357,13 +1355,13 @@ function liveBook({
     const dest = resolveRoute(chapter, hash, model);
     let shown;
     if (dest == null) {
-      // #404 routing invariant point 3: an unknown ?chapter= stem shows the graceful not-found view (the shared
+      // #404: an unknown ?chapter= stem shows the graceful not-found view, as an address no page has does (the shared
       // body the website router uses) — never a silent stale view, never the cover. Home = the no-chapter route.
-      region.innerHTML = notFoundViewHtml(`chapter "${String(chapter)}"`, coverHref(pageSlug));
+      region.innerHTML = renderLiveNotFoundView(ctx, notFoundViewHtml(`chapter "${String(chapter)}"`, coverHref(pageSlug)));   // with the book's look
       if (tabOf && typeof document !== 'undefined') document.title = tabOf(null, model?.bookTitle ?? '', { notFound: true });
       current = 'not found';
       shown = control?.show({});
-      goToAddress(control);   // another view: it starts at its top (website.md, "The routing invariant", 4)
+      goToAddress(control);   // another view: it starts at its top (website.md, "The routing invariant", point 3)
       return shown;
     }
     const stem = dest.cover ? COVER_STEM : model.parts[dest.index].stem;
@@ -1380,7 +1378,7 @@ function liveBook({
     }
     // A section anchor: scroll to it once its owning page — a chapter OR the cover (#404: front-region anchors
     // live there) — is mounted. Another chapter with none, or with an anchor it does not hold, starts at its top, as
-    // its own page does (website.md, "The routing invariant", point 4; #774). Back and Forward then put the reader
+    // its own page does (website.md, "The routing invariant", point 3; #774). Back and Forward then put the reader
     // back: the browser restores the place after this handler, so everything up to here must stay synchronous (an
     // await before the swap would let the browser restore first, and Back would land at the top). On the same chapter
     // the router goes to the place only for a link it followed (`followed`, bindRouteNav): the browser scrolls to a
@@ -1417,7 +1415,7 @@ function liveBook({
  * @param {object} [options.editor] - an adapter already built: the same as a factory for it, with `edit`.
  * @param {string|null} [options.pristineHtml] - a one-file page's own file, as it was before anything was drawn
  *   into it: what Save writes the edited source into (#351).
- * @param {number} [options.editDebounceMs=250] - debounce (ms) before a re-render on edit.
+ * @param {number} [options.editDebounceMs=EDIT_DEBOUNCE_MS] - debounce (ms) before a re-render on edit.
  * @returns {Promise<Element>} the mounted element (after the article renders).
  */
 export async function mountLiveArticle(target, source, options = {}) {
@@ -1461,7 +1459,7 @@ export async function mountLiveArticle(target, source, options = {}) {
   const shown = control.show({
     region: root, changes,
     begin: (adapter) => editArticle({
-      region: root, file: masterName, changes, render, reading: { loaded, load }, editor: adapter, debounceMs: editDebounceMs ?? 250,
+      region: root, file: masterName, changes, render, reading: { loaded, load }, editor: adapter, debounceMs: editDebounceMs ?? EDIT_DEBOUNCE_MS,
       control, pristineHtml, documentTier: { proc }, strictMode: pipelineOptions.strictMode,
     }),
   });
@@ -1584,8 +1582,11 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   const file = page.chapter == null ? source.main : fileOfChapter(addresses, page.chapter);   // the one whose source it shows
   const changes = pageChanges(textsIn(loaded), { tab: readersChange(page.mark), gone });
   if (kept) changes.texts.set(file, kept.text);
-  const shown = { control, region, changes, undrawn: !!kept && kept.html === undefined, debounceMs: 250 };   // the files a page shows stand beside it
-  const finish = (html, own) => links.finish(html, page.slug, own);
+  const shown = { control, region, changes, undrawn: !!kept && kept.html === undefined, debounceMs: EDIT_DEBOUNCE_MS };   // the files a page shows stand beside it
+  // Each draw is the built page's: what draws its diagrams comes after its words, as the website's shell brings it on the
+  // built page, by the diagrams the draw holds (#298, #717; render-quality.md, the static website's diagrams), for an
+  // article and for a view of a book alike.
+  const finish = (html, own) => { const done = links.finish(html, page.slug, own); return done + buildWebsiteDslHead(collectDslNames(done)); };
   if (page.chapter == null) {
     // Opening the editor changes nothing of the page, so its own light or dark is not shown until the reader picks one.
     // Each draw reads the page by the one reading (readPage; website.md, "One reading of a page"), from the files the page
@@ -1598,8 +1599,7 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
           data: { ...links.data(page.slug), [ENSCRIBE_LOADED_SOURCES]: loaded }, ...(book.trailing ? { trailing: book.trailing } : {}),
         });
         showRunLook(run.file);
-        const html = finish(String(run.proc.stringify(run.tree, run.file)), run.file.data[ENSCRIBE_PLACES]);
-        return html + diagramScripts(html);   // what draws the diagrams comes after the words (#717), as a chapter's view has it
+        return finish(String(run.proc.stringify(run.tree, run.file)), run.file.data[ENSCRIBE_PLACES]);
       },
     });
   } else {
@@ -1707,8 +1707,6 @@ function builtSiteLinks(references, pageAddress, look, place = {}) {
   const site = siteLinks({
     seedRegistry: seedOf(targets), idToOwner: new Map([...targets].map(([id, t]) => [id, t.owner])), places, linkedPlaces, pageOf: (slug) => references.pages[slug], look,
     placeOf: () => place,
-    // What it says of the site: the page has no record of the site's, so it says it on the console, as a run's.
-    say: (sentence, kind) => routeMessagesToConsole({ messages: [new VFile().message(sentence, undefined, kind)] }),
   });
   return { data: site.data, finish: (html, slug, own) => routesToAddresses(site.finish(html, slug, own), pageAddress) };
 }
@@ -1847,7 +1845,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // named, any other name a folder's `index.emd`; a page a site holds as `<src>.emd` is then not found.
   const pagePath = (src) => (pages?.[src] ? [pageFolder(src), pageMasterName(src)].filter(Boolean).join('/') : pageFileName(src));
   const editable = !!editor || typeof editorFactory === 'function';
-  const debounceMs = editDebounceMs ?? 250;
+  const debounceMs = editDebounceMs ?? EDIT_DEBOUNCE_MS;
   const root = typeof target === 'string' ? document.querySelector(target) : target;
   if (!root) throw new Error(`mountLiveWebsite: target not found: ${String(target)}`);
   const proc = getPipeline(pipelineOptions);
@@ -2065,9 +2063,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // (build-live.js, #1069): its page writer writes a name behind the page's folder, and a name from `/` from the top
   // (#352, #625). A page written in the main file names its files from the site's top.
   const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), look,
-    placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pageFolder(pd.resolved.sourcePath) : '' }; },
-    // What it says of the site goes on the site's record, the main file's run, printed as it is said.
-    say: saySite });
+    placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pageFolder(pd.resolved.sourcePath) : '' }; } });
   // Resolve `?page=` → a page (empty → the home page; unknown → not-found).
   const resolvePage = (search) => {
     const requested = new URLSearchParams(search || '').get('page');
@@ -2305,7 +2301,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
         contentRegion.innerHTML = dest.notFound ? renderNotFoundView(slug, { homeSlug })
           : slug == null ? ''
             : pageErrorViewHtml(slug, pd.errorReason, homeSlug ? `?page=${homeSlug}` : '');
-        // The tab, as the built site's not-found page and failed page have it.
+        // The tab: the live site's "page not found" view's, or a failed page's, as the built site's failed page has it.
         if (slug != null && typeof document !== 'undefined') {
           document.title = dest.notFound ? siteTab(NOT_FOUND_TAB, siteTitle, false) : pageTab(pd, pd.p.ownTitle, true);
         }
@@ -2430,9 +2426,8 @@ export async function mountLiveDocument(target, source, options = {}) {
   // theme-variant> default on the root (the live variant-drop fix) so the corner's bindSettingsPanel captures
   // it as the document default the reader tier falls back to.
   if (type !== 'website') {
-    // #452: a live standalone BOOK loses its `<config theme>` at renderChapter, which keeps the chapter alone, so
-    // inject the token theme into the head here (the static separate-pages book does the same in pageShell).
-    // Article-only surfaces keep their theme from their own render, so this is scoped to the book.
+    // A live standalone book's views, as an article's render, carry their theme themselves (chapterPage; book-navigation.md,
+    // "What a chapter's page carries").
     // #824: a one-file copy of a website's page looks as the page does on the site: the site's light or dark, and in the
     // head the page's look (pageLook): its own theme and width, else the site's (reply 77); its `wide` through the run
     // (linksOfCopy). An edit of an article's copy shows its look again at each draw (showRunLook).
@@ -2440,9 +2435,7 @@ export async function mountLiveDocument(target, source, options = {}) {
       stampRootVariant(site.look.variant);
       showTokens(lookTokensCss(pageLook(site.look, readMasterConfig(proc, source))));
     } else {
-      const own = readMasterConfig(proc, source);
-      applyDocumentThemeVariant(own);
-      if (type === 'book') applyDocumentTheme(own);
+      applyDocumentThemeVariant(readMasterConfig(proc, source));
     }
     // An article that can be edited gets its corner from its own mount, with the control (standaloneControl), and
     // so does a book; a page that cannot has the gear alone. The gear's document tier is an article's: a BOOK is

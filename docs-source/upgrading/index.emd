@@ -60,7 +60,7 @@ A version of Enscribe can change what a document written for the version before 
 | `<config playground=https://… />` drew an "Open in playground" link | The setting is gone, and the run warns of a setting it does not know. | Remove it. `<config +editable />` in the main file gives every page its own editor. |
 | `<a αρχή \| …>`, one lower-case word in another script, was an ordinary address | It links to the website's page of that name. Off a website it goes nowhere, with a warning. | For an ordinary link, write the file's name with its ending: `αρχή.html`. |
 | `<a install \| the install page>` in a document that is not a website: no warning; with no words, it showed nothing | The run says the link goes nowhere. A link with no words shows `install`. | Write the file's name with its ending, or a full address. |
-| A page titled "Not Found" was `not-found` on the live site and `not-found-2` on the built site; `<a not-found>` led to it live and nowhere when built | It is `not-found-2` on both sites. The live site's `?page=not-found` shows the site's "page not found" page, as the built site's `not-found/` does. | Link to it as `<a not-found-2>`, or give it a `<meta slug>`. |
+| A page titled "Not Found" was `not-found` on the live site and `not-found-2` on the built site; `<a not-found>` led to it live and nowhere when built | It is `not-found-2` on both sites. The live site's `?page=not-found` shows the site's "page not found" view. | Link to it as `<a not-found-2>`, or give it a `<meta slug>`. |
 | A book kept in its own file, `thesis.emd`, with a chapter "Thesis": the live site showed the chapter at `?chapter=thesis`, and on the built site a reference from another page led to the cover | The chapter is `thesis-2` on both sites, `thesis-2.html` and `?chapter=thesis-2`, and a reference leads to it. | Change a link to the chapter's live address. |
 | A page whose title an included file wrote was named by its menu label | It is named by the title it shows. | Give it a `<meta slug>` to keep the old name. |
 | A `<meta slug="Foo_Bar">`: the live site said nothing of the name it gave | Both sites say it, naming the page's file: `its <meta slug="Foo_Bar"> gives the name "foo-bar"`. | Write the name as it is kept: `slug=foo-bar`. |
@@ -71,7 +71,7 @@ A version of Enscribe can change what a document written for the version before 
 <table md>
 | In 0.5.1 you wrote, or saw | In 0.6 | What to do |
 |---|---|---|
-| A JSON or YAML table showed `5.0` as 5, `010` as 10, `1e3` as 1000, and an empty value as "null" | It shows each value as you wrote it, as a CSV table does. | Write each value as it should show. |
+| A JSON or YAML table showed `5.0` as 5, `010` as 10, `1e3` as 1000, and an empty value as "null"; a long number lost its last digits | It shows each value as you wrote it, as a CSV table does. | Write each value as it should show. |
 | A YAML table with a type tag such as `!!int` | It shows no rows, and says why. | Remove the type tags. |
 | A JSON or YAML table put a column named like a year (`2023`) first | Its columns keep the order you wrote. | Nothing; check the table. |
 | A JSON or YAML cell holding a list or a map showed its items joined by commas, or "[object Object]" | The cell is empty, and the table names its row and column. | Write one value in each cell. |
@@ -80,6 +80,7 @@ A version of Enscribe can change what a document written for the version before 
 | A row with more or fewer values than the header row; words after the bar of a table with `src=`: nothing was said | The run warns, and for the words says how to write a caption. | Even out the row. Write the caption as the run says. |
 | `<table src=fig:data.csv />` read the file | A name with a `:` before its first `/` is a web address, and is not found. | Write the `:` as `%3A`: `fig%3Adata.csv`. |
 | A stylesheet that names `caption.title` | A table's title is a `<p class="title">` inside its one `<caption>`. | Write `caption > .title`. |
+| A dataset or a picture given one id in two `<data>` blocks: a page warning at the top said so | Only a run warning says it. The later one wins, as before. | Nothing; to keep one, remove the other. |
 </table>
 
 <## Citations and references ##>
@@ -103,6 +104,7 @@ A version of Enscribe can change what a document written for the version before 
 | `<library src=/home/me/zotero.bib />`: a full path of your computer was read | The name is read from the project's folder, so the file is not found, and the run says where it looked. | Copy the file into the project, or name it by climbing out of the folder: `../../zotero.bib`. |
 | A heading "Résumé" had the address `#sec:r-sum`; on a numbered page with its contents at the side, `#sec:1results` | `#sec:résumé` and `#sec:results`. Of two headings with the same words, the later one gets `-2`. | Change links from elsewhere. An id you write yourself never changes. |
 | `<a href=#sec:nowhere>`: nothing was said | The run warns of a link to a place that no page holds. | Correct the address. |
+| A citation key defined twice in the libraries: a page warning at the top said so | Only a run warning says it. The later definition wins, as before. | Nothing; to keep one, remove the other. |
 </table>
 
 <## Figures, notes, mathematics and boxes ##>

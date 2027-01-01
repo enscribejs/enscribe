@@ -148,7 +148,7 @@ comment. Out-of-flow; degree varies, but the act is one.
 The author engages material and targets beyond their own assertions. Two sub-acts:
 
 - **Quotation** — bring external *words* in and attribute them (a content act, near prose): `q` (inline)
-  / `blockquote` (block). One act, length picks the form. (`blockquote` is *frameable* in processing — a
+  / `blockquote` (block). One act, length picks the form. (`blockquote` is an *exhibit* in processing — a
   named bridge.)
 - **Reference / link** — point *at* an addressed target: `cite`, `xref`, `doi`, `a` (the link). This is
   the **pointer side of set/identity addressing at element scale** (document taxonomy): a citation points
@@ -163,7 +163,7 @@ without running text. This is now the family's whole job — **show a thing** �
 numbered / captioned" property pulled out to the addressing axis (it is derived where the exhibit is
 set-addressed, not part of the definition).
 - visual / tabular / data exhibits: `fig`, `table`, `diagram`, `svg`, `frame`, `caption` (the exhibit's
-  label).
+  caption).
 - `minipage` — an exhibit by use ("an elaborate aside"), processed as a **sealed sub-document**: held
   opaque at parse, then re-run through the default/Enscribe pipeline in a deferred phase — **neither
   plain-default nor DSL-owned** (the processing taxonomy's "the processor the lookup returns is Enscribe;

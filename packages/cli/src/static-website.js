@@ -61,15 +61,12 @@ import {
   NOT_NUMBERED,
   pageTabName,
   siteTab,
-  NOT_FOUND_TAB,
   pageFileStem,
   siteLinks,
   footerFolderOf,
   routesToAddresses,
   fileOfChapter,
-  notFoundViewHtml,
   pageErrorViewHtml,
-  NOT_FOUND_SLUG,
   readPage,
   EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
@@ -83,6 +80,7 @@ import { diagnosticsScript } from './diagnostics.js';
 import { filesOfReading, fileOfTheSite } from './lib/output-files.js';
 import { landsOutside } from './lib/folder-names.js';
 import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
+import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
 
 /**
  * Where a website's page is built (spec-internal-links.md, "Output URLs — a page stands where its file stands"; #939;
@@ -337,6 +335,8 @@ function markOf(html, names, baseDir, siteDir) {
     const file = fileAt(baseDir, named, siteDir);   // a web address, read in the page's folder, or the site's from `/` (#625)
     if (file !== null && existsSync(file)) seen.update(name).update(readFileSync(file));
   }
+  // 16 characters of base64url hold 96 bits of the hash: a page published anew gets the old page's mark by chance about
+  // once in 2^96, and the mark stays short in the page's head.
   return seen.digest('base64url').slice(0, 16);
 }
 
@@ -483,11 +483,6 @@ function readSiteAssets(masterDir) {
 /** The elements an exhibit stands in: a paragraph inside one is the exhibit's, not the page's prose. */
 const EXHIBITS = new Set(EXHIBIT_WRAPPERS);
 
-/** Escape a string for use inside an HTML double-quoted attribute value. */
-function escAttr(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
 /** A meta-description derived from a rendered page's first prose paragraph: the first `<p>…</p>`
  *  that stands outside every exhibit (a figure's title or words, a box's, a table's are the exhibit's;
  *  `EXHIBIT_WRAPPERS`, website.md "Page head metadata", #992), its text with inline tags stripped, the
@@ -511,6 +506,7 @@ function firstParagraphText(contentHtml) {
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ').trim();
+  // A search engine shows about 155 characters of a page's description, so it is cut there, at the end of a word.
   if (text.length > 155) text = text.slice(0, 155).replace(/\s+\S*$/, '') + '…';
   return text;
 }
@@ -519,16 +515,16 @@ function firstParagraphText(contentHtml) {
  *  `up`), a meta description (omitted when empty), and OpenGraph/Twitter cards, with the shared picture only when
  *  there is one (`picture`, an absolute address, or null). Every attribute value is escaped. */
 function buildHeadMeta({ up, description, ogTitle, siteName, icons, picture }) {
-  const desc = escAttr(description);
+  const desc = escapeHtmlAttr(description);
   const lines = [
     ...icons.map((icon) => icon.link(`${up}assets/${icon.file}`)),
     `<meta property="og:type" content="website">`,
-    ...(siteName ? [`<meta property="og:site_name" content="${escAttr(siteName)}">`] : []),
-    `<meta property="og:title" content="${escAttr(ogTitle)}">`,
-    ...(picture ? [`<meta property="og:image" content="${escAttr(picture)}">`] : []),
+    ...(siteName ? [`<meta property="og:site_name" content="${escapeHtmlAttr(siteName)}">`] : []),
+    `<meta property="og:title" content="${escapeHtmlAttr(ogTitle)}">`,
+    ...(picture ? [`<meta property="og:image" content="${escapeHtmlAttr(picture)}">`] : []),
     `<meta name="twitter:card" content="summary">`,
-    `<meta name="twitter:title" content="${escAttr(ogTitle)}">`,
-    ...(picture ? [`<meta name="twitter:image" content="${escAttr(picture)}">`] : []),
+    `<meta name="twitter:title" content="${escapeHtmlAttr(ogTitle)}">`,
+    ...(picture ? [`<meta name="twitter:image" content="${escapeHtmlAttr(picture)}">`] : []),
   ];
   if (description) {
     lines.push(
@@ -579,11 +575,10 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const failedPages = [];              // #405: [{ slug, title, reason, at }] — each ships an error page at its place
   const pageInfo = new Map();          // slug → { title, isDerived, src }
   const failedPageInfo = new Map();    // slug → { title }: a page that is not read, which a link by its name leads to
-  // Each page read and named, and its place (readSitePages, shared with pageAddresses, #829). #404, #1124: `not-found` is
-  // the site's, the lazy not-found page's route, on both sites, so a page titled "Not Found" is named `not-found-2`. The
-  // not-found page itself emits at `not-found/index.html`; a page whose file stands there would meet it, which the check
-  // of one file at one place stops (claim, below). A first read that fails is said under the page's name, once the pages
-  // are named (`readBefore`, below).
+  // Each page read and named, and its place (readSitePages, shared with pageAddresses, #829). #1124: `not-found` is the
+  // site's "page not found" view's name, on both sites, so a page titled "Not Found" is named `not-found-2` (website.md,
+  // "The name `not-found` is the site's"). A first read that fails is said under the page's name, once the pages are
+  // named (`readBefore`, below).
   const readBefore = new Map();        // a page's menu entry → how its first read failed
   const site = readSitePages(entries, masterDir, (data) => {
     // What its assembly says stays on this first run, which nothing prints: the page's own read in Phase 2 says it on the
@@ -643,7 +638,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   const upFrom = (outPath) => '../'.repeat((outPath.match(/\//g) || []).length);
   // The depth-relative path from a page at `outPath` to a target slug's address, or to one of its book's chapter pages
   // (`stem`), which stand in its folder: how the built site writes a route as an address (staticize), and the address of
-  // the home page from the not-found and failed pages, so the dist-root walk has one home.
+  // the home page from a failed page, so the dist-root walk has one home.
   const relToFor = (outPath) => {
     const up = upFrom(outPath);
     return (slug, stem = null) => {
@@ -654,9 +649,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   };
 
   // A page's `?page=` routes → depth-relative pretty URLs (the framing pass, on the composed page): the chrome's, its
-  // links to pages by their names and its places on other pages (siteLinks). The route of the site's "page not found"
-  // page is its folder, `not-found/`, which the build writes when a link led there (below). Only a link that begins with
-  // the route is one (routesToAddresses).
+  // links to pages by their names and its places on other pages (siteLinks). Only a link that begins with the route is
+  // one (routesToAddresses).
   // A book's chapter route leads to that book's chapter page by its owner (`slug::<stem>.html`, chapterPage): where two
   // pages share a pinned name, the name leads to the later page, and the chapter to its own book.
   const staticize = (html, outPath) => {
@@ -664,8 +658,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     return routesToAddresses(html, (slug, stem) => {
       const chapter = stem ? chapterPage.get(`${slug}::${stem}.html`) : undefined;
       if (chapter != null) return `${upFrom(outPath)}${addressOfPath(chapter)}`;
-      if (isPage(slug)) return relTo(slug, stem || null);
-      return slug === NOT_FOUND_SLUG && links.ledToNotFound() ? `${upFrom(outPath)}${NOT_FOUND_SLUG}/` : null;
+      return isPage(slug) ? relTo(slug, stem || null) : null;
     });
   };
 
@@ -784,7 +777,7 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   // #452, reply 77: each page's head holds its look (pageLook): the page's own theme and text width, an article's in its
   // own file and a book's in its main file, else the master's, so a `<config theme=tufte>` master themes every page
   // that sets none, and a page that sets its own shows it alone (page-columns.md, "Where it is built"). Written per page
-  // below; this is the master's, for a page that has no settings of its own (a not-found or failed page's view).
+  // below; this is the master's, for a page that has no settings of its own (a failed page's view).
   // Unknown/absent → '' → head byte-unchanged.
   const siteThemeCss = documentTokensCss(siteConfig);
   // #430: the settings gear joins the corner (reader tier — always available on a static website page;
@@ -829,14 +822,12 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
 
   // The one link layer of every surface (siteLinks; website.md, "One link layer, every surface"): the data each page's
   // run starts from, its link to a page by its name and the address of a place on another page, written as routes
-  // (staticize writes them as addresses). #404 routing invariant: a place whose page is not a page of the site leads to
-  // the site's "page not found" page, which the build then writes (below), said once on the site's record. What a link
-  // by name says, the page's run says.
+  // (staticize writes them as addresses). A place's page is always a page of the site (website.md, "One link layer, every
+  // surface"). What a link by name says, the page's run says.
   // Each book's chapter page by its owner, for its route's address (staticize).
   const chapterPage = new Map([...bookFnameOwner].map(([outPath, owner]) => [owner, outPath]));
   const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, look,
-    pageOf: (slug) => pageInfo.get(slug) ?? failedPageInfo.get(slug),
-    say });
+    pageOf: (slug) => pageInfo.get(slug) ?? failedPageInfo.get(slug) });
 
   // PHASE 2 — render each page NATIVELY (book/article scope intact) with the read-through pre-seeded, then write
   // OUTBOUND cross-page cross-reference hrefs as routes to the owning page (siteLinks), and the routes as the addresses
@@ -950,19 +941,6 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     }
   }
 
-  // #404 routing invariant, point 3 (lazy emission): if any cross-page cross-reference routed to the not-found view,
-  // emit ONE `not-found/` page so that route resolves to a real, explicable landing — the same view the
-  // live `?page=` router already renders (notFoundViewHtml, single-sourced). Added to `rendered` BEFORE
-  // the framing pass, so it is framed in the universal shell like any other page. A healthy site (every
-  // owner emitted) never sets the flag → no not-found page → byte-identical output.
-  if (links.ledToNotFound()) {
-    const outPath = `${NOT_FOUND_SLUG}/index.html`;
-    rendered.push({
-      outPath, slug: NOT_FOUND_SLUG, title: NOT_FOUND_TAB, home: false,
-      content: notFoundViewHtml('this page', relToFor(outPath)(homeSlug)),   // the home page's address from here
-    });
-  }
-
   // #405: every failed page ships the failed-page view AT ITS OWN ADDRESS (pageErrorViewHtml,
   // single-sourced with the live SPA's view) — the chrome's link to it lands on a real,
   // explicable page, so the routing invariant holds THROUGH the failure. Emitted before the
@@ -997,7 +975,6 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
     if (chapter) chapterAt.add(path);
   };
   for (const { outPath, slug, at } of rendered) {
-    if (!at) { claim(outPath, 'the page shown for a page that is not found'); continue; }
     const src = site.pages.find((p) => p.at === at)?.page.src;
     const page = `the page ${slug} (${src == null ? 'written in the menu' : src})`;
     const chapter = outPath !== `${at.folder}${at.file}`;

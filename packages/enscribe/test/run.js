@@ -152,6 +152,7 @@ import { run as runRenderChapterParity } from './render-chapter-parity.test.js';
 import { run as runPageFromTree } from './page-from-tree.test.js';
 import { run as runPageFilesOnce } from './page-files-once.test.js';
 import { run as runPreviewsAcrossPages } from './previews-across-pages.test.js';
+import { run as runLinksOnTree } from './links-on-tree.test.js';
 import { run_tests as runMarginBookParity } from './margin-book-parity.test.js';
 import { run_tests as runMarginBookConsumption } from './margin-book-consumption.test.js';
 import { run as runSeparatePagesParity } from './separate-pages-parity.test.js';
@@ -380,6 +381,7 @@ const suites = [
   ['page-from-tree',               runPageFromTree],
   ['page-files-once',              runPageFilesOnce],
   ['previews-across-pages',        runPreviewsAcrossPages],
+  ['links-on-tree',                runLinksOnTree],
   ['margin-book-parity',           runMarginBookParity],
   ['margin-book-consumption',      runMarginBookConsumption],
   ['separate-pages-parity',        runSeparatePagesParity],

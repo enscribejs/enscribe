@@ -2026,25 +2026,51 @@ function positionalItemListing(tagname, word) {
 
 /**
  * A positional word's named spelling is the word (shorthand-syntax.md, "A positional word's named spelling"), by one rule
- * for every tag whose vocabulary entry lists the item's `values`: `<table format=csv>` is `<table csv>`, `<list
- * type=ordered>` is `<list ordered>`. The word goes at the item's place among the tag's words, unless a word of the
- * item is written already, which wins. A value the item does not list goes too, so that the check of the word says so
- * (`<table format=xml>` is `<table xml>`). The item's `default` is not kept: `<list unordered>` is `<list>`. A shorthand
- * has no entry (attributesAsWritten): its words are its own (`<csv format=tsv>` is no `<table csv tsv>`).
+ * for every tag whose vocabulary entry names the item: `<table format=csv>` is `<table csv>`, `<list type=ordered>` is
+ * `<list ordered>`, and `<code-block language=python>` is `<code-block python>`, an item with no list of values (#1143).
+ * The word goes at the item's place among the tag's words. Where a word of the item is written already (one of its
+ * values; for an item with no list, the word at its place), the two are one setting given twice: the one written first
+ * stands, and the run says the other is not used; one value written both ways is said by nothing. A value the item does
+ * not list goes too, so that the check of the word says so (`<table format=xml>` is `<table xml>`). The item's `default`
+ * is not kept: `<list unordered>` is `<list>`. A shorthand has no entry (attributesAsWritten): its words are its own
+ * (`<csv format=tsv>` is no `<table csv tsv>`).
+ *
+ * @param {object} node - an enscribeTag as written
+ * @param {object} [file] - the run's file, whose message a word given twice is
  */
-function readPositionalNames(node) {
+function readPositionalNames(node, file) {
   const items = attributesAsWritten(node.tagname)?.positional ?? [];
   items.forEach((item, at) => {
-    if (!item?.name || !Array.isArray(item.values)) return;
+    if (!item?.name) return;
     const value = node.kwargs?.[item.name];
     if (typeof value === 'string' && value !== '') {
       delete node.kwargs[item.name];
       const words = [...(node.positional ?? [])];
-      if (!words.some((word) => item.values.includes(word))) words.splice(Math.min(at, words.length), 0, value);
+      const written = Array.isArray(item.values) ? words.findIndex((word) => item.values.includes(word)) : (at < words.length ? at : -1);
+      if (written < 0) words.splice(Math.min(at, words.length), 0, value);
+      else if (words[written] !== value) {
+        const settingFirst = writtenBeforeWord(node, item.name, written);
+        const [kept, unused] = settingFirst ? [`${item.name}=${value}`, words[written]] : [words[written], `${item.name}=${value}`];
+        if (settingFirst) words[written] = value;
+        file?.message?.(`\`<${node.tagname}>\` gives \`${item.name}=\` twice; the first, \`${kept}\`, stands, and \`${unused}\` is not used.`,
+          node, 'normalize-to-canonical:given-twice');
+      }
       node.positional = words;
     }
     if (item.default != null && Array.isArray(node.positional)) node.positional = node.positional.filter((word) => word !== item.default);
   });
+}
+
+/**
+ * Whether a tag's setting `name=` is written before its word number `n`, by the parser's record of the opener's parts
+ * (`constructs`: a word is `positional` with its `n`, a setting's value `setting-value` with its `name`). A tag with no
+ * record (one an importer or the reader of a document written in HTML makes) has its word first.
+ */
+function writtenBeforeWord(node, name, n) {
+  const parts = Array.isArray(node.constructs) ? node.constructs : [];
+  const setting = parts.findIndex((part) => part?.kind === 'setting-value' && part.name === name);
+  const word = parts.findIndex((part) => part?.kind === 'positional' && part.n === n);
+  return setting >= 0 && word >= 0 && setting < word;
 }
 
 /**
@@ -2086,7 +2112,7 @@ function promoteNodeBareBooleans(node, file) {
       node, 'normalize-to-canonical:value-as-flag');
     delete node[home][name];
   }
-  readPositionalNames(node);
+  readPositionalNames(node, file);
   kindWordAsType(node);
   const positional = node.positional;
   if (!Array.isArray(positional) || positional.length === 0) return;

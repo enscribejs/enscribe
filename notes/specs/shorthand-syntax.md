@@ -234,12 +234,16 @@ below). The settings panel writes a switch with its sign (`settings.md`).
 **A positional word's named spelling.** A vocabulary entry's `positional` item names the setting its word gives
 (`name`), and the word is that setting's short spelling: `<table csv>` is `<table format=csv>`, and `<list ordered>` is
 `<list type=ordered>`. Both spellings stay (Ariel, 31 December: "Keep both. Same as booleans"; reply 36-9;
-`principles.md`, principle 10). The gate reads the named spelling as the word, by one rule for every tag. `lift` writes the
-word. A value the item does not list is read as the word too, so the word's own check says so: `<table format=xml>` is
+`principles.md`, principle 10). The gate reads the named spelling as the word, by one rule for every tag, a word with no
+list of values included: `<code-block language=python>` is `<code-block python>` (#1143). `lift` writes the word. A value the item does not list is read as the word too, so the word's own check says so: `<table format=xml>` is
 said as `<table xml>` is. A word of such an item is not a switch, signed or with `=true|false`: `<list
 +ordered>` and `<list ordered=true>` set nothing, and one warning says to write `<list ordered>` or `<list type=ordered>`;
-`<list -ordered>`'s says to write `<list>`, the item's `default`. A word written already wins over the named spelling,
-and the item's `default` word is not kept (`<list unordered>` is `<list>`). A shorthand has no entry of its own, so its
+`<list -ordered>`'s says to write `<list>`, the item's `default`. A word written both ways with two values is one
+setting given twice: the one written first stands, and one warning says the other is not used (`<code-block python
+language=r>`: "`<code-block>` gives `language=` twice; the first, `python`, stands, and `language=r` is not used."), as
+for any setting given twice (Ariel, 31 December 2026, 16:35: the first one stands, and the later is said). Written both
+ways with one value, it is one word, and nothing is said. The item's `default` word is not kept (`<list unordered>` is
+`<list>`). A shorthand has no entry of its own, so its
 words are its own: `<csv format=tsv>` is not read as `<table csv tsv>`.
 
 The **default is chosen independently of the name** (naming ≠ default). A positively-named switch may default *on* — `listed`, `numbered` on a `<section>` (opt out with `-listed`/`-numbered`) — or *off* — `numbered` on a `<proof>`, `open` on `<details>` (opt in with `+numbered`/`+open`). The name records the axis; the vocabulary entry's `default` records the resting value. In the archival eHTML, a switch records the value only when it **deviates from that default**: a deviating `true` is the bare presence form (`<details open>`), a deviating `false` is the transparent valued form (`<section listed="false">`) — so what the author types corresponds to what the eHTML carries.

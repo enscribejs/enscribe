@@ -25,10 +25,11 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A list of references stands where the author writes it, and Enscribe adds no list the author did not write: "if they choose it, that's where it goes. That's the consistent logic I've used." (24 December; reply 29-90; `interpreter.md` §3.12).
 - A chapter with no title is allowed: "Allowed. It's what the author write." (30 December; reply 42-84).
 - A title the author writes is shown: "If the author writes a title tag, then the rendering program must display a title. Period." (31 December; reply 41-87).
-- A chapter kept in its own file has no settings of its own: a `<config>` in a part's own file is printed as typed, with a run warning (31 December, evening; reply 36-12; principle 9). Ariel: "The alternative is that &lt;config ......... &gt; is printed." This replaces, for a part's own file, the morning's "Yes" to Q2. For a file brought in by `<include>`, Q2 stands: it keeps the settings written in it, or the run says that they are dropped.
+- Where the title goes is the author's choice, made once: "I think what we are converging on is giving the author a choice between where to specify the title, but they can only choose one. So, when they choose both, they immediately see it, so can choose." (31 December, evening; reply 36-13; `title.md`, "Semantic intent"). A second title is printed as plain text, with a warning, by the rule of one ("Where only one is allowed, the first one stands", below).
+- A document's settings are its main file's; a `<config>` in a chapter's own file has no meaning there, is shown as typed, and the run says so: "if this tag is nonsensical here, then we just read it as plain text" and "Tags are printed in plain text possibly with a warning." (31 December, 16:26 and 16:35; reply 39-114; `master-document.md`, §`<config>`). Ariel, of a chapter's own settings: "The alternative is that &lt;config ......... &gt; is printed." (reply 36-12; principle 9). This replaces Q2's "keep the settings written in them". A file brought in by `<include>` counts as typed where it stands.
 - A tag with no words of its own shows what its target is called wherever it can, as a link with no words shows its address (Q3: "Yes").
 
-**Not yet:** a chapter kept in its own file loses its `<config>` with no message, where the page should show it as typed (`strict-mode.md`), and a file brought in by `<include>` loses its `<config>` with no message too (`master-document.md`, "Transclusion"). A cross-reference with no words, to a target with no number, shows a blank link (`xref.md`).
+**Not yet:** a cross-reference with no words, to a target with no number, shows a blank link (`xref.md`).
 
 ### 2. Say what actually happened
 
@@ -46,7 +47,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A setting written in a document it does not apply to is said in the run (Q8: "Yes").
 - A loss that Enscribe does not warn about yet is listed for authors: a loss of an import or an export on the page "What translates" (`docs-gen/known-problems.json`), any other on the page "Known rough edges" (`notes/decisions.md`, "Rare cases and missing warnings").
 
-**Not yet:** a list of references written in a table's cell is said in the run and gets no page warning (`interpreter.md`, "the rule on rare combinations"). The warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied. A setting such as `+chapter-nav` in an article is accepted and does nothing, with no message.
+**Not yet:** a list of references written in a table's cell is said in the run and gets no page warning (`interpreter.md`, "the rule on rare combinations"). The warning for a `<config>` inside a box says the setting is "silently ignored", and the setting is applied (#1137). A setting such as `+chapter-nav` in an article is accepted and does nothing, with no message.
 
 ### 3. One rule for every case, the one an author expects
 
@@ -145,13 +146,12 @@ Each principle gives Ariel's words, with their date and the reply that records t
 **Beside the rule of one** ("Where only one is allowed, the first one stands", below). This principle is about one setting written in two places, the document and a tag, or a website and one of its pages: the nearer one wins. That rule is about two of one thing in one place, a setting written twice in one tag or two `<meta>` blocks: the first stands. Ariel drew the line himself: "It is different from the case where a later setting, such as a local one, overrides a global setting. But I think different in an intuitive way." (31 December, 16:26; reply 36-12).
 
 **The rulings it gathers:**
-- A document's settings belong to the whole document. A chapter's own settings are "not now": a `<config>` in a part's own file is printed as typed, with a run warning ("The alternative is that &lt;config ......... &gt; is printed."; 31 December, evening; reply 36-12). The branch that builds it also writes `master-document.md`'s section on `<config>`.
+- A document's settings belong to the whole document. A chapter's own settings are "not now": a `<config>` in a part's own file is printed as typed, with a run warning ("The alternative is that &lt;config ......... &gt; is printed."; 31 December, evening; reply 36-12; `master-document.md`, §`<config>`).
 - An element's own numbering wins over its document's: "Locally always wins" (`interpreter.md`).
 - A website page's theme, `text-width` and `wide` win over its main file's (`page-columns.md`, "One rule for the three").
 - On import, an entry's setting wins over the document's (`interchange.md`).
 
 **Not yet:**
-- A `<config>` in a chapter's own file is dropped with no message, where it should be printed as typed, with a run warning (`strict-mode.md`; `book-navigation.md`).
 - A website page's light or dark mode follows the main file (`settings.md`).
 - A setting on a tag that its document also has, such as `numbering-style` or `note-position`, does nothing (#1121).
 - Where an option of the command stands in this order is not ruled. Today it wins for the theme and not for the contents list (`interpreter.md`; `toc-and-numbering.md`).
@@ -177,7 +177,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - A caption keeps two spellings, the words after the bar and a `<caption>` tag: "Both." The third, the `caption=` setting, goes: "I think it's ok to have two ways to create a caption. At least for now." (31 December, evening; reply 36-12; `frameable.md`).
 - The archival name of a figure stays `<emd-fig>` for now: "We can leave it for now. But we need to keep a list of alternate spellings so they can be reviewed at any point, rather than only when they cause a problem." (31 December, evening; reply 36-12). Session 40 keeps that list.
 - An ORCID keeps both spellings, its number and its web address: "Both." (`orcid.md`).
-- A document's title: "Title goes in `<meta>` and should be able to have whatever characters you want in it, math, etc." (`title.md`; `interpreter.md`, "Title promotion").
+- A document's title: "Title goes in `<meta>` and should be able to have whatever characters you want in it, math, etc." (`title.md`; `interpreter.md`, "Title promotion"). On the evening of 31 December a `<meta>` block became required for a title, and the kind of a document became the first word of `<meta>`, `<meta book>`, with `<meta type=book>` meaning the same; `<article | …>` goes (reply 36-13; `title.md`, "Semantic intent").
 - The `title="…"` setting on `<meta>` goes, and a title is always written as a `<title>` tag. To "Should the `title="…"` setting on `<meta>` be dropped, so that a title is always written as a `<title>` tag?", Ariel answered "Yes" (31 December, 13:34; reply 36-10).
 - A divider stays as it is: `<hr>` and its five words, `decorative` included. It is not a second spelling to take out. A semantic divider or break is planned for the vocabulary instead: "A proper semantic divider or break should become part of the vocabulary with necessary options." (31 December, 13:40; reply 36-10; #1139).
 
@@ -187,7 +187,7 @@ Each principle gives Ariel's words, with their date and the reply that records t
 - `type=full` is accepted, and the gate writes it as `references-from=library` (`interpreter.md` §3.12; `bibliography.md`).
 - `iso` is the date's word, and `ymd` is an alias of it (`date.md`, `publication-date.md`).
 - `target=` is accepted on a cross-reference, and the gate writes it as `@` (`interpreter.md`; `xref.md`).
-- A title is also taken from two places outside `<meta>`: after the bar of `<article | …>` (`interpreter.md`, "Title-after-pipe"; its tab shows the file's name, #1136), and from a `<title>` at a file's top level (`title.md`, "Semantic intent"). The second was built on "If the author writes a title tag, then the rendering program must display a title. Period." (principle 1). Whether each is a second spelling to take out, or a title the author wrote that the page must show, is not ruled yet.
+- A title is also taken from two places outside `<meta>`, both ruled out on the evening of 31 December (`title.md`, "Semantic intent"): after the bar of `<article | …>`, which goes (`interpreter.md`, "Title-after-pipe"; its tab shows the file's name, #1136), and from a `<title>` at a file's top level, which is to be printed as typed, with a warning. `<meta book>` does not yet set the kind.
 - `<meta title="…">` is accepted, and gives the page its title (`tag-forms-reference.md`, the row of `<meta>`).
 - The `caption=` setting is still accepted (`frameable.md`).
 

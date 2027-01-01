@@ -135,6 +135,37 @@ export function run() {
     assert.ok(/<h1[^>]*>\s*The title\s*<\/h1>|<article-title[^>]*>[\s\S]*The title/.test(got.html), 'the title is the document\'s');
   });
 
+  // ── Every sign is asked of its place as its tag is (reply 91, (A); #1140) ──
+  check('a display sign in a bold is shown as typed, as <math> there is', () => {
+    const got = render('A <b | a <$$ x^2 $$> b> c.\n');
+    assert.match(got.body, /<b>a &#x3C;\$\$ x\^2 \$\$> b<\/b>/, got.body);
+    assert.ok(got.warnings.includes('1:10 display-math — not read inside <b>, which holds only words; shown as typed.'), got.warnings.join(' | '));
+  });
+  check('a display sign holding a > is shown as typed up to its own closer', () => {
+    const got = render('A <b | a <$$ x > y $$> b> c.\n');
+    assert.match(got.body, /<b>a &#x3C;\$\$ x > y \$\$> b<\/b>/, got.body);
+  });
+  check('Markdown\'s $$ in a bold is the display sign written Markdown\'s way: shown as typed', () => {
+    const got = render('A <b | a $$x^2$$ b> c.\n');
+    assert.match(got.body, /<b>a \$\$x\^2\$\$ b<\/b>/, got.body);
+    assert.ok(got.warnings.some((w) => w.startsWith('1:10 display-math — not read inside <b>')), got.warnings.join(' | '));
+  });
+  check('a display sign in a paragraph is a display, as before', () => {
+    const got = render('Words <$$ x^2 $$> more.\n');
+    clean(got);
+    assert.ok(got.body.includes('<display-math>'), got.body);
+  });
+  check('a note sign in a note is shown as typed, as <note> there is', () => {
+    const got = render('Words<note | a <^ inner> b>.\n');
+    assert.ok(got.html.includes('a &#x3C;^ inner> b'), 'the inner sign stands in the note as typed');
+    assert.ok(got.warnings.some((w) => w.includes('note — not read inside <note>, which may not hold it; shown as typed. To refer to another note, give that note an id and write <xref @id>.')), got.warnings.join(' | '));
+  });
+  check('an inline formula sign and a code sign in a bold are read: their tags sit in a line', () => {
+    const got = render('A <b | a <$ x $> and <` y `> b> c.\n');
+    clean(got);
+    assert.ok(got.body.includes('katex') && got.body.includes('<code>'), got.body);
+  });
+
   // ── A note that refers to another note (reply 89) ──
   check('a note refers to another note by its label', () => {
     const got = render('Words <note #note:dawn | Measured at dawn.> and more <note | As in <xref @note:dawn>.>.\n');

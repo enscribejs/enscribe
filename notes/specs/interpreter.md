@@ -3087,9 +3087,7 @@ and no gap remains open.
 | `assetsDir` | `string \| null` | `null` | Base directory for resolving `src=` paths in `<library src=...>` and `<table src=...>` |
 | `dslMode` | `'skip' \| 'live-inline' \| 'live-link' \| 'static'` | `'skip'` | External-DSL (mermaid/abc) render mode for all DSLs (see `render-quality.md` §9) |
 | `mermaidMode` / `abcMode` | same value space (`mermaidMode` excludes `'static'`) | falls back to `dslMode` | Per-DSL override of `dslMode` |
-| `toc` | `boolean \| 'auto'` | `false` | Table-of-contents sidebar: `true` always, `'auto'` past three top-level sections, `false` none. The sidebar stands in the left margin's box of the page's layout (`page-columns.md`; `default.css`, "The page's columns") |
 | `settings` | `{ [name]: value }`, by the names and words of `<config>` | none | The run's settings, asked first by `settingAt`, before the document's own and a website's (`master-document.md`, "The command line's settings"): `settings: { theme: 'tufte', 'note-position': 'margin', 'strict-mode': 'sigil' }`. `readRunSettings` reads them as a `<config>` is read; a name that is no setting, and a word the setting does not take, are said (`settings:not-used`) and not used. A theme's words are `default` and the shipped themes, read from the one list (`KNOWN_THEMES`, `assets/theme-css.js`; #978); `default`, which injects nothing, is a theme like the others. The options `theme`, `notePosition` and `strictMode` of 0.5.1 are gone |
-| `chapterNav` | `boolean` | off (opt-in) | Opt-in single-chapter PAGING view for a book with a ToC. The default book + ToC renders as one scrolling document with chapter-navigation chrome (the reading interface, `RQ-BOOK-M7`); `chapterNav: true` swaps in the paging script (one chapter at a time). Ignored for articles and books without a ToC |
 
 `'inline'` modes produce self-contained HTML; `'link'` modes are leaner but
 require network access to the relevant CDN; `'skip'` modes expect the consumer

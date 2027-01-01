@@ -129,10 +129,10 @@ export async function run() {
       '<chapter #c3 | Three>', '', 'Body.', '', '<# #s3 | Gamma #>', '', 'c', '',
       '<chapter #c4 | Four>', '', 'Body.', '', '<# #s4 | Delta #>', '', 'd',
     ].join('\n');
-    const render = (src) => String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(src));
+    const render = (src) => String(buildEnscribePipeline({ embedResources: false }).processSync(src));
     const on = render(BOOK);
-    assert.ok(on.includes(ON_THIS_PAGE), 'single-scroll default: on-this-page rail present');
-    assert.ok(on.includes(BOOK_LAYOUT) && on.includes(DOCK_RIGHT) && !on.includes(NO_VARIANT), 'single-scroll default: the one layout, on-this-page in the right box');
+    assert.ok(on.includes(ON_THIS_PAGE), 'one file, by default: on-this-page rail present');
+    assert.ok(on.includes(BOOK_LAYOUT) && on.includes(DOCK_RIGHT) && !on.includes(NO_VARIANT), 'one file, by default: the one layout, on-this-page in the right box');
     const off = render(BOOK.replace('</meta>', '</meta>\n\n<config on-this-page=false />'));
     assert.ok(!off.includes(ON_THIS_PAGE), 'single-scroll on-this-page=false: rail gone');
     assert.ok(off.includes(BOOK_LAYOUT) && !off.includes(DOCK_RIGHT), 'single-scroll on-this-page=false: the same layout, with no right box');
@@ -204,10 +204,10 @@ export async function run() {
       '<chapter #c1 | One>', '', 'Body one.', '', '<# #s1 | Alpha #>', '', 'a', '',
       '<chapter #c2 | Two>', '', 'Body two.', '', '<# #s2 | Beta #>', '', 'b',
     ].join('\n');
-    const render = (cfg) => String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(BOOK.replace('CFG', cfg)));
+    const render = (cfg) => String(buildEnscribePipeline({ embedResources: false }).processSync(BOOK.replace('CFG', cfg)));
     const def = render('');
     assert.ok(def.includes(BOOK_LAYOUT) && def.indexOf(DOCK_LEFT) < def.indexOf(RAIL) && def.indexOf(RAIL) < def.indexOf('<main'),
-      'single-scroll default: the chapter rail in the left box');
+      'one file, by default: the chapter rail in the left box');
     const placed = render('<config chapter-nav-side=right on-this-page-side=left />');
     assert.ok(placed.includes(BOOK_LAYOUT) && !placed.includes(NO_VARIANT), 'single-scroll placement: the same layout');
     assert.ok(placed.indexOf(DOCK_LEFT) < placed.indexOf(ON_THIS_PAGE) && placed.indexOf(ON_THIS_PAGE) < placed.indexOf('<main'),
@@ -231,7 +231,7 @@ export async function run() {
       '<chapter #c1 | One>', '', 'Text with a note.<note position=margin | A margin note here.> More text.', '',
       '<# #s1 | Alpha #>', '', 'Section body.',
     ].join('\n');
-    const html = String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(BOOK));
+    const html = String(buildEnscribePipeline({ embedResources: false }).processSync(BOOK));
     assert.ok(html.includes('<sidenote>'), 'book margin: note content projected into the margin (single-scroll)');
     assert.ok(html.includes('enscribe-layout--book') && html.includes('enscribe-layout--margin'), 'book margin: the wrapper carries BOTH --book and --margin');
     // One layout for every page (page-columns.md): no grid of an article's own that a book could fall into, and the
@@ -352,7 +352,7 @@ export async function run() {
       '<chapter #c2 | Two>', '', 'Body.', '', '<# #s2 | Beta #>', '', 'b', '',
       '<chapter #c3 | Three>', '', 'Body.', '', '<# #s3 | Gamma #>', '', 'c',
     ].join('\n');
-    const render = (src) => String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(src));
+    const render = (src) => String(buildEnscribePipeline({ embedResources: false }).processSync(src));
     const combined = render(BOOK.replace('</meta>', '</meta>\n\n<config +combined-nav />'));
     assert.ok(combined.includes(COMBINED_RAIL), 'single-scroll combined: the combined nav renders');
     assert.ok(!combined.includes(ON_THIS_PAGE), 'single-scroll combined: on-this-page absorbed');
@@ -363,7 +363,7 @@ export async function run() {
     // DEFAULT byte-stability: a book that does not set combined-nav carries NONE of the combined markup.
     const plain = render(BOOK);
     assert.ok(!plain.includes('enscribe-chapter-rail--combined') && !plain.includes(RAIL_TOGGLE) && !plain.includes('enscribeCombinedBound'),
-      'single-scroll default: no combined markup/CSS/JS (byte-stable)');
+      'one file, by default: no combined markup/CSS/JS (byte-stable)');
     console.log('PASS: #459 part 2 — single-scroll combined nav renders; default book byte-stable');
   }
 }

@@ -35,7 +35,7 @@ Words after the drawing.
 `;
 
 export async function run() {
-  const proc = buildEnscribePipeline({ toc: true });
+  const proc = buildEnscribePipeline({});
   const file = new VFile({ path: 'book.emd' });
   const numbered = proc.runSync(proc.parse(BOOK), file);
   const pages = publishBookPages({ numbered, file, proc, defaultCss: '' });

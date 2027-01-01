@@ -38,7 +38,7 @@ content:
       required: false
     - element: book-back
       required: false
-title_extraction: true
+title_extraction: false
 jats_counterpart:
   element: book
   notes: |
@@ -122,8 +122,9 @@ related_plugins:
       <book-front>/<book-body>/<book-back> regions. Promotes
       <title>/<subtitle> in <meta> to <book-title>/<book-subtitle>.
       Expands book-part shorthands (<chapter>, <part>, <appendix>, etc.)
-      to <book-part book-part-type="...">. Honors explicit <book> if
-      the author wrote it. See notes/specs/pipeline.md for the full pipeline.
+      to <book-part book-part-type="...">. A <book> the author writes is
+      shown as typed before it runs (title-block.js). See
+      notes/specs/pipeline.md for the full pipeline.
 ---
 
 # `<book>`
@@ -166,21 +167,15 @@ Use `<book>` even for short multi-part works. The structural division is the det
 
 Unlike `<article>`, which has a default-on inference (no `<meta>` → still assume article-shaped), `<book>` requires `<meta type=book>` to be declared. Without it the document defaults to article-shaped.
 
-## Explicit-form escape hatch
+## A `<book>` the author writes
 
-Authors can write `<book>` explicitly when they need attributes (id, classes, numbering-style) on the container, or full control over region placement:
-
-```
-<book #my-book numbering-style=arabic | A Natural History of Elephants>
-<meta>
-  <author | Jane Goodall>
-</meta>
-
-<chapter | Origins>
-Content.
-```
-
-The title-after-pipe shorthand works: pipe content becomes `<book-title>` inside `<meta>`.
+The structuring makes the `<book>` around a document whose `<meta>` says `book`, and an author does not write one.
+Every `<book>` an author writes is shown as typed where it stands, and the run says that a document's kind is its
+`<meta>`'s (kind `meta:kind-outside`), as for an `<article>` (`article.md`, "An `<article>` the author writes"): `<book
+#b>` alone, `<book | A Natural History>`, or `<book>` around words. Its id and its settings are not read, and its words
+give no title: a title is written in its `<meta>` and only there (`title.md`, "A title is written in one place"). Write
+`<meta book>` or `<meta type=book>`. Before, a `<book>` with words became its title, and a bare `<book>` in an article
+kept the article from being structured.
 
 ## Required structure
 
@@ -200,7 +195,7 @@ The eHTML vocabulary is uniform; the shorthand layer provides familiar names. Se
 
 ## Attributes
 
-`numbering-style` and `note-position` work as for `<article>` — `note-position` is the `bottom`/`margin` render mode. Collecting notes per chapter is `note-scope=chapter` (a book's default) with per-note `placement`, not a `note-position` value.
+As for `<article>`, an author writes no settings on a `<book>`, and the two this entry lists are not read on it. The notes' render mode, `bottom` or `margin`, is set with `<config note-position=…>` (`config.md`). Collecting notes per chapter is `note-scope=chapter` (a book's default) with per-note `placement`, not a `note-position` value.
 
 Sub-classification within the book category (monograph, edited-volume, textbook, etc.) is not currently exposed as an attribute. JATS export will need this distinction eventually; the kwarg will be added back at that point.
 
@@ -270,7 +265,7 @@ Chapter A content.
 Chapter B content.
 ```
 
-On `<meta>` only the `type` (article/book/...) kwarg is available; the explicit `<book>` form is used when you need to set additional attributes (id, classes, numbering-style) on the container itself.
+A book's kind is written in its `<meta>`, `<meta book>`. A `<book>` the author writes is shown as typed ("A `<book>` the author writes"), and a setting of the whole book goes in `<config>`.
 
 **Book with appendices.**
 
@@ -298,8 +293,8 @@ The appendix goes into `<book-back>` (its `book-part-type="appendix"` is a back-
 For books too long to comfortably author in a single file, the planned future feature is book-part import:
 
 ```
-<book | The Book>
-<meta>
+<meta type=book>
+  <title | The Book>
   <author | The Author>
 </meta>
 

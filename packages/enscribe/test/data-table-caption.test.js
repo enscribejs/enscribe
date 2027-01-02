@@ -29,7 +29,7 @@ function render(body, { files = null } = {}) {
     : {};
   const file = buildEnscribePipeline({}).processSync(new VFile({ value: HEAD + body, data }));
   const html = String(file);
-  return { html, tables: tablesOf(html), messages: file.messages.map((m) => ({ reason: m.reason, line: m.line })) };
+  return { html, tables: tablesOf(html), messages: file.messages.map((m) => ({ reason: m.reason, line: m.line, ruleId: m.ruleId })) };
 }
 
 /** Each table in the body: its caption's HTML and words, header cells, body rows and flag rows. */
@@ -113,10 +113,10 @@ test('a caption written in the long form over two paragraphs is the caption', ()
   assert.deepEqual([r.tables[0].headers, r.tables[0].rows], [['A', 'B'], [['1', '2']]]);
 });
 
-test('caption= alone still gives the caption', () => {
+test('caption= alone still gives the caption, and the run says it is a retired spelling (reply 40-128)', () => {
   const r = render('<table csv #tab:a caption="From the attribute">\nA,B\n1,2\n</table>\n');
   assert.equal(r.tables[0].caption, 'Table 1. From the attribute');
-  assert.deepEqual(captionAndTableMessages(r), []);
+  assert.deepEqual(captionAndTableMessages(r).map((m) => [m.line, m.ruleId]), [[TABLE_LINE, 'retired-spelling']]);
 });
 
 // ── One caption ──────────────────────────────────────────────────────────────────────────────────────
@@ -133,7 +133,8 @@ test('with caption=, the <caption> in the body is not shown and is said, once; t
   const said = r.messages.filter((m) => m.reason === TWO_CAPTIONS);
   assert.equal(said.length, 1, `said once: ${JSON.stringify(r.messages.map((m) => m.reason))}`);
   assert.equal(said[0].line, TABLE_LINE);
-  assert.deepEqual(captionAndTableMessages(r).filter((m) => m.reason !== TWO_CAPTIONS), [], 'nothing else is said');
+  // caption= is a retired spelling (reply 40-128): the run says so too, once.
+  assert.deepEqual(captionAndTableMessages(r).filter((m) => m.reason !== TWO_CAPTIONS).map((m) => [m.line, m.ruleId]), [[TABLE_LINE, 'retired-spelling']], 'nothing else is said');
 });
 
 test('one caption, in a Markdown table too', () => {
@@ -187,7 +188,7 @@ test('a format word the host does not take: the caption is taken as caption= is,
 test('src=, caption= and a <caption> in its words, with other words after it: both are said (review 4)', () => {
   const r = render('<table #tab:a src=yields.csv caption="From the attribute">\n<caption | From the child>\nC,D\n9,9\n</table>\n', { files: { 'yields.csv': 'crop,yield\nWheat,3.1\n' } });
   assert.equal(r.messages.filter((m) => m.reason === TWO_CAPTIONS).length, 1);
-  saidTwice(r, 'Table: the table has a src= and words of its own: Enscribe shows the rows src= names, not the words. To give the table a caption, write `<caption | …>` first in its words, or `caption="…"`.');
+  saidTwice(r, 'Table: the table has a src= and text of its own: Enscribe shows the rows src= names, not the text. To give the table a caption, write `<caption | …>` first in its text.');
 });
 
 // Reply 12 to session 41: the first thing in the body is the caption when it is a whole <caption> tag, whatever follows
@@ -252,7 +253,7 @@ test('a table that loads a file takes the caption that opens its words, and says
 
 test('a src= with other words says that they are not shown, and how to write a caption', () => {
   const r = render('<table #tab:a src=yields.csv>\nx,y\n</table>\n', { files: { 'yields.csv': 'crop,yield\nWheat,3.1\n' } });
-  saidTwice(r, 'Table: the table has a src= and words of its own: Enscribe shows the rows src= names, not the words. To give the table a caption, write `<caption | …>` first in its words, or `caption="…"`.');
+  saidTwice(r, 'Table: the table has a src= and text of its own: Enscribe shows the rows src= names, not the text. To give the table a caption, write `<caption | …>` first in its text.');
 });
 
 test('a line of a file that begins with <caption is data, and nothing is said of it', () => {

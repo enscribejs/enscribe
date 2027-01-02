@@ -121,7 +121,7 @@ function readDataTable(node, { assets, assetsDir, projectDir, file, readCell }) 
   // Words of its own beside a src= (rows written in HTML, or data): src= gives the rows, and the read says the
   // words are not shown. A <caption> that opened them was taken out by the reading (its caption, or set aside).
   if (src && typeof node.content === 'string' && node.content.trim() !== '') {
-    say('Table: the table has a src= and words of its own: Enscribe shows the rows src= names, not the words. To give the table a caption, write `<caption | …>` first in its words, or `caption="…"`.', 'table:src-and-words');
+    say('Table: the table has a src= and text of its own: Enscribe shows the rows src= names, not the text. To give the table a caption, write `<caption | …>` first in its text.', 'table:src-and-words');
   }
   if (data.problem) { say(data.problem, data.kind); unread(); return; }
 

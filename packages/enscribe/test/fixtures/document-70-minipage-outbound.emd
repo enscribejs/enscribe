@@ -9,7 +9,7 @@ outward, while the box's own labels stay sealed inside.
 
 <fig #fig:doc src=doc.png | A document figure.>
 
-<minipage #mp:out +numbered caption="A box that references the document" |
+<minipage #mp:out +numbered | <caption | A box that references the document>
 This box references the document figure <xref @fig:doc> and the introduction
 <xref @sec:intro> — both resolve outward (read-through against the document
 registry). It also references its own private figure <xref @fig:local>, which

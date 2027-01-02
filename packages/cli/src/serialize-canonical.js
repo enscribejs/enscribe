@@ -64,7 +64,6 @@ import { citeArgsSource } from '@enscribejs/enscribe/interpreter/lib/cite-items'
 // a line of text, the set the parser is handed (sitsInALine, isPipeContent; #483).
 import { detectStrictMode, buildEnscribePipeline, liftToCanonicalMdast, readLinkTarget, INLINE_TAGNAMES, tagsShownBare, contentAttributesOf, leadingChildOf, wordsInField } from '@enscribejs/enscribe';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
-import { opensWithTag } from '@enscribejs/enscribe/core/tag';
 import { discover } from '@enscribejs/enscribe/core/walkers/discover';
 import { isOrderedList, isListKindWord } from '@enscribejs/enscribe/core/list-kind';
 // The Markdown half of writing text is the Markdown writer's own escape function (the engine
@@ -737,26 +736,28 @@ function partSource(part) {
   return noSourceForm(part);
 }
 /**
- * A part written back at the head of the body, not as an attribute: a child the body may open with, which an attribute
- * cannot hold, or one whose body goes on to open with another of its name (two `<caption>`s, the second a row of data):
- * written as an attribute, it would leave the second first, to be read as the child next time.
+ * A part written back at the head of the body, not as an attribute: the child the body may open with (an exhibit's
+ * `<caption>`), whose attribute is a retired spelling (`caption=`, reply 40-128), and which rule A reads back from the
+ * head of every exhibit's body (`leadingChildOf`). The one case kept as it was: where a child was set aside too (an
+ * attribute gave one and the body opened with another, "One of each"), the set-aside child keeps the head of the body,
+ * so that the next one is a row of data again, and the part goes back to its attribute, which still reads until 0.7.0.
  */
 function inBody(node, part) {
   if (node.partsInBody) return node.partsInBody.has(part);
   if (part?.tagname == null || leadingChildOf(node) !== part.tagname) return false;
   if (!fitsAnAttribute(part)) return true;
-  // Not where a child was set aside: it is written first, and keeps that place, so the next one is a row of data again.
-  return !(node.setAside?.length) && opensWithTag(node.content, part.tagname);
+  return !(node.setAside?.length);
 }
 /**
- * The child a body opens with, written back where the reading took it from (its long form), or ''. A child the reading
- * set aside, because an attribute gave one already (recursive-content-spec.md, "One of each"), opened the body too: it
- * is written back there, so that the document keeps what its author wrote, and reads back to the same page.
+ * The child a body opens with, written back where the reading took it from, as any tag is written (serializeTag: a
+ * caption of one line in its short form, `<caption | …>`), or ''. A child the reading set aside, because an attribute
+ * gave one already (recursive-content-spec.md, "One of each"), opened the body too: it is written back there, so that
+ * the document keeps what its author wrote, and reads back to the same page.
  */
 function bodyChildSource(node, inside) {
   // A child set aside is written as its author wrote it (`writtenAs`): the gate does not read a child no page shows.
   const children = [...(node.setAside ?? []), ...inside];
-  return children.map((child) => child.writtenAs ?? `<${child.tagname}>\n${serializeBlocks(child.content, PROSE)}\n</${child.tagname}>`).join('\n');
+  return children.map((child) => child.writtenAs ?? serializeTag(child, true)).join('\n');
 }
 
 const flag = (name, on) => ` ${flagSource(name, on)}`;

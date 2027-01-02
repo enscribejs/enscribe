@@ -2475,14 +2475,14 @@
                           "value": "Just-intonation interval ratios.",
                           "position": {
                             "start": {
-                              "line": 41,
-                              "column": 27,
-                              "offset": 1709
+                              "line": 42,
+                              "column": 12,
+                              "offset": 1712
                             },
                             "end": {
-                              "line": 41,
-                              "column": 59,
-                              "offset": 1741
+                              "line": 42,
+                              "column": 44,
+                              "offset": 1744
                             }
                           }
                         }
@@ -2714,28 +2714,28 @@
                       "value": "The fifth and the fourth are the two principal consonances:",
                       "position": {
                         "start": {
-                          "line": 49,
+                          "line": 50,
                           "column": 1,
-                          "offset": 1831
+                          "offset": 1833
                         },
                         "end": {
-                          "line": 49,
+                          "line": 50,
                           "column": 60,
-                          "offset": 1890
+                          "offset": 1892
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 49,
+                      "line": 50,
                       "column": 1,
-                      "offset": 1831
+                      "offset": 1833
                     },
                     "end": {
-                      "line": 49,
+                      "line": 50,
                       "column": 60,
-                      "offset": 1890
+                      "offset": 1892
                     }
                   }
                 },
@@ -3797,14 +3797,14 @@
                       "value": "Sethares ",
                       "position": {
                         "start": {
-                          "line": 56,
+                          "line": 57,
                           "column": 1,
-                          "offset": 1960
+                          "offset": 1962
                         },
                         "end": {
-                          "line": 56,
+                          "line": 57,
                           "column": 10,
-                          "offset": 1969
+                          "offset": 1971
                         }
                       }
                     },
@@ -3833,14 +3833,14 @@
                       "value": " ties consonance to timbre rather than to ratios\nalone.",
                       "position": {
                         "start": {
-                          "line": 56,
+                          "line": 57,
                           "column": 30,
-                          "offset": 1989
+                          "offset": 1991
                         },
                         "end": {
-                          "line": 57,
+                          "line": 58,
                           "column": 7,
-                          "offset": 2044
+                          "offset": 2046
                         }
                       }
                     },
@@ -3870,14 +3870,14 @@
                   ],
                   "position": {
                     "start": {
-                      "line": 56,
+                      "line": 57,
                       "column": 1,
-                      "offset": 1960
+                      "offset": 1962
                     },
                     "end": {
-                      "line": 57,
+                      "line": 58,
                       "column": 73,
-                      "offset": 2110
+                      "offset": 2112
                     }
                   }
                 },
@@ -3927,14 +3927,14 @@
                                   "value": "A consonance footnote, collected at the end of chapter 2.",
                                   "position": {
                                     "start": {
-                                      "line": 57,
+                                      "line": 58,
                                       "column": 15,
-                                      "offset": 2052
+                                      "offset": 2054
                                     },
                                     "end": {
-                                      "line": 57,
+                                      "line": 58,
                                       "column": 72,
-                                      "offset": 2109
+                                      "offset": 2111
                                     }
                                   }
                                 },
@@ -3962,14 +3962,14 @@
                               ],
                               "position": {
                                 "start": {
-                                  "line": 57,
+                                  "line": 58,
                                   "column": 15,
-                                  "offset": 2052
+                                  "offset": 2054
                                 },
                                 "end": {
-                                  "line": 57,
+                                  "line": 58,
                                   "column": 72,
-                                  "offset": 2109
+                                  "offset": 2111
                                 }
                               }
                             }
@@ -4023,14 +4023,14 @@
                               "value": "Visual and Aural Structure",
                               "position": {
                                 "start": {
-                                  "line": 59,
+                                  "line": 60,
                                   "column": 12,
-                                  "offset": 2123
+                                  "offset": 2125
                                 },
                                 "end": {
-                                  "line": 59,
+                                  "line": 60,
                                   "column": 38,
-                                  "offset": 2149
+                                  "offset": 2151
                                 }
                               }
                             }
@@ -4062,28 +4062,28 @@
                       "value": "Two external notations close the body. A flow of the analysis pipeline:",
                       "position": {
                         "start": {
-                          "line": 60,
+                          "line": 61,
                           "column": 1,
-                          "offset": 2151
+                          "offset": 2153
                         },
                         "end": {
-                          "line": 60,
+                          "line": 61,
                           "column": 72,
-                          "offset": 2222
+                          "offset": 2224
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 60,
+                      "line": 61,
                       "column": 1,
-                      "offset": 2151
+                      "offset": 2153
                     },
                     "end": {
-                      "line": 60,
+                      "line": 61,
                       "column": 72,
-                      "offset": 2222
+                      "offset": 2224
                     }
                   }
                 },
@@ -4134,14 +4134,14 @@
                           "value": "From pitch to perceived interval.",
                           "position": {
                             "start": {
-                              "line": 62,
-                              "column": 31,
-                              "offset": 2254
+                              "line": 64,
+                              "column": 12,
+                              "offset": 2259
                             },
                             "end": {
-                              "line": 62,
-                              "column": 64,
-                              "offset": 2287
+                              "line": 64,
+                              "column": 45,
+                              "offset": 2292
                             }
                           }
                         }
@@ -4159,28 +4159,28 @@
                       "value": "And a short tune in ABC notation:",
                       "position": {
                         "start": {
-                          "line": 69,
+                          "line": 71,
                           "column": 1,
-                          "offset": 2397
+                          "offset": 2401
                         },
                         "end": {
-                          "line": 69,
+                          "line": 71,
                           "column": 34,
-                          "offset": 2430
+                          "offset": 2434
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 69,
+                      "line": 71,
                       "column": 1,
-                      "offset": 2397
+                      "offset": 2401
                     },
                     "end": {
-                      "line": 69,
+                      "line": 71,
                       "column": 34,
-                      "offset": 2430
+                      "offset": 2434
                     }
                   }
                 },
@@ -4231,14 +4231,14 @@
                           "value": "Twinkle, Twinkle, Little Star.",
                           "position": {
                             "start": {
-                              "line": 71,
-                              "column": 25,
-                              "offset": 2456
+                              "line": 74,
+                              "column": 12,
+                              "offset": 2463
                             },
                             "end": {
-                              "line": 71,
-                              "column": 55,
-                              "offset": 2486
+                              "line": 74,
+                              "column": 42,
+                              "offset": 2493
                             }
                           }
                         }
@@ -4256,14 +4256,14 @@
                       "value": "Cross-references ",
                       "position": {
                         "start": {
-                          "line": 80,
+                          "line": 83,
                           "column": 1,
-                          "offset": 2573
+                          "offset": 2579
                         },
                         "end": {
-                          "line": 80,
+                          "line": 83,
                           "column": 18,
-                          "offset": 2590
+                          "offset": 2596
                         }
                       }
                     },
@@ -4288,14 +4288,14 @@
                       "value": " and ",
                       "position": {
                         "start": {
-                          "line": 80,
+                          "line": 83,
                           "column": 36,
-                          "offset": 2608
+                          "offset": 2614
                         },
                         "end": {
-                          "line": 80,
+                          "line": 83,
                           "column": 41,
-                          "offset": 2613
+                          "offset": 2619
                         }
                       }
                     },
@@ -4320,14 +4320,14 @@
                       "value": " resolve to the two\nfigures in this chapter.",
                       "position": {
                         "start": {
-                          "line": 80,
+                          "line": 83,
                           "column": 57,
-                          "offset": 2629
+                          "offset": 2635
                         },
                         "end": {
-                          "line": 81,
+                          "line": 84,
                           "column": 25,
-                          "offset": 2673
+                          "offset": 2679
                         }
                       }
                     },
@@ -4357,14 +4357,14 @@
                   ],
                   "position": {
                     "start": {
-                      "line": 80,
+                      "line": 83,
                       "column": 1,
-                      "offset": 2573
+                      "offset": 2579
                     },
                     "end": {
-                      "line": 81,
+                      "line": 84,
                       "column": 90,
-                      "offset": 2738
+                      "offset": 2744
                     }
                   }
                 },
@@ -4414,14 +4414,14 @@
                                   "value": "A structure footnote, collected at the end of chapter 3.",
                                   "position": {
                                     "start": {
-                                      "line": 81,
+                                      "line": 84,
                                       "column": 33,
-                                      "offset": 2681
+                                      "offset": 2687
                                     },
                                     "end": {
-                                      "line": 81,
+                                      "line": 84,
                                       "column": 89,
-                                      "offset": 2737
+                                      "offset": 2743
                                     }
                                   }
                                 },
@@ -4449,14 +4449,14 @@
                               ],
                               "position": {
                                 "start": {
-                                  "line": 81,
+                                  "line": 84,
                                   "column": 33,
-                                  "offset": 2681
+                                  "offset": 2687
                                 },
                                 "end": {
-                                  "line": 81,
+                                  "line": 84,
                                   "column": 89,
-                                  "offset": 2737
+                                  "offset": 2743
                                 }
                               }
                             }
@@ -4517,14 +4517,14 @@
                               "value": "Notation and Sources",
                               "position": {
                                 "start": {
-                                  "line": 83,
+                                  "line": 86,
                                   "column": 13,
-                                  "offset": 2752
+                                  "offset": 2758
                                 },
                                 "end": {
-                                  "line": 83,
+                                  "line": 86,
                                   "column": 33,
-                                  "offset": 2772
+                                  "offset": 2778
                                 }
                               }
                             }
@@ -4556,14 +4556,14 @@
                       "value": "This appendix lives in book-back. The interval names follow the usual Western\nconvention; the frequency model is the equal-tempered one of ",
                       "position": {
                         "start": {
-                          "line": 84,
+                          "line": 87,
                           "column": 1,
-                          "offset": 2774
+                          "offset": 2780
                         },
                         "end": {
-                          "line": 85,
+                          "line": 88,
                           "column": 62,
-                          "offset": 2913
+                          "offset": 2919
                         }
                       }
                     },
@@ -4588,14 +4588,14 @@
                       "value": ".",
                       "position": {
                         "start": {
-                          "line": 85,
+                          "line": 88,
                           "column": 79,
-                          "offset": 2930
+                          "offset": 2936
                         },
                         "end": {
-                          "line": 85,
+                          "line": 88,
                           "column": 80,
-                          "offset": 2931
+                          "offset": 2937
                         }
                       }
                     },
@@ -4625,14 +4625,14 @@
                   ],
                   "position": {
                     "start": {
-                      "line": 84,
+                      "line": 87,
                       "column": 1,
-                      "offset": 2774
+                      "offset": 2780
                     },
                     "end": {
-                      "line": 85,
+                      "line": 88,
                       "column": 158,
-                      "offset": 3009
+                      "offset": 3015
                     }
                   }
                 },
@@ -4682,14 +4682,14 @@
                                   "value": "An appendix footnote, collected at the end of the appendix book-part.",
                                   "position": {
                                     "start": {
-                                      "line": 85,
+                                      "line": 88,
                                       "column": 88,
-                                      "offset": 2939
+                                      "offset": 2945
                                     },
                                     "end": {
-                                      "line": 85,
+                                      "line": 88,
                                       "column": 157,
-                                      "offset": 3008
+                                      "offset": 3014
                                     }
                                   }
                                 },
@@ -4717,14 +4717,14 @@
                               ],
                               "position": {
                                 "start": {
-                                  "line": 85,
+                                  "line": 88,
                                   "column": 88,
-                                  "offset": 2939
+                                  "offset": 2945
                                 },
                                 "end": {
-                                  "line": 85,
+                                  "line": 88,
                                   "column": 157,
-                                  "offset": 3008
+                                  "offset": 3014
                                 }
                               }
                             }
@@ -4768,14 +4768,14 @@
                               "value": "References",
                               "position": {
                                 "start": {
-                                  "line": 87,
+                                  "line": 90,
                                   "column": 42,
-                                  "offset": 3052
+                                  "offset": 3058
                                 },
                                 "end": {
-                                  "line": 87,
+                                  "line": 90,
                                   "column": 52,
-                                  "offset": 3062
+                                  "offset": 3068
                                 }
                               }
                             }
@@ -4936,9 +4936,9 @@
       "offset": 0
     },
     "end": {
-      "line": 112,
+      "line": 115,
       "column": 1,
-      "offset": 3586
+      "offset": 3592
     }
   }
 }

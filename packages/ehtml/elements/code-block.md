@@ -21,7 +21,7 @@ html_output:
     code: one node in three spellings"; #480). The element field is used only
     as a dispatch key for the interpreter. A code block has no caption and no
     title (#820: a listing with a caption is a figure that holds its code,
-    `<fig caption="…" | <code-block …>>`): a `caption=` or `title=` written on
+    `<fig | <caption | …> <code-block …>>`): a `caption=` or `title=` written on
     one is not shown, and the run says so, and how to write one (#857).
 enscribe_attributes:
   positional:

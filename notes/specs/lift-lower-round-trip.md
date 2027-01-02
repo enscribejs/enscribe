@@ -30,11 +30,16 @@ The AST is the single source of truth. The registers are surface syntaxes over i
 A caption, a title and a name are content in the tree, whichever spelling the author used
 (`recursive-content-spec.md`, "Attributes that are content"). `lift` writes one that stands in a
 body that is content as the child of its name (`<caption | …>`, `<title | …>`, `<name | …>`), its
-markup as written; one carried beside a body kept as written (a table's data, a drawing, a
-diagram, a minipage), as the attribute, its content written as text and quoted, so that it reads
-back through both readings (`escape-rules-spec.md`, "Escapes in attributes"). An attribute holds
-one paragraph: the caption of several paragraphs that a table written in HTML takes from the head
-of its body is written back there, as the `<caption>` it was. `lower` makes the same choice.
+markup as written. One carried beside a body kept as written (a table's data, a drawing, a
+diagram, a minipage) is written where the reading takes it from: a caption first in the body, as
+the `<caption>` it is, written as any tag is (`<caption | …>` where it is one line), with the rest
+of the body after it as it was read, since its attribute, `caption=`, is a retired spelling (reply
+40-128), and an
+exhibit's body is read as opening with its caption in every form (`recursive-content-spec.md`, "A
+child that opens the text"); a title as its attribute, its content written as text and quoted, so
+that it reads back through both readings (`escape-rules-spec.md`, "Escapes in attributes"). The one
+case kept as it was: where the reading set a second caption aside ("One of each"), the set-aside one
+keeps the head of the body, and the caption goes back to `caption=`. `lower` makes the same choice.
 Law 4 holds for both: the attribute and the child are one thing in the tree.
 
 An author's own words are its name, and so are an editor's: the gate puts them into a `<name>`

@@ -10,7 +10,7 @@ counter; each statement is numbered when it has a label (#836), and only the las
 <theorem | For every prime $p$ there are infinitely many primes congruent to $1 \pmod p$.>
 
 <!-- cell: theorem/kwarg:name -->
-<theorem name="Pythagoras" | In a right triangle, $a^2 + b^2 = c^2$.>
+<theorem | <name | Pythagoras> In a right triangle, $a^2 + b^2 = c^2$.>
 
 <!-- cell: lemma/form:pipe -->
 <lemma | Every bounded monotone sequence of reals converges.>
@@ -36,7 +36,7 @@ The claim follows directly from the definitions given above.
 </proof>
 
 <!-- cell: theorem/id -->
-<theorem #thm:euclid name="Euclid" | There are infinitely many primes.>
+<theorem #thm:euclid | <name | Euclid> There are infinitely many primes.>
 
 <!-- cell: lemma/id -->
 <lemma #lem:bounded | A convergent sequence is bounded.>

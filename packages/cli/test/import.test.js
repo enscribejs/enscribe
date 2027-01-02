@@ -348,7 +348,8 @@ Inline <$ E = mc^2 $> and a display:
     assert.equal(tab.id, 'tab:T1', 'table id prefixed tab:');
     assert.deepEqual(tab.positional, ['csv'], 'table positional csv');
     assert.ok(tab.isOpaqueContent && tab.contentHandler === 'table', 'table is opaque/table-handler');
-    assert.equal(tab.content, 'A,"B, comma"\n1,2\n3,4', 'CSV: header first, comma cell quoted');
+    // The rows stand on lines of their own, as the reader gives rows read from a file (a line ending before and after).
+    assert.equal(tab.content, '\nA,"B, comma"\n1,2\n3,4\n', 'CSV: header first, comma cell quoted');
     assert.equal(contentWords(tab, 'caption'), 'Summary data', 'table caption, carried beside its rows');
 
     // cross-references: prefixed targets matching the element ids
@@ -455,7 +456,8 @@ A reference to <xref @fig:demo> and <xref @tab:demo>, plus a footnote<note | inl
 
     const tree = importJats(jats);
     assert.equal(tagged(tree, 'fig')[0].kwargs.src, 'pic.png', 'RT: figure src survives');
-    assert.equal(tagged(tree, 'table')[0].content, 'x,y\n1,2', 'RT: table CSV survives');
+    // The rows stand on lines of their own, as the reader gives rows read from a file (a line ending before and after).
+    assert.equal(tagged(tree, 'table')[0].content, '\nx,y\n1,2\n', 'RT: table CSV survives');
     assert.deepEqual(tagged(tree, 'xref').map((r) => r.atRefs[0]).sort(), ['fig:demo', 'tab:demo'], 'RT: cross-references survive (ids consistent)');
     assert.equal(tagged(tree, 'note').length, 1, 'RT: footnote survives as a note');
     const body = proc.stringify(proc.runSync(tree)).replace(/<style[\s\S]*?<\/style>/g, '');

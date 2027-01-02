@@ -916,14 +916,14 @@
                           "value": "The same rows, tagged",
                           "position": {
                             "start": {
-                              "line": 23,
-                              "column": 32,
-                              "offset": 1079
+                              "line": 24,
+                              "column": 12,
+                              "offset": 1082
                             },
                             "end": {
-                              "line": 23,
-                              "column": 53,
-                              "offset": 1100
+                              "line": 24,
+                              "column": 33,
+                              "offset": 1103
                             }
                           }
                         }
@@ -1001,14 +1001,14 @@
                                       "value": "stressed",
                                       "position": {
                                         "start": {
-                                          "line": 26,
+                                          "line": 27,
                                           "column": 26,
-                                          "offset": 1258
+                                          "offset": 1260
                                         },
                                         "end": {
-                                          "line": 26,
+                                          "line": 27,
                                           "column": 34,
-                                          "offset": 1266
+                                          "offset": 1268
                                         }
                                       }
                                     }
@@ -1019,14 +1019,14 @@
                                   "value": " and ",
                                   "position": {
                                     "start": {
-                                      "line": 26,
+                                      "line": 27,
                                       "column": 35,
-                                      "offset": 1267
+                                      "offset": 1269
                                     },
                                     "end": {
-                                      "line": 26,
+                                      "line": 27,
                                       "column": 40,
-                                      "offset": 1272
+                                      "offset": 1274
                                     }
                                   }
                                 },
@@ -1040,14 +1040,14 @@
                                       "value": "strong",
                                       "position": {
                                         "start": {
-                                          "line": 26,
+                                          "line": 27,
                                           "column": 42,
-                                          "offset": 1274
+                                          "offset": 1276
                                         },
                                         "end": {
-                                          "line": 26,
+                                          "line": 27,
                                           "column": 48,
-                                          "offset": 1280
+                                          "offset": 1282
                                         }
                                       }
                                     }
@@ -1413,14 +1413,14 @@
                                   "value": "see ",
                                   "position": {
                                     "start": {
-                                      "line": 29,
+                                      "line": 30,
                                       "column": 25,
-                                      "offset": 1452
+                                      "offset": 1454
                                     },
                                     "end": {
-                                      "line": 29,
+                                      "line": 30,
                                       "column": 29,
-                                      "offset": 1456
+                                      "offset": 1458
                                     }
                                   }
                                 },
@@ -1475,14 +1475,14 @@
                                       "value": "bold",
                                       "position": {
                                         "start": {
-                                          "line": 30,
+                                          "line": 31,
                                           "column": 28,
-                                          "offset": 1521
+                                          "offset": 1523
                                         },
                                         "end": {
-                                          "line": 30,
+                                          "line": 31,
                                           "column": 32,
-                                          "offset": 1525
+                                          "offset": 1527
                                         }
                                       }
                                     }
@@ -1523,14 +1523,14 @@
                                       "value": "italic",
                                       "position": {
                                         "start": {
-                                          "line": 31,
+                                          "line": 32,
                                           "column": 31,
-                                          "offset": 1589
+                                          "offset": 1591
                                         },
                                         "end": {
-                                          "line": 31,
+                                          "line": 32,
                                           "column": 37,
-                                          "offset": 1595
+                                          "offset": 1597
                                         }
                                       }
                                     }
@@ -1595,14 +1595,14 @@
                                   "value": "text",
                                   "position": {
                                     "start": {
-                                      "line": 33,
+                                      "line": 34,
                                       "column": 25,
-                                      "offset": 1713
+                                      "offset": 1715
                                     },
                                     "end": {
-                                      "line": 33,
+                                      "line": 34,
                                       "column": 29,
-                                      "offset": 1717
+                                      "offset": 1719
                                     }
                                   }
                                 },
@@ -1661,14 +1661,14 @@
                           "value": "The parse flags change nothing",
                           "position": {
                             "start": {
-                              "line": 36,
+                              "line": 37,
                               "column": 12,
-                              "offset": 1775
+                              "offset": 1777
                             },
                             "end": {
-                              "line": 36,
+                              "line": 37,
                               "column": 42,
-                              "offset": 1805
+                              "offset": 1807
                             }
                           }
                         }
@@ -1698,28 +1698,28 @@
                       "value": "A Markdown table always reads its cells. The flags that opt a data table in or out are accepted\non the tag and have no effect:",
                       "position": {
                         "start": {
-                          "line": 38,
+                          "line": 39,
                           "column": 1,
-                          "offset": 1808
+                          "offset": 1810
                         },
                         "end": {
-                          "line": 39,
+                          "line": 40,
                           "column": 31,
-                          "offset": 1934
+                          "offset": 1936
                         }
                       }
                     }
                   ],
                   "position": {
                     "start": {
-                      "line": 38,
+                      "line": 39,
                       "column": 1,
-                      "offset": 1808
+                      "offset": 1810
                     },
                     "end": {
-                      "line": 39,
+                      "line": 40,
                       "column": 31,
-                      "offset": 1934
+                      "offset": 1936
                     }
                   }
                 },
@@ -1738,14 +1738,14 @@
                           "value": "With -parse-text",
                           "position": {
                             "start": {
-                              "line": 41,
-                              "column": 32,
-                              "offset": 1967
+                              "line": 43,
+                              "column": 12,
+                              "offset": 1972
                             },
                             "end": {
-                              "line": 41,
-                              "column": 48,
-                              "offset": 1983
+                              "line": 43,
+                              "column": 28,
+                              "offset": 1988
                             }
                           }
                         }
@@ -1823,14 +1823,14 @@
                                       "value": "italic",
                                       "position": {
                                         "start": {
-                                          "line": 44,
+                                          "line": 46,
                                           "column": 18,
-                                          "offset": 2057
+                                          "offset": 2061
                                         },
                                         "end": {
-                                          "line": 44,
+                                          "line": 46,
                                           "column": 24,
-                                          "offset": 2063
+                                          "offset": 2067
                                         }
                                       }
                                     }
@@ -1859,14 +1859,14 @@
                           "value": "With +parse-text",
                           "position": {
                             "start": {
-                              "line": 47,
-                              "column": 32,
-                              "offset": 2108
+                              "line": 50,
+                              "column": 12,
+                              "offset": 2115
                             },
                             "end": {
-                              "line": 47,
-                              "column": 48,
-                              "offset": 2124
+                              "line": 50,
+                              "column": 28,
+                              "offset": 2131
                             }
                           }
                         }
@@ -1944,14 +1944,14 @@
                                       "value": "italic",
                                       "position": {
                                         "start": {
-                                          "line": 50,
+                                          "line": 53,
                                           "column": 18,
-                                          "offset": 2198
+                                          "offset": 2204
                                         },
                                         "end": {
-                                          "line": 50,
+                                          "line": 53,
                                           "column": 24,
-                                          "offset": 2204
+                                          "offset": 2210
                                         }
                                       }
                                     }
@@ -2103,14 +2103,14 @@
                               "value": "A footnote in a cell.",
                               "position": {
                                 "start": {
-                                  "line": 33,
+                                  "line": 34,
                                   "column": 35,
-                                  "offset": 1723
+                                  "offset": 1725
                                 },
                                 "end": {
-                                  "line": 33,
+                                  "line": 34,
                                   "column": 56,
-                                  "offset": 1744
+                                  "offset": 1746
                                 }
                               }
                             },
@@ -2138,14 +2138,14 @@
                           ],
                           "position": {
                             "start": {
-                              "line": 33,
+                              "line": 34,
                               "column": 35,
-                              "offset": 1723
+                              "offset": 1725
                             },
                             "end": {
-                              "line": 33,
+                              "line": 34,
                               "column": 56,
-                              "offset": 1744
+                              "offset": 1746
                             }
                           }
                         }
@@ -2167,9 +2167,9 @@
       "offset": 0
     },
     "end": {
-      "line": 52,
+      "line": 55,
       "column": 1,
-      "offset": 2217
+      "offset": 2223
     }
   }
 }

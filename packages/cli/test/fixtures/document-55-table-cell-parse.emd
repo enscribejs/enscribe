@@ -10,9 +10,10 @@ columns stay literal. Long form is used (the cell content carries `>`, which
 would end pipe content early). The notes column links, emphasises, cross-refs the
 figure below, and cites — all parsed; `sample` and `value` stay literal.
 
-<fig #fig:plot src="plot.png" caption="A reference plot, cross-referenced from a table cell." />
+<fig #fig:plot src="plot.png" | <caption | A reference plot, cross-referenced from a table cell.>>
 
-<table #tab:results csv parse-columns="notes" caption="Results — only the notes column parses.">
+<table #tab:results csv parse-columns="notes">
+<caption | Results — only the notes column parses.>
 sample,value,notes
 A,3.14,see *the docs* at <a https://example.org | the site>
 B,2.72,compare with <xref @fig:plot> and <cite @smith2020>
@@ -23,7 +24,8 @@ C,1.41,uses `inline code` and inline math $x^2$
 
 With `+parse-text`, every cell parses — the all-cells opt-in.
 
-<table csv +parse-text caption="Every cell parsed.">
+<table csv +parse-text>
+<caption | Every cell parsed.>
 label,detail
 *emphasised label*,a link to <a https://example.org | the site>
 </table>
@@ -34,7 +36,8 @@ label,detail
 parsing on. Here it is literal (no global default set), demonstrating the
 attribute is accepted and leaves cells untouched.
 
-<table csv -parse-text caption="Explicitly literal.">
+<table csv -parse-text>
+<caption | Explicitly literal.>
 token,note
 x,this *stays* literal and <a https://example.org | this> is not a link
 </table>

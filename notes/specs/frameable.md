@@ -82,27 +82,29 @@ Every exhibit carries the identical attribute set:
 
 A caption may contain rich content — a citation, math, emphasis — so it
 is **content, not an attribute value** (per `DESIGN.md`'s "content gets
-parsed; arguments don't" direction). The authoring surface offers two
-equivalent forms that produce identical output:
+parsed; arguments don't" direction). An author writes it as a child tag:
+`<caption | adapted from <cite Mantzalas2022>>`.
 
-- the explicit child tag: `<caption | adapted from <cite Mantzalas2022>>`
-- the compact kwarg: `caption="…"`, which is **read as content** where every
-  attribute that is content is read (`recursive-content-spec.md`, "Attributes
-  that are content"): `caption="Cost in $\alpha$ units"` sets α, as
-  `<caption | Cost in $\alpha$ units>` does, on every member (#515).
+The setting `caption="…"`, the way earlier versions wrote a caption, is a
+retired spelling on every exhibit (reply 40-128; the field `retired_spellings`
+of each entry). Until Enscribe 0.7.0 it is still **read as content**, where
+every attribute that is content is read (`recursive-content-spec.md`,
+"Attributes that are content"): `caption="Cost in $\alpha$ units"` sets α, as
+`<caption | Cost in $\alpha$ units>` does (#515). The run says, once, to
+write the `<caption>` tag. An aside is no exhibit and keeps `caption=` (reply
+40-133). A member whose body is kept as written takes the setting the same
+way, carried beside its body.
 
-Both forms are accepted permanently; neither is deprecated. `title`
-follows the same two-form pattern. A member whose body is kept as written
-takes them from the attribute, read the same way and carried beside its body.
-The theorem family's name follows the same rule outside this class (`name=` and
-`<name>`; `packages/ehtml/elements/theorem.md`).
+`title` keeps both forms, `title="…"` and `<title>`. The theorem family's
+name is retired the same way as the caption (`name=`, now `<name>`;
+`packages/ehtml/elements/theorem.md`).
 
 ### What a frameable holds beside its caption
 
 Whatever an exhibit holds beside its caption and its title is its
 **body**, and the body stands **before the caption**, the same for every
-member and whichever form gave the caption: `<frame caption="C" | Words.>`,
-`<aside caption="C" | Words.>` and `<fig caption="C" | Words.>` each show
+member and whichever form gave the caption: `<frame | <caption | C> Words.>`,
+`<aside caption="C" | Words.>` and `<fig | <caption | C> Words.>` each show
 `Words.` and then the caption, and a figure's picture (`src=`) comes first
 (#653). One layout places them for every member (`renderFrameable`,
 `interpreter/lib/frameable.js`); no member drops what it holds.
@@ -112,11 +114,12 @@ child, no `caption=`), what the figure holds *is* its caption: the
 figure-as-pipe-caption form. `<fig src=e.png | Words.>` is a picture
 captioned `Words.`, and `<fig | <table …>…</table> A line.>` has a caption
 holding the table and the line. To make a table a figure's body and a line
-its caption, give the caption apart: `<fig caption="A line." | <table …>…</table>>`.
+its caption, give the caption apart: `<fig | <caption | A line.> <table …>…</table>>`.
 
-A member whose body is **kept as written** takes its caption from `caption=`
-or from a `<caption>` written first in its body, a whole tag, whatever
-follows it on its line, read as content: a table
+A member whose body is **kept as written** takes its caption from a
+`<caption>` written first in its body, a whole tag, whatever follows it on its
+line, read as content (or from `caption=`, its retired spelling, until Enscribe
+0.7.0): a table
 (its rows, written in HTML, as data or in Markdown), a drawing (`<svg>`, its
 SVG), a diagram (`<diagram>`, `<mermaid>`, `<abc>`, its source) and a minipage
 (its own small document). A table took it first (#515, and its data and
@@ -125,8 +128,13 @@ Markdown on 2026-12-22); the others take it the same way, by the same step
 under different exhibits?"). These members are not listed again here: they
 are the exhibits whose body the parser keeps as written
 (`core/frameable-elements.js`, and the content handlers of
-`core/dsl-registry.js`). A member whose body is content (`<fig>`, `<frame>`,
-`<aside>`) holds a `<caption>` child as it holds its other children.
+`core/dsl-registry.js`). A member whose body is content, a figure or a frame,
+takes a `<caption>` that opens its text the same way, in the short form too
+(rule A, reply 40-132; `recursive-content-spec.md`, "A child that opens the
+text"): `<fig src=cup.png | <caption | A cup.> Taken at noon.>` is the
+picture, the body "Taken at noon." and the caption "A cup.". An aside is no
+exhibit (Ariel, 1 January, 13:05; reply 40-133): it holds a `<caption>` child
+as it holds its other children.
 
 The reading takes the caption out of the body (`recursive-content-spec.md`,
 "A body kept as written"). What is left is the body: the rows, the SVG, the

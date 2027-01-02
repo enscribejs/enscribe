@@ -178,18 +178,20 @@ scaffolding — the element, the header row, the cells — for you. The source b
 produced <xref @tab:layers>:
 
 <``` enscribe |
-<table #tab:layers csv caption="...">
+<table #tab:layers csv>
+<caption | ...>
 Form,Keystrokes,Carries an id,Round-trips from eHTML
 Canonical,most,yes,yes
 ...
 </table>
 ```>
 
-The first line is the header; each line after it is a row. The <`caption`>
-stands above the table, and the id, <`#tab:layers`>, gives the table its number,
+The line after the caption is the header; each line after it is a row. The
+<`<caption>`>, written first inside the table, stands above the table, and the id, <`#tab:layers`>, gives the table its number,
 which Enscribe adds for you. Rendered, it is:
 
-<table #tab:layers csv caption="The three authoring forms compared. All three compile to identical eHTML, so the choice between them is ergonomic, not semantic.">
+<table #tab:layers csv>
+<caption | The three authoring forms compared. All three compile to identical eHTML, so the choice between them is ergonomic, not semantic.>
 Form,Keystrokes,Carries an id,Round-trips from eHTML
 Canonical,most,yes,yes
 Sigil,fewest,yes,yes
@@ -260,7 +262,7 @@ gives formal statements their own styled blocks, numbered, as figures are, when
 they carry an id. A <`<definition>`> is the plainest member, and this guide has
 been leaning on one term that earns it:
 
-<definition #def:layer1 name=eHTML | <i | eHTML> is the canonical, semantic-HTML
+<definition #def:layer1 | <name | eHTML> <i | eHTML> is the canonical, semantic-HTML
 form an Enscribe document compiles to: custom elements such as <`<section>`>,
 <`<fig>`>, and <`<cite>`> that record what each piece of content <i | is>, not
 merely how it looks. It is the archival source of truth — the form the shorthand

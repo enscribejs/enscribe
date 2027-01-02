@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { VFile } from 'vfile';
-import { buildEnscribePipeline, liftToCanonicalMdast, extractDocumentTitle, plainWords } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, liftToCanonicalMdast, extractDocumentTitle, plainWords, leadingChildOf } from '@enscribejs/enscribe';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { serializeCanonical } from '../src/serialize-canonical.js';
@@ -207,9 +207,13 @@ export function run_tests() {
         assert.ok(mine && /inline-formula/.test(mine), `the JATS holds the mathematics: ${mine}`);
         assert.strictEqual(mine, fig);
       });
-      check('lift', `${label}, its body kept as written, lifts as an attribute that reads back the same`, () => {
+      // The child the body may open with (an exhibit's caption; leadingChildOf) is written there, since its attribute is a
+      // retired spelling (reply 40-128); any other is written as its attribute.
+      const opens = leadingChildOf({ type: 'enscribeTag', tagname: a.tag }) === a.child;
+      check('lift', `${label}, its body kept as written, lifts as ${opens ? `the <${a.child}> that opens the body` : 'an attribute'} that reads back the same`, () => {
         const written = lift(forms.attribute);
-        assert.ok(new RegExp(`${a.attr}="[^"]*<\\$`).test(written), `the attribute holds the mathematics as written text: ${written}`);
+        if (opens) assert.ok(new RegExp(`<${a.child} \\| [^\\n]*<\\$`).test(written) && !written.includes(`${a.attr}=`), `the child holds the mathematics as written text: ${written}`);
+        else assert.ok(new RegExp(`${a.attr}="[^"]*<\\$`).test(written), `the attribute holds the mathematics as written text: ${written}`);
         assert.strictEqual(render(written).html, render(forms.attribute).html, 'what lift writes renders the same');
       });
     }
@@ -246,7 +250,8 @@ export function run_tests() {
     const source = `Line one.\n\nLine three.\n\n${tableWith('a <bogus-tag | x> b')}`;
     const { html, messages } = render(source);
     assert.match(inner(html, ['caption']) ?? '', /bogus-tag/, 'the mark shows in the caption');
-    const said = messages.find((m) => /bogus-tag/.test(String(m.reason ?? m.message)));
+    // The run also says that caption= is a retired spelling (reply 40-128), in words that quote it: not that message.
+    const said = messages.find((m) => /bogus-tag/.test(String(m.reason ?? m.message)) && m.ruleId !== 'retired-spelling');
     assert.ok(said, `the run says it: ${messages.map((m) => m.reason).join(' | ')}`);
     const before = source.slice(0, source.indexOf('<bogus-tag')).split('\n');
     assert.deepStrictEqual([said.line, said.column], [before.length, before.at(-1).length + 1], 'at the line and column where the file has the tag');
@@ -379,7 +384,8 @@ export function run_tests() {
   check('jats', 'JATS import: a table\'s caption and a statement\'s title keep their mathematics', () => {
     const xml = (body) => `<?xml version="1.0"?>\n<article xmlns:mml="http://www.w3.org/1998/Math/MathML"><front><article-meta><title-group><article-title>T</article-title></title-group></article-meta></front><body>${body}</body></article>\n`;
     const { emd } = imported({ 'a.xml': xml('<table-wrap id="t1"><caption><p>Cost in <inline-formula><tex-math>\\alpha</tex-math></inline-formula> <italic>units</italic></p></caption><table><tr><td>1</td></tr></table></table-wrap><statement content-type="theorem" id="thm1"><title>Bound on <inline-formula><tex-math>x</tex-math></inline-formula></title><p>Body.</p></statement>') }, 'a.xml');
-    assert.match(emd, /caption="Cost in <\$\\alpha\$> <i \| units>"/, emd);
+    // A caption is written first in the table's body (caption= is retired, reply 40-128), the rows on the lines after it.
+    assert.match(emd, /<caption \| Cost in <\$\\alpha\$> <i \| units>>\n1\n<\/table>/, emd);
     assert.match(emd, /<name \| Bound on <\$x\$>>/, emd);
   });
 
@@ -395,7 +401,7 @@ export function run_tests() {
   check('import', 'Quarto: a table\'s tbl-cap and a theorem\'s name keep their mathematics, and nothing is said', () => {
     const { code, emd, said } = imported({ 'a.qmd': qmd('| A |', '|---|', '| 1 |', '', ': Cost in $\\alpha$ *units* {#tbl-cost}', '', '::: {#thm-bound name="Bound on $x$"}', 'Body.', ':::') }, 'a.qmd');
     assert.strictEqual(code, 0, said);
-    assert.match(emd, /caption="Cost in <\$\\alpha\$> <i \| units>"/, emd);
+    assert.match(emd, /<caption \| Cost in <\$\\alpha\$> <i \| units>>\n/, emd);
     assert.match(emd, /<name \| Bound on <\$x\$>>|name="Bound on <\$x\$>"/, emd);
     assert.doesNotMatch(said, /keeps only its words|markup in a table's caption is not kept/, said);
   }, { pandoc: true });
@@ -405,7 +411,7 @@ export function run_tests() {
       '\\begin{theorem}[Bound on $x$]', 'Body.', '\\end{theorem}', '\\end{document}', ''].join('\n');
     const { code, emd, said } = imported({ 'a.tex': tex }, 'a.tex');
     assert.strictEqual(code, 0, said);
-    assert.match(emd, /caption="Cost in <\$\\alpha\$> <i \| units>"/, emd);
+    assert.match(emd, /<caption \| Cost in <\$\\alpha\$> <i \| units>>\n/, emd);
     assert.match(emd, /<name \| Bound on <\$x\$>>/, emd);
     assert.doesNotMatch(said, /keeps only its words|markup in a table's caption is not kept/, said);
   }, { pandoc: true });

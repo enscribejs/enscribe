@@ -44,7 +44,7 @@ A robust positive correlation holds across all parks (see <xref @eq:turnover>).
 <figure #fig:elephant src="elephant.jpg" | An adult African elephant in Tanzania.>
 
 <!-- cell: table/kwarg:caption -->
-<table #tab:density csv caption="Elephant density and woody-cover turnover, by region." |
+<table #tab:density csv | <caption | Elephant density and woody-cover turnover, by region.>
 Region, Density, Turnover
 Serengeti, 2.1, 0.34
 Kruger, 1.8, 0.29

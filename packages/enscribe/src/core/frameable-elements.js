@@ -4,9 +4,10 @@
 // `<aside>`, `<minipage>`) are body-content tags that may carry a title and a caption. Their `caption=` and `title=`
 // are content, read as the children of their names where the content of tags is read (parser/recursive-content.js,
 // "Attributes that are content"; the vocabulary says which attributes are, #515): this module says only which elements
-// are members. A member whose body the parser keeps as written takes a <caption> that opens its body as its caption
-// (leadingChildOf, plugins/normalize-to-canonical.js; #676), the gate's frameable step flags a second caption, and a
-// heading in a member's box has no address (heading-addresses.js).
+// are members. An exhibit takes a <caption> that opens its text as its caption, whatever its body, in the short form
+// as in the long form (leadingChildOf, plugins/normalize-to-canonical.js, which asks the vocabulary's family `exhibit`,
+// not this list: an aside is a member here and no exhibit there; #676, rule A of reply 40-132), the gate's frameable
+// step flags a second caption, and a heading in a member's box has no address (heading-addresses.js).
 
 /** The members of the frameable class, by tagname (a shorthand the gate rewrites, `<csv>` or `<mermaid>`, included). */
 export const FRAMEABLE_ELEMENTS = new Set([

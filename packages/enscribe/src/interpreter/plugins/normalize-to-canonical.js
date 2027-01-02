@@ -98,7 +98,7 @@ import { listKindWords, isListKindWord } from '../../core/list-kind.js';
 import { placeIn } from '../../core/content-places.js';
 import { aOrAn } from '../../core/a-or-an.js';
 import { checkNotePlace } from '../lib/note-place.js';
-import { retiredSpellingsInOneForm, hasRetiredName } from '../lib/retired-spellings.js';
+import { retiredSpellingsInOneForm, hasRetiredName, childrenReadFromSettings } from '../lib/retired-spellings.js';
 
 // F1/F14: "is this node a <config>?" derives from the vocab `category`, not a hand-coded
 // tagname check — the one place category is read is lib/vocab-categories.js. Parity today:
@@ -282,21 +282,24 @@ export function contentAttributesOf(tagname) {
 }
 
 /**
- * The child a tag's body may open with, read as the tag's content attribute of that name: every exhibit whose body is
- * kept as written opens with its `<caption>` (frameable.md, "What a frameable holds beside its caption";
- * recursive-content-spec.md, "A body kept as written"; #515, and #676 as ruled 2026-12-22 and in reply 12 to session
- * 41): a table, a drawing, a diagram and a minipage. They are not listed here: they are the frameable elements
- * (core/frameable-elements.js) whose body the parser keeps as written (core/dsl-registry.js). A shorthand the gate
- * rewrites (`<csv>`, `<mermaid>`) is such an element under its own name, so the reading, which runs before the gate,
- * sees it as it is written. Handed to the reading beside contentAttributesOf (parser/recursive-content.js names no
- * tag), and asked by the writer, which writes such a caption back there when an attribute cannot hold it. Null for any
- * other tag, an exhibit whose body is content (`<fig>`, `<frame>`, `<aside>`) among them.
+ * The child a tag's text may open with, read as the tag's content of that name: an exhibit's `<caption>` and a
+ * statement's `<name>`, whatever the body, kept as written or content, in the short form as in the long form (rule A,
+ * reply 40-132; Ariel: "Why would we have different machinery for captions under different exhibits?"). An exhibit is
+ * an entry of the family `exhibit` (a figure, a table, a drawing, a diagram, a frame, a minipage), and a statement an
+ * entry of the category `theorem-family`; an aside is neither (reply 40-133). Asked by the tag's name as written, the
+ * gate's name for it (canonicalTagname), since the reading runs before the gate: `<csv>` is a table, `<figure>` a `<fig>`.
+ * Handed to the reading beside contentAttributesOf (parser/recursive-content.js names no tag), and asked by the writer,
+ * which writes such a caption back there when an attribute cannot hold it.
  *
  * @param {object} node
  * @returns {string|null}
  */
 export function leadingChildOf(node) {
-  return isFrameable(node?.tagname) && getContentHandler(node.tagname) !== 'default' ? 'caption' : null;
+  const name = canonicalTagname(node?.tagname);
+  const entry = VOCABULARY[name];
+  const child = entry?.semantic_family === 'exhibit' ? 'caption' : entry?.category === 'theorem-family' ? 'name' : null;
+  // The caption is of the family as the exhibits' part: no tag opens with a child of its own name.
+  return child === name ? null : child;
 }
 
 // Math-environment family (#543): `<align>`, `<cases>`, `<matrix>`, `<eqnarray>` are loadable
@@ -1146,7 +1149,7 @@ function flagSecondCaption(node, file) {
 // `theorem-family`. What is not its name is flagged: a warning at the statement, and a mark before its words, which stay
 // in the statement. A `<title>` written inside it, in its body or in a paragraph of it (a one-paragraph body keeps its
 // <p>); and a second `<name>` (`name=` and a <name> child, or two children): the first is its name.
-const TITLE_INSIDE = 'a <title> written inside is not its name (write its name in the name attribute or a <name> child)';
+const TITLE_INSIDE = 'a <title> written inside is not its name (write its name as a <name> first in its text)';
 const TITLE_INSIDE_RULE = 'statement:title-inside';
 const NAMED_TWICE = 'its name is written twice (the name attribute and a <name> child, or two children): the first is its name, and the other is not';
 const NAMED_TWICE_RULE = 'statement:named-twice';
@@ -2209,6 +2212,7 @@ function needsGateVisit(node, run) {
       || Object.keys(node.kwargs ?? {}).length > 0 || node.writtenTwice !== undefined))
     || (isAuthoredTag(node) && hasLineBreakInValue(node))
     || (isEnscribeTag(node) && hasRetiredName(canonicalTagname(node.tagname)))
+    || (isEnscribeTag(node) && childrenReadFromSettings(node).length > 0)
     || isNormalizable(node, run);
 }
 

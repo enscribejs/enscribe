@@ -431,7 +431,7 @@ function stepTwoA() {
     return { head, body };
   };
   check('a table: its id, its caption, its header row and rows, the cells as the render reads them', () => {
-    const body = ARTICLE('| Kilo | Lima |\n|---|---|\n| a *b* | c |\n\n<table #tbl:p csv caption="Prices">\nname,price\nfoo,1\n</table>\n\n<table csv -headers>\nx,y\n</table>\n\n<table csv +parse-text>\nm,n\n*o*,p\n</table>\n\n<data>\n<dataset #sales csv>\nq,r\nQ1,100\n</dataset>\n</data>\n\n<table #tbl:s src="@sales" />');
+    const body = ARTICLE('| Kilo | Lima |\n|---|---|\n| a *b* | c |\n\n<table #tbl:p csv>\n<caption | Prices>\nname,price\nfoo,1\n</table>\n\n<table csv -headers>\nx,y\n</table>\n\n<table csv +parse-text>\nm,n\n*o*,p\n</table>\n\n<data>\n<dataset #sales csv>\nq,r\nQ1,100\n</dataset>\n</data>\n\n<table #tbl:s src="@sales" />');
     const { tree, reports, said } = inFolder(body);
     const [md, prices, bare, parsed, sales] = nodesNamed(tree, 'Table');
     assert.deepEqual(cellsOf(md), { head: [['Kilo', 'Lima']], body: [['a [Emph]', 'c']] }, 'a Markdown table: the cells the gate carries');
@@ -453,7 +453,7 @@ function stepTwoA() {
     assert.deepEqual(cellsOf(parsed), { head: [['m', 'n']], body: [['**o**', '[Strong]']] }, 'the stars as typed; a tag still reads');
   });
   check('a table the render cannot read is said in the render\'s words; its caption is kept', () => {
-    const { tree, said } = inFolder(ARTICLE('Alpha.\n\n<table csv src=gone.csv caption="Lost rows" />'));
+    const { tree, said } = inFolder(ARTICLE('Alpha.\n\n<table csv src=gone.csv | <caption | Lost rows>>'));
     assert.deepEqual(nodesNamed(tree, 'Table'), []);
     assert.ok(textOf(tree.blocks).includes('Lost rows'), 'the caption');
     // The render's one read says it once, at the table's line; the export says nothing beside it (#862).

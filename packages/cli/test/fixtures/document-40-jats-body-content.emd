@@ -49,7 +49,7 @@ x + y &= z
 
 <section | Theorem family>
 
-<theorem name="Pythagoras" #thm:pyth | If $a^2 + b^2 = c^2$ then the triangle is right-angled.>
+<theorem #thm:pyth | <name | Pythagoras> If $a^2 + b^2 = c^2$ then the triangle is right-angled.>
 
 <proof | By similar triangles. ∎>
 
@@ -61,7 +61,8 @@ External links export as ext-link, e.g. <a href="https://example.org/spec" | an 
 
 <fig #fig:elephant src=elephant.jpg | An elephant.>
 
-<table #tab:demo csv caption="A small CSV table.">
+<table #tab:demo csv>
+<caption | A small CSV table.>
 a,b,c
 1,2,3
 </table>

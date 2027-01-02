@@ -25,10 +25,12 @@ function makeDisplayMath(id = null, booleans = {}, kwargs = {}) {
   };
 }
 
+// A figure as the numbering meets it: the gate has renamed `<figure>` to `fig` before this plugin runs, so no run gives
+// it a node named `figure` (NUMBERED_TAGNAMES is read from the vocabulary and holds no second spelling).
 function makeFigure(id = null, booleans = {}, kwargs = {}) {
   return {
     type: 'enscribeTag',
-    tagname: 'figure',
+    tagname: 'fig',
     id,
     classes: [],
     kwargs,

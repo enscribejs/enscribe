@@ -8,11 +8,11 @@ The five admonition types render with distinct per-type callout styling
 (accent border, background tint, and a CSS icon); the generic `sidebar`
 type keeps the plain boxed look.
 
-<aside type=note title="A note" | Plain informational note.>
+<aside type=note | <title | A note> Plain informational note.>
 
 <aside type=warning | Do not run this on production data.>
 
-<aside type=tip title="Reproducibility" | Use a fixed random seed for every run.>
+<aside type=tip | <title | Reproducibility> Use a fixed random seed for every run.>
 
 <aside type=info | Background context the reader may want.>
 
@@ -25,6 +25,6 @@ type keeps the plain boxed look.
 A numbered aside joins the "Box" series and carries a title above and a
 caption below.
 
-<aside #box:setup +numbered type=note title="Experimental setup" caption="The full calibration rig." |
+<aside #box:setup +numbered type=note | <title | Experimental setup> <caption | The full calibration rig.>
 The apparatus is calibrated before each run.
 >

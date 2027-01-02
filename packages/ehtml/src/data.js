@@ -680,13 +680,13 @@ const _aside = Object.freeze({
           "summary": "The title at the top of the box; like the text, it can hold mathematics, links and citations.",
           "role": "content",
           "lifts_to_child": "title",
-          "notes": "The title at the top of the aside (the frameable title-top convention, #31);\nlike the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `title=\"…\"` and a <title> child are read alike\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
+          "notes": "The title at the top of the aside (the frameable title-top convention, #31);\nlike the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference. `title=\"…\"` and a <title> child are read alike\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\").\nIt is retired (Ariel, 1 January 2027, 16:49: \"asides can have titles and captions and labels\", written as tags at the start of its text; reply 40-137; retired_spellings, below): read as the <title> tag with a run warning until 0.7.0.\n",
         },
         "caption": {
           "summary": "The caption at the foot of the box, after its number when the box is numbered.",
           "role": "content",
           "lifts_to_child": "caption",
-          "notes": "The caption at the foot of the aside (frameable caption-bottom convention,\n#31), with the \"Box N.\" label folded in when numbered; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference.\n`caption=\"…\"` and a <caption> child are read alike (notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
+          "notes": "The caption at the foot of the aside (frameable caption-bottom convention,\n#31), with the \"Box N.\" label folded in when numbered; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference.\n`caption=\"…\"` and a <caption> child are read alike (notes/specs/recursive-content-spec.md, \"Attributes that are content\").\nIt is retired (Ariel, 1 January 2027, 16:49: \"asides can have titles and captions and labels\", written as tags at the start of its text; reply 40-137; retired_spellings, below): read as the <caption> tag with a run warning until 0.7.0.\n",
         },
       },
       "booleans": {
@@ -703,6 +703,18 @@ const _aside = Object.freeze({
         },
       },
     },
+    "retired_spellings": [
+      {
+        "written": "title=",
+        "now": "<title>",
+        "until": "0.7.0",
+      },
+      {
+        "written": "caption=",
+        "now": "<caption>",
+        "until": "0.7.0",
+      },
+    ],
     "content": {
       "shape": {
         "contains": [
@@ -728,6 +740,11 @@ const _aside = Object.freeze({
       {
         "source": "<aside type=callout |\nThis is a multi-line callout.\n\nIt can contain multiple paragraphs and other content like\n<strong | emphasis> and inline references.\n>\n",
         "ehtml": "<aside class=\"frameable-border\" data-aside-type=\"callout\"><p>This is a multi-line callout.</p><p>It can contain multiple paragraphs and other content like <strong>emphasis</strong> and inline references.</p></aside>",
+      },
+      {
+        "source": "<aside #box:why |\n<title | Why the count changed>\n<caption | From the 2019 survey.>\nThe herd was counted twice that year.\n>\n",
+        "ehtml": "<aside class=\"frameable-border\" id=\"box:why\"><p class=\"title\">Why the count changed</p><p>The herd was counted twice that year.</p><p class=\"caption\"><box-label>Box 1.</box-label> From the 2019 survey.</p></aside>",
+        "notes": "A box's title and caption are tags that open its text, in either order\n(reply 40-137): the text after the bar is the box's content. A box shows\nneither unless its author writes it. Its label numbers it (\"Box 1.\").\n",
       },
     ],
     "interpreter_strategy": "handler",

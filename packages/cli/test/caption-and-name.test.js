@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { VFile } from 'vfile';
-import { buildEnscribePipeline, liftToCanonicalMdast, extractDocumentTitle, plainWords, leadingChildOf } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, liftToCanonicalMdast, extractDocumentTitle, plainWords, leadingChildrenOf, retiredForm } from '@enscribejs/enscribe';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { serializeCanonical } from '../src/serialize-canonical.js';
@@ -207,9 +207,9 @@ export function run_tests() {
         assert.ok(mine && /inline-formula/.test(mine), `the JATS holds the mathematics: ${mine}`);
         assert.strictEqual(mine, fig);
       });
-      // The child the body may open with (an exhibit's caption; leadingChildOf) is written there, since its attribute is a
-      // retired spelling (reply 40-128); any other is written as its attribute.
-      const opens = leadingChildOf({ type: 'enscribeTag', tagname: a.tag }) === a.child;
+      // A child the body may open with (an exhibit's title or caption; leadingChildrenOf) is written there where its
+      // attribute is a retired spelling (`caption=`, reply 40-128); any other is written as its attribute (`title=`).
+      const opens = leadingChildrenOf({ type: 'enscribeTag', tagname: a.tag }).includes(a.child) && retiredForm(a.tag, `${a.attr}=`) !== null;
       check('lift', `${label}, its body kept as written, lifts as ${opens ? `the <${a.child}> that opens the body` : 'an attribute'} that reads back the same`, () => {
         const written = lift(forms.attribute);
         if (opens) assert.ok(new RegExp(`<${a.child} \\| [^\\n]*<\\$`).test(written) && !written.includes(`${a.attr}=`), `the child holds the mathematics as written text: ${written}`);

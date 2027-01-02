@@ -54,9 +54,9 @@ The flag on the tag wins the other way too. This figure has an id, and `-numbere
 
 A box with an id is numbered and a box without one is not, as for every counted kind (#836); `labeled` says the same.
 
-<aside #box:key title="A labelled box" | This box has an id.>
+<aside #box:key | <title | A labelled box> This box has an id.>
 
-<aside title="An unlabelled box" | This box has no id.>
+<aside | <title | An unlabelled box> This box has no id.>
 
 <section | References>
 

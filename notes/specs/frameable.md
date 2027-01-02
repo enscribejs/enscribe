@@ -91,11 +91,14 @@ of each entry). Until Enscribe 0.7.0 it is still **read as content**, where
 every attribute that is content is read (`recursive-content-spec.md`,
 "Attributes that are content"): `caption="Cost in $\alpha$ units"` sets α, as
 `<caption | Cost in $\alpha$ units>` does (#515). The run says, once, to
-write the `<caption>` tag. An aside is no exhibit and keeps `caption=` (reply
-40-133). A member whose body is kept as written takes the setting the same
-way, carried beside its body.
+write the `<caption>` tag. A box (`<aside>`) is an exhibit too (reply
+40-137): its `caption=` is retired the same way. A member whose body is kept
+as written takes the setting the same way, carried beside its body.
 
-`title` keeps both forms, `title="…"` and `<title>`. The theorem family's
+`title` keeps both forms, `title="…"` and `<title>`, on every member but the
+box, whose `title=` is retired with its `caption=` (reply 40-137: "Those would
+have to be put in tags"). A `<title>` that opens a member's text is its title,
+as a `<caption>` there is its caption (below). The theorem family's
 name is retired the same way as the caption (`name=`, now `<name>`;
 `packages/ehtml/elements/theorem.md`).
 
@@ -104,7 +107,7 @@ name is retired the same way as the caption (`name=`, now `<name>`;
 Whatever an exhibit holds beside its caption and its title is its
 **body**, and the body stands **before the caption**, the same for every
 member and whichever form gave the caption: `<frame | <caption | C> Words.>`,
-`<aside caption="C" | Words.>` and `<fig | <caption | C> Words.>` each show
+`<aside | <caption | C> Words.>` and `<fig | <caption | C> Words.>` each show
 `Words.` and then the caption, and a figure's picture (`src=`) comes first
 (#653). One layout places them for every member (`renderFrameable`,
 `interpreter/lib/frameable.js`); no member drops what it holds.
@@ -128,13 +131,16 @@ Markdown on 2026-12-22); the others take it the same way, by the same step
 under different exhibits?"). These members are not listed again here: they
 are the exhibits whose body the parser keeps as written
 (`core/frameable-elements.js`, and the content handlers of
-`core/dsl-registry.js`). A member whose body is content, a figure or a frame,
-takes a `<caption>` that opens its text the same way, in the short form too
-(rule A, reply 40-132; `recursive-content-spec.md`, "A child that opens the
-text"): `<fig src=cup.png | <caption | A cup.> Taken at noon.>` is the
-picture, the body "Taken at noon." and the caption "A cup.". An aside is no
-exhibit (Ariel, 1 January, 13:05; reply 40-133): it holds a `<caption>` child
-as it holds its other children.
+`core/dsl-registry.js`). A member whose body is content, a figure, a frame or
+a box, takes a `<title>` and a `<caption>` that open its text the same way, in
+either order, in the short form too (rule A, reply 40-132; `recursive-content-
+spec.md`, "A child that opens the text"): `<fig src=cup.png | <caption | A
+cup.> Taken at noon.>` is the picture, the body "Taken at noon." and the
+caption "A cup.". A box is an exhibit (Ariel, 1 January, 16:49: "asides can
+have titles and captions and labels"; reply 40-137), none of them there
+unless its author writes it: the text after its bar is its content, and
+`<aside | <title | Why> <caption | A note.> The text.>` is a box titled "Why",
+the caption "A note." under its text.
 
 The reading takes the caption out of the body (`recursive-content-spec.md`,
 "A body kept as written"). What is left is the body: the rows, the SVG, the

@@ -67,4 +67,4 @@ a,b,c
 1,2,3
 </table>
 
-<aside type=warning title="Heads up" caption="See the calibration log." | Always calibrate the instrument first.>
+<aside type=warning | <title | Heads up> <caption | See the calibration log.> Always calibrate the instrument first.>

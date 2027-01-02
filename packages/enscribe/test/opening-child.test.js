@@ -1,11 +1,11 @@
 // A child that opens the text (rule A, reply 40-132; notes/specs/recursive-content-spec.md, "A child that opens the
 // text"; frameable.md, "What a frameable holds beside its caption").
 //
-// An exhibit's <caption> and a statement's <name> that open the text inside the tag are its caption and its name, in the
-// short form as in the long form, whatever the body: the short form gives the long form's page. A body kept as written
+// An exhibit's <title> and <caption> and a statement's <name> that open the text inside the tag are its title, its caption
+// and its name, in the short form as in the long form, whatever the body: the short form gives the long form's page. A body kept as written
 // (a table, a drawing, a diagram, a minipage) is tested in exhibit-caption-first.test.js; here, the bodies that are
 // content: a figure, a frame, the statements. Only the child that opens the text is lifted: one further on stays where
-// it is written. An aside is no exhibit (reply 40-133), so its text keeps its <caption>.
+// it is written. A box (`<aside>`) is an exhibit (reply 40-137).
 //
 // Every input here is written for this test.
 
@@ -57,6 +57,19 @@ const PAIRS = {
     '<theorem #thm:q |\n<name | Q> First.\n\nSecond.\n>\n',
     '<theorem #thm:q>\n<name | Q>\n\nFirst.\n\nSecond.\n</theorem>\n',
   ],
+  // A box is an exhibit (reply 40-137): its title and its caption are tags that open its text.
+  'a box with a title and a caption': [
+    '<aside #box:why | <title | Why the count changed> <caption | From the 2019 survey.> The herd was counted twice.>\n',
+    '<aside #box:why>\n<title | Why the count changed>\n<caption | From the 2019 survey.>\n\nThe herd was counted twice.\n</aside>\n',
+  ],
+  'a box whose caption comes before its title': [
+    '<aside | <caption | From the 2019 survey.> <title | Why> Text.>\n',
+    '<aside>\n<title | Why>\n<caption | From the 2019 survey.>\n\nText.\n</aside>\n',
+  ],
+  'a figure with a title and a caption': [
+    '<fig #fig:t src=a.png | <title | A title> <caption | A cup.> Taken at noon.>\n',
+    '<fig #fig:t src=a.png>\n<title | A title>\n<caption | A cup.>\n\nTaken at noon.\n</fig>\n',
+  ],
 };
 for (const [what, [short, long]] of Object.entries(PAIRS)) {
   test(`${what}: the child that opens the text after the bar gives the long form's page, and nothing is said`, () => {
@@ -74,6 +87,22 @@ test('the caption and the name hold what text holds: a formula, as the retired s
   assert.equal(child.main, setting.main);
   assert.deepEqual(child.messages, [], reasons(child));
   assert.deepEqual(setting.messages.map((m) => m.ruleId), ['retired-spelling'], reasons(setting));
+});
+
+test('a box\'s title= and caption= give the page of its two tags, and the run says each is an old spelling (reply 40-137)', () => {
+  const tags = render('<aside #box:why | <title | Why> <caption | A note.> Text.>\n');
+  const settings = render('<aside #box:why title="Why" caption="A note." | Text.>\n');
+  assert.equal(settings.main, tags.main);
+  assert.deepEqual(settings.messages.map((m) => m.ruleId), ['retired-spelling', 'retired-spelling'], reasons(settings));
+  assert.match(reasons(settings), /`title=Why` on `<aside>` is an old spelling/);
+  assert.match(reasons(settings), /`caption=A note\.` on `<aside>` is an old spelling/);
+});
+
+test('a title that opens a table\'s rows is its title, as title= gives it, the caption after it, and the rows stay rows', () => {
+  const body = render('<table #tab:t csv>\n<title | Tons>\n<caption | Rows.>\na,b\n1,2\n</table>\n');
+  const setting = render('<table #tab:t csv title="Tons">\n<caption | Rows.>\na,b\n1,2\n</table>\n');
+  assert.equal(body.main, setting.main);
+  assert.deepEqual(body.messages, [], reasons(body));
 });
 
 test('what follows the child keeps its place in the file: a warning there names its own column', () => {

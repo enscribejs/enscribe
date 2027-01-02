@@ -281,25 +281,28 @@ export function contentAttributesOf(tagname) {
 }
 
 /**
- * The child a tag's text may open with, read as the tag's content of that name: an exhibit's `<caption>` and a
- * statement's `<name>`, whatever the body, kept as written or content, in the short form as in the long form (rule A,
- * reply 40-132; Ariel: "Why would we have different machinery for captions under different exhibits?"). An exhibit is
- * an entry of the family `exhibit` (a figure, a table, a drawing, a diagram, a frame, a minipage), and a statement an
- * entry of the category `theorem-family`; an aside is neither (reply 40-133). Asked by the tag's name as written, the
- * gate's name for it (canonicalTagname), since the reading runs before the gate: `<csv>` is a table, `<figure>` a `<fig>`.
- * Handed to the reading beside contentAttributesOf (parser/recursive-content.js names no tag), and asked by the writer,
- * which writes such a caption back there when an attribute cannot hold it.
+ * The children a tag's text may open with, each read as the tag's content of that name: an exhibit's `<title>` and its
+ * `<caption>`, in either order, and a statement's `<name>`, whatever the body, kept as written or content, in the short
+ * form as in the long form (rule A, reply 40-132; Ariel: "Why would we have different machinery for captions under
+ * different exhibits?"). An exhibit is a frameable element (core/frameable-elements.js): a figure, a table, a drawing, a
+ * diagram, a frame, a box (`<aside>`, reply 40-137: "asides can have titles and captions and labels") and a minipage. A
+ * statement is an entry of the category `theorem-family`. Asked by the tag's name as written, the gate's name for it
+ * (canonicalTagname), since the reading runs before the gate: `<csv>` is a table, `<figure>` a `<fig>`. Handed to the
+ * reading beside contentAttributesOf (parser/recursive-content.js names no tag), and asked by the writer, which writes
+ * such a child back there where its setting is a retired spelling.
  *
  * @param {object} node
- * @returns {string|null}
+ * @returns {ReadonlyArray<string>} the children's names; none for any other tag
  */
-export function leadingChildOf(node) {
+export function leadingChildrenOf(node) {
   const name = canonicalTagname(node?.tagname);
-  const entry = VOCABULARY[name];
-  const child = entry?.semantic_family === 'exhibit' ? 'caption' : entry?.category === 'theorem-family' ? 'name' : null;
-  // The caption is of the family as the exhibits' part: no tag opens with a child of its own name.
-  return child === name ? null : child;
+  if (isFrameable(name)) return EXHIBIT_OPENING;
+  if (VOCABULARY[name]?.category === 'theorem-family') return STATEMENT_OPENING;
+  return NO_OPENING;
 }
+const EXHIBIT_OPENING = Object.freeze(['title', 'caption']);
+const STATEMENT_OPENING = Object.freeze(['name']);
+const NO_OPENING = Object.freeze([]);
 
 // Math-environment family (#543): `<align>`, `<cases>`, `<matrix>`, `<eqnarray>` are loadable
 // shorthands of display math, injecting the environment word (`<align>` → `<display-math align>`).

@@ -279,6 +279,31 @@ One spelling for each thing (principle 10):
   write; the release after no longer reads it. Asked "should the old one keep working for one more
   release, with a warning that names the new one?": "X1: Agree".
 
+## The three questions about a tag (1 January 2027)
+
+Ariel asked for the design principle of the afternoon to be written down: "We need to document this three question
+ontology design principle in the repository and should also discuss it in the documentation. It should make it much
+easier for authors to figure out how different tags will work." (1:51 PM; reply 36-33). The principle, the three
+questions (what a tag carries, what its body is, where its body comes from), and what is still open are in
+`principles.md`, "The three questions about a tag". Decided that day:
+
+- A tag that carries a title and a caption is an **exhibit**: "Exhibit is perfect, and we're already using it. A lot
+  of discussion went into pinning down that name. It's good." (1:22 PM)
+- Every exhibit works the same way: "So, let's make every exhibit operate in a similar way and have the same settings
+  and options." (1:05 PM)
+- An aside is not an exhibit: "I think asides are different from exhibits. They don't need a title or caption, and
+  probably not a label. Callouts are asides." (1:05 PM)
+- A Markdown table is embedded, and a minipage is an embedded document: "A <table> that contains markdown is only
+  not-embedded by accident, since we happen to allow some kinds of markdown. I think it's reasonable to think of it
+  the same way. Yes, <minipage> is recursive. But that just makes it an embedded document, right?" (1:32 PM)
+- The picture tag is renamed once, for 0.7: "Yup. We can rename <figure> for v0.7. Your recommendation." (1:37 PM).
+  In 0.6, `<fig>` and `<figure>` both keep working. Ariel's lean: "I'm inclined to go with <image>. I feel like it's
+  less ambiguous. And less likely for people to confuse with html <figure> or latex \fig." (1:36 PM)
+- Content and setting are the two design words: "Why not just say settings vs content?" (1:02 PM; reply 36-32).
+
+The page for authors waits until session 39's note `design-traits-1.md`, which checks the principle against every
+tag, is accepted: the docs describe what Enscribe does.
+
 ---
 
 ## The website — the third document class

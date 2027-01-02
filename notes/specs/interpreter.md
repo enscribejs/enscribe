@@ -632,9 +632,9 @@ content are renamed to `<article-title>` and `<article-subtitle>` in place
 (the nodes stay inside `<meta>`).
 
 **No title after `<article>`'s bar:** `<article | Title Text>` gives no title (Ariel, 31 December 2026; `article.md`).
-Like every `<article>` and `<book>` an author writes, it is shown as typed where it stands, and the run says that a
-document's kind is its `<meta>`'s (`meta:kind-outside`). Before, its pipe content became `<article-title>`, and the tab
-showed the file's name (#1136).
+Like every `<article>` and `<book>` an author writes, it is read by no place (`source_position: none`): the reader
+shows it as typed where it stands, and the run says what to write instead (`enscribe:not-read`; `shorthand-syntax.md`,
+"What each place reads"). Before, its pipe content became `<article-title>`, and the tab showed the file's name (#1136).
 
 **Where a title is written.** "Title goes in `<meta>` and should be able to have whatever characters you want
 in it, math, etc." (Ariel, 31 December; reply 36-9; `principles.md`, principle 10). A title in `<meta>` holds
@@ -727,6 +727,16 @@ the early check does not count such a book part as book-structuring's wrapper. T
 in an article. In a book the root `<book>` is the wrapper book-structuring made, and the plugin
 skips it silently. The document's class (`file.data`, resolved upstream) says which. (A part kept
 in its own file says no kind: built alone, it is an article; `meta.md`.)
+
+**A part other than an appendix in an article (reply 112 to session 42).** An article holds an appendix part and no
+other. A `<book-part>` of another kind at the root of an article (`<book-part type=chapter | K>`) is not placed: it
+stands where it is written, in the article's body, with every word it holds and every word after it, and the run says so
+at the tag: `book-part — an article holds a part of a book only as an appendix, so this part is not placed: it stands
+where it is written. Write <meta book> if the document is a book.` (kind `article-structuring:book-part-in-article`). The
+article is made as any article. The plugin knows the document's kind, which the reader does not, so it is the place that
+answers this. Before, the plugin stopped on such a part, as it did to leave a part's own file's wrapper alone, and the
+page had no `<article>`, with no word (the review of `part-file-says-no-kind`). A rare combination: an author would write
+it by copying a book's parts into an article, so the smallest honest answer, said and with no word lost, is the rule.
 
 ---
 
@@ -3042,8 +3052,9 @@ it draws its page warning and says nothing, as every handler does.
 |-------|------|------|
 | `unknown tag <x>` | `enscribe:unknown-tag` | A tag is not in the vocabulary (at the tag) |
 | `handler error [<x>]: …` | `enscribe:handler-error` | A handler threw an exception (at the tag) |
-| `a <title> outside <meta> is no title, so it is shown as typed. Write the title inside <meta>.` | `meta:title-outside` | A `<title>` at a file's top level outside its `<meta>` (at the tag; `title.md`, "A title is written in one place") |
-| `<article> is no tag to write: a document's kind is its <meta>'s, as <meta article>, so the tag is shown as typed.` (or `<book>`, `<meta book>`) | `meta:kind-outside` | An `<article>` or a `<book>` an author writes, however it is written, at the top of a file or in the words of one written there (elsewhere the reader says it, `enscribe:not-read`; in a box it is not said, #958) (at the tag; `article.md`, "An `<article>` the author writes") |
+| `title — not read at the top of the file; shown as typed. A <title> stands only in a tag that holds it.` | `enscribe:not-read` | A `<title>` at a file's top level outside its `<meta>`, said by the reader as it reads the file (at the tag; `title.md`, "A title is written in one place") |
+| `article — not read; shown as typed. Write <meta article> instead.` (`book`, `<meta book>`; a region: `article-body — not read; shown as typed. Enscribe makes <article-body> itself.`) | `enscribe:not-read` | An `<article>`, a `<book>` or a region an author writes, wherever it stands, said by the reader (`source_position: none`; at the tag) |
+| `book-part — an article holds a part of a book only as an appendix, so this part is not placed: it stands where it is written. Write <meta book> if the document is a book.` | `article-structuring:book-part-in-article` | A `<book-part>` other than an appendix at the root of an article (at the tag) |
 | `this part's title is "One", from its entry, so the title its own file gives is shown as typed. …` | `assembly:second-title` | A part titled by its entry and by its own file's `<meta>` (at the file's `<meta>`) |
 | `document type "…" is not handled by enscribeArticleStructuring; skipping structural wrapping` | `article-structuring:doc-type-skipped` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3; at the `<meta>`) |
 

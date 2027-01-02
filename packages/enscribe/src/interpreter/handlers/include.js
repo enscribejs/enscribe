@@ -62,12 +62,4 @@ export function placementPlaceholderHandler(_state, node) {
   };
 }
 
-// `__shown-as-typed` handler: a tag that has no meaning where it stands, shown as its characters (Ariel, 31 December
-// 2026: "Tags are printed in plain text possibly with a warning."), as a paragraph of plain text. `data.verbatim`: smart
-// typography leaves its characters as typed, as it leaves an item's `<li>` (li.js). Assembly makes it, for a <config> in
-// a file the main file brings in, a part's own or an include's (master-document.md, §<config>), and says its run warning.
-export function shownAsTypedHandler(_state, node) {
-  const typed = (node.content ?? []).map((n) => n.value ?? '').join('');
-  return { type: 'element', tagName: 'p', properties: {}, children: [{ type: 'text', value: typed, data: { verbatim: true } }] };
-}
 

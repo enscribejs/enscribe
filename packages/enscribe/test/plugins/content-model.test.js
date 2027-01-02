@@ -238,7 +238,9 @@ export function run() {
     readerShows('A<note | x\n\n<section | Body one.\n\nBody two.>\n\ny> b.\n', 'a two-paragraph pipe title in a note', '<p>&#x3C;section | Body one.</p>', 'section — not read inside <note>');
     const closed = readerShows('A<note | x\n\n<section>\nBody one.\n\nBody two.\n</section>\n\ny> b.\n', 'a section closed around two paragraphs in a note', '&#x3C;section>', 'section — not read inside <note>');
     assert.ok(/<p>Body two\.<\/p>\s*<p>&#x3C;\/section><\/p>/.test(closed.html), `its words stay the note's, its closing tag shown as typed — ${closed.html}`);
-    assert.deepEqual(closed.messages.map((w) => `${w.source}:${w.ruleId}`).sort(), ['enscribe:no-opening-tag', 'enscribe:not-read'], 'its two warnings: the opening tag not read, the closing tag paired with none');
+    // Its closing tag pairs with the opener the reader showed as typed, and says nothing of its own: the opener's warning
+    // covers both (shorthand-syntax.md, "A closing tag that pairs with no opener"; design-typed-in-the-reader-1).
+    assert.deepEqual(closed.messages.map((w) => `${w.source}:${w.ruleId}`).sort(), ['enscribe:not-read'], 'one warning: the opening tag not read; its closing tag pairs with it');
     console.log('PASS: content-model — a section in a note, in every spelling, is shown as typed and its words stay the note\'s');
   }
 

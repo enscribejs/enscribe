@@ -1,8 +1,8 @@
 // Words a tag takes and does not read (notes/specs/principles.md, "Words a tag does not read are shown as typed"; reply
 // 36-24, group F of #958). A tag whose words are read as something else (an <include>'s file, a table's rows) and that
 // is given words it cannot read keeps no word from the page: the words are shown as typed where the tag stands, and the
-// run says so in one sentence, the same for every such tag. The page's form is the one paragraph of a tag shown as
-// typed (`__shown-as-typed`, handlers/include.js).
+// run says so in one sentence, the same for every such tag. The page's form is the one form of characters shown as
+// typed: a paragraph holding a text marked shown as typed (core/as-typed.js, typedParagraphNode).
 
 /** The rule of the run warning, after each reader's own origin (`assembly:`, `table:`). */
 export const WORDS_NOT_READ_RULE = 'words-not-read';

@@ -1034,10 +1034,11 @@ function enterEnscribeTypedTag(token) {
   // shows its characters as they are, which no step of the display changes (curly quotes), and the editor colours them
   // as what Enscribe shows as typed (source-constructs.md, `shown-as-typed`).
   // A later piece of words shown as typed over lines is silent: the first piece carries the one run warning.
+  // A tag's opener or closing tag carries its name, for the pass that pairs the two (pairTypedTags), which then drops it.
   const why = token._enscribeNotRead
   this.enter({
     type: 'text', value: '',
-    data: { ...(why.silent ? {} : { enscribeWarning: { words: why.words, rule: why.closer ? 'no-opening-tag' : why.reason === 'second' ? 'allowed-once' : 'not-read' } }), shownAsTyped: true },
+    data: { ...(why.silent ? {} : { enscribeWarning: { words: why.words, rule: why.closer ? 'no-opening-tag' : why.reason === 'second' ? 'allowed-once' : 'not-read' } }), shownAsTyped: true, ...(why.typedTag && !why.silent ? { typedTag: why.typedTag } : {}) },
     constructs: [{ kind: 'shown-as-typed', start: point(token.start), end: point(token.end) }],
   }, token)
 }

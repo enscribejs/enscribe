@@ -385,7 +385,7 @@ const _affiliation = Object.freeze({
 const _article_back = Object.freeze({
     "semantic_role": "article-back",
     "category": "structural-regions",
-    "source_position": "top",
+    "source_position": "none",
     "semantic_family": "structural-scaffolding",
     "carries": [],
     "body": "text",
@@ -429,7 +429,7 @@ const _article_back = Object.freeze({
 const _article_body = Object.freeze({
     "semantic_role": "article-body",
     "category": "structural-regions",
-    "source_position": "top",
+    "source_position": "none",
     "semantic_family": "structural-scaffolding",
     "carries": [],
     "body": "text",
@@ -470,7 +470,7 @@ const _article_body = Object.freeze({
 const _article_front = Object.freeze({
     "semantic_role": "article-front",
     "category": "structural-regions",
-    "source_position": "top",
+    "source_position": "none",
     "semantic_family": "structural-scaffolding",
     "carries": [],
     "body": "text",
@@ -599,7 +599,8 @@ const _article = Object.freeze({
     "semantic_role": "article",
     "html_name": "emd-article",
     "category": "document-containers",
-    "source_position": "top",
+    "source_position": "none",
+    "written_as": "<meta article>",
     "semantic_family": "structural-scaffolding",
     "carries": [],
     "body": "text",
@@ -653,7 +654,6 @@ const _article = Object.freeze({
       },
     },
     "content": {
-      "becomes": "document",
       "shape": [
         {
           "element": "article-front",
@@ -691,7 +691,7 @@ const _article = Object.freeze({
       {
         "name": "enscribeArticleStructuring",
         "runs_before": "enscribeInterpreter",
-        "purpose": "Reads <meta type=article> (or <meta> with no type, defaulting to\narticle) and generates the <article> wrapper plus\n<article-front>/<article-body>/<article-back> regions. Promotes\n<title>/<subtitle> in <meta> to <article-title>/<article-subtitle>.\nAn <article> the author writes is shown as typed before it runs\n(title-block.js). See notes/specs/pipeline.md for the full pipeline.\n",
+        "purpose": "Reads <meta type=article> (or <meta> with no type, defaulting to\narticle) and generates the <article> wrapper plus\n<article-front>/<article-body>/<article-back> regions. Promotes\n<title>/<subtitle> in <meta> to <article-title>/<article-subtitle>.\nAn <article> the author writes is shown as typed by the reader\n(source_position: none). See notes/specs/pipeline.md for the full pipeline.\n",
       },
     ],
     "_sourceFile": "article.md",
@@ -1405,7 +1405,7 @@ const _blockquote = Object.freeze({
 const _book_back = Object.freeze({
     "semantic_role": "book-back",
     "category": "structural-regions",
-    "source_position": "top",
+    "source_position": "none",
     "semantic_family": "structural-scaffolding",
     "carries": [],
     "body": "text",
@@ -1449,7 +1449,7 @@ const _book_back = Object.freeze({
 const _book_body = Object.freeze({
     "semantic_role": "book-body",
     "category": "structural-regions",
-    "source_position": "top",
+    "source_position": "none",
     "semantic_family": "structural-scaffolding",
     "carries": [],
     "body": "text",
@@ -1489,7 +1489,7 @@ const _book_body = Object.freeze({
 const _book_front = Object.freeze({
     "semantic_role": "book-front",
     "category": "structural-regions",
-    "source_position": "top",
+    "source_position": "none",
     "semantic_family": "structural-scaffolding",
     "carries": [],
     "body": "text",
@@ -1578,6 +1578,7 @@ const _book_part_title = Object.freeze({
     "semantic_role": "book-part-title",
     "category": "metadata",
     "source_position": "named",
+    "counts_as": "title",
     "semantic_family": "declarations-and-metadata",
     "carries": [],
     "body": "text",
@@ -2029,7 +2030,8 @@ const _book = Object.freeze({
     "semantic_role": "book",
     "html_name": "emd-book",
     "category": "document-containers",
-    "source_position": "top",
+    "source_position": "none",
+    "written_as": "<meta book>",
     "semantic_family": "structural-scaffolding",
     "carries": [],
     "body": "text",
@@ -2083,7 +2085,6 @@ const _book = Object.freeze({
       },
     },
     "content": {
-      "becomes": "document",
       "shape": [
         {
           "element": "book-front",
@@ -2120,7 +2121,7 @@ const _book = Object.freeze({
       {
         "name": "enscribeBookStructuring",
         "runs_before": "enscribeInterpreter",
-        "purpose": "Reads <meta type=book> and generates the <book> wrapper plus\n<book-front>/<book-body>/<book-back> regions. Promotes\n<title>/<subtitle> in <meta> to <book-title>/<book-subtitle>.\nExpands book-part shorthands (<chapter>, <part>, <appendix>, etc.)\nto <book-part book-part-type=\"...\">. A <book> the author writes is\nshown as typed before it runs (title-block.js). See\nnotes/specs/pipeline.md for the full pipeline.\n",
+        "purpose": "Reads <meta type=book> and generates the <book> wrapper plus\n<book-front>/<book-body>/<book-back> regions. Promotes\n<title>/<subtitle> in <meta> to <book-title>/<book-subtitle>.\nExpands book-part shorthands (<chapter>, <part>, <appendix>, etc.)\nto <book-part book-part-type=\"...\">. A <book> the author writes is\nshown as typed by the reader (source_position: none). See\nnotes/specs/pipeline.md for the full pipeline.\n",
       },
     ],
     "_sourceFile": "book.md",

@@ -138,10 +138,11 @@ const SEMANTIC_FAMILIES = new Set([
 // source_position (#483; shape-tokens.md, "Where an element sits"): where an element itself sits, beside `contains`
 // (what it holds). `inline`: it sits in a line of text, so a line holding only it is a paragraph; every formatting tag
 // does, so a new `inline-formatting` element cannot be added without it. `top`: it stands only at the top of a file, or
-// in a tag that names it. `named`: it stands only in a tag that names it. No other value: an element without the field
-// stands as a block, or as a section on the outline ladder.
+// in a tag that names it. `named`: it stands only in a tag that names it. `none`: no place reads it (Enscribe makes it:
+// the documents and their regions). No other value: an element without the field stands as a block, or as a section on
+// the outline ladder.
 {
-  const VALUES = new Set(['inline', 'top', 'named']);
+  const VALUES = new Set(['inline', 'top', 'named', 'none']);
   const badValue = [];
   const formattingWithout = [];
   let declared = 0;
@@ -153,8 +154,30 @@ const SEMANTIC_FAMILIES = new Set([
     if (entry.category === 'inline-formatting' && entry.source_position !== 'inline') formattingWithout.push(name);
   }
   check(`source_position is declared somewhere (${declared} entries)`, declared > 0);
-  check(`source_position is inline, top or named (bad: ${badValue.join(', ') || 'none'})`, badValue.length === 0);
+  check(`source_position is inline, top, named or none (bad: ${badValue.join(', ') || 'none'})`, badValue.length === 0);
   check(`every inline-formatting element declares source_position: inline (missing: ${formattingWithout.join(', ') || 'none'})`, formattingWithout.length === 0);
+}
+
+// none and written_as (shape-tokens.md, "Where an element sits"; design-typed-in-the-reader-1, accepted in reply 111 to
+// session 42): the documents and their regions, which Enscribe makes, are read by no place; `written_as` is what the
+// author writes instead, given on the two documents alone, each its `<meta>`'s first word.
+{
+  const NONE = ['article', 'article-back', 'article-body', 'article-front', 'book', 'book-back', 'book-body', 'book-front'];
+  const declaring = [...new Set(Object.values(VOCABULARY))].filter((e) => e.source_position === 'none').map((e) => e._sourceFile.replace(/\.md$/, '')).sort();
+  check(`source_position none is declared on the documents and their regions and on no other (got: ${declaring.join(', ') || 'none'})`, JSON.stringify(declaring) === JSON.stringify(NONE));
+  const writtenAs = [...new Set(Object.values(VOCABULARY))].filter((e) => 'written_as' in e).map((e) => `${e._sourceFile.replace(/\.md$/, '')}=${e.written_as}`).sort();
+  check(`written_as is <meta article> on article and <meta book> on book, and on no other entry (got: ${writtenAs.join(', ') || 'none'})`,
+    JSON.stringify(writtenAs) === JSON.stringify(['article=<meta article>', 'book=<meta book>']));
+  const becomesDocument = [...new Set(Object.values(VOCABULARY))].filter((e) => e.content?.becomes === 'document').map((e) => e._sourceFile);
+  check(`no entry's words become a document of their own by being written as a tag (becomes: document; got: ${becomesDocument.join(', ') || 'none'})`, becomesDocument.length === 0);
+}
+
+// counts_as (shape-tokens.md, "How many a place holds"): an element counted as another in its place, whose `occurs` then
+// counts both. One entry declares it: a <book-part-title> counts as a <title> (reply 111 to session 42).
+{
+  const declaring = [...new Set(Object.values(VOCABULARY))].filter((e) => 'counts_as' in e).map((e) => `${e._sourceFile.replace(/\.md$/, '')}=${e.counts_as}`).sort();
+  check(`counts_as is title on book-part-title, and on no other entry (got: ${declaring.join(', ') || 'none'})`, JSON.stringify(declaring) === JSON.stringify(['book-part-title=title']));
+  check('the element book-part-title counts as is allowed once', VOCABULARY.title?.occurs === 'once');
 }
 
 // occurs (shape-tokens.md, "How many a place holds: `occurs`"): an element that stands at most once in the place that

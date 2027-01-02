@@ -72,9 +72,10 @@ as a part's own metadata is (`interpreter.md`, "The title rule"): on lines of th
 - where the entry titles the part and the file's `<meta>` titles it too, the entry's stands, and the file's title is shown
   as typed at the top of the part; the run says so, at the file's `<meta>` (kind `assembly:second-title`). Before, the
   file's title went with no word;
-- a `<title>` at the file's top level, outside its `<meta>`, is no title: it is shown as typed where it stands, and the run
-  says that a title goes in `<meta>` (kind `meta:title-outside`). Before, the file's first such `<title>` was its title
-  when its `<meta>` gave none.
+- a `<title>` at the file's top level, outside its `<meta>`, is no title: the reader does not read it there, as in any
+  file (`shorthand-syntax.md`, "What each place reads"; `title.md`, "A title is written in one place"): it is shown as
+  typed where it stands, and the run says so (kind `enscribe:not-read`). Before, the assembler said it (kind
+  `meta:title-outside`), and before that the file's first such `<title>` was its title when its `<meta>` gave none.
 
 If neither the entry nor the file's `<meta>` gives a title, the part has no title: it is an
 untitled section or book part, as one written in the main file with no title is (`interpreter.md`, "The title rule"). Its
@@ -903,9 +904,9 @@ Whitespace-separated keyword arguments; never renders. Holds the document's sett
   `<section src>` or another part names), and a file an `<include>` brings in, in the main file or in a part's own
   file (Ariel, 1 January 2027: "I1. Agree no. An include should not override a master document."; reply 96 to session 41). A `<config>` there has no meaning, and the rule for a tag with no meaning where it stands applies, in
   Ariel's words: "if this tag is nonsensical here, then we just read it as plain text", and "Tags are printed in
-  plain text possibly with a warning." Assembly shows it as typed where it stands (a paragraph of its characters:
-  `__shown-as-typed`, `assemble.js`), and the run warning `assembly:config-in-a-part` says at its line that settings
-  go in the main file. None of its settings is read.
+  plain text possibly with a warning." Assembly shows it as typed where it stands (a paragraph of its characters, a
+  text marked as the reader marks a tag it shows as typed, `assemble.js`), and the run warning
+  `assembly:config-in-a-part` says at its line that settings go in the main file. None of its settings is read.
 - One `<config>` in a file, and the first setting stands (Ariel, 31 December 2026, 16:35: "Where only one is allowed,
   the first one stands. A later one is not used, and the author is told." — "Yes. That's the new rule."; the list of
   tags allowed once, 21:15, "YEs"). For the author, in one sentence: **a file holds one `<config>`, and a setting keeps

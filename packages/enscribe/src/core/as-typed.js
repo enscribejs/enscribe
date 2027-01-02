@@ -1,27 +1,14 @@
-// A tag shown as its characters where it has no meaning (principles.md: "Tags are printed in plain text possibly with a
-// warning."; title.md, "A title is written in one place"). The step that finds such a tag marks it and says why; the
-// page's writer and the exports write it as typed, as they write a tag the vocabulary does not hold
-// (interpret-plugin.js, makeUnknownElement; packages/cli/src/pandoc-export.js), and no reader of a title takes it.
-// `enscribe lift` writes it as the author wrote it: the mark is no part of the source.
-// LIFESPAN: the reader's states (session 41's `reader-states-lines`) say from the vocabulary where each tag may stand,
-// and show one that may not stand there as typed; this mark moves there when they are on `main`.
-
-/** Mark a tag to be shown as typed. @param {object} node @returns {object} the node */
-export const markAsTyped = (node) => {
-  node.data = { ...(node.data ?? {}), asTyped: true };
-  return node;
-};
-
-/** Whether a tag is shown as typed. @param {object} node @returns {boolean} */
-export const isShownAsTyped = (node) => node?.data?.asTyped === true;
+// Characters shown as typed where they stand, in the one form the reader gives a tag it does not read where it stands
+// (shorthand-syntax.md, "What each place reads"; design-typed-in-the-reader-1): a text marked `shownAsTyped`, which the
+// page writes as its characters (interpreter/index.js, the text handler: `verbatim`), the exports write as typed, and
+// `lift` writes as the author wrote it. A step after the reader that finds such characters (assembly, for a `<config>`
+// in a part's own file or a title given twice; a tag's words it does not read, core/words-not-read.js) makes the same.
 
 /**
- * Characters shown as typed where they stand, as a paragraph of their own (the `__shown-as-typed` tag, which
- * shownAsTypedHandler in handlers/include.js draws): a tag with no meaning where it stands, as assembly finds one (a
- * `<config>` in a part's own file), or words a tag does not read (core/words-not-read.js).
+ * Characters shown as typed, as a paragraph of their own.
  * @param {string} typed - the characters, as the file has them
  * @param {object} [position] - where they stand
- * @returns {object}
+ * @returns {object} an mdast paragraph holding one text marked shown as typed
  */
 export const typedParagraphNode = (typed, position) =>
-  ({ type: 'enscribeTag', tagname: '__shown-as-typed', kwargs: {}, content: [{ type: 'text', value: typed }], position });
+  ({ type: 'paragraph', children: [{ type: 'text', value: typed, data: { shownAsTyped: true } }], ...(position ? { position } : {}) });

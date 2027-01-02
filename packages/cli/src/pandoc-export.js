@@ -26,7 +26,6 @@ import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@ensc
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugin';
-import { isShownAsTyped } from '@enscribejs/enscribe/core/as-typed';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { citationForm } from '@enscribejs/enscribe/interpreter/plugins/cite-resolution';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
@@ -403,14 +402,11 @@ const blocksOf = (n, at, tight = false) => asBlocks(mapNodes(contentOf(n, at), {
 const typed = (value) => ({ type: 'text', value, literal: true });
 
 /**
- * A tag as the page shows it typed, round what the parser did read of it: a tag the vocabulary does not hold, an item
- * outside a list, or a tag marked to be shown as typed where it has no meaning (core/as-typed.js), as the page writes each
- * (interpret-plugin.js, makeUnknownElement). No row of the table speaks for a marked one: the run said why.
+ * A tag as the page shows it typed, round what the parser did read of it: a tag the vocabulary does not hold, or an item
+ * outside a list, as the page writes each (interpret-plugin.js, makeUnknownElement). A tag the reader shows as typed
+ * where it has no meaning is a text already, written as its characters.
  */
 function typedEcho(n) {
-  // An opener left open that is so marked (an `<article #x>` alone): its characters, as the page writes them
-  // (handlers/parser-errors.js, typedOpener).
-  if (n.type === 'enscribeTagError') return [typed(n.opener)];
   const echo = unknownTagEcho(n);
   return echo.whole !== undefined ? [typed(echo.whole)] : [typed(echo.open), ...children(n), typed(echo.close)];
 }
@@ -1730,20 +1726,20 @@ const describe = (n) => (n.type === 'enscribeTag' ? `<${n.tagname}>` : `a Markdo
 function mapNode(n, at) {
   if (n.type === 'text') {
     const words = textInlines(n.value);
-    if (n.literal) for (const w of words) if (w.t === 'Str') at.doc.literal.add(w);
+    // A text the reader shows as typed (a tag it does not read where it stands) keeps its characters, as the page keeps
+    // them (index.js, the text handler: `verbatim`), and as a tag the vocabulary does not hold is written (typedEcho).
+    if (n.literal || n.data?.shownAsTyped) for (const w of words) if (w.t === 'Str') at.doc.literal.add(w);
     return words;
   }
-  // A tag shown as typed where it has no meaning (core/as-typed.js): written as the page shows it, with what it holds;
-  // the run said why when it read the document.
-  if (isShownAsTyped(n)) return mapNodes(typedEcho(n), at);
   // In the flow after a part (an article's appendix, a book's chapter), a title, subtitle, author or <meta>
   // is the part's.
   if (at.doc.partOpen && !at.nested && !at.inMeta) refusePartMeta(n, at.doc.partOpen, at);
   // A part opens: what follows it is its own (sectionLevel), up to the next.
-  // A part of a book (`<book-part>`, or a name the vocabulary gives it, `<chapter>`) outside a book: the
-  // page does not read such a document as an article. An article's appendix is its own.
+  // A part of a book (`<book-part>`, or a name the vocabulary gives it, `<chapter>`) outside a book: an article holds one
+  // only as an appendix, so the page leaves it where it is written, and says so (article-structuring.js); Pandoc's tree
+  // has no such part, so the export stops. An article's appendix is its own.
   if (n.type === 'enscribeTag' && VOCABULARY[n.tagname] && VOCABULARY[n.tagname] === VOCABULARY['book-part'] && at.doc.documentType !== 'book' && !(n.tagname === 'book-part' && n.kwargs?.type === 'appendix')) {
-    throw new ExportRefusal(`export: a <${n.tagname === 'book-part' ? n.kwargs?.type ?? 'book-part' : n.tagname}> outside a book (a document whose <meta> says type=book) is not exported: the page does not read the document as an article.`);
+    throw new ExportRefusal(`export: a <${n.tagname === 'book-part' ? n.kwargs?.type ?? 'book-part' : n.tagname}> outside a book (a document whose <meta> says type=book) is not exported: an article holds a part of a book only as an appendix.`);
   }
   if (n.type === 'enscribeTag' && n.tagname === 'book-part') {
     // A title, a subtitle, an author or a <meta> written in the part's own words (its title) is its own.

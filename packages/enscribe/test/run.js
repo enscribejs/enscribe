@@ -14,6 +14,7 @@ import { run as runSectionNesting } from './plugins/section-nesting.test.js';
 import { run as runHeadingLevels } from './plugins/heading-levels.test.js';
 import { run as runContentModel } from './plugins/content-model.test.js';
 import { run as runVocabularyPlaces } from './vocabulary-places.test.js';
+import { run as runTypedInTheReader } from './typed-in-the-reader.test.js';
 import { run as runReaderStatesLine } from './reader-states-line.test.js';
 import { run as runReaderStatesLines } from './reader-states-lines.test.js';
 import { run as runOneReading } from './one-reading.test.js';
@@ -251,6 +252,7 @@ const suites = [
   ['plugins/heading-levels',       runHeadingLevels],
   ['plugins/content-model',        runContentModel],
   ['vocabulary-places',            runVocabularyPlaces],
+  ['typed-in-the-reader',          runTypedInTheReader],   // <article>, <book>, a region, a <title> out of place: shown as typed by the reader alone, said once
   ['reader-states-line',           runReaderStatesLine],
   ['reader-states-lines',          runReaderStatesLines],
   ['one-reading',                  runOneReading],   // a box keeps its children: its words are read once (design-one-reading-1.md, (A))

@@ -27,7 +27,6 @@ import { parse as readCsvRecords } from 'csv-parse/browser/esm/sync';
 import { extractFrameableChildren, renderFrameable } from '../lib/frameable.js';
 import { convertChildren } from '../lib/ast-helpers.js';
 import { typedParagraphNode } from '../../core/as-typed.js';
-import { shownAsTypedHandler } from './include.js';
 import { opensWithTag } from '../../core/tag.js';
 import { markWithLink } from '../../core/emd-from.js';
 
@@ -691,7 +690,8 @@ export function tableHandler(state, node, _vocab) {
  * html-table-cells.js). The reader that did not read them has said so.
  */
 function withWordsNotRead(state, node, table) {
-  return node._wordsNotRead ? [table, shownAsTypedHandler(state, typedParagraphNode(node._wordsNotRead, node.position))] : table;
+  // The words it does not read, after it, in the one form of characters shown as typed, drawn as any paragraph is.
+  return node._wordsNotRead ? [table, state.one(typedParagraphNode(node._wordsNotRead, node.position), node)] : table;
 }
 
 /**

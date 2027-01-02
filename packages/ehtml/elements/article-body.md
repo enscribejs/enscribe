@@ -1,7 +1,7 @@
 ---
 semantic_role: article-body
 category: structural-regions
-source_position: top
+source_position: none
 semantic_family: structural-scaffolding
 carries: []
 body: text
@@ -38,6 +38,10 @@ The structural plugin places everything that is neither metadata (`<meta>`) nor 
 - Block-level content from DSL engines (math display, code blocks, etc.).
 
 The classification matches the `block` and `section` shape tokens (see `notes/specs/shape-tokens.md`).
+
+## Written by an author
+
+Enscribe makes the `<article-body>` from the document's words, and an author does not write it: no place reads it (`source_position: none`; `shape-tokens.md`, "Where an element sits"). One written is shown as typed where it stands, the words after it are read where they stand, and the run says `article-body — not read; shown as typed. Enscribe makes <article-body> itself.` (kind `enscribe:not-read`; design-typed-in-the-reader-1, accepted in reply 111 to session 42). Before, it was read at the top of a file.
 
 ## See also
 

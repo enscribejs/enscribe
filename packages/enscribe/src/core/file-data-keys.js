@@ -181,7 +181,9 @@ export const ENSCRIBE_RUN_SETTINGS       = 'enscribeRunSettings';
 export const ENSCRIBE_BOX_SETTINGS       = 'enscribeBoxSettings';
 // A run that writes one page of a book built as pages (render-chapter.js, pageTree: every page of a book, built, on a
 // website or live): its frame holds the book's lists, so the compiler writes none (book-navigation.md, "A book built as
-// one file"). Absent on every other run: a book the compiler writes whole shows its lists by its settings.
+// one file"). The library of HTML documents marks its run so too (elements/library.js, readRoot): the author's page is
+// the frame (book-navigation.md, "A book written in HTML, in the browser"). Absent on every other run: a book the
+// compiler writes whole shows its lists by its settings.
 export const ENSCRIBE_BOOK_PAGE          = 'enscribeBookPage';
 
 // #817: the tips the run has said in each file (core/markdown-forms.js, sayTipOnce): a Map from the file a tip's place

@@ -569,7 +569,7 @@ a new warning, or after which a script that calls the package must change.
 ### Documents written in HTML
 
 - `enscribe build paper.html` reads a document written in HTML with Enscribe's tags (an `.html` file whose root is `<emd-article>` or `<emd-book>`), and writes its built file, which a browser shows whole with no JavaScript.
-- In a browser, two lines load the library: `dist/default.css` in the head and `dist/enscribe-elements.js`, which calls `enscribe.defineElements()` and shows the document numbered and linked, with its notes and references.
+- In a browser, two lines load the library: `dist/default.css` in the head and `dist/enscribe-elements.js`, which calls `enscribe.defineElements()` and shows the document numbered and linked, with its notes and references. A book shows every chapter, as one scroll, with no chapter list and no links between chapters: the page is the author's, and `enscribe build` gives the book its lists.
 - A page of ordinary HTML with some of Enscribe's tags and no `<emd-article>` is read as a loose article: `enscribe build` writes its built file, and in a browser the library shows its tags.
 - A paragraph whose note holds paragraphs or a list is written `<emd-p>`, and `enscribe build` says where a browser would cut a `<p>` short.
 - `<emd-svg viewBox="0 0 24 24">` keeps its `viewBox`: an attribute matches a setting whatever its capitals. In 0.5.1, the drawing lost it with no word.

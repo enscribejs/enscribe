@@ -141,7 +141,9 @@ export function buildDocumentTier({ onWebsite = false } = {}) {
     return opts.join('');
   };
   const row = (e) => {
-    const id = `enscribe-doc-${e.key}`;
+    // The menu's id, which its label names. Not `enscribe-doc-…`: the page keeps its look in the head in a style it finds
+    // by the id `enscribe-doc-theme` (browser.js, showTokens), and the Theme menu had that id too (#1153).
+    const id = `enscribe-setting-${e.key}`;
     return (
       `<div class="enscribe-settings-row">` +
       `<span class="enscribe-settings-key"><label for="${id}">${escapeHtml(e.gear.label)}</label>` +

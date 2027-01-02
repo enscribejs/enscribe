@@ -658,7 +658,7 @@ export function tableHandler(state, node, _vocab) {
 
   // No format word and no rows (#892): no reader read its words as rows (isTableWithNoRows, html-table-cells.js). Its
   // caption and title are drawn over an empty table, as any table's are, and the words of its body, which that reader
-  // said it does not read, are shown as typed after it (principles.md, "Words a tag does not read are shown as typed").
+  // said it does not read, are shown as typed after it (principles.md, "Text a tag does not read is shown as typed").
   // Asked after the carried cells: a table that loads a file and names no format carries the cells its one read took,
   // by the file's ending (#860); and one written in HTML carries its grid (above).
   if (!format) {

@@ -300,6 +300,9 @@ questions (what a tag carries, what its body is, where its body comes from), and
   In 0.6, `<fig>` and `<figure>` both keep working. Ariel's lean: "I'm inclined to go with <image>. I feel like it's
   less ambiguous. And less likely for people to confuse with html <figure> or latex \fig." (1:36 PM)
 - Content and setting are the two design words: "Why not just say settings vs content?" (1:02 PM; reply 36-32).
+- Five kinds of content still written as settings lose that form, with the one-release warning, as the caption did:
+  a title on an exhibit, the subtitle in `<meta>`, an author's or an editor's name, an affiliation, and the text before
+  and after a citation. "I think we have settled this, right?" (2:23 PM; reply 36-35).
 
 The page for authors waits until session 39's note `design-traits-1.md`, which checks the principle against every
 tag, is accepted: the docs describe what Enscribe does.

@@ -1,11 +1,11 @@
-// Words a tag takes and does not read (notes/specs/principles.md, "Words a tag does not read are shown as typed"; reply
+// Words a tag takes and does not read (notes/specs/principles.md, "Text a tag does not read is shown as typed"; reply
 // 36-24, group F of #958). A tag whose words are read as something else (an <include>'s file, a table's rows) and that
 // is given words it cannot read keeps no word from the page: the words are shown as typed where the tag stands, and the
 // run says so in one sentence, the same for every such tag. The page's form is the one paragraph of a tag shown as
 // typed (`__shown-as-typed`, handlers/include.js).
 
 /** The rule of the run warning, after each reader's own origin (`assembly:`, `table:`). */
-export const WORDS_NOT_READ_RULE = 'words-not-read';
+export const WORDS_NOT_READ_RULE = 'text-not-read';
 
 /**
  * The one sentence of words a tag does not read: what the words are, where they stand, what the page does with them,
@@ -16,7 +16,7 @@ export const WORDS_NOT_READ_RULE = 'words-not-read';
  * @returns {string}
  */
 export function wordsNotReadSentence(tagname, why) {
-  return `words — not read inside <${tagname}>; shown as typed. ${why}`;
+  return `text — not read inside <${tagname}>; shown as typed. ${why}`;
 }
 
 /**

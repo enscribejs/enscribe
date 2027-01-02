@@ -5,46 +5,58 @@ import { isConfigKwarg, isBooleanConfigKwarg, isRetiredConfigValue, validateConf
 
 /**
  * The value of a setting where it governs (master-document.md, §<config>): the one reader every reader of a setting asks,
- * so that none decides on its own where a setting comes from. It asks, nearest first:
+ * so that none decides on its own where a setting comes from. It asks, in one order, and the first place that gives the
+ * setting decides (master-document.md, "One order, the command line first"; Ariel, reply 39-126):
  *   1. the run's settings: the command line's (`--name=value`) or a program's (the pipeline's option `settings`), which
- *      win over every file for that one run (master-document.md, "The command line's settings"; readRunSettings);
- *   2. the document's own settings: its main file's (Ariel, 31 December 2026: a book is one document; a `<config>` in a
+ *      win over everything the files say for that one run (master-document.md, "The command line's settings";
+ *      readRunSettings);
+ *   2. the tag's own settings, `own`, where the reader of a tag gives them: a note's place, an element's `numbered`,
+ *      a table's `parse-text`, each by the setting's name;
+ *   3. the document's own settings: its main file's (Ariel, 31 December 2026: a book is one document; a `<config>` in a
  *      part's own file is shown as typed and read by no one, assemble.js);
- *   3. in a minipage's contents, the box's settings: its tag's own numbering settings over its document's (minipage.md,
- *      "What a minipage takes on its tag"; replies 39-120, 39-121). In a box's run, 2 holds nothing: a `<config>` in a
+ *   4. in a minipage's contents, the box's settings: its tag's own numbering settings over its document's (minipage.md,
+ *      "What a minipage takes on its tag"; replies 39-120, 39-121). In a box's run, 3 holds nothing: a `<config>` in a
  *      box is shown as typed;
- *   4. on a page of a website, the website's main file's (master-document.md, "A website's settings reach its pages"),
+ *   5. on a page of a website, the website's main file's (master-document.md, "A website's settings reach its pages"),
  *      which the site's build gives the page's run. The settings that hold for the whole website only never come from
  *      the page: config discovery leaves them out of its map, and says so.
  * `undefined` where none sets it: the reader's default applies.
  *
- * `at` is the node the setting governs. The place nearer a node still to come, a tag's own setting, is asked here as it
- * is built, so that no reader changes with it.
- *
  * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file, which holds the settings
  * @param {string} key - the setting's name
- * @param {object|null|undefined} [at] - the node the setting governs, or a place
+ * @param {Record<string, *>|null|undefined} [own] - the tag's own settings, by the settings' names, as the reader of the
+ *   tag gives them (`{ 'note-position': 'bottom' }`): only it knows which of the tag's words is which setting (a note's
+ *   `position` is its own `note-position`)
  * @returns {*} the setting's value (`true`/`false` for a switch), or undefined
  */
-export function settingAt(file, key, at) {
-  return settingFrom(file, key, at).value;
+export function settingAt(file, key, own) {
+  return settingFrom(file, key, own).value;
 }
+
+/** The place settingFrom names for a tag's own setting, which is written in its document. */
+export const TAG_SETTINGS = 'the tag';
 
 /**
  * The value of a setting where it governs, as settingAt gives it, and the place it came from: the key of the run's file
- * that holds it (ENSCRIBE_RUN_SETTINGS, ENSCRIBE_CONFIG, ENSCRIBE_BOX_SETTINGS, ENSCRIBE_SITE_SETTINGS), or null where
- * none sets it. A name a setting gives is looked for from the folder of the file the setting is written in (reply
- * 39-119), so the reader of a named file asks where it came from (named-files.js, readNamedFile's `from`).
+ * that holds it (ENSCRIBE_RUN_SETTINGS, ENSCRIBE_CONFIG, ENSCRIBE_BOX_SETTINGS, ENSCRIBE_SITE_SETTINGS), TAG_SETTINGS for
+ * the tag's own, or null where none sets it. A name a setting gives is looked for from the folder of the file the
+ * setting is written in (reply 39-119), so the reader of a named file asks where it came from (named-files.js,
+ * readNamedFile's `from`).
  *
  * @param {import('vfile').VFile|{data?: object}|null|undefined} file
  * @param {string} key
- * @param {object|null|undefined} [at]
+ * @param {Record<string, *>|null|undefined} [own] - the tag's own settings (settingAt)
  * @returns {{ value: *, from: string|null }}
  */
-export function settingFrom(file, key, at) {
-  for (const place of [ENSCRIBE_RUN_SETTINGS, ENSCRIBE_CONFIG, ENSCRIBE_BOX_SETTINGS, ENSCRIBE_SITE_SETTINGS]) {
-    const value = file?.data?.[place]?.get?.(key);
-    if (value !== undefined) return { value, from: place };
+export function settingFrom(file, key, own) {
+  const places = [
+    [ENSCRIBE_RUN_SETTINGS, file?.data?.[ENSCRIBE_RUN_SETTINGS]],
+    [TAG_SETTINGS, own ? new Map(Object.entries(own)) : null],
+    ...[ENSCRIBE_CONFIG, ENSCRIBE_BOX_SETTINGS, ENSCRIBE_SITE_SETTINGS].map((place) => [place, file?.data?.[place]]),
+  ];
+  for (const [from, settings] of places) {
+    const value = settings?.get?.(key);
+    if (value !== undefined) return { value, from };
   }
   return { value: undefined, from: null };
 }
@@ -117,17 +129,17 @@ export function readThemeVariant(file) {
 }
 
 /**
- * An on/off setting (a switch) where it governs (settingAt): `true` or `false` as the document gives it (the gate gives a
- * switch in that one form), else `defaultValue`.
+ * An on/off setting (a switch) where it governs: `true` or `false`, from the first place that sets it (settingAt; the gate
+ * gives a switch in that one form), else `defaultValue`.
  *
  * @param {import('vfile').VFile|{data?: object}|null|undefined} file - the run's file
  * @param {string} key - the setting's name
- * @param {object|null|undefined} at - the node the setting governs, or a place
- * @param {boolean} defaultValue - the value where no file sets it
+ * @param {Record<string, *>|null|undefined} own - the tag's own settings (settingAt), or null
+ * @param {boolean} defaultValue - the value where no place sets it
  * @returns {boolean}
  */
-export function readSettingBool(file, key, at, defaultValue) {
-  const setting = settingAt(file, key, at);
+export function readSettingBool(file, key, own, defaultValue) {
+  const setting = settingAt(file, key, own);
   return setting === undefined ? defaultValue : setting === true;
 }
 

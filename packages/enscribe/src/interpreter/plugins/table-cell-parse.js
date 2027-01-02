@@ -24,7 +24,7 @@
 //   -parse-text                 force all literal (overrides a global default)
 //   parse-columns="a, b"        parse only the named columns
 // or a doc-wide <config parse-data-tables=true /> default (per-table wins); the precedence falls out of
-// readBoolKwarg's (the flag > config > default). A header cell is parsed as markup when every cell is
+// readBoolKwarg's (the run's setting > the flag > config > default). A header cell is parsed as markup when every cell is
 // (parse-text or the config default): it is a cell, as in a Markdown table (#516). Under parse-columns alone it stays
 // literal: the author names each column there by the words of its heading.
 //
@@ -155,7 +155,8 @@ function readDataTable(node, { assets, assetsDir, projectDir, file, readCell }) 
   const lengths = [...(read.headers ? [read.headers] : []), ...read.rows].map((row, index) => (notCounted.has(index) ? null : row.length));
   for (const { words } of rowLengthFlags(lengths, { hasHeaders: Boolean(read.headers) })) say(`Table: ${words}.`, 'table:row-length');
 
-  // The opt-in: parse-text (per-table > the nearest file's setting > literal) and parse-columns (named columns, on top).
+  // The opt-in: parse-text (the run's setting > per-table > the nearest file's setting > literal) and parse-columns
+  // (named columns, on top).
   const parseAll = readBoolKwarg(node, 'parse-text', file, GLOBAL_CONFIG_KEY, false);
   const parseColsRaw = node.kwargs?.['parse-columns'];
   const parseCols = typeof parseColsRaw === 'string'

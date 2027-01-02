@@ -41,7 +41,7 @@
 // fillNumbering(file) (exported):
 //   - Reads enscribeNumberingPending and sets node.computedNumber from entry.number
 
-import { TRAITS } from '@enscribejs/ehtml';
+import { TRAITS, VOCABULARY } from '@enscribejs/ehtml';
 import { ensureRegistry } from '../../core/registry.js';
 import { discover } from '../../core/walkers/discover.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
@@ -68,60 +68,14 @@ import { buildNoteRegistration } from './notes.js';
 // share one counter (amsthm "plain" style). Every display is 'display-math'
 // whatever its environment word (#543: `<math>` and the shorthands `<align>`,
 // `<cases>`, `<matrix>`, `<eqnarray>` are rewritten to it at the gate).
-export const NUMBERED_TAGNAMES = new Map([
-  ['display-math', 'equation'],
-  // (#466: the authored long-form `<math>` is rewritten to `display-math` at the gate — which
-  //  runs before numbering — so no `math`-tagname node reaches here; its former entry is removed.
-  //  #543: so are the environment shorthands `<align>`, `<cases>`, `<matrix>`, `<eqnarray>`, which
-  //  become `display-math` carrying their word; their former entries are removed too.)
-  // Theorem family (Phase 3 slice 3a, 2026-05-28): four propositional
-  // tagnames share the 'theorem' counter (amsthm "plain" style);
-  // <definition>, <example>, <remark> and <proof> get their own counters.
-  // Each is numbered by the one rule (§3.7); theorem.js renders "Remark 1."
-  // from node.computedNumber, and the word alone ("Remark.") when unnumbered.
-  ['theorem',      'theorem'],
-  ['lemma',        'theorem'],
-  ['corollary',    'theorem'],
-  ['proposition',  'theorem'],
-  ['definition',   'definition'],
-  ['example',      'example'],
-  ['remark',       'remark'],
-  ['proof',        'proof'],
-  // Figures and tables — original Phase 1 entries.
-  // 'figure' kept as a NUMBERED_TAGNAMES entry for the pre-gate-rewrite
-  // path: nodes reach this plugin AFTER normalize-to-canonical, where
-  // 'figure' has been rewritten to 'fig'. So in practice the 'figure'
-  // entry below is a defensive backstop, not the live path; the live
-  // path goes through 'fig'. Both map to the same 'figure' registry-
-  // type counter (Phase 3 slice 3b alias-rewrite design).
-  ['fig', 'figure'],
-  ['figure', 'figure'],
-  ['table', 'table'],
-  // Phase 3 slice 3b (2026-05-28): the three new frameable members
-  // and the four DSL frameable members all share counters with their
-  // closest existing peer.
-  ['svg',     'figure'],  // <svg> is a frameable, shares figure counter
-  ['mermaid', 'figure'],  // external DSL; figure counter (Ariel's ruling)
-  ['abc',     'figure'],  // external DSL; figure counter (Ariel's ruling)
-  ['diagram', 'figure'],  // #22 slice 3: the diagram host (engine = format word); figure counter
-  ['csv',     'table'],   // standalone CSV → table counter (parallel to <table csv>)
-  ['tsv',     'table'],   // standalone TSV → table counter (parallel to <table tsv>)
-  // <frame> shares the figure counter.
-  ['frame',   'figure'],
-  // #31: <aside> joins the frameable class with its OWN 'box' counter
-  // ("Box N", config key number-boxes, xref-prefix box) — not the figure
-  // counter. Per-type callout numbering ("Note 1"/"Tip 1") is deferred.
-  ['aside',   'box'],
-  // #115: <minipage> joins the frameable class with its OWN 'minipage' counter
-  // ("Minipage N", config key number-minipages, xref-prefix mp) — not the figure
-  // counter (Ariel's ruling: a sealed sub-document is distinct from a figure and
-  // must not consume document figure numbers). Like 'box', it counts as every
-  // counted kind does: within its chapter in a book numbered by chapter (#560).
-  // The minipage node's OWN label is what numbers
-  // here; its sealed body is opaque (raw source) so the discover walk never
-  // descends into it — body floats never reach this counter.
-  ['minipage', 'minipage'],
-]);
+export const NUMBERED_TAGNAMES = new Map(
+  Object.entries(VOCABULARY)
+    // Read from the vocabulary (design-traits-1.md, step 2): every entry whose series (traits.md, `series`) has a
+    // counter, on that counter. A second spelling (`<figure>`, `<csv>`, `<mermaid>`) is not here: the gate renames it
+    // before this plugin runs. A note is not here either: the notes' own step counts every note (plugins/notes.js).
+    .filter(([key, spec]) => spec._sourceFile === `${key}.md` && TRAITS.series[spec.series]?.counter && key !== 'note')
+    .map(([key, spec]) => [key, TRAITS.series[spec.series].counter]),
+);
 
 // Maps a counter to its document-level setting (true | false), read from the vocabulary's numbered series (traits.md,
 // `series`: each series' counter and setting; design-traits-1.md, step 2): a counter that several series share

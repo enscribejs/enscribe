@@ -1532,7 +1532,8 @@ are assigned by `enscribeApplyNumbers` (step 8) after `numberRegistry()`
 runs.
 
 **Numbered kinds and their settings.** `NUMBERED_TAGNAMES` maps each numbered
-tagname to its registry type, and `CONFIG_KEY` maps each registry type to its
+tagname to its registry type, read from the vocabulary: each entry whose series (`packages/ehtml/traits.md`) has a
+counter, but a note, which the notes' own step counts. `CONFIG_KEY` maps each registry type to its
 document setting (`number-equations`, `number-figures`, …), read from the vocabulary's numbered series
 (`packages/ehtml/traits.md`, `series`: each series' counter and setting). Tagnames that share a
 registry type share its counter and its setting: `lemma`, `corollary` and

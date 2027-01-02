@@ -32,13 +32,8 @@ const DIFFERENCES = [
   'KIND_META holds mermaid, a second spelling of diagram',
   'KIND_META holds abc, a second spelling of diagram',
   'KIND_META lacks diagram, which carries a title and a caption',
-  'NUMBERED_TAGNAMES holds figure, a second spelling of fig',
-  'NUMBERED_TAGNAMES holds mermaid, a second spelling of diagram',
-  'NUMBERED_TAGNAMES holds abc, a second spelling of diagram',
-  'NUMBERED_TAGNAMES holds csv, a second spelling of table',
-  'NUMBERED_TAGNAMES holds tsv, a second spelling of table',
-  // A note is counted by the notes' own step (plugins/notes.js), always, and not by the numbering's list. An author
-  // sees nothing of it.
+  // A note is counted by the notes' own step (plugins/notes.js), always, and not by the numbering's list, which is read
+  // from the series and leaves the note out by name. An author sees nothing of it.
   'NUMBERED_TAGNAMES lacks note, which the series note counts on note',
   // A book part's reference word follows its type (chapter, appendix, part); the vocabulary gives a book part no series,
   // since which series is its type's. An author sees "chapter 1" and "appendix A", as today.

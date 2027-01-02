@@ -1831,7 +1831,11 @@ or by a `,` that stands before an `@`-key — `<cite @Smith2020>`,
 `<cite @Smith2020, @Jones2019>`, `<cite see @Smith2020, pp. 33-35; @Jones2019, ch. 1>`.
 Two `@`-keys with no separator between them (`<cite @Smith2020 @Jones2019>`) are one
 malformed item: it renders a visible `__cite-error` that carries the item's text. An
-interior with no `@` in it is a plain key list. The kwarg long form (`page=` …,
+interior with no `@` in it is a plain key list, a retired form, and the kwarg long form
+of the locator (`page=`, `chapter=`, `section=`) is retired too (Ariel, 1 January 2027, X5
+and X7): both are read as before until 0.7.0, and this plugin, which reads them, says each
+in the one sentence of the retired spellings, with the citation's key (`retiredForm`,
+`packages/ehtml/SPEC.md`, "A spelling that is retired"). The kwarg long form (the locator,
 `prefix=`, `suffix=`) is merged onto a single-item cite by the same module.
 
 **Key extraction for a node with no `rawArgs`** (a synthesized tree, such as an
@@ -2807,10 +2811,23 @@ creates it on first call.
 Auto-generated ids take the form `${type}-${sequence}` (e.g., `note-1`,
 `equation-2`). These never contain `:` and are never in the id index.
 
+**A made id never takes one the page holds (#1146; reply 29-171).** Before numbering, the heading step
+(`heading-addresses.js`), whose walk meets every id of the document, hands the registry the ids the page holds: every id
+the author wrote, on any tag, and each heading's address (`holdIds`). Where `${type}-${sequence}` is one of them, or an
+id made before it, the made id takes the next free name by the rule a heading's address follows, `-2`, `-3`
+(`uniqueId`, `lib/slugs.js`): in `A.<note #note-2 | …> B.<note | …>`, the second note's made id would be `note-2`, so it
+is `note-2-2`. The author's id stands, in either order, and nothing is said: the author made no mistake. Before, the
+entry made later took the other's place in the registry, which keeps a type's entries by id: two notes shared one id
+and one note's mark linked nowhere, or a figure lost its number. A box's run (a minipage) has a registry of its own,
+and its heading step, which makes no address there, hands that registry the box's own ids, so the rule holds in a box
+too. An id made outside the registry (a note's mark, `noteref-N`) is not covered: #1148.
+
 ### 8.3 Methods
 
 - `assign(type, id, { numbered, data, node })` — register an entry, return it. `node` is the tree node the
-  entry is about: the entry keeps its position, and the duplicate-id warning (above) is about it.
+  entry is about: the entry keeps its position, and the duplicate-id warning (above) is about it. With no `id`, the
+  entry's id is made, never one the page holds (§8.2).
+- `holdIds(ids)` — the ids the page holds, which a made id never takes; the heading step gives them, before numbering.
 - `lookup(type, id)` — find by type + id.
 - `findByLabel(id)` — find a colon-id across all types.
 - `entries(type)` — get all entries of a type in assignment order.

@@ -209,7 +209,7 @@
   status: ruled-one
   keep: '<cite @lark2020>'
   ruling: 'design-single-spellings-1, section 1b, row 5. Ariel, 1 January: "X5: Yes. Requires @." (reply 40-121).'
-  where: 'packages/enscribe/src/interpreter/lib/cite-items.js'
+  found: ['retired:cite.<cite key>']
 
 - thing: a book part's kind in its own file
   spellings: ['<book-part type=appendix>', '<meta type=book-part book-part-type=appendix>']
@@ -224,7 +224,7 @@
   status: ruled-one
   keep: '<cite @k, p. 42>'
   ruling: 'design-single-spellings-1, section 1b, row 10. Ariel, 1 January: "X7: Yes to the first only." The locator is written in the words (reply 40-121).'
-  where: 'packages/enscribe/src/interpreter/lib/cite-items.js'
+  found: ['retired:cite.page=', 'retired:cite.chapter=', 'retired:cite.section=']
 
 - thing: Enscribe's own code language
   spellings: ['enscribe', 'emd']

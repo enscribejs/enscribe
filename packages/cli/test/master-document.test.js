@@ -721,9 +721,9 @@ export function run_tests() {
       writeFileSync(join(dir, 'file-kind.emd'), '<meta book>\n<title | Tides>\n</meta>\n\n<chapter | One>\n\nWords.\n\n<chapter src=kind.emd />\n');
       writeFileSync(join(dir, 'typed.emd'), '<meta book>\n<title | Tides>\n</meta>\n\n<chapter | One>\n\nWords.\n\n<chapter />\n\n<appendix | Notation>\n\nSymbols are Greek.\n');
       writeFileSync(join(dir, 'from-file.emd'), '<meta book>\n<title | Tides>\n</meta>\n\n<chapter | One>\n\nWords.\n\n<chapter src=app-tag.emd />\n');
-      const renderOf = (name) => {
+      const renderOf = (name, ...settings) => {
         const said = [];
-        const code = run(['render', join(dir, name), '--fragment', '--no-embed', '-o', join(dir, `${name}.html`)], { stdout: { write: (t) => said.push(t) }, stderr: { write: (t) => said.push(t) } });
+        const code = run(['render', join(dir, name), '--fragment', '--no-embed', ...settings, '-o', join(dir, `${name}.html`)], { stdout: { write: (t) => said.push(t) }, stderr: { write: (t) => said.push(t) } });
         assert.equal(code, 0, said.join(''));
         return { html: readFileSync(join(dir, `${name}.html`), 'utf8'), said: said.join('') };
       };
@@ -739,8 +739,11 @@ export function run_tests() {
       assert.match(alone.said, /unknown document type/, `and its kind is said: ${alone.said}`);
       assert.match(alone.said, /unknown kwarg 'book-part-type'/, `and its setting: ${alone.said}`);
       // The same lines typed in the main file, or brought in from a file, make the same page: an empty chapter, then an
-      // appendix, as with any chapter with no words and no title.
-      assert.equal(renderOf('from-file.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, ''), renderOf('typed.emd').html.replace(/ data-[a-z-]*="[^"]*"/g, ''),
+      // appendix, as with any chapter with no words and no title. The book's lists are left out: they name the untitled
+      // chapter by its file where it has one, "app-tag", and "Untitled" where it has none (title.md, "Names where they
+      // are needed"; book-navigation.md, "A book built as one file").
+      const noLists = ['--chapter-nav=false', '--page-navigation=false', '--on-this-page=false'];
+      assert.equal(renderOf('from-file.emd', ...noLists).html.replace(/ data-[a-z-]*="[^"]*"/g, ''), renderOf('typed.emd', ...noLists).html.replace(/ data-[a-z-]*="[^"]*"/g, ''),
         'a file that begins with <appendix> gives the page its lines give typed after <chapter />');
     } finally {
       rmSync(dir, { recursive: true, force: true });

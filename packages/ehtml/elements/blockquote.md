@@ -175,7 +175,7 @@ Chapter content begins here.
 <quote |
 The quoted text appears here.
 
-<cite jones2024>
+<cite @jones2024>
 >
 ```
 

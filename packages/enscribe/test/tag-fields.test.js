@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { VOCABULARY, TRAITS } from '@enscribejs/ehtml';
 import { FRAMEABLE_ELEMENTS } from '../src/core/frameable-elements.js';
 import { KIND_META } from '../src/interpreter/lib/frameable.js';
-import { NUMBERED_TAGNAMES, CONFIG_KEY } from '../src/interpreter/plugins/numbering.js';
+import { NUMBERED_TAGNAMES } from '../src/interpreter/plugins/numbering.js';
 import { THEOREM_PREFIXES } from '../src/interpreter/handlers/theorem.js';
 import { DEFAULT_PREFIXES } from '../src/core/xref-prefixes.js';
 import { HOST_NAMES, FORMAT_WORD_HOSTS, tagSpellings } from '../src/interpreter/plugins/normalize-to-canonical.js';
@@ -110,7 +110,7 @@ export async function run() {
     if (series && series.label !== prefix) found.push(`KIND_META gives ${name} the label word ${prefix}, its series ${series.label}`);
   }
 
-  // The counters: NUMBERED_TAGNAMES, tag → counter; CONFIG_KEY, counter → setting.
+  // The counters: NUMBERED_TAGNAMES, tag → counter.
   const counted = [...ENTRIES.keys()].filter((key) => seriesOf(key)?.counter);
   for (const [name, counter] of NUMBERED_TAGNAMES) {
     const entry = entryOf(name);
@@ -120,12 +120,7 @@ export async function run() {
     else if (series.counter !== counter) found.push(`NUMBERED_TAGNAMES counts ${name} on ${counter}, its series on ${series.counter}`);
   }
   for (const key of counted) if (!NUMBERED_TAGNAMES.has(key)) found.push(`NUMBERED_TAGNAMES lacks ${key}, which the series ${ENTRIES.get(key).series} counts on ${seriesOf(key).counter}`);
-  const settingOfCounter = new Map();
-  for (const { counter, setting } of Object.values(TRAITS.series)) if (counter && setting) settingOfCounter.set(counter, setting);
-  for (const [counter, setting] of Object.entries(CONFIG_KEY)) {
-    if (settingOfCounter.get(counter) !== setting) found.push(`CONFIG_KEY numbers the counter ${counter} by ${setting}, the series by ${settingOfCounter.get(counter) ?? 'no setting'}`);
-  }
-  for (const [counter, setting] of settingOfCounter) if (!(counter in CONFIG_KEY)) found.push(`CONFIG_KEY lacks the counter ${counter}, which the series number by ${setting}`);
+  // CONFIG_KEY reads the series (counters-from-series): nothing to compare.
 
   // The label words of the statements, and the reference words.
   for (const [name, word] of THEOREM_PREFIXES) {

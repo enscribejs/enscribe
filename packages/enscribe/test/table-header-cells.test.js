@@ -84,6 +84,10 @@ export async function run() {
     // A header cell is read as the words of one line, as a body cell is (#990): a heading `# of plots` is words.
     assert.deepEqual(heads('<table csv +parse-text>\n# of plots,>65 years\n4,2\n</table>\n'), ['# of plots', '>65 years'], '+parse-text: a header that begins like a heading or a quotation shows as typed');
     assert.deepEqual(heads('<config +parse-data-tables />\n\n<table csv -parse-text |\n*Crop*,Yield\n*barley*,12\n>\n'), ['*Crop*', 'Yield'], 'parse-data-tables with -parse-text on the table: the header row shows what was typed');
+    // The command line comes before the table's own flag (master-document.md, "One order, the command line first").
+    const run = (settings, src) => [...String(buildEnscribePipeline({ embedResources: false, settings }).processSync(src)).matchAll(/<th>([\s\S]*?)<\/th>/g)].map((m) => m[1]);
+    assert.deepEqual(run({ 'parse-data-tables': false }, '<table csv +parse-text |\n*Crop*,Yield\nbarley,12\n>\n'), ['*Crop*', 'Yield'], 'the run\'s parse-data-tables=false wins over +parse-text');
+    assert.deepEqual(run({ 'parse-data-tables': true }, '<table csv -parse-text |\n*Crop*,Yield\nbarley,12\n>\n'), ['<i>Crop</i>', 'Yield'], 'the run\'s parse-data-tables=true wins over -parse-text');
   }
   console.log('PASS: header cells — a data table reads its header row when every cell is read (+parse-text, parse-data-tables), and keeps it as typed under parse-columns');
 

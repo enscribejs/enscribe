@@ -202,6 +202,16 @@ run's `one-chapter-at-a-time` false, over what the book says. A run that asked f
 or in the program's `settings`, is told that it is not used. The pages the library writes as its own, a live page and
 the editor's, keep the book's setting.
 
+**A book written in HTML, in the browser** (reply 39-128, Ariel's answer to question B1). The library of HTML documents
+(`enscribe.defineElements()`, `elements/library.js`) writes each tag's own parts into the author's page, and a link's
+target beside its tag (`ehtml-spelling.md`, "Where Enscribe's added parts go"). A book's lists, its foot links, its
+arrows and its paging belong to no tag: they are the frame of a page, and the author's page is the frame here. So the
+library reads a book as a page of a book built as pages is read (`ENSCRIBE_BOOK_PAGE`): the compiler writes no chapter
+list, no foot links and no arrows, and the book is one scroll. Before, the library showed a book's foot links and its
+arrows, and none of its lists. A book written in HTML read with a frame, which would give it its lists in full, is a
+design note for after 0.6. Built with `enscribe build`, the same book shows its lists by its settings, as a book in the
+shorthand does.
+
 ## The columns (#952)
 
 A book has two navigation elements: the **whole-book chapter rail** (the ToC) and the **in-page

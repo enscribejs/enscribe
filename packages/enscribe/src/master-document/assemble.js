@@ -40,6 +40,8 @@ import { endsABookPart } from '../interpreter/lib/back-matter.js';
 import {
   SECTION_TAGNAMES, titleOfMeta, secondTitleOfAPart, SECOND_TITLE_OF_A_PART_RULE,
 } from '../interpreter/lib/section-kinds.js';
+import { typedParagraphNode } from '../core/as-typed.js';
+import { typedWordsOf, wordsNotReadSentence, WORDS_NOT_READ_RULE } from '../core/words-not-read.js';
 import { titleBlockOf } from '../interpreter/lib/classify-doc-type.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
 
@@ -221,6 +223,9 @@ const DEFERRED_MARKERS = new Set(['toc']);
 // project-wide citation registry (#190).
 const CHILD_STRIP_APPARATUS = new Set(['meta']);
 
+// Why an <include>'s words are not read (core/words-not-read.js): what it reads instead.
+const INCLUDE_TAKES_NO_WORDS = 'An <include> takes no words: it brings its file in where it stands.';
+
 // What the run says of a <config> in a file the main file brings in, a part's own or an include's (master-document.md,
 // §<config>): a run warning at its line.
 const CONFIG_IN_A_PART = "A file brought into a document holds no settings: a document's settings go in its main file. This <config> is not used, and the page shows it as typed.";
@@ -261,7 +266,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
 
   for (const node of blocksAtTheTop(master)) {
     if (isSourceEntry(node)) {
-      out.push(...spliceSource(node, '', rootChain, ctx));
+      out.push(...spliceSource(node, '', rootChain, ctx, source));
       continue;
     }
 
@@ -323,7 +328,7 @@ function loadFileBody(src, chain, ctx) {
     }
     if (isEnscribeTag(c) && CHILD_STRIP_APPARATUS.has(c.tagname)) continue;
     if (isSourceEntry(c)) {
-      body.push(...spliceSource(c, src, chain, ctx));
+      body.push(...spliceSource(c, src, chain, ctx, text));
       continue;
     }
     let node = c;
@@ -372,7 +377,7 @@ function fileTitle(meta, ctx) {
   // where the <meta>'s words were read from a string of their own, their places are that string's, so the tag is its
   // words in the pipe form.
   const typedTitle = (text) => (meta.contentRead && title.position ? text.slice(title.position.start.offset, title.position.end.offset) : `<title | ${plainWords(title.content ?? [])}>`);
-  return { words: wordsOfTitle(title.content), typed: (text) => typedLine(typedTitle(text), meta.position) };
+  return { words: wordsOfTitle(title.content), typed: (text) => typedParagraphNode(typedTitle(text), meta.position) };
 }
 
 // A title tag's words, as the pipe's are read: text with its ASCII ends trimmed (titleWords), or the list of text and the
@@ -395,7 +400,7 @@ const chainLink = (name, ctx) => ({ name, file: ctx.here == null ? name : pathFr
 // kinds occur in any loaded file and share one ancestor chain. Only the splice can fail: on a cycle or
 // an unreadable file it becomes the flagged box, and a structural entry's element still opens with
 // its title and number (master-document.md §Recursion and cycles).
-function spliceSource(node, baseSrc, chain, ctx) {
+function spliceSource(node, baseSrc, chain, ctx, text) {
   const composed = composeRel(baseSrc, node.kwargs.src);
   const structural = isMasterSrcEntry(node);
 
@@ -442,6 +447,14 @@ function spliceSource(node, baseSrc, chain, ctx) {
       ctx.warn(`include: ${sentence}`);
       body = [entryBox(node, sentence)];
     }
+  }
+  // Words after an <include>'s bar (#695): an <include> brings its file in where it stands and takes no words, so the
+  // words are not read. They are shown as typed after what it brought, and the run says so (principles.md, "Words a tag
+  // does not read are shown as typed"). They are read where the file has them (`text`, the file the include stands in).
+  const words = structural ? '' : typedWordsOf(node, text);
+  if (words) {
+    ctx.warn(wordsNotReadSentence(node.tagname, INCLUDE_TAKES_NO_WORDS), node.position, `assembly:${WORDS_NOT_READ_RULE}`);
+    body = [...body, typedParagraphNode(words, node.position)];
   }
   if (!structural) return body;
 
@@ -541,11 +554,8 @@ function placementPlaceholderNode(message) {
 // place, as the reader shows a tag it does not read (shorthand-syntax.md, "What each place reads"): a paragraph of a text
 // marked shown as typed, which the page, the exports and `lift` write as its characters.
 function shownAsTypedNode(node, text) {
-  return typedLine(text.slice(node.position?.start?.offset ?? 0, node.position?.end?.offset ?? 0), node.position);
+  return typedParagraphNode(text.slice(node.position?.start?.offset ?? 0, node.position?.end?.offset ?? 0), node.position);
 }
-
-/** A paragraph holding one text shown as typed, at a place. */
-const typedLine = (value, position) => ({ type: 'paragraph', children: [{ type: 'text', value, data: { shownAsTyped: true } }], position });
 
 function stripSrc(kwargs) {
   if (!kwargs) return {};

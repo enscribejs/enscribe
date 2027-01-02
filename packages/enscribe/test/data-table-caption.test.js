@@ -226,11 +226,12 @@ test('a first row that begins with <caption, written in quotes, is a row, and no
   assert.deepEqual(captionAndTableMessages(r), []);
 });
 
-test('Markdown: a <caption> below the rows is content beside them, in words that say a caption comes first', () => {
+test('Markdown: a <caption> below the rows is shown as typed after the table, in words that say a caption comes first', () => {
   const r = render('<table md #tab:a>\n| a | b |\n|---|---|\n| 1 | 2 |\n\n<caption | Late>\n</table>\n');
-  const words = 'content beside the rows is not rendered — a <table md> holds one Markdown table (a caption comes first)';
-  assert.ok(r.tables[0].flags.includes(words), JSON.stringify(r.tables[0].flags));
-  assert.deepEqual(r.messages.filter((m) => /content beside/.test(m.reason)).map((m) => m.reason), [`<table md>: ${words}.`]);
+  assert.deepEqual(r.tables[0].flags, [], JSON.stringify(r.tables[0].flags));
+  assert.ok(r.html.includes('&#x3C;caption | Late>'), 'the caption below the rows is shown as typed');
+  assert.deepEqual(r.messages.filter((m) => /not read inside <table>/.test(m.reason)).map((m) => m.reason),
+    ['words — not read inside <table>; shown as typed. A <table md> holds one Markdown table, and a caption comes first.']);
 });
 
 test('JSON: a <caption> below the rows makes the data unreadable, and the reader\'s message is the one message', () => {

@@ -59,6 +59,38 @@ export function run() {
     console.log('PASS: first stands — an id on two figures: the first keeps it; the later is shown without it, with a page warning and a run warning');
   }
 
+  // An id Enscribe makes for a target never takes the place of one the author wrote (#1146; reply 29-171): the author's
+  // stands, and the made one takes the next free name, as a heading's address does (`note-2-2`). The author made no
+  // mistake, so nothing is said. Both orders: the author's id before the made one, and after it.
+  {
+    const ids = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    const twice = (html) => ids(html).filter((id, i, all) => all.indexOf(id) !== i);
+    const marks = (html) => [...html.matchAll(/<sup id="(noteref-[^"]*)"[^>]*><a href="#(note-[^"]*)"/g)].map((m) => `${m[1]}→${m[2]}`);
+    const before = render(`${HEAD}<# A #>\n\nA.<note #note-2 | one>\n\n<# B #>\n\nB.<note | two>\n`);
+    assert.deepEqual(twice(before.html), [], `no id twice when the author's note-2 comes first: ${JSON.stringify(ids(before.html))}`);
+    assert.deepEqual(marks(before.html), ['noteref-1→note-2', 'noteref-2→note-2-2'], `each mark goes to its own note: ${JSON.stringify(marks(before.html))}`);
+    const after = render(`${HEAD}<# A #>\n\nA.<note | one>\n\n<# B #>\n\nB.<note #note-1 | two>\n`);
+    assert.deepEqual(twice(after.html), [], `no id twice when the author's note-1 comes later: ${JSON.stringify(ids(after.html))}`);
+    assert.deepEqual(marks(after.html), ['noteref-1→note-1-2', 'noteref-2→note-1'], `the author's note keeps note-1: ${JSON.stringify(marks(after.html))}`);
+    // A figure numbered without a label (`+numbered`) gets a made id too; it is not on the page, but the registry keeps
+    // the figure's number by it: each figure keeps its own. (A figure with no label and no `+numbered` is not numbered,
+    // and gets none: the one rule, #836.)
+    const numbers = (html) => [...html.matchAll(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/g)].map((m) => m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+    const figFirst = render(`${HEAD}<fig #figure-2 src=a.png | One.>\n\n<fig +numbered src=b.png | Two.>\n`);
+    assert.deepEqual(numbers(figFirst.html), ['Figure 1. One.', 'Figure 2. Two.'], `each figure keeps its number when the author's figure-2 comes first: ${JSON.stringify(numbers(figFirst.html))}`);
+    const figLater = render(`${HEAD}<fig +numbered src=a.png | One.>\n\n<fig #figure-1 src=b.png | Two.>\n`);
+    assert.deepEqual(numbers(figLater.html), ['Figure 1. One.', 'Figure 2. Two.'], `each figure keeps its number when the author's figure-1 comes later: ${JSON.stringify(numbers(figLater.html))}`);
+    // In a box, which a run of its own reads with a registry of its own: an id on any tag of the box, and in either order.
+    const inBox = (html) => ids(html).filter((id) => id.startsWith('mp-a-'));
+    const boxTag = render(`${HEAD}<minipage #mp:a |\n<p #note-1 | x>\n\nB.<note | two>\n>\n`);
+    assert.deepEqual(twice(boxTag.html), [], `no id twice when a paragraph in a box is note-1: ${JSON.stringify(inBox(boxTag.html))}`);
+    const boxLater = render(`${HEAD}<minipage #mp:a |\nA.<note | one>\n\nB.<note #note-1 | two>\n>\n`);
+    assert.deepEqual(twice(boxLater.html), [], `no id twice when a box's later note is note-1: ${JSON.stringify(inBox(boxLater.html))}`);
+    assert.ok(!inBox(boxLater.html).some((id) => /undefined/.test(id)), `every mark in the box has its address: ${JSON.stringify(inBox(boxLater.html))}`);
+    for (const r of [before, after, figFirst, figLater, boxTag, boxLater]) assert.deepEqual(r.said.filter((m) => /\bid\b/.test(String(m.reason))).map(String), [], 'nothing is said of the ids');
+    console.log('PASS: first stands — an id Enscribe makes never takes an author\'s: notes and figures, the author\'s id before the made one and after it, and in a box; nothing said');
+  }
+
   // An empty <affiliation #aff1 /> points to an affiliation given before, by its id (affiliation.md, "Shared
   // affiliations"): it gives no id of its own, so nothing is said.
   {

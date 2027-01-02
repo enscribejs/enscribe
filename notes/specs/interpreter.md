@@ -400,7 +400,7 @@ Diagnostics, each on both channels (a page warning in the document and a located
 | Condition | In the document | Rule id |
 |---|---|---|
 | A row's cell count differs from the header row's (an unescaped pipe is the usual cause). Every cell is still rendered: the library drops none | the table renders; a page-warning row names the row | `table:row-cell-count` |
-| The tagged content holds something beside the one table (a prose paragraph, a second table, a `<caption>` below the rows; a `<caption>` that opens the body is the table's caption) | the table renders; a page-warning row says what was not rendered | `table:content-beside-rows` |
+| The tagged content holds something beside the one table (a prose paragraph, a second table, a `<caption>` below the rows; a `<caption>` that opens the body is the table's caption) | the table renders, and what stands beside its rows is shown as typed after it (`principles.md`, "Words a tag does not read are shown as typed"; reply 36-30); the run's sentence is the one of words a tag does not read: "words — not read inside `<table>`; shown as typed. A `<table md>` holds one Markdown table, and a caption comes first." | `table:words-not-read` |
 | The library reads no table from the tagged content (no delimiter row, empty content) | a table with no rows of its own and a page-warning row | `table:no-markdown-table` |
 | `src=` on a Markdown table | a table with no rows of its own and a page-warning row saying to put the whole table, its `<table md>` tag too, in the file, and bring it in with `<include src=…>` on a line of its own | `table:markdown-src` |
 | A `<dataset>` of Markdown rows pulled by `<table src="@id">` (the format word arrives with the dataset, after the gate) | asset resolution's own page warning (`__asset-error`), with the same words | `table:markdown-src` |
@@ -534,7 +534,13 @@ the website's main file's settings, `enscribeSiteSettings`), a setting that hold
 for the whole website only (`sitewide` in `config-options-doc.js`: `sidebar`,
 `repo`, `editable`, `theme-variant`) is not put in the map, and the run warning
 `config:website-setting` says at its tag that the website's main file sets it
-(`master-document.md`, "A website's settings reach its pages").
+(`master-document.md`, "A website's settings reach its pages"). A setting of
+another kind of document, by its `scope` in `config-options-doc.js`, is not put in
+the map either, and the run warning `config:other-kind` says so at its tag: a book's
+in an article ("`chapter-nav` is a setting of a book, and this document is an
+article: it is not used."), a website's in a document that is neither a website's
+main file nor one of its pages (Q8, 31 December: "Yes"; `principles.md`, principle 2).
+A website's main file may give a book's setting, which reaches its book pages.
 
 **What it does not do:** It does not modify the tree. Config nodes remain in
 the tree (they will be collected into article-back by the structuring plugin,
@@ -1297,7 +1303,9 @@ Downstream citation plugins check for its presence before proceeding.
 (`.csv`, `.tsv`, `.json`, `.yaml`, `.yml`; the endings stand beside the format words in the table
 host's format map, `TABLE_LANGUAGES`, and `formatOfFile` there is the one function that reads an
 ending, for every tag that loads a data file). A Markdown table is not a data format: the gate read
-its cells (§3.1.5). A table with no format word and no file is the HTML escape hatch (§3.5.6).
+its cells (§3.1.5). A table with no format word and no file is the HTML escape hatch (§3.5.6). One that holds no
+rows (`<tr>`) draws its caption over an empty table, and the words of its body are shown as typed after it (#892;
+`table.md`, "A table with no format word and no rows").
 
 1. **The data:** the table's own words; or the file its `src=` names, through `readNamedFile`
    (`lib/named-files.js`, the run's given files, else the disk), which also records the file so that
@@ -1365,7 +1373,9 @@ written back. Both render channels read `_parsedCells`, so a parsed column parse
 **What it does:** Re-resolves Enscribe inline inside a **no-format raw-HTML
 `<table>`** (the escape-hatch table) by parsing its HTML grid and stamping
 `node._htmlTable` (#108) — the same shape #106 defines. A no-op for any table
-that is not a raw-HTML grid, so documents without one are byte-identical.
+that is not a raw-HTML grid, so documents without one are byte-identical, but one: a table with no format word, no
+file and no rows (`isTableWithNoRows`) that holds words gets them recorded (`_wordsNotRead`), for the handler to show
+as typed, and the run warning `table:words-not-read` (#892).
 
 **The round-trip it closes:** the JATS importer serializes a complex
 (HTML-layout) table to `.emd` as the no-format `<table>` escape hatch, whose
@@ -1829,7 +1839,11 @@ or by a `,` that stands before an `@`-key — `<cite @Smith2020>`,
 `<cite @Smith2020, @Jones2019>`, `<cite see @Smith2020, pp. 33-35; @Jones2019, ch. 1>`.
 Two `@`-keys with no separator between them (`<cite @Smith2020 @Jones2019>`) are one
 malformed item: it renders a visible `__cite-error` that carries the item's text. An
-interior with no `@` in it is a plain key list. The kwarg long form (`page=` …,
+interior with no `@` in it is a plain key list, a retired form, and the kwarg long form
+of the locator (`page=`, `chapter=`, `section=`) is retired too (Ariel, 1 January 2027, X5
+and X7): both are read as before until 0.7.0, and this plugin, which reads them, says each
+in the one sentence of the retired spellings, with the citation's key (`retiredForm`,
+`packages/ehtml/SPEC.md`, "A spelling that is retired"). The kwarg long form (the locator,
 `prefix=`, `suffix=`) is merged onto a single-item cite by the same module.
 
 **Key extraction for a node with no `rawArgs`** (a synthesized tree, such as an
@@ -2801,10 +2815,23 @@ creates it on first call.
 Auto-generated ids take the form `${type}-${sequence}` (e.g., `note-1`,
 `equation-2`). These never contain `:` and are never in the id index.
 
+**A made id never takes one the page holds (#1146; reply 29-171).** Before numbering, the heading step
+(`heading-addresses.js`), whose walk meets every id of the document, hands the registry the ids the page holds: every id
+the author wrote, on any tag, and each heading's address (`holdIds`). Where `${type}-${sequence}` is one of them, or an
+id made before it, the made id takes the next free name by the rule a heading's address follows, `-2`, `-3`
+(`uniqueId`, `lib/slugs.js`): in `A.<note #note-2 | …> B.<note | …>`, the second note's made id would be `note-2`, so it
+is `note-2-2`. The author's id stands, in either order, and nothing is said: the author made no mistake. Before, the
+entry made later took the other's place in the registry, which keeps a type's entries by id: two notes shared one id
+and one note's mark linked nowhere, or a figure lost its number. A box's run (a minipage) has a registry of its own,
+and its heading step, which makes no address there, hands that registry the box's own ids, so the rule holds in a box
+too. An id made outside the registry (a note's mark, `noteref-N`) is not covered: #1148.
+
 ### 8.3 Methods
 
 - `assign(type, id, { numbered, data, node })` — register an entry, return it. `node` is the tree node the
-  entry is about: the entry keeps its position, and the duplicate-id warning (above) is about it.
+  entry is about: the entry keeps its position, and the duplicate-id warning (above) is about it. With no `id`, the
+  entry's id is made, never one the page holds (§8.2).
+- `holdIds(ids)` — the ids the page holds, which a made id never takes; the heading step gives them, before numbering.
 - `lookup(type, id)` — find by type + id.
 - `findByLabel(id)` — find a colon-id across all types.
 - `entries(type)` — get all entries of a type in assignment order.

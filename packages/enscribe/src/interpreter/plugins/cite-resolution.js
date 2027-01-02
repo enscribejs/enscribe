@@ -40,6 +40,7 @@ import { walkReplace } from '../../core/walkers/walk-replace.js';
 import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_NOTES_PENDING } from '../../core/file-data-keys.js';
 import { citationFormOf } from '../lib/citation-styles.js';
 import { parseCiteInterior, mergeKwargLocators } from '../lib/cite-items.js';
+import { retiredForm, retiredWords, RETIRED_RULE } from '../lib/retired-spellings.js';
 import { extractPlainText } from '../lib/ast-helpers.js';
 import { educateProse } from '../smart-typography.js';
 
@@ -119,13 +120,14 @@ const isNoteStyle = (citations) => Boolean(citations) && citationFormOf(citation
  * A node without its verbatim interior (a tree made by code) gives its keys. The one reading of a citation's items, for
  * its form (step 5.9) and for its citation (step 10).
  * @param {object} node - a `<cite>`
- * @returns {{ items: Array<{key: string, prefix: string, locator: string, label: string, suffix: string}>, malformed: string[] }}
+ * `legacy` says the keys were written with no `@`, a retired form the citation step says (step 10).
+ * @returns {{ items: Array<{key: string, prefix: string, locator: string, label: string, suffix: string}>, malformed: string[], legacy?: true }}
  */
 function itemsOf(node) {
   const bare = (key) => ({ key, prefix: '', locator: '', label: '', suffix: '' });
   if (typeof node.rawArgs === 'string' && node.rawArgs.trim() !== '') {
     const parsed = parseCiteInterior(node.rawArgs);
-    return parsed.kind === 'legacy' ? { items: parsed.keys.map(bare), malformed: [] } : { items: parsed.items, malformed: parsed.malformed };
+    return parsed.kind === 'legacy' ? { items: parsed.keys.map(bare), malformed: [], legacy: true } : { items: parsed.items, malformed: parsed.malformed };
   }
   return { items: extractCiteKeys(node).map(bare), malformed: [] };
 }
@@ -241,11 +243,28 @@ export function enscribeCiteResolution({ smartTypography = true } = {}) {
       // #409: parse the interior under the citation item grammar (cite.md). rawArgs is
       // the parser's verbatim capture of the args region; a node without one (synthesized
       // trees) falls back to the legacy key channels.
-      let { items, malformed } = itemsOf(node);
+      let { items, malformed, legacy } = itemsOf(node);
+      // Keys with no `@` are a retired form (Ariel, 1 January 2027, "X5: Yes. Requires @."): read as the keys, and said
+      // once for the tag, as it is to be written (packages/ehtml/SPEC.md, "A spelling that is retired").
+      const retiredKeys = legacy ? retiredForm('cite', '<cite key>') : null;
+      if (retiredKeys && items.length) {
+        const now = `<cite ${items.map((item) => `@${item.key}`).join('; ')}>`;
+        say(retiredWords(`<cite ${node.rawArgs.trim()}>`, null, now, retiredKeys.until), node, RETIRED_RULE);
+      }
 
       // The kwarg long form (page=/chapter=/…, prefix=, suffix=) merges onto a
       // single-item cite; conflicts and multi-item ambiguity flag, never guess.
       const merged = mergeKwargLocators(items, node.kwargs);
+      // A locator given as a setting is a retired form (Ariel, 1 January 2027, "X7: Yes to the first only."): merged as
+      // before, and said, with the words to write (the field's pattern, with this citation's key and value).
+      if (merged.conflicts.length === 0 && merged.items.length === 1) {
+        for (const [name, value] of Object.entries(node.kwargs ?? {})) {
+          const retired = retiredForm('cite', `${name}=`);
+          if (!retired) continue;
+          const now = retired.now.replace('key', merged.items[0].key).replace('N', String(value));
+          say(retiredWords(`${name}=${value}`, 'cite', now, retired.until), node, RETIRED_RULE);
+        }
+      }
       items = merged.items;
       for (const conflict of merged.conflicts) {
         say(`cite-resolution: ${conflict}`, node);

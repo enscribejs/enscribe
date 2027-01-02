@@ -23,7 +23,9 @@ content:
     statement's name, not a person's: its content (`name="Bound on $x$"`
     is read as it, #850), written in the head as `<theorem-name>` (one per
     kind, as `<theorem-label>` is) and as the `<statement>`'s `<title>` in
-    JATS. Everywhere else it is a person's. An author's own words are
+    JATS. A `<name>` written first in a statement's one-line body is its
+    name too, as a long form's child is: `<theorem | <name | Bound> Body.>`
+    (comment 3 of #958). Everywhere else it is a person's. An author's own words are
     its name too: `<author | Jane Goodall>` holds a <name> (author.md,
     "The author's own words are its name"; #976).
     The author's name as a single string (e.g. "Jane Goodall"). No

@@ -31,6 +31,7 @@ import { fromHtml } from 'hast-util-from-html';
 import { makeCellReader } from '../lib/parse-inline.js';
 import { isHtmlGridTable } from '../handlers/table.js';
 import { placesOfWords } from '../../core/content-places.js';
+import { typedWords, wordsNotReadSentence, WORDS_NOT_READ_RULE } from '../../core/words-not-read.js';
 
 /**
  * The #108 visitor: guards itself (a table written in HTML, unstamped) and stamps. What the grid reader skips that
@@ -46,6 +47,17 @@ import { placesOfWords } from '../../core/content-places.js';
  *   cell's words (makeCellReader), given where they stand (placesOfWords), or the file they stand in (#1087)
  */
 export function stampHtmlTable(node, file = null, readCell = makeCellReader()) {
+  if (isTableWithNoRows(node)) {
+    // A table with no format word, no file and no rows (#892): no reader reads its words as rows. The handler draws its
+    // caption over an empty table, and its words as typed after it; the run says so, in the one sentence of words a
+    // tag does not read (principles.md, "Words a tag does not read are shown as typed").
+    const words = typedWords(node.content);
+    if (words) {
+      node._wordsNotRead = words;
+      file?.message?.(wordsNotReadSentence('table', TABLE_READS_ROWS), node, `table:${WORDS_NOT_READ_RULE}`);
+    }
+    return;
+  }
   if (!isHtmlGridTable(node)) return;
   if (node._htmlTable || node._parsedCells) return; // already structured
 
@@ -66,6 +78,20 @@ export function stampHtmlTable(node, file = null, readCell = makeCellReader()) {
   node._htmlTable = grid.flags.length ? grid : { rows: grid.rows };
   for (const words of grid.flags) file?.message?.(words, node, 'table:html');
 }
+
+/**
+ * A table with no format word, no file that names its rows and no row written in HTML (`<tr>`): its words are no rows
+ * any reader reads (#892). A data table is its one read's (`_parsedCells`), and one written in HTML this reader's.
+ * @param {object} node
+ * @returns {boolean}
+ */
+export function isTableWithNoRows(node) {
+  return node?.tagname === 'table' && !node.positional?.[0] && node.kwargs?.src == null && !node._parsedCells &&
+    !node._htmlTable && !isHtmlGridTable(node);
+}
+
+// Why a table's words are not read (core/words-not-read.js): what it reads instead.
+const TABLE_READS_ROWS = 'A <table> with no format word holds rows written in HTML (<tr>), and this one holds none.';
 
 // ─── HTML grid → `_htmlTable` ────────────────────────────────────────────────
 // `{ rows, flags? }`: the rows and cells the grid reader keeps, and what it skips that holds words, in the words the

@@ -121,6 +121,29 @@ export function run() {
     console.log('PASS: retired spellings — <publication-date> is read as <date>, and the code language emd as enscribe, each said once');
   }
 
+  // A citation's keys written with no `@`, and its locator written as a setting: read by the citation's own reader,
+  // which says each in the one sentence, with the citation's key (plugins/cite-resolution.js).
+  {
+    const LIB = '<data>\n<library bibtex |\n@book{lark2020, author = {Lark, Ida}, title = {Fields}, publisher = {Acre}, year = {2020}}\n@book{reed2019, author = {Reed, Ann}, title = {Rivers}, publisher = {Delta}, year = {2019}}\n>\n</data>\n';
+    const page = (doc) => { const file = buildEnscribePipeline().processSync(`${doc}\n\n${LIB}`); return { html: String(file), said: file.messages }; };
+    const retired = (r) => r.said.filter((m) => m.ruleId === 'retired-spelling').map((m) => String(m.reason));
+    const cites = (h) => [...h.matchAll(/<cite [^>]*>([^<]*)<\/cite>/g)].map((m) => m[1]);
+    const bare = page('Words <cite lark2020, reed2019>.');
+    const now = page('Words <cite @lark2020; @reed2019>.');
+    assert.deepEqual(cites(bare.html), cites(now.html), 'the citation is the one the keys with @ give');
+    assert.deepEqual(retired(bare), ['`<cite lark2020, reed2019>` is an old spelling, read as `<cite @lark2020; @reed2019>`; write `<cite @lark2020; @reed2019>`, since Enscribe 0.7.0 will not read it.'], 'said once for the tag');
+    assert.deepEqual(retired(now), [], 'the keys with @ say nothing');
+    const setting = page('Words <cite @lark2020 page=42>.');
+    const words = page('Words <cite @lark2020, p. 42>.');
+    assert.deepEqual(cites(setting.html), cites(words.html), 'the locator is the one the words give');
+    assert.deepEqual(retired(setting), ['`page=42` on `<cite>` is an old spelling, read as `<cite @lark2020, p. 42>`; write `<cite @lark2020, p. 42>`, since Enscribe 0.7.0 will not read it.']);
+    assert.deepEqual(retired(words), [], 'the locator in the words says nothing');
+    assert.deepEqual(retired(page('Words <cite @lark2020 chapter=3>.')), ['`chapter=3` on `<cite>` is an old spelling, read as `<cite @lark2020, chap. 3>`; write `<cite @lark2020, chap. 3>`, since Enscribe 0.7.0 will not read it.']);
+    const prefix = page('Words <cite @lark2020 prefix="see">.');
+    assert.deepEqual(retired(prefix), [], 'a prefix= is no locator: nothing is said');
+    console.log('PASS: retired spellings — a citation\'s keys with no @, and its locator as a setting, are read as before and each said once');
+  }
+
   // What the field does not reach: today's spellings say nothing, and a setting of the same name on another tag, whose
   // entry retires nothing of that name, is not rewritten (the field is each entry's own).
   {

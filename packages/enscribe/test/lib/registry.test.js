@@ -60,6 +60,24 @@ export function run() {
     console.log('PASS: registry: author-provided ids are preserved');
   }
 
+  // --- a made id never takes one the page holds (#1146): the next free name, as a heading's address ---
+  {
+    const r = createRegistry();
+    r.holdIds(['note-2', 'sec:a']);
+    assert.equal(r.assign('note', null).id, 'note-1', 'a free made id is as before');
+    const made = r.assign('note', null);
+    assert.equal(made.id, 'note-2-2', 'a made id the page holds takes the next free name');
+    assert.equal(r.assign('note', 'note-3').id, 'note-3', 'an id the author wrote stands');
+    assert.equal(r.assign('figure', 'note-4').id, 'note-4', 'an author id of another kind is held too');
+    assert.equal(r.assign('note', null).id, 'note-4-2', 'so a made id of any kind steps aside for it');
+    r.reset();
+    r.assign('note', null);
+    assert.equal(r.assign('note', null).id, 'note-2', 'reset forgets the held ids: note-2 is free again');
+    r.assign('note', 'note-4');
+    assert.equal(r.assign('note', null).id, 'note-4-2', 'a made id steps aside for an id given to assign before, held or not');
+    console.log('PASS: registry: a made id never takes an id the page holds; it takes the next free name');
+  }
+
   // --- lookup by id returns the entry ---
   {
     const r = createRegistry();
